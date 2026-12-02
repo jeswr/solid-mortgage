@@ -102,11 +102,14 @@ chapters. `tools/build-site.mjs` copies `video/published/` to the site's `/video
 
 ## Voice
 
-ElevenLabs "George" (`JBFqnCBsd6RMkjVDRZzb`), `eleven_multilingual_v2`, one take per scene with
-the paragraphs separated by `<break time="1.8s" />`; `lexicon.json` respells initialisms.
+ElevenLabs, `eleven_multilingual_v2`, one take per scene with the paragraphs separated by
+`<break time="1.8s" />`; `lexicon.json` respells initialisms. The voice is `VIDEO_VOICE_ID` (with
+`VIDEO_VOICE_NAME` for the logs); unset, it is the stock "George" (`JBFqnCBsd6RMkjVDRZzb`).
+`take` asks the ElevenLabs API for every missing take, with `ELEVENLABS_API_KEY`.
 
 ```sh
 node --experimental-transform-types video/voice.ts text  --demo mortgage   # take texts, what is cached
+node --experimental-transform-types video/voice.ts take  --demo mortgage   # voice the missing takes
 node --experimental-transform-types video/voice.ts split --demo mortgage   # takes -> clips
 ```
 

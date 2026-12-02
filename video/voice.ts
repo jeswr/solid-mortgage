@@ -8,6 +8,8 @@
  *       whether a take for exactly that text is already cached.
  *   node --experimental-transform-types video/voice.ts split --demo mortgage
  *       Splits <voice>/raw/<scene>-<hash>.mp3 into <voice>/clips/<scene>-<n>.mp3.
+ *   node --experimental-transform-types video/voice.ts take  --demo mortgage
+ *       Asks the ElevenLabs API (ELEVENLABS_API_KEY) for every take that is not cached yet.
  *
  * A take is named by a hash of the text sent to the voice, so a scene whose words have not
  * changed is never voiced again, and a changed scene has no take until it is re-voiced. Takes
@@ -22,10 +24,15 @@ import { parseArgs } from "node:util";
 import { type DemoId, readDemo, VIDEO } from "./lib/demo.ts";
 import { forSpeech } from "./lib/narration.ts";
 
+/**
+ * The narrator. Set VIDEO_VOICE_ID (and VIDEO_VOICE_NAME for the logs) to the ElevenLabs voice to
+ * use; the default is the stock "George" voice the first recordings used. The voice id is part of
+ * every take's hash, so changing it never reuses a take in another voice.
+ */
 export const VOICE = {
-  name: "George",
-  voiceId: "JBFqnCBsd6RMkjVDRZzb",
-  model: "eleven_multilingual_v2",
+  name: process.env.VIDEO_VOICE_NAME ?? (process.env.VIDEO_VOICE_ID ? "custom" : "George"),
+  voiceId: process.env.VIDEO_VOICE_ID ?? "JBFqnCBsd6RMkjVDRZzb",
+  model: process.env.VIDEO_VOICE_MODEL ?? "eleven_multilingual_v2",
 };
 export const BREAK = ' <break time="1.8s" /> ';
 
@@ -150,9 +157,31 @@ function split() {
   if (failed) process.exitCode = 1;
 }
 
+async function take() {
+  const key = process.env.ELEVENLABS_API_KEY;
+  if (!key) throw new Error("set ELEVENLABS_API_KEY to ask ElevenLabs for takes");
+  mkdirSync(path.join(voice, "raw"), { recursive: true });
+  for (const t of takes(id)) {
+    const file = path.join(voice, "raw", t.file);
+    if (existsSync(file)) continue;
+    const res = await fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${VOICE.voiceId}?output_format=mp3_44100_128`,
+      {
+        method: "POST",
+        headers: { "xi-api-key": key, "content-type": "application/json", accept: "audio/mpeg" },
+        body: JSON.stringify({ text: t.text, model_id: VOICE.model }),
+      },
+    );
+    if (!res.ok) throw new Error(`${t.scene}: ElevenLabs ${res.status} ${await res.text()}`);
+    writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+    console.log(`${t.scene}: raw/${t.file} (${VOICE.name})`);
+  }
+}
+
 if (positionals[0] === "text") text();
+else if (positionals[0] === "take") await take();
 else if (positionals[0] === "split") split();
 else {
-  console.error("usage: voice.ts text|split [--demo <id>] [--voice <dir>]");
+  console.error("usage: voice.ts text|take|split [--demo <id>] [--voice <dir>]");
   process.exitCode = 2;
 }
