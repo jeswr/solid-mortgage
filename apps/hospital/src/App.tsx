@@ -110,8 +110,8 @@ function Refused({ outcome }: { outcome: Extract<Outcome<unknown>, { state: "ref
   return (
     <div role="alert" className="alert">
       <p>
-        <strong>Refused by the vault ({outcome.status}).</strong> The hospital's access to
-        Rosa's record was for her stay. It has ended; her record is hers.
+        <strong>Refused by the vault ({outcome.status}).</strong> The hospital's access to Rosa's
+        record was for her stay. It has ended; her record is hers.
       </p>
     </div>
   );

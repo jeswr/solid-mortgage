@@ -460,7 +460,7 @@ export class SolidLens extends HTMLElement {
         h("li", {}, legendArc(), "not through the vault"),
         h("li", {}, legendKey(), "shared now"),
         h("li", {}, legendDot("var(--seal)"), "signed credential"),
-        h("li", {}, legendBar(), "drawers the highlighted organisation reaches"),
+        h("li", {}, legendBar(), "drawers the highlighted organisation reaches (in its colour)"),
       ),
       (() => {
         const b = h(

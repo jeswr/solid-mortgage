@@ -471,8 +471,8 @@ function Servicing() {
             </p>
           ) : (
             <p role="alert" className="alert" data-testid="fintech-refresh">
-              <strong>Refused by the vault ({refreshed}).</strong> Our access to Maya's data
-              vault has ended.
+              <strong>Refused by the vault ({refreshed}).</strong> Our access to Maya's data vault
+              has ended.
             </p>
           )}
           {view?.accessEnded ? (

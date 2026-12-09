@@ -201,7 +201,7 @@ Northwind Logistics, already onboarded in demo 3, asks Brackenridge Bank for a $
 
 | # | App | Visitor action | Pod | Grant / credential | Lens headline |
 |---|---|---|---|---|---|
-| 1 | bank / Business banking | Turn on "Keep my pod up to date" | W `finance/cash-flow` | S1: Alder writes one resource | The bank publishes the business's own data to the business |
+| 1 | bank / Business banking | Turn on "Keep my data vault up to date" | W `finance/cash-flow` | S1: Alder writes one resource | The bank publishes the business's own data to the business |
 | 2 | state / Department of Revenue | Issue tax compliance | A `credentials/` | Tax compliance credential (filings up to date, annual turnover band) | A second issuer, a second fact |
 | 3 | business-lender / New application | Apply; approve | W policy, consent, ACL | S2: Brackenridge reads identity, ownership, tax compliance and cash flow; purpose "credit decision"; 30 days | Due diligence from demo 3 is reused. Nothing is re-collected |
 | 4 | business-lender / Deal sheet | Run the assessment | R four resources | Signatures and status checked | Twelve months of cash flow read at source, not from statements |

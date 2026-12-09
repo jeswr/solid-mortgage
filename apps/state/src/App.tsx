@@ -103,8 +103,8 @@ function Refused({ outcome }: { outcome: Extract<Outcome<unknown>, { state: "ref
   return (
     <div role="alert" className="alert">
       <p>
-        <strong>Refused by the vault ({outcome.status}).</strong> Alex has not shared an
-        address with Driver Services. Alex chooses who may read it, in Alex's own wallet.
+        <strong>Refused by the vault ({outcome.status}).</strong> Alex has not shared an address
+        with Driver Services. Alex chooses who may read it, in Alex's own wallet.
       </p>
     </div>
   );

@@ -67,9 +67,7 @@ test("step 10 from its tour button: one record, read once, then refused", async 
 
   // The one-time grant closed after the first read: the page's second read and ours are refused.
   await page.getByRole("button", { name: "Read again" }).click();
-  await expect(page.getByTestId("payout-second-read")).toContainText(
-    "Refused by the vault (403)",
-  );
+  await expect(page.getByTestId("payout-second-read")).toContainText("Refused by the vault (403)");
   await expect(page.getByTestId("payout-second-read")).toContainText("one-time grant closed");
   expect((await readAs(page, "payout", "maya/banking/payout-instruction")).status).toBe(403);
   const acl = (await readAs(page, "maya", "maya/banking/payout-instruction.acl")).body;

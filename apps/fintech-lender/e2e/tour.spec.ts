@@ -148,9 +148,7 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
   expect((await readAs(page, "payout", "payout/payouts/fl-2048")).status).toBe(200);
   expect((await readAs(page, "maya", "maya/consents/l2-used")).status).toBe(200);
   await page.getByRole("button", { name: "Read again" }).click();
-  await expect(page.getByTestId("payout-second-read")).toContainText(
-    "Refused by the vault (403)",
-  );
+  await expect(page.getByTestId("payout-second-read")).toContainText("Refused by the vault (403)");
 
   // 11. The payments become a credential.
   await gotoStep(page, "repayments", "/fintech-lender/servicing");

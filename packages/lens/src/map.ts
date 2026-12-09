@@ -402,6 +402,8 @@ export class LensMap {
       nodes.append(node);
     }
 
+    // The old nodes are gone, so their mouseleave will never fire: forget what was pointed at.
+    this.pointed = undefined;
     this.base.replaceChildren(edges, cabinet, nodes);
     this.markReach();
   }
@@ -461,14 +463,15 @@ export class LensMap {
   /** Where a drawer meets the wall facing `toward` (the bottom, for the holder). */
   private drawerPoint(path: string | undefined, toward: Pt): Pt {
     const y = (path !== undefined ? this.drawerY.get(path) : undefined) ?? this.cabY + HEAD_H + 20;
-    if (Math.abs(toward[0] - W / 2) < 8) return [W / 2, this.cabBottom];
+    if (Math.abs(toward[0] - W / 2) < 8)
+      return toward[1] < this.cabY ? [W / 2, this.cabY] : [W / 2, this.cabBottom];
     return [toward[0] < W / 2 ? CAB_X : CAB_R, y];
   }
 
   /** A request's route: from the drawer along the wall to the organisation's port, then out. */
   private route(path: string | undefined, org: Pt): Pt[] {
     const d = this.drawerPoint(path, org);
-    if (d[1] === this.cabBottom && d[0] === W / 2) return [d, org];
+    if (d[0] === W / 2 && (d[1] === this.cabBottom || d[1] === this.cabY)) return [d, org];
     const port: Pt = [d[0], org[1]];
     return Math.abs(port[1] - d[1]) < 1 ? [d, org] : [d, port, org];
   }
@@ -748,7 +751,11 @@ export class LensMap {
     const ga = a[0] < W / 2 ? GUTTER[0] : GUTTER[1];
     const gb = b[0] < W / 2 ? GUTTER[0] : GUTTER[1];
     // Leave and arrive at the rim of each circle, on the side facing the cabinet.
-    const rim = (p: Pt, g: number): Pt => [p[0] + Math.sign(g - p[0]) * (CUR_R + 2), p[1]];
+    const radius = (p: Pt) => {
+      const cur = this.opts.currentNode && this.positions.get(this.opts.currentNode);
+      return (cur && cur[0] === p[0] && cur[1] === p[1] ? CUR_R : ORG_R) + 2;
+    };
+    const rim = (p: Pt, g: number): Pt => [p[0] + Math.sign(g - p[0]) * radius(p), p[1]];
     const from = rim(a, ga);
     const to = rim(b, gb);
     const pts: Pt[] =

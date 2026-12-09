@@ -140,8 +140,8 @@ function Status() {
       </button>
       {authorise.outcome.state === "refused" ? (
         <p role="alert" className="alert">
-          <strong>Refused by the vault ({authorise.outcome.status}).</strong> The instruction
-          could not be read.
+          <strong>Refused by the vault ({authorise.outcome.status}).</strong> The instruction could
+          not be read.
         </p>
       ) : null}
       {authorise.outcome.state === "error" ? (

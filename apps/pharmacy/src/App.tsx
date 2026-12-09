@@ -50,9 +50,8 @@ function Refused({ outcome }: { outcome: Extract<Outcome<unknown>, { state: "ref
   return (
     <div role="alert" className="alert">
       <p>
-        <strong>Refused by the vault ({outcome.status}).</strong> Rosa has not shared her
-        medicines with Corner Dispensary, or has withdrawn it. Our own dispensing records are
-        unaffected.
+        <strong>Refused by the vault ({outcome.status}).</strong> Rosa has not shared her medicines
+        with Corner Dispensary, or has withdrawn it. Our own dispensing records are unaffected.
       </p>
     </div>
   );

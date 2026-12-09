@@ -100,23 +100,17 @@ test("steps 4, 5 and 7 from their tour buttons, with the refusals after S2 and S
   // S2 has ended (its 30 days ran out): the pod refuses another write-back.
   await freePlay(page, "/business-lender/loan/decision");
   await page.locator('[data-tour="lender-loan-decide"]').click();
-  await expect(page.getByTestId("lender-refused")).toContainText(
-    "Refused by the vault (403)",
-    {
-      timeout: 60_000,
-    },
-  );
+  await expect(page.getByTestId("lender-refused")).toContainText("Refused by the vault (403)", {
+    timeout: 60_000,
+  });
 
   // 8 (wallet). S3 withdrawn: the next covenant read is refused.
   await openStep(page, "revoke");
   await actStep(page, "revoke");
   await freePlay(page, "/business-lender/loan/covenants");
   await page.locator('[data-tour="lender-loan-quarter"]').click();
-  await expect(page.getByTestId("lender-refused")).toContainText(
-    "Refused by the vault (403)",
-    {
-      timeout: 60_000,
-    },
-  );
+  await expect(page.getByTestId("lender-refused")).toContainText("Refused by the vault (403)", {
+    timeout: 60_000,
+  });
   await checkPage(page);
 });

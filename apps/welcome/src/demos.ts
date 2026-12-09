@@ -396,7 +396,7 @@ export const DEMOS: readonly Demo[] = [
         title: "A bump in a car park",
         transcript: [
           "Someone has reversed into Alex's car. A claim involves a driver, an insurer and a repairer, and usually a lot of forwarded email.",
-          "Alex starts the claim in their own data vault, a Solid pod that Alex controls, acting as a vault: what happened, photos, and the other driver's details.",
+          "Alex keeps a data vault: a Solid pod that Alex controls, acting as a vault. Alex starts the claim there: what happened, photos, and the other driver's details.",
         ],
       },
       {

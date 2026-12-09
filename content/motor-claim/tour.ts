@@ -68,7 +68,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Start claim", target: "wallet-mc-start" },
     app: "wallet",
-    body: "Someone reversed into Alex's parked car. Before telling anyone, Alex starts the claim in their data vault, a Solid pod acting as a vault: what happened, two photos, the other driver's details. The Solid Lens shows every read, write and permission. Press Start claim.",
+    body: "Someone reversed into Alex's parked car. Alex's data vault is a Solid pod acting as a vault. Before telling anyone, Alex starts the claim there: what happened, two photos, the other driver's details. The Solid Lens shows every read, write and permission. Press Start claim.",
     chapter: "1 The claim file",
     clock: { day: DAY.incident },
     done: { event: write("alex", `${CLAIM}incident`, "alex") },

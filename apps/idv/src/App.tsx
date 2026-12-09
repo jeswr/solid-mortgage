@@ -105,8 +105,8 @@ function Ring({ done }: { done: number }) {
 function Refused({ outcome }: { outcome: Extract<Outcome<unknown>, { state: "refused" }> }) {
   return (
     <p role="alert" className="alert">
-      <strong>Refused by the vault ({outcome.status}).</strong> Maya has not approved
-      Trueline's write slot.
+      <strong>Refused by the vault ({outcome.status}).</strong> Maya has not approved Trueline's
+      write slot.
     </p>
   );
 }

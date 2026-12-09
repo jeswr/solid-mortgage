@@ -433,7 +433,9 @@ describe("StartFailed", () => {
       title: "Example Desk",
     };
     const { container } = render(<StartFailed error={new Error("no worker")} org={org} />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("The pods could not start");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "The data vaults could not start",
+    );
     expect(container.textContent).toContain("They did not start here: no worker");
     expect(container.querySelector("[data-demo-trust]")).not.toBeNull();
   });

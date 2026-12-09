@@ -122,7 +122,9 @@ test("the small business loan tour, all nine steps, with the pods read back", as
   await openStep(page, "revoke");
   await checkPage(page);
   await actStep(page, "revoke");
-  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText("refused by the vault (403)");
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText(
+    "refused by the vault (403)",
+  );
   expect((await own(page, "consents/s3-withdrawn")).status).toBe(200);
   const cashAcl = (await own(page, "finance/cash-flow.acl")).body;
   expect(cashAcl).not.toContain(card("business-lender"));

@@ -113,8 +113,8 @@ export function Revenue() {
             </p>
           ) : issue.outcome.state === "refused" ? (
             <p role="alert" className="alert">
-              <strong>Refused by the vault ({issue.outcome.status}).</strong> Northwind's
-              wallet did not store the credential.
+              <strong>Refused by the vault ({issue.outcome.status}).</strong> Northwind's wallet did
+              not store the credential.
             </p>
           ) : issue.outcome.state === "error" ? (
             <p role="alert" className="alert">

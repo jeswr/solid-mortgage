@@ -592,9 +592,9 @@ export function StartFailed({ org, error }: { org: OrgRecord; error: unknown }) 
     <DemoTrust org={org}>
       <TrustBanner />
       <main id="main" className="work">
-        <h1>The pods could not start</h1>
+        <h1>The data vaults could not start</h1>
         <p>
-          This demo keeps every pod in your browser. They did not start here:{" "}
+          This demo keeps every data vault in your browser. They did not start here:{" "}
           {error instanceof Error ? error.message : String(error)}
         </p>
       </main>

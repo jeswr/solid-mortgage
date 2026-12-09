@@ -50,8 +50,8 @@ function Refused({ outcome }: { outcome: Extract<Outcome<unknown>, { state: "ref
   return (
     <div role="alert" className="alert">
       <p>
-        <strong>Refused by the vault ({outcome.status}).</strong> Rosa has not shared her
-        record with the practice yet. Her list stays in her data vault until she does.
+        <strong>Refused by the vault ({outcome.status}).</strong> Rosa has not shared her record
+        with the practice yet. Her list stays in her data vault until she does.
       </p>
     </div>
   );
