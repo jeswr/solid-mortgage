@@ -8,7 +8,7 @@ import { credentialLabel, podAnswer, podPath, stamp } from "./view.ts";
 export function Refusal({ status, what }: { status: number; what: "slot" | "authorisation" }) {
   return (
     <p className="refusal" role="status">
-      <strong>Refused by Alex's pod.</strong> {podAnswer(status, what)}
+      <strong>Refused by Alex's vault.</strong> {podAnswer(status, what)}
     </p>
   );
 }
@@ -18,8 +18,8 @@ export function ErrorNote({ error }: { error: unknown }) {
   if (status === 401 || status === 403) {
     return (
       <p className="refusal" role="status">
-        <strong>Refused by Alex's pod.</strong> {status === 403 ? "403 Forbidden." : "401."} Quillon
-        does not have the access this needed.
+        <strong>Refused by Alex's vault.</strong> {status === 403 ? "403 Forbidden." : "401."}{" "}
+        Quillon does not have the access this needed.
       </p>
     );
   }
@@ -34,7 +34,7 @@ export function IssuedTable({ issuances }: { issuances: readonly Issuance[] }) {
   return (
     <div className="table-wrap">
       <table>
-        <caption>Issued into the consumer's pod (from Quillon's issued/ records)</caption>
+        <caption>Issued into the consumer's vault (from Quillon's issued/ records)</caption>
         <thead>
           <tr>
             <th scope="col">Credential</th>
@@ -93,7 +93,7 @@ export function ReadBack() {
           }
         }}
       >
-        Try to read it back from Alex's pod
+        Try to read it back from Alex's vault
       </button>
       {status === undefined ? null : status === 401 || status === 403 ? (
         <Refusal status={status} what="slot" />

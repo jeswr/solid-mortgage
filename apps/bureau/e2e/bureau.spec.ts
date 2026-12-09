@@ -92,7 +92,7 @@ test("step 4: Send summary to my pod writes the summary and its anchor", async (
   const rows = page.locator("table tbody tr");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("not revoked");
-  await page.getByRole("button", { name: "Try to read it back from Alex's pod" }).click();
+  await page.getByRole("button", { name: "Try to read it back from Alex's vault" }).click();
   await expect(page.locator(".refusal")).toContainText("403 Forbidden");
   expect((await asOwner(page, "bureau", "alex/credentials/credit-summary")).status).toBe(403);
   await expectAccessible(page);

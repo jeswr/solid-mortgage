@@ -68,7 +68,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Start claim", target: "wallet-mc-start" },
     app: "wallet",
-    body: "Someone reversed into Alex's parked car. Before telling anyone, Alex starts the claim in their own pod: what happened, two photos and the other driver's details, in a folder for claim CLM-1. Press Start claim.",
+    body: "Someone reversed into Alex's parked car. Alex's data vault is a Solid pod acting as a vault. Before telling anyone, Alex starts the claim there: what happened, two photos, the other driver's details. The Solid Lens shows every read, write and permission. Press Start claim.",
     chapter: "1 The claim file",
     clock: { day: DAY.incident },
     done: { event: write("alex", `${CLAIM}incident`, "alex") },
@@ -83,7 +83,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "pod write", label: "Incident report" },
         { kind: "pod write", label: "Photos" },
       ],
-      headline: "The claim file starts in Alex's pod",
+      headline: "The claim file starts in Alex's data vault",
     },
     mode: "interactive",
     path: "claim",
@@ -91,7 +91,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "Today a first notice of loss is usually a phone call or a web form, and the photos follow by email.",
       stage: "First notice of loss",
     },
-    title: "Start the claim in Alex's pod",
+    title: "Start the claim in Alex's data vault",
   },
   {
     action: { label: "Report claim", target: "insurer-mc-report" },
@@ -183,7 +183,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Write estimate", target: "repairer-write-estimate" },
     app: "repairer",
-    body: "At Anvil's workshop the job card opens the damage report and the photos, straight from Alex's pod. Press Write estimate: the estimate goes back into the claim folder, where the insurer will read it.",
+    body: "At Anvil's workshop the job card opens the damage report and the photos, straight from Alex's vault. Press Write estimate: the estimate goes back into the claim folder, where the insurer will read it.",
     chapter: "3 The repairer",
     clock: { day: DAY.estimate },
     done: { event: write("alex", `${CLAIM}estimate`, "repairer") },
@@ -210,7 +210,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "Cairn lists who read each part of the claim file, from the pod's own log. Anvil read the damage report and the photos. It never saw the licence, the policy or the other driver's details: no rule let it.",
+    body: "Cairn lists who read each part of the claim file, from the vault's own log. Anvil read the damage report and the photos. It never saw the licence, the policy or the other driver's details: no rule let it.",
     chapter: "3 The repairer",
     clock: { day: DAY.estimate },
     done: {},
@@ -283,7 +283,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Open photos", target: "repairer-open-photos" },
     app: "repairer",
-    body: "Later, someone at the workshop opens the job's photos again. Press Open photos. Anvil's request reaches Alex's pod, and the pod refuses it. Nothing at Anvil was deleted; its access ended with the job.",
+    body: "Later, someone at the workshop opens the job's photos again. Press Open photos. Anvil's request reaches Alex's vault, and the vault refuses it. Nothing at Anvil was deleted; its access ended with the job.",
     chapter: "4 When the job ends",
     clock: { day: DAY.complete },
     done: { event: { actor: actedBy("repairer"), kind: "denied", path: PHOTO, pod: "alex" } },

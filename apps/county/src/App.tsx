@@ -302,7 +302,7 @@ function PrivateQueue() {
           why="Only recording staff may read the queue."
         />
       ) : (
-        <p role="status">The pod answered {status}.</p>
+        <p role="status">The vault answered {status}.</p>
       )}
     </section>
   );

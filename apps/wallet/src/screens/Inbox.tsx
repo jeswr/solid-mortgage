@@ -15,7 +15,7 @@ export function Inbox() {
   return (
     <Screen title="Inbox">
       <p className="lede">
-        Documents organisations wrote into your pod under a grant. You did not have to upload
+        Documents organisations wrote into your data vault under a grant. You did not have to upload
         anything. Access requests are under <Link href="/requests">Requests</Link>.
       </p>
       {documents.error !== undefined ? <Problem error={documents.error} /> : null}

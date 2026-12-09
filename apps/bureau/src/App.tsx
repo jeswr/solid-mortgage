@@ -53,7 +53,7 @@ function NotFound() {
 function Connecting() {
   const pods = usePods();
   if (pods !== null) return null;
-  return <p role="status">Connecting to the pods in this browser.</p>;
+  return <p role="status">Connecting to the data vaults in this browser.</p>;
 }
 
 /** The orders view is the clerk's; every other page is the consumer's (the registry persona). */

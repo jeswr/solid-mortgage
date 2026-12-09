@@ -36,7 +36,7 @@ test("the search reads the register anonymously; the queue refuses an anonymous 
     .getByRole("button", { name: "Try to open the eRecording queue without signing in" })
     .click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    /Refused by the pod \(40[13]\)/,
+    /Refused by the vault \(40[13]\)/,
   );
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);

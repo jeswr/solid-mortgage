@@ -43,24 +43,32 @@ Step ids below are normative: `content/<demo>/tour.ts` must use them.
 # Mortgage
 
 ```
-title: A mortgage on Solid: thirteen applications, one pod
-target: 4:50 · about 620 words
+title: A mortgage on Solid: thirteen applications, one data vault
+target: 5:25 · about 700 words
 steps: welcome, payroll-share, bank-share, bureau-share, prove, lender-b-received, apply-consent, apply-submit,
        credit-aus, aus-sources, loan-estimate, order-services, appraisal, title-commitment, insurance, conditions,
        closing-disclosure, signing, recording, sale, servicer, revoke, refused, ledger
 ```
 
-## Thirteen applications, one pod {#intro}
+## Thirteen applications, one data vault {#intro}
 
 [do: card title]
 This is a mortgage, from the first enquiry to the first payment, rebuilt on Solid. Twelve organisations take part. All of them are fictional, and each has its own application.
 
 [do: card copies]
-Today, each of those organisations collects its own copy of the borrower's documents. Here the borrower, Alex, keeps the data in a pod, and each organisation asks for the part it needs.
+Today, each of those organisations collects its own copy of the borrower's documents.
+
+Here the borrower, Alex, keeps the data in a data vault: a Solid pod that Alex controls, acting as a vault. Each organisation asks for the part it needs.
+
+[pause: 0.5]
 
 [do: step welcome]
+Before we start, look at the panel on the right. This is the Solid Lens. It shows every read, every write and every permission on Alex's vault, as it happens.
+
 [do: ring-lens map]
-The panel on the right is the Solid Lens. It shows every read, every write and every permission as it happens.
+In the middle is Alex's vault, drawn as a cabinet with a drawer for each kind of record. Organisations appear around it as they take part, and each line to the vault is a grant.
+
+[pause: 1]
 
 ## Getting ready {#ready}
 
@@ -68,7 +76,7 @@ The panel on the right is the Solid Lens. It shows every read, every write and e
 Alex starts with the payroll provider their employer uses.
 
 [do: act]
-It signs a statement of employment and income, and writes it to the pod as a verifiable credential.
+It signs a statement of employment and income, and writes it to the vault as a verifiable credential.
 
 [do: step bank-share]
 [do: act]
@@ -76,12 +84,18 @@ The bank does the same for savings.
 
 [do: step bureau-share]
 [do: act]
-And the credit bureau, for a credit summary. Three issuers, one place, and each record can be checked later without calling the issuer.
+And the credit bureau, for a credit summary.
+
+Three issuers, one place. Each record can be checked later without calling the issuer.
+
+[pause: 0.5]
 
 ## Shopping without handing over data {#shop}
 
 [do: step prove]
-Now Alex shops around. Two lenders ask the same thing: is income at least seven thousand dollars a month, and is the credit score at least six hundred and twenty?
+Now Alex shops around.
+
+Two lenders ask the same thing: is income at least seven thousand dollars a month, and is the credit score at least six hundred and twenty?
 
 [do: act]
 The wallet answers with a proof. Each lender learns yes or no, and nothing else.
@@ -89,31 +103,41 @@ The wallet answers with a proof. Each lender learns yes or no, and nothing else.
 [do: step lender-b-received]
 This is everything the second lender holds: an answer, and who vouches for it.
 
+[pause: 0.5]
+
 ## Applying {#apply}
 
 [do: step apply-consent]
-Alex's offer on a house is accepted, so it is time to apply. The lender asks for access, and the wallet shows what is being asked: which records, for what purpose, until when, and who else will see them.
+Alex's offer on a house is accepted, so it is time to apply.
+
+The lender asks for access, and the wallet shows what is being asked: which records, for what purpose, until when, and who else will see them.
 
 [do: act]
 [then: ring-lens edge:lender]
 Approving creates a grant. You can see it appear in the Lens.
 
 [do: step apply-submit]
-The application fills itself in from the pod. Every field shows where it came from.
+The application fills itself in from the vault. Every field shows where it came from.
 
 [do: act]
 Once the lender has six key items, US rules give it three business days to send a Loan Estimate.
 
+[pause: 0.5]
+
 [do: step credit-aus]
 [do: act]
-On the lender's side, the loan officer pulls a credit report and runs automated underwriting. The lender's own credit report does not come from the pod, and the Lens says so.
+On the lender's side, the loan officer pulls a credit report and runs automated underwriting.
+
+The lender's own credit report does not come from the vault, and the Lens says so.
 
 [do: step aus-sources]
 The underwriting service reads three credentials at source, and checks each signature.
 
 [do: step loan-estimate]
 [do: act]
-The Loan Estimate arrives in the pod the next day, and Alex confirms they want to go ahead.
+The Loan Estimate arrives in the vault the next day, and Alex confirms they want to go ahead.
+
+[pause: 0.5]
 
 ## Processing {#processing}
 
@@ -130,37 +154,43 @@ They never see Alex's income, savings or credit.
 
 [do: step title-commitment]
 [do: act]
-The title company reads a name and a contract, and writes its commitment to the pod.
+The title company reads a name and a contract, and writes its commitment to the vault.
 
 [do: step insurance]
 [do: act]
-The insurer quotes from property facts already in the pod, and writes evidence of insurance once, for the lender to read.
+The insurer quotes from property facts already in the vault. It writes evidence of insurance once, for the lender to read.
 
 [do: step conditions]
 A month on, the lender must check employment again, within ten business days of closing.
 
 [do: act]
-That is a fresh credential from the payroll provider, not a phone call. The loan is clear to close.
+That is a fresh credential from the payroll provider, not a phone call.
+
+The loan is clear to close.
+
+[pause: 0.5]
 
 ## Closing {#closing}
 
 [do: step closing-disclosure]
 [do: act]
-The Closing Disclosure lands in the pod. Three business days must pass before signing.
+The Closing Disclosure lands in the vault. Three business days must pass before signing.
 
 [do: step signing]
 [do: act]
-At the title company, Alex signs. Signed copies go to the pod.
+At the title company, Alex signs. Signed copies go to the vault.
 
 [do: step recording]
 [do: act]
 The deed is recorded with the county. Solid plays no part here, because land records are public. The Lens says that too.
 
+[pause: 0.5]
+
 ## After closing {#after}
 
 [do: step sale]
 [do: act]
-The lender sells the loan. That is between organisations, but the notice to Alex arrives in the pod.
+The lender sells the loan. That is between organisations, but the notice to Alex arrives in the vault.
 
 [do: step servicer]
 [do: act]
@@ -174,7 +204,11 @@ So Alex withdraws its access.
 
 [do: step refused]
 [do: act]
-When the lender tries to read the bank data again, the pod refuses. The lender keeps the loan file the law requires it to keep. What has ended is its access to Alex's data at source.
+When the lender tries to read the bank data again, the vault refuses.
+
+The lender keeps the loan file the law requires it to keep. What has ended is its access to Alex's data at source.
+
+[pause: 0.5]
 
 ## The whole journey {#ledger}
 
@@ -183,6 +217,8 @@ This is the whole journey on one page: every organisation, every record, every g
 
 [do: lens totals]
 Thirteen applications. Nine grants. No documents uploaded.
+
+[pause: 0.5]
 
 [do: card join]
 Everything you saw ran in a browser, on open standards. Try it yourself from the welcome page, or join the EDMA Solid Community of Practice. We meet every week.
@@ -208,13 +244,13 @@ Alex has just bought a house. Now six organisations need the new address: the st
 Usually that is six forms, and six copies of an address that slowly drift apart.
 
 [do: step address]
-In Alex's pod there is one address. It is described the way a data team would describe a data product: one owner, a stated purpose, and a list of consumers.
+In Alex's data vault, a Solid pod that Alex controls, acting as a vault, there is one address. It is described the way a data team would describe a data product: one owner, a stated purpose, and a list of consumers.
 
 ## Change it once {#change}
 
 [do: step change]
 [do: act]
-Alex changes it once. The proof of address is already in the pod: the deed recorded at closing.
+Alex changes it once. The proof of address is already in the vault: the deed recorded at closing.
 
 [do: step who]
 Then Alex chooses who should know.
@@ -251,7 +287,7 @@ Its grant is withdrawn.
 
 [do: step correction]
 [do: act]
-A week later Alex corrects the unit number. Five organisations pick up the correction. The bank asks, and the pod refuses.
+A week later Alex corrects the unit number. Five organisations pick up the correction. The bank asks, and the vault refuses.
 
 [do: ring-lens last]
 The bank's copy is now out of date, and it knows it is. That is the difference between holding a copy and reading the source.
@@ -263,7 +299,7 @@ The bank's copy is now out of date, and it knows it is. That is the difference b
 One record. Six organisations. Eleven reads. Every one of them is listed here with the grant that allowed it.
 
 [do: card join]
-This is the same pod that carried Alex's mortgage. To build the next sector with us, join the EDMA Solid Community of Practice.
+This is the same data vault that carried Alex's mortgage. To build the next sector with us, join the EDMA Solid Community of Practice.
 
 [pause: 2.5]
 
@@ -278,7 +314,7 @@ steps: vault, org-identity, officer, ownership, onboarding-consent, due-diligenc
        ownership-change, both-banks, revoke, examiner
 ```
 
-## A business has a pod too {#intro}
+## A business has a data vault too {#intro}
 
 [do: card title]
 Northwind Logistics is a small freight company. It wants a bank account and a credit line. Both banks must know who the business is, and who owns it.
@@ -287,7 +323,7 @@ Northwind Logistics is a small freight company. It wants a bank account and a cr
 Today that means sending the same formation documents and ownership chart to each bank, and sending them again when anything changes.
 
 [do: step vault]
-Here, Northwind has a pod. It starts empty.
+Here, Northwind has a data vault: a Solid pod the company controls, acting as a vault. It starts empty.
 
 ## Issued once {#issue}
 
@@ -301,9 +337,9 @@ It states who may act for the company.
 
 [do: step ownership]
 [do: act]
-And it records the four owners and their shares. The full ownership table now sits in Northwind's pod, and nowhere else.
+And it records the four owners and their shares. The full ownership table now sits in Northwind's vault, and nowhere else.
 
-## Onboarding from the pod {#onboard}
+## Onboarding from the vault {#onboard}
 
 [do: step onboarding-consent]
 [do: act]
@@ -367,7 +403,7 @@ steps: vault, identity, income, cash-flow, credit-summary, prove, apply, decisio
 Maya's car has broken down, and she needs two thousand dollars to fix it. Her credit file is thin. Her income and her bank account tell a better story.
 
 [do: step vault]
-Maya has a pod. It is empty.
+Maya has a data vault: a Solid pod she controls, acting as a vault. It is empty.
 
 ## Filling it {#fill}
 
@@ -403,7 +439,7 @@ She picks one and applies. The lender is granted her identity, income and cash-f
 The lender shows both ways of deciding. On the credit score alone, she is declined. With cash flow as well, she is approved.
 
 [do: act]
-The loan disclosure is written to her pod. It is hers to keep.
+The loan disclosure is written to her vault. It is hers to keep.
 
 [do: step decline-notice]
 The bank that looked only at the score sends its decline, with reasons, to the same place.
@@ -418,16 +454,16 @@ A payment service sends the money to her card. It is granted one record, once: w
 
 [do: step repayments]
 [do: act]
-Each payment made on time is added to a repayment credential in her pod, and reported to the bureau. The thin file gets thicker.
+Each payment made on time is added to a repayment credential in her vault, and reported to the bureau. The thin file gets thicker.
 
 [do: step revoke]
 When the loan is paid off, Maya withdraws the lender's access.
 
 [do: act]
-The lender asks for her bank data again, and the pod refuses.
+The lender asks for her bank data again, and the vault refuses.
 
 [do: lens totals]
-Five issuers, two lenders, one payment service. The next time Maya applies for anything, the pod is already full.
+Five issuers, two lenders, one payment service. The next time Maya applies for anything, the vault is already full.
 
 [do: card join]
 Try it from the welcome page, or join us at the EDMA Solid Community of Practice.
@@ -456,7 +492,7 @@ Rosa is going home from hospital. Her medicines have changed: one stopped, one d
 Usually that news travels by letter, and is typed again at the pharmacy and at her doctor's practice. Mistakes happen at each retyping.
 
 [do: step health]
-Rosa's medication list is in her pod.
+Rosa's medication list is in her data vault: a Solid pod she controls, acting as a vault.
 
 ## Written once {#discharge}
 
@@ -478,7 +514,7 @@ Rosa lets her pharmacy read her medicines and allergies. She lets her doctor's p
 The pharmacist opens the list and sees what changed since the last supply.
 
 [do: act]
-They dispense, and record it in the pod.
+They dispense, and record it in the vault.
 
 [do: step not-shared]
 [do: lens not-shared]
@@ -535,13 +571,13 @@ note: provisional until the apps exist.
 Northwind Logistics wants a loan for new equipment. A lender will ask for a year of bank statements, tax records, and the company's ownership.
 
 [do: card reuse]
-Northwind already proved who it is and who owns it, when it opened its bank account. That work does not need doing twice.
+Northwind keeps its data in a data vault: a Solid pod the company controls, acting as a vault. It already proved who it is and who owns it, when it opened its bank account. That work does not need doing twice.
 
 ## Data from the source {#source}
 
 [do: step publish-cash-flow]
 [do: act]
-Northwind asks its bank to keep a record of its cash flow up to date in the company's pod. The bank publishes the business's own data to the business.
+Northwind asks its bank to keep a record of its cash flow up to date in the company's data vault. The bank publishes the business's own data to the business.
 
 [do: step tax-compliance]
 [do: act]
@@ -559,7 +595,7 @@ The lender reads twelve months of cash flow at source. No statements are exporte
 
 [do: step decision]
 [do: act]
-The decision, and the reasons for it, are written back to Northwind's pod.
+The decision, and the reasons for it, are written back to Northwind's vault.
 
 ## A standing grant {#monitor}
 
@@ -607,7 +643,7 @@ Someone has reversed into Alex's car. A claim involves a driver, an insurer and 
 
 [do: step new-claim]
 [do: act]
-Alex starts the claim in their own pod: what happened, photos, and the other driver's details.
+Alex keeps a data vault: a Solid pod that Alex controls, acting as a vault. Alex starts the claim there: what happened, photos, and the other driver's details.
 
 ## The insurer {#insurer}
 
@@ -647,7 +683,7 @@ The repair is finished and the invoice is filed. The repairer's grant was for th
 
 [do: step refused]
 [do: act]
-If the workshop opens the photos again, the pod refuses.
+If the workshop opens the photos again, the vault refuses.
 
 [do: step close]
 [do: act]
@@ -678,13 +714,13 @@ note: provisional until the apps exist. Check the reliance wording against 31 CF
 When Alex opened a bank account, the bank checked who they were. Now Alex wants a credit card from another company, which must run its own checks.
 
 [do: card twice]
-Usually that means the same passport, the same proof of address, and another copy of both.
+Usually that means the same passport, the same proof of address, and another copy of both. Here, Alex keeps personal data in a data vault: a Solid pod that Alex controls, acting as a vault.
 
 ## What the bank can say {#attest}
 
 [do: step attestation]
 [do: act]
-Alex asks the bank for a statement of what it verified: which checks, by what method, and when. The statement is signed, and holds no images of documents. It goes into Alex's pod.
+Alex asks the bank for a statement of what it verified: which checks, by what method, and when. The statement is signed, and holds no images of documents. It goes into Alex's vault.
 
 ## One read {#apply}
 
@@ -703,13 +739,13 @@ That agreement matters. One institution may rely on another's checks only under 
 
 [do: step not-shared]
 [do: lens not-shared]
-The card company did not see the identity document, the bank account, or anything else in the pod.
+The card company did not see the identity document, the bank account, or anything else in the vault.
 
 ## Used once {#revoke}
 
 [do: step used-up]
 [do: act]
-If it asks again, the pod refuses. A one-time grant is used up.
+If it asks again, the vault refuses. A one-time grant is used up.
 
 [do: step reissue]
 Later, Alex loses the identity document.

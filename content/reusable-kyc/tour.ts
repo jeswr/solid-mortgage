@@ -62,7 +62,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Get attestation", target: "bank-kyc-get-attestation" },
     app: "bank",
-    body: "Alex banks with Alder. Under Your identity, Alex asks for a statement of what the bank verified: which checks, by what method, and when. It is signed and holds no document images. Press Get attestation.",
+    body: "Alex has a data vault, a Solid pod acting as a vault. Under Your identity, Alex asks Alder for a signed statement of what it verified, how and when: no document images. The Solid Lens shows every read, write and permission. Press Get attestation.",
     chapter: "1 What the bank says",
     clock: { day: DAY.apply },
     done: { event: write("alex", STATEMENT, "alex") },
@@ -144,7 +144,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "card-issuer",
-    body: "Open the Lens on Not shared. Pennant learned the name, date of birth and address the bank verified, and how. It did not see the identity document, Alex's accounts, or anything else in the pod.",
+    body: "Open the Lens on Not shared. Pennant learned the name, date of birth and address the bank verified, and how. It did not see the identity document, Alex's accounts, or anything else in the vault.",
     chapter: "2 One read",
     clock: { day: DAY.apply },
     done: {},
@@ -156,7 +156,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       notShared: [
         "The identity document, or any image of it",
         "Alex's accounts at Alder Bank",
-        "Anything else in Alex's pod",
+        "Anything else in Alex's vault",
       ],
     },
     mode: "summary",
@@ -170,7 +170,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Refresh", target: "card-refresh-identity" },
     app: "card-issuer",
-    body: "Pennant asks for the statement again. Press Refresh. Cairn closed the one-time grant after the first read, so the pod refuses.",
+    body: "Pennant asks for the statement again. Press Refresh. Cairn closed the one-time grant after the first read, so the vault refuses.",
     chapter: "3 Taking it back",
     clock: { day: DAY.apply },
     done: { event: refused },
@@ -190,7 +190,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Report ID lost", target: "bank-kyc-report-lost" },
     app: "bank",
-    body: "The next day Alex loses the identity document. Press Report ID lost. Alder checks a replacement, signs a new statement for Alex's pod, and withdraws the old one in its status list.",
+    body: "The next day Alex loses the identity document. Press Report ID lost. Alder checks a replacement, signs a new statement for Alex's vault, and withdraws the old one in its status list.",
     chapter: "3 Taking it back",
     clock: { day: DAY.lost },
     done: { event: write("bank", "/status/list", "bank") },

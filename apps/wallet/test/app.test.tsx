@@ -15,7 +15,7 @@ describe("Cairn shell", () => {
     render(<App hook={at("/")} started={never} />);
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
     expect(screen.getByText(/Cairn is a fictional organisation\./)).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "Your pod" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Your data vault" })).toBeTruthy();
   });
 
   it("has a bottom tab bar with the current screen marked", () => {

@@ -33,7 +33,7 @@ test("step 1 from its tour button: S1 lets the bank write one record and read no
   await expect(page.getByTestId("bank-s1-state")).toContainText("active");
   await expect(page.getByTestId("bank-published").locator("tbody tr")).toHaveCount(12);
   // The page's own read-back, refused: S1 is write-only.
-  await expect(page.getByTestId("bank-read-back")).toContainText("Refused by the pod (403)");
+  await expect(page.getByTestId("bank-read-back")).toContainText("Refused by the vault (403)");
 
   // Read back as Northwind: the record Alder wrote, from its own ledger.
   const record = await readAs(page, "northwind", "northwind/finance/cash-flow");

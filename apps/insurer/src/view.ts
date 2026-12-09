@@ -40,7 +40,7 @@ export interface Fact {
 
 /** What the property record in Alex's pod says, each line with its source. */
 export function propertyFacts(property: SubjectProperty): Fact[] {
-  const source = "Alex's pod · property record";
+  const source = "Alex's vault · property record";
   const address = property.address;
   const facts: Fact[] = [
     {

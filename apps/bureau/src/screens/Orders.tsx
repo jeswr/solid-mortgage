@@ -51,7 +51,7 @@ export function Orders() {
       <h1>Orders</h1>
       <p>
         Report orders from lenders, read from Quillon's inbox. A report goes from Quillon to the
-        lender. It does not pass through the consumer's pod.
+        lender. It does not pass through the consumer's vault.
       </p>
       {orders.state === "waiting" ? <p role="status">Loading.</p> : null}
       {orders.state === "failed" ? <ErrorNote error={orders.error} /> : null}

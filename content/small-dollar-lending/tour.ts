@@ -59,7 +59,7 @@ const revoke = (path: string): Partial<PodEvent> => ({
 const note = (kind: AppNote["kind"], org: AppNote["org"]): Partial<AppNote> => ({ kind, org });
 
 export const CHAPTERS = Object.freeze([
-  "1 Filling the pod",
+  "1 Filling the vault",
   "2 Two quotes",
   "3 One decision",
   "4 Paid out",
@@ -69,8 +69,8 @@ export const CHAPTERS = Object.freeze([
 export const TOUR: readonly TourStep[] = Object.freeze([
   {
     app: "wallet",
-    body: "Maya Torres needs $2,000 this week for a car repair. Her credit file is thin. Cairn opens her pod: drawers for credentials, loans and banking, and nothing in them yet.",
-    chapter: "1 Filling the pod",
+    body: "Maya Torres needs $2,000 now for a car repair. Her credit file is thin. Cairn opens her data vault, a Solid pod acting as a vault: empty drawers for credentials, loans and banking. The Solid Lens on the right shows every read, write and permission.",
+    chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     // Done when the page has listed the pod (a summary step opened by a deep link is never
     // "gone to", so it cannot complete on arrival).
@@ -78,8 +78,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     expect: [read("maya", "/", "maya"), read("maya", "/credentials/", "maya")],
     id: "vault",
     lens: {
-      chips: [{ kind: "pod read", label: "Maya's pod" }],
-      headline: "An empty pod",
+      chips: [{ kind: "pod read", label: "Maya's vault" }],
+      headline: "An empty data vault",
     },
     mode: "summary",
     path: "lending",
@@ -87,13 +87,13 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "Small-dollar loans are often priced on a credit score alone, which a thin file does not support.",
       stage: "Before applying",
     },
-    title: "Maya's pod, empty",
+    title: "Maya's data vault, empty",
   },
   {
     action: { label: "Verify identity", target: "idv-verify" },
     app: "idv",
-    body: "Trueline Identity checks Maya once. It asks Cairn for one slot in her pod, Maya approves, and Trueline writes a signed identity credential there. Press Verify identity.",
-    chapter: "1 Filling the pod",
+    body: "Trueline Identity checks Maya once. It asks Cairn for one slot in her vault, Maya approves, and Trueline writes a signed identity credential there. Press Verify identity.",
+    chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     done: { event: write("idv", "/issued/maya-identity", "idv") },
     expect: [
@@ -123,7 +123,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     action: { label: "Send", target: "payroll-lending-send" },
     app: "payroll",
     body: "Ledgerly runs payroll for Maya's employer and pays her weekend delivery shifts. It states $2,860 a month across both streams, and signs the anchor a later proof needs. Press Send.",
-    chapter: "1 Filling the pod",
+    chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     done: { event: write("payroll", "/issued/maya-employment-income-anchor", "payroll") },
     expect: [
@@ -150,7 +150,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     action: { label: "Send", target: "bank-lending-send" },
     app: "bank",
     body: "Alder Bank summarises six months of Maya's checking account: two regular deposit streams, an average balance, no returned payments in 90 days, and a cash-flow score of 720. Press Send.",
-    chapter: "1 Filling the pod",
+    chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     done: { event: write("bank", "/issued/maya-returned-payments-anchor", "bank") },
     expect: [
@@ -178,8 +178,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Send", target: "bureau-lending-send" },
     app: "bureau",
-    body: "Quillon adds its view of Maya: a FICO 8 score of 612, from two accounts opened recently. Press Send to sign the summary into her pod.",
-    chapter: "1 Filling the pod",
+    body: "Quillon adds its view of Maya: a FICO 8 score of 612, from two accounts opened recently. Press Send to sign the summary into her vault.",
+    chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     done: { event: write("bureau", "/issued/maya-credit-summary", "bureau") },
     expect: [
@@ -237,7 +237,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Apply", target: "fintech-apply" },
     app: "fintech-lender",
-    body: "Maya picks Finchly. Finchly asks to read her identity, income and cash flow for 30 days, keep the loan documents in her pod, and run a credit check. Press Apply, then approve in Cairn.",
+    body: "Maya picks Finchly. Finchly asks to read her identity, income and cash flow for 30 days, keep the loan documents in her vault, and run a credit check. Press Apply, then approve in Cairn.",
     chapter: "3 One decision",
     clock: { day: DAY.apply },
     done: { event: grant("/loans/finchly/") },
@@ -300,7 +300,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "bank",
-    body: "Alder Bank's model looks at the credit score alone. It asked Quillon under Maya's authorisation, and 612 is below its cut-off. Its notice of the decline, with the reasons and the score, is in her pod.",
+    body: "Alder Bank's model looks at the credit score alone. It asked Quillon under Maya's authorisation, and 612 is below its cut-off. Its notice of the decline, with the reasons and the score, is in her vault.",
     chapter: "3 One decision",
     clock: { day: DAY.apply },
     done: {},
@@ -311,7 +311,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "decline-notice",
     lens: {
       chips: [{ kind: "pod write", label: "Adverse action notice" }],
-      headline: "The decline arrives with its reasons, in the pod",
+      headline: "The decline arrives with its reasons, in the vault",
     },
     mode: "summary",
     path: "lending/loans",
@@ -357,7 +357,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Make the payments", target: "fintech-pay" },
     app: "fintech-lender",
-    body: "Four weeks on, Maya has made both payments on time. Press Make the payments: Finchly writes a repayment history credential into her pod and reports the loan to Quillon.",
+    body: "Four weeks on, Maya has made both payments on time. Press Make the payments: Finchly writes a repayment history credential into her vault and reports the loan to Quillon.",
     chapter: "5 Repaying, and leaving",
     clock: { day: DAY.payoff },
     done: { event: write("fintech-lender", "/issued/maya-repayment-history", "fintech-lender") },

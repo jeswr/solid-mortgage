@@ -152,7 +152,7 @@ test("with a published recording the poster plays in place, preload none, with c
       await route.fulfill({
         status: 200,
         headers: { "content-type": "text/vtt" },
-        body: "WEBVTT\n\nintro\n00:00:00.000 --> 00:00:30.000\nThirteen applications, one pod\n",
+        body: "WEBVTT\n\nintro\n00:00:00.000 --> 00:00:30.000\nThirteen applications, one data vault\n",
       });
       return;
     }

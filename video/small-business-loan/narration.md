@@ -13,13 +13,13 @@ steps: publish-cash-flow, tax-compliance, apply, assessment, decision, monitorin
 Northwind Logistics wants a loan for new equipment. A lender will ask for a year of bank statements, tax records, and the company's ownership.
 
 [do: card reuse]
-Northwind already proved who it is and who owns it, when it opened its bank account. That work does not need doing twice.
+Northwind keeps its data in a data vault: a Solid pod the company controls, acting as a vault. It already proved who it is and who owns it, when it opened its bank account. That work does not need doing twice.
 
 ## Data from the source {#source}
 
 [do: step publish-cash-flow]
 [do: act]
-Northwind asks its bank to keep a record of its cash flow up to date in the company's pod. The bank publishes the business's own data to the business.
+Northwind asks its bank to keep a record of its cash flow up to date in the company's data vault. The bank publishes the business's own data to the business.
 
 [do: step tax-compliance]
 [do: act]
@@ -37,7 +37,7 @@ The lender reads twelve months of cash flow at source. No statements are exporte
 
 [do: step decision]
 [do: act]
-The decision, and the reasons for it, are written back to Northwind's pod.
+The decision, and the reasons for it, are written back to Northwind's vault.
 
 ## A standing grant {#monitor}
 

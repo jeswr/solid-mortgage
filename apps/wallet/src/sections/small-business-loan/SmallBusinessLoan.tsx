@@ -135,8 +135,9 @@ export function LoanHome() {
   return (
     <Screen title="Northwind's loan" page="Northwind's equipment loan">
       <p className="muted small">
-        Northwind Logistics LLC's pod, operated by Jordan Blake, managing member. The bank keeps its
-        cash flow record here; the lender reads what Northwind grants and writes its decision back.
+        Northwind Logistics LLC's data vault, operated by Jordan Blake, managing member. The bank
+        keeps its cash flow record here; the lender reads what Northwind grants and writes its
+        decision back.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="Northwind's loan" /> : null}
@@ -157,7 +158,7 @@ export function LoanHome() {
         <section className="card" aria-labelledby="sbl-notice" data-testid="wallet-loan-notice">
           <h2 id="sbl-notice">{delivered.notice.name}</h2>
           <p>{delivered.notice.description}</p>
-          <p className="muted small">Written by Brackenridge Bank into Northwind's pod.</p>
+          <p className="muted small">Written by Brackenridge Bank into Northwind's vault.</p>
         </section>
       ) : null}
       {delivered?.terms !== undefined ? (
@@ -321,7 +322,7 @@ export function LoanRequests() {
           <strong>Grant {state.done} given</strong>
           <p>
             {ORGS[LOAN_GRANTS[state.done].to].organisation} may now use what the grant names. The
-            consent record is in Northwind's pod.
+            consent record is in Northwind's vault.
           </p>
         </div>
       ) : null}
@@ -409,7 +410,7 @@ export function LoanSharing() {
           <p>
             The loan is repaid. Brackenridge Bank can no longer read Northwind's cash flow; the
             withdrawal is in Northwind's consent records. Brackenridge's next read: refused by the
-            pod ({state.done.status}).
+            vault ({state.done.status}).
           </p>
         </div>
       ) : null}
@@ -496,8 +497,8 @@ export function LoanLedger() {
   return (
     <Screen title="Journey ledger" page="Journey ledger" back={BACK}>
       <p className="muted small">
-        From the pods' request log, not typed in: who wrote into Northwind's pod, who read it under
-        which grant, and each lending obligation beside the entries that meet it.
+        From the data vaults' request log, not typed in: who wrote into Northwind's vault, who read
+        it under which grant, and each lending obligation beside the entries that meet it.
       </p>
       <dl className="sbl-totals" data-testid="wallet-loan-totals">
         <div>

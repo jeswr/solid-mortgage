@@ -97,7 +97,7 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
   await expect(svg).toHaveAttribute("data-last", "org-to-org");
   await expect(svg.locator('.arc[data-kind="org-to-org"]')).toHaveCount(1);
   await expect(page.locator("solid-lens .map-caption")).toHaveText(
-    "between organisations, not through the pod",
+    "between organisations, not through the vault",
   );
   await shot(page, info, "organisation to organisation");
 
@@ -106,7 +106,7 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
   await through(page, 14);
   await expect(svg).toHaveAttribute("data-last", "proof");
   await expect(page.locator("solid-lens .map-caption")).toHaveText(
-    "answer only: the pod was not opened",
+    "answer only: the vault was not opened",
   );
   await shot(page, info, "proof");
 
@@ -168,13 +168,13 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
 test("a host-supplied caveat replaces the default", async ({ page }) => {
   await open(
     page,
-    "?caveat={org} keeps what it must by law; its access to {holder}'s pod has ended.",
+    "?caveat={org} keeps what it must by law; its access to {holder}'s data vault has ended.",
   );
   await through(page, 20, true);
   await step(page, "retry", 7);
   await through(page, 21);
   await expect(page.locator("solid-lens [data-caveat]")).toHaveText(
-    "Fernhollow keeps what it must by law; its access to Alex's pod has ended.",
+    "Fernhollow keeps what it must by law; its access to Alex's data vault has ended.",
   );
 });
 

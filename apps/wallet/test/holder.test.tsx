@@ -42,7 +42,7 @@ describe("which holder Cairn shows first", () => {
 describe("the holder switcher", () => {
   it("lists every pod in the wallet with the shown one pressed; Alex's Home is unchanged", () => {
     const { container } = render(<App hook={at("/")} started={never} />);
-    const nav = screen.getByRole("navigation", { name: "Pods in this wallet" });
+    const nav = screen.getByRole("navigation", { name: "Data vaults in this wallet" });
     const buttons = [...nav.querySelectorAll("button")];
     expect(buttons.map((b) => b.textContent)).toEqual([
       "AlexPerson",
@@ -56,7 +56,9 @@ describe("the holder switcher", () => {
       "false",
       "false",
     ]);
-    expect(screen.getByText(/Alex, everything below is in one store you control\./)).toBeTruthy();
+    expect(
+      screen.getByText(/Alex, everything below is in one data vault you control\./),
+    ).toBeTruthy();
     expect(screen.getByText(/Signed in as Alex Rivera/)).toBeTruthy();
     expect(container.querySelector('a[href="/wallet/prove"]')).not.toBeNull();
   });
@@ -64,7 +66,7 @@ describe("the holder switcher", () => {
   it("shows a business holder as its operator, without the mortgage-only Prove card", () => {
     const { container } = render(<App hook={at("/")} started={never} holder="northwind" />);
     expect(
-      screen.getByText(/Everything Northwind Logistics LLC keeps is in one store it controls/),
+      screen.getByText(/Everything Northwind Logistics LLC keeps is in one data vault it controls/),
     ).toBeTruthy();
     expect(screen.getByText(/Signed in as Jordan Blake, for Northwind Logistics LLC/)).toBeTruthy();
     expect(container.querySelector('a[href="/wallet/prove"]')).toBeNull();

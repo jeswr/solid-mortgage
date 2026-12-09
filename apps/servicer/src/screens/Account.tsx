@@ -69,7 +69,7 @@ function PaymentCard({ mandate, today }: { mandate: PaymentMandate; today?: stri
           <dd>{ours ? "Marigold Loan Servicing" : "Another servicer"}</dd>
         </div>
       </dl>
-      <p className="source">Read from your pod · banking/payment-mandate</p>
+      <p className="source">Read from your data vault · banking/payment-mandate</p>
     </section>
   );
 }
@@ -100,7 +100,9 @@ function ContactCard({ contact }: { contact: ContactDetails }) {
           </div>
         ))}
       </dl>
-      <p className="source">Read from your pod · profile/contact. Change it there, not here.</p>
+      <p className="source">
+        Read from your data vault · profile/contact. Change it there, not here.
+      </p>
     </section>
   );
 }
@@ -115,7 +117,7 @@ export function Account() {
     <Shell page="Account">
       <section className="hero">
         <h1>Your account</h1>
-        <p>Everything below is read from your pod under the access you gave.</p>
+        <p>Everything below is read from your data vault under the access you gave.</p>
       </section>
       {allowed ? (
         <div className="grid">

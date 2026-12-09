@@ -24,7 +24,7 @@ export const ORGS: OrgRegistry = Object.freeze({
     actsAs: "alex",
     organisation: "Cairn",
     persona: alex(),
-    role: "Alex's pod provider and personal data app",
+    role: "Alex's data vault provider and personal data app",
     short: "Cairn",
     slug: "wallet",
     themeColor: "#0F5C5A",

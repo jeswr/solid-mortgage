@@ -186,7 +186,7 @@ export function MedHealth() {
   return (
     <Screen title="Health" page="Health">
       <p className="muted small">
-        Rosa's medicines and allergies, in her pod. Every change carries who made it and why.{" "}
+        Rosa's medicines and allergies, in her data vault. Every change carries who made it and why.{" "}
         {NOT_CLINICAL}
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
@@ -261,8 +261,8 @@ export function MedRequests() {
   return (
     <Screen title="Requests" page="Health requests" back={BACK}>
       <p className="muted small">
-        Each grant names who may see what, and why. The pod enforces it; you can withdraw it at any
-        time.
+        Each grant names who may see what, and why. The vault enforces it; you can withdraw it at
+        any time.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="your requests" /> : null}
@@ -570,8 +570,8 @@ export function MedLedger() {
   return (
     <Screen title="Journey ledger" page="Medication journey ledger" back={BACK}>
       <p className="muted small">
-        Counted from the pod's request log, not typed in: who wrote to Rosa's list, who read it,
-        each change with its provenance record, and the read the pod refused.
+        Counted from the vault's request log, not typed in: who wrote to Rosa's list, who read it,
+        each change with its provenance record, and the read the vault refused.
       </p>
       <Totals totals={totals} />
       <div ref={mount} className="mh-ledger" data-tour="med-journey-ledger" />

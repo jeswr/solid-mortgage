@@ -33,7 +33,7 @@ export function Icon({ name }: { name: IconName }) {
 export function Refusal({ status, what }: { status: number; what: string }) {
   return (
     <div className="refusal" role="status">
-      <strong>Refused by Alex's pod.</strong> {what}
+      <strong>Refused by Alex's vault.</strong> {what}
       <span className="mono"> {refusalText(status)}</span>
     </div>
   );
@@ -130,7 +130,7 @@ export function ReadBack() {
           }
         }}
       >
-        Try to read it back from Alex's pod
+        Try to read it back from Alex's vault
       </button>
       {status === undefined ? null : status === 401 || status === 403 ? (
         <Refusal status={status} what="Ledgerly asked to read credentials/employment-income." />

@@ -84,7 +84,7 @@ test("what we received: a yes, who vouches for it, and no numbers", async ({ pag
   await checkPage(page);
 
   // Copperfield has no grant in Alex's pod: the pod refuses, and the screen says so.
-  await page.getByRole("button", { name: "Ask Alex's pod for the income" }).click();
+  await page.getByRole("button", { name: "Ask Alex's vault for the income" }).click();
   await expect(page.getByRole("alert")).toContainText("403 Forbidden");
   expect(
     await statusAs(helperPage, "lender-b", podUrl(world, "alex", "credentials/employment-income")),

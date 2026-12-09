@@ -49,7 +49,7 @@ export function CreditTab() {
     <>
       <Panel
         title="Tri-merge credit report"
-        aside={<Chip tone="info">bureau to lender · not through the pod</Chip>}
+        aside={<Chip tone="info">bureau to lender · not through the vault</Chip>}
       >
         <NotLoaded loaded={report} what="credit report" />
         {isOk(report) && (
@@ -57,11 +57,11 @@ export function CreditTab() {
             <Facts
               rows={[
                 ["Report", <Mono key="r">{report.value.reportNumber}</Mono>],
-                ["Held at", <Mono key="u">{podPath(report.url)} (Quillon's pod)</Mono>],
+                ["Held at", <Mono key="u">{podPath(report.url)} (Quillon's vault)</Mono>],
                 ["Permissible purpose", report.value.permissiblePurpose],
                 [
                   "Consumer's authorisation",
-                  <Mono key="a">{podPath(report.value.authorisedByIri)} (Alex's pod)</Mono>,
+                  <Mono key="a">{podPath(report.value.authorisedByIri)} (Alex's vault)</Mono>,
                 ],
                 [
                   "Monthly debt",
@@ -101,7 +101,7 @@ export function CreditTab() {
           </>
         )}
       </Panel>
-      <Panel title="Score disclosure in Alex's pod" aside={stateChip(notice)}>
+      <Panel title="Score disclosure in Alex's vault" aside={stateChip(notice)}>
         <NotLoaded loaded={notice} what="score notice" />
         {isOk(notice) && (
           <p>
@@ -117,7 +117,7 @@ export function CreditTab() {
         gate={canPullCredit(file.state)}
         run={async () => {
           await runOn(DAY.application, pullCreditAndRunAus);
-          return "Report received from Quillon, score notice written to Alex's pod, findings received from Castellan.";
+          return "Report received from Quillon, score notice written to Alex's vault, findings received from Castellan.";
         }}
         onDone={file.reload}
       />
@@ -261,7 +261,7 @@ function Orders() {
                   {file.state.appraisalOrder === "none" ? "not ordered" : "ordered"}
                 </Chip>
               </td>
-              <td className="dim">Address only: no pod request</td>
+              <td className="dim">Address only: no vault request</td>
             </tr>
             <tr>
               <td>IRS tax transcripts (Form 4506-C)</td>
@@ -272,7 +272,7 @@ function Orders() {
                   {file.state.appraisalOrder === "none" ? "not ordered" : "ordered"}
                 </Chip>
               </td>
-              <td className="dim">IRS answers Juniper: no pod request</td>
+              <td className="dim">IRS answers Juniper: no vault request</td>
             </tr>
           </tbody>
         </table>
@@ -295,7 +295,7 @@ function ReadAgain() {
   return (
     <Panel
       title="Read bank data again"
-      aside={<Chip tone="info">GET {assetsPath} on Alex's pod</Chip>}
+      aside={<Chip tone="info">GET {assetsPath} on Alex's vault</Chip>}
     >
       <p className="dim">
         Sends Juniper's read of Alex's asset credential at source, the read the application used.
@@ -311,11 +311,11 @@ function ReadAgain() {
             // A read only: it does not move the demo clock.
             const read = await readBankDataAgain(worldOn(DAY.revoke));
             setOutcome({ kind: "denied", read });
-            return "The pod refused the read.";
+            return "The vault refused the read.";
           } catch (error) {
             if (error instanceof PodRequestError && error.status < 400) {
               setOutcome({ kind: "allowed", status: error.status });
-              return `The pod allowed the read (${error.status}): Alex's grant G4 is still in force.`;
+              return `The vault allowed the read (${error.status}): Alex's grant G4 is still in force.`;
             }
             throw error;
           }
@@ -325,12 +325,12 @@ function ReadAgain() {
         <div className="denied" data-testid="denied-result">
           <p className="denied-line">
             <Chip tone="bad">{outcome.read.assets} Forbidden</Chip> <Mono>GET {assetsPath}</Mono> ·
-            Alex's pod refused Juniper. Grant G4 was withdrawn.
+            Alex's vault refused Juniper. Grant G4 was withdrawn.
           </p>
           <p className="caveat">{CAVEAT}</p>
           <div className="table-wrap">
             <table className="grid">
-              <caption>Records Juniper keeps in its own pod (read just now)</caption>
+              <caption>Records Juniper keeps in its own vault (read just now)</caption>
               <thead>
                 <tr>
                   <th scope="col">Record</th>
@@ -413,7 +413,7 @@ export function VerificationsTab() {
         gate={canOrderServices(file.state)}
         run={async () => {
           await runOn(DAY.orders, orderServices);
-          return "Appraisal and title ordered; each provider asked Alex for its part and Alex approved. Flood and transcripts ordered outside the pod.";
+          return "Appraisal and title ordered; each provider asked Alex for its part and Alex approved. Flood and transcripts ordered outside the vault.";
         }}
         onDone={file.reload}
       />
@@ -565,7 +565,7 @@ export function PostClosingTab() {
           </p>
         )}
       </Panel>
-      <Panel title="Notices in Alex's pod">
+      <Panel title="Notices in Alex's vault">
         <table className="grid">
           <tbody>
             <NoticeRow
@@ -587,7 +587,7 @@ export function PostClosingTab() {
         run={async () => {
           await runOn(DAY.sale, deliverLoan);
           await runOn(DAY.transferNotice, announceServicingTransfer);
-          return "Castellan purchased the loan. The notice of sale and the servicing transfer notice are in Alex's pod.";
+          return "Castellan purchased the loan. The notice of sale and the servicing transfer notice are in Alex's vault.";
         }}
         onDone={file.reload}
       />

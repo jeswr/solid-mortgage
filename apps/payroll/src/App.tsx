@@ -68,7 +68,7 @@ function Connecting() {
   if (pods !== null) return null;
   return (
     <p className="connecting" role="status">
-      Connecting to the pods in this browser…
+      Connecting to the data vaults in this browser…
     </p>
   );
 }

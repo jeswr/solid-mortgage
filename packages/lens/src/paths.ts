@@ -57,7 +57,7 @@ export function labelFromPath(path: string): string {
     .split("/")
     .filter((x) => x !== "");
   const last = segs[segs.length - 1];
-  return last === undefined ? "the pod root" : humanise(last);
+  return last === undefined ? "the data vault root" : humanise(last);
 }
 
 export function isAclPath(path: string): boolean {

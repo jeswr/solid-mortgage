@@ -139,7 +139,7 @@ function EstimateCard({ state, reload }: { state: DisclosureState; reload: () =>
       <header className="disclosure-head">
         <h2 id="le-heading">Loan Estimate</h2>
         <span className={estimate === undefined ? "chip" : "chip chip-on"}>
-          {estimate === undefined ? "Not yet issued" : "In your pod"}
+          {estimate === undefined ? "Not yet issued" : "In your data vault"}
         </span>
       </header>
       {!state.submitted ? (
@@ -148,7 +148,7 @@ function EstimateCard({ state, reload }: { state: DisclosureState; reload: () =>
           <Link href="/application">Review and submit it</Link> first.
         </p>
       ) : estimate === undefined ? (
-        <Loading label="Delivering your Loan Estimate to your pod…" />
+        <Loading label="Delivering your Loan Estimate to your data vault…" />
       ) : (
         <>
           <p className="disclosure-property">For {addressLine(estimate.subjectProperty.address)}</p>
@@ -196,7 +196,7 @@ function ClosingCard({ state, reload }: { state: DisclosureState; reload: () => 
       <header className="disclosure-head">
         <h2 id="cd-heading">Closing Disclosure</h2>
         <span className={closing === undefined ? "chip" : "chip chip-on"}>
-          {closing === undefined ? "Not yet issued" : "In your pod"}
+          {closing === undefined ? "Not yet issued" : "In your data vault"}
         </span>
       </header>
       {!state.clearToClose ? (
@@ -205,7 +205,7 @@ function ClosingCard({ state, reload }: { state: DisclosureState; reload: () => 
           the estimate.
         </p>
       ) : closing === undefined ? (
-        <Loading label="Delivering your Closing Disclosure to your pod…" />
+        <Loading label="Delivering your Closing Disclosure to your data vault…" />
       ) : (
         <>
           <Dates
@@ -273,11 +273,11 @@ export function DisclosuresPage() {
         <p className="eyebrow">Know before you owe</p>
         <h1>Your disclosures</h1>
         <p className="lede">
-          Juniper delivers each disclosure into your pod, where you keep it. The dates below are on
-          the demo's simulated calendar.
+          Juniper delivers each disclosure into your data vault, where you keep it. The dates below
+          are on the demo's simulated calendar.
         </p>
       </section>
-      {state.status === "loading" ? <Loading label="Reading your pod…" /> : null}
+      {state.status === "loading" ? <Loading label="Reading your data vault…" /> : null}
       {state.status === "error" ? <Failure error={state.error} /> : null}
       {refused?.kind === "refused" ? <Refusal {...refused} /> : null}
       {deliveryError !== undefined && refused === undefined ? (

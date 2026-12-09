@@ -394,7 +394,7 @@ test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Jun
   await expect(juniper).toContainText("Withdrawn", { timeout: 60_000 });
   await expect(page.locator('[data-tour="wallet-revoke-juniper"]')).toHaveCount(0);
   await juniper.getByRole("button", { name: "Show access rules" }).click();
-  await expect(juniper).toContainText("No access rule in your pod names Juniper Home Loans");
+  await expect(juniper).toContainText("No access rule in your data vault names Juniper Home Loans");
 
   // The pod itself now refuses Juniper (the step 23 read); its own loan file is untouched.
   expect(await harness.status("alex", "alex", "consents/g4-withdrawn")).toBe(200);
@@ -452,7 +452,7 @@ test("holders: one wallet shows Alex's, Maya's, Rosa's and Northwind's pods, eac
   // A business holder, shown as its operator.
   await page.locator('[data-tour="wallet-holder-northwind"]').click();
   await expect(page.locator("main")).toContainText(
-    "Everything Northwind Logistics LLC keeps is in one store it controls",
+    "Everything Northwind Logistics LLC keeps is in one data vault it controls",
   );
   await expect(
     page.getByText("Signed in as Jordan Blake, for Northwind Logistics LLC").first(),

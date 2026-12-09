@@ -16,13 +16,13 @@ Alex has just bought a house. Now six organisations need the new address: the st
 Usually that is six forms, and six copies of an address that slowly drift apart.
 
 [do: step address]
-In Alex's pod there is one address. It is described the way a data team would describe a data product: one owner, a stated purpose, and a list of consumers.
+In Alex's data vault, a Solid pod that Alex controls, acting as a vault, there is one address. It is described the way a data team would describe a data product: one owner, a stated purpose, and a list of consumers.
 
 ## Change it once {#change}
 
 [do: step change]
 [do: act]
-Alex changes it once. The proof of address is already in the pod: the deed recorded at closing.
+Alex changes it once. The proof of address is already in the vault: the deed recorded at closing.
 
 [do: step who]
 Then Alex chooses who should know.
@@ -59,7 +59,7 @@ Its grant is withdrawn.
 
 [do: step correction]
 [do: act]
-A week later Alex corrects the unit number. Five organisations pick up the correction. The bank asks, and the pod refuses.
+A week later Alex corrects the unit number. Five organisations pick up the correction. The bank asks, and the vault refuses.
 
 [do: ring-lens last]
 The bank's copy is now out of date, and it knows it is. That is the difference between holding a copy and reading the source.
@@ -71,6 +71,6 @@ The bank's copy is now out of date, and it knows it is. That is the difference b
 One record. Six organisations. Eleven reads. Every one of them is listed here with the grant that allowed it.
 
 [do: card join]
-This is the same pod that carried Alex's mortgage. To build the next sector with us, join the EDMA Solid Community of Practice.
+This is the same data vault that carried Alex's mortgage. To build the next sector with us, join the EDMA Solid Community of Practice.
 
 [pause: 2.5]

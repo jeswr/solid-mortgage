@@ -51,7 +51,7 @@ function Home() {
   return (
     <Page title="Identity, checked once">
       <p className="lede">
-        A one-time identity check. The result is a credential in your own pod, signed by{" "}
+        A one-time identity check. The result is a credential in your own data vault, signed by{" "}
         {org.organisation}, that any lender can check against our published key. We keep a record
         that we issued it. Not your documents.
       </p>
@@ -105,8 +105,8 @@ function Ring({ done }: { done: number }) {
 function Refused({ outcome }: { outcome: Extract<Outcome<unknown>, { state: "refused" }> }) {
   return (
     <p role="alert" className="alert">
-      <strong>Refused by the pod ({outcome.status}).</strong> Maya has not approved Trueline's write
-      slot.
+      <strong>Refused by the vault ({outcome.status}).</strong> Maya has not approved Trueline's
+      write slot.
     </p>
   );
 }
@@ -126,7 +126,7 @@ function Check() {
           device but the result.
         </p>
       </div>
-      {outcome.state === "loading" ? <p role="status">Connecting to the pods…</p> : null}
+      {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
       {outcome.state === "error" ? (
         <p role="alert" className="alert">
           {outcome.message}
@@ -167,7 +167,7 @@ function Check() {
         <h2 id="result-heading">Result</h2>
         {issued ? (
           <p role="status" data-testid="idv-issued">
-            Identity credential signed and written to Maya's pod at{" "}
+            Identity credential signed and written to Maya's data vault at{" "}
             <code>/{CREDENTIAL_PATHS.identity}</code>. Our own record keeps where it went and its
             digest, not a copy.
           </p>
@@ -176,7 +176,7 @@ function Check() {
         )}
         {view !== undefined ? (
           <p className="small" data-testid="idv-read-back">
-            Our read of that credential: the pod answers <strong>{view.readBack}</strong>.{" "}
+            Our read of that credential: the data vault answers <strong>{view.readBack}</strong>.{" "}
             {view.readBack === 200
               ? "Readable."
               : "Maya's slot lets us write once; it never lets us read."}

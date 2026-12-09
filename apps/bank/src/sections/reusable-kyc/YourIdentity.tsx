@@ -100,13 +100,13 @@ export function YourIdentity() {
           timeZone: "UTC",
           year: "numeric",
         })}
-        . We can sign a statement of those checks for your pod: which checks, by what method, and
-        when. It holds no images of your documents, and we can withdraw it.
+        . We can sign a statement of those checks for your data vault: which checks, by what method,
+        and when. It holds no images of your documents, and we can withdraw it.
       </p>
       {outcome.state === "loading" ? <p role="status">Reading our records…</p> : null}
       {outcome.state === "refused" ? (
         <p role="alert" className="refusal">
-          <strong>Refused by the pod ({outcome.status}).</strong>
+          <strong>Refused by the vault ({outcome.status}).</strong>
         </p>
       ) : null}
       {outcome.state === "error" ? (
@@ -130,7 +130,7 @@ export function YourIdentity() {
             <dt>Status</dt>
             <dd className="status">In force on our status list</dd>
             <dt>Held in</dt>
-            <dd>Your pod, under Credentials</dd>
+            <dd>Your data vault, under Credentials</dd>
           </dl>
           <ul className="kyc-checks" aria-label="Checks this statement records">
             {latest.checks.map((check) => (
@@ -182,8 +182,8 @@ export function YourIdentity() {
       </div>
       {get.outcome.state === "ok" ? (
         <p role="status" className="kyc-ok">
-          Signed and stored in your pod. Share it from your wallet with an organisation that relies
-          on our checks.
+          Signed and stored in your data vault. Share it from your wallet with an organisation that
+          relies on our checks.
         </p>
       ) : null}
       {lost.outcome.state === "ok" ? (
@@ -195,7 +195,7 @@ export function YourIdentity() {
       {[get.outcome, lost.outcome].map((action, index) =>
         action.state === "refused" ? (
           <p key={index === 0 ? "get" : "lost"} role="alert" className="refusal">
-            <strong>Refused by the pod ({action.status}).</strong>
+            <strong>Refused by the vault ({action.status}).</strong>
           </p>
         ) : action.state === "error" ? (
           <p key={index === 0 ? "get" : "lost"} role="alert" className="error">

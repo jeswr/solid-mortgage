@@ -108,7 +108,7 @@ export function Prove() {
                 <span className="muted small">
                   Proved from {labelOfPath(source.credential)}, against the anchor{" "}
                   {ORGS[issuer].organisation} signed.{" "}
-                  {has ? "" : "Not in your pod yet: ask the issuer to share it first."}
+                  {has ? "" : "Not in your data vault yet: ask the issuer to share it first."}
                 </span>
               </li>
             );
@@ -143,7 +143,7 @@ export function Prove() {
           {state === "proving"
             ? `Proving with ${isolated ? "several threads" : "one thread"}. This can take a little while.`
             : state === "done"
-              ? `Done in ${seconds ?? 0} s. Each lender got two proofs and two issuer anchors. Neither got your income, your score, or access to your pod.`
+              ? `Done in ${seconds ?? 0} s. Each lender got two proofs and two issuer anchors. Neither got your income, your score, or access to your data vault.`
               : isolated
                 ? "This page can prove with several threads."
                 : "This page proves with one thread."}
@@ -155,7 +155,7 @@ export function Prove() {
         ) : null}
       </section>
       <p className="small muted">
-        The proofs go to each lender's own inbox. No access to your pod is granted.
+        The proofs go to each lender's own inbox. No access to your data vault is granted.
       </p>
     </Screen>
   );

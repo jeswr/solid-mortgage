@@ -46,7 +46,7 @@ test("step 13: the appraiser reads two documents, then submits the signed report
   await page.getByRole("link", { name: "Order PV-7731" }).click();
   await expect(page.getByRole("heading", { name: "Independence" })).toBeVisible();
   await page.getByRole("button", { name: "Try to read Alex's credit summary" }).click();
-  await expect(page.getByRole("alert")).toContainText("Refused by the pod (403)");
+  await expect(page.getByRole("alert")).toContainText("Refused by the vault (403)");
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
 

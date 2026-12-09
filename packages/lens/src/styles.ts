@@ -193,6 +193,9 @@ svg.map .drawer text.dc { fill: var(--ink-2); font-size: 9.5px; font-weight: 700
 svg.map .drawer.pulse-read rect.face { stroke: var(--read); stroke-width: 2.5; }
 svg.map .drawer.pulse-write rect.face { stroke: var(--write); stroke-width: 2.5; }
 svg.map .drawer .seal { fill: var(--seal); }
+svg.map .drawer rect.reach { display: none; }
+svg.map .drawer.reach rect.reach { display: inline; }
+svg.map .drawer.reach rect.face { stroke: var(--ink-2); stroke-width: 1.5; }
 svg.map .drawer[data-key="false"] .key { display: none; }
 svg.map .drawer[data-seal="false"] .seal { display: none; }
 svg.map .org circle.ring { fill: var(--paper); stroke-width: 2.5; }
@@ -204,6 +207,7 @@ svg.map .org.flash circle.ring { stroke-width: 4.5; }
 svg.map .holder circle { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
 svg.map .holder text { fill: var(--ink); font-size: 10.5px; font-weight: 600; }
 svg.map .edge { fill: none; stroke-linecap: round; }
+svg.map .edge .edge-hit { fill: transparent; stroke: none; }
 svg.map .edge[data-state="active"] { stroke: var(--grant); stroke-width: 3; }
 svg.map .edge[data-state="expired"] { stroke: var(--expired); stroke-width: 2; stroke-dasharray: 5 5; }
 svg.map .edge[data-state="revoked"] { stroke: var(--denied); stroke-width: 2; stroke-dasharray: 1 5; }

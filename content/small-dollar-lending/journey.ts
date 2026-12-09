@@ -675,7 +675,7 @@ export async function finchlyReadsAgain(world: World, time = "16:05"): Promise<n
       buildDeliveredDocument({
         creator: webid(world, "fintech-lender"),
         description:
-          "Maya withdrew grant L1. Her pod refused our read of her cash-flow summary (403). We keep the loan records the law requires; we no longer read anything in her pod.",
+          "Maya withdrew grant L1. Her vault refused our read of her cash-flow summary (403). We keep the loan records the law requires; we no longer read anything in her vault.",
         identifier: LOAN.loanNumber,
         iri: accessEndedUrl(world),
         issued: at(world, time),

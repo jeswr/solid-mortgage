@@ -77,7 +77,7 @@ export function LendingCreditSummary() {
         </button>
         {send.outcome.state === "refused" ? (
           <p role="alert" className="sd-alert">
-            <strong>Refused by the pod ({send.outcome.status}).</strong> Maya has not approved our
+            <strong>Refused by the vault ({send.outcome.status}).</strong> Maya has not approved our
             write slot.
           </p>
         ) : null}
@@ -93,13 +93,13 @@ export function LendingCreditSummary() {
           <p>Nothing issued to {PERSON.name} yet.</p>
         ) : (
           <p className="sd-ok" data-testid="bureau-lending-issued">
-            Signed and written to {PERSON.name}'s pod under her slot. We keep a pointer and a digest
-            for each: {view.issued.join(", ")}.
+            Signed and written to {PERSON.name}'s vault under her slot. We keep a pointer and a
+            digest for each: {view.issued.join(", ")}.
           </p>
         )}
         {view !== undefined ? (
           <p data-testid="bureau-lending-read-back">
-            Our read of <code>/{WRITTEN}</code>: the pod answers <strong>{view.readBack}</strong>.{" "}
+            Our read of <code>/{WRITTEN}</code>: the vault answers <strong>{view.readBack}</strong>.{" "}
             {view.readBack === 200 ? "Readable." : "The slot lets us write; it never lets us read."}
           </p>
         ) : null}

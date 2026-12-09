@@ -37,7 +37,7 @@ export function HomePage() {
         </h1>
         <p className="hero-lede">
           Your wallet proves the answers. We never see your income, your score or your files, and we
-          get no access to your pod.
+          get no access to your data vault.
         </p>
         <a
           className="cta"

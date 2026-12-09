@@ -165,7 +165,7 @@ export function OrderDetail() {
         </p>
       </section>
       <section className="panel" aria-labelledby="access">
-        <h2 id="access">What we may read in Alex's pod</h2>
+        <h2 id="access">What we may read in Alex's vault</h2>
         <ul className="access-list">
           <li>
             <code>{podPath(urls.property())}</code>: the property record
@@ -198,7 +198,7 @@ export function OrderDetail() {
             why="G5 covers the property record and the purchase agreement only."
           />
         ) : (
-          <p role="status">The pod answered {probeStatus}.</p>
+          <p role="status">The vault answered {probeStatus}.</p>
         )}
       </section>
       <section className="panel" aria-labelledby="messages">
@@ -321,7 +321,7 @@ export function Field() {
                     <dd>{factsValue.agreement.sellerName}</dd>
                   </dl>
                 )}
-                <p className="phone-source">Read from Alex's pod under G5.</p>
+                <p className="phone-source">Read from Alex's vault under G5.</p>
               </section>
               <section aria-labelledby="checklist">
                 <h2 id="checklist">Inspection</h2>
@@ -354,7 +354,7 @@ export function Field() {
                   ))}
                 </ul>
                 <p className="phone-source">
-                  Appraiser's worksheet, not from any pod. {FIGURE_TAG}.
+                  Appraiser's worksheet, not from any data vault. {FIGURE_TAG}.
                 </p>
               </section>
               <section aria-labelledby="value">
@@ -429,11 +429,11 @@ export function Review() {
             <h2 id="delivery">Delivery</h2>
             <p>
               {order?.delivered
-                ? `${order.customer} checked the signature and marked order ${order.number} delivered. As creditor, it puts Alex's copy in Alex's pod.`
+                ? `${order.customer} checked the signature and marked order ${order.number} delivered. As creditor, it puts Alex's copy in Alex's vault.`
                 : "Sent to the lender's inbox; the lender has not yet marked the order delivered."}
             </p>
             <p className="muted">
-              Plumbline's grant G5 ends with delivery. The copy in Alex's pod is the evidence;
+              Plumbline's grant G5 ends with delivery. The copy in Alex's vault is the evidence;
               Alex's wallet sees it and removes the access rule when it next applies expiries.
             </p>
           </section>

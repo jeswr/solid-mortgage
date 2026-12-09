@@ -28,7 +28,7 @@ export function Activity() {
     <Screen title="Activity" page="Activity" back={{ href: "/sharing", label: "Sharing" }}>
       <p className="lede">
         A consent record is written each time you give, withdraw or end access. Cairn keeps them in
-        your pod; the access rules are what the pod enforces.
+        your data vault; the access rules are what the vault enforces.
       </p>
       {data.error !== undefined ? <Problem error={data.error} /> : null}
       {data.data === undefined && data.error === undefined ? (

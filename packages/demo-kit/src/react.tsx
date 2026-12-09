@@ -351,7 +351,7 @@ export function CatchUp({
       {state.running ? null : <p>{label}</p>}
       <p className="muted">
         Exploring on your own? This restarts the demo from its starting data and runs the {count}{" "}
-        earlier steps of the journey, in order, against the pods in your browser.
+        earlier steps of the journey, in order, against the data vaults in your browser.
       </p>
       <button
         type="button"
@@ -386,7 +386,7 @@ export function Refusal({
 }) {
   return (
     <div className="refusal" role="alert">
-      <strong>Refused by the pod ({status}).</strong> {method} {podPath(url)}
+      <strong>Refused by the vault ({status}).</strong> {method} {podPath(url)}
       {why === undefined ? null : <span className="refusal-why"> {why}</span>}
     </div>
   );
@@ -402,7 +402,7 @@ export function OutcomeNote({
 }) {
   switch (outcome.state) {
     case "loading":
-      return <p className="muted">Reading the pods…</p>;
+      return <p className="muted">Reading the data vaults…</p>;
     case "refused":
       return <Refusal {...outcome} {...(why === undefined ? {} : { why })} />;
     case "error":
@@ -592,9 +592,9 @@ export function StartFailed({ org, error }: { org: OrgRecord; error: unknown }) 
     <DemoTrust org={org}>
       <TrustBanner />
       <main id="main" className="work">
-        <h1>The pods could not start</h1>
+        <h1>The data vaults could not start</h1>
         <p>
-          This demo keeps every pod in your browser. They did not start here:{" "}
+          This demo keeps every data vault in your browser. They did not start here:{" "}
           {error instanceof Error ? error.message : String(error)}
         </p>
       </main>

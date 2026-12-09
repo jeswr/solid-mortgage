@@ -14,13 +14,13 @@ note: provisional until the apps exist. Check the reliance wording against 31 CF
 When Alex opened a bank account, the bank checked who they were. Now Alex wants a credit card from another company, which must run its own checks.
 
 [do: card twice]
-Usually that means the same passport, the same proof of address, and another copy of both.
+Usually that means the same passport, the same proof of address, and another copy of both. Here, Alex keeps personal data in a data vault: a Solid pod that Alex controls, acting as a vault.
 
 ## What the bank can say {#attest}
 
 [do: step attestation]
 [do: act]
-Alex asks the bank for a statement of what it verified: which checks, by what method, and when. The statement is signed, and holds no images of documents. It goes into Alex's pod.
+Alex asks the bank for a statement of what it verified: which checks, by what method, and when. The statement is signed, and holds no images of documents. It goes into Alex's vault.
 
 ## One read {#apply}
 
@@ -39,13 +39,13 @@ That agreement matters. One institution may rely on another's checks only under 
 
 [do: step not-shared]
 [do: lens not-shared]
-The card company did not see the identity document, the bank account, or anything else in the pod.
+The card company did not see the identity document, the bank account, or anything else in the vault.
 
 ## Used once {#revoke}
 
 [do: step used-up]
 [do: act]
-If it asks again, the pod refuses. A one-time grant is used up.
+If it asks again, the vault refuses. A one-time grant is used up.
 
 [do: step reissue]
 Later, Alex loses the identity document.

@@ -5,6 +5,7 @@ It predates the static rebuild (decision 0017, `docs/rebuild/design.md`); where 
 The audience is EDMA members: lenders, GSEs, credit bureaus, data and verification providers, title and appraisal firms, and regulators' staff.
 **Use the preferred term. Never use the terms in the "Use instead of" column.** If a term you need is missing, add it here with a source before you use it.
 Source keys (`[R…]` repo, `[E…]` external) resolve in the source list at the end. External sources were checked on 2026-10-14.
+**Say "data vault", not "pod", in visitor copy.** Solid calls the store a pod. Banks already say "data vault", and "wallet" means something else to them. So the demos say "data vault" (or "vault" once the subject is clear), and each entry point says once that it is "a Solid pod acting as a data vault", so a reader of Solid's own documents is not lost. Keep "pod" in code, identifiers, paths and technical notes about the server. Source: maintainer decision, 9 Dec 2026 call with the ODI and Tim Berners-Lee, for the financial-services audience.
 
 ## 1. Style rules for demo copy
 
@@ -26,7 +27,7 @@ Source keys (`[R…]` repo, `[E…]` external) resolve in the source list at the
 8. **No invented metaphors or slogans.** Replace them with the process stage they stand for:
    - "Fill the vault" → **"Verify income, assets and credit"**
    - "Shop without undressing" → **"Check prequalification criteria"** (explain the proof and its limitation in the body)
-   - "One-click application" → **"Apply with data from the pod"**
+   - "One-click application" → **"Apply with data from the data vault"**
    - "Nothing goes stale" → **"Check the employment credential"** (the demo checks a credential; it does not re-verify employment)
    - "Close and stay in control" → **"Close the loan and transfer servicing"**
 
@@ -36,7 +37,7 @@ Source keys (`[R…]` repo, `[E…]` external) resolve in the source list at the
    - Never cite internal decision numbers on screen.
 10. **Do not overclaim.** Write "controls access to", not "owns". Write "consumer-permissioned data", not "borrower-owned data". Do not claim encryption or "user-held keys" unless the build implements them. Write "simulated" for anything not real.
 11. **Explain each Solid concept in one line on first use, in financial-services terms:**
-    - **Pod**: "a personal data store the borrower controls; the borrower sets who may read it".
+    - **Data vault**: "a Solid pod acting as a vault: a personal data store the borrower controls; the borrower sets who may read it". Say "Solid pod" once, on first use, then "data vault" or "vault".
     - **WebID**: "a web address that identifies a person or organisation, like a login identity anyone can check".
     - **Web Access Control**: "the pod's permission list: who may read or write each item".
     - **Verifiable credential**: "a signed verification record". Define it once per surface and link to the longer explanation elsewhere.
@@ -176,8 +177,9 @@ Source keys (`[R…]` repo, `[E…]` external) resolve in the source list at the
 
 | Preferred term | Definition | Use instead of | Source |
 |---|---|---|---|
-| **pod** (Solid pod) | A personal online data store that the borrower controls. In Solid, organisations read from it or write to it only with permission; this local demo makes every request as Alex and does not enforce separate organisation permissions. The spec calls it a "storage". | "vault" (as a place: "into the vault"), "Data Vault pod", "fill the vault" | [E14] Solid Protocol |
-| **Cairn** | The fictional pod provider whose app (`apps/wallet`, `/wallet/`) is Alex's personal data app. Use it only as an app or organisation name. | "Data Vault" (the old app name), "vault" (as a metaphor for security) | `content/orgs.ts`; decision 0017 |
+| **data vault** (visitor term) | The preferred visitor term for the Solid pod: "a Solid pod acting as a data vault" on first use, then "data vault", or "vault" once the subject is clear ("Alex's vault", "vault read"). Plural: "data vaults". | "pod" (in visitor copy), "Data Vault pod", "fill the vault", "wallet" (as a place for data) | Maintainer decision, 9 Dec 2026 call with the ODI and Tim Berners-Lee (financial-services audience) |
+| **pod** (Solid pod) | The Solid term for a personal online data store that the borrower controls. In Solid, organisations read from it or write to it only with permission. The spec calls it a "storage". Use "pod" in code, identifiers, paths and technical notes; in visitor copy say "data vault" and name the pod once, on first use. | — | [E14] Solid Protocol |
+| **Cairn** | The fictional data vault provider whose app (`apps/wallet`, `/wallet/`) is Alex's personal data app. Use it only as an app or organisation name. | "Data Vault" (the old app name), "vault" as a metaphor for security ("locked in the vault") | `content/orgs.ts`; decision 0017 |
 | **WebID** | A web address (URI) that identifies a person or organisation and links to their public profile. | "identity document" | [E14] WebID |
 | **Web Access Control (WAC)** / **access control list (ACL)** | The Solid permission system: an ACL lists which agents may read, write, append or control each resource. | "access rules" (acceptable in the activity panel only) | [E14] WAC |
 | **sign in** / **Solid-OIDC** | Authentication of a person or organisation to a pod, using OpenID Connect. | "rail", "server rail", "DPoP-bound Solid-OIDC holder binding" (visitor copy) | [E14] Solid-OIDC |
@@ -192,7 +194,7 @@ Source keys (`[R…]` repo, `[E…]` external) resolve in the source list at the
 |---|---|---|---|---|
 | 1 | Fill the vault | **Verify income, assets and credit** | VOE/VOI, VOA, credit report | GSE-accepted verification providers (DU validation service; LPA AIM) |
 | 2 | Shop without undressing | **Check prequalification criteria** | Prequalification (not preapproval) | CFPB prequalification vs preapproval; Reg B comment 2(f)-3 |
-| 3 | One-click application | **Apply with data from the pod** | Application (URLA), illustrative loan terms (not a Loan Estimate), AUS run, appraisal, title search result | 12 CFR 1026.19(e)(1)(iii) |
+| 3 | One-click application | **Apply with data from the data vault** | Application (URLA), illustrative loan terms (not a Loan Estimate), AUS run, appraisal, title search result | 12 CFR 1026.19(e)(1)(iii) |
 | 4 | Nothing goes stale | **Check the employment credential** | Credential signature, status and validity check; replacement credential; conditions, clear to close. Employment re-verification is not demonstrated. | Fannie Mae B3-3.1-04 (timing depends on the option used); B1-1-03 |
 | 5 | Close and stay in control | **Close the loan and transfer servicing** | Closing Disclosure, consummation, eClosing, servicing transfer, revoke access | 12 CFR 1026.19(f)(1)(ii); 12 CFR 1024.33(b) |
 
@@ -229,7 +231,7 @@ The scan covered user-facing strings in `apps/*/app/**/*.tsx`, `apps/*/component
 | "Fill the vault" | `apps/tour/app/content/chapters.ts:70`; `apps/verifications/app/page.tsx:18`; `apps/verifications/components/flow-page.tsx:80`; `apps/wallet/app/credentials/page.tsx:16`; `scripts/demo/steps.ts:39, 48, 56, 66` | "Verify income, assets and credit" |
 | "Shop without undressing" | `apps/tour/app/content/chapters.ts:81, 99`; `apps/lender-boa/app/prequal/page.tsx:19`; `apps/wallet/app/assistant/page.tsx:16`; `apps/wallet/app/prequal/page.tsx:20`; `apps/wallet/components/vault-home.tsx:109`; `scripts/demo/steps.ts:73, 84, 93` | "Check prequalification criteria" |
 | "compare without disclosure" (inconsistent scene 2 name) | `apps/lender-53/app/page.tsx:14` | same as above |
-| "One-click application" / "one click" | `apps/tour/app/content/chapters.ts:129, 134, 144`; `apps/lender-boa/app/page.tsx:13, 21`; `apps/lender-boa/app/application/page.tsx:20`; `apps/lender-boa/app/assistant/page.tsx:16`; `apps/lender-boa/app/freshness/page.tsx:28`; `apps/lender-boa/components/freshness-panel.tsx:162`; `apps/gse/app/page.tsx:16`; `apps/verifications/app/page.tsx:27, 75`; `apps/verifications/components/flow-page.tsx:132, 142`; `scripts/demo/steps.ts:100, 110, 120, 129, 165` | "Apply with data from the pod"; for re-issue, drop the click count |
+| "One-click application" / "one click" | `apps/tour/app/content/chapters.ts:129, 134, 144`; `apps/lender-boa/app/page.tsx:13, 21`; `apps/lender-boa/app/application/page.tsx:20`; `apps/lender-boa/app/assistant/page.tsx:16`; `apps/lender-boa/app/freshness/page.tsx:28`; `apps/lender-boa/components/freshness-panel.tsx:162`; `apps/gse/app/page.tsx:16`; `apps/verifications/app/page.tsx:27, 75`; `apps/verifications/components/flow-page.tsx:132, 142`; `scripts/demo/steps.ts:100, 110, 120, 129, 165` | "Apply with data from the data vault"; for re-issue, drop the click count |
 | "Nothing goes stale" / "goes stale" | `apps/tour/app/content/chapters.ts:154`; `apps/gse/app/page.tsx:14`; `apps/lender-boa/app/page.tsx:19`; `apps/lender-boa/app/freshness/page.tsx:20`; `apps/verifications/app/page.tsx:27, 70`; `apps/verifications/components/flow-page.tsx:142`; `scripts/demo/steps.ts:155, 164, 174`; `apps/tour/app/content/app-guide.ts:63` | "Check the employment credential"; "expired" |
 | "Close and stay in control" / "Sign once. See every consent change." | `apps/tour/app/content/chapters.ts:184`; `apps/closing/app/closing-experience.tsx:92, 98`; `apps/wallet/app/ledger/page.tsx:17`; `scripts/demo/steps.ts:184–223` | "Close the loan and transfer servicing" |
 | "Walk away clean", "no PII left behind" | `apps/tour/app/content/chapters.ts:95`; `apps/lender-boa/app/page.tsx:9` | "The proof exchange does not directly send the exact income or credit score. Do not infer deletion or retention practices from that." |
@@ -272,7 +274,7 @@ The scan covered user-facing strings in `apps/*/app/**/*.tsx`, `apps/*/component
 | "grant" (bare noun), "scoped pod access", "the grant Alex already gave", "existing consent" | `apps/tour/app/content/chapters.ts:109, 114–116, 134, 145`; `apps/lender-boa/app/page.tsx:15, 21`; `apps/gse/app/page.tsx:10`; `apps/verifications/app/page.tsx:28, 75`; `apps/lender-boa/app/freshness/page.tsx:28` | "access permission"; "the access Alex already gave"; "grant access" (verb) |
 | "access rules" in borrower-facing copy | `scripts/demo/steps.ts:196, 206, 225`; `apps/tour/app/content/app-guide.ts:46` | "permission list" (borrower copy). "access control list (ACL)" stays in the activity panel. |
 | "Take the lender's access away", "withdrawn organisation" | `scripts/demo/steps.ts:205`; `apps/wallet/app/grants/page.tsx:41` | "Remove lender access to closing record"; "an organisation whose access was removed" |
-| "mortgage folder" | `scripts/demo/steps.ts:225, 229` | "your mortgage data (the loan file in your pod)" |
+| "mortgage folder" | `scripts/demo/steps.ts:225, 229` | "your mortgage data (the loan file in your data vault)" |
 
 ### 4.6 Cryptography and engineering jargon in visitor copy
 
@@ -285,7 +287,7 @@ The scan covered user-facing strings in `apps/*/app/**/*.tsx`, `apps/*/component
 | "eClose ceremony", "signing ceremony", "eSign ceremony" | `apps/closing/app/closing-experience.tsx:101–102, 137, 148, 313, 336`; `apps/closing/app/layout.tsx:22`; `apps/tour/app/content/chapters.ts:169, 171`; `apps/tour/app/content/services.ts:235` | "eClosing"; "Simulate closing" / "Simulate signing" |
 | "attests" / "attested" / "VC-attested" as general verbs | `apps/tour/app/content/chapters.ts:56, 60`; `apps/tour/app/content/services.ts:204`; `apps/lender-boa/app/pipeline/page.tsx:76`; `apps/verifications/components/flow-page.tsx:90`; `apps/gse/app/underwriting/page.tsx:61` | "verified by [provider]"; "What this credential contains" |
 | "URLA subset" | `apps/lender-boa/app/page.tsx:15` | "URLA sections 1–3" (or whichever sections are prefilled) |
-| "Data Vault pod", "into the vault", "vault" as a place | `apps/verifications/app/page.tsx:26`; `apps/verifications/components/flow-page.tsx:82, 110`; `apps/verifications/components/issue-panel.tsx:74`; `apps/tour/app/content/chapters.ts:50, 55, 65`; `apps/tour/app/content/services.ts:182`; `scripts/demo/steps.ts:41, 67–68` | "Alex's pod" (the place); "the Data Vault app" (the app) |
+| "Data Vault pod", "fill the vault" | `apps/verifications/app/page.tsx:26`; `apps/verifications/components/flow-page.tsx:82, 110`; `apps/verifications/components/issue-panel.tsx:74`; `apps/tour/app/content/chapters.ts:50, 55, 65`; `apps/tour/app/content/services.ts:182`; `scripts/demo/steps.ts:41, 67–68` | "Alex's data vault" (the place); "Cairn" (the app) |
 
 ## Sources
 

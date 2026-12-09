@@ -75,7 +75,7 @@ describe("loadWrapped and listMembers", () => {
       url: `${BASE}x`,
     });
     expect(await listMembers(fakeFetch({}, 500), `${BASE}x/`)).toEqual({
-      message: "the pod answered 500",
+      message: "the data vault answered 500",
       state: "error",
       url: `${BASE}x/`,
     });

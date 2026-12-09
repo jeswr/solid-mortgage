@@ -59,7 +59,7 @@ export const CHAPTERS = Object.freeze([
 export const TOUR: readonly TourStep[] = Object.freeze([
   {
     app: "wallet",
-    body: "Alex closed on 14 Larch Lane yesterday. Cairn shows the one address record in Alex's pod, and its description as a data product: one owner, a stated purpose, and the organisations that read it.",
+    body: "Alex closed on 14 Larch Lane yesterday. Alex's data vault, a Solid pod acting as a vault, holds one address record. Cairn shows it as a data product: owner, purpose, readers. The Solid Lens on the right shows every read, write and permission.",
     chapter: "1 One address",
     clock: { day: DAY.moved },
     // Done when the page has read the data product description (a summary step opened by the
@@ -82,7 +82,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Save address", target: "wallet-mh-save-address" },
     app: "wallet",
-    body: "Alex types the new address once, effective today. Cairn checks it against the recording receipt from closing, already in the pod, and links it as the proof of address. Press Save address.",
+    body: "Alex types the new address once, effective today. Cairn checks it against the recording receipt from closing, already in the vault, and links it as the proof of address. Press Save address.",
     chapter: "1 One address",
     clock: { day: DAY.moved },
     done: { event: write("alex", "/profile/address", "alex") },
@@ -96,7 +96,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "pod read", label: "Recording receipt" },
         { kind: "pod write", label: "Your address" },
       ],
-      headline: "One write. The evidence was already in the pod from closing",
+      headline: "One write. The evidence was already in the vault from closing",
     },
     mode: "interactive",
     path: "moving/address",
@@ -297,7 +297,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "The journey ledger lists every read of Alex's address, with the grant that allowed it, and the one the pod refused. The totals are counted from that log.",
+    body: "The journey ledger lists every read of Alex's address, with the grant that allowed it, and the one the vault refused. The totals are counted from that log.",
     chapter: "Summary",
     clock: { day: DAY.correction },
     done: {},

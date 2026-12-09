@@ -381,7 +381,7 @@ export class LensModel {
       return existing;
     }
     const seg = dp.replace(/\//g, "");
-    const fallback = seg === "" ? "Pod root" : humanise(seg);
+    const fallback = seg === "" ? "Data vault root" : humanise(seg);
     return this.addDrawer({ path: dp, label: label ?? fallback }, seq, label !== undefined);
   }
 

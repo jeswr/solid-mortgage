@@ -2,14 +2,15 @@
 
 **Solid mortgage demo**: a US home purchase, from pre-qualification to loan servicing, told
 through thirteen apps of twelve fictional organisations that all work from one person's
-[Solid](https://solidproject.org/) pod. Built for the EDMA Solid Community of Practice.
+data vault: a [Solid](https://solidproject.org/) pod acting as a vault. The demos say "data
+vault" because their audience is financial services; Solid's own documents say "pod". Built for the EDMA Solid Community of Practice.
 
 > CONCEPT DEMO. Every organisation and person in it is fictional. Sign-in is simulated; access
 > control, signatures and proofs are real. Everything runs in your browser and nothing is sent to
 > a server.
 
 The demo is one static site (decision [0017](decisions/0017-static-rebuild.md)): each
-organisation app is served under `/<slug>/`, and the pods run in the visitor's browser in a
+organisation app is served under `/<slug>/`, and the data vaults (Solid pods) run in the visitor's browser in a
 service worker backed by sparq's wasm Solid server (`@sparq-org/solid-server`). The previous
 Next.js apps were removed on 19 Nov 2026; their code is in the git history before that commit.
 

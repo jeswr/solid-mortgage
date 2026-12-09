@@ -36,9 +36,12 @@ test("before Northwind approves S2, the pod refuses the assessment", async ({ pa
   await freePlay(page, "/business-lender/loan");
   await checkPage(page);
   await page.locator('[data-tour="lender-loan-assess"]').click();
-  await expect(page.getByTestId("lender-refused")).toContainText(/Refused by the pod \(40[13]\)/, {
-    timeout: 60_000,
-  });
+  await expect(page.getByTestId("lender-refused")).toContainText(
+    /Refused by the vault \(40[13]\)/,
+    {
+      timeout: 60_000,
+    },
+  );
   await expect(page.getByTestId("lender-deal-sheet")).toHaveCount(0);
   expect(
     (await readAs(page, "business-lender", "business-lender/credit/northwind/assessment")).status,
@@ -97,7 +100,7 @@ test("steps 4, 5 and 7 from their tour buttons, with the refusals after S2 and S
   // S2 has ended (its 30 days ran out): the pod refuses another write-back.
   await freePlay(page, "/business-lender/loan/decision");
   await page.locator('[data-tour="lender-loan-decide"]').click();
-  await expect(page.getByTestId("lender-refused")).toContainText("Refused by the pod (403)", {
+  await expect(page.getByTestId("lender-refused")).toContainText("Refused by the vault (403)", {
     timeout: 60_000,
   });
 
@@ -106,7 +109,7 @@ test("steps 4, 5 and 7 from their tour buttons, with the refusals after S2 and S
   await actStep(page, "revoke");
   await freePlay(page, "/business-lender/loan/covenants");
   await page.locator('[data-tour="lender-loan-quarter"]').click();
-  await expect(page.getByTestId("lender-refused")).toContainText("Refused by the pod (403)", {
+  await expect(page.getByTestId("lender-refused")).toContainText("Refused by the vault (403)", {
     timeout: 60_000,
   });
   await checkPage(page);

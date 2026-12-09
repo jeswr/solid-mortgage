@@ -23,7 +23,7 @@ export interface Perspective {
 export const MORTGAGE_STAGES: readonly StoryStage[] = [
   {
     title: "Getting ready",
-    text: "Payroll, bank and credit bureau each write one signed credential to Alex's pod.",
+    text: "Payroll, bank and credit bureau each write one signed credential to Alex's data vault, a Solid pod that Alex controls.",
   },
   {
     title: "Shopping",
@@ -31,15 +31,15 @@ export const MORTGAGE_STAGES: readonly StoryStage[] = [
   },
   {
     title: "Applying",
-    text: "Alex grants Juniper Home Loans access. The application fills itself in from the pod, and the Loan Estimate arrives there.",
+    text: "Alex grants Juniper Home Loans access. The application fills itself in from the vault, and the Loan Estimate arrives there.",
   },
   {
     title: "Processing",
-    text: "The appraiser, title company and insurer each read only what their job needs, and write their results back to the pod.",
+    text: "The appraiser, title company and insurer each read only what their job needs, and write their results back to the vault.",
   },
   {
     title: "Closing",
-    text: "The Closing Disclosure and the signed documents go to the pod. The county records the deed in its public land records.",
+    text: "The Closing Disclosure and the signed documents go to the vault. The county records the deed in its public land records.",
   },
   {
     title: "After closing",
@@ -54,7 +54,7 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
     did: "Approved each request after seeing what it asked for, why and until when. Withdrew the original lender's access at the end.",
     saw: "Every read, write and grant on their own data, as it happened.",
     neverSaw:
-      "A document to upload or a form to re-type. Every record stayed in Alex's pod as the single copy.",
+      "A document to upload or a form to re-type. Every record stayed in Alex's vault as the single copy.",
   },
   {
     name: "Juniper Home Loans",
@@ -87,7 +87,7 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
   {
     name: "Sextant Title & Escrow",
     role: "Title and settlement agent",
-    did: "Wrote the title commitment to the pod and ran the signing.",
+    did: "Wrote the title commitment to the vault and ran the signing.",
     saw: "A name and the purchase contract.",
     neverSaw: "Alex's finances.",
   },
@@ -95,7 +95,7 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
     name: "Wrenfield Mutual",
     role: "Homeowner's insurer",
     did: "Quoted, then wrote evidence of insurance once for the lender to read.",
-    saw: "Property facts already in the pod.",
+    saw: "Property facts already in the vault.",
     neverSaw: "Alex's income or credit.",
   },
   {

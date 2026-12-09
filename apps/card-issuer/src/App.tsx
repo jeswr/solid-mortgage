@@ -145,7 +145,7 @@ function Refused({
   return (
     <div role="alert" className="alert">
       <p>
-        <strong>Refused by the pod ({outcome.status}).</strong> {children}
+        <strong>Refused by the vault ({outcome.status}).</strong> {children}
       </p>
     </div>
   );
@@ -346,7 +346,7 @@ function Apply() {
       <p className="lede">
         Applying as {org.persona?.name}. Every card issuer must know who it is lending to.
       </p>
-      {outcome.state === "loading" ? <p role="status">Connecting to the pods…</p> : null}
+      {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
       {outcome.state === "error" ? (
         <p role="alert" className="alert">
           {outcome.message}
@@ -418,8 +418,8 @@ function Apply() {
         <section className="panel" aria-labelledby="record-heading">
           <h2 id="record-heading">2. What Pennant keeps</h2>
           <p data-testid="card-record">
-            A record of the check in Pennant's own pod, made {when(recorded.checkedAt)}: signature{" "}
-            {recorded.signature === true ? "verified" : "not verified"}, status{" "}
+            A record of the check in Pennant's own data vault, made {when(recorded.checkedAt)}:
+            signature {recorded.signature === true ? "verified" : "not verified"}, status{" "}
             {recorded.status === true ? "checked" : "not checked"}, and a digest of the statement (
             <code>{recorded.sha256.slice(0, 12)}…</code>). Not a copy.
           </p>
@@ -437,9 +437,9 @@ function Apply() {
           {refreshed !== undefined && refreshed !== 200 ? (
             <div role="alert" className="alert" data-testid="card-refresh-refused">
               <p>
-                <strong>Refused by the pod ({refreshed}).</strong> One-time grant, closed by Alex's
-                wallet after Pennant's first read. Pennant keeps its record of the check; it cannot
-                read the statement again.
+                <strong>Refused by the vault ({refreshed}).</strong> One-time grant, closed by
+                Alex's wallet after Pennant's first read. Pennant keeps its record of the check; it
+                cannot read the statement again.
               </p>
             </div>
           ) : refreshed === 200 ? (

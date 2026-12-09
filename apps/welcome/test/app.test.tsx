@@ -65,7 +65,7 @@ describe("home", () => {
     render(<App hook={at("/")} probe={missing} />);
     const primer = document.getElementById("solid") as HTMLElement;
     const terms = [...primer.querySelectorAll("dt")].map((node) => node.textContent);
-    expect(terms).toEqual(["Pod", "Grant", "Credential", "Audit trail"]);
+    expect(terms).toEqual(["Data vault", "Grant", "Credential", "Audit trail"]);
   });
 
   it("puts single interactions before whole journeys, every demo in one of them", () => {
@@ -320,7 +320,7 @@ describe("honesty and ledger", () => {
     render(<App hook={at("/journey")} />);
     const table = await screen.findByRole("table");
     expect(readGrantsOnRecord).toHaveBeenCalled();
-    expect(screen.getByRole("heading", { name: "Grants on record in Alex's pod" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Grants on record in Alex's vault" })).toBeTruthy();
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
       "G4JuniperApplyWithdrawnDay 40",

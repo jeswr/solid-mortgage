@@ -270,7 +270,7 @@ describe("createPodHooks", () => {
 
   it("renders outcomes", () => {
     const { rerender } = render(<OutcomeNote outcome={{ state: "loading" }} />);
-    expect(screen.getByText("Reading the pods…")).toBeTruthy();
+    expect(screen.getByText("Reading the data vaults…")).toBeTruthy();
     rerender(
       <OutcomeNote
         outcome={{ method: "GET", state: "refused", status: 403, url: "http://h/pods/alex/a" }}
@@ -278,14 +278,14 @@ describe("createPodHooks", () => {
       />,
     );
     expect(screen.getByRole("alert").textContent).toBe(
-      "Refused by the pod (403). GET /alex/a No grant.",
+      "Refused by the vault (403). GET /alex/a No grant.",
     );
     rerender(<OutcomeNote outcome={{ message: "boom", state: "error" }} />);
     expect(screen.getByRole("alert").textContent).toBe("Something went wrong: boom");
     rerender(<OutcomeNote outcome={{ state: "idle" }} />);
     expect(screen.queryByRole("alert")).toBeNull();
     rerender(<Refusal method="PUT" status={401} url="http://h/pods/bank/b" />);
-    expect(screen.getByRole("alert").textContent).toBe("Refused by the pod (401). PUT /bank/b");
+    expect(screen.getByRole("alert").textContent).toBe("Refused by the vault (401). PUT /bank/b");
   });
 });
 
@@ -433,7 +433,9 @@ describe("StartFailed", () => {
       title: "Example Desk",
     };
     const { container } = render(<StartFailed error={new Error("no worker")} org={org} />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("The pods could not start");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "The data vaults could not start",
+    );
     expect(container.textContent).toContain("They did not start here: no worker");
     expect(container.querySelector("[data-demo-trust]")).not.toBeNull();
   });

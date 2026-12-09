@@ -73,10 +73,10 @@ export function Revenue() {
         <span className="revenue-mono">{TAX.taxIdLast4}</span>
       </p>
       {outcome.state === "loading" ? (
-        <p role="status">Connecting to the pods…</p>
+        <p role="status">Connecting to the data vaults…</p>
       ) : outcome.state === "refused" ? (
         <p role="alert" className="alert">
-          <strong>Refused by the pod ({outcome.status}).</strong>
+          <strong>Refused by the vault ({outcome.status}).</strong>
         </p>
       ) : outcome.state === "error" ? (
         <p role="alert" className="alert">
@@ -88,8 +88,8 @@ export function Revenue() {
           <h2>Tax compliance credential</h2>
           <p>
             A lender may ask whether Northwind's state taxes are in order. We sign a credential that
-            says so, and Northwind keeps it in its own pod. It states the turnover band, never a
-            figure, and it is valid for {TAX.validDays} days.
+            says so, and Northwind keeps it in its own data vault. It states the turnover band,
+            never a figure, and it is valid for {TAX.validDays} days.
           </p>
           <button
             type="button"
@@ -109,11 +109,11 @@ export function Revenue() {
           </button>
           {issue.outcome.state === "ok" ? (
             <p role="status" className="ok">
-              Signed. The credential is in Northwind's pod.
+              Signed. The credential is in Northwind's data vault.
             </p>
           ) : issue.outcome.state === "refused" ? (
             <p role="alert" className="alert">
-              <strong>Refused by the pod ({issue.outcome.status}).</strong> Northwind's wallet did
+              <strong>Refused by the vault ({issue.outcome.status}).</strong> Northwind's wallet did
               not store the credential.
             </p>
           ) : issue.outcome.state === "error" ? (
@@ -123,7 +123,7 @@ export function Revenue() {
           ) : null}
         </li>
         <li>
-          <h2>In Northwind's pod</h2>
+          <h2>In Northwind's data vault</h2>
           {subject === undefined || credential === undefined ? (
             <p className="muted">No tax compliance credential yet.</p>
           ) : (
@@ -142,8 +142,8 @@ export function Revenue() {
           )}
           {view !== undefined && view.versions.length > 0 ? (
             <p className="provenance">
-              Read back from Northwind's pod at credentials/tax-compliance. We keep issuance record
-              version {view.versions.at(-1)} and our status list; the credential itself is
+              Read back from Northwind's data vault at credentials/tax-compliance. We keep issuance
+              record version {view.versions.at(-1)} and our status list; the credential itself is
               Northwind's.
             </p>
           ) : null}

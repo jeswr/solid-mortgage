@@ -50,7 +50,7 @@ function Refused({ outcome }: { outcome: Extract<Outcome<unknown>, { state: "ref
   return (
     <div role="alert" className="alert">
       <p>
-        <strong>Refused by the pod ({outcome.status}).</strong> Rosa has not shared her medicines
+        <strong>Refused by the vault ({outcome.status}).</strong> Rosa has not shared her medicines
         with Corner Dispensary, or has withdrawn it. Our own dispensing records are unaffected.
       </p>
     </div>
@@ -177,7 +177,7 @@ function Queue() {
       </aside>
       <section className="patient" aria-labelledby="patient-title">
         <h2 id="patient-title">Rosa Rivera</h2>
-        {outcome.state === "loading" ? <p role="status">Connecting to the pods…</p> : null}
+        {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
         {outcome.state === "refused" ? <Refused outcome={outcome} /> : null}
         {outcome.state === "error" ? (
           <p role="alert" className="alert">
@@ -187,8 +187,8 @@ function Queue() {
         {live !== undefined ? (
           <>
             <p className="small">
-              Read from Rosa's pod under grant M2: her medicines, the reason for each change, and
-              her allergies. Compared with our last supply, from our own records.
+              Read from Rosa's data vault under grant M2: her medicines, the reason for each change,
+              and her allergies. Compared with our last supply, from our own records.
             </p>
             <p className="allergy" data-testid="pharmacy-allergies">
               Allergy:{" "}
@@ -232,7 +232,7 @@ function Queue() {
                 .slice(0, 2)
                 .map((supply) => `${supply.medicine.product} (${dayLabel(supply.whenHandedOver)})`)
                 .join(", ")}
-              . Recorded in Rosa's pod and in our own records.
+              . Recorded in Rosa's data vault and in our own records.
             </p>
             <button
               type="button"
@@ -287,7 +287,7 @@ function Records() {
           What we supplied to Rosa Rivera, kept in our own store as the law requires. Rosa's
           withdrawal of access does not touch these.
         </p>
-        {outcome.state === "loading" ? <p role="status">Connecting to the pods…</p> : null}
+        {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
         {outcome.state === "error" ? (
           <p role="alert" className="alert">
             {outcome.message}

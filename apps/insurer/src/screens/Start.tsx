@@ -9,11 +9,11 @@ export function Start() {
       <p className="eyebrow">Homeowner's insurance</p>
       <h1>Cover your new home without filling in a form.</h1>
       <p className="lede">
-        Wrenfield asks your pod for two things: the property record and your copy of the appraisal.
-        You see every fact and where it came from before you bind.
+        Wrenfield asks your data vault for two things: the property record and your copy of the
+        appraisal. You see every fact and where it came from before you bind.
       </p>
       <Link href="/property" className="cta">
-        Use my pod to skip the form
+        Use my data vault to skip the form
       </Link>
     </Shell>
   );

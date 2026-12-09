@@ -52,7 +52,7 @@ const STAGE = "Business onboarding";
 export const TOUR: readonly TourStep[] = Object.freeze([
   {
     app: "wallet",
-    body: "Know your business (KYB): before serving a company, a bank checks who it is, who acts for it and who owns it. Northwind Logistics owns this pod; its signatory, Jordan Blake, manages it in Cairn. The credentials drawer is still empty.",
+    body: "Know your business (KYB): banks check who a company is, who acts for it, who owns it. Northwind Logistics has a data vault, a Solid pod acting as a vault, run by Jordan Blake, its signatory. The Solid Lens shows every read, write and permission.",
     chapter: "1 The register",
     clock: { day: DAY.register },
     done: { event: read("northwind", "/credentials/") },
@@ -60,7 +60,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "vault",
     lens: {
       chips: [{ kind: "pod read", label: "Credentials drawer" }],
-      headline: "A business pod, operated by its managing member",
+      headline: "A business data vault, operated by its managing member",
     },
     mode: "summary",
     path: "kyb",
@@ -68,12 +68,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "Today each bank collects formation papers, an ownership form and IDs for every owner, separately.",
       stage: STAGE,
     },
-    title: "Northwind's pod, empty",
+    title: "Northwind's data vault, empty",
   },
   {
     action: { label: "Issue identity credential", target: "registry-issue-identity" },
     app: "registry",
-    body: "Halyard LEI Services holds Northwind's register record: legal name, legal form, registered address and an illustrative LEI. Press Issue identity credential: Halyard signs it into Northwind's pod.",
+    body: "Halyard LEI Services holds Northwind's register record: legal name, legal form, registered address and an illustrative LEI. Press Issue identity credential: Halyard signs it into Northwind's vault.",
     chapter: "1 The register",
     clock: { day: DAY.register },
     done: { event: write("northwind", "/credentials/org-identity") },
@@ -174,7 +174,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Run due diligence", target: "bank-kyb-run-cdd" },
     app: "bank",
-    body: "Alder Bank reads the credentials from Northwind's pod under K1 and checks each signature and status at Halyard. Press Run due diligence: it identifies the owners at 25% or more and the control person.",
+    body: "Alder Bank reads the credentials from Northwind's vault under K1 and checks each signature and status at Halyard. Press Run due diligence: it identifies the owners at 25% or more and the control person.",
     chapter: "2 Opening the account",
     clock: { day: DAY.onboarding },
     done: { event: write("bank", "/kyb/cdd/northwind") },
@@ -312,7 +312,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Close account and withdraw", target: "wallet-kyb-close-alder" },
     app: "wallet",
-    body: "Northwind closes its account at Alder Bank. Press Close account and withdraw: Cairn withdraws K1. Alder's next monitoring read is refused by the pod.",
+    body: "Northwind closes its account at Alder Bank. Press Close account and withdraw: Cairn withdraws K1. Alder's next monitoring read is refused by the vault.",
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
     done: {

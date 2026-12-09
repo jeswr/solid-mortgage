@@ -184,7 +184,7 @@ export const QUESTIONS: readonly Question[] = Object.freeze([
   text(
     "values_control",
     5,
-    "In these demos the customer holds the data in their own pod. What, if anything, does that change for you or for your customers?",
+    "In these demos the customer holds the data in their own data vault. What, if anything, does that change for you or for your customers?",
   ),
   text("values_privacy", 5, "Did the demos handle privacy the way you would expect? Where not?"),
   text(

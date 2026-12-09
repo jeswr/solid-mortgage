@@ -14,7 +14,7 @@ Someone has reversed into Alex's car. A claim involves a driver, an insurer and 
 
 [do: step new-claim]
 [do: act]
-Alex starts the claim in their own pod: what happened, photos, and the other driver's details.
+Alex keeps a data vault: a Solid pod that Alex controls, acting as a vault. Alex starts the claim there: what happened, photos, and the other driver's details.
 
 ## The insurer {#insurer}
 
@@ -54,7 +54,7 @@ The repair is finished and the invoice is filed. The repairer's grant was for th
 
 [do: step refused]
 [do: act]
-If the workshop opens the photos again, the pod refuses.
+If the workshop opens the photos again, the vault refuses.
 
 [do: step close]
 [do: act]

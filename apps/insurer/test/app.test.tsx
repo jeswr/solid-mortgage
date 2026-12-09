@@ -25,7 +25,7 @@ describe("Wrenfield app", () => {
 
   it("offers to skip the form with the pod", () => {
     render(<App hook={at("/")} />);
-    expect(screen.getByRole("link", { name: "Use my pod to skip the form" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Use my data vault to skip the form" })).toBeTruthy();
   });
 
   it("puts the Bind target on the quote screen, disabled until the pod allows it", () => {

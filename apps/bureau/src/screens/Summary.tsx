@@ -54,7 +54,7 @@ export function Summary() {
       </fieldset>
 
       <fieldset>
-        <legend>Send to your pod</legend>
+        <legend>Send to your data vault</legend>
         <p>
           The signed summary contains the two figures above and nothing else. Quillon also signs an
           anchor for the score, so you can later prove it is above a lender's threshold without
@@ -82,7 +82,7 @@ export function Summary() {
             }
           }}
         >
-          {busy ? "Sending…" : alreadySent ? "Summary sent" : "Send summary to my pod"}
+          {busy ? "Sending…" : alreadySent ? "Summary sent" : "Send summary to my data vault"}
         </button>
         {error === undefined ? null : <ErrorNote error={error} />}
       </fieldset>

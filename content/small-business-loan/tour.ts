@@ -48,9 +48,9 @@ export const CHAPTERS = Object.freeze([
 
 export const TOUR: readonly TourStep[] = Object.freeze([
   {
-    action: { label: "Keep my pod up to date", target: "bank-business-publish-cash-flow" },
+    action: { label: "Keep my data vault up to date", target: "bank-business-publish-cash-flow" },
     app: "bank",
-    body: "Northwind, from the KYB demo, owns its pod; Jordan Blake manages it. Press Keep my pod up to date: Jordan approves grant S1, and Alder Bank writes twelve months of cash flow there for a loan application. Alder may write it, never read it.",
+    body: "Northwind's data lives in a data vault, a Solid pod acting as a vault. The Solid Lens shows every read, write and permission. Press Keep my data vault up to date: under grant S1, Alder Bank writes twelve months of cash flow, never reading it.",
     chapter: "1 Data from the source",
     clock: { day: DAY.cashFlow },
     done: { event: write("northwind", "/finance/cash-flow", "bank") },
@@ -134,7 +134,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Run the assessment", target: "lender-loan-assess" },
     app: "business-lender",
-    body: "Tomas Whitfield, credit officer, presses Run the assessment. Brackenridge reads the four resources in Northwind's pod under S2, checks each signature at source and measures twelve months of cash flow.",
+    body: "Tomas Whitfield, credit officer, presses Run the assessment. Brackenridge reads the four resources in Northwind's vault under S2, checks each signature at source and measures twelve months of cash flow.",
     chapter: "2 The application",
     clock: { day: DAY.apply },
     done: { event: write("business-lender", "/credit/northwind/assessment", "business-lender") },
@@ -164,7 +164,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve and send", target: "lender-loan-decide" },
     app: "business-lender",
-    body: "Coverage and balances clear both covenants. Press Approve and send: Brackenridge writes its decision, the loan terms with two quarterly covenants, and the notice of action taken into Northwind's pod.",
+    body: "Coverage and balances clear both covenants. Press Approve and send: Brackenridge writes its decision, the loan terms with two quarterly covenants, and the notice of action taken into Northwind's vault.",
     chapter: "2 The application",
     clock: { day: DAY.decision },
     done: { event: write("northwind", "/loans/brackenridge/notice-of-action", "business-lender") },
@@ -248,7 +248,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Loan repaid: withdraw", target: "wallet-loan-withdraw-s3" },
     app: "wallet",
-    body: "Northwind repays the loan early. Press Loan repaid: withdraw. Cairn withdraws S3, and Brackenridge's next read of the cash flow record is refused by the pod.",
+    body: "Northwind repays the loan early. Press Loan repaid: withdraw. Cairn withdraws S3, and Brackenridge's next read of the cash flow record is refused by the vault.",
     chapter: "3 A standing grant",
     clock: { day: DAY.repaid },
     done: {
@@ -288,7 +288,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "The journey ledger counts what the log shows: who put data into Northwind's pod, who read it under which grant, and what was written back.",
+    body: "The journey ledger counts what the log shows: who put data into Northwind's vault, who read it under which grant, and what was written back.",
     chapter: "Summary",
     clock: { day: DAY.repaid },
     done: {},

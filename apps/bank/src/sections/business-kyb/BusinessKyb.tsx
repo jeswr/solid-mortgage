@@ -76,7 +76,7 @@ function RecordCard({ record }: { record: CddDecisionRecord }) {
         <dd>{record.checkedCredentials.length}</dd>
       </dl>
       <p className="kyb-small">
-        Kept in Alder Bank's own pod. It stays for five years after the account closes, whatever
+        Kept in Alder Bank's own vault. It stays for five years after the account closes, whatever
         Northwind later withdraws.
       </p>
     </section>
@@ -86,7 +86,7 @@ function RecordCard({ record }: { record: CddDecisionRecord }) {
 function Refused({ status, what }: { status: number; what: string }) {
   return (
     <p role="alert" className="kyb-alert">
-      <strong>Refused by the pod ({status}).</strong> {what}
+      <strong>Refused by the vault ({status}).</strong> {what}
     </p>
   );
 }
@@ -109,11 +109,11 @@ export function KybOnboarding() {
           wallet (grant K1: read the identity, officer and ownership credentials, for one year).
         </li>
         <li>
-          <strong>We run due diligence.</strong> Each credential is read from Northwind's pod and
+          <strong>We run due diligence.</strong> Each credential is read from Northwind's vault and
           checked at Halyard, the register that signed it.
         </li>
         <li>
-          <strong>We keep our record.</strong> The decision goes in our own pod.
+          <strong>We keep our record.</strong> The decision goes in our own vault.
         </li>
       </ol>
       {outcome.state === "loading" ? <p role="status">Reading our records…</p> : null}

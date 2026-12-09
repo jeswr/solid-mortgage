@@ -84,7 +84,7 @@ export function checkSsn(input: string, last4: string | undefined): SsnCheck {
     return { message: "Waiting for the identity credential to compare with.", ok: false };
   if (digits.slice(5) !== last4)
     return {
-      message: "The last four digits do not match the identity credential in your pod.",
+      message: "The last four digits do not match the identity credential in your data vault.",
       ok: false,
     };
   return {
@@ -162,7 +162,7 @@ export function loanEstimateRows(calendar: DemoCalendar, le: LoanEstimateDates):
       value: demoDate(calendar, applied),
     },
     {
-      label: "Delivered to your pod",
+      label: "Delivered to your data vault",
       note:
         delivered <= deadline
           ? `Business day ${businessDay} of 3: on time`
@@ -208,7 +208,7 @@ export function closingDisclosureRows(
   const closing = isoDate(cd.closingDate);
   const mustReceiveBy = closingDisclosureDeadline(closing);
   const rows: DateRow[] = [
-    { label: "Delivered to your pod", value: demoDate(calendar, cd.issued) },
+    { label: "Delivered to your data vault", value: demoDate(calendar, cd.issued) },
     {
       label: "Must be received by",
       note: "3 business days before closing, counting every day but Sundays and federal holidays",
@@ -301,7 +301,7 @@ export function milestones(state: LoanFileState): Milestone[] {
     {
       done: state.applied,
       label: "Application submitted",
-      ...(state.applied ? {} : { yourMove: "Apply with your pod" }),
+      ...(state.applied ? {} : { yourMove: "Apply with your data vault" }),
     },
     {
       done: state.estimateDelivered && state.intentToProceed,

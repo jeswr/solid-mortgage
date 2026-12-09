@@ -70,7 +70,7 @@ export function Illustration() {
 export function Refusal({ status, children }: { status: number; children: ReactNode }) {
   return (
     <div className="refusal" role="status">
-      <strong>Refused by Alex's pod ({status})</strong>
+      <strong>Refused by Alex's vault ({status})</strong>
       <p>{children}</p>
     </div>
   );

@@ -109,8 +109,8 @@ export function MotorClaimFile() {
   return (
     <Screen title={`Claim ${CLAIM_NUMBER}`} page={`Claim ${CLAIM_NUMBER}`}>
       <p className="muted small">
-        The claim file lives in your pod, in <code>/{PATHS.claim}</code>. Organisations read the
-        parts you grant, where they are.
+        The claim file lives in your data vault, in <code>/{PATHS.claim}</code>. Organisations read
+        the parts you grant, where they are.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="your claim file" /> : null}
@@ -170,7 +170,7 @@ export function MotorClaimFile() {
         </section>
       ) : null}
       {data !== undefined && data.photos.length > 0 ? (
-        <ul className="mc-photos" aria-label="Photos in your pod">
+        <ul className="mc-photos" aria-label="Photos in your data vault">
           {data.photos.map((photo) => (
             <li key={photo.url}>
               <img src={photoSrc(photo.svg)} alt={photo.caption} />
@@ -219,7 +219,7 @@ export function MotorClaimFile() {
       {state.done !== undefined ? (
         <div className="notice success" role="status">
           <strong>Claim file started</strong>
-          <p>Written to your pod only. Nobody else can read it until you grant access.</p>
+          <p>Written to your data vault only. Nobody else can read it until you grant access.</p>
         </div>
       ) : null}
       <Nav />
@@ -354,7 +354,7 @@ export function MotorClaimSeen() {
   return (
     <Screen title="Who saw what" page="Who saw what" back={BACK}>
       <p className="muted small">
-        From the pod's request log: every read below was checked by the pod against your grants.
+        From the vault's request log: every read below was checked by the vault against your grants.
       </p>
       <table className="mc-seen" data-testid="mc-seen">
         <caption>Claim {CLAIM_NUMBER}: who read each part</caption>
@@ -538,8 +538,8 @@ export function MotorClaimSharing() {
       ) : null}
       <h2 className="mc-heading">Journey ledger</h2>
       <p className="muted small">
-        Counted from the pod's request log, not typed in: every read of your pod and the grant that
-        allowed it.
+        Counted from the vault's request log, not typed in: every read of your data vault and the
+        grant that allowed it.
       </p>
       <Totals totals={totals} />
       <div ref={mount} className="mc-ledger" data-tour="mc-journey-ledger" />

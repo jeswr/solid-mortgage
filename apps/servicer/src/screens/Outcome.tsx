@@ -17,7 +17,7 @@ export function Outcome<T>({
   switch (read.phase) {
     case "idle":
     case "loading":
-      return <p className="muted">Reading {what} from your pod…</p>;
+      return <p className="muted">Reading {what} from your data vault…</p>;
     case "ok":
       return <>{children(read.value)}</>;
     case "refused":
@@ -27,7 +27,7 @@ export function Outcome<T>({
         </Refusal>
       );
     case "missing":
-      return <p className="muted">There is no {what} in your pod yet.</p>;
+      return <p className="muted">There is no {what} in your data vault yet.</p>;
     case "failed":
       return <p className="error">{read.message}</p>;
   }

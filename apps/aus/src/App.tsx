@@ -85,7 +85,8 @@ function Missing({ loaded, what }: { loaded: Loaded<unknown> | undefined; what: 
   if (loaded.state === "refused")
     return (
       <p className="sys sys-fail" role="status">
-        REFUSED {loaded.status}: the pod would not show {what} to Castellan ({podPath(loaded.url)}).
+        REFUSED {loaded.status}: the vault would not show {what} to Castellan ({podPath(loaded.url)}
+        ).
       </p>
     );
   return (
@@ -270,7 +271,7 @@ function SourceChecks({ day }: { day: number }) {
       </header>
       <p className="sys">
         Castellan does not take the lender's figures. Each credential is fetched where it lives, in
-        the borrower's pod, by reference; its signature is checked against the issuer's published
+        the borrower's vault, by reference; its signature is checked against the issuer's published
         key and its status against the issuer's status list.
       </p>
       <Missing loaded={rows} what="source checks" />
@@ -342,7 +343,7 @@ function CheckRow({ row, index }: { row: Row; index: number }) {
       ) : live?.state === "refused" ? (
         <td colSpan={3}>
           <Mark pass={false}>
-            REFUSED {live.status}: the pod no longer lets Castellan read this credential at source
+            REFUSED {live.status}: the vault no longer lets Castellan read this credential at source
           </Mark>
         </td>
       ) : (
@@ -377,7 +378,7 @@ function Delivery() {
       </header>
       <p className="sys">
         The closed loan comes from Juniper, organisation to organisation. Nothing here is read from
-        the borrower's pod.
+        the borrower's vault.
       </p>
       <Missing loaded={purchase} what="purchase confirmation" />
       {isOk(purchase) && (

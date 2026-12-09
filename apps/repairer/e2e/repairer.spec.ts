@@ -85,7 +85,7 @@ test("steps 5, 8 and 9 from their tour buttons: estimate, completion, then the p
   await act(page, "job-card");
   await expect(page.getByTestId("job-damage-items").getByRole("listitem")).toHaveCount(2);
   await expect(
-    page.getByRole("list", { name: "Photos from Alex's pod" }).getByRole("img"),
+    page.getByRole("list", { name: "Photos from Alex's data vault" }).getByRole("img"),
   ).toHaveCount(2);
   await expect(page.getByTestId("job-estimate")).toContainText("$1,415.50");
   await checkPage(page);
@@ -125,7 +125,7 @@ test("steps 5, 8 and 9 from their tour buttons: estimate, completion, then the p
   await act(page, "refused");
   const refused = page.getByTestId("job-refused");
   await expect(refused).toContainText("403");
-  await expect(refused).toContainText("Refused by Alex's pod.");
+  await expect(refused).toContainText("Refused by Alex's data vault.");
   await checkPage(page);
   expect((await readAs(page, "repairer", `${CLAIM}/photos/rear-bumper.svg`)).status).toBe(403);
   expect((await readAs(page, "repairer", `${CLAIM}/damage-report`)).status).toBe(403);

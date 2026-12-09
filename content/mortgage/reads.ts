@@ -34,7 +34,7 @@ function failure(url: string, error: unknown): LoadedResource<never> {
     if (error.status === 404) return { state: "missing", url };
     if (error.status === 401 || error.status === 403)
       return { state: "refused", status: error.status, url };
-    return { message: `the pod answered ${error.status}`, state: "error", url };
+    return { message: `the data vault answered ${error.status}`, state: "error", url };
   }
   return { message: error instanceof Error ? error.message : String(error), state: "error", url };
 }

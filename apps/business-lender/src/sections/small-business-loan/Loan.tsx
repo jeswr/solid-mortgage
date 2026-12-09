@@ -110,7 +110,7 @@ function ActionResult({
   if (outcome.state === "refused") {
     return (
       <p role="alert" className="alert" data-testid="lender-refused">
-        <strong>Refused by the pod ({outcome.status}).</strong> {refused}
+        <strong>Refused by the vault ({outcome.status}).</strong> {refused}
       </p>
     );
   }
@@ -125,7 +125,7 @@ function ActionResult({
 }
 
 function Loading({ outcome }: { outcome: Outcome<unknown> }) {
-  if (outcome.state === "loading") return <p role="status">Connecting to the pods…</p>;
+  if (outcome.state === "loading") return <p role="status">Connecting to the data vaults…</p>;
   if (outcome.state === "error") {
     return (
       <p role="alert" className="alert">
@@ -180,7 +180,7 @@ function DealSheet({ sheet }: { sheet: Assessment }) {
         <h2 id="sources-heading">Checked at source</h2>
         <div className="table-wrap">
           <table className="table" data-testid="lender-checks">
-            <caption>Read from Northwind's pod under grant S2</caption>
+            <caption>Read from Northwind's data vault under grant S2</caption>
             <thead>
               <tr>
                 <th scope="col">Resource</th>
@@ -256,8 +256,8 @@ export function LoanApplication() {
         <h2 id="apply-heading">Assess the application</h2>
         <p>
           Northwind applied from its wallet and granted us 30 days' read of four resources in its
-          pod, for a credit decision: its identity, ownership and tax compliance credentials, and
-          the cash flow record Alder Bank keeps there. We read them at source; nothing is
+          data vault, for a credit decision: its identity, ownership and tax compliance credentials,
+          and the cash flow record Alder Bank keeps there. We read them at source; nothing is
           re-collected.
         </p>
         <button
@@ -336,7 +336,7 @@ function DeliveredDocuments({ delivered }: { delivered: Delivered }) {
             </p>
             <p className="loan-notice">{notice.description}</p>
             <p className="muted small">
-              12 CFR 1002.9: written into Northwind's pod, which keeps it.
+              12 CFR 1002.9: written into Northwind's data vault, which keeps it.
             </p>
           </>
         )}
@@ -364,7 +364,7 @@ export function LoanDecision() {
       <Loading outcome={outcome} />
       {outcome.state === "refused" ? (
         <p role="alert" className="alert">
-          <strong>Refused by the pod ({outcome.status}).</strong> Our grant to write into
+          <strong>Refused by the vault ({outcome.status}).</strong> Our grant to write into
           Northwind's loan folder is not in force.
         </p>
       ) : null}
@@ -372,8 +372,8 @@ export function LoanDecision() {
         <h2 id="decide-heading">Approve with covenants</h2>
         <p>
           The committee approves on two financial covenants, tested each quarter. We write the
-          decision, the loan terms and the notice of action taken into Northwind's pod, where S2
-          lets us write those three documents and nothing else.
+          decision, the loan terms and the notice of action taken into Northwind's data vault, where
+          S2 lets us write those three documents and nothing else.
         </p>
         <button
           type="button"
@@ -391,8 +391,8 @@ export function LoanDecision() {
         </button>
         <ActionResult
           outcome={decide.outcome}
-          ok="Approved. Three documents are in Northwind's pod."
-          refused="Northwind's pod would not take the documents."
+          ok="Approved. Three documents are in Northwind's data vault."
+          refused="Northwind's data vault would not take the documents."
         />
       </section>
       {delivered !== undefined && (delivered.terms ?? delivered.notice) !== undefined ? (

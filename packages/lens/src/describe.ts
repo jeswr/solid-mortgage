@@ -94,7 +94,7 @@ export function describeRules(
 /** What a rule is about: a drawer's label for a container, a resource label otherwise. */
 export function ruleTarget(model: LensModel, r: AccessRule, pod: string = model.holder): string {
   const rel = podRelative(r.resource);
-  if (rel === "/") return "everything in the pod";
+  if (rel === "/") return "everything in the data vault";
   return model.labelOf(rel, pod);
 }
 
@@ -118,7 +118,7 @@ function statusText(status: number): string {
     404: "not found",
     409: "conflict",
     412: "changed meanwhile",
-    503: "pod restarting",
+    503: "vault restarting",
   };
   return `${status}${names[status] ? ` ${names[status]}` : ""}`;
 }
@@ -151,7 +151,12 @@ export function describe(model: LensModel, rec: Received): Sentence {
     const who = model.nameOf(e.org);
     switch (e.kind) {
       case "verified":
-        return sentence("verified", "app", [e.text], [`checked by ${who}`, "not a pod request"]);
+        return sentence(
+          "verified",
+          "app",
+          [e.text],
+          [`checked by ${who}`, "not a data vault request"],
+        );
       case "proof-verified":
         return sentence(
           "proof",
@@ -161,7 +166,7 @@ export function describe(model: LensModel, rec: Received): Sentence {
         );
       case "org-to-org": {
         const peer = model.peerOf(e);
-        const meta = ["not through the pod"];
+        const meta = ["not through the vault"];
         if (peer !== undefined) meta.unshift(`${who} to ${model.nameOf(peer)}`);
         return sentence("org-to-org", "app", [e.text], meta);
       }
@@ -394,7 +399,7 @@ function describeShare(
   const owner = model.nameOf(e.pod);
   const what = e.resource?.label ?? model.labelOf(e.path.replace(/\.acl$/, ""), e.pod);
   const meta = [
-    `in ${actor === owner ? "its own" : possessive(owner)} pod, between organisations`,
+    `in ${actor === owner ? "its own" : possessive(owner)} data vault, between organisations`,
     `not one of ${possessive(model.holderName)} grants`,
   ];
   for (const [org, rules] of granted) meta.push(describeRules(model, org, rules, e.pod));

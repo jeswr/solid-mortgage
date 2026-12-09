@@ -68,7 +68,7 @@ const STAGE_WEEK = "A week later";
 export const TOUR: readonly TourStep[] = Object.freeze([
   {
     app: "wallet",
-    body: "An idealised future: no single organisation could run this today. Rosa Rivera, Alex's mother, is leaving hospital. Her medicines and allergy are in her own pod; the hospital wrote to it during her stay under grant M1, which she gave. All clinical details are fictional.",
+    body: "An idealised future; clinical details are fictional. Rosa, Alex's mother, leaves hospital. Her medicines and allergy, written by the hospital under her grant M1, are in her data vault, a Solid pod acting as a vault. The Solid Lens shows every read, write and permission.",
     chapter: "1 Leaving hospital",
     clock: { day: DAY.discharge },
     // Completes when the page has read the allergy, its last read.
@@ -80,7 +80,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "health",
     lens: {
       chips: [{ kind: "pod read", label: "Medicines and allergy" }],
-      headline: "Rosa's medication list lives in her pod",
+      headline: "Rosa's medication list lives in her data vault",
     },
     mode: "summary",
     path: "health",
@@ -88,12 +88,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "Medication changes at discharge usually travel by letter, then are typed again at the pharmacy and the practice.",
       stage: STAGE_DISCHARGE,
     },
-    title: "Rosa's medicines, in her pod",
+    title: "Rosa's medicines, in her data vault",
   },
   {
     action: { label: "Sign", target: "hospital-sign-discharge" },
     app: "hospital",
-    body: "Imani Brooks, the ward pharmacist, reconciles Rosa's list: ibuprofen stopped, lisinopril raised to 20 mg, atorvastatin new. Each change carries a reason. Press Sign to write them, with the discharge summary, to Rosa's pod.",
+    body: "Imani Brooks, the ward pharmacist, reconciles Rosa's list: ibuprofen stopped, lisinopril raised to 20 mg, atorvastatin new. Each change carries a reason. Press Sign to write them, with the discharge summary, to Rosa's vault.",
     chapter: "1 Leaving hospital",
     clock: { day: DAY.discharge },
     done: { event: write("rosa", "/discharge/summary", "hospital") },
@@ -156,7 +156,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Dispense", target: "pharmacy-dispense" },
     app: "pharmacy",
-    body: "Grace Liu, the pharmacist, opens Rosa under grant M2. The list shows what changed since the last supply, and why. Press Dispense: the supply is recorded in Rosa's pod and in the pharmacy's own records.",
+    body: "Grace Liu, the pharmacist, opens Rosa under grant M2. The list shows what changed since the last supply, and why. Press Dispense: the supply is recorded in Rosa's vault and in the pharmacy's own records.",
     chapter: "2 The pharmacy",
     clock: { day: DAY.discharge },
     done: { event: write("pharmacy", "/dispensing/rosa-atorvastatin-day-53", "pharmacy") },
@@ -184,7 +184,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "pharmacy",
-    body: "Open the Lens and its Not shared view. Corner Dispensary read Rosa's medicines and allergies. It never read the discharge summary: grant M2 does not cover it, and the pod would have refused.",
+    body: "Open the Lens and its Not shared view. Corner Dispensary read Rosa's medicines and allergies. It never read the discharge summary: grant M2 does not cover it, and the vault would have refused.",
     chapter: "2 The pharmacy",
     clock: { day: DAY.discharge },
     done: {},
@@ -305,7 +305,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "The journey ledger counts from the log: one list, the organisations that wrote to it, who read it, every change and the provenance record signed with it, and the read the pod refused.",
+    body: "The journey ledger counts from the log: one list, the organisations that wrote to it, who read it, every change and the provenance record signed with it, and the read the vault refused.",
     chapter: "Summary",
     clock: { day: DAY.changePharmacy },
     done: {},

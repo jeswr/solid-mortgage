@@ -39,6 +39,8 @@ describe("Marigold app", () => {
 
   it("does not read the pod before it is connected", () => {
     render(<App hook={at("/account")} />);
-    expect(screen.getByRole("heading", { name: "Your pod is not connected yet" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Your data vault is not connected yet" }),
+    ).toBeTruthy();
   });
 });

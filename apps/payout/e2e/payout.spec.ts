@@ -33,7 +33,7 @@ test("before Maya authorises a payout, the pod refuses Swiftline", async ({ page
   await open(page, "./status");
   await page.getByRole("button", { name: "Read again" }).click();
   await expect(page.getByTestId("payout-second-read")).toContainText(
-    /Refused by the pod \(40[134]\)/,
+    /Refused by the vault \(40[134]\)/,
     { timeout: 60_000 },
   );
   expect([401, 403, 404]).toContain(
@@ -67,7 +67,7 @@ test("step 10 from its tour button: one record, read once, then refused", async 
 
   // The one-time grant closed after the first read: the page's second read and ours are refused.
   await page.getByRole("button", { name: "Read again" }).click();
-  await expect(page.getByTestId("payout-second-read")).toContainText("Refused by the pod (403)");
+  await expect(page.getByTestId("payout-second-read")).toContainText("Refused by the vault (403)");
   await expect(page.getByTestId("payout-second-read")).toContainText("one-time grant closed");
   expect((await readAs(page, "payout", "maya/banking/payout-instruction")).status).toBe(403);
   const acl = (await readAs(page, "maya", "maya/banking/payout-instruction.acl")).body;

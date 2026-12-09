@@ -81,7 +81,7 @@ test("before Alex grants anything, the pod refuses Pennant's read", async ({ pag
   await expectNoSideScroll(page);
   await page.locator('[data-tour="card-check-identity"]').click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    /Refused by the pod \(40[13]\)/,
+    /Refused by the vault \(40[13]\)/,
     { timeout: 60_000 },
   );
   // Nothing was checked, so Pennant keeps no record, and the form stays open.
@@ -148,7 +148,9 @@ test("steps 2 to 5 from their tour buttons: one read under Y1, then a refusal", 
   // 5. Refresh: the pod refuses.
   await gotoStep(page, "used-up", "/card-issuer/apply");
   await act(page, "used-up");
-  await expect(page.getByTestId("card-refresh-refused")).toContainText("Refused by the pod (403)");
+  await expect(page.getByTestId("card-refresh-refused")).toContainText(
+    "Refused by the vault (403)",
+  );
   await expect(page.getByTestId("card-refresh-refused")).toContainText(
     "One-time grant, closed by Alex's wallet",
   );

@@ -32,7 +32,7 @@ test("not-found keeps the banner", async ({ page }) => {
 test("before Alex grants anything, the pod refuses Driver Services' read", async ({ page }) => {
   await open(page, "./driver-services");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    /Refused by the pod \(40[13]\)/,
+    /Refused by the vault \(40[13]\)/,
     { timeout: 60_000 },
   );
   await expect(page.locator('[data-tour="state-update-licence"]')).toBeDisabled();

@@ -16,10 +16,10 @@ test("step 2: Sign and send writes a signed credential into Alex's pod", async (
   await expect(button).toHaveCount(1);
   await expect(button).toBeEnabled({ timeout: 60_000 });
   await button.click();
-  await expect(page.getByRole("heading", { name: "Sent to your pod" })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Sent to your data vault" })).toBeVisible({
     timeout: 60_000,
   });
-  await expect(button).toHaveText("Already in your pod");
+  await expect(button).toHaveText("Already in your data vault");
 
   const credential = await asOwner(page, "alex", "alex/credentials/employment-income");
   expect(credential.status).toBe(200);
@@ -34,7 +34,7 @@ test("step 2: Sign and send writes a signed credential into Alex's pod", async (
   // The table shows the status-list entry, read from Ledgerly's own list.
   await expect(page.getByText(/not revoked/).first()).toBeVisible();
   // Ledgerly cannot read back what it wrote: the pod refuses, and the screen says so.
-  await page.getByRole("button", { name: "Try to read it back from Alex's pod" }).click();
+  await page.getByRole("button", { name: "Try to read it back from Alex's vault" }).click();
   await expect(page.locator(".refusal")).toContainText("403 Forbidden");
   expect((await asOwner(page, "payroll", "alex/credentials/employment-income")).status).toBe(403);
   await expectAccessible(page);
@@ -45,10 +45,12 @@ test("the back office answers a refresh request: new credential, old one revoked
 }) => {
   await openReady(page, "share");
   await page.locator('[data-tour="payroll-sign-send"]').click();
-  await expect(page.getByRole("heading", { name: "Sent to your pod" })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Sent to your data vault" })).toBeVisible({
     timeout: 60_000,
   });
-  await expect(page.locator('[data-tour="payroll-sign-send"]')).toHaveText("Already in your pod");
+  await expect(page.locator('[data-tour="payroll-sign-send"]')).toHaveText(
+    "Already in your data vault",
+  );
   const before = await asOwner(page, "alex", "alex/credentials/employment-income");
 
   // Juniper asks for a refresh, as the lender desk does at step 16.

@@ -64,7 +64,7 @@ function BigNumber({ label, value, note }: { label: string; value: string; note?
 function Refused({ outcome, what }: { outcome: { status: number }; what: string }) {
   return (
     <p role="alert" className="alert">
-      <strong>Refused by the pod ({outcome.status}).</strong> {what}
+      <strong>Refused by the vault ({outcome.status}).</strong> {what}
     </p>
   );
 }
@@ -157,7 +157,7 @@ function Apply() {
         value={usd(LOAN.amountFinancedUsd)}
         note={`${LOAN.numberOfPayments} × ${usd(LOAN.paymentAmountUsd, true)} every ${LOAN.paymentIntervalDays} days`}
       />
-      {outcome.state === "loading" ? <p role="status">Connecting to the pods…</p> : null}
+      {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
       <Failure outcome={outcome} />
       <ol className="stack">
         <li className="card">
@@ -181,7 +181,7 @@ function Apply() {
           </ul>
           <p className="small">
             {L1.endLabel}, or when Maya withdraws it. Maya's wallet writes the agreement and her
-            consent record before the pod lets us read anything.
+            consent record before the data vault lets us read anything.
           </p>
           <button
             type="button"
@@ -208,7 +208,7 @@ function Apply() {
           <Failure outcome={apply.outcome} />
         </li>
         <li className="card">
-          <h2>Our access to Maya's pod</h2>
+          <h2>Our access to Maya's data vault</h2>
           <p data-testid="fintech-access">{accessNote(view?.access)}</p>
         </li>
       </ol>
@@ -359,8 +359,8 @@ function DecisionPage() {
           <Failure outcome={accept.outcome} />
           {disclosed ? (
             <p role="status" className="ok" data-testid="fintech-disclosed">
-              The disclosure is in {PERSON.name}'s pod, in <code>/loans/finchly/</code>. It is hers
-              to keep.
+              The disclosure is in {PERSON.name}'s data vault, in <code>/loans/finchly/</code>. It
+              is hers to keep.
             </p>
           ) : null}
         </section>
@@ -401,7 +401,7 @@ function Servicing() {
         value={paid ? usd(0, true) : usd(LOAN.totalOfPaymentsUsd, true)}
         note={paid ? "Paid in full" : "Left to pay"}
       />
-      {outcome.state === "loading" ? <p role="status">Connecting to the pods…</p> : null}
+      {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
       <Failure outcome={outcome} />
       <ol className="stack">
         <li className="card">
@@ -439,8 +439,8 @@ function Servicing() {
           <h2>What the payments built</h2>
           {paid ? (
             <p data-testid="fintech-repayment">
-              Reported to Quillon, and a repayment history credential signed by us is in Maya's pod:{" "}
-              {LOAN.numberOfPayments} of {LOAN.numberOfPayments} on time.
+              Reported to Quillon, and a repayment history credential signed by us is in Maya's data
+              vault: {LOAN.numberOfPayments} of {LOAN.numberOfPayments} on time.
             </p>
           ) : (
             <p className="muted">Nothing yet.</p>
@@ -471,13 +471,14 @@ function Servicing() {
             </p>
           ) : (
             <p role="alert" className="alert" data-testid="fintech-refresh">
-              <strong>Refused by the pod ({refreshed}).</strong> Our access to Maya's pod has ended.
+              <strong>Refused by the vault ({refreshed}).</strong> Our access to Maya's data vault
+              has ended.
             </p>
           )}
           {view?.accessEnded ? (
             <p data-testid="fintech-access-ended">
               Access ended: Maya withdrew grant {L1.code}. We keep the loan records the law
-              requires; we no longer read anything in her pod.
+              requires; we no longer read anything in her data vault.
             </p>
           ) : null}
         </li>

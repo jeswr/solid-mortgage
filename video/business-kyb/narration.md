@@ -7,7 +7,7 @@ steps: vault, org-identity, officer, ownership, onboarding-consent, due-diligenc
 <!-- AUTHORED-BY Claude Fable 5.2 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
 <!-- Spoken words must stay equal to docs/rebuild/video-scripts.md: `record.ts --check` compares them. -->
 
-## A business has a pod too {#intro}
+## A business has a data vault too {#intro}
 
 [do: card title]
 Northwind Logistics is a small freight company. It wants a bank account and a credit line. Both banks must know who the business is, and who owns it.
@@ -16,7 +16,7 @@ Northwind Logistics is a small freight company. It wants a bank account and a cr
 Today that means sending the same formation documents and ownership chart to each bank, and sending them again when anything changes.
 
 [do: step vault]
-Here, Northwind has a pod. It starts empty.
+Here, Northwind has a data vault: a Solid pod the company controls, acting as a vault. It starts empty.
 
 ## Issued once {#issue}
 
@@ -30,9 +30,9 @@ It states who may act for the company.
 
 [do: step ownership]
 [do: act]
-And it records the four owners and their shares. The full ownership table now sits in Northwind's pod, and nowhere else.
+And it records the four owners and their shares. The full ownership table now sits in Northwind's vault, and nowhere else.
 
-## Onboarding from the pod {#onboard}
+## Onboarding from the vault {#onboard}
 
 [do: step onboarding-consent]
 [do: act]

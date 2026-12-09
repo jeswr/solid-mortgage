@@ -130,7 +130,7 @@ export async function approveVerifiedIdentity(
   const { reason } = await readOneTimeRequest(world, requestUrl);
   if (reason !== undefined) throw new Error(`the wallet will not approve this request: ${reason}`);
   if ((await statusOf(world.fetchAs("alex"), attestationUrl(world))) !== 200) {
-    throw new Error("there is no KYC attestation in the pod to share");
+    throw new Error("there is no KYC attestation in the vault to share");
   }
   return approveRequest(world, requestUrl, time, { registerOneTime: grantOneTime });
 }
