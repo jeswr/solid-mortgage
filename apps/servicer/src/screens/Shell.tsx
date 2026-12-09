@@ -53,7 +53,7 @@ export function Shell({ page, children }: { page?: string; children: ReactNode }
 export function Refusal({ status, children }: { status: number; children: ReactNode }) {
   return (
     <div className="refusal" role="status">
-      <strong>Alex's pod refused this read ({status})</strong>
+      <strong>Alex's vault refused this read ({status})</strong>
       <p>{children}</p>
     </div>
   );
@@ -63,13 +63,13 @@ export function Refusal({ status, children }: { status: number; children: ReactN
 export function NotConnected() {
   return (
     <section className="panel empty">
-      <h2>Your pod is not connected yet</h2>
+      <h2>Your data vault is not connected yet</h2>
       <p>
         Marigold reads your contact details, proof of insurance and autopay instruction from your
-        pod once you allow it.
+        data vault once you allow it.
       </p>
       <Link href="/connect" className="button">
-        Connect your pod
+        Connect your data vault
       </Link>
     </section>
   );

@@ -49,11 +49,17 @@ let uid = 0;
 /** Notes the demo runtime emits itself (not an organisation's app). */
 const RUNTIME_NOTES = new Set(["notified", "grant-used"]);
 const NOTE_SOURCE: Record<string, string> = {
-  default: "The pod cannot show this; the app reports it.",
+  default: "The data vault cannot show this; the app reports it.",
   "grant-used":
-    "Web Access Control has no one-time rule. The demo runtime closes the grant for the holder's wallet; the rule's removal is the pod request that follows.",
+    "Web Access Control has no one-time rule. The demo runtime closes the grant for the holder's wallet; the rule's removal is the data vault request that follows.",
   notified:
-    "The pod server in this demo has no Solid Notifications, so the demo runtime sends the notice. It says only that the resource changed; reading it is an ordinary request the pod decides.",
+    "The Solid server in this demo has no Solid Notifications, so the demo runtime sends the notice. It says only that the resource changed; reading it is an ordinary request the data vault decides.",
+};
+
+/** What a chip says: the kinds keep their protocol names; visitors read "vault". */
+const CHIP_TEXT: Partial<Record<ChipKind, string>> = {
+  "pod read": "vault read",
+  "pod write": "vault write",
 };
 
 /** Does an entry show the involvement a chip names? */
@@ -451,9 +457,10 @@ export class SolidLens extends HTMLElement {
         h("li", {}, legendLine("var(--denied)", "1 5"), "withdrawn"),
         h("li", {}, legendDot("var(--read)"), "read"),
         h("li", {}, legendDot("var(--write)"), "write"),
-        h("li", {}, legendArc(), "not through the pod"),
+        h("li", {}, legendArc(), "not through the vault"),
         h("li", {}, legendKey(), "shared now"),
         h("li", {}, legendDot("var(--seal)"), "signed credential"),
+        h("li", {}, legendBar(), "drawers the highlighted organisation reaches"),
       ),
       (() => {
         const b = h(
@@ -783,7 +790,7 @@ export class SolidLens extends HTMLElement {
       const latest = m.received.at(-1);
       headline = latest
         ? describe(m, latest).text
-        : `Nothing has reached ${possessive(m.holderName)} pod yet.`;
+        : `Nothing has reached ${possessive(m.holderName)} data vault yet.`;
       const recent = m.received.slice(-5);
       const kinds = new Set(recent.flatMap(chipsOf));
       chips = [...kinds].map((kind) => ({ kind, seen: true }));
@@ -801,7 +808,7 @@ export class SolidLens extends HTMLElement {
                 "li",
                 { class: "chip", "data-kind": c.kind, "data-seen": String(c.seen) },
                 chipIcon(c.kind),
-                c.kind,
+                CHIP_TEXT[c.kind] ?? c.kind,
                 c.label ? ` ${c.label}` : "",
                 h("span", { class: "chip-state" }, c.seen ? "" : " (not yet)"),
               ),
@@ -895,7 +902,7 @@ export class SolidLens extends HTMLElement {
               "div",
               { class: "no", "data-status": e.status },
               h("span", { class: "big" }, String(e.status)),
-              "Refused by the pod",
+              "Refused by the vault",
               h("br", {}),
               h("small", {}, reason ?? "no grant"),
             )
@@ -999,7 +1006,7 @@ export class SolidLens extends HTMLElement {
         h(
           "dl",
           {},
-          ...row("Pod", `${possessive(m.nameOf(e.pod))} pod`),
+          ...row("Data vault", `${possessive(m.nameOf(e.pod))} data vault`),
           ...row("Path", path),
           ...row(
             "Type",
@@ -1078,7 +1085,7 @@ export class SolidLens extends HTMLElement {
       h(
         "p",
         { class: "chips-note" },
-        "Pod saw: every write the pod server accepted in this session. Writes made before the demo started are not listed.",
+        "Vault saw: every write the Solid server accepted in this session. Writes made before the demo started are not listed.",
       ),
     ];
   }
@@ -1093,7 +1100,12 @@ export class SolidLens extends HTMLElement {
         h(
           "p",
           { class: "key-note" },
-          h("span", {}, h("span", { class: "swatch" }), "Pod saw: the pod answered this request"),
+          h(
+            "span",
+            {},
+            h("span", { class: "swatch" }),
+            "Vault saw: the data vault answered this request",
+          ),
           h("span", {}, h("span", { class: "swatch dashed" }), "App said: the app reports it"),
         ),
         recs.length === 0
@@ -1112,7 +1124,11 @@ export class SolidLens extends HTMLElement {
           : h(
               "table",
               { class: "grants" },
-              h("caption", { class: "sr-only" }, `Who can reach ${possessive(m.holderName)} pod`),
+              h(
+                "caption",
+                { class: "sr-only" },
+                `Who can reach ${possessive(m.holderName)} data vault`,
+              ),
               h(
                 "thead",
                 {},
@@ -1170,7 +1186,7 @@ export class SolidLens extends HTMLElement {
         h(
           "p",
           { class: "chips-note" },
-          "From the access rules the pod wrote. Purpose and end date come from the sharing policy, when known.",
+          "From the access rules the data vault wrote. Purpose and end date come from the sharing policy, when known.",
         ),
       );
       return;
@@ -1202,7 +1218,9 @@ export class SolidLens extends HTMLElement {
                     "p",
                     { class: "ns-row" },
                     h("span", { class: "lbl" }, "Saw:"),
-                    r.read.length ? r.read.map((d) => d.label).join(", ") : "nothing from the pod",
+                    r.read.length
+                      ? r.read.map((d) => d.label).join(", ")
+                      : "nothing from the vault",
                   ),
                   r.wrote.length
                     ? h(
@@ -1231,7 +1249,7 @@ export class SolidLens extends HTMLElement {
               h(
                 "p",
                 { class: "chips-note" },
-                `Computed from the requests ${possessive(m.holderName)} pod answered, against its drawers.`,
+                `Computed from the requests ${possessive(m.holderName)} data vault answered, against its drawers.`,
               ),
             ),
       );
@@ -1320,7 +1338,7 @@ export class SolidLens extends HTMLElement {
           "span",
           { class: "src" },
           sentence.source === "pod"
-            ? "Pod saw"
+            ? "Vault saw"
             : RUNTIME_NOTES.has(sentence.kind)
               ? "Runtime said"
               : "App said",
@@ -1396,6 +1414,20 @@ function legendDot(color: string): SVGSVGElement {
   for (const [k, v] of Object.entries({ cx: "5", cy: "5", r: "4.5", fill: color }))
     c.setAttribute(k, v);
   svg.append(c);
+  return svg;
+}
+
+/** The mark on a drawer the highlighted organisation reaches (map.ts `markReach`). */
+function legendBar(): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("width", "8");
+  svg.setAttribute("height", "12");
+  svg.setAttribute("aria-hidden", "true");
+  const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  for (const [k, v] of Object.entries({ x: "2", y: "0", width: "4", height: "12", rx: "1.5" }))
+    r.setAttribute(k, v);
+  r.setAttribute("fill", "var(--ink-2)");
+  svg.append(r);
   return svg;
 }
 

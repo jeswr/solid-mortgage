@@ -10,12 +10,13 @@
  *   pnpm exec vitest run --root video
  */
 import { execFile } from "node:child_process";
-import { existsSync, openSync, readSync } from "node:fs";
+import { existsSync, openSync, readFileSync, readSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, test } from "vitest";
 import { DEMOS, mediaFor } from "../../apps/welcome/src/demos.ts";
 import { DEMO_IDS, VIDEO } from "../lib/demo.ts";
+import { parseNarration } from "../lib/narration.ts";
 import { TAIL } from "../lib/tighten.ts";
 import { PUBLISHED_FILES, webEncodeArgs } from "../publish.ts";
 
@@ -79,6 +80,17 @@ async function silences(file: string) {
  */
 const MAX_BREAK = 1.5;
 
+/**
+ * The longest `[pause: s]` a demo's narration asks for between two paragraphs (the pause after
+ * the last paragraph is the end card's, which has its own limit). A paragraph break may be that
+ * much longer than MAX_BREAK.
+ */
+function longestPause(id: string): number {
+  const { scenes } = parseNarration(readFileSync(path.join(VIDEO, id, "narration.md"), "utf8"));
+  const steps = scenes.flatMap((s) => s.steps);
+  return Math.max(0, ...steps.slice(0, -1).map((s) => s.pause));
+}
+
 describe("published videos", () => {
   test("the files published are the files the welcome page reads", () => {
     const media = mediaFor("x");
@@ -116,12 +128,13 @@ describe("published videos", () => {
       const file = path.join(dir(id), "video.mp4");
       const duration = Number((await probe(file)).format.duration);
       const found = await silences(file);
+      const maxBreak = MAX_BREAK + longestPause(id);
       const long: string[] = [];
       for (const s of found) {
         const end = s.end ?? duration;
         const len = end - s.start;
         // The opening (before the first word) and the end card (after the last) have their own limits.
-        const limit = s.start < 0.05 ? 1 : end > duration - 0.05 ? TAIL + 0.5 : MAX_BREAK;
+        const limit = s.start < 0.05 ? 1 : end > duration - 0.05 ? TAIL + 0.5 : maxBreak;
         if (len > limit) long.push(`${s.start.toFixed(1)} s: ${len.toFixed(2)} s silent`);
       }
       expect(long).toEqual([]);

@@ -87,8 +87,8 @@ export function MotorClaims() {
       <p className="eyebrow">Car claims</p>
       <h1>Report a claim</h1>
       <p className="lede">
-        Policy {MOTOR_POLICY.policyNumber}. Your claim file stays in your pod: we read it there, and
-        only for this claim.
+        Policy {MOTOR_POLICY.policyNumber}. Your claim file stays in your data vault: we read it
+        there, and only for this claim.
       </p>
       <ul className="asks" aria-label="What we ask to read">
         {MOTOR_GRANTS.C1.permissions.map((permission) => (
@@ -122,7 +122,7 @@ export function MotorClaims() {
             ? "Report claim"
             : "Claim reported"}
       </button>
-      <ActionProblem outcome={report.outcome} what="Alex's pod refused the request." />
+      <ActionProblem outcome={report.outcome} what="Alex's vault refused the request." />
       {claim !== undefined ? (
         <section className="card" aria-labelledby="mc-reported">
           <h2 id="mc-reported">Claim {claim.claimNumber} is open</h2>
@@ -171,7 +171,7 @@ function Review({ review }: { review: DeskReview }) {
           </div>
         ) : null}
       </dl>
-      <ul className="mc-photos" aria-label="Photos read from Alex's pod">
+      <ul className="mc-photos" aria-label="Photos read from Alex's vault">
         {review.photos.map((photo) => (
           <li key={photo.url}>
             <img src={photoSrc(photo.svg)} alt={captionOf(photo.url)} />
@@ -254,7 +254,7 @@ export function MotorClaimsDesk() {
         </button>
         <ActionProblem
           outcome={check.outcome}
-          what="Alex's pod refused the read: our claim grant has ended."
+          what="Alex's vault refused the read: our claim grant has ended."
         />
         {review !== undefined ? <Review review={review} /> : null}
       </section>
@@ -288,7 +288,7 @@ export function MotorClaimsDesk() {
         </button>
         <ActionProblem
           outcome={approve.outcome}
-          what="Alex's pod refused the read: our claim grant has ended."
+          what="Alex's vault refused the read: our claim grant has ended."
         />
         {estimate !== undefined ? <EstimateView estimate={estimate} /> : null}
         {approve.outcome.state === "ok" ? (

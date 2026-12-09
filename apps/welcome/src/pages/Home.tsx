@@ -38,14 +38,14 @@ const ADOPTION_PATH: ReadonlyArray<{
     sector: "Finance",
     demo: "mortgage",
     icon: <HomeIcon />,
-    note: "Pods, grants, credentials and audit, in one journey",
+    note: "Data vaults, grants, credentials and audit, in one journey",
   },
   {
     label: "Reuse it when the customer moves",
     sector: "Government",
     demo: "moving-house",
     icon: <MoveIcon />,
-    note: "The same pod; one address, changed once",
+    note: "The same data vault; one address, changed once",
   },
   {
     label: "Reuse it for a claim",
@@ -137,8 +137,8 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
             <p className="eyebrow">Demos</p>
             <h2 id="demos-title">Start small, then see a whole journey</h2>
             <p className="section__lead">
-              Each demo runs a real process with fictional organisations, against pods in your
-              browser. Watch the narrated video, or take the guided tour yourself.
+              Each demo runs a real process with fictional organisations, against data vaults in
+              your browser. Watch the narrated video, or take the guided tour yourself.
             </p>
           </header>
           <DemoGroup
@@ -151,7 +151,7 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
           <DemoGroup
             id="journeys"
             title="Whole journeys"
-            lead="Many organisations, one pod, from first request to last. The mortgage is the fullest of them."
+            lead="Many organisations, one data vault, from first request to last. The mortgage is the fullest of them."
             demos={demosOfScale("journey")}
             probe={probe}
           />

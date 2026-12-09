@@ -82,7 +82,7 @@ function Shell({ children }: { children: ReactNode }) {
       <Tracker />
       <main id="main">{children}</main>
       <footer className="foot">
-        <a href={appUrl("wallet")}>Your pod (Cairn)</a>
+        <a href={appUrl("wallet")}>Your data vault (Cairn)</a>
         <a href={appUrl("welcome")}>All demo apps</a>
       </footer>
     </div>

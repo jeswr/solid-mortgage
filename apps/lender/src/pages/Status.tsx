@@ -12,7 +12,7 @@ import { usePod } from "../usePod.ts";
 import { milestones } from "../view.ts";
 
 const YOUR_MOVE_LINK: Record<string, string> = {
-  "Apply with your pod": "/",
+  "Apply with your data vault": "/",
   "Confirm you received the Closing Disclosure": "/disclosures",
   "Tell us you intend to proceed": "/disclosures",
 };
@@ -64,7 +64,7 @@ export function StatusPage() {
               </ul>
             )}
             <p className="fine">
-              Milestones come from Juniper's own loan file. Your documents stay in your pod.
+              Milestones come from Juniper's own loan file. Your documents stay in your data vault.
             </p>
           </section>
         </div>

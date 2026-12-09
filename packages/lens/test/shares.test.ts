@@ -121,7 +121,7 @@ suite("organisations sharing their own files", () => {
     const s = describe(m, shared);
     expect(s.text).toBe("Cobble Huts shared Hut orders with Sorrel and Kestrel");
     expect(s.meta.slice(0, 2)).toEqual([
-      "in its own pod, between organisations",
+      "in its own data vault, between organisations",
       "not one of Alex's grants",
     ]);
     const t = describe(m, stopped);

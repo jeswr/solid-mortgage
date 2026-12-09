@@ -8,8 +8,8 @@ export { statusOfError };
 /** Plain words for a failed step: a refusal says so, anything else says what broke. */
 export function failureText(error: unknown): string {
   const status = statusOfError(error);
-  if (status === 401 || status === 403) return `Alex's pod refused the request (${status}).`;
-  if (status !== undefined) return `The pod answered ${status}.`;
+  if (status === 401 || status === 403) return `Alex's vault refused the request (${status}).`;
+  if (status !== undefined) return `The vault answered ${status}.`;
   return error instanceof Error ? error.message : String(error);
 }
 

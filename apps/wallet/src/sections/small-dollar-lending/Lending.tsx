@@ -31,13 +31,13 @@ import { usePodData, useWallet } from "../../runtime.tsx";
 const journey = () => import("@mortgage/content/small-dollar-lending/journey");
 const prequalification = () => import("@mortgage/content/small-dollar-lending/prequalification");
 
-const BACK = { href: "/lending", label: "Your pod" };
+const BACK = { href: "/lending", label: "Your data vault" };
 
 const orgName = (slug: string) => (isOrgSlug(slug) ? ORGS[slug].organisation : slug);
 
 function Nav() {
   const links: [string, string][] = [
-    ["/lending", "Your pod"],
+    ["/lending", "Your data vault"],
     ["/lending/sharing", "Grants"],
     ["/lending/ledger", "Journey ledger"],
   ];
@@ -63,14 +63,14 @@ export function LendingHome() {
   });
   const data = vault.data;
   return (
-    <Screen title="Your pod" page="Your pod">
+    <Screen title="Your data vault" page="Your data vault">
       {vault.error !== undefined ? <Problem error={vault.error} /> : null}
-      {data === undefined && vault.error === undefined ? <Loading what="your pod" /> : null}
+      {data === undefined && vault.error === undefined ? <Loading what="your data vault" /> : null}
       {data !== undefined ? (
         <>
           <p className="muted small">
-            {PERSON.name}'s pod. Organisations write into it under a slot you approve; lenders read
-            only what you grant.
+            {PERSON.name}'s data vault. Organisations write into it under a slot you approve;
+            lenders read only what you grant.
           </p>
           <section className="card" aria-labelledby="sd-drawers">
             <h2 id="sd-drawers">Drawers</h2>
@@ -179,14 +179,15 @@ export function LendingProve() {
                 <span className="muted small">
                   {statement.ready
                     ? `Anchor signed by ${orgName(statement.issuer ?? "")}`
-                    : "No anchor in your pod yet"}
+                    : "No anchor in your data vault yet"}
                 </span>
               </li>
             ))}
           </ul>
           {proved[row.lender] ? (
             <p className="sd-yes" data-testid={`sd-proved-${row.lender}`}>
-              Checked by {ORGS[row.lender].short}: yes to every question. Quote kept in its own pod.
+              Checked by {ORGS[row.lender].short}: yes to every question. Quote kept in its own
+              vault.
             </p>
           ) : null}
         </section>
@@ -276,8 +277,8 @@ export function LendingSharing() {
         <div className="notice success" role="status">
           <strong>Grant withdrawn</strong>
           <p>
-            Finchly Loans can no longer read anything in your pod. The withdrawal is in your consent
-            records, and Finchly has been told.
+            Finchly Loans can no longer read anything in your data vault. The withdrawal is in your
+            consent records, and Finchly has been told.
           </p>
         </div>
       ) : null}
@@ -380,8 +381,8 @@ export function LendingLedger() {
   return (
     <Screen title="Journey ledger" page="Lending journey ledger" back={BACK}>
       <p className="muted small">
-        Counted from the pod's request log, not typed in: who wrote into your pod, who read it, and
-        the grant that allowed each read.
+        Counted from the vault's request log, not typed in: who wrote into your data vault, who read
+        it, and the grant that allowed each read.
       </p>
       <Totals totals={totals} />
       <div ref={mount} className="sd-ledger" data-tour="sd-journey-ledger" />

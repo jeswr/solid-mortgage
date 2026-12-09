@@ -133,16 +133,16 @@ export function UrlaTab() {
                 `${application.value.subjectProperty.address.streetAddress}, ${application.value.subjectProperty.address.addressLocality}, ${application.value.subjectProperty.address.addressRegion} ${application.value.subjectProperty.address.postalCode}`,
               ],
               ["Submitted by", <Mono key="s">{application.value.submittedByIri}</Mono>],
-              ["Held at", <Mono key="h">{podPath(application.url)} (Juniper's pod)</Mono>],
+              ["Held at", <Mono key="h">{podPath(application.url)} (Juniper's vault)</Mono>],
             ]}
           />
         )}
       </Panel>
       <Panel title="Sources">
         <p className="dim">
-          Income, assets, credit summary and identity came from Alex's pod, each checked at source.
-          Juniper keeps a pointer and a digest, not a copy (see Verifications). The Social Security
-          number was typed in the portal and is not stored in any pod.
+          Income, assets, credit summary and identity came from Alex's vault, each checked at
+          source. Juniper keeps a pointer and a digest, not a copy (see Verifications). The Social
+          Security number was typed in the portal and is not stored in any data vault.
         </p>
       </Panel>
     </>
@@ -162,7 +162,7 @@ export function AusTab() {
               ["Casefile", <Mono key="c">{findings.value.identifier ?? "—"}</Mono>],
               ["From", issuerName(findings.value.creatorIri)],
               ["Returned", <Mono key="r">{day(findings.value.issued)}</Mono>],
-              ["Held at", <Mono key="h">{podPath(findings.url)} (Castellan's pod)</Mono>],
+              ["Held at", <Mono key="h">{podPath(findings.url)} (Castellan's vault)</Mono>],
             ]}
           />
           <p>{findings.value.description}</p>
@@ -206,7 +206,7 @@ export function AppraisalTab() {
             ["Appraiser", copy.value.evidence.generatedBy.appraiserName],
             ["Licence", <Mono key="l">{copy.value.evidence.generatedBy.licenseId}</Mono>],
             ["Signed by", issuerName(copy.value.issuer)],
-            ["Borrower's copy", <Mono key="b">{podPath(copy.url)} (Alex's pod)</Mono>],
+            ["Borrower's copy", <Mono key="b">{podPath(copy.url)} (Alex's vault)</Mono>],
           ]}
         />
       )}

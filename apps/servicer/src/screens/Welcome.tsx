@@ -16,7 +16,7 @@ const asNotice = (url: string, dataset: DatasetCore) =>
 function NoticeCard({ notice }: { notice: LoanTransferNotice }) {
   return (
     <article className="panel notice" aria-labelledby="notice-heading">
-      <p className="kicker">Delivered to your pod · {longDate(notice.issued)}</p>
+      <p className="kicker">Delivered to your data vault · {longDate(notice.issued)}</p>
       <h2 id="notice-heading">{notice.name}</h2>
       {notice.description === undefined ? null : <p>{notice.description}</p>}
       <dl className="pairs">
@@ -74,11 +74,11 @@ export function Welcome() {
         <section className="panel">
           <h2>Your welcome notice</h2>
           <p>
-            We deliver the notice of servicing transfer straight into your pod, where you keep
-            Juniper's letter too. Connect your pod and it arrives in seconds.
+            We deliver the notice of servicing transfer straight into your data vault, where you
+            keep Juniper's letter too. Connect your data vault and it arrives in seconds.
           </p>
           <Link href="/connect" className="button">
-            Connect your pod
+            Connect your data vault
           </Link>
         </section>
       )}

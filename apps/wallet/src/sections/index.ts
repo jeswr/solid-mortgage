@@ -77,7 +77,12 @@ export const sections: readonly AppSection[] = [
     title: "Standing grants",
   },
   { Component: MovingLedger, demo: "moving-house", path: "moving/ledger", title: "Journey ledger" },
-  { Component: LendingHome, demo: "small-dollar-lending", path: "lending", title: "Your pod" },
+  {
+    Component: LendingHome,
+    demo: "small-dollar-lending",
+    path: "lending",
+    title: "Your data vault",
+  },
   {
     Component: LendingProve,
     demo: "small-dollar-lending",

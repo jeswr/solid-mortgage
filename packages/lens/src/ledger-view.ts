@@ -154,7 +154,7 @@ export function renderLedger(
           ? undefined
           : `read ${reuse} time${reuse === 1 ? "" : "s"} by others: ${t.credentials.map((c) => `${c.label} ${c.reuses}`).join(", ")}`,
       ),
-      tile("documents", t.documentsDelivered, "Documents delivered to the pod"),
+      tile("documents", t.documentsDelivered, "Documents delivered to the data vault"),
       tile("denied", t.denied, "Requests refused"),
       tile("uploads", t.uploads, `Uploads by ${holder}`),
     ),
@@ -236,7 +236,7 @@ export function renderLedger(
   const matrix = h(
     "section",
     { "aria-labelledby": "matrix-h" },
-    h(sec, { id: "matrix-h" }, `Who read and wrote what in ${holder}'s pod`),
+    h(sec, { id: "matrix-h" }, `Who read and wrote what in ${holder}'s data vault`),
     h(
       "ul",
       { class: "legend" },
@@ -252,7 +252,7 @@ export function renderLedger(
       h("li", {}, "R reads · W writes · ✕ refused"),
     ),
     ledger.rows.length === 0
-      ? h("p", { class: "src-note" }, "No requests to the pod yet.")
+      ? h("p", { class: "src-note" }, "No requests to the data vault yet.")
       : h(
           "div",
           {
@@ -305,7 +305,7 @@ export function renderLedger(
                 h(
                   "span",
                   { class: "day" },
-                  ` · ${st.podRequests} pod request${st.podRequests === 1 ? "" : "s"}, ${st.appNotes} app note${st.appNotes === 1 ? "" : "s"}`,
+                  ` · ${st.podRequests} data vault request${st.podRequests === 1 ? "" : "s"}, ${st.appNotes} app note${st.appNotes === 1 ? "" : "s"}`,
                 ),
                 ...st.clocks.map((c) => h("span", { class: "clock" }, `Clock: ${c}`)),
               ),
@@ -399,7 +399,7 @@ export function renderLedger(
     h(
       "p",
       { class: "lede" },
-      `Every number on this page is counted from the log of requests ${holder}'s pod answered in this session, plus the notes apps added. Nothing is typed in.`,
+      `Every number on this page is counted from the log of requests ${holder}'s data vault answered in this session, plus the notes apps added. Nothing is typed in.`,
     ),
     totals,
     matrix,
@@ -572,7 +572,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
             h(
               "caption",
               {},
-              "One row per request a pod answered for an organisation other than its owner, in order.",
+              "One row per request a data vault answered for an organisation other than its owner, in order.",
             ),
             h(
               "thead",
@@ -643,7 +643,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
     h(
       "p",
       { class: "lede" },
-      `What an examiner would ask of this session: who reached ${holder}'s data and the organisations' pods, under which grant, and what evidences each obligation. Built from the same log as the journey view. The access log is the demo's record, not a feature of the Solid protocol.`,
+      `What an examiner would ask of this session: who reached ${holder}'s data and the organisations' data vaults, under which grant, and what evidences each obligation. Built from the same log as the journey view. The access log is the demo's record, not a feature of the Solid protocol.`,
     ),
     obligations,
     register,

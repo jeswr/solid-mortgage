@@ -61,7 +61,7 @@ export function Ledger() {
           <h1>Journey ledger</h1>
           <p className="page__lead">
             Every organisation, every record, every grant, and what each one never saw: counted from
-            the pod's own log in this browser, never typed in.
+            the data vault's own log in this browser, never typed in.
           </p>
         </header>
 
@@ -77,7 +77,7 @@ export function Ledger() {
               <p className="ledger-mount__title">The ledger appears here after you run a demo.</p>
               <p>
                 Run the guided tour in this browser, and this page will show who read what, under
-                which grant, and what never left the pod.
+                which grant, and what never left the vault.
               </p>
             </div>
           )}
@@ -86,7 +86,7 @@ export function Ledger() {
 
         {grants.length === 0 ? null : (
           <section className="grants-on-record" aria-labelledby="grants-on-record">
-            <h2 id="grants-on-record">Grants on record in Alex's pod</h2>
+            <h2 id="grants-on-record">Grants on record in Alex's vault</h2>
             <p>
               Read from the agreements in Alex's policies drawer and the latest consent record for
               each, not from the log.

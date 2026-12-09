@@ -20,7 +20,7 @@ export function SourceBadge({ source }: { source: Source }) {
     return <span className="badge badge-typed">Typed by you · not stored</span>;
   if (source.kind === "form")
     return <span className="badge badge-typed">Chosen by you in this form</span>;
-  const parts = [`From your pod (${source.from})`];
+  const parts = [`From your data vault (${source.from})`];
   if (source.issuer !== undefined) parts.push(`issued by ${source.issuer}`);
   if (source.verified === true) parts.push("signature checked");
   if (source.verified === false) parts.push("signature check failed");
@@ -56,8 +56,8 @@ export function Refusal({
         {status} {status === 403 ? "Forbidden" : "Unauthorized"}
       </p>
       <p>
-        Alex's pod refused Juniper's request: <code>{method}</code> <code>{path}</code>. No rule in
-        force lets Juniper do this.
+        Alex's vault refused Juniper's request: <code>{method}</code> <code>{path}</code>. No rule
+        in force lets Juniper do this.
       </p>
       {children}
     </div>
@@ -67,7 +67,7 @@ export function Refusal({
 export function MissingList({ resources }: { resources: readonly MissingResource[] }) {
   return (
     <div className="notice" role="status">
-      <p>Not in your pod yet:</p>
+      <p>Not in your data vault yet:</p>
       <ul>
         {resources.map((resource) => (
           <li key={resource.url}>

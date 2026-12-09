@@ -77,7 +77,7 @@ export interface Demo {
   sentence: string;
   sectors: readonly Sector[];
   scale: DemoScale;
-  /** The parties that take part, as tags: the pod holder first, then each kind of organisation. */
+  /** The parties that take part, as tags: the data vault holder first, then each kind of organisation. */
   parties: readonly string[];
   framing?: DemoFraming;
   /** A page that tells the story before the demo shows it (welcome route), when there is one. */
@@ -105,9 +105,9 @@ export const DEMOS: readonly Demo[] = [
   {
     id: "mortgage",
     title: "Buying a home",
-    videoTitle: "A mortgage on Solid: thirteen applications, one pod",
+    videoTitle: "A mortgage on Solid: thirteen applications, one data vault",
     sentence:
-      "From first enquiry to first payment, twelve organisations ask the borrower's pod for what they need, and nobody uploads a document.",
+      "From first enquiry to first payment, twelve organisations ask the borrower's data vault for what they need, and nobody uploads a document.",
     sectors: ["Finance", "Insurance"],
     scale: "journey",
     story: "/story/mortgage",
@@ -132,11 +132,13 @@ export const DEMOS: readonly Demo[] = [
     chapters: [
       {
         id: "intro",
-        title: "Thirteen applications, one pod",
+        title: "Thirteen applications, one data vault",
         transcript: [
           "This is a mortgage, from the first enquiry to the first payment, rebuilt on Solid. Twelve organisations take part. All of them are fictional, and each has its own application.",
-          "Today, each of those organisations collects its own copy of the borrower's documents. Here the borrower, Alex, keeps the data in a pod, and each organisation asks for the part it needs.",
-          "The panel on the right is the Solid Lens. It shows every read, every write and every permission as it happens.",
+          "Today, each of those organisations collects its own copy of the borrower's documents.",
+          "Here the borrower, Alex, keeps the data in a data vault: a Solid pod that Alex controls, acting as a vault. Each organisation asks for the part it needs.",
+          "Before we start, look at the panel on the right. This is the Solid Lens. It shows every read, every write and every permission on Alex's vault, as it happens.",
+          "In the middle is Alex's vault, drawn as a cabinet with a drawer for each kind of record. Organisations appear around it as they take part, and each line to the vault is a grant.",
         ],
       },
       {
@@ -144,16 +146,18 @@ export const DEMOS: readonly Demo[] = [
         title: "Getting ready",
         transcript: [
           "Alex starts with the payroll provider their employer uses.",
-          "It signs a statement of employment and income, and writes it to the pod as a verifiable credential.",
+          "It signs a statement of employment and income, and writes it to the vault as a verifiable credential.",
           "The bank does the same for savings.",
-          "And the credit bureau, for a credit summary. Three issuers, one place, and each record can be checked later without calling the issuer.",
+          "And the credit bureau, for a credit summary.",
+          "Three issuers, one place. Each record can be checked later without calling the issuer.",
         ],
       },
       {
         id: "shop",
         title: "Shopping without handing over data",
         transcript: [
-          "Now Alex shops around. Two lenders ask the same thing: is income at least seven thousand dollars a month, and is the credit score at least six hundred and twenty?",
+          "Now Alex shops around.",
+          "Two lenders ask the same thing: is income at least seven thousand dollars a month, and is the credit score at least six hundred and twenty?",
           "The wallet answers with a proof. Each lender learns yes or no, and nothing else.",
           "This is everything the second lender holds: an answer, and who vouches for it.",
         ],
@@ -162,13 +166,15 @@ export const DEMOS: readonly Demo[] = [
         id: "apply",
         title: "Applying",
         transcript: [
-          "Alex's offer on a house is accepted, so it is time to apply. The lender asks for access, and the wallet shows what is being asked: which records, for what purpose, until when, and who else will see them.",
+          "Alex's offer on a house is accepted, so it is time to apply.",
+          "The lender asks for access, and the wallet shows what is being asked: which records, for what purpose, until when, and who else will see them.",
           "Approving creates a grant. You can see it appear in the Lens.",
-          "The application fills itself in from the pod. Every field shows where it came from.",
+          "The application fills itself in from the vault. Every field shows where it came from.",
           "Once the lender has six key items, US rules give it three business days to send a Loan Estimate.",
-          "On the lender's side, the loan officer pulls a credit report and runs automated underwriting. The lender's own credit report does not come from the pod, and the Lens says so.",
+          "On the lender's side, the loan officer pulls a credit report and runs automated underwriting.",
+          "The lender's own credit report does not come from the vault, and the Lens says so.",
           "The underwriting service reads three credentials at source, and checks each signature.",
-          "The Loan Estimate arrives in the pod the next day, and Alex confirms they want to go ahead.",
+          "The Loan Estimate arrives in the vault the next day, and Alex confirms they want to go ahead.",
         ],
       },
       {
@@ -178,18 +184,19 @@ export const DEMOS: readonly Demo[] = [
           "The processor orders an appraisal, a title search, a flood check and tax transcripts.",
           "The appraiser is assigned independently of the lender's sales staff. They read the property record and the purchase contract.",
           "They never see Alex's income, savings or credit.",
-          "The title company reads a name and a contract, and writes its commitment to the pod.",
-          "The insurer quotes from property facts already in the pod, and writes evidence of insurance once, for the lender to read.",
+          "The title company reads a name and a contract, and writes its commitment to the vault.",
+          "The insurer quotes from property facts already in the vault. It writes evidence of insurance once, for the lender to read.",
           "A month on, the lender must check employment again, within ten business days of closing.",
-          "That is a fresh credential from the payroll provider, not a phone call. The loan is clear to close.",
+          "That is a fresh credential from the payroll provider, not a phone call.",
+          "The loan is clear to close.",
         ],
       },
       {
         id: "closing",
         title: "Closing",
         transcript: [
-          "The Closing Disclosure lands in the pod. Three business days must pass before signing.",
-          "At the title company, Alex signs. Signed copies go to the pod.",
+          "The Closing Disclosure lands in the vault. Three business days must pass before signing.",
+          "At the title company, Alex signs. Signed copies go to the vault.",
           "The deed is recorded with the county. Solid plays no part here, because land records are public. The Lens says that too.",
         ],
       },
@@ -197,11 +204,12 @@ export const DEMOS: readonly Demo[] = [
         id: "after",
         title: "After closing",
         transcript: [
-          "The lender sells the loan. That is between organisations, but the notice to Alex arrives in the pod.",
+          "The lender sells the loan. That is between organisations, but the notice to Alex arrives in the vault.",
           "A new company will collect the payments. It asks for three things: contact details, the insurance policy, and a payment account.",
           "The original lender no longer needs Alex's live data.",
           "So Alex withdraws its access.",
-          "When the lender tries to read the bank data again, the pod refuses. The lender keeps the loan file the law requires it to keep. What has ended is its access to Alex's data at source.",
+          "When the lender tries to read the bank data again, the vault refuses.",
+          "The lender keeps the loan file the law requires it to keep. What has ended is its access to Alex's data at source.",
         ],
       },
       {
@@ -220,7 +228,7 @@ export const DEMOS: readonly Demo[] = [
     title: "Moving house",
     videoTitle: "Moving house: tell everyone once",
     sentence:
-      "One address in the pod, changed once: six organisations read it under standing grants, and the one that loses access sees the refusal.",
+      "One address in the data vault, changed once: six organisations read it under standing grants, and the one that loses access sees the refusal.",
     sectors: ["Government"],
     scale: "single",
     parties: [
@@ -244,14 +252,14 @@ export const DEMOS: readonly Demo[] = [
         transcript: [
           "Alex has just bought a house. Now six organisations need the new address: the state, the county, the bank, the insurer, the employer's payroll, and the mortgage servicer.",
           "Usually that is six forms, and six copies of an address that slowly drift apart.",
-          "In Alex's pod there is one address. It is described the way a data team would describe a data product: one owner, a stated purpose, and a list of consumers.",
+          "In Alex's data vault, a Solid pod that Alex controls, acting as a vault, there is one address. It is described the way a data team would describe a data product: one owner, a stated purpose, and a list of consumers.",
         ],
       },
       {
         id: "change",
         title: "Change it once",
         transcript: [
-          "Alex changes it once. The proof of address is already in the pod: the deed recorded at closing.",
+          "Alex changes it once. The proof of address is already in the vault: the deed recorded at closing.",
           "Then Alex chooses who should know.",
           "Six standing grants, all to the same record, each for one purpose: keeping the address current.",
         ],
@@ -273,7 +281,7 @@ export const DEMOS: readonly Demo[] = [
         transcript: [
           "Alex is closing the old bank account, so the bank no longer needs to know.",
           "Its grant is withdrawn.",
-          "A week later Alex corrects the unit number. Five organisations pick up the correction. The bank asks, and the pod refuses.",
+          "A week later Alex corrects the unit number. Five organisations pick up the correction. The bank asks, and the vault refuses.",
           "The bank's copy is now out of date, and it knows it is. That is the difference between holding a copy and reading the source.",
         ],
       },
@@ -282,7 +290,7 @@ export const DEMOS: readonly Demo[] = [
         title: "One record, six organisations",
         transcript: [
           "One record. Six organisations. Eleven reads. Every one of them is listed here with the grant that allowed it.",
-          "This is the same pod that carried Alex's mortgage. To build the next sector with us, join the EDMA Solid Community of Practice.",
+          "This is the same data vault that carried Alex's mortgage. To build the next sector with us, join the EDMA Solid Community of Practice.",
         ],
       },
     ],
@@ -292,7 +300,7 @@ export const DEMOS: readonly Demo[] = [
     title: "Medication handover",
     videoTitle: "One medication list, from ward to pharmacy to practice",
     sentence:
-      "A hospital, a pharmacy and a family practice work from one medication list in the patient's pod, with provenance on every change.",
+      "A hospital, a pharmacy and a family practice work from one medication list in the patient's data vault, with provenance on every change.",
     sectors: ["Healthcare"],
     scale: "single",
     parties: ["Patient", "Hospital", "Pharmacy", "Family doctor", "Family carer"],
@@ -313,7 +321,7 @@ export const DEMOS: readonly Demo[] = [
           "This is an idealised future. No single organisation could run it today.",
           "Rosa is going home from hospital. Her medicines have changed: one stopped, one dose raised, one new.",
           "Usually that news travels by letter, and is typed again at the pharmacy and at her doctor's practice. Mistakes happen at each retyping.",
-          "Rosa's medication list is in her pod.",
+          "Rosa's medication list is in her data vault: a Solid pod she controls, acting as a vault.",
         ],
       },
       {
@@ -336,7 +344,7 @@ export const DEMOS: readonly Demo[] = [
         title: "The pharmacy",
         transcript: [
           "The pharmacist opens the list and sees what changed since the last supply.",
-          "They dispense, and record it in the pod.",
+          "They dispense, and record it in the vault.",
           "The pharmacy saw medicines and allergies. It did not see the discharge summary.",
         ],
       },
@@ -388,7 +396,7 @@ export const DEMOS: readonly Demo[] = [
         title: "A bump in a car park",
         transcript: [
           "Someone has reversed into Alex's car. A claim involves a driver, an insurer and a repairer, and usually a lot of forwarded email.",
-          "Alex starts the claim in their own pod: what happened, photos, and the other driver's details.",
+          "Alex starts the claim in their own data vault, a Solid pod that Alex controls, acting as a vault: what happened, photos, and the other driver's details.",
         ],
       },
       {
@@ -415,7 +423,7 @@ export const DEMOS: readonly Demo[] = [
         title: "When the job ends, so does the access",
         transcript: [
           "The repair is finished and the invoice is filed. The repairer's grant was for this job, so it ends here.",
-          "If the workshop opens the photos again, the pod refuses.",
+          "If the workshop opens the photos again, the vault refuses.",
           "Alex closes the claim and withdraws the insurer's access to it. The insurer still reads the policy. It no longer reads the claim.",
           "Three parties, two grants, each scoped to one job.",
           "We are looking for insurers to help shape this model. Join the EDMA Solid Community of Practice.",
@@ -434,7 +442,7 @@ export const DEMOS: readonly Demo[] = [
     parties: ["Business", "Business register (LEI issuer)", "Banks"],
     framing: {
       label: "What this shows",
-      text: "Know your business (KYB) is the check a bank runs before it serves a company: who the company is, who may act for it, and who owns 25% or more. Here the register issues those facts once, as credentials in the company's own pod, and each bank reads them there instead of collecting its own copies. The pod belongs to the company. Its signatory, Jordan Blake, manages it through a pod provider, as a finance team would manage a bank account.",
+      text: "Know your business (KYB) is the check a bank runs before it serves a company: who the company is, who may act for it, and who owns 25% or more. Here the register issues those facts once, as credentials in the company's own data vault (a Solid pod acting as a vault), and each bank reads them there instead of collecting its own copies. The vault belongs to the company. Its signatory, Jordan Blake, manages it through a data vault provider, as a finance team would manage a bank account.",
     },
     durationSeconds: 134,
     status: "live",
@@ -444,11 +452,11 @@ export const DEMOS: readonly Demo[] = [
     chapters: [
       {
         id: "intro",
-        title: "A business has a pod too",
+        title: "A business has a data vault too",
         transcript: [
           "Northwind Logistics is a small freight company. It wants a bank account and a credit line. Both banks must know who the business is, and who owns it.",
           "Today that means sending the same formation documents and ownership chart to each bank, and sending them again when anything changes.",
-          "Here, Northwind has a pod. It starts empty.",
+          "Here, Northwind has a data vault: a Solid pod the company controls, acting as a vault. It starts empty.",
         ],
       },
       {
@@ -457,12 +465,12 @@ export const DEMOS: readonly Demo[] = [
         transcript: [
           "A registry issues the company's identity, with its legal entity identifier. The identifier in this demo is illustrative, and is not a real one.",
           "It states who may act for the company.",
-          "And it records the four owners and their shares. The full ownership table now sits in Northwind's pod, and nowhere else.",
+          "And it records the four owners and their shares. The full ownership table now sits in Northwind's vault, and nowhere else.",
         ],
       },
       {
         id: "onboard",
-        title: "Onboarding from the pod",
+        title: "Onboarding from the vault",
         transcript: [
           "The first bank asks to read the identity and the ownership record, for customer due diligence. Northwind's managing member approves.",
           "The bank runs the check the rule requires: every owner with a quarter or more, and the person in control. It reads signed data, checks each signature, and opens the account.",
@@ -524,7 +532,7 @@ export const DEMOS: readonly Demo[] = [
         title: "Two thousand dollars, this week",
         transcript: [
           "Maya's car has broken down, and she needs two thousand dollars to fix it. Her credit file is thin. Her income and her bank account tell a better story.",
-          "Maya has a pod. It is empty.",
+          "Maya has a data vault: a Solid pod she controls, acting as a vault. It is empty.",
         ],
       },
       {
@@ -550,7 +558,7 @@ export const DEMOS: readonly Demo[] = [
         transcript: [
           "She picks one and applies. The lender is granted her identity, income and cash-flow records for thirty days, and the consent is recorded before the first read.",
           "The lender shows both ways of deciding. On the credit score alone, she is declined. With cash flow as well, she is approved.",
-          "The loan disclosure is written to her pod. It is hers to keep.",
+          "The loan disclosure is written to her vault. It is hers to keep.",
           "The bank that looked only at the score sends its decline, with reasons, to the same place.",
         ],
       },
@@ -565,10 +573,10 @@ export const DEMOS: readonly Demo[] = [
         id: "repay",
         title: "Repaying, and leaving",
         transcript: [
-          "Each payment made on time is added to a repayment credential in her pod, and reported to the bureau. The thin file gets thicker.",
+          "Each payment made on time is added to a repayment credential in her vault, and reported to the bureau. The thin file gets thicker.",
           "When the loan is paid off, Maya withdraws the lender's access.",
-          "The lender asks for her bank data again, and the pod refuses.",
-          "Five issuers, two lenders, one payment service. The next time Maya applies for anything, the pod is already full.",
+          "The lender asks for her bank data again, and the vault refuses.",
+          "Five issuers, two lenders, one payment service. The next time Maya applies for anything, the vault is already full.",
           "Try it from the welcome page, or join us at the EDMA Solid Community of Practice.",
         ],
       },
@@ -579,13 +587,13 @@ export const DEMOS: readonly Demo[] = [
     title: "Small business loan",
     videoTitle: "A business loan from live data",
     sentence:
-      "Twelve months of cash flow kept current in the business's pod by its bank, and covenant monitoring as a standing quarterly read.",
+      "Twelve months of cash flow kept current in the business's data vault by its bank, and covenant monitoring as a standing quarterly read.",
     sectors: ["Finance"],
     scale: "journey",
     parties: ["Business", "Bank", "Tax authority", "Business lender"],
     framing: {
       label: "What this shows",
-      text: "This picks up Northwind Logistics after its KYB credentials are in its pod. The pod belongs to the company, not to an employee: its signatory manages it through a pod provider, and could hand that role to a finance team, an accountant or the company's own server. Its bank keeps twelve months of cash flow current there, and a lender decides on a loan and then monitors it with a standing, read-only grant.",
+      text: "This picks up Northwind Logistics after its KYB credentials are in its data vault (a Solid pod acting as a vault). The vault belongs to the company, not to an employee: its signatory manages it through a data vault provider, and could hand that role to a finance team, an accountant or the company's own server. Its bank keeps twelve months of cash flow current there, and a lender decides on a loan and then monitors it with a standing, read-only grant.",
     },
     durationSeconds: 99,
     status: "live",
@@ -598,14 +606,14 @@ export const DEMOS: readonly Demo[] = [
         title: "Borrowing to grow",
         transcript: [
           "Northwind Logistics wants a loan for new equipment. A lender will ask for a year of bank statements, tax records, and the company's ownership.",
-          "Northwind already proved who it is and who owns it, when it opened its bank account. That work does not need doing twice.",
+          "Northwind keeps its data in a data vault: a Solid pod the company controls, acting as a vault. It already proved who it is and who owns it, when it opened its bank account. That work does not need doing twice.",
         ],
       },
       {
         id: "source",
         title: "Data from the source",
         transcript: [
-          "Northwind asks its bank to keep a record of its cash flow up to date in the company's pod. The bank publishes the business's own data to the business.",
+          "Northwind asks its bank to keep a record of its cash flow up to date in the company's data vault. The bank publishes the business's own data to the business.",
           "The state revenue department confirms that Northwind's tax filings are up to date.",
         ],
       },
@@ -615,7 +623,7 @@ export const DEMOS: readonly Demo[] = [
         transcript: [
           "The lender asks for four things: identity, ownership, tax status and cash flow. Northwind approves, for thirty days, for one purpose: a credit decision.",
           "The lender reads twelve months of cash flow at source. No statements are exported, and nothing is retyped. Each signature is checked.",
-          "The decision, and the reasons for it, are written back to Northwind's pod.",
+          "The decision, and the reasons for it, are written back to Northwind's vault.",
         ],
       },
       {
@@ -658,14 +666,14 @@ export const DEMOS: readonly Demo[] = [
         title: "The same checks, again",
         transcript: [
           "When Alex opened a bank account, the bank checked who they were. Now Alex wants a credit card from another company, which must run its own checks.",
-          "Usually that means the same passport, the same proof of address, and another copy of both.",
+          "Usually that means the same passport, the same proof of address, and another copy of both. Here, Alex keeps personal data in a data vault: a Solid pod that Alex controls, acting as a vault.",
         ],
       },
       {
         id: "attest",
         title: "What the bank can say",
         transcript: [
-          "Alex asks the bank for a statement of what it verified: which checks, by what method, and when. The statement is signed, and holds no images of documents. It goes into Alex's pod.",
+          "Alex asks the bank for a statement of what it verified: which checks, by what method, and when. The statement is signed, and holds no images of documents. It goes into Alex's vault.",
         ],
       },
       {
@@ -676,14 +684,14 @@ export const DEMOS: readonly Demo[] = [
           "Alex grants it one record, to be read once, within the hour. It is the narrowest grant in these demos.",
           "The card company reads the statement and checks three things: the signature, that the statement has not been withdrawn, and that the bank is on its list of issuers it has an agreement with.",
           "That agreement matters. One institution may rely on another's checks only under conditions, and the list stands for those conditions.",
-          "The card company did not see the identity document, the bank account, or anything else in the pod.",
+          "The card company did not see the identity document, the bank account, or anything else in the vault.",
         ],
       },
       {
         id: "revoke",
         title: "Used once",
         transcript: [
-          "If it asks again, the pod refuses. A one-time grant is used up.",
+          "If it asks again, the vault refuses. A one-time grant is used up.",
           "Later, Alex loses the identity document.",
           "The bank withdraws its statement and issues a new one. Anyone checking the old statement will see that it no longer stands.",
         ],

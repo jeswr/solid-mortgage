@@ -69,7 +69,7 @@ describe("Loan Estimate dates", () => {
       expires: day(18),
       issued: day(4),
     });
-    const delivered = rows.find((row) => row.label === "Delivered to your pod");
+    const delivered = rows.find((row) => row.label === "Delivered to your data vault");
     expect(delivered?.note).toBe("Business day 1 of 3: on time");
     expect(rows.find((row) => row.label === "Latest delivery date")?.value).toContain("Day 8");
     expect(rows.some((row) => row.label === "You said you intend to proceed")).toBe(false);
@@ -90,7 +90,7 @@ describe("Closing Disclosure dates", () => {
   it("shows the receipt deadline before closing, then the waiting period after receipt", () => {
     const before = closingDisclosureRows(calendar, { closingDate: day(38), issued: day(32) });
     expect(before.map((row) => row.label)).toEqual([
-      "Delivered to your pod",
+      "Delivered to your data vault",
       "Must be received by",
       "Closing date",
     ]);

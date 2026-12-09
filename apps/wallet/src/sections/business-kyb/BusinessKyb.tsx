@@ -92,8 +92,8 @@ export function KybHome() {
   return (
     <Screen title="Northwind" page="Northwind Logistics">
       <p className="muted small">
-        {ENTITY.legalName}'s pod, operated by Jordan Blake, managing member. The register signs
-        credentials into it; banks read them under a grant.
+        {ENTITY.legalName}'s data vault, operated by Jordan Blake, managing member. The register
+        signs credentials into it; banks read them under a grant.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? (
@@ -257,7 +257,7 @@ export function KybRequests() {
           <strong>Grant {state.done} given</strong>
           <p>
             {ORGS[KYB_GRANTS[state.done].to].organisation} may read the three credentials. The
-            consent record is in Northwind's pod.
+            consent record is in Northwind's vault.
             {state.done === "K2"
               ? " Brackenridge's credit desk has read them for its deal sheet."
               : ""}
@@ -351,7 +351,7 @@ export function KybProve() {
           names and every share stay on this device.
         </p>
         <p className="muted small">
-          Proved against the anchors Halyard LEI Services signed into Northwind's pod with the
+          Proved against the anchors Halyard LEI Services signed into Northwind's vault with the
           ownership credential.
         </p>
         {view.data?.answered === true && result === undefined ? (
@@ -396,7 +396,7 @@ export function KybProve() {
         </section>
       ) : null}
       <p className="small muted">
-        The proofs go to Brackenridge's inbox. No access to Northwind's pod is granted by proving.
+        The proofs go to Brackenridge's inbox. No access to Northwind's vault is granted by proving.
       </p>
       <Nav />
     </Screen>
@@ -469,7 +469,7 @@ export function KybSharing() {
             {ORGS[KYB_GRANTS[state.done.code].to].organisation} can no longer read Northwind's
             credentials. The withdrawal is in Northwind's consent records.
             {state.done.status !== undefined
-              ? ` Alder Bank's next monitoring read: refused by the pod (${state.done.status}).`
+              ? ` Alder Bank's next monitoring read: refused by the vault (${state.done.status}).`
               : ""}
           </p>
         </div>
@@ -556,8 +556,8 @@ export function KybLedger() {
   return (
     <Screen title="Journey ledger" page="Journey ledger" back={BACK}>
       <p className="muted small">
-        From the pods' request log, not typed in: every read of Northwind's credentials, the grant
-        that allowed it, and each due diligence obligation beside the entries that meet it.
+        From the data vaults' request log, not typed in: every read of Northwind's credentials, the
+        grant that allowed it, and each due diligence obligation beside the entries that meet it.
       </p>
       <div ref={mount} className="kyb-ledger" data-tour="kyb-journey-ledger" />
       <Nav />

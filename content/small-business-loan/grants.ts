@@ -100,11 +100,11 @@ export const LOAN_GRANTS: Readonly<Record<LoanGrantCode, LoanGrantSpec>> = Objec
   S1: {
     code: "S1",
     description:
-      "Alder Bank asks to keep a record of Northwind's operating account cash flow up to date in Northwind's pod. It may write that one record and read nothing.",
+      "Alder Bank asks to keep a record of Northwind's operating account cash flow up to date in Northwind's data vault. It may write that one record and read nothing.",
     name: "Keep my cash flow record up to date",
     permissions: [{ modes: ["Write"], paths: [PATHS.cashFlow] }],
     purpose: DPV.ServiceProvision,
-    purposeText: "Keep my pod up to date",
+    purposeText: "Keep my data vault up to date",
     reserve: [PATHS.cashFlow],
     to: "bank",
     untilLabel: "until withdrawn",

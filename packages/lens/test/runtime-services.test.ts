@@ -123,7 +123,7 @@ suite("examiner view", () => {
     expect(x.changes.map((c) => c.rec.entry.id)).toEqual([7, 10, 18, 30, 35]);
     const csv = registerCsv(m, x.register);
     expect(csv.split("\n")[0]).toBe(
-      "When,Organisation,Back office,Action,Pod,Resource,Path,Status,Under",
+      "When,Organisation,Back office,Action,Data vault,Resource,Path,Status,Under",
     );
     expect(csv.trim().split("\n")).toHaveLength(7);
   });

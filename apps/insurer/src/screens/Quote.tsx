@@ -42,8 +42,8 @@ export function Quote() {
         ))}
       </dl>
       <p className="lede">
-        Binding asks your pod to let Wrenfield read the property record and the appraisal, then
-        writes the evidence of insurance into your pod once. Your lender reads it there.
+        Binding asks your data vault to let Wrenfield read the property record and the appraisal,
+        then writes the evidence of insurance into your data vault once. Your lender reads it there.
       </p>
       <button
         type="button"
@@ -56,8 +56,8 @@ export function Quote() {
       </button>
       {state === "waiting-for-appraisal" && !bound ? (
         <p className="muted">
-          The quote uses your copy of the appraisal. It is not in your pod yet, so binding has to
-          wait.
+          The quote uses your copy of the appraisal. It is not in your data vault yet, so binding
+          has to wait.
         </p>
       ) : null}
       {action.phase === "failed" ? (
@@ -67,7 +67,7 @@ export function Quote() {
       ) : null}
       {bound ? (
         <div className="success" role="status">
-          <strong>You are covered.</strong> The evidence of insurance is in your pod.{" "}
+          <strong>You are covered.</strong> The evidence of insurance is in your data vault.{" "}
           <Link href="/evidence">See what was written</Link>
         </div>
       ) : null}

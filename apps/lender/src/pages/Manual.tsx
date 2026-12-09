@@ -21,8 +21,8 @@ export function ManualPage() {
         <p className="eyebrow">The usual way</p>
         <h1>Filling in by hand</h1>
         <p className="lede">
-          Without a pod, you type the application yourself and upload copies. Juniper then keeps
-          those copies and phones or emails the issuers to check them.
+          Without a data vault, you type the application yourself and upload copies. Juniper then
+          keeps those copies and phones or emails the issuers to check them.
         </p>
       </section>
       <section className="panel" aria-labelledby="paperwork-heading">
@@ -34,7 +34,7 @@ export function ManualPage() {
         </ul>
         <p className="fine">This demo shows the hand-filled route but does not process it.</p>
         <Link href="/" className="button button-primary">
-          Apply with your pod instead
+          Apply with your data vault instead
         </Link>
       </section>
     </>

@@ -21,7 +21,7 @@ export function Verifications() {
         <p className="lede">
           Ledgerly's own log. Each row is a record of a signature, with the entry in Ledgerly's
           public status list that says whether it still stands. The credentials themselves are in
-          your pod.
+          your data vault.
         </p>
       </header>
 

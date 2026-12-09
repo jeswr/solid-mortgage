@@ -56,7 +56,7 @@ export function Dashboard() {
           <h2 id="cta-heading">Buying a home?</h2>
           <p>
             Lenders ask for proof of employment and income. Send a signed verification to your own
-            pod and let them check it there.
+            data vault and let them check it there.
           </p>
           <Link href="/share" className="button-link">
             Share verified employment

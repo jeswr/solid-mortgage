@@ -233,8 +233,8 @@ function ConsentCard({
         </div>
       </dl>
       <p className="small muted">
-        Approving writes three things to your pod together: the agreement, a consent record and the
-        access rules the pod enforces. You can withdraw it in Sharing at any time.
+        Approving writes three things to your data vault together: the agreement, a consent record
+        and the access rules the vault enforces. You can withdraw it in Sharing at any time.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {item.answered ? (

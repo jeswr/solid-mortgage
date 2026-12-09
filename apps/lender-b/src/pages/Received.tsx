@@ -20,7 +20,7 @@ const NOT_RECEIVED = [
   "Your credit score",
   "Your employer, accounts or address",
   "Any document",
-  "Any access to your pod",
+  "Any access to your data vault",
 ];
 
 const LIMITS = ZK_HONESTY_ITEMS.filter((item) =>
@@ -52,26 +52,26 @@ function Probe() {
       <h2 id="probe-heading" className="band-title">
         See for yourself
       </h2>
-      <p>Ask Alex's pod for the income credential, as Copperfield.</p>
+      <p>Ask Alex's vault for the income credential, as Copperfield.</p>
       <button
         type="button"
         className="cta cta-quiet"
         onClick={run}
         disabled={probe.kind === "busy"}
       >
-        {probe.kind === "busy" ? "Asking…" : "Ask Alex's pod for the income"}
+        {probe.kind === "busy" ? "Asking…" : "Ask Alex's vault for the income"}
       </button>
       {probe.kind === "done" ? (
         probe.status === 401 || probe.status === 403 ? (
           <div className="refusal" role="alert">
             <p className="refusal-code">{probe.status} Forbidden</p>
             <p>
-              The pod refused <code>GET {new URL(probe.url).pathname}</code>. Copperfield has no
-              grant in Alex's pod.
+              The vault refused <code>GET {new URL(probe.url).pathname}</code>. Copperfield has no
+              grant in Alex's vault.
             </p>
           </div>
         ) : (
-          <p role="status">The pod answered {probe.status}.</p>
+          <p role="status">The vault answered {probe.status}.</p>
         )
       ) : null}
       {probe.kind === "failed" ? <p role="alert">{probe.message}</p> : null}

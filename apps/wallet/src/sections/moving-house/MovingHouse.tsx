@@ -152,8 +152,8 @@ export function MovingHome() {
       {data !== undefined ? (
         <>
           <p className="muted small">
-            One record in your pod. Organisations read it under a grant you give; none keeps its own
-            form.
+            One record in your data vault. Organisations read it under a grant you give; none keeps
+            its own form.
           </p>
           <RecordCard record={data.record} />
           <ProductCard product={data.product} />
@@ -238,7 +238,7 @@ export function MovingAddress() {
           </div>
           <p className="small">
             Effective today. Proof of address: the recording receipt from closing, already in your
-            pod.
+            data vault.
           </p>
           <button
             type="submit"
@@ -273,7 +273,9 @@ export function MovingAddress() {
       {state.done !== undefined ? (
         <div className="notice success" role="status">
           <strong>{state.done === "saved" ? "Address saved" : "Correction saved"}</strong>
-          <p>One write to your pod. Organisations with a standing grant are told it changed.</p>
+          <p>
+            One write to your data vault. Organisations with a standing grant are told it changed.
+          </p>
         </div>
       ) : null}
       <Nav />
@@ -330,7 +332,7 @@ export function MovingWho() {
     <Screen title="Who should know" page="Who should know" back={BACK}>
       <p className="muted small">
         Each organisation you tick may read your address, for one purpose: “{PURPOSE_TEXT}”, until
-        you withdraw it. They read the record in your pod; nothing is sent as a form.
+        you withdraw it. They read the record in your data vault; nothing is sent as a form.
       </p>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
@@ -433,7 +435,7 @@ export function MovingReaders() {
   return (
     <Screen title="Who has read it" page="Who has read your address" back={BACK}>
       <p className="muted small">
-        From the pod's request log: each read was checked against your grants by the pod.
+        From the vault's request log: each read was checked against your grants by the vault.
       </p>
       <Totals totals={totals} />
       <ul className="mh-list">
@@ -560,7 +562,7 @@ export function MovingLedger() {
   return (
     <Screen title="Journey ledger" page="Journey ledger" back={BACK}>
       <p className="muted small">
-        Counted from the pod's request log, not typed in: every read of your address and the grant
+        Counted from the vault's request log, not typed in: every read of your address and the grant
         that allowed it.
       </p>
       <Totals totals={totals} />

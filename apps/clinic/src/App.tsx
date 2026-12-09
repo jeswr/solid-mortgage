@@ -50,8 +50,8 @@ function Refused({ outcome }: { outcome: Extract<Outcome<unknown>, { state: "ref
   return (
     <div role="alert" className="alert">
       <p>
-        <strong>Refused by the pod ({outcome.status}).</strong> Rosa has not shared her record with
-        the practice yet. Her list stays in her pod until she does.
+        <strong>Refused by the vault ({outcome.status}).</strong> Rosa has not shared her
+        record with the practice yet. Her list stays in her data vault until she does.
       </p>
     </div>
   );
@@ -99,7 +99,7 @@ async function loadConsultation(): Promise<ConsultationView> {
 function Medicines({ view }: { view: ConsultationView }) {
   return (
     <table className="meds" data-testid="clinic-medicines">
-      <caption className="sr-only">Rosa's medicines, read from her pod</caption>
+      <caption className="sr-only">Rosa's medicines, read from her data vault</caption>
       <thead>
         <tr>
           <th scope="col">Medicine</th>
@@ -145,7 +145,8 @@ function Consultation() {
               <span className="when">Day {DAY.admission}</span> Admitted, Riverbend General
             </li>
             <li>
-              <span className="when">Day {DAY.discharge}</span> Discharged, summary in Rosa's pod
+              <span className="when">Day {DAY.discharge}</span> Discharged, summary in Rosa's data
+              vault
             </li>
             <li aria-current="step">
               <span className="when">Day {DAY.consultation}</span> Follow-up, {CLINICIANS.clinic}
@@ -161,7 +162,7 @@ function Consultation() {
         <section className="notes" aria-labelledby="consult-title">
           <h1 id="consult-title">Rosa Rivera: follow-up</h1>
           {outcome.state === "loading" ? (
-            <p role="status">Reading Rosa's record from her pod…</p>
+            <p role="status">Reading Rosa's record from her data vault…</p>
           ) : null}
           {outcome.state === "refused" ? <Refused outcome={outcome} /> : null}
           {outcome.state === "error" ? (

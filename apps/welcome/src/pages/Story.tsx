@@ -25,8 +25,9 @@ export function Story() {
           <h1>Buying a home: the story</h1>
           <p className="page__lead">
             Alex Rivera buys 14 Larch Lane for $425,000 with a mortgage. Twelve fictional
-            organisations take part. Each asks Alex's pod for what it needs; nobody uploads a
-            document.
+            organisations take part. Alex keeps personal data in a data vault: a Solid pod that Alex
+            controls, acting as a vault. Each organisation asks the vault for what it needs; nobody
+            uploads a document.
           </p>
         </header>
 
@@ -70,7 +71,7 @@ export function Story() {
           <h2 id="story-takeaways">What to look for</h2>
           <ul className="story-takeaways">
             <li>
-              <strong>One copy.</strong> Alex's data stays in the pod. Organisations read it there
+              <strong>One copy.</strong> Alex's data stays in the vault. Organisations read it there
               instead of keeping their own copies.
             </li>
             <li>

@@ -48,7 +48,7 @@ export function MovingAddressOnFile() {
       {outcome.state === "loading" ? <p role="status">Reading our records…</p> : null}
       {outcome.state === "refused" ? (
         <p role="alert" className="mh-held-alert">
-          <strong>Refused by the pod ({outcome.status}).</strong> Alex has not shared an address
+          <strong>Refused by the vault ({outcome.status}).</strong> Alex has not shared an address
           with {org.organisation}.
         </p>
       ) : null}
@@ -66,7 +66,7 @@ export function MovingAddressOnFile() {
           </address>
           <dl>
             <dt>Source</dt>
-            <dd>Alex's pod, read under grant {codeOf(HOLDER)} (until Alex withdraws it)</dd>
+            <dd>Alex's vault, read under grant {codeOf(HOLDER)} (until Alex withdraws it)</dd>
             <dt>Read</dt>
             <dd>{when(copy.generatedAt)}</dd>
             <dt>Effective</dt>
@@ -75,7 +75,7 @@ export function MovingAddressOnFile() {
           {copy.invalidatedAt !== undefined ? (
             <p role="alert" className="mh-held-alert" data-testid="mh-held-stale">
               <strong>Out of date since {when(copy.invalidatedAt)}.</strong> Alex changed the
-              address and the pod refused our read: our access has ended. We keep the copy we are
+              address and the vault refused our read: our access has ended. We keep the copy we are
               required to keep, marked as no longer current.
             </p>
           ) : (

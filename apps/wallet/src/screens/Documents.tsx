@@ -62,7 +62,7 @@ export function DocumentDetail({ name }: { name: string }) {
         <Loading what="the document" />
       ) : null}
       {credentials.data !== undefined && card === undefined ? (
-        <Empty>This document is not in your pod.</Empty>
+        <Empty>This document is not in your data vault.</Empty>
       ) : null}
       {card !== undefined ? <CredentialFacts card={card} /> : null}
     </Screen>

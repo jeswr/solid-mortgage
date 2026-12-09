@@ -19,7 +19,7 @@ test("before Rosa shares anything, the pod refuses the queue's read of her medic
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#006B3C");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    /Refused by the pod \(40[13]\)/,
+    /Refused by the vault \(40[13]\)/,
     { timeout: 60_000 },
   );
   await expect(page.getByTestId("pharmacy-lines")).toHaveCount(0);
@@ -94,7 +94,7 @@ test("steps 4 and 7 from their tour buttons, then the refusal after Rosa changes
   await expect(page.getByTestId("pharmacy-supplied")).toBeVisible({ timeout: 60_000 });
   await page.locator('[data-tour="pharmacy-refresh"]').click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    "Refused by the pod (403)",
+    "Refused by the vault (403)",
     { timeout: 60_000 },
   );
   expect((await readAs(page, "pharmacy", "rosa/medications/simvastatin")).status).toBe(403);

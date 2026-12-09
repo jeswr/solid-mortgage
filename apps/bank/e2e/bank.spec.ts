@@ -13,7 +13,7 @@ test("step 3: Send writes a signed account summary into Alex's pod", async ({ pa
   await expect(button).toHaveCount(1);
   await expect(button).toBeEnabled({ timeout: 60_000 });
   await button.click();
-  await expect(page.getByRole("heading", { name: "Sent to your pod" })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Sent to your data vault" })).toBeVisible({
     timeout: 60_000,
   });
   await expect(button).toHaveText("Sent");
@@ -46,7 +46,7 @@ test("Connected services: the seeded identity credential, and no access to read 
   await expect(card).toContainText("/identity/identity-credential");
   await expect(card.getByText(/Entry \d+: not revoked/)).toBeVisible();
   await card.getByRole("button", { name: /Try to read it back/ }).click();
-  await expect(card.locator(".refusal")).toContainText("no access to this part of the pod");
+  await expect(card.locator(".refusal")).toContainText("no access to this part of the vault");
   expect((await asOwner(page, "bank", "alex/identity/identity-credential")).status).toBe(403);
   expect((await asOwner(page, "alex", "alex/identity/identity-credential")).status).toBe(200);
 });

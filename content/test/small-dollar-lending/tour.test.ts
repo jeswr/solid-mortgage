@@ -81,7 +81,7 @@ describe("the small-dollar lending tour", () => {
 
   test("the headlines are flows.md section 4's", () => {
     expect(TOUR.map((s) => s.lens.headline)).toEqual([
-      "An empty pod",
+      "An empty data vault",
       "Verified once, strongly, and reusable",
       "Same issuer app as the mortgage, different person",
       "The bank's data, in Maya's hands",
@@ -89,7 +89,7 @@ describe("the small-dollar lending tour", () => {
       "Two quotes. Neither lender holds anything about her",
       "A grant, with a consent record written before the first read",
       "Bureau only: declined. Bureau and cash flow: approved. The disclosure is Maya's to keep",
-      "The decline arrives with its reasons, in the pod",
+      "The decline arrives with its reasons, in the vault",
       "The payment rail saw the instruction and nothing else",
       "On-time payments become a credential that builds her file",
       "403. Paid off, access ended",

@@ -33,7 +33,7 @@ export function Accounts() {
         <h2 id="proof-heading">Buying a home?</h2>
         <p>
           Lenders ask for proof of funds. Instead of downloading statements, send a verified account
-          summary to your pod. It shows balances, not transactions.
+          summary to your data vault. It shows balances, not transactions.
         </p>
         <Link href="/share" className="button">
           Share a verified account summary

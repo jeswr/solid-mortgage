@@ -281,7 +281,7 @@ export async function decide(world: World, time = "15:00"): Promise<Decision> {
     kind: "org-to-org",
     org: LENDER,
     refs: [decision, terms, notice],
-    text: "Brackenridge wrote its decision, the loan terms and the notice of action taken into Northwind's pod. Northwind keeps them.",
+    text: "Brackenridge wrote its decision, the loan terms and the notice of action taken into Northwind's vault. Northwind keeps them.",
   });
   return { decision, notice, terms };
 }

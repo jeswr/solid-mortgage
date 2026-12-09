@@ -29,9 +29,12 @@ test("not-found keeps the banner", async ({ page }) => {
 
 test("before Northwind grants K2, the pod refuses the deal sheet's read", async ({ page }) => {
   await open(page, "./deal");
-  await expect(page.getByTestId("lender-refused")).toContainText(/Refused by the pod \(40[134]\)/, {
-    timeout: 90_000,
-  });
+  await expect(page.getByTestId("lender-refused")).toContainText(
+    /Refused by the vault \(40[134]\)/,
+    {
+      timeout: 90_000,
+    },
+  );
   await expect(page.getByTestId("lender-owners")).toHaveCount(0);
   await expect(page.getByTestId("lender-covenants")).toContainText("Awaiting proof");
   expect([401, 403, 404]).toContain(

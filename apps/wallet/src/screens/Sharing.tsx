@@ -65,7 +65,7 @@ function AccessRules({ grant }: { grant: GrantItem }) {
       ) : null}
       {rules.data?.length === 0 ? (
         <p>
-          <Icon name="shield" /> No access rule in your pod names{" "}
+          <Icon name="shield" /> No access rule in your data vault names{" "}
           {nameOfWebid(agreement.assigneeIri)} any more.
         </p>
       ) : null}
@@ -200,8 +200,8 @@ export function Sharing() {
   return (
     <Screen title="Sharing">
       <p className="lede">
-        Who can use what in your pod, and until when. Each line comes from the agreement and consent
-        records stored in your pod.
+        Who can use what in your data vault, and until when. Each line comes from the agreement and
+        consent records stored in your data vault.
       </p>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (

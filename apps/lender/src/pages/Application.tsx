@@ -210,7 +210,7 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
           </dl>
           <p className="fine">
             Juniper orders its own credit report from the bureau after you apply. That report does
-            not pass through your pod.
+            not pass through your data vault.
           </p>
         </section>
 
@@ -273,7 +273,7 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
             </p>
             <p>
               Your Loan Estimate is due by {demoDate(calendar(), loanEstimateDeadline(applied))},
-              three business days later. A copy of the application is in your pod.
+              three business days later. A copy of the application is in your data vault.
             </p>
             <Link href="/disclosures">Go to your disclosures</Link>
           </div>
@@ -314,17 +314,18 @@ export function ApplicationPage() {
         <p className="eyebrow">Uniform Residential Loan Application</p>
         <h1>Review your application</h1>
         <p className="lede">
-          Filled in from your pod. Each answer shows where it came from and who vouches for it.
+          Filled in from your data vault. Each answer shows where it came from and who vouches for
+          it.
         </p>
       </section>
-      {state.status === "loading" ? <Loading label="Reading your pod…" /> : null}
+      {state.status === "loading" ? <Loading label="Reading your data vault…" /> : null}
       {state.status === "error" ? <Failure error={state.error} /> : null}
       {state.status === "ready" && state.value.kind === "refused" ? (
         <Refusal {...state.value}>
           <p>
-            Juniper has no access to your pod yet.{" "}
-            <Link href="/">Start with “Apply with your pod”</Link> and approve the request in your
-            wallet.
+            Juniper has no access to your data vault yet.{" "}
+            <Link href="/">Start with “Apply with your data vault”</Link> and approve the request in
+            your wallet.
           </p>
         </Refusal>
       ) : null}

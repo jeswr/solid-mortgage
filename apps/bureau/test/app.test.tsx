@@ -27,7 +27,7 @@ describe("Quillon before the pods connect", () => {
     const { container } = render(<App hook={at("/summary")} />);
     const button = container.querySelector<HTMLButtonElement>('[data-tour="bureau-send"]');
     expect(button?.disabled).toBe(true);
-    expect(button?.textContent).toBe("Send summary to my pod");
+    expect(button?.textContent).toBe("Send summary to my data vault");
   });
 
   it("keeps the banner on a not-found route", () => {

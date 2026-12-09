@@ -141,8 +141,8 @@ function Problem({ outcome }: { outcome: Outcome<unknown> }) {
   if (outcome.state === "refused") {
     return (
       <p role="alert" className="alert">
-        <strong>Refused by the pod ({outcome.status}).</strong> The register may write into
-        Northwind's credentials drawer only through Northwind's own pod rules.
+        <strong>Refused by the vault ({outcome.status}).</strong> The register may write into
+        Northwind's credentials drawer only through Northwind's own vault rules.
       </p>
     );
   }
@@ -172,7 +172,7 @@ function Issued({ versions, label }: { versions: number[]; label: string }) {
   }
   return (
     <p data-testid={`registry-issued-${label}`}>
-      Version {latest} is in Northwind's pod, signed by {org.organisation}.
+      Version {latest} is in Northwind's vault, signed by {org.organisation}.
       {latest > 1
         ? ` Version${latest > 2 ? "s" : ""} ${versions.slice(0, -1).join(", ")} withdrawn on our status list.`
         : ""}
@@ -207,7 +207,7 @@ function IssueButton({
       </div>
       {action.outcome.state === "ok" ? (
         <p role="status" className="ok">
-          Signed and written to Northwind's pod.
+          Signed and written to Northwind's vault.
         </p>
       ) : (
         <Problem outcome={action.outcome as Outcome<unknown>} />

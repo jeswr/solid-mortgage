@@ -250,7 +250,9 @@ export function KycConsent() {
           <dl className="consent-facts">
             <div>
               <dt>What</dt>
-              <dd>Read your KYC attestation from {BANK.organisation}. Nothing else in your pod.</dd>
+              <dd>
+                Read your KYC attestation from {BANK.organisation}. Nothing else in your data vault.
+              </dd>
             </div>
             <div>
               <dt>Why</dt>
@@ -274,8 +276,8 @@ export function KycConsent() {
             </p>
           ) : !data.hasStatement ? (
             <p role="alert" className="notice problem">
-              There is no statement in your pod to share yet. Ask {BANK.organisation} for one under
-              Your identity.
+              There is no statement in your data vault to share yet. Ask {BANK.organisation} for one
+              under Your identity.
             </p>
           ) : data.sharing === "open" && answered === undefined ? (
             <p className="notice success" role="status">
@@ -423,7 +425,7 @@ export function KycLedger() {
   return (
     <Screen title="Journey ledger" page="Journey ledger" back={BACK}>
       <p className="muted small">
-        Counted from the pod's request log, not typed in: each read of your statement, the refused
+        Counted from the vault's request log, not typed in: each read of your statement, the refused
         one, and both kinds of withdrawal.
       </p>
       <Totals totals={totals} />

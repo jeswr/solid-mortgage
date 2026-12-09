@@ -44,8 +44,8 @@ function Home() {
   return (
     <Page title="Online services">
       <p className="lede">
-        Signed in as {org.persona?.name}. Services that need your address read it from your pod,
-        under the grant you gave us.
+        Signed in as {org.persona?.name}. Services that need your address read it from your data
+        vault, under the grant you gave us.
       </p>
       <ul className="services">
         <li>
@@ -103,8 +103,8 @@ function Refused({ outcome }: { outcome: Extract<Outcome<unknown>, { state: "ref
   return (
     <div role="alert" className="alert">
       <p>
-        <strong>Refused by the pod ({outcome.status}).</strong> Alex has not shared an address with
-        Driver Services. Alex chooses who may read it, in Alex's own wallet.
+        <strong>Refused by the vault ({outcome.status}).</strong> Alex has not shared an
+        address with Driver Services. Alex chooses who may read it, in Alex's own wallet.
       </p>
     </div>
   );
@@ -124,7 +124,7 @@ function DriverServices() {
     <Page title="Driver Services">
       <p className="lede">Your driver licence, and the address it carries.</p>
       {outcome.state === "loading" ? (
-        <p role="status">Connecting to the pods…</p>
+        <p role="status">Connecting to the data vaults…</p>
       ) : outcome.state === "refused" ? (
         <Refused outcome={outcome} />
       ) : outcome.state === "error" ? (
@@ -145,7 +145,7 @@ function DriverServices() {
                 {copy.address.locality}, {copy.address.region} {copy.address.postalCode}
               </address>
               <p className="provenance">
-                Read from Alex's pod at {when(copy.generatedAt)} under grant H1, effective{" "}
+                Read from Alex's data vault at {when(copy.generatedAt)} under grant H1, effective{" "}
                 {copy.validFrom}.
               </p>
             </>
@@ -157,8 +157,8 @@ function DriverServices() {
             <p className="muted">Nothing read.</p>
           ) : (
             <p>
-              The recording receipt in Alex's pod links the recorded warranty deed for this address.
-              Driver Services read it under the same grant. No document was uploaded.
+              The recording receipt in Alex's data vault links the recorded warranty deed for this
+              address. Driver Services read it under the same grant. No document was uploaded.
             </p>
           )}
         </li>
@@ -191,7 +191,7 @@ function DriverServices() {
           </button>
           {update.outcome.state === "ok" ? (
             <p role="status" className="ok">
-              A new licence credential with this address is in Alex's pod.
+              A new licence credential with this address is in Alex's data vault.
             </p>
           ) : update.outcome.state === "refused" ? (
             <Refused outcome={update.outcome} />

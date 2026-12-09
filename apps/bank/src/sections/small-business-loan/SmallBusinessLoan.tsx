@@ -60,10 +60,10 @@ export function BusinessBanking() {
         Operating account ending <span className="sbl-mono">{ACCOUNT_LAST4}</span>
       </p>
       <section className="sbl-card" aria-labelledby="sbl-pod">
-        <h2 id="sbl-pod">Keep Northwind's pod up to date</h2>
+        <h2 id="sbl-pod">Keep Northwind's vault up to date</h2>
         <p>
-          We can keep a month-by-month record of this account's cash flow in Northwind's own pod, at{" "}
-          <span className="sbl-mono">finance/cash-flow</span>. Northwind decides who reads it. We
+          We can keep a month-by-month record of this account's cash flow in Northwind's own vault,
+          at <span className="sbl-mono">finance/cash-flow</span>. Northwind decides who reads it. We
           may write that one record and read nothing (grant S1).
         </p>
         <p className="sbl-small" data-testid="bank-s1-state">
@@ -86,11 +86,11 @@ export function BusinessBanking() {
             })
           }
         >
-          {publish.outcome.state === "running" ? "Publishing…" : "Keep my pod up to date"}
+          {publish.outcome.state === "running" ? "Publishing…" : "Keep my data vault up to date"}
         </button>
         {publish.outcome.state === "refused" ? (
           <p role="alert" className="sbl-alert">
-            <strong>Refused by the pod ({publish.outcome.status}).</strong> Northwind has not
+            <strong>Refused by the vault ({publish.outcome.status}).</strong> Northwind has not
             granted Alder Bank write access to its cash flow record.
           </p>
         ) : null}
@@ -102,7 +102,7 @@ export function BusinessBanking() {
       </section>
       {published !== undefined ? (
         <section className="sbl-card" aria-labelledby="sbl-written" data-testid="bank-published">
-          <h2 id="sbl-written">Written to Northwind's pod</h2>
+          <h2 id="sbl-written">Written to Northwind's vault</h2>
           <div className="sbl-scroll">
             <table className="sbl-table">
               <caption className="sbl-small">
@@ -136,7 +136,7 @@ export function BusinessBanking() {
           </div>
           {published.readBack === 200 ? null : (
             <p role="alert" className="sbl-alert" data-testid="bank-read-back">
-              <strong>Refused by the pod ({published.readBack}).</strong> We tried to read the
+              <strong>Refused by the vault ({published.readBack}).</strong> We tried to read the
               record back. Grant S1 lets us write it, never read it.
             </p>
           )}

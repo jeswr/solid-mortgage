@@ -14,8 +14,8 @@ export function Connected() {
     <div className="page">
       <h1>Connected services</h1>
       <p className="lede">
-        Your Solid pod. These are the credentials Alder Bank has signed and written there. We keep a
-        pointer and a fingerprint of each, and an entry in our status list so anyone can check we
+        Your data vault. These are the credentials Alder Bank has signed and written there. We keep
+        a pointer and a fingerprint of each, and an entry in our status list so anyone can check we
         have not withdrawn it.
       </p>
       {issued.state === "waiting" ? <p role="status">Loading…</p> : null}

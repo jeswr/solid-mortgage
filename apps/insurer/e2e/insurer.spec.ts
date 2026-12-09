@@ -67,7 +67,7 @@ test("step 15: Bind reads the property facts and writes the evidence into Alex's
   await expect(page.getByText("1998")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("Asphalt shingle")).toBeVisible();
   await expect(page.getByText("Appraised value")).toBeVisible();
-  await expect(page.getByText("Alex's pod · property record").first()).toBeVisible();
+  await expect(page.getByText("Alex's vault · property record").first()).toBeVisible();
   await expectAccessible(page, OUTSIDE_LENS);
 });
 
@@ -85,7 +85,7 @@ test("the evidence is write-only for Wrenfield: reading it back is refused", asy
   await page.goto("./evidence");
   await expect(page.getByText("Fingerprint (SHA-256)")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Read the evidence as Wrenfield" }).click();
-  await expect(page.getByText("Refused by Alex's pod (403)")).toBeVisible();
+  await expect(page.getByText("Refused by Alex's vault (403)")).toBeVisible();
   await expectAccessible(page, OUTSIDE_LENS);
 });
 

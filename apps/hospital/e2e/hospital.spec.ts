@@ -65,7 +65,7 @@ test("step 2 from its tour button, then the pod refuses the ward once the stay's
   await act(page, "grants");
   await open(page, "./discharge");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    "Refused by the pod (403)",
+    "Refused by the vault (403)",
     { timeout: 60_000 },
   );
   expect((await readAs(page, "hospital", "rosa/medications/lisinopril")).status).toBe(403);

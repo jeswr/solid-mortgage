@@ -52,7 +52,7 @@ export async function prepareSmallBusinessLoan(world: World): Promise<boolean> {
     kind: "org-to-org",
     org: "wallet",
     refs: [podUrl(world, HOLDER, PATHS.identity), podUrl(world, HOLDER, PATHS.ownership)],
-    text: "Northwind's register credentials from the business onboarding demo are in its pod: identity, officers and ownership. The loan reuses them; nothing is collected again.",
+    text: "Northwind's register credentials from the business onboarding demo are in its vault: identity, officers and ownership. The loan reuses them; nothing is collected again.",
   });
   return true;
 }

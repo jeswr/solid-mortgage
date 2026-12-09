@@ -14,17 +14,24 @@ import { isAclPath, nodeOf } from "./paths.js";
 type Pt = readonly [number, number];
 
 const W = 344;
-const CAB_W = 132;
-const CAB_X = (344 - CAB_W) / 2;
+const CAB_W = 148;
+const CAB_X = (W - CAB_W) / 2;
+const CAB_R = CAB_X + CAB_W;
+/** Top of the cabinet; the band above it carries the paths between organisations. */
+const CAB_Y = 18;
 const HEAD_H = 24;
 const ROW_H = 18;
+const ROW_H_MAX = 24;
 const ORG_R = 16;
-const CUR_R = 22;
-const COLS = [42, W - 42] as const;
-const TOP_SLOTS: Pt[] = [
-  [96, 24],
-  [248, 24],
-];
+const CUR_R = 19;
+/** Organisation columns: left and right of the cabinet, never above it. */
+const COLS = [40, W - 40] as const;
+/** Vertical distance between organisations in one column. */
+const GAP_MIN = 54;
+const GAP_MAX = 72;
+/** Where paths between organisations run: beside the cabinet, then over its top. */
+const GUTTER = [CAB_X - 10, CAB_R + 10] as const;
+const TOP_LANE = 8;
 
 export type MotionKind =
   | "read"
@@ -58,6 +65,28 @@ function clip(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
+/** A polyline through `pts` with its corners rounded by up to `r`. */
+function roundedPath(pts: Pt[], r: number): string {
+  const [first, ...rest] = pts;
+  if (first === undefined) return "";
+  let d = `M${first[0]} ${first[1]}`;
+  rest.forEach((p, i) => {
+    const prev = pts[i] ?? p;
+    const next = rest[i + 1];
+    if (next === undefined) {
+      d += `L${p[0]} ${p[1]}`;
+      return;
+    }
+    const lin = Math.hypot(p[0] - prev[0], p[1] - prev[1]) || 1;
+    const lout = Math.hypot(next[0] - p[0], next[1] - p[1]) || 1;
+    const k = Math.min(r, lin / 2, lout / 2);
+    const a: Pt = [p[0] - ((p[0] - prev[0]) / lin) * k, p[1] - ((p[1] - prev[1]) / lin) * k];
+    const b: Pt = [p[0] + ((next[0] - p[0]) / lout) * k, p[1] + ((next[1] - p[1]) / lout) * k];
+    d += `L${a[0]} ${a[1]}Q${p[0]} ${p[1]} ${b[0]} ${b[1]}`;
+  });
+  return d;
+}
+
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export class LensMap {
@@ -72,8 +101,9 @@ export class LensMap {
   private drawerY = new Map<string, number>();
   private height = 300;
   private cabBottom = 200;
-  /** Top of the cabinet: lower when organisations sit above it. */
-  private cabY = 22;
+  private readonly cabY = CAB_Y;
+  /** The organisation whose drawers are marked: the one pointed at, else the current one. */
+  private pointed: string | undefined;
   private queue: Promise<void> = Promise.resolve();
   private pending = 0;
   /** Number of travelling marks created (zero under reduced motion); read by tests. */
@@ -97,7 +127,7 @@ export class LensMap {
         class: "map",
         viewBox: `0 0 ${W} 300`,
         role: "group",
-        "aria-label": `Map of ${model.holderName}'s pod and the organisations that reached it. The Grants tab holds the same information as a table.`,
+        "aria-label": `Map of ${model.holderName}'s data vault and the organisations that reached it. The Grants tab holds the same information as a table.`,
         "data-dimmed": "false",
         "data-travels": "0",
       },
@@ -121,26 +151,31 @@ export class LensMap {
     const m = this.model;
     const drawers = m.drawers();
     const orgs = m.orgs();
-    this.cabY = orgs.length > 6 ? 58 : 22;
-    const cabH = HEAD_H + Math.max(drawers.length, 3) * ROW_H + 8;
-    const holderY = this.cabY + cabH + 30;
-    this.cabBottom = this.cabY + cabH;
 
-    // Slots: left and right columns from the cabinet's top down, then two above it.
-    const slots: Pt[] = [];
-    const rows = Math.max(3, Math.ceil(Math.max(0, orgs.length - TOP_SLOTS.length) / 2));
-    for (let i = 0; i < rows; i++) {
-      const y = this.cabY + 26 + i * 64;
-      slots.push([COLS[0], y], [COLS[1], y]);
-      if (i === 2) slots.push(...TOP_SLOTS);
-    }
+    // Organisations alternate left and right of the cabinet in the order they were met, one
+    // column each, so every grant line runs straight across to the cabinet wall beside it and
+    // no line can cross another or pass behind a node.
+    const rows = Math.max(1, Math.ceil(orgs.length / 2));
+    const rowsShown = Math.max(drawers.length, 3);
+    const naturalH = HEAD_H + rowsShown * ROW_H + 8;
+    const y0 = this.cabY + HEAD_H + 14;
+    const gap =
+      rows > 1
+        ? Math.min(GAP_MAX, Math.max(GAP_MIN, (this.cabY + naturalH - 16 - y0) / (rows - 1)))
+        : 0;
+    const lastY = y0 + (rows - 1) * gap;
+    // The cabinet is at least as tall as the columns, so each line meets its wall.
+    const cabH = Math.max(naturalH, lastY + 18 - this.cabY);
+    const rowH = Math.min(ROW_H_MAX, (cabH - HEAD_H - 8) / rowsShown);
+    this.cabBottom = this.cabY + cabH;
+    const holderY = this.cabBottom + 30;
+
     this.positions = new Map();
     orgs.forEach((o, i) => {
-      const p = slots[i];
-      if (p) this.positions.set(o.key, p);
+      this.positions.set(o.key, [COLS[i % 2] as number, y0 + Math.floor(i / 2) * gap]);
     });
     this.positions.set(m.holder, [W / 2, holderY]);
-    const maxY = Math.max(holderY + 34, ...[...this.positions.values()].map((p) => p[1] + 36));
+    const maxY = Math.max(holderY + 34, ...[...this.positions.values()].map((p) => p[1] + 40));
     this.height = Math.ceil(maxY);
     this.svg.setAttribute("viewBox", `0 0 ${W} ${this.height}`);
     this.dimLayer.setAttribute("height", String(this.height));
@@ -172,15 +207,18 @@ export class LensMap {
           y: this.cabY + 16,
           "text-anchor": "middle",
         },
-        clip(`${m.holderName.toUpperCase()}'S POD`, 20),
+        clip(`${m.holderName.toUpperCase()}'S VAULT`, 22),
       ),
     );
     this.drawerY = new Map();
     drawers.forEach((d, i) => {
-      const y = this.cabY + HEAD_H + 4 + i * ROW_H;
-      this.drawerY.set(d.path, y + (ROW_H - 3) / 2);
+      const y = this.cabY + HEAD_H + 4 + i * rowH;
+      const fh = rowH - 3;
+      const mid = y + fh / 2;
+      this.drawerY.set(d.path, mid);
       const readers = m.whoCanRead(d.path).map((o) => m.nameOf(o));
-      const keyed = orgs.some((o) => m.activeDrawers(o.key).has(d.path));
+      const sharedWith = orgs.filter((o) => m.activeDrawers(o.key).has(d.path));
+      const keyed = sharedWith.length > 0;
       const sealed = d.credentials.size > 0;
       const count = d.resources.size;
       const label = [
@@ -189,12 +227,7 @@ export class LensMap {
         sealed
           ? `${d.credentials.size} signed credential${d.credentials.size === 1 ? "" : "s"}`
           : "",
-        keyed
-          ? `shared with ${orgs
-              .filter((o) => m.activeDrawers(o.key).has(d.path))
-              .map((o) => o.label)
-              .join(", ")}`
-          : "not shared now",
+        keyed ? `shared with ${sharedWith.map((o) => o.label).join(", ")}` : "not shared now",
       ]
         .filter(Boolean)
         .join(", ");
@@ -211,9 +244,11 @@ export class LensMap {
           "data-seal": String(sealed),
           "data-readers": readers.join(","),
         },
-        s("rect", { class: "face", x: CAB_X + 5, y, width: CAB_W - 10, height: ROW_H - 3, rx: 3 }),
-        s("text", { class: "dl", x: CAB_X + 10, y: y + 11 }, clip(d.label, 15)),
-        s("circle", { class: "seal", cx: CAB_X + CAB_W - 36, cy: y + 7.5, r: 3.4 }),
+        s("rect", { class: "face", x: CAB_X + 5, y, width: CAB_W - 10, height: fh, rx: 3 }),
+        // Marks the drawers the pointed-at organisation reaches, on the wall facing it.
+        s("rect", { class: "reach", x: CAB_X + 5, y, width: 4, height: fh, rx: 1.5 }),
+        s("text", { class: "dl", x: CAB_X + 13, y: mid + 3.5 }, clip(d.label, 15)),
+        s("circle", { class: "seal", cx: CAB_R - 54, cy: mid, r: 3.4 }),
         s(
           "g",
           {
@@ -223,14 +258,12 @@ export class LensMap {
             "stroke-width": 1.5,
             "stroke-linecap": "round",
           },
-          s("circle", { cx: CAB_X + CAB_W - 26, cy: y + 7.5, r: 2.3 }),
-          s("path", {
-            d: `M${CAB_X + CAB_W - 23.7} ${y + 7.5}h5.2m-1.6 0v2.2m1.6-2.2v1.6`,
-          }),
+          s("circle", { cx: CAB_R - 44, cy: mid, r: 2.3 }),
+          s("path", { d: `M${CAB_R - 41.7} ${mid}h5.2m-1.6 0v2.2m1.6-2.2v1.6` }),
         ),
         s(
           "text",
-          { class: "dc", x: CAB_X + CAB_W - 9, y: y + 11, "text-anchor": "end" },
+          { class: "dc", x: CAB_R - 13, y: mid + 3.3, "text-anchor": "end" },
           count > 0 ? count : "",
         ),
       );
@@ -250,7 +283,7 @@ export class LensMap {
     edges.append(
       s("line", {
         x1: W / 2,
-        y1: this.cabY + cabH,
+        y1: this.cabBottom,
         x2: hp[0],
         y2: hp[1] - 13,
         stroke: "var(--ink)",
@@ -277,7 +310,8 @@ export class LensMap {
       ),
     );
 
-    // Organisations and their grant edges.
+    // Organisations and their grant edges: one straight line from the node to its own port on
+    // the cabinet wall facing it. Which drawers a grant reaches is marked on the drawers.
     for (const o of orgs) {
       const p = this.positions.get(o.key);
       if (!p) continue;
@@ -285,10 +319,7 @@ export class LensMap {
       const r = current ? CUR_R : ORG_R;
       const g = m.grant(o.key);
       if (g) {
-        const [a, b] = this.edgeEnds(
-          o.key,
-          g.state === "active" ? [...m.activeDrawers(o.key)] : [...g.everCovered],
-        );
+        const [a, b] = this.edgeEnds(o.key);
         const info = m.grantInfo(g.policy);
         const drawersText = [...(g.state === "active" ? m.activeDrawers(o.key) : g.everCovered)]
           .map((dp) => m.drawer(dp)?.label ?? dp)
@@ -299,28 +330,30 @@ export class LensMap {
             : g.state === "expired"
               ? "access expired"
               : "access withdrawn";
-        const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 4];
+        const edge = s(
+          "g",
+          { class: "edge", "data-org": o.key, "data-state": g.state },
+          s("title", {}, `${o.label}: ${stateWord} (${drawersText})`),
+          // A band around the line, so the edge has a box to point at and to hover.
+          s("rect", {
+            class: "edge-hit",
+            x: Math.min(a[0], b[0]),
+            y: a[1] - 7,
+            width: Math.abs(b[0] - a[0]),
+            height: 14,
+          }),
+          s("line", { class: "edge-line", x1: a[0], y1: a[1], x2: b[0], y2: b[1] }),
+        );
+        this.pointable(edge, o.key);
         edges.append(
-          s(
-            "line",
-            {
-              class: "edge",
-              "data-org": o.key,
-              "data-state": g.state,
-              x1: a[0],
-              y1: a[1],
-              x2: b[0],
-              y2: b[1],
-            },
-            s("title", {}, `${o.label}: ${stateWord} (${drawersText})`),
-          ),
+          edge,
           s(
             "text",
             {
               class: "edge-label",
               "data-state": g.state,
-              x: mid[0],
-              y: mid[1],
+              x: (a[0] + b[0]) / 2,
+              y: a[1] - 5,
               "text-anchor": "middle",
             },
             info?.label ?? (g.state === "revoked" ? "✕" : ""),
@@ -337,62 +370,107 @@ export class LensMap {
           );
         }
       }
-      nodes.append(
+      const node = s(
+        "g",
+        { class: "org", "data-org": o.key, "data-current": String(current) },
+        s("circle", {
+          class: "ring",
+          cx: p[0],
+          cy: p[1],
+          r,
+          stroke: o.color,
+          style: current ? `fill:${o.color}` : undefined,
+        }),
         s(
-          "g",
-          { class: "org", "data-org": o.key, "data-current": String(current) },
-          s("circle", {
-            class: "ring",
-            cx: p[0],
-            cy: p[1],
-            r,
-            stroke: o.color,
-            style: current ? `fill:${o.color}` : undefined,
-          }),
-          s(
-            "text",
-            {
-              class: "oi",
-              x: p[0],
-              y: p[1] + 4,
-              "text-anchor": "middle",
-              fill: current ? "#fff" : o.color,
-            },
-            initials(o.label),
-          ),
-          s(
-            "text",
-            { class: "ol", x: p[0], y: p[1] + r + 12, "text-anchor": "middle" },
-            clip(o.label, 14),
-          ),
+          "text",
+          {
+            class: "oi",
+            x: p[0],
+            y: p[1] + 4,
+            "text-anchor": "middle",
+            fill: current ? "#fff" : o.color,
+          },
+          initials(o.label),
+        ),
+        s(
+          "text",
+          { class: "ol", x: p[0], y: p[1] + r + 12, "text-anchor": "middle" },
+          clip(o.label, 14),
         ),
       );
+      this.pointable(node, o.key);
+      nodes.append(node);
     }
 
     this.base.replaceChildren(edges, cabinet, nodes);
+    this.markReach();
   }
 
-  /** Points where an edge meets the cabinet and the organisation's circle. */
-  private edgeEnds(org: string, drawers: string[]): [Pt, Pt] {
+  /** Pointing at an organisation (or its edge) marks the drawers its grant reaches. */
+  private pointable(el: SVGElement, org: string): void {
+    el.addEventListener("mouseenter", () => {
+      this.pointed = org;
+      this.markReach();
+    });
+    el.addEventListener("mouseleave", () => {
+      if (this.pointed === org) this.pointed = undefined;
+      this.markReach();
+    });
+  }
+
+  /**
+   * Mark the drawers that one organisation's grant reaches (rules in force; for an ended grant,
+   * what it covered), on the cabinet wall facing that organisation. Decorative: each drawer's
+   * label and each edge's title already say the same in words.
+   */
+  private markReach(): void {
+    const m = this.model;
+    const org = this.pointed ?? this.opts.currentNode;
+    const g = org === undefined ? undefined : m.grant(org);
+    const p = org === undefined ? undefined : this.positions.get(org);
+    const reach =
+      g === undefined || org === undefined
+        ? new Set<string>()
+        : g.state === "active"
+          ? m.activeDrawers(org)
+          : g.everCovered;
+    const right = p !== undefined && p[0] > W / 2;
+    const color = org === undefined ? "" : (m.orgs().find((o) => o.key === org)?.color ?? "");
+    this.svg.setAttribute("data-reach", reach.size > 0 && org !== undefined ? org : "");
+    for (const el of this.base.querySelectorAll<SVGGElement>(".drawer")) {
+      const on = reach.has(el.getAttribute("data-path") ?? "");
+      el.classList.toggle("reach", on);
+      const bar = el.querySelector<SVGRectElement>("rect.reach");
+      if (!bar) continue;
+      bar.setAttribute("x", String(right ? CAB_R - 9 : CAB_X + 5));
+      bar.style.fill = on ? color : "";
+    }
+  }
+
+  /** The port on the cabinet wall facing an organisation, and the point on its circle. */
+  private edgeEnds(org: string): [Pt, Pt] {
     const p = this.positions.get(org) ?? [0, 0];
-    const ys = drawers.map((d) => this.drawerY.get(d)).filter((y): y is number => y !== undefined);
-    const cy = ys.length > 0 ? ys.reduce((x, y) => x + y, 0) / ys.length : this.cabY + HEAD_H + 20;
-    let a: Pt;
-    if (p[1] < this.cabY) a = [Math.min(Math.max(p[0], CAB_X + 16), CAB_X + CAB_W - 16), this.cabY];
-    else a = [p[0] < W / 2 ? CAB_X : CAB_X + CAB_W, cy];
+    const left = p[0] < W / 2;
     const r = (this.opts.currentNode === org ? CUR_R : ORG_R) + 2;
-    const dx = a[0] - p[0];
-    const dy = a[1] - p[1];
-    const len = Math.hypot(dx, dy) || 1;
-    return [a, [p[0] + (dx / len) * r, p[1] + (dy / len) * r]];
+    return [
+      [left ? CAB_X : CAB_R, p[1]],
+      [left ? p[0] + r : p[0] - r, p[1]],
+    ];
   }
 
+  /** Where a drawer meets the wall facing `toward` (the bottom, for the holder). */
   private drawerPoint(path: string | undefined, toward: Pt): Pt {
     const y = (path !== undefined ? this.drawerY.get(path) : undefined) ?? this.cabY + HEAD_H + 20;
-    if (toward[1] < this.cabY)
-      return [Math.min(Math.max(toward[0], CAB_X + 16), CAB_X + CAB_W - 16), this.cabY];
     if (Math.abs(toward[0] - W / 2) < 8) return [W / 2, this.cabBottom];
-    return [toward[0] < W / 2 ? CAB_X : CAB_X + CAB_W, y];
+    return [toward[0] < W / 2 ? CAB_X : CAB_R, y];
+  }
+
+  /** A request's route: from the drawer along the wall to the organisation's port, then out. */
+  private route(path: string | undefined, org: Pt): Pt[] {
+    const d = this.drawerPoint(path, org);
+    if (d[1] === this.cabBottom && d[0] === W / 2) return [d, org];
+    const port: Pt = [d[0], org[1]];
+    return Math.abs(port[1] - d[1]) < 1 ? [d, org] : [d, port, org];
   }
 
   private nodePoint(slug: string): Pt {
@@ -459,12 +537,13 @@ export class LensMap {
     if (!isPod(e)) {
       const from = this.nodePoint(e.org);
       if (kind === "proof") {
-        this.opts.onCaption("answer only: the pod was not opened", "proof");
-        const start: Pt = [W / 2, this.cabY];
-        await this.travel(start, from, "proof", dur, reduced);
+        this.opts.onCaption("answer only: the vault was not opened", "proof");
+        // The answer leaves by the organisation's own port: nothing comes out of a drawer.
+        const start: Pt = [from[0] < W / 2 ? CAB_X : CAB_R, from[1]];
+        await this.travel([start, from], "proof", dur, reduced);
       } else if (kind === "org-to-org") {
         const peer = this.model.peerOf(e);
-        this.opts.onCaption("between organisations, not through the pod", "org-to-org");
+        this.opts.onCaption("between organisations, not through the vault", "org-to-org");
         if (peer !== undefined) await this.arc(from, this.nodePoint(peer), false, reduced);
         else await this.flash(nodeOf(this.model.registry, e.org), reduced);
       } else if (kind === "no-solid") {
@@ -475,7 +554,7 @@ export class LensMap {
           e.kind === "clock"
             ? e.text
             : e.kind === "notified"
-              ? "change notice from the demo runtime, not the pod"
+              ? "change notice from the demo runtime, not the vault"
               : e.kind === "grant-used"
                 ? "one-time grant used"
                 : `checked by ${this.model.nameOf(e.org)}`,
@@ -493,28 +572,30 @@ export class LensMap {
       e.pod === this.model.holder && !isAclPath(e.path)
         ? this.model.drawer(e.path)?.path
         : undefined;
-    const drawerPt = this.drawerPoint(drawerPath, orgPt);
+    const route = this.route(drawerPath, orgPt);
 
     switch (kind) {
       case "read":
-        this.opts.onCaption(`${this.model.nameOf(e.actor.org)} read from the pod`, "read");
+        this.opts.onCaption(`${this.model.nameOf(e.actor.org)} read from the vault`, "read");
         this.pulseDrawer(drawerPath, "read");
-        await this.travel(drawerPt, orgPt, "read", dur, reduced);
+        await this.travel(route, "read", dur, reduced);
         return;
       case "write":
       case "credential":
         this.opts.onCaption(
           kind === "credential"
-            ? "a signed credential arrives in the pod"
-            : `${this.model.nameOf(e.actor.org)} wrote to the pod`,
+            ? "a signed credential arrives in the vault"
+            : `${this.model.nameOf(e.actor.org)} wrote to the vault`,
           kind,
         );
-        await this.travel(orgPt, drawerPt, kind, dur, reduced);
+        await this.travel([...route].reverse(), kind, dur, reduced);
         this.pulseDrawer(drawerPath, "write");
         return;
       case "denied": {
         this.opts.onCaption(`refused: ${e.status}`, "denied");
-        await this.bounce(orgPt, drawerPt, e.status, Math.round(780 * speed), reduced);
+        // Refused at the wall: the request never reaches a drawer.
+        const wall = route.at(-2) ?? route[0] ?? orgPt;
+        await this.bounce(orgPt, wall, e.status, Math.round(780 * speed), reduced);
         return;
       }
       case "grant":
@@ -594,26 +675,33 @@ export class LensMap {
     return g;
   }
 
-  private async travel(
-    from: Pt,
-    to: Pt,
-    kind: string,
-    dur: number,
-    reduced: boolean,
-  ): Promise<void> {
-    if (reduced) return;
+  /** Move a mark along `points` (a drawer, the wall port, the node), at an even speed. */
+  private async travel(points: Pt[], kind: string, dur: number, reduced: boolean): Promise<void> {
+    const from = points[0];
+    if (reduced || from === undefined) return;
     const g = this.mark(kind);
     this.overlay.append(g);
     this.travels++;
     this.svg.setAttribute("data-travels", String(this.travels));
-    const anim = g.animate(
-      [
-        { transform: `translate(${from[0]}px, ${from[1]}px)`, opacity: 0.2 },
-        { transform: `translate(${from[0]}px, ${from[1]}px)`, opacity: 1, offset: 0.1 },
-        { transform: `translate(${to[0]}px, ${to[1]}px)`, opacity: 1 },
-      ],
-      { duration: dur, easing: "cubic-bezier(.4,0,.2,1)" },
-    );
+    const legs = points.slice(1).map((p, i) => {
+      const q = points[i] ?? p;
+      return Math.hypot(p[0] - q[0], p[1] - q[1]);
+    });
+    const total = legs.reduce((x, y) => x + y, 0) || 1;
+    let run = 0;
+    const frames: Keyframe[] = [
+      { transform: `translate(${from[0]}px, ${from[1]}px)`, opacity: 0.2, offset: 0 },
+      { transform: `translate(${from[0]}px, ${from[1]}px)`, opacity: 1, offset: 0.1 },
+    ];
+    points.slice(1).forEach((p, i) => {
+      run += legs[i] ?? 0;
+      frames.push({
+        transform: `translate(${p[0]}px, ${p[1]}px)`,
+        opacity: 1,
+        offset: 0.1 + (0.9 * run) / total,
+      });
+    });
+    const anim = g.animate(frames, { duration: dur, easing: "ease-in-out" });
     await anim.finished.catch(() => undefined);
     g.remove();
   }
@@ -651,15 +739,26 @@ export class LensMap {
     setTimeout(() => label.remove(), reduced ? 1400 : 700);
   }
 
+  /**
+   * A path between two organisations (or an organisation and another's store). It never crosses
+   * the cabinet or another node: out to the gutter beside the cabinet, over the cabinet's top
+   * when the two sit on opposite sides, and back in.
+   */
   private async arc(a: Pt, b: Pt, viaPod: boolean, reduced: boolean): Promise<void> {
-    const mx = (a[0] + b[0]) / 2;
-    const my = (a[1] + b[1]) / 2;
-    const bend = a[0] === b[0] ? (a[0] < W / 2 ? -40 : 40) : 0;
-    const cy = a[0] === b[0] ? my : Math.min(a[1], b[1]) - 40;
+    const ga = a[0] < W / 2 ? GUTTER[0] : GUTTER[1];
+    const gb = b[0] < W / 2 ? GUTTER[0] : GUTTER[1];
+    // Leave and arrive at the rim of each circle, on the side facing the cabinet.
+    const rim = (p: Pt, g: number): Pt => [p[0] + Math.sign(g - p[0]) * (CUR_R + 2), p[1]];
+    const from = rim(a, ga);
+    const to = rim(b, gb);
+    const pts: Pt[] =
+      ga === gb
+        ? [from, [ga, a[1]], [gb, b[1]], to]
+        : [from, [ga, a[1]], [ga, TOP_LANE], [gb, TOP_LANE], [gb, b[1]], to];
     const path = s("path", {
       class: `arc${viaPod ? " via-pod" : ""}`,
       "data-kind": "org-to-org",
-      d: `M${a[0]} ${a[1]}Q${mx + bend} ${cy} ${b[0]} ${b[1]}`,
+      d: roundedPath(pts, 8),
     });
     this.overlay.append(path);
     if (!reduced) {
@@ -680,7 +779,7 @@ export class LensMap {
     const g = this.model.grant(org);
     if (!g) return;
     const drawers = kind === "grant" ? [...this.model.activeDrawers(org)] : [...g.everCovered];
-    const [a, b] = this.edgeEnds(org, drawers);
+    const [a, b] = this.edgeEnds(org);
     if (reduced) return;
     const color =
       kind === "grant" ? "var(--grant)" : kind === "expire" ? "var(--expired)" : "var(--denied)";
@@ -705,7 +804,7 @@ export class LensMap {
     const keys = kind === "grant" ? [] : drawers;
     const drops = keys.map((dp) => {
       const y = this.drawerY.get(dp) ?? 0;
-      const k = s("circle", { cx: CAB_X + CAB_W - 26, cy: y, r: 2.6, fill: "var(--grant)" });
+      const k = s("circle", { cx: CAB_R - 44, cy: y, r: 2.6, fill: "var(--grant)" });
       this.overlay.append(k);
       return k
         .animate(

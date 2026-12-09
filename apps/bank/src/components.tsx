@@ -43,7 +43,7 @@ export function AccountCard({ account }: { account: Account }) {
 export function Refusal({ status, slot }: { status: number; slot: SlotName }) {
   return (
     <div className="refusal" role="status">
-      <strong>Alex's pod refused.</strong> {podAnswer(status, SLOTS[slot].grant)}
+      <strong>Alex's vault refused.</strong> {podAnswer(status, SLOTS[slot].grant)}
     </div>
   );
 }
@@ -53,8 +53,9 @@ export function ErrorNote({ error }: { error: unknown }) {
   if (status === 401 || status === 403) {
     return (
       <div className="refusal" role="status">
-        <strong>Alex's pod refused.</strong> {status === 403 ? "403 Forbidden" : "401 Unauthorized"}
-        . Alder Bank does not have the access this needed.
+        <strong>Alex's vault refused.</strong>{" "}
+        {status === 403 ? "403 Forbidden" : "401 Unauthorized"}. Alder Bank does not have the access
+        this needed.
       </div>
     );
   }
@@ -130,7 +131,7 @@ export function ReadBack({ slot, label }: { slot: SlotName; label: string }) {
       <p>
         {SLOTS[slot].grant === "write-only"
           ? "We keep a record of what we signed, not a copy. Our access to this slot was to write it, never to read it."
-          : "We signed this when you opened your account. Your wallet stored it; we were never given access to that part of your pod."}
+          : "We signed this when you opened your account. Your wallet stored it; we were never given access to that part of your data vault."}
       </p>
       <button
         type="button"

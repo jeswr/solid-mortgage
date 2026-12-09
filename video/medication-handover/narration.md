@@ -19,7 +19,7 @@ Rosa is going home from hospital. Her medicines have changed: one stopped, one d
 Usually that news travels by letter, and is typed again at the pharmacy and at her doctor's practice. Mistakes happen at each retyping.
 
 [do: step health]
-Rosa's medication list is in her pod.
+Rosa's medication list is in her data vault: a Solid pod she controls, acting as a vault.
 
 ## Written once {#discharge}
 
@@ -41,7 +41,7 @@ Rosa lets her pharmacy read her medicines and allergies. She lets her doctor's p
 The pharmacist opens the list and sees what changed since the last supply.
 
 [do: act]
-They dispense, and record it in the pod.
+They dispense, and record it in the vault.
 
 [do: step not-shared]
 [do: lens not-shared]

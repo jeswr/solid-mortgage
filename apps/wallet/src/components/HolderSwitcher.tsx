@@ -10,7 +10,7 @@ import { useWallet } from "../runtime.tsx";
 export function HolderSwitcher() {
   const { holder, switchHolder } = useWallet();
   return (
-    <nav className="holders" aria-label="Pods in this wallet">
+    <nav className="holders" aria-label="Data vaults in this wallet">
       <ul>
         {HOLDER_IDS.map((id) => {
           const record = HOLDERS[id];

@@ -28,8 +28,8 @@ export function PodDiagram() {
       aria-labelledby="pod-diagram-title"
     >
       <title id="pod-diagram-title">
-        One pod at the centre. Seven organisations read from it under grants; one grant has been
-        withdrawn.
+        One data vault at the centre. Seven organisations read from it under grants; one grant has
+        been withdrawn.
       </title>
       <defs>
         <radialGradient id="pod-glow" cx="50%" cy="50%" r="50%">
@@ -85,7 +85,7 @@ export function PodDiagram() {
         <rect x={CX - 22} y={CY + 10} width="44" height="14" rx="3" />
       </g>
       <text x={CX} y={CY + 84} textAnchor="middle" className="pod-diagram__pod">
-        Alex's pod
+        Alex's data vault
       </text>
     </svg>
   );

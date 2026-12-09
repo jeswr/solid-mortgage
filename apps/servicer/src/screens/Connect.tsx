@@ -30,7 +30,7 @@ function NotAskedCheck() {
   return (
     <section className="panel" aria-labelledby="check-heading">
       <h2 id="check-heading">Three things, and nothing more</h2>
-      <p>Marigold did not ask for your income. See what your pod says if it tries.</p>
+      <p>Marigold did not ask for your income. See what your data vault says if it tries.</p>
       <button
         type="button"
         className="button ghost"
@@ -42,10 +42,10 @@ function NotAskedCheck() {
       {typeof status === "number" ? (
         status === 401 || status === 403 ? (
           <Refusal status={status}>
-            Your income credential is outside Marigold's grant, so the pod said no.
+            Your income credential is outside Marigold's grant, so the vault said no.
           </Refusal>
         ) : (
-          <p className="muted">The pod answered {status}.</p>
+          <p className="muted">The vault answered {status}.</p>
         )
       ) : null}
     </section>
@@ -74,12 +74,12 @@ export function Connect() {
   }, [state, startFinishing]);
   const pending = pendingRequestPath(log);
   return (
-    <Shell page="Connect your pod">
+    <Shell page="Connect your data vault">
       <section className="hero">
-        <h1>Connect your pod</h1>
+        <h1>Connect your data vault</h1>
         <p>
-          Marigold asks your pod for three things to run your account. You approve in Cairn, your
-          wallet, and come straight back.
+          Marigold asks your data vault for three things to run your account. You approve in Cairn,
+          your wallet, and come straight back.
         </p>
       </section>
       <section className="panel" aria-labelledby="asks-heading">
@@ -104,7 +104,7 @@ export function Connect() {
             disabled={state !== "ready" || asking.phase === "running"}
             onClick={startAsking}
           >
-            {asking.phase === "running" ? "Asking your pod…" : "Connect with Cairn"}
+            {asking.phase === "running" ? "Asking your data vault…" : "Connect with Cairn"}
           </button>
         ) : null}
         {asking.phase === "failed" ? (
@@ -114,7 +114,7 @@ export function Connect() {
         ) : null}
         {state === "requested" && pending !== undefined ? (
           <p>
-            Your pod has our request.{" "}
+            Your data vault has our request.{" "}
             <a href={handoffUrl(podUrl("alex", pending))}>Open Cairn to approve it</a>
           </p>
         ) : null}
@@ -134,14 +134,14 @@ export function Connect() {
         ) : null}
         {state === "connected" ? (
           <div className="success" role="status">
-            <strong>Connected.</strong> Your welcome notice and escrow statement are in your pod.{" "}
-            <Link href="/account">Go to your account</Link>
+            <strong>Connected.</strong> Your welcome notice and escrow statement are in your data
+            vault. <Link href="/account">Go to your account</Link>
           </div>
         ) : null}
         {state === "ended" ? (
           <p className="muted">
             You ended Marigold's access. We keep the records the law requires; we no longer read
-            your pod.
+            your data vault.
           </p>
         ) : null}
       </section>

@@ -34,7 +34,7 @@ test("the small business loan tour, all nine steps, with the pods read back", as
   await checkPage(page);
   await actStep(page, "publish-cash-flow");
   await expect(page.getByTestId("bank-published")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("bank-read-back")).toContainText("Refused by the pod (403)");
+  await expect(page.getByTestId("bank-read-back")).toContainText("Refused by the vault (403)");
   const cashFlow = await own(page, "finance/cash-flow");
   expect(cashFlow.status).toBe(200);
   expect(cashFlow.body).toContain("CashFlowRecord");
@@ -122,7 +122,7 @@ test("the small business loan tour, all nine steps, with the pods read back", as
   await openStep(page, "revoke");
   await checkPage(page);
   await actStep(page, "revoke");
-  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText("refused by the pod (403)");
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText("refused by the vault (403)");
   expect((await own(page, "consents/s3-withdrawn")).status).toBe(200);
   const cashAcl = (await own(page, "finance/cash-flow.acl")).body;
   expect(cashAcl).not.toContain(card("business-lender"));

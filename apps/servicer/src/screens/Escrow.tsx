@@ -16,7 +16,7 @@ function Statement({ statement }: { statement: EscrowAccountStatement }) {
   const { rows, yearly } = escrowRows(statement);
   return (
     <section className="panel" aria-labelledby="escrow-heading">
-      <p className="kicker">Delivered to your pod · {longDate(statement.issued)}</p>
+      <p className="kicker">Delivered to your data vault · {longDate(statement.issued)}</p>
       <h2 id="escrow-heading">{statement.name}</h2>
       <p className="big">
         {usd(statement.monthlyEscrowPaymentUsd)} <span className="unit">a month into escrow</span>

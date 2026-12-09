@@ -26,8 +26,8 @@ export function NotLoaded({ loaded, what }: { loaded: Loaded<unknown> | undefine
     case "refused":
       return (
         <p className="refusal" role="status">
-          <Chip tone="bad">{loaded.status} refused</Chip> The pod refused to show {what} to Juniper
-          ({podPath(loaded.url)}).
+          <Chip tone="bad">{loaded.status} refused</Chip> The vault refused to show {what} to
+          Juniper ({podPath(loaded.url)}).
         </p>
       );
     case "error":
@@ -51,7 +51,7 @@ export type ActionResult = { ok: true; message?: string } | { ok: false; message
 
 function describe(error: unknown): string {
   if (error instanceof PodRequestError)
-    return `The pod answered ${error.status} to ${error.method} ${podPath(error.url)}.`;
+    return `The vault answered ${error.status} to ${error.method} ${podPath(error.url)}.`;
   return error instanceof Error ? error.message : String(error);
 }
 

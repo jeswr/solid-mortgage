@@ -9,7 +9,7 @@ import { orgOfWebid } from "../explain.ts";
 export function Loading({ what }: { what: string }) {
   return (
     <p className="loading" role="status">
-      Reading {what} from your pod…
+      Reading {what} from your data vault…
     </p>
   );
 }
@@ -18,9 +18,9 @@ export function Loading({ what }: { what: string }) {
 export function problemText(error: unknown): string {
   if (error instanceof PodRequestError) {
     if (error.status === 403 || error.status === 401) {
-      return `The pod refused this request (${error.status}). No access rule allows it.`;
+      return `The vault refused this request (${error.status}). No access rule allows it.`;
     }
-    return `The pod answered ${error.status} to ${error.method} ${new URL(error.url).pathname}.`;
+    return `The vault answered ${error.status} to ${error.method} ${new URL(error.url).pathname}.`;
   }
   return error instanceof Error ? error.message : String(error);
 }
@@ -30,7 +30,7 @@ export function Problem({ error }: { error: unknown }) {
     error instanceof PodRequestError && (error.status === 403 || error.status === 401);
   return (
     <div className={refused ? "notice refused" : "notice problem"} role="alert">
-      <strong>{refused ? "Refused by the pod" : "Something went wrong"}</strong>
+      <strong>{refused ? "Refused by the vault" : "Something went wrong"}</strong>
       <p>{problemText(error)}</p>
     </div>
   );

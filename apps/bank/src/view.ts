@@ -213,10 +213,10 @@ export function podAnswer(status: number, grant: "write-only" | "none"): string 
   if (status === 403) {
     return grant === "write-only"
       ? "403 Forbidden. Our access to this slot lets us write it, not read it."
-      : "403 Forbidden. We have no access to this part of the pod at all.";
+      : "403 Forbidden. We have no access to this part of the vault at all.";
   }
-  if (status === 401) return "401 Unauthorized. The pod refused an anonymous request.";
+  if (status === 401) return "401 Unauthorized. The vault refused an anonymous request.";
   if (status === 404) return "404 Not Found. Nothing is there yet.";
-  if (status >= 200 && status < 300) return `${status}. The pod answered.`;
-  return `${status}. The pod could not answer.`;
+  if (status >= 200 && status < 300) return `${status}. The vault answered.`;
+  return `${status}. The vault could not answer.`;
 }

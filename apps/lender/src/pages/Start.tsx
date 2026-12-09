@@ -41,11 +41,11 @@ export function StartPage() {
     <>
       <section className="hero">
         <p className="eyebrow">Purchase loan · 14 Larch Lane</p>
-        <h1>Your home loan, filled in from your pod</h1>
+        <h1>Your home loan, filled in from your data vault</h1>
         <p className="lede">
-          Juniper asks your pod for the few things an application needs. You see exactly what, why
-          and until when, and you decide. Nothing is copied into Juniper's systems that you have not
-          agreed to.
+          Juniper asks your data vault for the few things an application needs. You see exactly
+          what, why and until when, and you decide. Nothing is copied into Juniper's systems that
+          you have not agreed to.
         </p>
       </section>
       {submitted.status === "loading" ? <Loading label="Checking your loan file…" /> : null}
@@ -60,7 +60,7 @@ export function StartPage() {
       ) : null}
       <div className="choices">
         <section className="choice choice-primary" aria-labelledby="pod-heading">
-          <h2 id="pod-heading">Apply with your pod</h2>
+          <h2 id="pod-heading">Apply with your data vault</h2>
           <p>
             We ask to read your identity, income, accounts, credit summary and property details, and
             name our underwriting service. Your wallet shows the request; you approve or decline
@@ -72,9 +72,11 @@ export function StartPage() {
             onClick={applyWithPod}
             disabled={asking.kind === "busy"}
           >
-            {asking.kind === "busy" ? "Asking your pod…" : "Apply with your pod"}
+            {asking.kind === "busy" ? "Asking your data vault…" : "Apply with your data vault"}
           </button>
-          <p className="fine">You will go to Cairn, your pod's wallet, and come back here.</p>
+          <p className="fine">
+            You will go to Cairn, the wallet for your data vault, and come back here.
+          </p>
         </section>
         <section className="choice" aria-labelledby="hand-heading">
           <h2 id="hand-heading">Fill in by hand</h2>

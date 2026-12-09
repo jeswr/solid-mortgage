@@ -49,8 +49,20 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
 
 ## How entries are read (contract interpretations other lanes rely on)
 
-- **Pod saw vs app said.** Pod entries have a solid border, app notes a dashed one; the two are
-  never merged.
+- **Pod saw vs app said.** Pod entries (labelled "Vault saw" for visitors) have a solid border,
+  app notes a dashed one; the two are never merged.
+- **Visitor wording.** Everything the Lens shows says "data vault" (or "vault": "ALEX'S VAULT",
+  "vault read", "not through the vault"); "pod" stays in code, kinds (`ChipKind` "pod read" is
+  shown as "vault read"), CSS classes and data attributes.
+- **Map layout.** Organisations alternate left and right of the cabinet in the order they were
+  met; none sit above it. Each grant is one straight line from the organisation to its own port
+  on the cabinet wall facing it, so lines never cross each other or pass behind a node; the
+  cabinet grows to the height of the columns. Which drawers a grant reaches is marked on the
+  drawers (a bar in the organisation's colour on the facing wall) for the current organisation,
+  or the one the pointer is over; the drawer labels and edge titles say the same in words.
+  Requests travel from the drawer along the wall to the port and out; paths between
+  organisations run in the gutter beside the cabinet and over its top. `.edge[data-org]` is a
+  group (title, hit band, line) carrying `data-state`.
 - **Paths** may be pod-relative (`/documents/a`) or carry `/pods/<owner>` or an origin; the
   Lens normalises all three. A drawer is the top-level container of a path on the holder's pod
   (`pod: "alex"`), labelled from `resource.drawer`, else from `config.drawers`, else the
@@ -78,8 +90,8 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
 - **Organisation-to-organisation notes** name the other party in `refs`, as an org slug or a
   WebID; without one the arc cannot be drawn and only the text appears.
 - **Sharing between organisations** (an ACL write on an organisation's own pod) reads "{org}
-  shared {resource} with {other org}" / "stopped sharing", labelled "in its own pod, between
-  organisations" and "not one of {holder}'s grants". It adds no drawer and draws no key on the
+  shared {resource} with {other org}" / "stopped sharing", labelled "in its own data vault,
+  between organisations" and "not one of {holder}'s grants". It adds no drawer and draws no key on the
   map (`motionOf` gives `self`).
 - **Signature results** on the resource card come from `verified` notes whose `refs` include the
   resource's path.
@@ -126,7 +138,7 @@ Counted over all received entries:
 | Grants active / expired / withdrawn | one per organisation granted access to the holder's pod, by its final state |
 | Credentials issued | distinct holder-pod paths written successfully (`kind: "write"`) with `resource.credential` |
 | Reuses of a credential | successful reads of that path by organisations other than the writer and the holder |
-| Documents delivered to the pod | distinct holder-pod paths written successfully by an organisation, without a credential, outside `recordDrawers`, not `.acl` |
+| Documents delivered to the data vault | distinct holder-pod paths written successfully by an organisation, without a credential, outside `recordDrawers`, not `.acl` |
 | Requests refused | pod entries with `kind: "denied"` or status 401/403 |
 | Uploads by the holder | distinct holder-pod paths written successfully by the holder, outside `recordDrawers`, not `.acl` |
 

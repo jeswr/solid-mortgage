@@ -13,7 +13,7 @@ steps: vault, identity, income, cash-flow, credit-summary, prove, apply, decisio
 Maya's car has broken down, and she needs two thousand dollars to fix it. Her credit file is thin. Her income and her bank account tell a better story.
 
 [do: step vault]
-Maya has a pod. It is empty.
+Maya has a data vault: a Solid pod she controls, acting as a vault. It is empty.
 
 ## Filling it {#fill}
 
@@ -49,7 +49,7 @@ She picks one and applies. The lender is granted her identity, income and cash-f
 The lender shows both ways of deciding. On the credit score alone, she is declined. With cash flow as well, she is approved.
 
 [do: act]
-The loan disclosure is written to her pod. It is hers to keep.
+The loan disclosure is written to her vault. It is hers to keep.
 
 [do: step decline-notice]
 The bank that looked only at the score sends its decline, with reasons, to the same place.
@@ -64,16 +64,16 @@ A payment service sends the money to her card. It is granted one record, once: w
 
 [do: step repayments]
 [do: act]
-Each payment made on time is added to a repayment credential in her pod, and reported to the bureau. The thin file gets thicker.
+Each payment made on time is added to a repayment credential in her vault, and reported to the bureau. The thin file gets thicker.
 
 [do: step revoke]
 When the loan is paid off, Maya withdraws the lender's access.
 
 [do: act]
-The lender asks for her bank data again, and the pod refuses.
+The lender asks for her bank data again, and the vault refuses.
 
 [do: lens totals]
-Five issuers, two lenders, one payment service. The next time Maya applies for anything, the pod is already full.
+Five issuers, two lenders, one payment service. The next time Maya applies for anything, the vault is already full.
 
 [do: card join]
 Try it from the welcome page, or join us at the EDMA Solid Community of Practice.

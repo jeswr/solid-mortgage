@@ -29,13 +29,13 @@ export async function detectRuntimeMode(nav: Navigator = navigator): Promise<Run
 const MODE_TEXT: Record<RuntimeMode, string> = {
   checking: "Checking this browser…",
   "service-worker":
-    "The pods are running in a service worker in this browser, and this page is connected to it.",
+    "The data vaults are running in a service worker in this browser, and this page is connected to it.",
   registered:
-    "The pods' service worker is installed in this browser. Open any demo app to connect to it.",
+    "The data vaults' service worker is installed in this browser. Open any demo app to connect to it.",
   "not-started":
-    "The pods have not started in this browser yet. They start when you open a demo app.",
+    "The data vaults have not started in this browser yet. They start when you open a demo app.",
   unsupported:
-    "This browser does not offer service workers here, so the apps run the same pod server in a dedicated worker and rebuild it from a journal on each page.",
+    "This browser does not offer service workers here, so the apps run the same Solid server in a dedicated worker and rebuild it from a journal on each page.",
 };
 
 export function Honesty() {
@@ -73,9 +73,9 @@ export function Honesty() {
               </li>
             ))}
             <li>
-              <strong>Real Solid HTTP.</strong> The apps read and write the pods with ordinary Solid
-              requests. Pointing them at a hosted pod with real Solid-OIDC sign-in is a later
-              option, not part of this build.
+              <strong>Real Solid HTTP.</strong> The apps read and write the data vaults with
+              ordinary Solid requests. Pointing them at a hosted Solid pod with real Solid-OIDC
+              sign-in is a later option, not part of this build.
             </li>
           </ul>
         </section>

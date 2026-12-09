@@ -74,7 +74,9 @@ test("steps 3, 6, 8 and 9: Northwind's grants from their tour buttons", async ({
   });
   await checkPage(page);
   await actStep(page, "revoke");
-  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText("refused by the pod (403)");
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText(
+    "refused by the vault (403)",
+  );
   expect((await readAs(page, "northwind", "northwind/consents/s3-withdrawn")).status).toBe(200);
   expect((await readAs(page, "business-lender", "northwind/finance/cash-flow")).status).toBe(403);
   await expect(page.getByTestId("wallet-loan-grant-s3")).toContainText("Withdrawn");

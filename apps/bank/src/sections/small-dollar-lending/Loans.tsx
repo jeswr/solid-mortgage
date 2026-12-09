@@ -51,7 +51,7 @@ export function LendingLoans() {
       ) : null}
       {outcome.state === "refused" ? (
         <p role="alert" className="sd-alert">
-          <strong>Refused by the pod ({outcome.status}).</strong> Maya has not authorised a credit
+          <strong>Refused by the vault ({outcome.status}).</strong> Maya has not authorised a credit
           check for Alder Bank, so Quillon cannot answer. She does that when she pre-qualifies.
         </p>
       ) : null}
@@ -77,12 +77,12 @@ export function LendingLoans() {
           </dl>
           {view.notice !== undefined ? (
             <p className="sd-ok" data-testid="bank-lending-notice">
-              Notice of adverse action delivered to {PERSON.name}'s pod at <code>/{NOTICE}</code>,
+              Notice of adverse action delivered to {PERSON.name}'s vault at <code>/{NOTICE}</code>,
               with these reasons, the score and where it came from.
             </p>
           ) : null}
           <p data-testid="bank-lending-read-back">
-            Our read of that notice: the pod answers <strong>{view.readBack}</strong>.{" "}
+            Our read of that notice: the vault answers <strong>{view.readBack}</strong>.{" "}
             {view.readBack === 200 ? "Readable." : "Grant A1 lets us deliver, never read."}
           </p>
         </section>

@@ -24,11 +24,11 @@ export function Home() {
   });
   const calendar = world().calendar;
   return (
-    <Screen title="Your pod" page={null}>
+    <Screen title="Your data vault" page={null}>
       <p className="lede">
         {shown.kind === "business"
-          ? `Everything ${shown.name} keeps is in one store it controls, operated by ${shown.operator ?? "its owner"}.`
-          : `${shown.short}, everything below is in one store you control.`}{" "}
+          ? `Everything ${shown.name} keeps is in one data vault it controls, operated by ${shown.operator ?? "its owner"}.`
+          : `${shown.short}, everything below is in one data vault you control.`}{" "}
         {calendar.label(day)}.
       </p>
       <HolderSwitcher />

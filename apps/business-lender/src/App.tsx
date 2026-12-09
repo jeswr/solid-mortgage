@@ -168,7 +168,7 @@ function Borrower({ view }: { view: DealView }) {
       <h2 id="borrower-heading">The borrower</h2>
       {view.refused !== undefined ? (
         <p role="alert" className="alert" data-testid="lender-refused">
-          <strong>Refused by the pod ({view.refused}).</strong> Northwind has not granted
+          <strong>Refused by the vault ({view.refused}).</strong> Northwind has not granted
           Brackenridge access to its credentials. The desk holds only its ownership pre-decision.
         </p>
       ) : null}
@@ -182,7 +182,7 @@ function Borrower({ view }: { view: DealView }) {
             <dt>Checked</dt>
             <dd>
               {sheet.verified
-                ? "Read from Northwind's pod under K2, verified at Halyard"
+                ? "Read from Northwind's data vault under K2, verified at Halyard"
                 : "Did not verify at Halyard"}
             </dd>
           </dl>
@@ -230,7 +230,7 @@ function Deal() {
       ) : null}
       {outcome.state === "refused" ? (
         <p role="alert" className="alert">
-          <strong>Refused by the pod ({outcome.status}).</strong>
+          <strong>Refused by the vault ({outcome.status}).</strong>
         </p>
       ) : null}
       {view !== undefined ? (

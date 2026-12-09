@@ -81,7 +81,7 @@ function Home() {
   const job = outcome.state === "ok" ? outcome.value : undefined;
   return (
     <Page title="Job board">
-      {outcome.state === "loading" ? <p role="status">Connecting to the pods…</p> : null}
+      {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
       {outcome.state === "error" ? (
         <p role="alert" className="alert">
           {outcome.message}
@@ -113,8 +113,9 @@ function Refusal({ status, what }: { status: number; what: string }) {
     <div role="alert" className="refused" data-testid="job-refused">
       <p className="refused-code">{status}</p>
       <p>
-        <strong>Refused by Alex's pod.</strong> {what} Anvil's grant was for this job, and the job
-        is complete. Nothing at Anvil was deleted: the invoice and the job record stay with us.
+        <strong>Refused by Alex's data vault.</strong> {what} Anvil's grant was for this job, and
+        the job is complete. Nothing at Anvil was deleted: the invoice and the job record stay with
+        us.
       </p>
     </div>
   );
@@ -144,7 +145,7 @@ function captionOf(url: string): string {
 
 function PhotoGrid({ photos }: { photos: readonly { url: string; svg: string }[] }) {
   return (
-    <ul className="photos" aria-label="Photos from Alex's pod">
+    <ul className="photos" aria-label="Photos from Alex's data vault">
       {photos.map((photo) => (
         <li key={photo.url}>
           <img src={photoSrc(photo.svg)} alt={captionOf(photo.url)} />
@@ -198,7 +199,7 @@ function JobCard() {
         </p>
         <Status job={job} />
       </div>
-      {outcome.state === "loading" ? <p role="status">Connecting to the pods…</p> : null}
+      {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
       {outcome.state === "error" ? (
         <p role="alert" className="alert">
           {outcome.message}
@@ -214,8 +215,8 @@ function JobCard() {
         <h2 id="job-damage">1 · Damage and estimate</h2>
         {opened === undefined ? (
           <p className="muted">
-            The job card opens the damage report and the photos in Alex's pod, prices the work and
-            writes the estimate back into Alex's claim folder.
+            The job card opens the damage report and the photos in Alex's data vault, prices the
+            work and writes the estimate back into Alex's claim folder.
           </p>
         ) : (
           <>
@@ -307,7 +308,7 @@ function JobCard() {
           <PhotoGrid photos={[{ svg: again.svg, url: again.url }]} />
         ) : null}
         {again !== undefined && again.svg === undefined ? (
-          <Refusal status={again.status} what="The photos are in Alex's pod, not ours." />
+          <Refusal status={again.status} what="The photos are in Alex's data vault, not ours." />
         ) : null}
         <Problem outcome={photosAction.outcome} />
       </section>

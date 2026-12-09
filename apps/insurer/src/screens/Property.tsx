@@ -47,7 +47,7 @@ function ReadOutcome<T>({ read, render }: { read: Read<T>; render: (value: T) =>
   switch (read.phase) {
     case "idle":
     case "loading":
-      return <p className="muted">Reading from your pod…</p>;
+      return <p className="muted">Reading from your data vault…</p>;
     case "ok":
       return <FactList facts={render(read.value)} />;
     case "refused":
@@ -57,7 +57,7 @@ function ReadOutcome<T>({ read, render }: { read: Read<T>; render: (value: T) =>
         </Refusal>
       );
     case "missing":
-      return <p className="muted">Not in your pod yet.</p>;
+      return <p className="muted">Not in your data vault yet.</p>;
     case "failed":
       return <p className="error">{read.message}</p>;
   }
@@ -75,15 +75,15 @@ export function Property() {
       <h1>Is this your home?</h1>
       {shared ? (
         <>
-          <p className="lede">Read from your pod just now. Nothing here was typed.</p>
+          <p className="lede">Read from your data vault just now. Nothing here was typed.</p>
           <ReadOutcome read={property} render={propertyFacts} />
           <ReadOutcome read={appraisal} render={appraisalFacts} />
         </>
       ) : (
         <>
           <p className="lede">
-            When you bind, your pod lets Wrenfield read these and nothing else. Income, savings and
-            credit stay where they are.
+            When you bind, your data vault lets Wrenfield read these and nothing else. Income,
+            savings and credit stay where they are.
           </p>
           <ul className="asks">
             {reads.map((path) => (

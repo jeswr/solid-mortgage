@@ -39,7 +39,7 @@ function ReadBack() {
             it under their own grants.
           </Refusal>
         ) : (
-          <p className="muted">The pod answered {status}.</p>
+          <p className="muted">The vault answered {status}.</p>
         )
       ) : null}
     </section>
@@ -61,7 +61,8 @@ export function Evidence() {
       ) : (
         <>
           <p className="lede">
-            Policy {INSURANCE.policyNumber}, signed by Wrenfield and written once into your pod.
+            Policy {INSURANCE.policyNumber}, signed by Wrenfield and written once into your data
+            vault.
           </p>
           <dl className="terms">
             <div>

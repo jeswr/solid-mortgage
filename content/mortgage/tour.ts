@@ -88,15 +88,15 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Start", target: "tour-start" },
     app: "welcome",
-    body: "Alex Rivera is buying 14 Larch Lane for $425,000. Alex keeps personal data in a pod: an online store that Alex controls. Every organisation in this journey must ask before it reads or writes there. Press Start to open Alex's wallet.",
+    body: "Alex Rivera is buying 14 Larch Lane for $425,000. Alex keeps personal data in a data vault: a Solid pod Alex controls, acting as a vault. Organisations must ask first. The Solid Lens on the right shows every read, write and permission. Press Start.",
     chapter: "Welcome",
     clock: { day: DAY.credentials },
     done: { event: read("alex", "/") },
     expect: [read("alex", "/")],
     id: "welcome",
     lens: {
-      chips: [{ kind: "pod read", label: "Alex reads the pod" }],
-      headline: "Alex's pod: one store, Alex decides who reads it",
+      chips: [{ kind: "pod read", label: "Alex reads the vault" }],
+      headline: "Alex's data vault: one place, Alex decides who reads it",
     },
     mode: "interactive",
     path: "/",
@@ -104,12 +104,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       stage: "Before the mortgage",
       rule: "Today each company in a mortgage keeps its own copy of the borrower's documents.",
     },
-    title: "Alex's pod: one store, Alex decides",
+    title: "Alex's data vault: Alex decides",
   },
   {
     action: { label: "Sign and send", target: "payroll-sign-send" },
     app: "payroll",
-    body: "Ledgerly runs payroll for Alex's employer. Alex asks it for a signed statement of job and income. Ledgerly asks for one slot in the pod, Alex approves, and Ledgerly writes the credential into it. Press Sign and send.",
+    body: "Ledgerly runs payroll for Alex's employer. Alex asks it for a signed statement of job and income. Ledgerly asks for one slot in the vault, Alex approves, and Ledgerly writes the credential into it. Press Sign and send.",
     chapter: "1 Get ready",
     clock: { day: DAY.credentials },
     done: { event: put("alex", "/credentials/employment-income") },
@@ -128,10 +128,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "pod write" },
       ],
       headline:
-        "A signed credential is written to the pod. The payroll provider keeps the source record",
+        "A signed credential is written to the vault. The payroll provider keeps the source record",
       notShared: [
         "Payslips and pay history stay with Ledgerly",
-        "Ledgerly can write its own credential. It cannot read anything in the pod",
+        "Ledgerly can write its own credential. It cannot read anything in the vault",
       ],
     },
     mode: "interactive",
@@ -146,7 +146,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Send", target: "bank-send" },
     app: "bank",
-    body: "Alder Bank holds Alex's accounts. Alex asks for a signed summary: two accounts and their balances. The bank asks for one slot in the pod, Alex approves, and the bank writes the summary there. Press Send.",
+    body: "Alder Bank holds Alex's accounts. Alex asks for a signed summary: two accounts and their balances. The bank asks for one slot in the vault, Alex approves, and the bank writes the summary there. Press Send.",
     chapter: "1 Get ready",
     clock: { day: DAY.credentials },
     done: { event: put("alex", "/credentials/assets") },
@@ -176,7 +176,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "The bank signs an account summary",
   },
   {
-    action: { label: "Send summary to my pod", target: "bureau-send" },
+    action: { label: "Send summary to my data vault", target: "bureau-send" },
     app: "bureau",
     body: "Quillon is a credit bureau. Alex asks for a signed summary of the credit file: one score and total monthly debt. This is Alex's own copy, for shopping around. A lender must still order its own report later. Press Send.",
     chapter: "1 Get ready",
@@ -231,7 +231,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         "Income: $8,500 a month",
         "Credit score: 742",
         "Employer, accounts and address",
-        "Neither lender was given access to the pod",
+        "Neither lender was given access to the vault",
       ],
     },
     mode: "interactive",
@@ -245,7 +245,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "lender-b",
-    body: "Copperfield Mortgage holds a yes to each question and the names of the issuers that vouch for the answers. It has no income figure, no score and no access to the pod. Look at what it received.",
+    body: "Copperfield Mortgage holds a yes to each question and the names of the issuers that vouch for the answers. It has no income figure, no score and no access to the vault. Look at what it received.",
     chapter: "2 Shop",
     clock: { day: DAY.credentials },
     done: { target: "lender-b-received" },
@@ -254,7 +254,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     lens: {
       chips: [{ kind: "proof", label: "Checked by Copperfield" }],
       headline: "What the lender holds: a yes, and who vouches for it",
-      notShared: ["Income", "Credit score", "Any document from the pod"],
+      notShared: ["Income", "Credit score", "Any document from the vault"],
     },
     mode: "summary",
     path: "/received",
@@ -303,7 +303,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Submit application", target: "lender-submit-application" },
     app: "lender",
-    body: "Juniper fills the application from the pod and checks each credential's signature with its issuer. Alex types the Social Security number: the pod holds only the last four digits. With six items in, the application exists. Press Submit.",
+    body: "Juniper fills the application from the vault and checks each credential's signature with its issuer. Alex types the Social Security number: the vault holds only the last four digits. With six items in, the application exists. Press Submit.",
     chapter: "3 Apply",
     clock: { day: DAY.application },
     done: { event: put("alex", "/mortgage/juniper/application") },
@@ -328,7 +328,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "pod write", label: "Alex's copy of the application" },
       ],
       headline:
-        "The form is filled from the pod; each field shows its issuer. Six items complete: the clock starts",
+        "The form is filled from the vault; each field shows its issuer. Six items complete: the clock starts",
       notShared: ["Juniper keeps a pointer and a digest of each credential, not a copy"],
     },
     mode: "interactive",
@@ -343,7 +343,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Pull credit and run underwriting", target: "desk-credit-aus" },
     app: "lender-desk",
-    body: "The loan officer orders Juniper's own three-bureau credit report: bureau to lender, not through the pod. Then Juniper, not Alex, submits the file to Castellan's underwriting service. The scores Juniper used are disclosed to Alex. Press the button.",
+    body: "The loan officer orders Juniper's own three-bureau credit report: bureau to lender, not through the vault. Then Juniper, not Alex, submits the file to Castellan's underwriting service. The scores Juniper used are disclosed to Alex. Press the button.",
     chapter: "3 Apply",
     clock: { day: DAY.application },
     done: { event: put("alex", "/mortgage/juniper/score-notice") },
@@ -365,8 +365,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "pod write", label: "Score notice" },
         { kind: "pod read", label: "Underwriting service, by reference" },
       ],
-      headline: "The lender's own report does not use the pod. The score notice is written to it",
-      notShared: ["The three-bureau report goes from Quillon to Juniper. It is never in the pod"],
+      headline: "The lender's own report does not use the vault. The score notice is written to it",
+      notShared: ["The three-bureau report goes from Quillon to Juniper. It is never in the vault"],
     },
     mode: "interactive",
     path: "/loans/JHL-1001/credit",
@@ -379,7 +379,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "aus",
-    body: "Castellan did not take Juniper's word for the figures. It read three credentials in Alex's pod, as the grant allows, and checked each signature with its issuer. Its findings are a recommendation; a person at Juniper decides. Look at the checks.",
+    body: "Castellan did not take Juniper's word for the figures. It read three credentials in Alex's vault, as the grant allows, and checked each signature with its issuer. Its findings are a recommendation; a person at Juniper decides. Look at the checks.",
     chapter: "3 Apply",
     clock: { day: DAY.application },
     done: { target: "aus-source-checks" },
@@ -407,7 +407,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "I intend to proceed", target: "lender-intent-to-proceed" },
     app: "lender",
-    body: "Juniper delivers the Loan Estimate into Alex's pod the day after the application. Until Alex says they intend to proceed, Juniper may charge only for the credit report. Read the estimate, then press I intend to proceed.",
+    body: "Juniper delivers the Loan Estimate into Alex's vault the day after the application. Until Alex says they intend to proceed, Juniper may charge only for the credit report. Read the estimate, then press I intend to proceed.",
     chapter: "3 Apply",
     clock: { day: DAY.loanEstimate },
     done: { event: put("alex", "/mortgage/juniper/loan-estimate", 204) },
@@ -419,7 +419,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "intent-to-proceed",
     lens: {
       chips: [{ kind: "pod write", label: "Loan Estimate" }],
-      headline: "The Loan Estimate is delivered to the pod, inside the three-business-day limit",
+      headline: "The Loan Estimate is delivered to the vault, inside the three-business-day limit",
     },
     mode: "interactive",
     path: "/disclosures",
@@ -473,7 +473,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Submit the report", target: "appraisal-submit-report" },
     app: "appraisal",
-    body: "A week later, Plumbline's appraiser has inspected the house. The appraiser reads the property record and the purchase contract from the pod, then signs the report for Juniper. Juniper puts Alex's copy in the pod. Press Submit.",
+    body: "A week later, Plumbline's appraiser has inspected the house. The appraiser reads the property record and the purchase contract from the vault, then signs the report for Juniper. Juniper puts Alex's copy in the vault. Press Submit.",
     chapter: "4 Processing",
     clock: { day: DAY.appraisal },
     done: { event: put("alex", "/mortgage/juniper/appraisal") },
@@ -509,7 +509,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Issue commitment", target: "title-issue-commitment" },
     app: "title",
-    body: "Sextant has searched the public records for 14 Larch Lane. It reads Alex's name and the purchase contract from the pod, then issues a title commitment: what it will insure, what must happen first, and what it will not cover. Press Issue commitment.",
+    body: "Sextant has searched the public records for 14 Larch Lane. It reads Alex's name and the purchase contract from the vault, then issues a title commitment: what it will insure, what must happen first, and what it will not cover. Press Issue commitment.",
     chapter: "4 Processing",
     clock: { day: DAY.titleCommitment },
     done: { event: put("alex", "/mortgage/closing/title-commitment") },
@@ -528,7 +528,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "credential", label: "Title commitment" },
         { kind: "pod write" },
       ],
-      headline: "The title agent read the name and the contract. The commitment lands in the pod",
+      headline: "The title agent read the name and the contract. The commitment lands in the vault",
       notShared: ["Income", "Assets", "Credit", "Contact details"],
     },
     mode: "interactive",
@@ -543,7 +543,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Bind coverage", target: "insurer-bind" },
     app: "insurer",
-    body: "Alex needs homeowner's insurance before closing. Wrenfield asks to read the property record and the appraisal, so Alex fills in no form. Wrenfield writes the evidence of insurance to the pod once, and Juniper reads it there. Press Bind.",
+    body: "Alex needs homeowner's insurance before closing. Wrenfield asks to read the property record and the appraisal, so Alex fills in no form. Wrenfield writes the evidence of insurance to the vault once, and Juniper reads it there. Press Bind.",
     chapter: "4 Processing",
     clock: { day: DAY.insurance },
     done: { event: put("alex", "/insurance/evidence-of-insurance") },
@@ -614,7 +614,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "I have received this", target: "lender-cd-received" },
     app: "lender",
-    body: "Juniper delivers the Closing Disclosure into the pod: the final terms and costs. Alex must have it at least three business days before closing, so the date Alex receives it matters. Compare it with the Loan Estimate, then confirm receipt.",
+    body: "Juniper delivers the Closing Disclosure into the vault: the final terms and costs. Alex must have it at least three business days before closing, so the date Alex receives it matters. Compare it with the Loan Estimate, then confirm receipt.",
     chapter: "5 Closing",
     clock: { day: DAY.closingDisclosure },
     done: { event: put("alex", "/mortgage/juniper/closing-disclosure", 204) },
@@ -626,7 +626,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "cd-received",
     lens: {
       chips: [{ kind: "pod write", label: "Closing Disclosure" }],
-      headline: "The Closing Disclosure is in the pod; three business days must pass",
+      headline: "The Closing Disclosure is in the vault; three business days must pass",
     },
     mode: "interactive",
     path: "/disclosures",
@@ -640,7 +640,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Sign", target: "title-sign" },
     app: "title",
-    body: "Closing day. Sextant, the settlement agent, runs the signing: the note, the mortgage and the deed. Alex's copies and the settlement statement go into the pod. The signing here is simulated. A purchase loan has no three-day right to cancel. Press Sign.",
+    body: "Closing day. Sextant, the settlement agent, runs the signing: the note, the mortgage and the deed. Alex's copies and the settlement statement go into the vault. The signing here is simulated. A purchase loan has no three-day right to cancel. Press Sign.",
     chapter: "5 Closing",
     clock: { day: DAY.closing },
     done: { event: put("alex", "/mortgage/closing/settlement-statement") },
@@ -660,7 +660,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "pod write", label: "Signed copies and settlement statement" },
         { kind: "no Solid in this step", label: "Funding and disbursement" },
       ],
-      headline: "Signed copies go to the pod. The originals follow their own rules",
+      headline: "Signed copies go to the vault. The originals follow their own rules",
       notShared: [
         "The original note is held for the lender",
         "The deed and the mortgage go to the county",
@@ -679,7 +679,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Record", target: "county-record" },
     app: "county",
-    body: "Sextant sends the deed and the mortgage to the Marlow County recorder. The land register is public, so the county reads nothing from Alex's pod. Sextant then puts a receipt in the pod that links to the public record. Press Record.",
+    body: "Sextant sends the deed and the mortgage to the Marlow County recorder. The land register is public, so the county reads nothing from Alex's vault. Sextant then puts a receipt in the vault that links to the public record. Press Record.",
     chapter: "5 Closing",
     clock: { day: DAY.closing },
     done: { event: put("alex", "/mortgage/closing/recording-receipt") },
@@ -696,7 +696,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "no Solid in this step", label: "The public land register" },
         { kind: "pod write", label: "Recording receipt" },
       ],
-      headline: "No Solid here: the land register is public. The receipt is linked from the pod",
+      headline: "No Solid here: the land register is public. The receipt is linked from the vault",
     },
     mode: "interactive",
     path: "/intake",
@@ -709,7 +709,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Deliver the loan", target: "desk-deliver-loan" },
     app: "lender-desk",
-    body: "A week after closing, Juniper sells the loan to Castellan. That is between the two companies and needs no consent from Alex. The new owner's notice lands in the pod. A week later, Juniper gives notice that servicing will move.",
+    body: "A week after closing, Juniper sells the loan to Castellan. That is between the two companies and needs no consent from Alex. The new owner's notice lands in the vault. A week later, Juniper gives notice that servicing will move.",
     chapter: "6 After closing",
     clock: { day: DAY.sale },
     done: { event: put("alex", "/mortgage/juniper/servicing-transfer-notice") },
@@ -730,9 +730,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "no Solid in this step", label: "The sale" },
         { kind: "pod write", label: "Two notices and the owner's title policy" },
       ],
-      headline: "The sale is between organisations. The notice to Alex lands in the pod",
+      headline: "The sale is between organisations. The notice to Alex lands in the vault",
       notShared: [
-        "Castellan gets the closed loan from Juniper, not from the pod",
+        "Castellan gets the closed loan from Juniper, not from the vault",
         "G6 ended when the title policy was issued",
       ],
     },
@@ -816,7 +816,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Read bank data again", target: "desk-read-again" },
     app: "lender-desk",
-    body: "Back at Juniper's desk, send the same read as on application day: Alex's asset credential. The pod refuses. Juniper still holds the loan file it is required to keep. What has ended is its access to Alex's data at source.",
+    body: "Back at Juniper's desk, send the same read as on application day: Alex's asset credential. The vault refuses. Juniper still holds the loan file it is required to keep. What has ended is its access to Alex's data at source.",
     chapter: "6 After closing",
     clock: { day: DAY.revoke },
     done: {
@@ -837,7 +837,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "denied-read",
     lens: {
       chips: [{ kind: "denied", label: "403" }],
-      headline: "403. The pod refused. Records Juniper must keep by law are unaffected",
+      headline: "403. The vault refused. Records Juniper must keep by law are unaffected",
     },
     mode: "interactive",
     path: "/loans/JHL-1001/verifications",
@@ -849,7 +849,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "welcome",
-    body: "That is the whole mortgage. The ledger is built from the pod's own request log: who read what, under which grant, which grants ended, and what was never shared. Alex uploaded no document at any point.",
+    body: "That is the whole mortgage. The ledger is built from the vault's own request log: who read what, under which grant, which grants ended, and what was never shared. Alex uploaded no document at any point.",
     chapter: "Summary",
     clock: { day: DAY.revoke },
     done: { target: "journey-ledger" },
@@ -857,7 +857,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "ledger",
     lens: {
       chips: [{ kind: "pod read", label: "Policies and consent records" }],
-      headline: "Who read what, under which grant, and what never left the pod",
+      headline: "Who read what, under which grant, and what never left the vault",
     },
     mode: "summary",
     path: "/journey",

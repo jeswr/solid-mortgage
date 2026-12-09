@@ -34,8 +34,8 @@ export function Share() {
       </p>
       <h1>Share a verified account summary</h1>
       <p className="lede">
-        Alder Bank signs a summary of your accounts and writes it into your pod. A lender can check
-        our signature without calling us.
+        Alder Bank signs a summary of your accounts and writes it into your data vault. A lender can
+        check our signature without calling us.
       </p>
 
       <section className="panel" aria-labelledby="signed-heading">
@@ -89,7 +89,7 @@ export function Share() {
       </section>
 
       <section className="panel send" aria-labelledby="send-heading">
-        <h2 id="send-heading">Send it to your pod</h2>
+        <h2 id="send-heading">Send it to your data vault</h2>
         <p>
           We ask your wallet for one slot, credentials/assets (grant G2). When you approve, we can
           write that one slot and nothing else.
@@ -119,7 +119,7 @@ export function Share() {
 
       {summary === undefined ? null : (
         <section className="receipt" aria-labelledby="receipt-heading">
-          <h2 id="receipt-heading">Sent to your pod</h2>
+          <h2 id="receipt-heading">Sent to your data vault</h2>
           <p className="small">Read from our own issued/ record and status list.</p>
           <IssuedCard issuance={summary} />
         </section>

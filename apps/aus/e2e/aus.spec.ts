@@ -94,7 +94,7 @@ test("source checks, the purchase, and the same checks refused after the revoke"
     await open(page, CHECKS);
     const rows = page.locator('[data-tour="aus-source-checks"] tbody tr');
     await expect(rows.filter({ hasText: "/credentials/assets" })).toContainText(
-      "REFUSED 403: the pod no longer lets Castellan read this credential at source",
+      "REFUSED 403: the vault no longer lets Castellan read this credential at source",
     );
     await expectAccessible(page, WCAG_21);
   });

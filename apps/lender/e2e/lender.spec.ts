@@ -50,7 +50,7 @@ test("metadata, start screen and the hand-filled route", async ({ page }) => {
   await expect(page).toHaveTitle("Juniper Home Loans");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#2B6777");
-  await expect(page.getByRole("button", { name: "Apply with your pod" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Apply with your data vault" })).toBeEnabled();
   await checkPage(page);
   await open(page, "manual");
   await checkPage(page);
@@ -84,7 +84,7 @@ test("apply, submit, intend to proceed and acknowledge the Closing Disclosure", 
   await page.route(/\/wallet\/requests\?/, (route) =>
     route.fulfill({ body: "<!doctype html><title>Wallet</title>", contentType: "text/html" }),
   );
-  await page.getByRole("button", { name: "Apply with your pod" }).click();
+  await page.getByRole("button", { name: "Apply with your data vault" }).click();
   await page.waitForURL(/\/wallet\/requests\?/);
   const handoff = new URL(page.url());
   const request = handoff.searchParams.get("request");

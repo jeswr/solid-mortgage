@@ -103,7 +103,7 @@ export function TitleSearch({ file }: { file: FileState }) {
         <>
           <p>
             Sextant searched the Marlow County land records for the parcel. The county index is
-            public; this search used no data from the buyer's pod.
+            public; this search used no data from the buyer's vault.
           </p>
           <h2>Chain of title</h2>
           <p>
@@ -202,7 +202,7 @@ function Draft() {
     <>
       <p className="draft-mark">Draft. Not issued.</p>
       <p className="muted">
-        Buyer's name and the contract were read from Alex's pod under grant G6: nothing else.
+        Buyer's name and the contract were read from Alex's vault under grant G6: nothing else.
       </p>
       <Schedules
         commitment={{
@@ -234,7 +234,7 @@ export function Commitment({ file }: { file: FileState }) {
           </p>
           <Schedules commitment={file.commitment} />
           <p className="muted">
-            The signed commitment went into Alex's pod and, as a proposed insured, to Juniper.
+            The signed commitment went into Alex's vault and, as a proposed insured, to Juniper.
           </p>
         </>
       ) : file.order !== undefined ? (
@@ -312,9 +312,9 @@ export function ClosingRoom({ file }: { file: FileState }) {
         </tbody>
       </table>
       <p className="muted">
-        The borrower's copies and the settlement statement are delivered to Alex's pod. The original
-        note is held for the lender; the deed and the mortgage go to the county. A loan to buy a
-        home has no three-day right to cancel.
+        The borrower's copies and the settlement statement are delivered to Alex's vault. The
+        original note is held for the lender; the deed and the mortgage go to the county. A loan to
+        buy a home has no three-day right to cancel.
       </p>
       <div className="actions">
         <button
@@ -343,8 +343,8 @@ function ReadBack() {
     <section aria-labelledby="read-back">
       <h2 id="read-back">Alex's copies</h2>
       <p>
-        Sextant delivered the settlement statement and the signed copies into Alex's pod. Its grant
-        lets it put documents there, not open them again.
+        Sextant delivered the settlement statement and the signed copies into Alex's vault. Its
+        grant lets it put documents there, not open them again.
       </p>
       <button
         type="button"
@@ -366,7 +366,7 @@ function ReadBack() {
           why="G6 grants Write on mortgage/closing/, not Read."
         />
       ) : (
-        <p role="status">The pod answered {status}.</p>
+        <p role="status">The vault answered {status}.</p>
       )}
     </section>
   );
@@ -384,7 +384,8 @@ export function Ledger({ file }: { file: FileState }) {
   return (
     <Paper title="Disbursement ledger" kicker={`Escrow ${FILE_NUMBER}`}>
       <p>
-        Sextant's escrow ledger for the file. Money moves between bank accounts: no pod is involved.
+        Sextant's escrow ledger for the file. Money moves between bank accounts: no vault is
+        involved.
       </p>
       <table className="ledger">
         <thead>
@@ -463,7 +464,7 @@ export function Recording({ file }: { file: FileState }) {
       )}
       {file.recorded ? (
         <p className="muted">
-          A recording receipt linking to the public record went into Alex's pod.
+          A recording receipt linking to the public record went into Alex's vault.
         </p>
       ) : null}
     </Paper>
@@ -492,7 +493,7 @@ export function Policy({ file }: { file: FileState }) {
             </dd>
           </dl>
           <p className="muted">
-            The owner's policy is written into Alex's pod with the loan's post-closing delivery
+            The owner's policy is written into Alex's vault with the loan's post-closing delivery
             (step 20). Writing it ends grant G6. Sextant may write that drawer but never read it, so
             it does not read the policy back.
           </p>

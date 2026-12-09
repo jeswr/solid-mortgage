@@ -51,7 +51,7 @@ function Policy({ evidence }: { evidence: EvidenceOfInsuranceCredential }) {
           <dd>{claims.mortgageeClause}</dd>
         </div>
       </dl>
-      <p className="source">Read from your pod · {EVIDENCE_PATH}</p>
+      <p className="source">Read from your data vault · {EVIDENCE_PATH}</p>
     </section>
   );
 }
@@ -65,8 +65,8 @@ export function Insurance() {
       <section className="hero">
         <h1>Insurance tracking</h1>
         <p>
-          We read your policy from your pod. When your insurer renews it there, we see the renewal
-          without a letter.
+          We read your policy from your data vault. When your insurer renews it there, we see the
+          renewal without a letter.
         </p>
       </section>
       {allowed ? (

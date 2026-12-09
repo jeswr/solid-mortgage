@@ -144,7 +144,7 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   await gotoStep(page, "revoke", "/wallet/kyb/sharing");
   await checkPage(page);
   await act(page, "revoke");
-  await expect(page.getByTestId("kyb-withdrawn")).toContainText("refused by the pod (403)");
+  await expect(page.getByTestId("kyb-withdrawn")).toContainText("refused by the vault (403)");
   expect((await readAs(page, "northwind", "northwind/consents/k1-withdrawn")).status).toBe(200);
   const after = (await readAs(page, "northwind", "northwind/credentials/beneficial-ownership.acl"))
     .body;
@@ -185,7 +185,7 @@ test("before Northwind grants K1, Alder Bank's due diligence is refused by the p
     timeout: 60_000,
   });
   await page.getByRole("button", { name: "Run due diligence" }).click();
-  await expect(page.getByRole("alert")).toContainText(/Refused by the pod \(40[13]\)/, {
+  await expect(page.getByRole("alert")).toContainText(/Refused by the vault \(40[13]\)/, {
     timeout: 60_000,
   });
   await expect(page.getByTestId("bank-cdd-record")).toHaveCount(0);

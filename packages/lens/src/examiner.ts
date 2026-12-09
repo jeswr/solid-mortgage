@@ -186,7 +186,7 @@ export function registerCsv(model: LensModel, rows: AccessRow[]): string {
     "Organisation",
     "Back office",
     "Action",
-    "Pod",
+    "Data vault",
     "Resource",
     "Path",
     "Status",

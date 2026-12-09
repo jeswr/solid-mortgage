@@ -104,7 +104,7 @@ function Status() {
         <span className="num">{usd(LOAN.amountFinancedUsd, true)}</span> to the {PAYOUT.cardIssuer}{" "}
         card ending <span className="num">{PAYOUT.accountLast4}</span>
       </p>
-      {outcome.state === "loading" ? <p role="status">Connecting to the pods…</p> : null}
+      {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
       {outcome.state === "error" ? (
         <p role="alert" className="alert">
           {outcome.message}
@@ -140,8 +140,8 @@ function Status() {
       </button>
       {authorise.outcome.state === "refused" ? (
         <p role="alert" className="alert">
-          <strong>Refused by the pod ({authorise.outcome.status}).</strong> The instruction could
-          not be read.
+          <strong>Refused by the vault ({authorise.outcome.status}).</strong> The instruction
+          could not be read.
         </p>
       ) : null}
       {authorise.outcome.state === "error" ? (
@@ -176,7 +176,7 @@ function Status() {
       <section className="probe" aria-labelledby="probe-heading">
         <h2 id="probe-heading">Read the instruction again</h2>
         <p className="small">
-          The grant Maya gave us was for one read. Anything more is the pod's to refuse.
+          The grant Maya gave us was for one read. Anything more is the data vault's to refuse.
         </p>
         <button
           type="button"
@@ -197,7 +197,7 @@ function Status() {
           </p>
         ) : (
           <p role="alert" className="alert" data-testid="payout-second-read">
-            <strong>Refused by the pod ({secondRead}).</strong>{" "}
+            <strong>Refused by the vault ({secondRead}).</strong>{" "}
             {paid
               ? "The one-time grant closed after our first read."
               : "Maya has not authorised a payout."}

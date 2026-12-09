@@ -29,7 +29,7 @@ export function Share() {
         <h1>Share verified employment</h1>
         <p className="lede">
           Ledgerly signs a statement from Northfield Engineering's payroll record and writes it into
-          your pod. Lenders can check it with Ledgerly's public key without calling us.
+          your data vault. Lenders can check it with Ledgerly's public key without calling us.
         </p>
       </header>
 
@@ -91,7 +91,11 @@ export function Share() {
               }
             }}
           >
-            {busy ? "Signing…" : alreadyIssued ? "Already in your pod" : "Sign and send to my pod"}
+            {busy
+              ? "Signing…"
+              : alreadyIssued
+                ? "Already in your data vault"
+                : "Sign and send to my data vault"}
           </button>
           {error === undefined ? null : <ErrorNote error={error} />}
         </section>
@@ -99,7 +103,7 @@ export function Share() {
 
       {mine.length === 0 ? null : (
         <section className="tile wide" aria-labelledby="sent-heading">
-          <h2 id="sent-heading">Sent to your pod</h2>
+          <h2 id="sent-heading">Sent to your data vault</h2>
           <p className="small">Read from Ledgerly's own issued/ records and status list.</p>
           <IssuanceTable issuances={mine} />
           <ReadBack />

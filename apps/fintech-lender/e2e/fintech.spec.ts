@@ -38,7 +38,7 @@ test("before Maya applies, the pod refuses Finchly's reads", async ({ page }) =>
 
   await open(page, "./decision");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    /Refused by the pod \(40[13]\)/,
+    /Refused by the vault \(40[13]\)/,
     { timeout: 60_000 },
   );
   await expect(page.getByTestId("fintech-bureau-only")).toHaveCount(0);

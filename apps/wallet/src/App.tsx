@@ -92,7 +92,7 @@ function NotFound() {
       <section className="card">
         <p>This screen is not part of Cairn.</p>
         <Link href="/" className="button primary">
-          Go to your pod
+          Go to your data vault
         </Link>
       </section>
     </Screen>

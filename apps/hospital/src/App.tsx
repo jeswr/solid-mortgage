@@ -50,7 +50,7 @@ function PatientBanner() {
         </div>
         <div>
           <dt>Record</dt>
-          <dd>In her pod</dd>
+          <dd>In her data vault</dd>
         </div>
         <div>
           <dt>Admitted</dt>
@@ -110,8 +110,8 @@ function Refused({ outcome }: { outcome: Extract<Outcome<unknown>, { state: "ref
   return (
     <div role="alert" className="alert">
       <p>
-        <strong>Refused by the pod ({outcome.status}).</strong> The hospital's access to Rosa's
-        record was for her stay. It has ended; her record is hers.
+        <strong>Refused by the vault ({outcome.status}).</strong> The hospital's access to
+        Rosa's record was for her stay. It has ended; her record is hers.
       </p>
     </div>
   );
@@ -126,8 +126,9 @@ function Summary() {
         fell during the stay and recovered. Planned discharge: day {DAY.discharge}.
       </p>
       <p>
-        Rosa keeps her own medication list in her pod. Under grant M1, given when she was admitted,
-        the ward reads it and writes changes back there, so nothing is retyped at discharge.
+        Rosa keeps her own medication list in her data vault. Under grant M1, given when she was
+        admitted, the ward reads it and writes changes back there, so nothing is retyped at
+        discharge.
       </p>
       <p>
         <Link href="/discharge">Reconcile discharge medicines</Link> ·{" "}
@@ -189,7 +190,9 @@ function Discharge() {
   return (
     <Page title="Discharge medicines">
       <h2>Discharge medicines reconciliation</h2>
-      {outcome.state === "loading" ? <p role="status">Reading Rosa's list from her pod…</p> : null}
+      {outcome.state === "loading" ? (
+        <p role="status">Reading Rosa's list from her data vault…</p>
+      ) : null}
       {outcome.state === "refused" ? <Refused outcome={outcome} /> : null}
       {outcome.state === "error" ? (
         <p role="alert" className="alert">
@@ -199,7 +202,7 @@ function Discharge() {
       {state !== undefined ? (
         <>
           <p className="small">
-            Read from Rosa's pod under grant M1: {state.view.statements.length} medicines,{" "}
+            Read from Rosa's data vault under grant M1: {state.view.statements.length} medicines,{" "}
             {state.view.allergies.length} allergy.
           </p>
           <table className="grid" data-testid="hospital-changes">
@@ -243,8 +246,9 @@ function Discharge() {
             </tbody>
           </table>
           <p className="small">
-            Signing writes each change to Rosa's pod with a provenance record (who, when, why), the
-            two discharge prescriptions, and the discharge summary. Signed by {CLINICIANS.hospital}.
+            Signing writes each change to Rosa's data vault with a provenance record (who, when,
+            why), the two discharge prescriptions, and the discharge summary. Signed by{" "}
+            {CLINICIANS.hospital}.
           </p>
           <button
             type="button"
@@ -262,7 +266,7 @@ function Discharge() {
           {signed ? (
             <p role="status" className="ok" data-testid="hospital-signed">
               Signed. The list, the reasons, the prescriptions and the discharge summary are in
-              Rosa's pod.
+              Rosa's data vault.
             </p>
           ) : null}
           {sign.outcome.state === "refused" ? <Refused outcome={sign.outcome} /> : null}

@@ -31,7 +31,7 @@ test("not-found keeps the banner", async ({ page }) => {
 test("before Rosa shares her record, the pod refuses the practice", async ({ page }) => {
   await open(page, "./consultation");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    /Refused by the pod \(40[13]\)/,
+    /Refused by the vault \(40[13]\)/,
     { timeout: 60_000 },
   );
   await expect(page.locator('[data-tour="clinic-save-consultation"]')).toHaveCount(0);
