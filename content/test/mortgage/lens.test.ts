@@ -180,7 +180,7 @@ describe("the Lens over the mortgage journey's log", () => {
     for (const rec of shares) {
       const sentence = sentenceOf(model, rec);
       expect(sentence.text).toMatch(/ shared .+ with /);
-      expect(sentence.meta).toContain("in its own pod, between organisations");
+      expect(sentence.meta).toContain("in its own data vault, between organisations");
       expect(sentence.meta).toContain("not one of Alex's grants");
     }
     const application = shares.find(
