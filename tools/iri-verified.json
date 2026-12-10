@@ -1,0 +1,188 @@
+{
+  "$comment": "AUTHORED-BY Claude Opus 5.5. IRIs verified live by tools/lint-iris.mjs; used only when a host is unreachable (network error, timeout, 403, 408, 425, 429, 5xx) and the entry is under 120 days old. Initial entries: all 61 IRIs dereferenced in CI run 45985798155 (pnpm gate, commit 5a1f967) on 2026-11-27. Refresh with `node tools/lint-iris.mjs --record`.",
+  "iris": {
+    "http://hl7.org/fhir/": {
+      "verified": "2026-11-27"
+    },
+    "http://purl.org/dc/terms/": {
+      "verified": "2026-11-27"
+    },
+    "http://www.w3.org/1999/02/22-rdf-syntax-ns": {
+      "verified": "2026-11-27"
+    },
+    "http://www.w3.org/2000/01/rdf-schema": {
+      "verified": "2026-11-27"
+    },
+    "http://www.w3.org/2001/XMLSchema": {
+      "verified": "2026-11-27"
+    },
+    "http://www.w3.org/2002/07/owl": {
+      "verified": "2026-11-27"
+    },
+    "http://www.w3.org/2004/02/skos/core": {
+      "verified": "2026-11-27"
+    },
+    "http://www.w3.org/ns/dcat": {
+      "verified": "2026-11-27"
+    },
+    "http://www.w3.org/ns/ldp": {
+      "verified": "2026-11-27"
+    },
+    "http://www.w3.org/ns/locn": {
+      "verified": "2026-11-27"
+    },
+    "http://www.w3.org/ns/odrl/2/": {
+      "verified": "2026-11-27"
+    },
+    "http://www.w3.org/ns/pim/space": {
+      "verified": "2026-11-27"
+    },
+    "http://www.w3.org/ns/prov": {
+      "verified": "2026-11-27"
+    },
+    "http://www.w3.org/ns/shacl": {
+      "verified": "2026-11-27"
+    },
+    "http://xmlns.com/foaf/0.1/": {
+      "verified": "2026-11-27"
+    },
+    "https://ekgf.github.io/dprod/": {
+      "verified": "2026-11-27"
+    },
+    "https://github.com/jeswr": {
+      "verified": "2026-11-27"
+    },
+    "https://hl7.org/fhir/R5/rdf.html": {
+      "verified": "2026-11-27"
+    },
+    "https://schema.org/": {
+      "verified": "2026-11-27"
+    },
+    "https://schema.org/BankAccount": {
+      "verified": "2026-11-27"
+    },
+    "https://schema.org/DepositAccount": {
+      "verified": "2026-11-27"
+    },
+    "https://schema.org/DigitalDocument": {
+      "verified": "2026-11-27"
+    },
+    "https://schema.org/ItemList": {
+      "verified": "2026-11-27"
+    },
+    "https://schema.org/MonetaryAmount": {
+      "verified": "2026-11-27"
+    },
+    "https://schema.org/Organization": {
+      "verified": "2026-11-27"
+    },
+    "https://schema.org/Report": {
+      "verified": "2026-11-27"
+    },
+    "https://schema.org/Vehicle": {
+      "verified": "2026-11-27"
+    },
+    "https://schema.org/accountId": {
+      "verified": "2026-11-27"
+    },
+    "https://schema.org/loanTerm": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LEIEntities/": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LegalPersons/": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/Executives/": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/OwnershipParties/": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Assessments/": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Assessments/Appraisal": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Assessments/Appraiser": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Ratings/RatingScore": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Reporting/": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/FND/Places/RealProperty/": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/FND/Places/RealProperty/RealEstate": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/FND/Relations/Relations/": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/FND/Relations/Relations/evaluates": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/BorrowerMonthlyIncome": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/IncomeVerificationReport": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/IndividualPersonCreditRating": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/PublicRecordCategory-LienRecord": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/ClosedEndCredit": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/PaymentHistory": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/Mortgages/": {
+      "verified": "2026-11-27"
+    },
+    "https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/Mortgages/hasInitialFundingDate": {
+      "verified": "2026-11-27"
+    },
+    "https://w3id.org/dpv": {
+      "verified": "2026-11-27"
+    },
+    "https://w3id.org/security": {
+      "verified": "2026-11-27"
+    },
+    "https://www.omg.org/spec/Commons/Identifiers/": {
+      "verified": "2026-11-27"
+    },
+    "https://www.omg.org/spec/Commons/TextDatatype/": {
+      "verified": "2026-11-27"
+    },
+    "https://www.w3.org/2018/credentials": {
+      "verified": "2026-11-27"
+    },
+    "https://www.w3.org/ns/activitystreams": {
+      "verified": "2026-11-27"
+    }
+  }
+}
