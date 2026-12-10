@@ -9,7 +9,12 @@
  * RECORD_MAX_AGE_DAYS passes with a warning naming the date. An IRI that is not in the record
  * (new or changed), whose record is older, or that gets a definitive answer (404, 410, any
  * other 4xx) still fails. `--record` rewrites the record from a run in which every IRI was
- * verified live.
+ * verified live or cached as live within the cache's seven days.
+ *
+ * The fallback reads the record as committed on the base branch (`origin/main`, or
+ * `origin/$GITHUB_BASE_REF` on a pull request, or `$LINT_IRIS_BASE`), not the working copy, so
+ * an entry a branch adds or edits by hand cannot pass its own IRIs. Only on main itself is the
+ * committed file used. When the base record cannot be read, no IRI falls back.
  */
 // AUTHORED-BY Claude Opus 5.5 (record fallback, retry with backoff)
 import { execFileSync } from "node:child_process";
@@ -20,7 +25,8 @@ import { pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const CACHE_FILE = path.join(ROOT, ".cache", "iri-lint.json");
-const RECORD_FILE = path.join(ROOT, "tools", "iri-verified.json");
+const RECORD_PATH = "tools/iri-verified.json";
+const RECORD_FILE = path.join(ROOT, RECORD_PATH);
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const RECORD_MAX_AGE_DAYS = 120;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -70,6 +76,15 @@ function shouldSkip(iri) {
 const ANYURI_LITERAL =
   /"(?:[^"\\\n]|\\.)*"\^\^(?:xsd:anyURI|<http:\/\/www\.w3\.org\/2001\/XMLSchema#anyURI>)/g;
 
+/** Every checkable IRI used in the Git-tracked RDF data. */
+export async function trackedIris() {
+  const iris = new Set();
+  for (const file of trackedRdfFiles()) {
+    for (const iri of extractIris(await readFile(file, "utf8"))) iris.add(iri);
+  }
+  return iris;
+}
+
 export function extractIris(source) {
   const iris = new Set();
   const text = source.replace(ANYURI_LITERAL, '""');
@@ -92,6 +107,8 @@ export function isTransient(status) {
 
 async function attempt(iri, fetchImpl) {
   let last = "unreachable";
+  // A definitive answer (404, 410, other 4xx) from either method outweighs a network error.
+  let definitive = null;
   for (const method of ["HEAD", "GET"]) {
     try {
       const response = await fetchImpl(iri, {
@@ -105,11 +122,12 @@ async function attempt(iri, fetchImpl) {
       });
       if (response.ok) return { ok: true, status: response.status };
       last = response.status;
+      if (!isTransient(last)) definitive ??= last;
     } catch (error) {
       last = String(error?.cause?.code ?? error?.name ?? "error");
     }
   }
-  return { ok: false, status: last };
+  return { ok: false, status: definitive ?? last };
 }
 
 /** Check one IRI live, retrying transient failures after each delay in `delays`. */
@@ -137,11 +155,77 @@ function defaultSleep(ms) {
 export function recordFallback(iri, result, record, now = Date.now()) {
   if (result.ok || !isTransient(result.status)) return null;
   const entry = record?.iris?.[iri];
-  if (!entry?.verified) return null;
-  const verifiedAt = Date.parse(`${entry.verified}T00:00:00Z`);
-  if (Number.isNaN(verifiedAt) || verifiedAt > now) return null;
+  const verifiedAt = parseRecordDate(entry?.verified);
+  if (verifiedAt === null || verifiedAt > now) return null;
   if (now - verifiedAt > RECORD_MAX_AGE_DAYS * DAY_MS) return null;
   return entry.verified;
+}
+
+/** Parse a strict `YYYY-MM-DD` calendar date to UTC midnight, or null (rejects 2026-02-30). */
+export function parseRecordDate(value) {
+  if (typeof value !== "string") return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const [year, month, day] = match.slice(1).map(Number);
+  const at = Date.UTC(year, month - 1, day);
+  const date = new Date(at);
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return at;
+}
+
+function gitOutput(args) {
+  return execFileSync("git", args, {
+    cwd: ROOT,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+}
+
+/**
+ * The git ref whose committed record the fallback trusts, or null on main itself, where the
+ * committed working file is the base. `LINT_IRIS_BASE` overrides; a pull request in CI uses
+ * `origin/$GITHUB_BASE_REF`; otherwise `origin/main`.
+ */
+export function fallbackBaseRef(env = process.env, git = gitOutput) {
+  if (env.LINT_IRIS_BASE) return env.LINT_IRIS_BASE;
+  if (env.GITHUB_BASE_REF) return `origin/${env.GITHUB_BASE_REF}`;
+  if (env.GITHUB_REF) return env.GITHUB_REF === "refs/heads/main" ? null : "origin/main";
+  try {
+    if (git(["branch", "--show-current"]).trim() === "main") return null;
+  } catch {
+    // Not a branch checkout: compare against origin/main.
+  }
+  return "origin/main";
+}
+
+/**
+ * Load the record the fallback may use: the base branch's committed record (fail closed to an
+ * empty record when it cannot be read), or the committed working file on main.
+ */
+export async function loadFallbackRecord(env = process.env, git = gitOutput) {
+  const ref = fallbackBaseRef(env, git);
+  if (ref === null) {
+    try {
+      // The committed file, so uncommitted edits on main do not count either.
+      return JSON.parse(git(["show", `HEAD:${RECORD_PATH}`]));
+    } catch {
+      return { iris: {} };
+    }
+  }
+  try {
+    return JSON.parse(git(["show", `${ref}:${RECORD_PATH}`]));
+  } catch {
+    console.warn(
+      `lint:iris - no readable ${RECORD_PATH} on ${ref}; no IRI may fall back to the record.`,
+    );
+    return { iris: {} };
+  }
 }
 
 async function readJson(file, label) {
@@ -156,13 +240,11 @@ async function readJson(file, label) {
 
 async function main(args) {
   const recordMode = args.includes("--record");
-  const iris = new Set();
-  for (const file of trackedRdfFiles()) {
-    for (const iri of extractIris(await readFile(file, "utf8"))) iris.add(iri);
-  }
+  const iris = await trackedIris();
 
   const cache = await readJson(CACHE_FILE, "cache");
   const record = await readJson(RECORD_FILE, "record");
+  const baseRecord = await loadFallbackRecord();
   const now = Date.now();
   const failures = [];
   const fallbacks = [];
@@ -179,7 +261,7 @@ async function main(args) {
     if (!result.ok && isTransient(result.status)) downHosts.add(host);
     cache[iri] = { ...result, at: now };
     if (result.ok) continue;
-    const verified = recordFallback(iri, result, record, now);
+    const verified = recordFallback(iri, result, baseRecord, now);
     if (verified) fallbacks.push(`${iri} -> ${result.status} (verified live ${verified})`);
     else failures.push(`${iri} -> ${result.status}`);
   }
@@ -190,7 +272,7 @@ async function main(args) {
   console.log(`lint:iris - ${iris.size} IRIs (${checked} checked live, rest cached)`);
   if (fallbacks.length > 0) {
     console.warn(
-      `\nUnreachable now, passing on the committed record (tools/iri-verified.json):\n  ${fallbacks.join("\n  ")}`,
+      `\nUnreachable now, passing on the base branch's record (tools/iri-verified.json):\n  ${fallbacks.join("\n  ")}`,
     );
   }
   if (failures.length > 0) {
@@ -203,7 +285,7 @@ async function main(args) {
   if (recordMode) {
     if (fallbacks.length > 0) {
       console.error(
-        "--record needs every IRI verified live in this run; not rewriting the record.",
+        "--record needs every IRI verified live (in this run or the 7-day cache); not rewriting the record.",
       );
       process.exitCode = 1;
       return;

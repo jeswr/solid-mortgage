@@ -23,6 +23,13 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      # lint:iris falls back only on the base branch's committed tools/iri-verified.json, read
+      # with `git show origin/<base>:...`; the shallow checkout does not fetch that branch.
+      - name: Fetch the base branch for the IRI record
+        env:
+          BASE_REF: ${{ github.base_ref || 'main' }}
+        run: git fetch --no-tags --depth=1 origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+
       - name: Install pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -76,6 +83,13 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      # lint:iris falls back only on the base branch's committed tools/iri-verified.json, read
+      # with `git show origin/<base>:...`; the shallow checkout does not fetch that branch.
+      - name: Fetch the base branch for the IRI record
+        env:
+          BASE_REF: ${{ github.base_ref || 'main' }}
+        run: git fetch --no-tags --depth=1 origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
