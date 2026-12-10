@@ -26,7 +26,8 @@ Research grounding lives in `docs/research/`; autonomous decisions in `decisions
    all written data.
 3. **No minted IRIs**: only real, dereferenceable namespaces (FIBO, schema.org, W3C VC, DPV,
    ODRL, …) or blank nodes; project terms go in `vocab/mort.ttl`, published at
-   `https://solid-mortgage-vocab.vercel.app/mort#`. `pnpm run lint:iris` checks every IRI.
+   `https://solid-mortgage-vocab.vercel.app/mort#`. `pnpm run lint:iris` checks that every IRI
+   dereferences, or was verified within 120 days per `tools/iri-verified.json`.
 4. **Pod server**: `@sparq-org/solid-server@0.1.8` from npm (its `./wasm` export), never the
    Community Solid Server. Gaps go upstream to `sparq-org/sparq`, not worked around silently.
 5. **Fictional organisations only**: every organisation and person is fictional
