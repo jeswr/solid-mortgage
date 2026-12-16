@@ -42,8 +42,8 @@ const RDF_EXTENSIONS = new Set([
   ".ttl",
 ]);
 const SKIP_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
-// The mshape: namespace document is not served yet: apps/vocab has only the /mort route until
-// sm-cni adds /shapes. Remove this entry once that route is deployed. Every other IRI on the
+// The mshape: namespace document is served by apps/vocab's /shapes route (sm-cni), but only once
+// the vocab project is redeployed. Remove this entry after that deploy. Every other IRI on the
 // vocab host (the mort: namespace) is checked like any other namespace (decision 0010).
 const UNSERVED_DOCUMENTS = new Set(["https://solid-mortgage-vocab.vercel.app/shapes"]);
 
