@@ -11,9 +11,9 @@
 # (operand_enc is deterministic and salt-free); verifiers MUST check anchor
 # signature + issuer trust + status + subject WebID == authenticated presenter
 # + anchor.operandEnc == proof public input + challenge freshness. Never ship a
-# Tier A surface without the anchor check. cred:credentialStatus points at the
-# ZK rail's own Schnorr-bound list (<=1024 entries), not the W3C bitstring
-# list, so its entry node is not type-pinned here.
+# Tier A surface without the anchor check. Anchors are revocable like any
+# other credential: cred:credentialStatus is a W3C Bitstring Status List entry
+# on the issuer's list (mshape:BitstringStatusListEntryShape).
 mshape:ZkOperandAnchorShape
   a sh:NodeShape ;
   sh:targetClass mort:ZkOperandAnchor ;
@@ -48,6 +48,7 @@ mshape:ZkOperandAnchorShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:node mshape:BitstringStatusListEntryShape ;
   ] ;
   sh:property [
     sh:path cred:credentialSubject ;

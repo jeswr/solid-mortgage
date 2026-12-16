@@ -1,7 +1,7 @@
 import type { Term } from "@rdfjs/types";
 import { type ITermWrapperConstructor, RequiredAs, TermFrom } from "@rdfjs/wrapper";
 import { DataFactory, Store } from "n3";
-import { CRED, DPV, FIBO, SCHEMA } from "../vocab/external.js";
+import { CRED, DPV, FIBO, SCHEMA, STATUS } from "../vocab/external.js";
 import { MORT } from "../vocab/mort.js";
 import {
   AppraisalCredential,
@@ -19,11 +19,13 @@ import {
 } from "./resources.js";
 import {
   Appraiser,
+  BitstringStatusListEntryNode,
   DepositAccount,
   MonetaryAmount,
   OrganizationNode,
   PostalAddress,
   RealEstateProperty,
+  type StatusPurpose,
   type TypedNode,
 } from "./support.js";
 
@@ -141,6 +143,31 @@ function addProperty(
   return property;
 }
 
+/** A W3C Bitstring Status List v1.0 entry (mshape:BitstringStatusListEntryShape). */
+export interface StatusListEntryInit {
+  statusPurpose: StatusPurpose;
+  /** Non-negative integer bit position. */
+  statusListIndex: number;
+  /** http(s) IRI of the status list credential. */
+  statusListCredential: string;
+}
+
+/** Write `parent cred:credentialStatus _:<label>` and the entry's fields. */
+export function addStatusListEntry(
+  parent: TypedNode,
+  init: StatusListEntryInit,
+  label = "credentialStatus",
+): BitstringStatusListEntryNode {
+  const node = blank(label);
+  link(parent, CRED.credentialStatus, node);
+  const entry = wrap(BitstringStatusListEntryNode, node, parent);
+  entry.typeIris.add(STATUS.BitstringStatusListEntry);
+  entry.statusPurpose = init.statusPurpose;
+  entry.statusListIndex = init.statusListIndex;
+  entry.statusListCredential = init.statusListCredential;
+  return entry;
+}
+
 /** The W3C VC 2.0 envelope shared by the credential builders. */
 export interface CredentialEnvelopeInit {
   /** The credential's own pod resource IRI. */
@@ -149,8 +176,8 @@ export interface CredentialEnvelopeInit {
   issuer: string;
   validFrom: Date;
   validUntil?: Date;
-  /** Status-list entry IRI (decision 0012). */
-  credentialStatus: string;
+  /** The credential's Bitstring Status List entry (decision 0012). */
+  credentialStatus: StatusListEntryInit;
   /** The borrower WebID (holder binding, decision 0012). */
   credentialSubject: string;
 }
@@ -165,7 +192,7 @@ export function applyEnvelope(
   credential.issuer = init.issuer;
   credential.validFrom = init.validFrom;
   if (init.validUntil !== undefined) credential.validUntil = init.validUntil;
-  credential.credentialStatusIri = init.credentialStatus;
+  addStatusListEntry(credential, init.credentialStatus);
   credential.credentialSubjectIri = init.credentialSubject;
 }
 

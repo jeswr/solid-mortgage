@@ -96,6 +96,19 @@ export const CRED = {
   validUntil: `${CRED_NS}validUntil`,
 } as const;
 
+const STATUS_NS = "https://www.w3.org/ns/credentials/status#";
+
+/**
+ * W3C Bitstring Status List v1.0 terms: the `credentialStatus` entry every
+ * credential carries (mshape:BitstringStatusListEntryShape).
+ */
+export const STATUS = {
+  BitstringStatusListEntry: `${STATUS_NS}BitstringStatusListEntry`,
+  statusListCredential: `${STATUS_NS}statusListCredential`,
+  statusListIndex: `${STATUS_NS}statusListIndex`,
+  statusPurpose: `${STATUS_NS}statusPurpose`,
+} as const;
+
 const DCTERMS_NS = "http://purl.org/dc/terms/";
 
 /**
@@ -270,5 +283,6 @@ export const TURTLE_PREFIXES: Readonly<Record<string, string>> = {
   odrl: ODRL_NS,
   pim: "http://www.w3.org/ns/pim/space#",
   schema: SCHEMA_NS,
+  status: STATUS_NS,
   xsd: XSD_NS,
 };

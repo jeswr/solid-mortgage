@@ -50,7 +50,11 @@ function envelope<T extends CredentialResource>(ctor: Ctor<T>, path: string, typ
   applyEnvelope(
     credential,
     {
-      credentialStatus: "https://pods.example/registry/status/list#3",
+      credentialStatus: {
+        statusPurpose: "revocation",
+        statusListIndex: 3,
+        statusListCredential: "https://pods.example/registry/status/list",
+      },
       credentialSubject: SUBJECT,
       iri: credential.value,
       issuer: "https://pods.example/registry/profile/card#me",

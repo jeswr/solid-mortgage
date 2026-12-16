@@ -3,6 +3,7 @@
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix schema: <https://schema.org/> .
 @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+@prefix status: <https://www.w3.org/ns/credentials/status#> .
 @prefix fibo-fnd-arr-asmt: <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Assessments/> .
 @prefix fibo-fnd-plc-rp: <https://spec.edmcouncil.org/fibo/ontology/FND/Places/RealProperty/> .
 
@@ -148,4 +149,46 @@ mshape:AppraisedPropertyShape
     sh:path fibo-fnd-arr-asmt:hasEstimatedValue ;
     sh:minCount 1 ;
     sh:message "an appraised property must carry its appraised value" ;
+  ] .
+
+# W3C Bitstring Status List v1.0 entry, as @mortgage/vc-kit issues it
+# (StatusListClient.entry() through @jeswr/solid-vc's bitstringStatusListEntry
+# validator, written by issue.ts StatusEntryWriteNode): a typed node with a
+# known purpose, a non-negative integer index as a plain string literal (the
+# VC 2.0 context gives statusListIndex no datatype) and the http(s) IRI of the
+# status list credential. Every credential shape references it from
+# cred:credentialStatus, so a dangling or half-shaped entry, which a verifier
+# could not resolve, never conforms.
+mshape:BitstringStatusListEntryShape
+  a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [
+    sh:path rdf:type ;
+    sh:hasValue status:BitstringStatusListEntry ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+  ] ;
+  sh:property [
+    sh:path status:statusPurpose ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:in ( "revocation" "suspension" ) ;
+    sh:message "statusPurpose must be revocation or suspension" ;
+  ] ;
+  sh:property [
+    sh:path status:statusListIndex ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^(0|[1-9][0-9]*)$" ;
+    sh:message "statusListIndex must be a non-negative integer string" ;
+  ] ;
+  sh:property [
+    sh:path status:statusListCredential ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:pattern "^https?://" ;
+    sh:message "statusListCredential must be the http(s) IRI of the status list credential" ;
   ] .

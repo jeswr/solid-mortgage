@@ -26,7 +26,11 @@ the shapes — the budget table and the shapes cannot drift.
 
 `common` holds the shared support shapes (`PostalAddressShape`,
 `OrganizationShape`, `MonetaryAmountShape`, `PropertyShape`,
-`AppraisedValueShape`, `AppraisedPropertyShape`) referenced via `sh:node`.
+`AppraisedValueShape`, `AppraisedPropertyShape`, `BitstringStatusListEntryShape`)
+referenced via `sh:node`. Every credential shape points `cred:credentialStatus` at
+`BitstringStatusListEntryShape`: the W3C Bitstring Status List v1.0 entry that
+`@mortgage/vc-kit` issues (type, `statusPurpose` revocation or suspension, integer
+`statusListIndex` string, http(s) `statusListCredential` IRI).
 
 ## Modeling decisions
 

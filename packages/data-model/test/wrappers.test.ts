@@ -2,7 +2,7 @@ import { LiteralFrom, RequiredAs } from "@rdfjs/wrapper";
 import { DataFactory, Parser, Store } from "n3";
 import { describe, expect, test } from "vitest";
 import { validate } from "../src/shacl.js";
-import { DPV, FIBO } from "../src/vocab/external.js";
+import { DPV, FIBO, STATUS } from "../src/vocab/external.js";
 import { MORT } from "../src/vocab/mort.js";
 import {
   type BorrowerProfileInit,
@@ -45,7 +45,11 @@ const EMPLOYMENT_INIT: EmploymentIncomeCredentialInit = {
   issuer: "https://verifications.example/orgs/employment-verifier#id",
   validFrom: new Date("2026-06-15T00:00:00Z"),
   validUntil: new Date("2026-07-29T00:00:00Z"),
-  credentialStatus: "https://verifications.example/status/employment#42",
+  credentialStatus: {
+    statusPurpose: "revocation",
+    statusListIndex: 42,
+    statusListCredential: "https://verifications.example/status/employment",
+  },
   credentialSubject: WEB_ID,
   employerName: "Ridgeline Analytics LLC",
   jobTitle: "Senior Data Engineer",
@@ -103,7 +107,12 @@ describe("wrapper round-trip (build -> serialize -> parse -> read)", () => {
     expect(readBack.issuer).toBe(EMPLOYMENT_INIT.issuer);
     expect(readBack.validFrom.getTime()).toBe(EMPLOYMENT_INIT.validFrom.getTime());
     expect(readBack.validUntil?.getTime()).toBe(EMPLOYMENT_INIT.validUntil?.getTime());
-    expect(readBack.credentialStatusIri).toBe(EMPLOYMENT_INIT.credentialStatus);
+    expect([...readBack.credentialStatus.typeIris]).toEqual([STATUS.BitstringStatusListEntry]);
+    expect(readBack.credentialStatus.statusPurpose).toBe("revocation");
+    expect(readBack.credentialStatus.statusListIndex).toBe(42);
+    expect(readBack.credentialStatus.statusListCredential).toBe(
+      "https://verifications.example/status/employment",
+    );
     expect(readBack.credentialSubjectIri).toBe(WEB_ID);
     expect(readBack.evidenceIri).toBe(EMPLOYMENT_INIT.evidence);
     const subject = readBack.credentialSubject;
@@ -145,7 +154,11 @@ describe("ZK digit-budget enforcement (decision 0005)", () => {
     issuer: "https://bureau.example/orgs/credit-bureau#id",
     validFrom: new Date("2026-07-05T00:00:00Z"),
     validUntil: new Date("2026-10-05T00:00:00Z"),
-    credentialStatus: "https://bureau.example/status/credit#3",
+    credentialStatus: {
+      statusPurpose: "revocation",
+      statusListIndex: 3,
+      statusListCredential: "https://bureau.example/status/credit",
+    },
     credentialSubject: WEB_ID,
     creditScoreValue: 742,
     totalMonthlyDebtUsd: 1180,

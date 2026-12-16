@@ -53,7 +53,11 @@ function taxCredential(): TaxComplianceCredential {
   applyEnvelope(
     credential,
     {
-      credentialStatus: "https://pods.example/state/status/list#2",
+      credentialStatus: {
+        statusPurpose: "revocation",
+        statusListIndex: 2,
+        statusListCredential: "https://pods.example/state/status/list",
+      },
       credentialSubject: SUBJECT,
       iri: credential.value,
       issuer: "https://pods.example/state/profile/card#me",
