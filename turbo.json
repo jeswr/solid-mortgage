@@ -8,8 +8,16 @@
     },
     "build": {
       "dependsOn": ["^build"],
-      "env": ["MORTGAGE_*"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "out/**", "generated/**"]
+      "outputs": ["dist/**"]
+    },
+    "@mortgage/pod-runtime#build": {
+      "dependsOn": ["^build"],
+      "env": ["MORTGAGE_HOST_*"],
+      "outputs": ["dist/**"]
+    },
+    "@mortgage/vocab#build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**", "generated/**"]
     },
     "lint": {
       "dependsOn": ["//#lint:root"]

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   checkIri,
+  extractIris,
   fallbackBaseRef,
   isTransient,
   loadFallbackRecord,
@@ -28,6 +29,19 @@ function fakeFetch(answers) {
 }
 
 const noSleep = async () => {};
+
+describe("extractIris", () => {
+  it("checks the mort: namespace but not the unserved mshape: document", () => {
+    const iris = extractIris(
+      [
+        "@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .",
+        "@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .",
+        "<http://localhost/x> a mort:LoanApplication .",
+      ].join("\n"),
+    );
+    expect([...iris]).toEqual(["https://solid-mortgage-vocab.vercel.app/mort"]);
+  });
+});
 
 describe("isTransient", () => {
   it("treats no answer, refusals, rate limits and server errors as transient", () => {
