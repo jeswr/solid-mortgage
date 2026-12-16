@@ -36,8 +36,8 @@ import type { DatasetCore, Term } from "@rdfjs/types";
 import { DATE_TIME_LEXICAL, documentQuadsOf, purposeIri, readProof } from "./credential.js";
 import { VC_CREDENTIAL_STATUS } from "./vocab.js";
 
-/** solid-vc's error codes plus the vc-kit shape gate. */
-export type VcKitErrorCode = VerificationErrorCode | "SHAPE_VIOLATION";
+/** solid-vc's error codes plus the vc-kit shape and holder-binding gates. */
+export type VcKitErrorCode = VerificationErrorCode | "SHAPE_VIOLATION" | "SUBJECT_MISMATCH";
 
 export interface VcKitVerificationError {
   readonly code: VcKitErrorCode;
@@ -101,6 +101,15 @@ export interface VerifyCredentialOptions {
   readonly statusFetch?: typeof fetch;
   /** Issuer allowlist - when present, the issuer MUST be in it. */
   readonly trustedIssuers?: readonly string[];
+  /**
+   * Holder binding: when present, the credential MUST have exactly one
+   * `credentialSubject` and it MUST be this IRI (`SUBJECT_MISMATCH` otherwise,
+   * including when the subject is a blank node or there are several). A
+   * reader that knows whose credential it is reading passes the holder's
+   * WebID: a validly signed credential about someone else fails. An empty
+   * string is rejected, never treated as "no expectation".
+   */
+  readonly expectSubject?: string;
   /** Issuers allowed to sign the status list. Default: the credential's issuer. */
   readonly trustedStatusIssuers?: readonly string[];
   /** The accepted proof suites. Default: eddsa-rdfc-2022 + ecdsa-rdfc-2019. */
@@ -201,6 +210,19 @@ export async function verifyCredential(
   }
   if (meta.validUntil !== undefined && nowMs > Date.parse(meta.validUntil)) {
     errors.push({ code: "EXPIRED", message: `credential expired at ${meta.validUntil}` });
+  }
+
+  // Holder binding (fail-closed: no single IRI subject never matches).
+  if (options.expectSubject !== undefined) {
+    if (options.expectSubject.length === 0 || subjectIri !== options.expectSubject) {
+      errors.push({
+        code: "SUBJECT_MISMATCH",
+        message:
+          subjectIri === undefined
+            ? `credential has no single IRI subject; expected ${options.expectSubject || "(empty)"}`
+            : `credential subject ${subjectIri} is not ${options.expectSubject || "(empty)"}`,
+      });
+    }
   }
 
   // Issuer allowlist.
