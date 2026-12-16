@@ -15,7 +15,11 @@
     "overrides": {
       "@jeswr/rdf-serialize": "github:jeswr/rdf-serialize#9c3a34dd93f318fd00d9e6f22081123e502a0578",
       "@jeswr/solid-showcase-kit": "file:vendor/jeswr-solid-showcase-kit-0.1.0.tgz",
-      "@jeswr/solid-showcase-kit>@jeswr/app-shell": "file:vendor/jeswr-app-shell-0.1.0.tgz"
+      "@jeswr/solid-showcase-kit>@jeswr/app-shell": "file:vendor/jeswr-app-shell-0.1.0.tgz",
+      "baseline-browser-mapping@2": "^2.11.0",
+      "undici@6": "^6.29.1",
+      "undici@7": "^7.30.1",
+      "undici@8": "^8.12.2"
     }
   },
   "engines": {
@@ -57,6 +61,6 @@
     "turbo": "^2.10.4",
     "typescript": "^6.0.3",
     "vite": "^8.3.0",
-    "vitest": "^4.1.9"
+    "vitest": "^4.1.12"
   }
 }
