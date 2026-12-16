@@ -68,6 +68,22 @@ export function loadMortgageTour(): Promise<MortgageTour> {
   return cached;
 }
 
+/**
+ * Another demo's tour (`content/<demo>/tour.ts`, which exports `DEMO` and `TOUR`), in the shape
+ * the walker takes. Fails, naming the file, when either export is missing.
+ */
+export async function loadDemoTour(demo: string): Promise<MortgageTour> {
+  const file = join(REPO_ROOT, "content", demo, "tour.ts");
+  if (!existsSync(file)) throw new Error(`content/${demo}/tour.ts does not exist`);
+  const module = (await import(pathToFileURL(file).href)) as Record<string, unknown>;
+  if (!looksLikeSteps(module.TOUR) || typeof module.DEMO !== "string") {
+    throw new Error(
+      `content/${demo}/tour.ts must export DEMO and TOUR (exports: ${Object.keys(module).join(", ")})`,
+    );
+  }
+  return { demo: module.DEMO, steps: [...module.TOUR] };
+}
+
 /** The step at design position `n` (1-based, design.md §b.5). */
 export function stepAt(tour: MortgageTour, n: number): TourStep {
   const step = tour.steps[n - 1];
