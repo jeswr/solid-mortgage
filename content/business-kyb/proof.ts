@@ -228,8 +228,9 @@ export async function verifyAtLender(
     const challenge = live;
     const trusted = [webid(world, "registry")];
     const now = at(world, time);
-    const holderId = presentation.holder;
-    if (holderId !== webid(world, HOLDER)) errors.push("the presenter is not Northwind");
+    // Bind every proof to Northwind's WebID, never to the presentation's self-written holder.
+    const holderId = webid(world, HOLDER);
+    if (presentation.holder !== holderId) errors.push("the presenter is not Northwind");
     // One burn per proof: each proof is checked against this challenge exactly once.
     const once = () => {
       let used = false;
