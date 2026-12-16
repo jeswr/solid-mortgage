@@ -27,7 +27,9 @@ carries no registry-operator branding — org-map, gaps). The notarisation sessi
 partner slot: the org-map pairs you with a RON platform such as Proof or a MISMO-certified
 notary product (org-map role 8).
 
-> SCREENSHOT-TODO: `apps/title` eSign ceremony with the CD-delivered timeline (scene 5).
+![Sextant Title & Escrow, step 18](img/wolters-kluwer-closing.png)
+
+*Sextant Title & Escrow, step 18: the closing room; signed copies go to the vault (the signing is simulated).*
 
 ## The proposition
 

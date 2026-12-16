@@ -1,6 +1,6 @@
 /**
  * Boots the built app with `next start` on a free port and asserts the /mort
- * namespace document is served with correct content negotiation. Requires the
+ * and /shapes namespace documents are served with correct content negotiation. Requires the
  * production build to exist (turbo orders test after build via typecheck).
  */
 import { type ChildProcess, spawn } from "node:child_process";
@@ -96,6 +96,29 @@ test("returns 406 for unsupportable Accept headers", async () => {
   const response = await fetch(`${baseUrl}/mort`, { headers: { accept: "image/png" } });
   expect(response.status).toBe(406);
   expect(await response.text()).toContain("text/turtle");
+});
+
+test("serves the bundled shapes document at /shapes (sm-cni)", async () => {
+  const turtle = await fetch(`${baseUrl}/shapes`, { headers: { accept: "text/turtle" } });
+  expect(turtle.status).toBe(200);
+  expect(turtle.headers.get("content-type")).toBe("text/turtle; charset=utf-8");
+  expect(turtle.headers.get("vary")?.toLowerCase()).toContain("accept");
+  const body = await turtle.text();
+  expect(body).toContain("@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#>");
+  expect(body).toContain("mshape:ZkOperandAnchorShape");
+
+  const jsonld = await fetch(`${baseUrl}/shapes`, { headers: { accept: "application/ld+json" } });
+  expect(jsonld.headers.get("content-type")).toBe("application/ld+json");
+  expect(JSON.parse(await jsonld.text())["@context"].mshape).toBe(
+    "https://solid-mortgage-vocab.vercel.app/shapes#",
+  );
+
+  const html = await fetch(`${baseUrl}/shapes`, { headers: { accept: "text/html" } });
+  expect(html.headers.get("x-robots-tag")).toBe("noindex");
+  expect(await html.text()).toContain('id="BitstringStatusListEntryShape"');
+
+  const refused = await fetch(`${baseUrl}/shapes`, { headers: { accept: "image/png" } });
+  expect(refused.status).toBe(406);
 });
 
 test("redirects the root path to /mort", async () => {

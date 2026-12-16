@@ -15,6 +15,7 @@ import {
   type CredentialEnvelopeInit,
   type PostalAddressInit,
   type PropertyInit,
+  type StatusListEntryInit,
 } from "./wrappers/build.js";
 import type { MortgageResource } from "./wrappers/resources.js";
 import { resourceToTurtle } from "./wrappers/serialize.js";
@@ -327,8 +328,12 @@ function utcDateStem(date: Date): string {
   return `${year}${month}${day}`;
 }
 
-function statusEntry(issuer: string, list: string, index: number): string {
-  return `${new URL(issuer).origin}/status/${list}#${index}`;
+function statusEntry(issuer: string, list: string, index: number): StatusListEntryInit {
+  return {
+    statusPurpose: "revocation",
+    statusListIndex: index,
+    statusListCredential: `${new URL(issuer).origin}/status/${list}`,
+  };
 }
 
 async function personaResource(

@@ -77,7 +77,11 @@ export const ALEX_DRAWERS = [
   "consents/",
 ] as const;
 
-/** Drawers an organisation keeps beside `profile/` and `inbox/`, and which of them are public. */
+/**
+ * Drawers an organisation keeps beside `profile/` and `inbox/`, and which of them are public. The
+ * rest are the owner's alone. A lender's `prequalification/` drawer is owner-only: each challenge
+ * in it carries its own ACL naming the one applicant who may read it (prequalification.ts).
+ */
 export const ORGANISATION_DRAWERS: Readonly<
   Partial<Record<PodOwner, readonly { path: string; public?: true }[]>>
 > = Object.freeze({
@@ -87,8 +91,8 @@ export const ORGANISATION_DRAWERS: Readonly<
   bureau: [{ path: "status/", public: true }, { path: "issued/" }, { path: "orders/" }],
   county: [{ path: "records/", public: true }],
   insurer: [{ path: "status/", public: true }, { path: "issued/" }],
-  lender: [{ path: "loans/" }, { path: "quotes/" }, { path: "prequalification/", public: true }],
-  "lender-b": [{ path: "quotes/" }, { path: "prequalification/", public: true }],
+  lender: [{ path: "loans/" }, { path: "quotes/" }, { path: "prequalification/" }],
+  "lender-b": [{ path: "quotes/" }, { path: "prequalification/" }],
   payroll: [{ path: "status/", public: true }, { path: "issued/" }],
   servicer: [{ path: "accounts/" }],
   title: [{ path: "status/", public: true }, { path: "issued/" }, { path: "files/" }],

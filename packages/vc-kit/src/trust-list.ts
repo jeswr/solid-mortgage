@@ -73,7 +73,10 @@ export interface TrustListGates {
   readonly signature: boolean;
   /** A status entry is present and the list says the credential is neither revoked nor suspended. */
   readonly status: boolean;
-  /** Shape and validity window (and, for KYC attestations, the check dates). */
+  /**
+   * Shape and validity window (and, for KYC attestations, the check dates), and the holder
+   * binding when `expectSubject` is given.
+   */
   readonly content: boolean;
   /** The trusted-issuer list parsed, conformed, is in force and covers this credential class. */
   readonly list: boolean;

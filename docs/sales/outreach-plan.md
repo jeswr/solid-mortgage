@@ -34,13 +34,35 @@ materials exist (pack item numbers = `docs/sales/PLAN.md` table).
 
 | Wave | Organisations | Why this wave | Materials required in hand |
 |---|---|---|---|
-| **1** | Freddie Mac, Fifth Third Bank | Both are **Data Excellence Program founders** — the deepest EDMA engagement on the map ([DEP launch](https://edmcouncil.org/announcement/edm-council-launches-data-excellence-program/)) — and both are on screen in the demo (the AUS and the second lender), sitting on both sides of the AUS relationship. Their co-lead engagement de-risks every later conversation (SPEC §12; master narrative §5). | Intro: master narrative (#1), benefits one-sheet (#2), their one-pagers (#3). Working session: live demo kit (#8) or scene recordings (#5) — gated on deploy + sm-59; sm-54 (showcase format) decides recording-led vs live-drive. |
-| **2** | Bank of America, Mastercard¹, Wolters Kluwer, Verizon², USAA, GLEIF, Truist | The remaining member base — every one has a warm EDMA-internal route, and each one-pager names a seat already built in the demo. Sequenced after wave 1 so the founder co-leads are engaged (internal EDMA social proof only — **never** claim founder endorsement externally without written consent, decision 0002). Order within the wave = one-pager priority order (`one-pagers/README.md`). | Everything wave 1 had, plus 60–90 s per-stakeholder demo cuts (#5b) so each intro carries the org's own seat on screen, and wave-1 status (internal). |
-| **3** | Equifax, Cotality, First American (+ MISMO via open workgroups) | The external targets — no EDMA membership, so no warm internal route. They convert on evidence: member traction from waves 1–2 and the CoP's standards artifact. CDMC-anchored conformance is the door-opener for all three (their one-pagers' CDMC hooks). | Everything above, plus the technical FAQ + FIBO↔MISMO binding table (#6) — the standards deliverable is the credibility instrument for non-members — and the 30 s ZK teaser (#5c) for the Equifax pre-qual story. |
+| **1** | Freddie Mac, Fifth Third Bank | Both are **Data Excellence Program founders** — the deepest EDMA engagement on the map ([DEP launch](https://edmcouncil.org/announcement/edm-council-launches-data-excellence-program/)) — and both are on screen in the demo (the AUS and the second lender), sitting on both sides of the AUS relationship. Their co-lead engagement de-risks every later conversation (SPEC §12; master narrative §5). | Intro: master narrative (#1), benefits one-sheet (#2), their one-pagers (#3). Working session: the live site (#8, see §1.1) or the narrated recording (#5a, see §1.1); sm-54 (showcase format) decides recording-led vs live-drive. |
+| **2** | Bank of America, Mastercard¹, Wolters Kluwer, Verizon², USAA, GLEIF, Truist | The remaining member base — every one has a warm EDMA-internal route, and each one-pager names a seat already built in the demo. Sequenced after wave 1 so the founder co-leads are engaged (internal EDMA social proof only — **never** claim founder endorsement externally without written consent, decision 0002). Order within the wave = one-pager priority order (`one-pagers/README.md`). | Everything wave 1 had, and wave-1 status (internal). The planned 60–90 s per-stakeholder demo cuts (#5b) have **not been produced** (pending sm-54); until they exist, point each org at its chapter of the narrated recording (#5a). |
+| **3** | Equifax, Cotality, First American (+ MISMO via open workgroups) | The external targets — no EDMA membership, so no warm internal route. They convert on evidence: member traction from waves 1–2 and the CoP's standards artifact. CDMC-anchored conformance is the door-opener for all three (their one-pagers' CDMC hooks). | Everything above, plus the technical FAQ + FIBO↔MISMO binding table (#6) — the standards deliverable is the credibility instrument for non-members — and, for the Equifax pre-qual story, the "Shopping without handing over data" chapter of #5a (the 30 s ZK teaser, #5c, has **not been produced**, pending sm-54). |
 
 ¹ **Gate:** re-verify Mastercard's EDMA membership with EDMA before any contact (research-gaps
 C4; `one-pagers/mastercard.md` step zero).
 ² **Gate:** re-verify Verizon's current EDMA engagement before outreach (decision 0003).
+
+### 1.1 Demo materials in hand (#5a, #8)
+
+- **Narrated recording (#5a).** "A mortgage on Solid: thirteen applications, one data vault",
+  about 4 min 10 s, captioned, with chapters (intro, getting ready, shopping without handing over
+  data, applying, processing, closing, after closing, the whole journey). Watch page:
+  <https://solid-mortgage.vercel.app/welcome/watch/mortgage>; files in the repo under
+  `video/published/mortgage/` (`video.mp4`, `captions.vtt`, `chapters.vtt`, `poster.jpg`),
+  served by the site at `/video/mortgage/`. Seven shorter recordings of the other demos sit beside
+  it in `video/published/` and on the site's front door. It is shorter than the 10 minutes
+  PLAN.md planned.
+- **Live site (#8).** <https://solid-mortgage.vercel.app/?guided=1> opens the front door with the
+  guided tour's Start button: 24 steps in 7 chapters (`content/mortgage/tour.ts`). Everything
+  runs in the visitor's browser; there is no server and sign-in is simulated, but access
+  control is real. Talking points for what is real and what is simulated: master narrative §4
+  and the site's own honesty page (`/welcome/honesty`).
+- **Reset before (and between) live drives.** Press **Restart the demo** on the Lens's step card
+  (also on the journey ledger page): every pod returns to its seed and the Lens log clears. The pods
+  live in that browser's storage, so a new private window also starts from fresh data, and
+  the front door's "Try it yourself" link restarts the demo before the tour begins.
+- **Not produced:** the 60–90 s per-stakeholder cuts (#5b) and the 30 s ZK pre-qualification
+  teaser (#5c). Whether they are needed depends on the showcase format (sm-54, Jesse's call).
 
 **MISMO** is engaged in parallel with wave 3, not by letter: join the eMortgage/RON open
 workgroups (open to non-members) and bring the FIBO↔MISMO binding table as the contribution
@@ -78,7 +100,7 @@ marked *(generic)* are the functional office to locate at send time. No named in
 
 **Sender:** the CoP convener (EDMA staff), from an EDMA address — the internal route is the
 message. One email = one org. Attach (or link) the org's one-pager and the benefits
-one-sheet; link the per-stakeholder demo cut once sm-59 lands.
+one-sheet; link the narrated recording (#5a, §1.1). Per-stakeholder cuts (#5b) are not produced (pending sm-54).
 
 ### 3.1 Master template
 
@@ -281,9 +303,9 @@ business days from the intro email; one tracker row per org.
 | Step | When | Action | Materials | Owner |
 |---|---|---|---|---|
 | 0 | T+0 | Intro email (§3), via the EDMA-internal route in §2 | One-pager + benefits one-sheet | EDMA-TODO |
-| 1 | T+5 | Follow-up: the org's 60–90 s per-stakeholder demo cut ("your seat, on screen") | Demo cut (#5b, once sm-59 lands) | EDMA-TODO |
+| 1 | T+5 | Follow-up: the org's 60–90 s per-stakeholder demo cut ("your seat, on screen") | Narrated recording (#5a) at the org's chapter; per-stakeholder cut (#5b) not produced, pending sm-54 | EDMA-TODO |
 | 2 | T+10 | Channel nudge — member rep / DEP contact raises it in the standing relationship (wave 1: the DEP programme touchpoint; wave 3: second CoP-convener touch) | — | EDMA-TODO |
-| 3 | T+15–20 | Working-session / walkthrough invite with a named date option (the one-pager's next step) | Live demo kit (#8) or narrated recording (#5a); technical FAQ (#6) if engineers attend | EDMA-TODO |
+| 3 | T+15–20 | Working-session / walkthrough invite with a named date option (the one-pager's next step) | Live site (#8) or narrated recording (#5a), both in §1.1; technical FAQ (#6) if engineers attend | EDMA-TODO |
 | 4 | T+30 | If unresponsive: park; log status; revisit at the next CoP session or EDMA member event. If engaged: hand off to the partner-phase product proposal (PLAN item 7) | Product-proposal template (#7) | EDMA-TODO |
 
 Standing rules: log every touch per org [EDMA-TODO: tracker location]; re-run the

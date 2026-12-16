@@ -29,6 +29,12 @@ export interface AxeOptions {
 /** WCAG 2.1 A and AA, the Lens included. */
 export const WCAG_21: AxeOptions = { tags: WCAG_A_AA };
 
+/**
+ * WCAG 2.1 A and AA plus axe's best-practice rules (`region`, `landmark-*`, `heading-order`,
+ * …). Every app home page passes these in the root suite (e2e/accessibility.spec.ts).
+ */
+export const BEST_PRACTICE: AxeOptions = { tags: [...WCAG_A_AA, "best-practice"] };
+
 /** Skip the Solid Lens dock (`packages/lens` runs axe on it). */
 export const OUTSIDE_LENS: AxeOptions = { exclude: ["solid-lens"] };
 

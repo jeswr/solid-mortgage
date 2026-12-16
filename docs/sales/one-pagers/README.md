@@ -53,5 +53,6 @@ table, and the partner phase joins the eMortgage/RON workgroups, which are open 
 - **Caveats that travel** (research-gaps §3): Mastercard membership publicly unconfirmed; the
   eOriginal ~92% eNote share is dated January 2022; Microsoft, if mentioned, is a CDMC
   *workgroup participant*, never "member".
-- **Screenshots pending**: each pager carries a `SCREENSHOT-TODO` marker naming the current app,
-  to be replaced with a capture from the live site (PLAN item 3).
+- **Screenshots** in `img/` are captured from the built site, Lens included, by walking the
+  guided path from fresh demo data (`../scripts/capture-screenshots.spec.ts`; how to re-run:
+  `../README.md`). Re-capture after any visible change to the apps rather than editing images.

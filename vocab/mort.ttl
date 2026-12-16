@@ -338,13 +338,16 @@ mort:TitleStatus-Clouded
   skos:topConceptOf mort:TitleStatusScheme ;
   rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> .
 
-## Underwriting decision status (FIBO has the UnderwritingDecision class
-## but no status individuals in the fetched module)
+## Underwriting decision status. FIBO LOAN LoanApplications defines the
+## UnderwritingDecision classifier with HMDA-derived AUS recommendation
+## individuals (Approve, Deny, Eligible, Ineligible, Refer, UnableToDetermine);
+## these statuses record the lender's decision and map to them with SKOS
+## mapping properties where the meaning lines up.
 
 mort:decisionStatus
   a owl:ObjectProperty ;
   rdfs:label "decision status"@en ;
-  rdfs:comment "The status of an underwriting decision (fibo-loan-ln-app:UnderwritingDecision carries no status individuals in released FIBO modules). Approximates MISMO v3.4 LoanStatusType underwriting outcomes."@en ;
+  rdfs:comment "The status of an underwriting decision. Approximates MISMO v3.4 LoanStatusType underwriting outcomes; statuses that line up with a fibo-loan-ln-app:UnderwritingDecision individual carry a SKOS mapping to it."@en ;
   skos:definition "The status of an underwriting decision, as a concept from the decision status scheme."@en ;
   rdfs:range skos:Concept ;
   rdfs:seeAlso <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision> ;
@@ -366,6 +369,7 @@ mort:DecisionStatus-Approved
   skos:definition "The application is approved as submitted."@en ;
   skos:inScheme mort:DecisionStatusScheme ;
   skos:topConceptOf mort:DecisionStatusScheme ;
+  skos:closeMatch <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision-Approve> ;
   rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> .
 
 mort:DecisionStatus-ApprovedWithConditions
@@ -376,6 +380,7 @@ mort:DecisionStatus-ApprovedWithConditions
   skos:definition "The application is approved subject to listed conditions."@en ;
   skos:inScheme mort:DecisionStatusScheme ;
   skos:topConceptOf mort:DecisionStatusScheme ;
+  skos:broadMatch <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision-Approve> ;
   rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> .
 
 mort:DecisionStatus-Denied
@@ -386,6 +391,7 @@ mort:DecisionStatus-Denied
   skos:definition "The application is denied."@en ;
   skos:inScheme mort:DecisionStatusScheme ;
   skos:topConceptOf mort:DecisionStatusScheme ;
+  skos:closeMatch <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision-Deny> ;
   rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> .
 
 mort:DecisionStatus-Suspended

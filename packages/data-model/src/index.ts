@@ -99,6 +99,7 @@ export {
   RDF_TYPE,
   SCHEMA,
   SOLID_TERMS,
+  STATUS,
   TURTLE_PREFIXES,
   XSD,
 } from "./vocab/external.js";
@@ -112,6 +113,7 @@ export {
 export {
   type AppraisalCredentialInit,
   type AssetCredentialInit,
+  addStatusListEntry,
   type BorrowerProfileInit,
   buildAppraisalCredential,
   buildAssetCredential,
@@ -133,6 +135,7 @@ export {
   type LoanApplicationInit,
   type PostalAddressInit,
   type PropertyInit,
+  type StatusListEntryInit,
   type TitleClearCredentialInit,
   type UnderwritingDecisionInit,
   type ZkOperandAnchorInit,
@@ -180,11 +183,14 @@ export { resourceToTurtle, ShapeViolationError } from "./wrappers/serialize.js";
 export {
   AppraisalEvidence,
   Appraiser,
+  BitstringStatusListEntryNode,
   DepositAccount,
   MonetaryAmount,
   OrganizationNode,
   PostalAddress,
   RealEstateProperty,
+  STATUS_PURPOSES,
+  type StatusPurpose,
   TypedNode,
 } from "./wrappers/support.js";
 export {

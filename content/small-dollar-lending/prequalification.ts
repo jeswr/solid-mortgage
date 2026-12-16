@@ -15,6 +15,11 @@
  * no score, no transactions, not even her name. The lender checks each proof against the anchor
  * and the anchor against the issuer it trusts for that field, deletes the challenge (one use),
  * and keeps its quote in its own pod.
+ *
+ * Holder binding (L12 NEW-5), as in the mortgage: the challenge names the applicant and only she
+ * can read it (prepare.ts); the lender binds every anchor to that applicant and refuses a
+ * presentation whose self-written `holder` differs. Sign-in is simulated, so the binding is as
+ * strong as the pod's access control (`../mortgage/prequalification.ts`).
  */
 
 import {
@@ -28,12 +33,12 @@ import {
 import type { OrgSlug, PodOwner } from "@mortgage/demo-kit/registry";
 import type { TierAProofJson, TierAStatement } from "@mortgage/vc-kit";
 import { DataFactory } from "n3";
+import { writeChallenge } from "../mortgage/prequalification.js";
 import { vcKit } from "../mortgage/vc.js";
 import {
   at,
   PodRequestError,
   podUrl,
-  put,
   putResource,
   readDataset,
   readText,
@@ -107,6 +112,8 @@ export function statementLabel(statement: TierAStatement): string {
 export interface LendingChallenge {
   readonly type: "PrequalificationChallenge";
   readonly lender: string;
+  /** The WebID the lender opened this challenge for: the only other agent that can read it. */
+  readonly applicant: string;
   readonly nonce: string;
   readonly statements: readonly TierAStatement[];
 }
@@ -132,23 +139,22 @@ export function quoteUrl(world: Pick<World, "podOrigin">, lender: PrequalifyingL
   return podUrl(world, lender, "quotes/maya");
 }
 
-/** The lender opens a pre-qualification: a fresh single-use nonce, readable by anyone. */
+/**
+ * The lender opens a pre-qualification: a fresh single-use nonce, readable by the lender and Maya
+ * alone through the challenge's own ACL (`writeChallenge`).
+ */
 export async function openChallenge(
   world: World,
   lender: PrequalifyingLender,
 ): Promise<LendingChallenge> {
   const challenge: LendingChallenge = {
+    applicant: webid(world, MAYA),
     lender: webid(world, lender),
     nonce: globalThis.crypto.randomUUID(),
     statements: LENDER_STATEMENTS[lender],
     type: "PrequalificationChallenge",
   };
-  await put(
-    world.fetchAs(lender),
-    challengeUrl(world, lender),
-    JSON.stringify(challenge),
-    "application/json",
-  );
+  await writeChallenge(world, lender, challengeUrl(world, lender), challenge);
   return challenge;
 }
 
@@ -257,6 +263,12 @@ export async function verifyQuote(
   }
   if (live !== undefined) {
     const challenge = live;
+    // The holder the lender expects, never the one the presentation names.
+    const applicant = typeof challenge.applicant === "string" ? challenge.applicant : "";
+    if (applicant === "") errors.push("the challenge names no applicant");
+    else if (presentation.holder !== applicant) {
+      errors.push("the presentation names a holder other than the applicant");
+    }
     const { tierAProofFromJson, verifyTierA } = await vcKit();
     for (const asked of challenge.statements) {
       const offered = presentation.statements.find(
@@ -288,7 +300,7 @@ export async function verifyQuote(
         statusFetch: fetcher,
         trustedIssuers: [webid(world, source.issuer)],
         webIdFetch: fetcher,
-        webid: presentation.holder,
+        webid: applicant,
       });
       for (const error of outcome.errors) errors.push(`${statementLabel(asked)}: ${error.code}`);
       proved.push({ label: statementLabel(asked), proved: outcome.errors.length === 0 });

@@ -10,7 +10,7 @@ import {
   TermAs,
   TermWrapper,
 } from "@rdfjs/wrapper";
-import { DCTERMS, FIBO, RDF_TYPE, SCHEMA } from "../vocab/external.js";
+import { DCTERMS, FIBO, RDF_TYPE, SCHEMA, STATUS } from "../vocab/external.js";
 import { MORT } from "../vocab/mort.js";
 import { literalFromXsdDate, literalFromXsdDecimal } from "./mappings.js";
 
@@ -60,6 +60,61 @@ export class PostalAddress extends TypedNode {
   }
   set postalCode(value: string) {
     RequiredAs.object(this, SCHEMA.postalCode, value, LiteralFrom.string);
+  }
+}
+
+/** Purposes a suite status list can carry (mshape:BitstringStatusListEntryShape). */
+export const STATUS_PURPOSES = ["revocation", "suspension"] as const;
+
+export type StatusPurpose = (typeof STATUS_PURPOSES)[number];
+
+/**
+ * A W3C Bitstring Status List v1.0 `credentialStatus` entry
+ * (mshape:BitstringStatusListEntryShape), the form @mortgage/vc-kit issues.
+ */
+export class BitstringStatusListEntryNode extends TypedNode {
+  /** `revocation` or `suspension`; any other value read from a pod throws. */
+  get statusPurpose(): StatusPurpose {
+    const value = RequiredFrom.subjectPredicate(this, STATUS.statusPurpose, LiteralAs.string);
+    if (!(STATUS_PURPOSES as readonly string[]).includes(value)) {
+      throw new RangeError(`unsupported statusPurpose: ${value}`);
+    }
+    return value as StatusPurpose;
+  }
+  set statusPurpose(value: StatusPurpose) {
+    if (!(STATUS_PURPOSES as readonly string[]).includes(value)) {
+      throw new RangeError(`statusPurpose must be one of ${STATUS_PURPOSES.join(", ")}`);
+    }
+    RequiredAs.object(this, STATUS.statusPurpose, value, LiteralFrom.string);
+  }
+
+  /**
+   * The entry's bit position. Stored as a plain string literal (the VC 2.0
+   * context gives `statusListIndex` no datatype); read back as a number.
+   */
+  get statusListIndex(): number {
+    const value = RequiredFrom.subjectPredicate(this, STATUS.statusListIndex, LiteralAs.string);
+    if (!/^(0|[1-9][0-9]*)$/.test(value)) {
+      throw new RangeError(`statusListIndex is not a non-negative integer: ${value}`);
+    }
+    return Number(value);
+  }
+  set statusListIndex(value: number) {
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new RangeError(`statusListIndex must be a non-negative integer; got ${value}`);
+    }
+    RequiredAs.object(this, STATUS.statusListIndex, String(value), LiteralFrom.string);
+  }
+
+  /** IRI of the status list credential the index points into. */
+  get statusListCredential(): string {
+    return RequiredFrom.subjectPredicate(this, STATUS.statusListCredential, NamedNodeAs.string);
+  }
+  set statusListCredential(value: string) {
+    if (!/^https?:\/\//.test(value)) {
+      throw new RangeError(`statusListCredential must be an http(s) IRI; got ${value}`);
+    }
+    RequiredAs.object(this, STATUS.statusListCredential, value, NamedNodeFrom.string);
   }
 }
 

@@ -29,8 +29,13 @@ the Equifax-modelled flow issues the **credit-score credential**, both into the 
 the 10-business-day verbal-VOE rule [10] and is re-issued in one click through the existing
 grant — issuer re-issue, not re-collection (decision 0007).
 
-> SCREENSHOT-TODO: `apps/bureau` and `apps/payroll` — The Work Number-modelled issuance flow (scene 1)
-> and the scene-4 re-issue confirmation.
+![Quillon Credit Bureau, step 4](img/equifax-bureau-share.png)
+
+*Quillon Credit Bureau, step 4: Alex's signed credit summary written to the data vault (the lender still orders its own report later).*
+
+![Juniper's Loan Desk, step 16](img/equifax-reissue.png)
+
+*Juniper's Loan Desk, step 16: employment re-verified before closing; Ledgerly Payroll signs a new credential and revokes the old one.*
 
 ## The proposition
 

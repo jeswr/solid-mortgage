@@ -25,14 +25,18 @@ const BANK = "https://bank.example/profile/card#me";
 const FINCHLY = "https://fintech-lender.example/profile/card#me";
 
 const ENVELOPE = {
-  credentialStatus: "https://bank.example/status/1#7",
+  credentialStatus: {
+    statusPurpose: "revocation",
+    statusListIndex: 7,
+    statusListCredential: "https://bank.example/status/1",
+  },
   credentialSubject: MAYA,
   issuer: BANK,
   validFrom: new Date("2026-11-02T10:00:00Z"),
   validUntil: new Date("2027-02-02T10:00:00Z"),
 };
 
-export const CASH_FLOW = {
+const CASH_FLOW = {
   ...ENVELOPE,
   accountLast4: "3318",
   averageDailyBalanceUsd: 940,
@@ -50,7 +54,11 @@ export const CASH_FLOW = {
 
 const REPAYMENT = {
   ...ENVELOPE,
-  credentialStatus: "https://fintech-lender.example/status/1#3",
+  credentialStatus: {
+    statusPurpose: "revocation",
+    statusListIndex: 3,
+    statusListCredential: "https://fintech-lender.example/status/1",
+  },
   end: new Date("2026-11-30T00:00:00Z"),
   iri: `${POD}credentials/repayment-history`,
   issuer: FINCHLY,
@@ -247,7 +255,7 @@ describe("payout instruction", () => {
   });
 });
 
-export const LENDING_FIXTURE_INPUTS = {
+const LENDING_FIXTURE_INPUTS = {
   "adverse-action-notice": () => buildAdverseActionNotice(NOTICE),
   "cash-flow-credential": () => buildCashFlowCredential(CASH_FLOW),
   "closed-end-disclosure": () => buildClosedEndCreditDisclosure(DISCLOSURE),

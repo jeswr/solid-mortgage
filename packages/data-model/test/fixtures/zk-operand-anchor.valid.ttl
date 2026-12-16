@@ -1,12 +1,13 @@
 @prefix cred: <https://www.w3.org/2018/credentials#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
+@prefix status: <https://www.w3.org/ns/credentials/status#> .
 
 <https://alex.pod.example/credentials/income-anchor>
   a cred:VerifiableCredential, mort:ZkOperandAnchor ;
   cred:issuer <https://verifications.example/orgs/employment-verifier#id> ;
   cred:validFrom "2026-06-15T00:00:00Z"^^xsd:dateTime ;
-  cred:credentialStatus <https://verifications.example/status/zk-anchors#17> ;
+  cred:credentialStatus [ a status:BitstringStatusListEntry ; status:statusPurpose "revocation" ; status:statusListIndex "17" ; status:statusListCredential <https://verifications.example/status/zk-anchors> ] ;
   cred:credentialSubject <https://alex.pod.example/profile/card#me> .
 
 <https://alex.pod.example/profile/card#me>

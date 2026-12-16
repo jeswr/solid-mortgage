@@ -202,7 +202,7 @@ Columns: **Store** = user-held general data store; **Reuse** = credential/data r
 independent parties; **ZK** = zero-knowledge / minimal disclosure; **Consent** = user-visible
 grant + receipt + revocation trail.
 
-| Prior effort | Store | Reuse | ZK | Consent | Status (07/2026) | What our showcase adds over it |
+| Prior effort | Store | Reuse | ZK | Consent | Status (07/2026; † re-checked 12/2026) | What our showcase adds over it |
 |---|---|---|---|---|---|---|
 | MISMO Verifiable Profile / eVault + MERS | — | — (vault-to-vault) | — | — | Active standards | Borrower-held data + VCs instead of registry-held documents |
 | MISMO RON identity standards | — | — (per-event proofing) | — | — | Adopted, V2 in flight | Identity proofing that *issues* a reusable credential |
@@ -216,11 +216,16 @@ grant + receipt + revocation trail.
 | HMLR Digital Street | — (ledger) | — | — | — | PoC ended; e-deed service live | User-held records instead of a ledger prototype |
 | Lantmäteriet/ChromaWay | — (ledger) | — | — | — | Not advanced post-2019 | Same |
 | Teton County / Medici | — (ledger) | — | — | — | One county, no VC layer | Same |
-| BC LTSA Property Connect | — | registry-scoped ✓ | — | — | Pilot; 2026 launch | Whole lending journey around the title credential |
-| EUDI wallet (banking) | wallet only | ✓ (regulated) | partial/unsettled | partial | Rollout, deadline end-2026 | The loan file has a home (pod); ZK today; receipts today |
+| BC LTSA Property Connect | — | registry-scoped ✓ | — | — | Still pilot-only, limited functionality; more features "late 2026" ([LTSA](https://ltsa.ca/pilot-program-for-bc-property-owners/)) † | Whole lending journey around the title credential |
+| EUDI wallet (banking) | wallet only | ✓ (regulated) | partial/unsettled | partial | Rollout, deadline end-2026; few member states expected to meet it ([Euronews, 15 Sep 2026](https://www.euronews.com/2026/09/15/would-you-trust-one-app-with-all-your-digital-identity)) † | The loan file has a home (pod); ZK today; receipts today |
 | NatWest Solid pilot | ✓ (bank-hosted) | — | — | — | Pilot, not productised | VCs + ZK + multi-institution journey on the pod |
 | Flanders/Athumi | ✓ | ✓ (HR/education) | — | — | **Production** | The finance/mortgage journey + VC + ZK layer it hasn't built |
 | **This showcase** | **✓ pod (WAC)** | **✓ 8 apps / 16-party chain** | **✓ Noir/UltraHonk predicates** | **✓ DPV receipts + revocation + freshness** | Demo → partner build | — |
+
+† Re-checked on 16 Dec 2026 against the cited page. The other cells were not re-verified then:
+no newer public source was found for them (FormFree Passport, NatWest, Bonifii, Trinsic,
+Bloom, the ledger pilots) or the newest source found predates July 2026 (Athumi: platform
+launched May 2023, partnership renewed March 2024, [Inrupt](https://inrupt.com/blog/athumi-inrupt-cronos-groep-extend-partnership)).
 
 ### The three objection-handling sentences (feed sm-58)
 

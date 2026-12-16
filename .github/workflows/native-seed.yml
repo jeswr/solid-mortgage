@@ -1,0 +1,97 @@
+# AUTHORED-BY Claude Opus 5.5
+# sm-2ic: packages/vc-kit/test/seed-tooling-native.test.ts skips itself unless SPARQ_CHECKOUT is
+# set and cargo is on PATH, so the main CI job never runs it. This job builds the sparq seed
+# helper against the sparq commit recorded in the fixtures' PROVENANCE.json and fails when the
+# helper's output no longer matches the committed fixtures.
+name: Native seed tooling
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  pull_request:
+    paths:
+      - "packages/vc-kit/**"
+      - ".github/workflows/native-seed.yml"
+  push:
+    branches: [main]
+    paths:
+      - "packages/vc-kit/**"
+      - ".github/workflows/native-seed.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-seed-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-seed:
+    name: sparq seed helper matches the fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Read the pinned sparq repository and commit
+        id: sparq
+        run: |
+          provenance=packages/vc-kit/test/fixtures/PROVENANCE.json
+          echo "repository=$(jq -r '.sparqRepository' "$provenance" | sed 's#^https://github.com/##')" >> "$GITHUB_OUTPUT"
+          echo "commit=$(jq -r '.sparqCommit' "$provenance")" >> "$GITHUB_OUTPUT"
+
+      - name: Check out sparq at the pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.sparq.outputs.repository }}
+          ref: ${{ steps.sparq.outputs.commit }}
+          path: .sparq-checkout
+          persist-credentials: false
+
+      - name: Confirm the Rust toolchain
+        run: cargo --version && rustc --version
+
+      - name: Cache cargo registry and the helper build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            packages/vc-kit/scripts/sparq-helper/target
+          key: native-seed-${{ runner.os }}-${{ steps.sparq.outputs.commit }}-${{ hashFiles('packages/vc-kit/scripts/sparq-helper/Cargo.lock') }}
+          restore-keys: |
+            native-seed-${{ runner.os }}-${{ steps.sparq.outputs.commit }}-
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.4.1
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build vc-kit and its workspace dependencies
+        run: pnpm run build:packages --filter=@mortgage/vc-kit...
+
+      - name: Run the native seed-tooling test
+        env:
+          SPARQ_CHECKOUT: ${{ github.workspace }}/.sparq-checkout
+        run: |
+          set -o pipefail
+          pnpm --filter @mortgage/vc-kit exec vitest run test/seed-tooling-native.test.ts \
+            --reporter=verbose | tee native-seed.log
+          # The test skips itself when its prerequisites are missing; a skip here is a failure.
+          if grep -qE '(skipped|↓)' native-seed.log; then
+            echo "::error::seed-tooling-native.test.ts was skipped"
+            exit 1
+          fi

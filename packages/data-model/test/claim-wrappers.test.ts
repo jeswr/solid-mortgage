@@ -219,7 +219,11 @@ describe("motor policy credential envelope", () => {
         await resourceToTurtle(
           buildMotorPolicyCredential({
             coverages: ["Liability", "Collision"],
-            credentialStatus: "https://pods.example/pods/insurer/status/list#71",
+            credentialStatus: {
+              statusPurpose: "revocation",
+              statusListIndex: 71,
+              statusListCredential: "https://pods.example/pods/insurer/status/list",
+            },
             credentialSubject: ALEX,
             deductibleUsd: 500,
             iri,
@@ -248,7 +252,11 @@ describe("motor policy credential envelope", () => {
     expect(() =>
       buildMotorPolicyCredential({
         coverages: [],
-        credentialStatus: "https://pods.example/pods/insurer/status/list#71",
+        credentialStatus: {
+          statusPurpose: "revocation",
+          statusListIndex: 71,
+          statusListCredential: "https://pods.example/pods/insurer/status/list",
+        },
         credentialSubject: ALEX,
         deductibleUsd: 500,
         iri: `${POD}insurance/motor-policy`,

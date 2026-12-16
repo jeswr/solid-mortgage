@@ -5,7 +5,7 @@ import type { Demo } from "../demos.ts";
 export function Framing({ demo }: { demo: Demo }) {
   if (demo.framing === undefined) return null;
   return (
-    <aside className="framing" aria-label={demo.framing.label}>
+    <aside className="framing" aria-label={`${demo.framing.label}: ${demo.title}`}>
       <p className="framing__label">{demo.framing.label}</p>
       <p className="framing__text">{demo.framing.text}</p>
     </aside>

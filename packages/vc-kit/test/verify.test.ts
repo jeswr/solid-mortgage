@@ -101,6 +101,74 @@ describe("round trips", () => {
   });
 });
 
+describe("holder binding (expectSubject)", () => {
+  const OTHER = "https://mallory.example/profile/card#me";
+  const CRED_SUBJECT = "https://www.w3.org/2018/credentials#credentialSubject";
+
+  test("the expected holder passes", async () => {
+    const outcome = await verifyCredential(issued.body, verifyOptions({ expectSubject: SUBJECT }));
+    expect(outcome.errors).toEqual([]);
+    expect(outcome.verified).toBe(true);
+  });
+
+  test("a validly signed credential about someone else is SUBJECT_MISMATCH", async () => {
+    const outcome = await verifyCredential(issued.body, verifyOptions({ expectSubject: OTHER }));
+    expect(outcome.verified).toBe(false);
+    // Only the binding fails: signature, status and shape are all fine.
+    expect(codesOf(outcome)).toEqual(["SUBJECT_MISMATCH"]);
+  });
+
+  test("a genuine credential issued to another holder fails the reader's binding", async () => {
+    const theirs = await issueCredential({
+      kind: "employment-income-credential",
+      credentialId: "https://alex.example/credentials/someone-elses-income",
+      issuer: ISSUER,
+      subject: OTHER,
+      claims: employmentClaims(),
+      validity: BACKDATED_VALIDITY,
+      status: list.entry(41),
+      key: await issuerKey(),
+    });
+    const unbound = await verifyCredential(theirs.body, verifyOptions());
+    expect(unbound.verified).toBe(true); // without a binding the reader would accept it
+    const bound = await verifyCredential(theirs.body, verifyOptions({ expectSubject: SUBJECT }));
+    expect(bound.verified).toBe(false);
+    expect(codesOf(bound)).toEqual(["SUBJECT_MISMATCH"]);
+  });
+
+  test("an empty expected subject never means 'no expectation'", async () => {
+    const outcome = await verifyCredential(issued.body, verifyOptions({ expectSubject: "" }));
+    expect(outcome.verified).toBe(false);
+    expect(codesOf(outcome)).toContain("SUBJECT_MISMATCH");
+  });
+
+  test("a second credentialSubject defeats the binding (no single subject)", async () => {
+    const dataset = parseTurtle(issued.body);
+    dataset.add(
+      quad(
+        namedNode(CREDENTIAL_ID),
+        namedNode(CRED_SUBJECT),
+        namedNode(SUBJECT.replace("#me", "#twin")),
+      ),
+    );
+    const outcome = await verifyCredential(dataset, verifyOptions({ expectSubject: SUBJECT }));
+    expect(outcome.verified).toBe(false);
+    expect(codesOf(outcome)).toContain("SUBJECT_MISMATCH");
+  });
+
+  test("a blank-node subject never matches", async () => {
+    const dataset = parseTurtle(issued.body);
+    const subjects = [...dataset.match(namedNode(CREDENTIAL_ID), namedNode(CRED_SUBJECT), null)];
+    for (const found of subjects) {
+      dataset.delete(found);
+      dataset.add(quad(found.subject, found.predicate, blankNode("anyone")));
+    }
+    const outcome = await verifyCredential(dataset, verifyOptions({ expectSubject: SUBJECT }));
+    expect(outcome.verified).toBe(false);
+    expect(codesOf(outcome)).toContain("SUBJECT_MISMATCH");
+  });
+});
+
 describe("tampering fails closed", () => {
   test("a modified claim value invalidates the signature", async () => {
     const store = parseTurtle(issued.body);

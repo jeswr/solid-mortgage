@@ -268,7 +268,11 @@ describe("rebuild documents round-trip (build -> validate -> Turtle -> parse -> 
     const turtle = await resourceToTurtle(
       buildTitleCommitmentCredential({
         commitmentNumber: "STE-2026-0417",
-        credentialStatus: "https://title.example/status/1#3",
+        credentialStatus: {
+          statusPurpose: "revocation",
+          statusListIndex: 3,
+          statusListCredential: "https://title.example/status/1",
+        },
         credentialSubject: ALEX,
         exceptions: ["Utility easement along the rear ten feet"],
         iri,

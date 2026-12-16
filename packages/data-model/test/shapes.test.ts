@@ -496,3 +496,60 @@ describe("ZK digit budgets (decision 0005) stay in lock-step with the shapes", (
     expect(anchorable.sort()).toEqual([...ZK_ANCHORABLE_FIELD_IRIS].sort());
   });
 });
+
+// sm-3x0: every credential's cred:credentialStatus must be the W3C Bitstring
+// Status List entry vc-kit issues (mshape:BitstringStatusListEntryShape).
+describe("credentialStatus entry (mshape:BitstringStatusListEntryShape)", () => {
+  const STATUS = "https://www.w3.org/ns/credentials/status#";
+
+  test(
+    "an IRI-node entry with a suspension purpose conforms",
+    async () => {
+      const report = await validate(fixture("credential-status-entry.valid"), {
+        expect: "identity-credential",
+      });
+      expect(report.violations).toEqual([]);
+    },
+    VALIDATE_TIMEOUT_MS,
+  );
+
+  test(
+    "a half-shaped entry is rejected on each of its faults",
+    async () => {
+      const report = await validate(fixture("credential-status-entry.invalid"), {
+        expect: "identity-credential",
+      });
+      expect(report.conforms).toBe(false);
+      const found = report.violations.map(
+        (violation) => `${violation.constraintComponent?.split("#")[1]} ${violation.path.join()}`,
+      );
+      expect(found).toEqual(
+        expect.arrayContaining([
+          "NodeConstraintComponent https://www.w3.org/2018/credentials#credentialStatus",
+          `ClosedConstraintComponent ${STATUS}statusSize`,
+          `InConstraintComponent ${STATUS}statusPurpose`,
+          `PatternConstraintComponent ${STATUS}statusListIndex`,
+          `NodeKindConstraintComponent ${STATUS}statusListCredential`,
+        ]),
+      );
+    },
+    VALIDATE_TIMEOUT_MS,
+  );
+
+  test(
+    "a bare status IRI with no entry node no longer conforms",
+    async () => {
+      const bare = fixture("identity-credential.valid").replace(
+        /cred:credentialStatus \[[^\]]*\]/,
+        "cred:credentialStatus <https://issuer.example/status/1#7>",
+      );
+      expect(bare).not.toEqual(fixture("identity-credential.valid"));
+      const report = await validate(bare, { expect: "identity-credential" });
+      expect(report.conforms).toBe(false);
+      expect(report.violations.map((violation) => violation.constraintComponent)).toContain(
+        `${SH}NodeConstraintComponent`,
+      );
+    },
+    VALIDATE_TIMEOUT_MS,
+  );
+});

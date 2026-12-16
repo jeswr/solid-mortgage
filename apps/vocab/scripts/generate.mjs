@@ -4,7 +4,9 @@
  *
  * Reads vocab/mort.ttl (the single source of truth), parses it with n3, and
  * emits generated/vocab-artifacts.json holding the three representations the
- * /mort route serves via content negotiation:
+ * /mort route serves via content negotiation. It also bundles
+ * packages/data-model/shapes/*.ttl into generated/shapes-artifacts.json, the
+ * same three representations for the /shapes route (sm-cni):
  *   - turtle:  the source file verbatim (canonical)
  *   - jsonld:  produced via @jeswr/rdf-serialize (N-Quads) -> jsonld.fromRDF -> compact
  *   - html:    a labels/comments documentation table with per-term fragment anchors
@@ -13,6 +15,14 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { serialize } from "@jeswr/rdf-serialize";
 import jsonld from "jsonld";
+import {
+  buildShapeModel,
+  bundleShapes,
+  readShapeSources,
+  SHAPES_DOCUMENT_IRI,
+  SHAPES_NAMESPACE,
+  toTurtle,
+} from "../lib/shapes-model.mjs";
 import {
   buildTermModel,
   MORT_NAMESPACE,
@@ -23,6 +33,8 @@ import {
 const APP_ROOT = path.resolve(import.meta.dirname, "..");
 const VOCAB_TTL = path.resolve(APP_ROOT, "..", "..", "vocab", "mort.ttl");
 const OUTPUT = path.join(APP_ROOT, "generated", "vocab-artifacts.json");
+const SHAPES_DIR = path.resolve(APP_ROOT, "..", "..", "packages", "data-model", "shapes");
+const SHAPES_OUTPUT = path.join(APP_ROOT, "generated", "shapes-artifacts.json");
 
 const JSONLD_CONTEXT = {
   cred: "https://www.w3.org/2018/credentials#",
@@ -143,3 +155,87 @@ await writeFile(
   )}\n`,
 );
 console.log(`generated ${path.relative(APP_ROOT, OUTPUT)} (${terms.length} terms)`);
+
+function shapeRow(shape) {
+  const details = [];
+  if (shape.targetClasses.length > 0) {
+    details.push(`targets ${shape.targetClasses.map(compactIri).join(", ")}`);
+  }
+  if (shape.nodes.length > 0) details.push(`conforms to ${shape.nodes.map(compactIri).join(", ")}`);
+  return `      <tr id="${escapeHtml(shape.localName)}">
+        <td><a href="#${escapeHtml(shape.localName)}"><code>mshape:${escapeHtml(shape.localName)}</code></a></td>
+        <td>${escapeHtml(details.join(" · "))}</td>
+        <td>${shape.closed ? "closed" : "open"}</td>
+        <td>${shape.propertyCount}</td>
+        <td><code>${escapeHtml(shape.file)}</code></td>
+      </tr>`;
+}
+
+function shapesHtmlDocument(shapes) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Solid Mortgage Showcase SHACL shapes (mshape)</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 72rem; padding: 0 1rem; line-height: 1.5; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); padding: 0.5rem; text-align: left; vertical-align: top; }
+    code { word-break: break-all; }
+    tr:target { outline: 2px solid currentColor; }
+    .formats { font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Solid Mortgage Showcase SHACL shapes</h1>
+    <p>
+      Namespace <code>${escapeHtml(SHAPES_NAMESPACE)}</code> (prefix <code>mshape:</code>).
+      Every pod resource the demo writes must conform to one of these shapes; credentials name
+      theirs with <code>cred:credentialSchema</code>. This is a hash namespace: every shape is a
+      fragment of this document.
+    </p>
+    <p class="formats">
+      Also available as <a href="/shapes" type="text/turtle">Turtle</a> and
+      <a href="/shapes" type="application/ld+json">JSON-LD</a> via content negotiation on
+      <code>${escapeHtml(SHAPES_DOCUMENT_IRI)}</code>. Terms: <a href="/mort">mort vocabulary</a>.
+      Part of a concept demonstration with fictional organisations.
+    </p>
+    <table>
+      <thead>
+        <tr><th scope="col">Shape</th><th scope="col">Targets and references</th><th scope="col">Closed</th><th scope="col">Properties</th><th scope="col">Source</th></tr>
+      </thead>
+      <tbody>
+${shapes.map(shapeRow).join("\n")}
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>
+`;
+}
+
+const bundle = bundleShapes(await readShapeSources(SHAPES_DIR));
+const shapes = buildShapeModel(bundle.quads, bundle.shapeFiles);
+if (shapes.length === 0) throw new Error(`no mshape: node shapes found in ${SHAPES_DIR}`);
+const shapesExpanded = await jsonld.fromRDF(
+  await serialize(bundle.quads, { format: "application/n-quads" }),
+);
+const shapesCompacted = await jsonld.compact(shapesExpanded, bundle.prefixes);
+await writeFile(
+  SHAPES_OUTPUT,
+  `${JSON.stringify(
+    {
+      turtle: await toTurtle(bundle.quads, bundle.prefixes),
+      jsonld: `${JSON.stringify(shapesCompacted, null, 2)}\n`,
+      html: shapesHtmlDocument(shapes),
+      shapeCount: shapes.length,
+    },
+    null,
+    2,
+  )}\n`,
+);
+console.log(`generated ${path.relative(APP_ROOT, SHAPES_OUTPUT)} (${shapes.length} shapes)`);

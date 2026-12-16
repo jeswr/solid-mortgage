@@ -26,8 +26,9 @@ modelled on Fifth Third verifies the proof and returns an illustrative rate quot
 seeing the underlying numbers. No credit pull; if the borrower walks away, there is no income
 or credit data for the lender to retain (master narrative, scene 2).
 
-> SCREENSHOT-TODO: `apps/lender-b` pre-qual result card (scene 2, proof verified, quote
-> returned).
+![Copperfield Mortgage, step 6](img/fifth-third-received.png)
+
+*Copperfield Mortgage, step 6: what the competing lender holds after pre-qualification, a yes to each threshold and who vouches for it, no figures and no access to the vault.*
 
 ## The proposition
 

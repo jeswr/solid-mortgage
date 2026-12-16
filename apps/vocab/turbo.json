@@ -1,0 +1,30 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/vocab/mort.ttl",
+        "$TURBO_ROOT$/packages/data-model/shapes/*.ttl"
+      ]
+    },
+    "typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/vocab/mort.ttl",
+        "$TURBO_ROOT$/packages/data-model/shapes/*.ttl"
+      ]
+    },
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/vocab/mort.ttl",
+        "$TURBO_ROOT$/packages/data-model/shapes/*.ttl",
+        "$TURBO_ROOT$/packages/*/src/**",
+        "$TURBO_ROOT$/apps/*/src/**",
+        "$TURBO_ROOT$/content/**"
+      ]
+    }
+  }
+}

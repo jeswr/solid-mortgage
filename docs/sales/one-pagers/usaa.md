@@ -27,8 +27,9 @@ binder-before-closing pattern [23][24]. Your membership-restricted customer base
 for a demo (org-map role 12); your lender side is portrayed generically by the two lender
 apps.
 
-> SCREENSHOT-TODO: `apps/insurer` pre-close checklist (scene 5 run-up) — the beat the
-> insurance credential would slot into.
+![Wrenfield Mutual, step 15](img/usaa-insurance-bind.png)
+
+*Wrenfield Mutual, step 15: homeowner's insurance bound from the property record and the appraisal; the evidence of insurance is written to the vault once.*
 
 ## The proposition
 

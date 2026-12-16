@@ -3,11 +3,19 @@
  * Acceptance test 2 (build-plan.md §4, design.md §c.6): axe (WCAG 2.1 AA) passes on every step
  * of the guided path, with the Solid Lens open and with it collapsed; and chapters 1 to 3 can be
  * run with the keyboard alone (Tab to each step's `data-tour` target, Enter; Tab to the Lens's
- * Next, Enter).
+ * Next, Enter). Every app's home page also passes axe's best-practice rules (landmarks, headings,
+ * every piece of content inside a landmark).
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { evaluateSoon, waitForRuntime } from "./support/site.ts";
+import {
+  APP_SLUGS,
+  appPath,
+  evaluateSoon,
+  isConvenerApp,
+  openApp,
+  waitForRuntime,
+} from "./support/site.ts";
 import { chapterStarts, loadMortgageTour, type TourStep } from "./support/tour-content.ts";
 import { tourState, walkTour } from "./support/walk.ts";
 
@@ -166,4 +174,31 @@ test("2 Accessibility: chapters 1 to 3 run with the keyboard alone", async ({ pa
   });
   expect(result.error, "keyboard run").toBeUndefined();
   expect(result.windows.length).toBe(end);
+});
+
+/** axe's best-practice rules (`region`, `landmark-*`, `heading-order`, …) on top of WCAG 2.1 AA. */
+const BEST_PRACTICE = [...WCAG_21_AA, "best-practice"];
+
+test("2 Accessibility: every app's home page passes axe's best-practice rules", async ({
+  page,
+}) => {
+  test.setTimeout(10 * 60_000);
+  const violations: string[] = [];
+  for (const slug of APP_SLUGS) {
+    if (isConvenerApp(slug)) {
+      const response = await page.goto(appPath(slug));
+      expect(response?.status(), `GET ${appPath(slug)}`).toBe(200);
+    } else {
+      await openApp(page, slug);
+    }
+    // The home page has rendered once its trust banner shows (every route renders it).
+    await expect(page.getByRole("region", { name: "About this demo" })).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(BEST_PRACTICE).analyze();
+    for (const v of results.violations) {
+      violations.push(
+        `${slug}: ${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
+      );
+    }
+  }
+  expect(violations, "axe best-practice violations").toEqual([]);
 });

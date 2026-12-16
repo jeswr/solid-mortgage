@@ -50,7 +50,11 @@ const attestation = (checks: readonly IdentityCheckInit[] = CHECKS) => ({
   address: ADDRESS,
   birthDate: day("1990-04-12"),
   checks,
-  credentialStatus: "https://bank.example/status/1#7",
+  credentialStatus: {
+    statusPurpose: "revocation",
+    statusListIndex: 7,
+    statusListCredential: "https://bank.example/status/1",
+  },
   credentialSubject: ALEX,
   iri: `${POD}credentials/kyc-attestation`,
   issuer: BANK,

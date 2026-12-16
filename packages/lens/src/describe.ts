@@ -15,7 +15,7 @@ import {
   type PodEntry,
   type Received,
 } from "./model.js";
-import { isAclPath, localName, nodeOf, PUBLIC_AGENTS, podRelative } from "./paths.js";
+import { isAclPath, localName, nodeOf, ownerOfWebid, PUBLIC_AGENTS, podRelative } from "./paths.js";
 
 export type EntryKind =
   | "read"
@@ -398,10 +398,22 @@ function describeShare(
   const actor = model.nameOf(e.actor.org);
   const owner = model.nameOf(e.pod);
   const what = e.resource?.label ?? model.labelOf(e.path.replace(/\.acl$/, ""), e.pod);
-  const meta = [
-    `in ${actor === owner ? "its own" : possessive(owner)} data vault, between organisations`,
-    `not one of ${possessive(model.holderName)} grants`,
-  ];
+  const vault = `in ${actor === owner ? "its own" : possessive(owner)} data vault`;
+  const notGrant = `not one of ${possessive(model.holderName)} grants`;
+  // An organisation making one of its own files readable by the holder (a pre-qualification
+  // challenge): a share with the holder, still not one of the holder's grants.
+  const toHolder = (e.acl?.granted ?? []).some(
+    (rule) => ownerOfWebid(model.registry, rule.agent) === model.holder,
+  );
+  if (granted.size === 0 && revoked.size === 0 && toHolder) {
+    return sentence(
+      "grant",
+      "pod",
+      [{ b: actor }, " shared ", { b: what }, " with ", { b: model.holderName }],
+      [vault, `readable by ${model.holderName}`, notGrant],
+    );
+  }
+  const meta = [`${vault}, between organisations`, notGrant];
   for (const [org, rules] of granted) meta.push(describeRules(model, org, rules, e.pod));
   for (const [org, rules] of revoked)
     meta.push(`Removed: ${describeRules(model, org, rules, e.pod)}`);

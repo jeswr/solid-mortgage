@@ -173,15 +173,20 @@ describe("the Lens over the mortgage journey's log", () => {
         rec.entry.source === "pod" && rec.entry.acl !== undefined && rec.entry.pod !== "alex",
     );
     // Juniper shares orders and the loan file; Quillon, Castellan, Plumbline and Sextant share
-    // what they return to Juniper.
+    // what they return to Juniper; both lenders share their pre-qualification challenge with Alex.
     expect(new Set(shares.map((rec) => rec.entry.source === "pod" && rec.entry.pod))).toEqual(
-      new Set(["lender", "bureau", "aus", "appraisal", "title"]),
+      new Set(["lender", "lender-b", "bureau", "aus", "appraisal", "title"]),
     );
     for (const rec of shares) {
       const sentence = sentenceOf(model, rec);
       expect(sentence.text).toMatch(/ shared .+ with /);
-      expect(sentence.meta).toContain("in its own data vault, between organisations");
       expect(sentence.meta).toContain("not one of Alex's grants");
+      if (rec.entry.source === "pod" && rec.entry.path === "/prequalification/challenge.acl") {
+        expect(sentence.text).toMatch(/ shared challenge with Alex$/);
+        expect(sentence.meta).toContain("in its own data vault");
+      } else {
+        expect(sentence.meta).toContain("in its own data vault, between organisations");
+      }
     }
     const application = shares.find(
       (rec) => rec.entry.source === "pod" && rec.entry.path === "/loans/JHL-1001/application.acl",

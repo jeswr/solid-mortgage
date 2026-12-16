@@ -17,6 +17,7 @@ import { fitsZkBudget, ZK_ANCHORABLE_FIELD_IRIS } from "../zk-budgets.js";
 import { literalFromXsdDate, literalFromXsdDecimal } from "./mappings.js";
 import {
   AppraisalEvidence,
+  BitstringStatusListEntryNode,
   DepositAccount,
   MonetaryAmount,
   OrganizationNode,
@@ -195,15 +196,15 @@ export abstract class CredentialResource extends MortgageResource {
   }
 
   /**
-   * The status-list entry IRI (Bitstring Status List per issuer, decision
-   * 0012). The shapes also admit a blank node; this accessor covers the IRI
-   * form the suite's issuers emit and throws on anything else.
+   * The W3C Bitstring Status List entry node (blank node or IRI) the
+   * credential's `cred:credentialStatus` points at.
    */
-  get credentialStatusIri(): string {
-    return RequiredFrom.subjectPredicate(this, CRED.credentialStatus, NamedNodeAs.string);
-  }
-  set credentialStatusIri(value: string) {
-    RequiredAs.object(this, CRED.credentialStatus, value, NamedNodeFrom.string);
+  get credentialStatus(): BitstringStatusListEntryNode {
+    return RequiredFrom.subjectPredicate(
+      this,
+      CRED.credentialStatus,
+      TermAs.instance(BitstringStatusListEntryNode),
+    );
   }
 
   /** The borrower WebID (holder binding, decision 0012). */
