@@ -47,6 +47,14 @@ const SKIP_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 // vocab host (the mort: namespace) is checked like any other namespace (decision 0010).
 const UNSERVED_DOCUMENTS = new Set(["https://solid-mortgage-vocab.vercel.app/shapes"]);
 
+// Namespaces whose terms are defined by another published document rather than by a namespace
+// document of their own. The checker dereferences the defining document instead. The W3C VC
+// Bitstring Status List terms (status#BitstringStatusListEntry, statusPurpose, ...) are defined
+// by the VC 2.0 JSON-LD context; https://www.w3.org/ns/credentials/status answers 404.
+export const DEFINED_BY = new Map([
+  ["https://www.w3.org/ns/credentials/status", "https://www.w3.org/ns/credentials/v2"],
+]);
+
 function trackedRdfFiles() {
   const output = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8" });
   return output
@@ -88,7 +96,8 @@ export function extractIris(source) {
   const iris = new Set();
   const text = source.replace(ANYURI_LITERAL, '""');
   for (const match of text.matchAll(/https?:\/\/[^\s"'<>)\]}\\,;`]+/g)) {
-    const iri = match[0].replace(/[.>;,)`]+$/, "").split("#")[0];
+    const term = match[0].replace(/[.>;,)`]+$/, "").split("#")[0];
+    const iri = DEFINED_BY.get(term) ?? term;
     if (!shouldSkip(iri)) iris.add(iri);
   }
   return iris;

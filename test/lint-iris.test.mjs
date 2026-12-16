@@ -41,6 +41,13 @@ describe("extractIris", () => {
     );
     expect([...iris]).toEqual(["https://solid-mortgage-vocab.vercel.app/mort"]);
   });
+
+  it("checks the VC 2.0 context for status-list terms, which have no namespace document", () => {
+    const iris = extractIris(
+      "@prefix status: <https://www.w3.org/ns/credentials/status#> .\n_:e a status:BitstringStatusListEntry .",
+    );
+    expect([...iris]).toEqual(["https://www.w3.org/ns/credentials/v2"]);
+  });
 });
 
 describe("isTransient", () => {
