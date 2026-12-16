@@ -41,24 +41,20 @@ export const MAYA_DRAWERS = [
 ] as const;
 
 /** The drawers each organisation keeps for this story, and which of them are public. */
-type Drawer = { path: string; public?: true; readers?: readonly PodOwner[] };
+type Drawer = { path: string; public?: true };
 
 /**
- * A lender's `prequalification/` drawer is readable by Maya alone, so only she learns a
- * challenge's nonce (holder binding: see prequalification.ts).
+ * A lender's `prequalification/` drawer is the lender's alone: each challenge in it carries its
+ * own ACL naming Maya as its only reader (holder binding: see prequalification.ts).
  */
 export const LENDING_ORG_DRAWERS: Readonly<Partial<Record<PodOwner, readonly Drawer[]>>> =
   Object.freeze({
-    bank: [
-      { path: "prequalification/", readers: [MAYA] },
-      { path: "quotes/" },
-      { path: "decisions/" },
-    ],
+    bank: [{ path: "prequalification/" }, { path: "quotes/" }, { path: "decisions/" }],
     bureau: [{ path: "reports/" }],
     "fintech-lender": [
       { path: "status/", public: true },
       { path: "issued/" },
-      { path: "prequalification/", readers: [MAYA] },
+      { path: "prequalification/" },
       { path: "quotes/" },
       { path: "loans/" },
     ],
@@ -89,13 +85,8 @@ async function container(
   );
 }
 
-function drawerRules(world: World, drawer: Drawer): readonly AclRule[] | undefined {
-  if (drawer.public) return [PUBLIC_READ];
-  return drawer.readers?.map((reader) => ({
-    agent: webid(world, reader),
-    inheritable: true,
-    modes: ["Read"],
-  }));
+function drawerRules(drawer: Drawer): readonly AclRule[] | undefined {
+  return drawer.public ? [PUBLIC_READ] : undefined;
 }
 
 async function ensureOrganisations(world: World): Promise<void> {
@@ -106,7 +97,7 @@ async function ensureOrganisations(world: World): Promise<void> {
     for (const drawer of drawers) {
       const fetcher = world.fetchAs(owner);
       if ((await statusOf(fetcher, podUrl(world, owner, drawer.path))) === 200) continue;
-      await container(world, owner, drawer.path, drawerRules(world, drawer));
+      await container(world, owner, drawer.path, drawerRules(drawer));
     }
   }
   for (const issuer of NEW_ISSUERS) await publishLendingIssuer(world, issuer, "07:50");

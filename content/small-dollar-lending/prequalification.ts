@@ -33,12 +33,12 @@ import {
 import type { OrgSlug, PodOwner } from "@mortgage/demo-kit/registry";
 import type { TierAProofJson, TierAStatement } from "@mortgage/vc-kit";
 import { DataFactory } from "n3";
+import { writeChallenge } from "../mortgage/prequalification.js";
 import { vcKit } from "../mortgage/vc.js";
 import {
   at,
   PodRequestError,
   podUrl,
-  put,
   putResource,
   readDataset,
   readText,
@@ -139,7 +139,10 @@ export function quoteUrl(world: Pick<World, "podOrigin">, lender: PrequalifyingL
   return podUrl(world, lender, "quotes/maya");
 }
 
-/** The lender opens a pre-qualification: a fresh single-use nonce, readable by anyone. */
+/**
+ * The lender opens a pre-qualification: a fresh single-use nonce, readable by the lender and Maya
+ * alone through the challenge's own ACL (`writeChallenge`).
+ */
 export async function openChallenge(
   world: World,
   lender: PrequalifyingLender,
@@ -151,12 +154,7 @@ export async function openChallenge(
     statements: LENDER_STATEMENTS[lender],
     type: "PrequalificationChallenge",
   };
-  await put(
-    world.fetchAs(lender),
-    challengeUrl(world, lender),
-    JSON.stringify(challenge),
-    "application/json",
-  );
+  await writeChallenge(world, lender, challengeUrl(world, lender), challenge);
   return challenge;
 }
 

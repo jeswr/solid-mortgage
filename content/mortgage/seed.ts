@@ -78,14 +78,12 @@ export const ALEX_DRAWERS = [
 ] as const;
 
 /**
- * Drawers an organisation keeps beside `profile/` and `inbox/`: which of them are public, and
- * which only named agents may read. A lender's `prequalification/` drawer is readable by the
- * applicant alone, so only the applicant learns a challenge's nonce (see prequalification.ts).
+ * Drawers an organisation keeps beside `profile/` and `inbox/`, and which of them are public. The
+ * rest are the owner's alone. A lender's `prequalification/` drawer is owner-only: each challenge
+ * in it carries its own ACL naming the one applicant who may read it (prequalification.ts).
  */
 export const ORGANISATION_DRAWERS: Readonly<
-  Partial<
-    Record<PodOwner, readonly { path: string; public?: true; readers?: readonly PodOwner[] }[]>
-  >
+  Partial<Record<PodOwner, readonly { path: string; public?: true }[]>>
 > = Object.freeze({
   appraisal: [{ path: "status/", public: true }, { path: "issued/" }, { path: "orders/" }],
   aus: [{ path: "casefiles/" }, { path: "deliveries/" }],
@@ -93,12 +91,8 @@ export const ORGANISATION_DRAWERS: Readonly<
   bureau: [{ path: "status/", public: true }, { path: "issued/" }, { path: "orders/" }],
   county: [{ path: "records/", public: true }],
   insurer: [{ path: "status/", public: true }, { path: "issued/" }],
-  lender: [
-    { path: "loans/" },
-    { path: "quotes/" },
-    { path: "prequalification/", readers: ["alex"] },
-  ],
-  "lender-b": [{ path: "quotes/" }, { path: "prequalification/", readers: ["alex"] }],
+  lender: [{ path: "loans/" }, { path: "quotes/" }, { path: "prequalification/" }],
+  "lender-b": [{ path: "quotes/" }, { path: "prequalification/" }],
   payroll: [{ path: "status/", public: true }, { path: "issued/" }],
   servicer: [{ path: "accounts/" }],
   title: [{ path: "status/", public: true }, { path: "issued/" }, { path: "files/" }],
@@ -224,19 +218,6 @@ export async function seedRequests(env: SeedEnvironment): Promise<SeedRequest[]>
     for (const drawer of ORGANISATION_DRAWERS[owner] ?? []) {
       container(owner, drawer.path);
       if (drawer.public) await acl(owner, drawer.path, [PUBLIC_READ]);
-      else if (drawer.readers !== undefined) {
-        await acl(
-          owner,
-          drawer.path,
-          drawer.readers.map(
-            (reader): AclRule => ({
-              agent: webidFor(reader, env.podOrigin),
-              inheritable: true,
-              modes: ["Read"],
-            }),
-          ),
-        );
-      }
     }
   }
   return requests;

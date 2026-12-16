@@ -12,6 +12,7 @@
 
 import { verifyCredential } from "@mortgage/vc-kit";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { aclDataset, aclTurtle, PUBLIC_READ } from "../../mortgage/acl.js";
 import { podUrl, put, readText, statusOf, webid } from "../../mortgage/world.js";
 import { DAY, MAYA } from "../../small-dollar-lending/facts.js";
 import { CREDENTIAL_PATHS, mayaUrl } from "../../small-dollar-lending/grants.js";
@@ -123,4 +124,24 @@ test("only Maya can read a lender's challenge, and a presentation naming someone
   );
   expect(quote.qualified).toBe(false);
   expect(quote.errors).toContain("the presentation names a holder other than the applicant");
+}, 120_000);
+
+test("a drawer left public by an older preparation still keeps a new challenge private", async () => {
+  const world = h.world();
+  for (const lender of PREQUALIFYING_LENDERS) {
+    const drawer = podUrl(world, lender, "prequalification/");
+    await put(
+      h.host.fetchAs(lender),
+      `${drawer}.acl`,
+      await aclTurtle(aclDataset(webid(world, lender), drawer, [PUBLIC_READ])),
+      "text/turtle",
+    );
+    await openChallenge(world, lender);
+    const url = challengeUrl(world, lender);
+    expect(await statusOf(h.host.fetchAs(MAYA), url)).toBe(200);
+    for (const reader of ["bureau", "payroll", "alex"] as const) {
+      expect(await statusOf(h.host.fetchAs(reader), url), reader).toBe(403);
+    }
+    expect(await statusOf(h.host.fetchAs(null), url)).toBe(401);
+  }
 }, 120_000);

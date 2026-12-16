@@ -3,21 +3,29 @@
  * Holder binding for pre-qualification (L12 NEW-5). The presentation's `holder` is a field the
  * presenter writes, and the lender's inbox takes appends from any signed-in agent. The lender
  * therefore binds to the applicant it opened the challenge for, and the pod keeps that challenge's
- * nonce from everyone but the applicant. Real `@sparq-org/solid-server` wasm; the proof gates
- * themselves are covered by vc-kit's Tier A tests and the journey (they need the CRS).
+ * nonce from everyone but the applicant: each challenge carries its own ACL naming the applicant
+ * (also when an older seed left the drawer public). Real `@sparq-org/solid-server` wasm. The proof
+ * gates are covered by vc-kit's Tier A tests; the one full-presentation case here (an anchor about
+ * someone else) proves for real and, like the journey, needs the CRS.
  */
 
 import { beforeEach, describe, expect, test } from "vitest";
+import { aclDataset, aclTurtle, PUBLIC_READ } from "../../mortgage/acl.js";
+import { JOURNEY } from "../../mortgage/journey.js";
 import {
   challengeUrl,
   openPrequalification,
   PREQUALIFICATION_BINDING_LIMIT,
+  PREQUALIFICATION_STATEMENTS,
   type PrequalifyingLender,
+  presentThresholdProofs,
+  STATEMENT_SOURCES,
   type ThresholdPresentation,
   verifyPresentation,
 } from "../../mortgage/prequalification.js";
 import { applySeed, firstRun, seedRequests } from "../../mortgage/seed.js";
-import { podUrl, put, readDataset, statusOf, webid } from "../../mortgage/world.js";
+import { podUrl, put, readDataset, readText, statusOf, webid } from "../../mortgage/world.js";
+import { resignAbout } from "../rebind.js";
 import { POD_ORIGIN, TestHost } from "./host.js";
 
 const LENDERS: readonly PrequalifyingLender[] = ["lender", "lender-b"];
@@ -58,7 +66,7 @@ describe("only the applicant can read a lender's challenge", () => {
       expect(await statusOf(host.fetchAs("alex"), url)).toBe(200);
       expect(await statusOf(host.fetchAs(lender), url)).toBe(200);
       const other = lender === "lender" ? "lender-b" : "lender";
-      for (const reader of [other, "bank", "bureau", "payroll", "aus"] as const) {
+      for (const reader of [other, "bank", "bureau", "payroll", "aus", "maya"] as const) {
         expect(await statusOf(host.fetchAs(reader), url), reader).toBe(403);
       }
       expect(await statusOf(host.fetchAs(null), url)).toBe(401);
@@ -66,6 +74,47 @@ describe("only the applicant can read a lender's challenge", () => {
       expect(
         await statusOf(host.fetchAs(other), podUrl(host.world, lender, "prequalification/")),
       ).toBe(403);
+    },
+  );
+});
+
+describe("the challenge's own ACL names the applicant it was opened for", () => {
+  test("opened for Maya: Maya reads it; Alex and the other lender are refused", async () => {
+    const challenge = await openPrequalification(host.world, "lender", "maya");
+    expect(challenge.applicant).toBe(webid(host.world, "maya"));
+    const url = challengeUrl(host.world, "lender");
+    expect(await statusOf(host.fetchAs("maya"), url)).toBe(200);
+    expect(await statusOf(host.fetchAs("lender"), url)).toBe(200);
+    for (const reader of ["alex", "lender-b", "bank"] as const) {
+      expect(await statusOf(host.fetchAs(reader), url), reader).toBe(403);
+    }
+    // Reopened for Alex, the rule follows the new applicant.
+    await openPrequalification(host.world, "lender", "alex");
+    expect(await statusOf(host.fetchAs("alex"), url)).toBe(200);
+    expect(await statusOf(host.fetchAs("maya"), url)).toBe(403);
+  });
+
+  test.each(LENDERS)(
+    "%s: a drawer left public by an older seed still keeps the challenge private",
+    async (lender) => {
+      // The state of a browser seeded before the drawer became owner-only: public read,
+      // inherited by everything in the drawer.
+      const drawer = podUrl(host.world, lender, "prequalification/");
+      await put(
+        host.fetchAs(lender),
+        `${drawer}.acl`,
+        await aclTurtle(aclDataset(webid(host.world, lender), drawer, [PUBLIC_READ])),
+        "text/turtle",
+      );
+      expect(await statusOf(host.fetchAs(null), drawer)).toBe(200);
+
+      await openPrequalification(host.world, lender);
+      const url = challengeUrl(host.world, lender);
+      expect(await statusOf(host.fetchAs("alex"), url)).toBe(200);
+      for (const reader of ["maya", "bank", "aus"] as const) {
+        expect(await statusOf(host.fetchAs(reader), url), reader).toBe(403);
+      }
+      expect(await statusOf(host.fetchAs(null), url)).toBe(401);
     },
   );
 });
@@ -130,4 +179,36 @@ describe("the lender never trusts the presentation's holder field", () => {
     expect(PREQUALIFICATION_BINDING_LIMIT).toMatch(/simulated/);
     expect(PREQUALIFICATION_BINDING_LIMIT).toMatch(/passes the challenge on/);
   });
+
+  test("a full presentation whose anchor is about someone else is refused", async () => {
+    // Alex's credentials and anchors as the journey leaves them before pre-qualification.
+    for (const beat of JOURNEY) {
+      if (beat.name === "prove-to-lenders") break;
+      host.day = beat.day;
+      await beat.run(host.world);
+    }
+    // The payroll provider genuinely re-signs Alex's income anchor about Maya: valid signature,
+    // issuer, shape and status; only the subject is wrong. Alex's wallet proves from it.
+    const source = STATEMENT_SOURCES[PREQUALIFICATION_STATEMENTS[0]?.field ?? ""];
+    if (source === undefined) throw new Error("no income source");
+    const anchorUrl = podUrl(host.world, "alex", source.anchor);
+    const alex = host.fetchAs("alex");
+    const theirs = await resignAbout(
+      host.world,
+      source.issuer,
+      await readText(alex, anchorUrl),
+      anchorUrl,
+      "zk-operand-anchor",
+      webid(host.world, "maya"),
+    );
+    await put(alex, anchorUrl, theirs.body, "text/turtle");
+
+    await openPrequalification(host.world, "lender");
+    const url = await presentThresholdProofs(host.world, "lender");
+    const outcome = await verifyPresentation(host.world, "lender", url);
+    expect(outcome.qualified).toBe(false);
+    expect(outcome.errors).toEqual([
+      `${PREQUALIFICATION_STATEMENTS[0]?.field}: ANCHOR_SUBJECT_MISMATCH`,
+    ]);
+  }, 300_000);
 });

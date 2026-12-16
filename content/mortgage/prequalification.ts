@@ -4,8 +4,10 @@
  * without showing the numbers and without granting any access to the pod.
  *
  * - The lender opens a challenge in its own pod for one named applicant: a fresh nonce and the
- *   thresholds it asks for. The drawer it sits in is readable by the applicant alone (seed.ts), so
- *   the pod server lets no one else learn the nonce.
+ *   thresholds it asks for. Before writing it, the lender writes the challenge's own ACL document
+ *   naming that applicant as its only reader (`writeChallenge`). The nearest ACL document wins, so
+ *   whatever the drawer's ACL says (owner-only since L12; public in pods seeded before it) the pod
+ *   server lets no one else learn the nonce.
  * - Alex's wallet reads its own credentials and their issuer-signed operand anchors, makes one
  *   proof per threshold bound to the lender's nonce, and appends a presentation to the lender's
  *   inbox. The presentation holds the proofs and the anchors. It holds no income and no score.
@@ -31,9 +33,10 @@ import {
   MORT,
   ZkOperandAnchor,
 } from "@mortgage/data-model";
-import type { HolderId, OrgSlug } from "@mortgage/demo-kit/registry";
+import type { HolderId, OrgSlug, PodOwner } from "@mortgage/demo-kit/registry";
 import type { TierAProofJson, TierAStatement } from "@mortgage/vc-kit";
 import { DataFactory } from "n3";
+import { aclDataset, aclTurtle } from "./acl.js";
 import { PREQUALIFICATION } from "./facts.js";
 import { vcKit } from "./vc.js";
 import {
@@ -112,8 +115,31 @@ export const PREQUALIFICATION_BINDING_LIMIT =
   "Who presented: the proofs answer a challenge only the applicant's sign-in could read, and every anchor names the applicant. Sign-in in this demo is simulated, so this is as strong as the pod's access control and no stronger; an applicant who passes the challenge on lets someone else answer it.";
 
 /**
+ * Write a challenge readable by its lender and `challenge.applicant` alone. The challenge's own
+ * ACL document is written first, so the nonce is never readable through the drawer's ACL, even
+ * for a moment and even in a pod whose drawer is still public from an older seed. Shared with the
+ * small-dollar lending demo.
+ */
+export async function writeChallenge(
+  world: World,
+  lender: PodOwner,
+  url: string,
+  challenge: { readonly applicant: string },
+): Promise<void> {
+  const fetcher = world.fetchAs(lender);
+  const rules = [{ agent: challenge.applicant, inheritable: false, modes: ["Read"] }] as const;
+  await put(
+    fetcher,
+    `${url}.acl`,
+    await aclTurtle(aclDataset(webid(world, lender), url, rules)),
+    "text/turtle",
+  );
+  await put(fetcher, url, JSON.stringify(challenge), "application/json");
+}
+
+/**
  * The lender opens a pre-qualification for one applicant: a fresh single-use nonce, readable
- * (through the drawer's ACL, seed.ts) by that applicant alone.
+ * (through the challenge's own ACL, `writeChallenge`) by that applicant alone.
  */
 export async function openPrequalification(
   world: World,
@@ -127,12 +153,7 @@ export async function openPrequalification(
     statements: PREQUALIFICATION_STATEMENTS,
     type: "PrequalificationChallenge",
   };
-  await put(
-    world.fetchAs(lender),
-    challengeUrl(world, lender),
-    JSON.stringify(challenge),
-    "application/json",
-  );
+  await writeChallenge(world, lender, challengeUrl(world, lender), challenge);
   return challenge;
 }
 
