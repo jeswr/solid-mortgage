@@ -28,8 +28,13 @@ view: every grant and every revocation, receipted (scene 5). Honesty note the pr
 the ledger is an application feature built by the wallet, not something the Solid protocol
 provides for free (decision 0006).
 
-> SCREENSHOT-TODO: `apps/wallet` consent-receipt ledger (scene 5) and credential wallet
-> (scene 1).
+![Cairn, step 1](img/verizon-vault-home.png)
+
+*Cairn, step 1: Alex's data vault, a Solid pod acting as a vault.*
+
+![Cairn, step 22](img/verizon-sharing.png)
+
+*Cairn, step 22: Alex withdraws Juniper's grant; the access rule is removed.*
 
 ## The proposition
 

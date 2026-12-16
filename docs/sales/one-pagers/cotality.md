@@ -27,7 +27,9 @@ product-phase extension, not one of the five scripted scenes — in the 10-minut
 credential is referenced from the loan file rather than played on stage (SPEC §2). The seat
 exists in the build today; the spotlight grows in the partner phase.
 
-> SCREENSHOT-TODO: `apps/appraisal` appraisal-value credential issuance flow.
+![Plumbline Valuation, step 13](img/cotality-appraisal.png)
+
+*Plumbline Valuation, step 13: the appraiser has read the property record and the contract, nothing else, and delivered the signed report.*
 
 ## The proposition
 

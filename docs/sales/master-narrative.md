@@ -30,8 +30,8 @@ because the same facts about the borrower — income, assets, credit — are col
 copied, and re-verified by over a dozen parties, none of whom the borrower can see or control.
 The showcase rebuilds that journey on Solid: the borrower's verified data lives in a pod they
 control, verifications arrive once as reusable verifiable credentials, and every party gets
-scoped, revocable, receipted access instead of yet another unmanaged copy. Each application in the demo is
-modelled on a real organisation's seat in the value chain — most of them EDMA members — so
+scoped, revocable, receipted access instead of yet another unmanaged copy. Each fictional organisation in the
+demo holds a real seat in the value chain — most of them held today by EDMA members — so
 every member watching sees their own role, working, on screen.
 
 ## 2. Why now — the quantified pain
@@ -68,10 +68,10 @@ before closing [10][22].
 The EDMA Solid Community of Practice is not selling a vendor product. It brings three things
 only a standards community can:
 
-1. **A working, standards-grounded demonstration.** Eight applications covering the whole
-   journey, each modelled on a real organisation's role — seven of the twelve value-chain
-   roles land on EDMA members (`org-map.md`). The verifier apps are 1:1 with real
-   GSE-approved supplier roles (Freddie AIM / Fannie DU validation programmes), so the demo
+1. **A working, standards-grounded demonstration.** Thirteen applications for twelve
+   fictional organisations cover the whole journey, each in a role real organisations hold
+   today — seven of the twelve value-chain roles land on EDMA members (`org-map.md`). The
+   issuer apps match the verification roles of real GSE-accepted suppliers (Freddie AIM / Fannie DU validation programmes), so the demo
    is not a hypothetical ecosystem: it is the existing one, re-plumbed.
 
 2. **The bindings deliverable.** Pod data is expressed in FIBO — EDMA/OMG's own finance
@@ -85,113 +85,196 @@ only a standards community can:
    "Consumer-permissioned data, held to CDMC-grade governance" is a sentence every EDMA data
    officer can take to their risk committee.
 
-## 4. The demo — five scenes, ten minutes, presenter script
+## 4. The demo — the guided path, 24 steps, presenter script
 
-One borrower — **Alex Rivera** (a fictional persona; all data is simulated) — goes from
-first verification to a closed, transferred loan. Each scene names the real regulation it
-dramatizes, because the compliance clock is the part of the story every member already lives
-with. Scene design source: `mortgage-process.md` §5 and `SPEC.md` §2.
+One borrower, **Alex Rivera** (fictional, like every person and organisation in the demo;
+`content/orgs.ts`), buys 14 Larch Lane for $425,000 and goes from gathering documents to a
+sold, transferred loan. Every step is a real action in a real app: a press of the step's
+button writes to or reads from Alex's pod, and the pod's own access rules decide whether the
+request succeeds. Source of the path: `content/mortgage/tour.ts` (the 24 steps, their copy and
+the rule each one dramatizes) and `docs/rebuild/design.md` §b.5; the design calls it 24 steps in
+7 chapters, about 12 minutes with "Do it for me" (on screen: a Welcome step, chapters 1 to 6,
+and a Summary).
 
-> **Before you start:** the front door is the welcome page
-> (<https://solid-mortgage.vercel.app/welcome/>), which starts the guided path. The scenes
-> below were written for the earlier five-scene build; the current guided path (24 steps,
-> fictional organisations) is in `docs/rebuild/design.md` §a. Every app carries a "concept demonstration"
-> banner; leave it visible, it is part of the honesty story (§6 below).
+> **Before you start.** Open <https://solid-mortgage.vercel.app/?guided=1>: the front door
+> with the guided tour's Start button. Everything runs in the visitor's browser; there is no
+> server, sign-in is simulated, and access control is real. Before each run, press
+> **Restart the demo** on the Lens's step card (every pod back to its seed), or use a fresh
+> private window. Every page carries a "concept demonstration" banner; leave it visible, it is
+> part of the honesty story (§6). Prefer the recording? The narrated video (about 4 min, same
+> chapters) is at <https://solid-mortgage.vercel.app/welcome/watch/mortgage>.
+>
+> **Words to use.** On screen the pod is called a **data vault**: "a Solid pod acting as a data
+> vault" (the wording agreed in the 9 Dec 2026 feedback call, `docs/glossary.md`). Say "pod"
+> to engineers, "data vault" to everyone else. Name the organisations by their fictional names
+> and their roles; never say an app is "by" or "modelled on" a real organisation (decision
+> 0017; one-pagers README). The reader's own seat is the one-pager's job, not the script's.
+>
+> **The Solid Lens** is the panel on the right: for every step it shows where Solid is
+> involved (pod read, pod write, grant, credential, proof, denied, or "no Solid in this
+> step"), a map of the pod and the organisations met so far, what was *not* shared, and the
+> real-world rule. Point at it on every step; it is the demo's narrator.
 
-### Scene 1 — Fill the vault (~2 min)
+The fictional cast (`docs/rebuild/design.md` §b.1): **Cairn** (Alex's data vault provider and
+wallet), **Ledgerly Payroll**, **Alder Bank**, **Quillon Credit Bureau**, **Juniper Home Loans**
+(borrower portal and Loan Desk), **Copperfield Mortgage** (a competing lender), **Castellan
+Housing Finance** (secondary-market investor running automated underwriting), **Plumbline
+Valuation**, **Sextant Title & Escrow**, **Wrenfield Mutual** (homeowner's insurer),
+**Marlow County** recorder, and **Marigold Loan Servicing**.
 
-**What you show.** Three issuer flows — modelled on The Work Number, on Finicity, and on
-Equifax — each issue a credential (employment+income, assets, credit score) into Alex's Data
-Vault, the wallet app modelled on Verizon. Alex watches them arrive in the pod.
+### Welcome (step 1, ~30 s)
+
+**What you show.** The front door, then Start: Cairn opens Alex's data vault. Organisations
+must ask before they read anything.
+
+**Talking point.** "Today each company in a mortgage keeps its own copy of the borrower's
+documents. Watch how many copies this journey makes." (Answer, at step 24: none that Alex
+uploaded.)
+
+### Chapter 1 — Get ready (steps 2–4, ~2 min)
+
+**What you show.** Three issuers each ask for one slot in the vault, Alex approves, and each
+writes a signed credential there: Ledgerly (employment and income), Alder Bank (an account
+summary, last four digits only) and Quillon (a credit summary: one score and total monthly
+debt). The Lens shows each grant (G1–G3) and what stayed with the issuer: payslips, bank
+transactions, the full credit file.
 
 **Talking points.**
-- "These three issuers aren't inventions. They're the roles the GSEs already accept for
-  digital verification under Freddie's AIM and Fannie's DU validation programmes [8][9]. The
-  Work Number alone covers 823M+ employer-sourced records [7]."
-- "The difference from today: the report lands in *Alex's* pod, not just in a vendor
-  database. Issued once, reusable everywhere Alex chooses."
-- "Today each of these is a separate per-pull fee — a tri-merge credit report runs around
-  $200 [6] — billed again every time a new party needs it."
+- "These roles aren't inventions. Payroll-sourced employment data, account data and bureau
+  data are the verifications the GSEs already accept digitally [8][9]; the largest
+  employer-sourced database covers 823M+ records [7]."
+- "The difference from today: the signed result lands in Alex's vault, not only in a vendor
+  database. Any reader can check the signature later without calling the issuer."
+- "Each issuer can write its own credential and read nothing else in the vault."
+- Honest beat (step 4): Alex's credit summary is for shopping around. A lender still orders
+  its own report later; a consumer-held score is not accepted for underwriting.
 
-### Scene 2 — Shop without undressing (~2 min)
+### Chapter 2 — Shop (steps 5–6, ~1 min)
 
-**What you show.** Alex approaches two competing lenders — a full origination portal modelled
-on Bank of America and a thin pre-qual surface modelled on Fifth Third — and proves
-**income ≥ $7,000/month AND credit score ≥ 620** using a zero-knowledge proof. Both lenders
-return rate quotes. Neither ever sees the underlying numbers. No credit pull happened.
+**What you show.** Two lenders ask the same two questions: is monthly income at least
+$7,000, and is the credit score at least 620? The wallet answers each with threshold proofs
+made on the visitor's device. Copperfield's "What we received" page shows what it holds: a
+yes to each question and the issuers who vouch for it. No grant, no access to the vault, no
+figures.
 
 **Talking points.**
 - "Pre-qualification today means handing income and asset detail to every lender you shop
-  [1]. Here, Alex proves *just the threshold* — the lenders learn 'qualified', nothing else."
-- "The lenders never received the underlying numbers — if Alex walks away, there is no
-  income or credit data for them to retain."
-- "Open the 'what just happened underneath' panel — and note the honesty panel beside it:
-  this proving stack is research-grade, not yet externally audited. We say so on screen." (Full
-  points in §6.)
+  [1]. Here Alex proves just the thresholds; the lenders learn 'yes', nothing else."
+- "Income is $8,500 a month and the score is 742. Neither lender knows that, and if Alex walks
+  away there is nothing for them to retain."
+- Point at the honesty items on Copperfield's page: the proving stack is research-grade and
+  not yet externally audited. We say so on screen (§6).
 
-**Watch-outs.** Do not claim ZK for the rest of the journey. Once Alex picks a lender, the
-application needs real figures — the demo deliberately switches from proofs to granted access
-at that point, and saying so builds credibility. And in the default in-browser mode the
-sign-in — including the holder binding when a proof is presented — is simulated and labelled
-as such on screen; real authenticated presentation happens in the live multi-actor mode
-(§6, decisions 0011/0012).
+**Watch-outs.** Do not claim ZK for the rest of the journey: once Alex picks a lender, the
+application needs real figures, and the demo switches from proofs to granted access. Saying
+so builds credibility. Pre-qualification is an estimate, not a commitment to lend.
 
-### Scene 3 — One-click application (~2 min)
+### Chapter 3 — Apply (steps 7–11, ~3 min)
 
-**What you show.** Alex picks the BofA-modelled lender and grants it scoped access to the pod.
-The URLA (the standard application form, Form 1003) prefills from pod data. The Loan Estimate
-lands back *in Alex's pod*.
-
-**Talking points.**
-- "The regulation here is TRID: the Loan Estimate must be delivered within 3 business days of
-  application [4][5]. Watch it arrive in the pod, inside the window, with a receipt."
-- "Prefill from data on file is exactly the experience the industry's own digital leaders
-  sell — Bank of America reports 81% of its mortgage applications are initiated digitally
-  (`org-map.md`). The pod makes that experience portable to *every* lender, not just the
-  biggest."
-- "Note what 'granted access' means: scoped to named resources, revocable, and receipted —
-  a managed alternative to today's unmanaged copies. (Parties with legal retention duties
-  still keep what regulation requires — own that if asked; see §6.)"
-
-### Scene 4 — Nothing goes stale (~2 min)
-
-**What you show.** Thirty days pass (the demo seeds the employment credential with a real
-back-dated issuance — no fake clock). The lender's pre-close freshness check finds the
-credential is now too old to satisfy its freshness window (the 10-business-day
-employment-verification rule below). One click, and the issuer re-issues it through the grant
-Alex already gave. The Freddie-LPA-modelled underwriting app re-runs on the granted data.
+**What you show.**
+- **Step 7.** Alex chooses Juniper. Juniper's request appears in Cairn: which resources
+  (identity, income, assets, credit summary, property), why, until when, and who else reads
+  them (Castellan's underwriting service). Alex approves and authorises a credit report
+  (grant G4).
+- **Step 8.** Juniper fills the application from the vault, each field showing its issuer, and
+  checks each credential's signature. Alex types the Social Security number (the vault holds
+  only the last four digits). With six items in, the application exists and the clock starts.
+- **Step 9.** On Juniper's Loan Desk the loan officer orders Juniper's own three-bureau
+  report (bureau to lender, not through the vault) and submits the file to Castellan. The
+  score notice is written to Alex's vault.
+- **Step 10.** Castellan did not take Juniper's word for the figures: it read three
+  credentials in the vault, by reference, and checked each signature at source. Its findings
+  are a recommendation; a person at Juniper decides.
+- **Step 11.** The Loan Estimate is delivered into the vault the day after application. Alex
+  presses "I intend to proceed".
 
 **Talking points.**
-- "The rule being dramatized: verbal verification of employment no more than 10 business days
-  before the note date (Fannie Selling Guide B3-3.1-04) [10], and credit documents no older
-  than 4 months [12]. Today that rule means a phone call to an employer and re-collected
-  paperwork."
-- "Here, freshness is a re-issue, not a re-collection. Seconds, through consent that already
-  exists."
+- "Note what 'granted access' means: named resources, a stated purpose and period,
+  revocable, recorded. Juniper keeps a pointer and a digest of each credential, not a copy.
+  Parties with legal retention duties still keep what regulation requires; own that if asked
+  (§6)."
+- "Prefill from data on file is the experience the industry's digital leaders already sell:
+  Bank of America reports 81% of its mortgage applications are initiated digitally
+  (`org-map.md`). The vault makes that experience portable to every lender."
+- "The regulation here is TRID: the Loan Estimate must be delivered within three business
+  days of application [4][5]. Watch it arrive in the vault, inside the window."
+- Step 9 is a deliberate "no Solid here" beat: the lender's own credit report goes bureau to
+  lender, as the rules require. The demo shows where Solid does not fit, too.
+
+### Chapter 4 — Processing (steps 12–16, ~3 min)
+
+**What you show.**
+- **Step 12.** The processor orders an appraisal, title work, a flood determination and tax
+  transcripts. Two of the four need borrower data; each asks Alex for only its part.
+- **Step 13.** Plumbline's appraiser reads the property record and the purchase contract,
+  nothing else, and signs the report; Alex's copy goes to the vault.
+- **Step 14.** Sextant reads Alex's name and the contract and issues a title commitment into
+  the vault.
+- **Step 15.** Wrenfield Mutual binds homeowner's insurance from the property record and the
+  appraisal: Alex fills in no form. The evidence of insurance is written once and Juniper
+  reads it there.
+- **Step 16.** Closing is a week away, so Juniper re-verifies employment. Ledgerly signs a new
+  credential from today's payroll record and revokes the old one; the underwriter, a person,
+  clears the loan to close.
+
+**Talking points.**
+- "Each party reads only what its job needs: the Lens's 'not shared' list says so on every
+  step. The appraiser never saw income, assets or credit."
+- "The rule behind step 16: employment re-verified no more than 10 business days before the
+  note date (Fannie Selling Guide B3-3.1-04) [10]; credit documents no older than 4 months
+  [12]. Today that means a phone call and re-collected paperwork. Here, freshness is a
+  re-issue through an existing relationship, in seconds."
 - "This is the beat the GSE numbers price: up to 12 days saved by DU validation [20],
-  $165–$388/loan by LPA automation [34]. The showcase extends that arithmetic past the GSEs to
-  the whole chain."
+  $165–$388 per loan by LPA automation [34]. The showcase extends that arithmetic to the
+  whole chain."
 
-### Scene 5 — Close, and stay in control (~2 min)
+### Chapter 5 — Closing (steps 17–19, ~2 min)
 
-**What you show.** The Closing Disclosure arrives in the pod 3 days before closing. Alex
-eSigns in the eClose flow modelled on Wolters Kluwer's eOriginal. The loan's servicing then
-transfers to a servicer modelled on Truist: the new servicer requests access, **Alex approves
-it, revokes the original lender, and reads the consent-receipt ledger** — every grant and
-every revocation, receipted.
+**What you show.** The Closing Disclosure lands in the vault and Alex confirms receipt; the
+three-business-day wait is shown on the simulated date. At Sextant's closing table Alex signs
+the note, the mortgage and the deed (the signing is simulated); Alex's copies and the
+settlement statement go to the vault. Marlow County records the deed: the land register is
+public, so the county reads nothing from the vault, and Sextant files a receipt linking to the
+public record.
 
 **Talking points.**
-- "Two regulations close the story: TRID's 3-business-day Closing Disclosure window [5][25],
-  and RESPA's servicing-transfer notices [30]."
-- "The eClose rail is real industry plumbing: eNotes are 12.86% of MERS registrations and
-  counting, and eNote loans fund up to 5 days faster, saving over $200/loan [31][32]."
-- "The final screen is the whole pitch in one view: the borrower can enumerate exactly who
-  has been granted access to what, and when each grant was revoked — something no participant
-  in today's process can do (`mortgage-process.md` §3)."
+- "TRID again: the borrower must receive the Closing Disclosure at least three business days
+  before closing [5][25]. The date it reached the vault is the date that counts."
+- "eClosing is real industry plumbing: eNotes are 12.86% of MERS registrations, and eNote
+  loans fund up to 5 days faster, saving over $200 per loan [31][32]."
+- Step 19 is the second "no Solid here" beat: public records stay public.
 
-**Watch-out.** The ledger is built by the wallet application, not by the Solid protocol
-itself — if asked, say "the receipts are an application feature layered on the open standard"
-(decision 0006). Never imply the protocol audits for free.
+### Chapter 6 — After closing (steps 20–23, ~2 min)
+
+**What you show.** Juniper sells the loan to Castellan (between organisations; the notice to
+Alex lands in the vault). Marigold Loan Servicing takes over servicing and asks for three
+things only: contact details, the insurance evidence and a payment instruction. Alex
+approves. Then Alex withdraws Juniper's grant in Cairn, and, back at Juniper's desk, the
+same read that worked on application day returns **403: the vault refused**.
+
+**Talking points.**
+- "RESPA's servicing-transfer notices: 15 days before from the old servicer, 15 days after
+  from the new one, and a 60-day grace for payments sent to the old one [30]. Today the
+  servicing file, a copy of almost everything, passes to every successive servicer
+  (`mortgage-process.md` §3). Here the new servicer asks for three things."
+- "That 403 is real: the Solid server checked the request against the access rules and
+  refused it. Nothing is mocked."
+- "Juniper still holds the loan file it must keep by law. What ended is its access to Alex's
+  data at source." Say this before anyone asks.
+
+### Summary (step 24, ~1 min)
+
+**What you show.** The journey ledger: who read what, under which grant, which grants ended,
+and what was never shared. Alex uploaded no document at any point.
+
+**Talking points.**
+- "This screen is the whole pitch: the borrower can enumerate who was given access to what,
+  and when each grant ended, something no participant in today's process can do
+  (`mortgage-process.md` §3)."
+- The ledger is built from the vault's own request log by the demo, an application feature
+  on top of the open standard (decision 0006). Never imply the protocol audits for free. It
+  records the requests the vault answered; what a recipient did with data it fetched is
+  outside its sight (§6).
 
 ## 5. The ask — from demo to partner build
 
@@ -224,19 +307,22 @@ This section is presenter ammunition, not small print. Leading with honesty is w
 distinguishes a standards community from a vendor pitch.
 
 **What is simulated.**
-- All personas and data are fictional; every API response is watermarked `simulated: true`.
-- In the default visitor mode, pods run *in the visitor's own browser* and the login is
-  simulated — including the holder binding when a proof is presented — and the honesty panel
-  on screen says so. A second, live multi-actor mode runs on a hosted community Solid server
-  with real logins and authenticated presentation, framed as an interoperability proof
-  (decisions 0011/0012).
+- All organisations, personas and data are fictional (`content/orgs.ts`).
+- The site's own statement, word for word: "Sign-in is simulated; access control is real (the
+  Solid server checks each request against the access rules for that organisation);
+  everything runs in your browser and nothing is sent to a server." The pods run *in the
+  visitor's own browser* (an open-source Solid server compiled to WebAssembly); there is no
+  identity provider, so who an app acts as, including the holder when a proof is presented,
+  is simulated (decision 0017; the site's `/welcome/honesty` page). The earlier hosted
+  multi-actor mode (decisions 0011/0012) was retired by decision 0017.
 - No real credit pull, no real GSE underwriting, no real eNote registry: the AUS findings,
   eClose ceremony, and registry beats are simulations of the real artifacts.
-- The 30-day time jump in scene 4 uses credentials seeded with back-dated validity windows —
-  no clock is faked.
-- The consent-receipt ledger is an application-level feature built by the wallet (decision
-  0006) — the Solid protocol provides the access control; the receipts are ours. It records
-  grants and revocations (a complete authorization history), not every individual read.
+- The dates on screen (the step card's "Day 12 · Fri") are a simulated calendar; the
+  journey's weeks pass in minutes.
+- The journey ledger (step 24) is an application-level feature (decision 0006): the Solid
+  protocol provides the access control; the ledger is built by the demo from the vault's own
+  request log. It shows what the vault answered (who read what, under which grant), not what
+  a recipient did with the data afterwards.
 - Receipted access reduces unnecessary durable copies; it cannot technically prevent an
   authorised recipient retaining what it fetched, and regulated parties (lenders, servicers)
   still keep what retention rules require. The honest claim: **authorizations** become
@@ -244,25 +330,26 @@ distinguishes a standards community from a vendor pitch.
   sight — copies are fewer, not zero, and revoking a grant does not claw back a retained
   copy.
 
-**ZK honesty panel (repeated verbatim on every proving surface — decision 0005, zkp-fit).**
+**ZK honesty items (decision 0005, zkp-fit; shown on Copperfield's "What we received" page, step 6).**
 - The proving stack is **research-grade**: internally re-audited, external cryptographer
   sign-off still pending. A passing proof is not a production guarantee.
 - The honest claim is "the value is not disclosed and cannot be forged" — **not** "the
   verifier cannot possibly learn it". For low-entropy values (a credit score has 551 possible
   values) a determined verifier could enumerate candidates.
-- Some composed proofs are precomputed offline and verified live — the screen labels these
-  "proved offline · verified live". A live proof only counts alongside its issuer-signed
-  anchor credential; the demo enforces that check.
+- A live proof only counts alongside its issuer-signed anchor credential; the demo enforces
+  that check.
 
 **Branding status.**
-- Every app is a **concept demonstration**: role-first framing ("modelled on X", never "by
-  X"), name and palette only, no logos or trade dress, an unremovable on-screen disclaimer of
-  affiliation, no search indexing, and a consent interstitial (decision 0002).
-- No named organisation has endorsed the demo. Per-org sign-off is the gate before any
-  member's sanctioned branding replaces the illustrative treatment.
-- The Examiner View is unbranded and states its non-affiliation with the CFPB.
+- Every app is a **concept demonstration** for a fictional organisation, with its own name,
+  palette and font, a trust banner on every page and no search indexing (decision 0017,
+  superseding the "modelled on X" framing of decision 0002). No real organisation's name,
+  logo or trade dress appears in the apps.
+- No real organisation has endorsed the demo. A member that joins the partner phase builds its
+  own seat under its own branding; the demo's fictional names stay fictional.
 
 **Claim caveats (research-gaps.md §3 — bake these into your delivery).**
+Re-checked against public sources on 16 Dec 2026; none of the three could be resolved, so all
+three stand as written.
 - **Mastercard's EDMA membership** comes from the internal role-map sheet and could not be
   confirmed from public sources — re-verify before using it in outreach.
 - **eOriginal's ~92% share of MERS eRegistry eNotes is dated January 2022**; the share today
@@ -275,5 +362,5 @@ distinguishes a standards community from a vendor pitch.
 ---
 
 *Sources: bracketed numbers refer to the source list in `docs/research/mortgage-process.md`;
-named files are in `docs/research/` and `decisions/`. Refresh pass due after the apps ship
-(sales PLAN item 1).*
+named files are in `docs/research/` and `decisions/`. §4 follows the static rebuild's
+guided path (decision 0017).*

@@ -30,8 +30,9 @@ flows in scene 1: it issues the **asset credential** into the borrower's pod, al
 employment/income and credit-score issuers. Bank-sourced open banking and employer-sourced
 payroll verification are deliberately distinct issuers in the demo (org-map role 4).
 
-> SCREENSHOT-TODO: `apps/bank` Finicity-modelled asset-credential issuance flow
-> (scene 1).
+![Alder Bank, step 3](img/mastercard-bank-share.png)
+
+*Alder Bank, step 3: a signed account summary (last four digits only) written to Alex's data vault; transactions stay with the bank.*
 
 ## The proposition
 

@@ -44,8 +44,12 @@ with zero-knowledge proofs so the underlying values never leave the pod (decisio
   and service workers by top-level site, so in-browser pods cannot be shared across separate
   `*.vercel.app` projects. Every app is therefore a path on one site; the same build can serve
   one hostname per organisation once a custom domain is attached (`docs/rebuild/design.md`).
-- **Partner-phase path:** migrate storage to the sparq native server + Keycloak (DPoP support
-  is official in Keycloak 26.4+); apps change only runtime-config base URLs (decision 0011).
+- **Partner-phase path:** from in-browser pods to a hosted pod provider, in stages: host per
+  organisation on a custom domain, hosted pods (the apps already use ordinary Solid HTTP),
+  real Solid-OIDC sign-in, then the borrower's choice of provider
+  (`partner-proposal-template.md` §5; `docs/rebuild/design.md` §d.3). The earlier sparq native
+  server + Keycloak plan (decision 0011) was superseded by decision 0017; the hosted server and
+  identity provider need a fresh decision.
 
 ### Credentials
 
@@ -59,7 +63,7 @@ with zero-knowledge proofs so the underlying values never leave the pod (decisio
   the only suite the ZK circuits can verify (decision 0004; zkp-fit Q1).
 - **Revocation vs freshness are deliberately separate** (decision 0007): Bitstring Status List
   per issuer handles *revocation only*; *freshness* is short validity windows plus one-click
-  re-issue through an existing grant — which is exactly the beat scene 4 dramatizes against
+  re-issue by the issuer — which is exactly the beat guided-path step 16 dramatizes against
   the 10-business-day employment-verification rule [10].
 - **Validation:** nine closed SHACL shapes, one per pod resource, CI-validated; the shapes pin
   the ZK digit budgets so shapes and circuits cannot drift (`packages/data-model`).
@@ -69,10 +73,10 @@ with zero-knowledge proofs so the underlying values never leave the pod (decisio
 - **WAC** (Web Access Control) throughout, written only through typed access-control wrappers —
   never hand-built ACL documents. Grants are scoped to named resources, revocable, and created
   or revoked by the borrower's wallet.
-- **Every grant/revoke writes a DPV consent receipt** into the pod; the wallet renders the
-  ledger scene 5 ends on. This ledger is an **application-level feature, not a Solid protocol
-  feature** (decision 0006) — we never claim the protocol audits for free. It records
-  grants and revocations (a complete authorization history), not every individual read.
+- **Every grant/revoke writes a DPV consent receipt** into the pod; the journey ledger
+  the guided path ends on (step 24) is built from the vault's own request log: who read what,
+  under which grant, which grants ended. It is an **application-level feature, not a Solid
+  protocol feature** (decision 0006) — we never claim the protocol audits for free.
 
 ### Presentation and cross-app trust
 
@@ -217,17 +221,18 @@ residue vocabulary is published openly (decision 0010).
 
 ### What is real vs simulated
 
-**Real, working technology:** the pods and WAC enforcement (two server implementations); VC
+**Real, working technology:** the pods and WAC enforcement (sparq's Solid server, compiled to WebAssembly, in the
+visitor's browser; a refused read is a real 403); VC
 2.0 issuance/verification with `eddsa-rdfc-2022` signatures; SHACL validation in CI; the
 DPV consent receipts; the in-browser ZK proving and verification (real Noir/UltraHonk
 cryptography — never a mock); the FIBO data model at dereferenceable IRIs.
 
-**Simulated, and labelled on screen:** all personas and data (`simulated: true` on every API
-payload); the default mode's login and holder binding; the credit pull, AUS findings logic,
+**Simulated, and labelled on screen:** all organisations, personas and data (fictional, decision
+0017); sign-in, including the holder when a proof is presented (there is no identity
+provider); the credit pull, AUS findings logic,
 eClose ceremony, and eNote registry (simulations of the real artifacts — the AUS app models
-the role, it does not run GSE underwriting); the scene-4 time jump (credentials seeded with
-back-dated validity windows — no fake clock). Tier B composed proofs are precomputed offline
-and verified live, labelled exactly that way (master narrative §6; zkp-fit Q4).
+the role, it does not run GSE underwriting); the calendar (the step card's simulated dates). See
+master narrative §6 and the site's honesty page (`/welcome/honesty`).
 
 **Who else has done this?**
 Everyone has done a piece: the GSEs' validation programmes proved verified digital data saves
@@ -239,10 +244,12 @@ receipted consent — that combination is this showcase (prior-art, differentiat
 
 ### Engineering choices
 
-**Why two Solid servers?**
-sparq's WASM server is the primary rail (it is what makes free in-browser pods possible);
-CSS 7.1.9 serves the live-login mode. Running the same apps against both is an
-interoperability proof, not an accident (decision 0011).
+**Why sparq's WebAssembly server?**
+It is what makes free, instant in-browser pods possible: every pod runs in the visitor's
+browser, with no server to operate. The earlier second rail (a hosted server for a live-login
+mode, decision 0011) was retired by decision 0017. The apps use ordinary Solid HTTP, so
+pointing them at a hosted Solid server is the partner-phase path (`docs/rebuild/design.md`
+§d.3).
 
 **Why not BBS+ selective disclosure?**
 Two reasons. The W3C `bbs-2023` cryptosuite provides selective disclosure and unlinkability
@@ -255,7 +262,7 @@ Not over two hidden operands — the circuits do no arithmetic between two hidde
 we say so rather than fake it. Honest recasts exist (disclose income and ZK-prove hidden debt
 ≤ a public bound derived from it), and the demo's scope keeps ZK to pre-qualification
 thresholds only; at formal underwriting it switches, on screen, to granted access with real
-figures (zkp-fit Q3; master narrative scene 2 watch-outs).
+figures (zkp-fit Q3; master narrative §4, chapter 2 watch-outs).
 
 **What are the proving numbers?**
 Indicative, non-canonical (zkp-fit Q2): in-browser prove ~306 ms–1.29 s for a threshold proof
@@ -265,10 +272,11 @@ that unlock ~4x multithreading); verify ~63–174 ms; proof ~8.4 kB; native prec
 
 **What would building it for real take?**
 Per role, roughly what each one-pager's "what building it for real entails" section says. The
-shared platform path is already mapped (decision 0011): native sparq server + Keycloak for
-identity, an external ZK audit, per-org sanctioned branding sign-off, MISMO engagement
+shared platform path is mapped in `partner-proposal-template.md` §5 (in-browser pods to a
+hosted pod provider, with real Solid-OIDC identity), plus an external ZK audit, per-org sanctioned branding sign-off, MISMO engagement
 through its open workgroups, and CDMC as the governance frame. Per-role product proposals
-(scope, effort bands, pilot structure) follow for each org that engages (sales PLAN item 7).
+(scope, effort bands, pilot structure) follow for each org that engages, from
+`partner-proposal-template.md` (sales PLAN item 7).
 
 ---
 

@@ -27,8 +27,13 @@ It is the payoff screen of the entire demo: the borrower enumerates exactly who 
 granted access to what, something no participant in today's process can do (mortgage-process
 §3; master narrative, scene 5).
 
-> SCREENSHOT-TODO: `apps/servicer` servicing-transfer approval + the wallet ledger view it
-> triggers (scene 5).
+![Marigold Loan Servicing, step 21](img/truist-servicer-connect.png)
+
+*Marigold Loan Servicing, step 21: the new servicer asks the vault for three things and nothing more.*
+
+![Journey ledger, step 24](img/truist-ledger.png)
+
+*Journey ledger, step 24: who read what, under which grant, and what never left the vault, counted from the vault's own log.*
 
 ## The proposition
 

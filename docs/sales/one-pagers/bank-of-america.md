@@ -27,8 +27,13 @@ pod-held credentials and the Loan Estimate lands back in the borrower's pod insi
 3-business-day window [4][5]. Scene 4: the pre-close freshness check resolves by issuer
 re-issue through the existing grant, not re-collection [10].
 
-> SCREENSHOT-TODO: `apps/lender-desk` URLA prefill view (scene 3) and LE-delivered timeline
-> card.
+![Juniper Home Loans (borrower portal), step 8](img/bank-of-america-application.png)
+
+*Juniper Home Loans (borrower portal), step 8: the application filled from Alex's data vault, each answer showing its source; six items complete the application.*
+
+![Juniper Home Loans, step 11](img/bank-of-america-loan-estimate.png)
+
+*Juniper Home Loans, step 11: the Loan Estimate delivered to the vault inside the three-business-day limit.*
 
 ## The proposition
 
