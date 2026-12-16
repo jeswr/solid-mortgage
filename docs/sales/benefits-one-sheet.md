@@ -39,15 +39,16 @@ chain — and gives the borrower the controls.
 | Freshness windows forcing re-verification | **credit docs ≤ 4 months old [12]; verbal VOE ≤ 10 business days before note [10]; credit refresh from first pull to closing [22]** | mortgage-process §4 |
 
 **Demo answer:** a credential is issued once into the borrower's pod; freshness is a one-click
-re-issue through an existing grant — re-collection eliminated (SPEC scene 4).
+re-issue by the issuer, which revokes the old credential — re-collection eliminated
+(`docs/rebuild/design.md` §b.5 step 16; master narrative §4, chapter 4).
 
 ## Who holds the borrower's data — before and after
 
 | | Today | In the demo |
 |---|---|---|
 | Copies | **12 artifact classes, each held by 2–4 parties** (lender, AUS/GSE, vendor, agent…); the servicing file — "a full copy of most of the above" — passes to **every successive servicer** | **Source data lives once, in the borrower's pod**; parties get scoped, revocable, receipted access — durable copies only where retention rules require them |
-| Borrower visibility | Cannot enumerate who holds what | Grant/revocation receipt ledger, on screen (app-level, decision 0006) |
-| Source | mortgage-process §3 | SPEC §2 scene 5 |
+| Borrower visibility | Cannot enumerate who holds what | Journey ledger built from the vault's own request log: who read what, under which grant, which grants ended (app-level, decision 0006) |
+| Source | mortgage-process §3 | `docs/rebuild/design.md` §b.5 steps 7, 21–24 |
 
 ## Why copies are a liability
 
@@ -68,8 +69,8 @@ re-issue through an existing grant — re-collection eliminated (SPEC scene 4).
 
 ---
 
-*Concept demonstration — data simulated, organisations shown role-first ("modelled on X"), no
-affiliation or endorsement implied. Caveats that travel with these numbers: Mastercard's EDMA
+*Concept demonstration — every organisation, person and figure in the demo is fictional
+(decision 0017); no affiliation or endorsement implied. Caveats that travel with these numbers: Mastercard's EDMA
 membership is publicly unconfirmed; the eOriginal ~92% eNote share is dated Jan 2022; Microsoft
-is a CDMC workgroup participant, not a member (research-gaps §3). Refresh due after the apps
-ship (sales PLAN item 2).*
+is a CDMC workgroup participant, not a member (research-gaps §3). Re-checked 16 Dec 2026 against public
+sources: none of the three could be resolved, so all three stay as stated.*
