@@ -3,12 +3,23 @@
  * Pre-qualification by proof (tour steps 5 and 6). Alex proves two thresholds to a lender
  * without showing the numbers and without granting any access to the pod.
  *
- * - The lender publishes a challenge in its own pod: a fresh nonce and the thresholds it asks for.
+ * - The lender opens a challenge in its own pod for one named applicant: a fresh nonce and the
+ *   thresholds it asks for. The drawer it sits in is readable by the applicant alone (seed.ts), so
+ *   the pod server lets no one else learn the nonce.
  * - Alex's wallet reads its own credentials and their issuer-signed operand anchors, makes one
  *   proof per threshold bound to the lender's nonce, and appends a presentation to the lender's
  *   inbox. The presentation holds the proofs and the anchors. It holds no income and no score.
  * - The lender checks each proof against the anchor, the anchor against its issuer, and its own
  *   nonce; then it deletes the challenge, so the same presentation cannot be used twice.
+ *
+ * Holder binding (L12 NEW-5). The inbox accepts appends from any signed-in agent and the pod
+ * server records no writer, so the presentation's `holder` field is only what the presenter
+ * wrote. The lender never trusts it: every anchor must name the applicant the lender opened the
+ * challenge for, and a presentation whose `holder` says otherwise is refused. What ties the
+ * presenter to that applicant is the nonce: each proof is bound to it, and only the applicant
+ * could read it. Limits, stated in the result's copy (PREQUALIFICATION_BINDING_LIMIT): sign-in is
+ * simulated, so this is as strong as the pod server's notion of who is reading; the applicant
+ * can pass the nonce to someone else; and the lender knows its own nonce.
  *
  * The presentation and the challenge are JSON, not RDF: a proof is bytes for a verifier.
  */
@@ -20,7 +31,7 @@ import {
   MORT,
   ZkOperandAnchor,
 } from "@mortgage/data-model";
-import type { OrgSlug } from "@mortgage/demo-kit/registry";
+import type { HolderId, OrgSlug } from "@mortgage/demo-kit/registry";
 import type { TierAProofJson, TierAStatement } from "@mortgage/vc-kit";
 import { DataFactory } from "n3";
 import { PREQUALIFICATION } from "./facts.js";
@@ -65,13 +76,18 @@ export const STATEMENT_SOURCES: Readonly<
 export interface PrequalificationChallenge {
   readonly type: "PrequalificationChallenge";
   readonly lender: string;
+  /** The WebID the lender opened this challenge for: the only other agent that can read it. */
+  readonly applicant: string;
   readonly nonce: string;
   readonly statements: readonly TierAStatement[];
 }
 
 export interface ThresholdPresentation {
   readonly type: "ThresholdPresentation";
-  /** The presenter's WebID. Each anchor must name the same subject. */
+  /**
+   * The WebID the presenter claims. Self-asserted: the lender checks it equals the challenge's
+   * applicant and binds every anchor to the applicant, never to this field.
+   */
   readonly holder: string;
   /** The challenge this answers. */
   readonly challenge: string;
@@ -88,12 +104,24 @@ export function challengeUrl(world: Pick<World, "podOrigin">, lender: Prequalify
   return podUrl(world, lender, "prequalification/challenge");
 }
 
-/** The lender opens a pre-qualification: a fresh single-use nonce, readable by anyone. */
+/**
+ * What a pre-qualification result can and cannot promise about who presented. Part of the
+ * lender's record of a passing result.
+ */
+export const PREQUALIFICATION_BINDING_LIMIT =
+  "Who presented: the proofs answer a challenge only the applicant's sign-in could read, and every anchor names the applicant. Sign-in in this demo is simulated, so this is as strong as the pod's access control and no stronger; an applicant who passes the challenge on lets someone else answer it.";
+
+/**
+ * The lender opens a pre-qualification for one applicant: a fresh single-use nonce, readable
+ * (through the drawer's ACL, seed.ts) by that applicant alone.
+ */
 export async function openPrequalification(
   world: World,
   lender: PrequalifyingLender,
+  applicant: HolderId = "alex",
 ): Promise<PrequalificationChallenge> {
   const challenge: PrequalificationChallenge = {
+    applicant: webid(world, applicant),
     lender: webid(world, lender),
     nonce: globalThis.crypto.randomUUID(),
     statements: PREQUALIFICATION_STATEMENTS,
@@ -203,6 +231,12 @@ export async function verifyPresentation(
   }
   if (live !== undefined) {
     const challenge = live;
+    // The holder the lender expects, never the one the presentation names (module comment).
+    const applicant = typeof challenge.applicant === "string" ? challenge.applicant : "";
+    if (applicant === "") errors.push("the challenge names no applicant");
+    else if (presentation.holder !== applicant) {
+      errors.push("the presentation names a holder other than the applicant");
+    }
     const { tierAProofFromJson, verifyTierA } = await vcKit();
     for (const asked of challenge.statements) {
       const offered = presentation.statements.find(
@@ -234,7 +268,7 @@ export async function verifyPresentation(
         statusFetch: fetcher,
         trustedIssuers: [webid(world, source.issuer)],
         webIdFetch: fetcher,
-        webid: presentation.holder,
+        webid: applicant,
       });
       for (const error of outcome.errors) errors.push(`${asked.field}: ${error.code}`);
     }
@@ -247,7 +281,7 @@ export async function verifyPresentation(
       about: presentationUrl,
       creator: webid(world, lender),
       description: qualified
-        ? `Pre-qualified, not a commitment to lend. Proved without disclosure: monthly income of at least $${PREQUALIFICATION.minimumMonthlyIncomeUsd.toLocaleString("en-US")} and a credit score of at least ${PREQUALIFICATION.minimumCreditScore}. Received: two proofs and two issuer anchors. Not received: the income, the score, or any document.`
+        ? `Pre-qualified, not a commitment to lend. Proved without disclosure: monthly income of at least $${PREQUALIFICATION.minimumMonthlyIncomeUsd.toLocaleString("en-US")} and a credit score of at least ${PREQUALIFICATION.minimumCreditScore}. Received: two proofs and two issuer anchors. Not received: the income, the score, or any document. ${PREQUALIFICATION_BINDING_LIMIT}`
         : `Not pre-qualified: ${errors.join("; ")}`,
       iri: podUrl(world, lender, "quotes/prequalification"),
       issued: at(world, time),
