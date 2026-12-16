@@ -97,7 +97,9 @@ const VERDICT_SCHEMA = {
 function pickPersona(surface) {
   const s = (surface || '').toLowerCase()
   if (s.startsWith('apps/')) return 'solid-app-builder'
-  if (s.startsWith('packages/ui')) return 'solid-frontend-dev'
+  // packages/ui was deleted in the static rebuild (decision 0017); these hold the shared UI.
+  if (['packages/demo-kit', 'packages/tour', 'packages/lens'].some((p) => s.startsWith(p)))
+    return 'solid-frontend-dev'
   if (s.startsWith('packages/data-model')) return 'solid-data-modeler'
   if (s === 'e2e' || s.startsWith('e2e/')) return 'solid-test-engineer'
   if (s === 'infra' || s === 'deploy' || s.startsWith('.github')) return 'solid-devops'
