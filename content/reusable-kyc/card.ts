@@ -27,6 +27,7 @@ import {
   readDataset,
   statusOf,
   type World,
+  webid,
 } from "../mortgage/world.js";
 import { ORGS } from "../orgs.js";
 import { ATTESTATION_CLASS, attestationUrl } from "./attestation.js";
@@ -91,6 +92,8 @@ export async function verifyIdentity(world: World, time: string): Promise<Verifi
   const { verifyWithTrustList } = await vcKit();
   const result = await verifyWithTrustList(body, {
     expectShape: "kyc-attestation-credential",
+    // The statement must be about Alex, whose pod Pennant read it from (holder binding).
+    expectSubject: webid(world, "alex"),
     now: at(world, time),
     statusFetch: card,
     trustList: { document: await readTrustedListText(world), iri: trustedListUrl(world) },

@@ -557,6 +557,8 @@ export const agents = {
         "appraisal-credential",
         ["appraisal"],
         "15:10",
+        // The report is delivered from the appraiser's pod, so name whose it must be.
+        "alex",
       );
       if (!check.result.verified) throw new Error("the appraisal did not verify");
       world.note({
