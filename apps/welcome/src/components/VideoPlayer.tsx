@@ -254,7 +254,7 @@ export function VideoPlayer({
       </div>
 
       {demo.chapters.length > 0 ? (
-        <nav className="chapters" aria-labelledby={chaptersId}>
+        <nav className="chapters" aria-label={`Chapters of ${demo.videoTitle}`}>
           <p id={chaptersId} className="chapters__heading">
             Chapters
           </p>

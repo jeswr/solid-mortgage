@@ -225,10 +225,11 @@ function Shell({ dayOne }: { dayOne?: string }) {
   );
   return (
     <DeskContext.Provider value={desk}>
-      <TrustBanner signedInAs={personaOf(role)} />
+      {/* First in the page, before the banner's links: axe counts a skip link only there. */}
       <a href="#main" className="skip">
         Skip to content
       </a>
+      <TrustBanner signedInAs={personaOf(role)} />
       <div className="desk">
         <Sidebar
           role={role}
