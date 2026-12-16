@@ -49,13 +49,13 @@ import { encOf, oneShotNonce } from "./zk-support.js";
 const PROVE_TIMEOUT = 180_000;
 const SESSION = "lending-session";
 
-export const NSF_STATEMENT: TierAStatement = { field: MORT.nsf90Count, op: "eq", bound: 0 };
-export const CASH_FLOW_STATEMENT: TierAStatement = {
+const NSF_STATEMENT: TierAStatement = { field: MORT.nsf90Count, op: "eq", bound: 0 };
+const CASH_FLOW_STATEMENT: TierAStatement = {
   field: MORT.cashFlowScoreValue,
   op: "ge",
   bound: 660,
 };
-export const LENDING_INCOME_STATEMENT: TierAStatement = {
+const LENDING_INCOME_STATEMENT: TierAStatement = {
   field: MORT.monthlyGrossIncomeUsd,
   op: "ge",
   bound: 2200,

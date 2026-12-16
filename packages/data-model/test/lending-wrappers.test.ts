@@ -32,7 +32,7 @@ const ENVELOPE = {
   validUntil: new Date("2027-02-02T10:00:00Z"),
 };
 
-export const CASH_FLOW = {
+const CASH_FLOW = {
   ...ENVELOPE,
   accountLast4: "3318",
   averageDailyBalanceUsd: 940,
@@ -247,7 +247,7 @@ describe("payout instruction", () => {
   });
 });
 
-export const LENDING_FIXTURE_INPUTS = {
+const LENDING_FIXTURE_INPUTS = {
   "adverse-action-notice": () => buildAdverseActionNotice(NOTICE),
   "cash-flow-credential": () => buildCashFlowCredential(CASH_FLOW),
   "closed-end-disclosure": () => buildClosedEndCreditDisclosure(DISCLOSURE),
