@@ -9,7 +9,7 @@ a threshold over a hidden value. Security-critical: every gate fails closed.
 | Area | Entry points |
 |---|---|
 | Issue | `issueCredential` signs a typed claim set after its SHACL shape passes |
-| Verify | `verifyCredential` checks signature, shape, validity window, issuer and status |
+| Verify | `verifyCredential` checks signature, shape, validity window, issuer, status and (with `expectSubject`) the holder |
 | Rely | `verifyWithTrustList` adds a required status entry and membership of a scheme's trusted-issuer list |
 | Status | `StatusListClient` hosts one Bitstring Status List per issuer |
 | Re-issue | `reissueCredential` revokes the old credential and issues its successor |
@@ -24,6 +24,18 @@ deleted and is due for removal; new code uses the title commitment.
 
 Precomputed proof manifests were removed in the static rebuild. The only proof
 this package makes is the live threshold proof.
+
+## Binding a credential to its holder
+
+`verifyCredential(body, { expectSubject: holderWebId, ... })` adds the holder binding: the
+credential must have exactly one `credentialSubject` and it must be that IRI. Anything else is
+`SUBJECT_MISMATCH`, including a blank-node subject, two subjects, and an empty `expectSubject`
+(which is never read as "no expectation"). Without it, a validly signed, unrevoked credential
+that an issuer wrote about someone else passes every other gate, so a reader that knows whose
+pod it is reading must pass the holder's WebID. Every reader in `content/` does
+(`checkAtSource` in `content/mortgage/issuers.ts` takes the holder as a required argument;
+`verifyWithTrustList` passes the option through). `verifyTierA` binds the anchor's subject to
+its own `webid` option, which the caller must take from something the presenter cannot write.
 
 ## Relying on another institution's checks
 
@@ -64,6 +76,22 @@ A status list is itself a signed credential with a validity window, 24 hours
 by default. A demo whose calendar jumps by weeks either gives the issuer's
 `StatusListClient` a longer `listLifetimeMs` or calls `refresh({ now })` when
 the day changes. A verifier refuses an expired list.
+
+## Why the status list is `application/vc+ld+json` (sm-yqg)
+
+`StatusListClient` stores the list as `application/vc+ld+json`, not `application/ld+json` or
+Turtle, and this is a decision, not an oversight. The list is the W3C Bitstring Status List
+credential, which carries the remote VC 2.0 `@context`. The pod server parses JSON-LD on PUT
+and, correctly for an SSRF-guarded server, refuses a document with a remote context it would
+have to fetch. Under `application/vc+ld+json` the pod stores the bytes as an opaque document,
+byte-exact, which is also what a signed document needs. Verifiers fetch it and read it as JSON
+the way the W3C specification describes (solid-vc's resolver checks its proof, purpose and
+window), so nothing in the demo needs the list as RDF. The cost: the list is the one pod
+resource no RDF reader or SHACL shape sees, which is why the journey tests' "everything is RDF"
+checks list it as an exception. The fix belongs upstream: a pinned-context allowlist in the
+pod server (serve the VC 2.0 and Bitstring Status List contexts from a local, hash-pinned copy
+and parse only those), recorded in `docs/rebuild/wasm-findings.md` §11 item 13. Until then the
+list stays opaque.
 
 ## Keys come from the caller
 
@@ -160,4 +188,13 @@ file and a new pin. In Node, bb.js uses its native binary and its own CRS
 handling, unchanged.
 
 `@mortgage/vc-kit/seed-tooling` is Node-only (it drives the sparq native
-helper) and must not be imported from browser code.
+helper) and must not be imported from browser code. It is capture and test
+tooling only: nothing outside this package imports it, and the site never
+loads it. Its importers are `scripts/capture-fixtures.mjs` (`pnpm run
+capture:fixtures`, which regenerates `test/fixtures/` such as the operand
+encodings behind `CAPTURED_OPERAND_ENCODINGS`), the native fixture test
+(`test/seed-tooling-native.test.ts`, skipped unless a sparq checkout is given),
+its plumbing test (`test/seed-tooling.test.ts`), and the test rig, which takes
+the demo persona's values from `seed-tooling/demo.ts` so the capture and the
+tests cannot drift. The in-browser demo issues and anchors credentials with
+the root export (`issueCredential`, `mintCapturedOperandAnchor`).

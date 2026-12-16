@@ -182,3 +182,17 @@ and SPARQL Update nested up to 100,000 levels did not trap.
     `body.byteLength` first.
 12. The root export's dispatcher (`createPodDispatcher`) is Node-only because of `node:buffer`. A browser-safe
     dispatcher export would remove the need for downstream reimplementations.
+13. **A pinned-context allowlist for JSON-LD** (sm-yqg). The server refuses JSON-LD whose `@context` is remote,
+    which is right for an SSRF-guarded server, but it leaves no way to store the W3C VC 2.0 and Bitstring Status
+    List documents as RDF. The demo stores its status lists as `application/vc+ld+json` (opaque, byte-exact) and
+    its verifiers read them as JSON (`packages/vc-kit/README.md`, "Why the status list is
+    `application/vc+ld+json`"). Request: an opt-in allowlist of context IRIs served from local, hash-pinned
+    copies (at least `https://www.w3.org/ns/credentials/v2`), so those documents parse without a network fetch
+    and any other remote context is still refused.
+14. **No record of who wrote a resource** (L12 NEW-5). A member POSTed to an `acl:Append` inbox carries no
+    writer: no header, no `.meta`, nothing in the container listing. A recipient cannot tell which
+    authenticated agent sent a message, so any field naming the sender is self-asserted. The demo works around
+    it for pre-qualification by keeping the challenge readable by the applicant only
+    (`content/mortgage/prequalification.ts`). Request: record the authenticated WebID of the creating request
+    (for example as a server-managed `dcterms:creator` in the resource's description, or a response header on
+    GET), so an inbox recipient can bind a message to its sender.

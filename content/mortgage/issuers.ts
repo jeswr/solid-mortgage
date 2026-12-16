@@ -11,7 +11,7 @@ import {
   type MortgageResourceKind,
   RESOURCE_TARGET_CLASSES,
 } from "@mortgage/data-model";
-import { HOLDERS, isHolderId, type PodOwner } from "@mortgage/demo-kit/registry";
+import { HOLDERS, type HolderId, isHolderId, type PodOwner } from "@mortgage/demo-kit/registry";
 import type {
   CredentialClaims,
   CredentialKind,
@@ -167,9 +167,27 @@ export interface SourceCheck {
 }
 
 /**
+ * The holder whose pod `url` is in. Throws for a URL in an organisation's pod or outside the
+ * demo's pods: a reader checking such a credential must name the holder it expects.
+ */
+export function holderOfPod(world: Pick<World, "podOrigin">, url: string): HolderId {
+  const pods = `${world.podOrigin}/pods/`;
+  const owner = url.startsWith(pods) ? url.slice(pods.length).split("/")[0] : undefined;
+  if (!isHolderId(owner) || !url.startsWith(podUrl(world, owner))) {
+    throw new Error(
+      `${url} is not in a holder's pod: name the holder the credential must be about`,
+    );
+  }
+  return owner;
+}
+
+/**
  * Read a credential from where it lives, as `reader`, and check it at source: the signature
  * against the key in the issuer's own WebID profile, the shape, the validity window on the demo
- * calendar, and the issuer's status list. A refused read throws; a failed check is returned.
+ * calendar, the issuer's status list, and that the credential is about `holder`. The holder
+ * defaults to the one whose pod the reader went to (`holderOfPod`); a credential read from
+ * anywhere else needs it named. A validly signed credential about someone else placed in the
+ * holder's pod fails with `SUBJECT_MISMATCH`. A refused read throws; a failed check is returned.
  */
 export async function checkAtSource(
   world: World,
@@ -178,12 +196,14 @@ export async function checkAtSource(
   kind: MortgageResourceKind,
   trustedIssuers: readonly PodOwner[],
   time = "12:00",
+  holder: PodOwner = holderOfPod(world, url),
 ): Promise<SourceCheck> {
   const fetcher = world.fetchAs(reader);
   const body = await readText(fetcher, url);
   const { verifyCredential } = await vcKit();
   const result = await verifyCredential(body, {
     expectShape: kind,
+    expectSubject: webid(world, holder),
     now: at(world, time),
     statusFetch: fetcher,
     trustedIssuers: trustedIssuers.map((issuer) => webid(world, issuer)),
