@@ -135,6 +135,13 @@ export function feedbackHref(pathname?: string): string {
   return appUrl(FEEDBACK_SLUG, "", { from: from === FEEDBACK_SLUG ? undefined : from });
 }
 
+/**
+ * The accessible name of the banner's region landmark. The banner sits above each app's own
+ * landmarks, so it is one itself (axe `region`): a named `<section>`, which may appear at any
+ * depth, unlike `<aside>` (a complementary landmark must be top-level).
+ */
+export const TRUST_REGION_LABEL = "About this demo";
+
 export interface TrustBannerProps {
   /** Overrides the persona from the registry (the engine passes the current session's). */
   signedInAs?: { name: string; role?: string } | null;
@@ -144,7 +151,7 @@ export interface TrustBannerProps {
  * The concept-demo banner, the fictional-organisation line and, when someone is shown as signed
  * in, the simulated sign-in line, then a "Give feedback" link to the feedback page (on every
  * route of every app: a plain link, so no app's first load grows). Its own inline styles, so it
- * renders even if app CSS fails.
+ * renders even if app CSS fails. All of it is one region landmark named "About this demo".
  */
 export function TrustBanner({ signedInAs }: TrustBannerProps) {
   const org = useDemoOrg();
@@ -152,7 +159,7 @@ export function TrustBanner({ signedInAs }: TrustBannerProps) {
   const pathname = typeof window === "undefined" ? undefined : window.location.pathname;
   const onFeedbackPage = pathname !== undefined && appSlugOfPath(pathname) === FEEDBACK_SLUG;
   return (
-    <div data-demo-trust="">
+    <section aria-label={TRUST_REGION_LABEL} data-demo-trust="">
       <ConceptDemoBanner
         aboutHref={appUrl("welcome", HONESTY_PATH)}
         organization={org.organisation}
@@ -174,6 +181,6 @@ export function TrustBanner({ signedInAs }: TrustBannerProps) {
           </a>
         )}
       </p>
-    </div>
+    </section>
   );
 }
