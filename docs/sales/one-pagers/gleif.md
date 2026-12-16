@@ -26,7 +26,9 @@ LEI-as-identifier only; vLEI (KERI/ACDC) role credentials are partner-phase narr
 the build (SPEC §3; research-gaps C5). Your seat becomes visible wherever an org identity is
 resolved — the tour app's ecosystem map and each org's WebID profile.
 
-> SCREENSHOT-TODO: `apps/registry` ecosystem map with an org profile showing its LEI reference.
+![Halyard LEI Services (business-onboarding demo, step 2)](img/gleif-registry-identity.png)
+
+*Halyard LEI Services (business-onboarding demo, step 2): the register signs Northwind Logistics' identity credential, LEI included. The LEI is illustrative.*
 
 ## The proposition
 

@@ -27,7 +27,9 @@ extension, not one of the five scripted scenes — in the 10-minute cut the titl
 credential is a checklist beat in the journey rather than a played scene (SPEC §2). Your
 Endpoint adjacency also touches the closing app's territory (org-map role 7).
 
-> SCREENSHOT-TODO: `apps/title` title-clear credential issuance flow.
+![Sextant Title & Escrow, step 14](img/first-american-commitment.png)
+
+*Sextant Title & Escrow, step 14: the title commitment issued into the vault after reading only Alex's name and the purchase contract.*
 
 ## The proposition
 

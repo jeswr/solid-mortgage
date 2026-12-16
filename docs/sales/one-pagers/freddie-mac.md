@@ -28,7 +28,9 @@ credentials. Scene 4: the pre-close freshness check finds the employment credent
 (verbal VOE ≤ 10 business days before note, B3-3.1-04 [10]); one click re-issues it through
 the existing grant and the AUS re-runs — re-issue, not re-collection.
 
-> SCREENSHOT-TODO: `apps/aus` findings screen after the scene-4 re-run.
+![Castellan Housing Finance, step 10](img/freddie-mac-source-checks.png)
+
+*Castellan Housing Finance, step 10: the underwriting service's source checks, three credentials read in the vault by reference and verified with their issuers.*
 
 ## The proposition
 
