@@ -390,6 +390,7 @@ button.primary:disabled {
   }
 
   .lines,
+  .lines caption,
   .lines tbody,
   .lines tr,
   .lines td {

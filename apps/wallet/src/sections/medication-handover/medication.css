@@ -6,6 +6,11 @@
   margin: 20px 4px 0;
 }
 
+.med-shared .med-h2 {
+  margin: 22px 0 0;
+  font-size: 1.25rem;
+}
+
 .med-h2.stopped {
   color: var(--coral-ink);
 }
@@ -106,7 +111,7 @@
   font-weight: 800;
 }
 
-.med-shared h2 {
+.med-shared > h2:first-child {
   margin: 0;
   font-size: 1.15rem;
 }

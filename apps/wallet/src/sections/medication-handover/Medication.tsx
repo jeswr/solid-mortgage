@@ -377,9 +377,12 @@ function HospitalChanges({ changes }: { changes: RequestsData["changes"] }) {
 /** What each grantee may do now, after the approval. */
 function NowShared({ grants }: { grants: readonly GrantRecord[] }) {
   const active = grants.filter((grant) => grant.state === "active" && isMedCode(grant.code));
+  // It replaces the request cards the visitor scrolled down to: bring it into view.
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => card.current?.scrollIntoView({ block: "center" }), []);
   const hospital = grants.find((grant) => grant.code === "M1");
   return (
-    <section className="notice success" role="status" data-testid="med-approved">
+    <section ref={card} className="notice success" role="status" data-testid="med-approved">
       <strong>Approved. Who can see your list now</strong>
       <ul>
         {active.map((grant) => (

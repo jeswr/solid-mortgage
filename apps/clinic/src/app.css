@@ -308,6 +308,10 @@ h2 {
     order: 2;
   }
 
+  .before-after {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .meds thead {
     position: absolute;
     width: 1px;

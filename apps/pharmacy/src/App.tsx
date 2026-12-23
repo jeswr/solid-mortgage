@@ -25,7 +25,7 @@ import type { QueueLine, QueueView } from "@mortgage/content/medication-handover
 import { PHARMACY_SEES } from "@mortgage/content/medication-handover/labels";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch } from "wouter";
 import { org } from "./org.ts";
 import { appWorld, journey, useAction, useDateOf, usePodState } from "./runtime.ts";
@@ -341,6 +341,12 @@ function Queue() {
   const dateOf = useDateOf();
   const [refreshed, setRefreshed] = useState<QueueLine[] | undefined>(undefined);
   const station = outcome.state === "ok" ? outcome.value : undefined;
+  // What an action did replaces the long check above it: bring the result into view.
+  const result = useRef<HTMLDivElement>(null);
+  const dispensed = dispense.outcome.state === "ok" && station?.pending === false;
+  useEffect(() => {
+    if (dispensed || refreshed !== undefined) result.current?.scrollIntoView({ block: "start" });
+  }, [dispensed, refreshed]);
   const live = station?.live;
   const checked = live === undefined ? undefined : dispensingChecks(live);
   const prescribed =
@@ -409,8 +415,10 @@ function Queue() {
         ) : null}
         {station !== undefined && !station.pending ? (
           <>
+            <div ref={result} />
             {refreshed !== undefined ? <Decided lines={refreshed} /> : null}
             <Receipt supplies={station.supplies} lines={refreshed} />
+            {refreshed === undefined ? <Scope /> : null}
             <button
               type="button"
               className="primary"
@@ -437,9 +445,7 @@ function Queue() {
             ) : null}
             {refreshed !== undefined ? (
               <Lines lines={refreshed} testid="pharmacy-refreshed" />
-            ) : (
-              <Scope />
-            )}
+            ) : null}
           </>
         ) : null}
         {dispense.outcome.state === "refused" ? <Refused /> : null}
