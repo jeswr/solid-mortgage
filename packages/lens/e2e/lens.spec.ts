@@ -516,7 +516,7 @@ test("the default is the step, its button and one line; the detail stays as the 
   // The proof the demos turn on needs no detail opened.
   await through(page, 21);
   await expect(refused).toBeVisible();
-  await expect(refused).toContainText("Refused Fernhollow tried to read Route plan");
+  await expect(refused).toContainText("Refused. Fernhollow tried to read Route plan");
   await expect(refused).toBeInViewport({ ratio: 1 });
   await shot(page, info, "refusal, detail closed");
   await axe(page);

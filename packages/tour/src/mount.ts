@@ -62,6 +62,8 @@ export interface MountOptions {
   calendar?: LensCalendar;
   store?: TourStore;
   navigate?: (url: string) => void;
+  /** Start with the Lens folded away, on a page that is not about a request yet. */
+  folded?: boolean;
   /** Where to put the Lens (default `document.body`). */
   container?: HTMLElement;
   /** URL to parse for tour parameters (default `location.href`). */
@@ -197,6 +199,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   const lens = doc.createElement("solid-lens");
   if (windowMode) lens.setAttribute("layout", "window");
   else lens.setAttribute("popout", "");
+  if (opts.folded && !windowMode) lens.setAttribute("collapsed", "");
   let bottomInset = 0;
   let hint: TargetHint | undefined;
   const onInset = (ev: Event) => {

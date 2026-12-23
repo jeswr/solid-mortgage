@@ -350,8 +350,6 @@ export class SolidLens extends HTMLElement {
 
   set collapsed(value: boolean) {
     this.toggleAttribute("collapsed", value);
-    this.els.toggle.setAttribute("aria-expanded", String(!value));
-    this.els.railToggle.setAttribute("aria-expanded", String(!value));
     this.renderToggle();
     this.emitInset();
     if (this._model) this.invalidate();
@@ -662,8 +660,6 @@ export class SolidLens extends HTMLElement {
     if (before !== this.getAttribute("layout") && !wide && before === null) {
       // A phone starts with the sheet peeking so the app stays usable.
       this.toggleAttribute("collapsed", true);
-      this.els.toggle.setAttribute("aria-expanded", "false");
-      this.els.railToggle.setAttribute("aria-expanded", "false");
     }
     this.renderToggle();
     this.emitInset();
@@ -820,6 +816,8 @@ export class SolidLens extends HTMLElement {
     if (!this.els) return;
     const c = this.collapsed;
     const sheet = this.layout === "sheet";
+    for (const b of [this.els.toggle, this.els.railToggle])
+      b.setAttribute("aria-expanded", String(!c));
     replace(this.els.toggle, icon(sheet ? (c ? "up" : "down") : "collapse"));
     this.els.toggle.setAttribute(
       "aria-label",
@@ -904,14 +902,14 @@ export class SolidLens extends HTMLElement {
   }
 
   /**
-   * Under the title on a phone's collapsed sheet: what to do, and once it is done what Solid did,
+   * Under the title on a phone's collapsed sheet: what to do, and once it is done what Solid does here,
    * a refusal first. The open sheet says all of it.
    */
   private peekWhy(st: LensStep): HTMLElement | null {
     const refused = this.refusal();
     if (refused) return h("div", { class: "peek-why" }, this.refusalLine(refused));
     if (st.done && !st.summary && st.settling !== true && st.actionLabel !== undefined)
-      return h("div", { class: "peek-why" }, h("b", {}, "What Solid did: "), st.headline);
+      return h("div", { class: "peek-why" }, h("b", {}, "What Solid does here: "), st.headline);
     return st.body ? h("div", { class: "peek-why" }, st.body) : null;
   }
 
@@ -1143,10 +1141,10 @@ export class SolidLens extends HTMLElement {
       h(
         "span",
         {},
-        h("strong", { class: "refusal-word" }, "Refused"),
+        h("strong", { class: "refusal-word" }, "Refused."),
         " ",
         ...parts.map((p) => (typeof p === "string" ? p : h("b", {}, p.b))),
-        why ? `: ${why}.` : ".",
+        why ? ` (${why}).` : ".",
       ),
     );
   }

@@ -132,7 +132,7 @@ describe("a refusal", () => {
     lens.flush();
     expect(detail.hidden).toBe(true);
     expect(where(root).querySelector(".refusal")?.textContent).toMatch(
-      /^Refused Fernhollow tried to read Route plan: grant withdrawn/,
+      /^Refused\. Fernhollow tried to read Route plan \(grant withdrawn/,
     );
     // The next step has its own news.
     lens.setStep({ ...STEP, id: "after" });
@@ -148,17 +148,17 @@ describe("a refusal", () => {
     expect(root.querySelector("ol.entries")?.textContent).toContain("refused");
   });
 
-  it("is on a phone's collapsed sheet, which says what Solid did once a step is done", () => {
+  it("is on a phone's collapsed sheet, which says what Solid does once a step is done", () => {
     wide = false;
     const { lens, root } = mount(STEP, LOG.slice(0, 20));
     const why = () => root.querySelector(".peek-why")?.textContent;
     expect(why()).toBe("Press Send.");
     lens.setStep({ ...STEP, done: true });
     lens.flush();
-    expect(why()).toBe("What Solid did: The ranger's access has ended.");
+    expect(why()).toBe("What Solid does here: The ranger's access has ended.");
     lens.push(denied);
     lens.flush();
-    expect(why()).toContain("Refused Fernhollow tried to read Route plan");
+    expect(why()).toContain("Refused. Fernhollow tried to read Route plan");
   });
 });
 
