@@ -229,7 +229,9 @@ export interface PrequalificationOutcome {
 /**
  * The lender checks a presentation from its inbox. Every statement it asked for must be proved
  * against an anchor signed by the issuer it trusts for that field, for its own live nonce.
- * Passing or failing, the challenge is deleted afterwards.
+ * An answer that quotes the challenge's nonce spends it, passing or failing. One that does not
+ * leaves it: only the applicant can read the nonce, but any agent may post to the inbox, and a
+ * stranger's junk must not use up the applicant's one try.
  */
 export async function verifyPresentation(
   world: World,
@@ -293,7 +295,9 @@ export async function verifyPresentation(
       });
       for (const error of outcome.errors) errors.push(`${asked.field}: ${error.code}`);
     }
-    await remove(fetcher, challengeUrl(world, lender));
+    if (presentation.nonce === challenge.nonce) {
+      await remove(fetcher, challengeUrl(world, lender));
+    }
   }
   const qualified = errors.length === 0;
   const result = await putResource(

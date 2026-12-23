@@ -3,8 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every app is framed role-first ("modelled on X",
-never "by X"); no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1). Cotality is not an EDMA member — this is an
 external approach (org-map).*
 
@@ -19,13 +18,13 @@ requires the borrower's copy promptly on completion or 3 business days before co
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Plumbline Valuation (`apps/appraisal`, [`/appraisal/`](https://solid-mortgage.vercel.app/appraisal/)). Every organisation in the demo is fictional and no real name appears in it. The description below was written for the earlier five-scene build and is due a refresh against `docs/rebuild/design.md` §a before use.
+> **Current demo (static rebuild, decision 0017):** this role is played by Plumbline Valuation (`apps/appraisal`, [`/appraisal/`](https://solid-mortgage.vercel.app/appraisal/)). Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
-The Cotality-modelled flow issues the **appraisal-value credential** that
-feeds the underwriting file (decision 0002). Honestly scoped: appraisal internals are a
-product-phase extension, not one of the five scripted scenes — in the 10-minute cut your
-credential is referenced from the loan file rather than played on stage (SPEC §2). The seat
-exists in the build today; the spotlight grows in the partner phase.
+Plumbline is ordered by the lender's processor (step 12) and asks the borrower for two records
+only, the property and the purchase contract. At step 13 the appraiser reads both in the field
+app and signs the report as a credential. It goes to the lender, who gives the borrower a copy,
+and Plumbline's access ends with delivery. A read outside its two records is refused on
+screen. The report's figures are illustrative; the UAD form itself is not modelled.
 
 ![Plumbline Valuation, step 13](img/cotality-appraisal.png)
 
@@ -63,8 +62,7 @@ sector's property-identifier binding gets decided.
 ## The ask + next step
 
 Take the open appraisal seat in the partner phase (SPEC §12, external approaches). **Next
-step:** a demo walkthrough with the property-data / mortgage-solutions team — the property app
-plus scene 3's underwriting file — then scope an appraisal-value credential pilot on UAD 3.6
+step:** a demo walkthrough with the property-data / mortgage-solutions team — steps 12 and 13 — then scope an appraisal-value credential pilot on UAD 3.6
 data.
 
 ---

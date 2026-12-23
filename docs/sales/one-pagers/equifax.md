@@ -3,8 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every app is framed role-first ("modelled on X",
-never "by X"); no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1). Equifax is not an EDMA member — this is an
 external approach (org-map).*
 
@@ -20,14 +19,14 @@ employment verifications are fulfilled through it (org-map).
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Quillon Credit Bureau (`apps/bureau`, [`/bureau/`](https://solid-mortgage.vercel.app/bureau/)) for the credit file, and Ledgerly Payroll (`apps/payroll`, [`/payroll/`](https://solid-mortgage.vercel.app/payroll/)) for employment and income. Every organisation in the demo is fictional and no real name appears in it. The description below was written for the earlier five-scene build and is due a refresh against `docs/rebuild/design.md` §a before use.
+> **Current demo (static rebuild, decision 0017):** this role is played by Quillon Credit Bureau (`apps/bureau`, [`/bureau/`](https://solid-mortgage.vercel.app/bureau/)) for the credit file, and Ledgerly Payroll (`apps/payroll`, [`/payroll/`](https://solid-mortgage.vercel.app/payroll/)) for employment and income. Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
-Two of its three distinctly branded issuer flows are yours (decision
-0002): the flow modelled on The Work Number issues the **employment+income credential**, and
-the Equifax-modelled flow issues the **credit-score credential**, both into the borrower's pod
-(scene 1). Scene 4's freshness beat is also yours: the employment credential lapses against
-the 10-business-day verbal-VOE rule [10] and is re-issued in one click through the existing
-grant — issuer re-issue, not re-collection (decision 0007).
+Two seats. Ledgerly signs the **employment and income credential** (step 2) and re-issues it
+before closing under the grant it already has, meeting the 10-business-day rule [10] by issuer
+re-issue rather than re-collection (step 16, decision 0007). Quillon signs a consumer **credit
+summary** for the borrower to shop with (step 4). A lender does not underwrite on that summary:
+at step 9 Quillon checks the consumer's authorisation in the vault and releases its own
+three-bureau report to the lender and its underwriting service, outside the vault.
 
 ![Quillon Credit Bureau, step 4](img/equifax-bureau-share.png)
 
@@ -67,7 +66,7 @@ sheet, read-me) turns "trust us" into a certificate the lender's data office rec
 ## The ask + next step
 
 Join the partner phase as the double issuer — the external-approach list's first name
-(SPEC §12). **Next step:** a demo walkthrough of scenes 1 and 4 with the mortgage-verticals
+(SPEC §12). **Next step:** a demo walkthrough of steps 2, 4, 9 and 16 with the mortgage-verticals
 product teams, then scope an issuance pilot for one credential type (employment+income is the
 demo's showpiece).
 

@@ -3,8 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every app is framed role-first ("modelled on X",
-never "by X"); no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1).*
 
 ## Where you sit in the ecosystem
@@ -17,15 +16,13 @@ before closing [23][24] — one more document chased by phone and PDF today.
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Wrenfield Mutual (`apps/insurer`, [`/insurer/`](https://solid-mortgage.vercel.app/insurer/)): homeowner's insurance is now an interactive step before closing. Every organisation in the demo is fictional and no real name appears in it. The description below was written for the earlier five-scene build and is due a refresh against `docs/rebuild/design.md` §a before use.
+> **Current demo (static rebuild, decision 0017):** this role is played by Wrenfield Mutual (`apps/insurer`, [`/insurer/`](https://solid-mortgage.vercel.app/insurer/)): homeowner's insurance is now an interactive step before closing. Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
-Honestly stated: the insurance-binder credential is a named partner-phase extension, not one
-of the eight demo apps (SPEC §2, product-phase extensions; decision 0002). What the demo
-already shows is the mechanics your seat would reuse: scene 4's pre-close freshness check —
-lapsed credential, one-click issuer re-issue through an existing grant — is exactly the
-binder-before-closing pattern [23][24]. Your membership-restricted customer base is irrelevant
-for a demo (org-map role 12); your lender side is portrayed generically by the two lender
-apps.
+Wrenfield quotes from the property record and the appraisal in the vault, with no form to fill,
+and signs the **evidence of insurance** once into the vault (step 15). The lender reads it there
+before closing, which is the binder-before-closing requirement [23][24]. After the sale Wrenfield
+re-issues it naming the new owner in care of the new servicer, and the servicer reads the same
+record (steps 20 and 21).
 
 ![Wrenfield Mutual, step 15](img/usaa-insurance-bind.png)
 
@@ -47,8 +44,8 @@ escrow).
   policyholder's pod, replacing the emailed PDF.
 - Freshness and renewal semantics — annual renewal maps naturally onto credential re-issue;
   status lists cover mid-term cancellation (decision 0007).
-- Optional second seat: a USAA-modelled lender variant reusing the origination-portal pattern
-  the BofA-modelled app demonstrates.
+- Optional second seat: a member-lender variant reusing the origination-portal pattern
+  the Juniper app demonstrates.
 - Field mapping into the CoP's FIBO↔MISMO v3.4 binding table so the binder credential is
   readable by any conformant lender or servicer (org-map role 9).
 
@@ -61,7 +58,7 @@ consumer-permissioned data — assessed once, used by both business lines.
 ## The ask + next step
 
 Join the partner phase to add the insurance seat — the first-listed product-phase extension
-(SPEC §2). **Next step:** a demo walkthrough focused on scenes 4–5, then scope the
+(SPEC §2), now a step in the demo. **Next step:** a demo walkthrough focused on steps 15, 20 and 21, then scope the
 insurance-binder credential pilot with your insurance product and data teams.
 
 ---

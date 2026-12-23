@@ -1,6 +1,10 @@
 // AUTHORED-BY Claude Opus 5.5
 import { execFileSync } from "node:child_process";
 import { defineConfig, devices } from "@playwright/test";
+import { pinnedCrs } from "../../tools/pinned-crs.ts";
+
+// The spec makes the proofs in Node.
+process.env.CRS_PATH = pinnedCrs();
 
 /**
  * Runs against the assembled site (`pnpm run build` → ../../dist), served by tools/serve-dist.mjs

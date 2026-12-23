@@ -13,9 +13,9 @@ what building it for real entails, the CDMC hook, and the ask. Voice and claims 
 
 Seats are named by the app that plays the role in the current demo (static rebuild, decision
 0017): one site at <https://solid-mortgage.vercel.app/>, each app under `/<slug>/`, every
-organisation fictional (`content/orgs.ts`). Each pager's seat section was written for the
-earlier five-scene build, in which apps were "modelled on" the real organisations; refresh it
-against `docs/rebuild/design.md` §a before the pager is used.
+organisation fictional (`content/orgs.ts`). Each pager's seat section describes
+the 24-step guided path as of 23 Dec 2026 and cites its step numbers; check them against
+`content/mortgage/tour.ts` before a pager is used.
 
 | # | Organisation | One-pager | Seat (app) | EDMA status | Gate / note |
 |---|---|---|---|---|---|
@@ -25,8 +25,8 @@ against `docs/rebuild/design.md` §a before the pager is used.
 | 4 | Mastercard (Open Banking / Finicity) | [mastercard.md](mastercard.md) | Asset data (`apps/bank`, Alder Bank) | Member per internal sheet — **publicly unconfirmed** | **Gate: re-verify membership before use** (research-gaps C4) |
 | 5 | Wolters Kluwer (eOriginal) | [wolters-kluwer.md](wolters-kluwer.md) | eClosing, run by the settlement agent (`apps/title`, Sextant) | Member | eNote-share stat dated Jan 2022 — keep the date attached |
 | 6 | Verizon | [verizon.md](verizon.md) | Pod provider (`apps/wallet`, Cairn) | Member (confirmed Mar 2021) | Re-verify current engagement before outreach (decision 0003) |
-| 7 | USAA | [usaa.md](usaa.md) | Homeowner's insurance (`apps/insurer`, Wrenfield Mutual) | Member | Insurance is now an interactive step; pager needs its refresh |
-| 8 | GLEIF (Americas) | [gleif.md](gleif.md) | Org identity; business register and LEI issuer in the KYB demo (`apps/registry`, Halyard) | Member | Standards contribution, no app build |
+| 7 | USAA | [usaa.md](usaa.md) | Homeowner's insurance (`apps/insurer`, Wrenfield Mutual) | Member | Insurance is an interactive step (15) |
+| 8 | GLEIF (Americas) | [gleif.md](gleif.md) | Org identity; business register and LEI issuer in the KYB demo (`apps/registry`, Halyard) | Member | Standards contribution |
 | 9 | Truist | [truist.md](truist.md) | Servicer (`apps/servicer`, Marigold) | Member | |
 | 10 | Equifax (+ The Work Number) | [equifax.md](equifax.md) | Credit bureau (`apps/bureau`, Quillon) + employment/income (`apps/payroll`, Ledgerly) | **Not a member** — external | One approach covers two seats |
 | 11 | Cotality | [cotality.md](cotality.md) | Appraisal (`apps/appraisal`, Plumbline) | **Not a member** — external | Alternate if stalled: Clear Capital (org-map role 6) |

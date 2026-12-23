@@ -12,7 +12,7 @@ two-page architecture brief; Part 2 is the FAQ. Companions: the story is in
 numbered decision records in `decisions/` — every claim below traces to one of them. Bracketed
 numbers = the source list in `docs/research/mortgage-process.md`.
 
-*Concept demonstration — all data simulated; organisations shown role-first ("modelled on X");
+*Concept demonstration — all data simulated; every organisation is fictional;
 no affiliation or endorsement implied.*
 
 ---
@@ -28,7 +28,7 @@ staff desk, an AUS, appraisal, title and settlement, insurer, county recorder an
 They share one Solid data layer: the borrower and each organisation have a pod and a WebID.
 Verifications are W3C Verifiable Credentials 2.0 stored in the borrower's pod; access is
 governed by WAC, which the pod server enforces against the calling organisation's WebID; every
-grant and revocation writes a DPV consent receipt; pre-qualification thresholds are proved
+approval, withdrawal and expiry the wallet applies writes a DPV consent record; pre-qualification thresholds are proved
 with zero-knowledge proofs so the underlying values never leave the pod (decision 0017;
 `docs/rebuild/design.md`).
 
@@ -73,22 +73,21 @@ with zero-knowledge proofs so the underlying values never leave the pod (decisio
 - **WAC** (Web Access Control) throughout, written only through typed access-control wrappers —
   never hand-built ACL documents. Grants are scoped to named resources, revocable, and created
   or revoked by the borrower's wallet.
-- **Every grant/revoke writes a DPV consent receipt** into the pod; the journey ledger
+- **Each approval, withdrawal and expiry the wallet applies writes a DPV consent record** into
+  the borrower's pod (sharing between two organisations does not); the journey ledger
   the guided path ends on (step 24) is built from the vault's own request log: who read what,
   under which grant, which grants ended. It is an **application-level feature, not a Solid
   protocol feature** (decision 0006) — we never claim the protocol audits for free.
 
 ### Presentation and cross-app trust
 
-- **Dual rail** (decision 0012): proofs travel by challenge'd VP-POST to the verifier's API —
-  per-session nonce, DPoP-bound Solid-OIDC holder authentication, shaped like OID4VP
-  `direct_post` for a standards-track migration path. Data access travels the other rail:
-  pod-native ODRL/DPV grant requests approved in the wallet.
-- **Server-side pod routes never trust the request** (decision 0015): every route that reads
-  another party's pod requires DPoP-bound Solid-OIDC (no simulated bypass in server code, in
-  any mode); the pod is *derived from the verified WebID* via a bidirectional `pim:storage`
-  binding plus an origin allowlist, fail-closed. "Whose pod" never comes from a query
-  parameter.
+- **Two rails** (decision 0012): a proof goes to the verifier's inbox as an answer to a one-use
+  challenge only the applicant can read, shaped like OID4VP `direct_post` for a standards-track
+  migration path. Data access travels the other rail: ODRL and DPV access requests, approved in
+  the borrower's wallet and enforced by the pod server.
+- **Sign-in is simulated** (decision 0017): there is no identity provider, so each app states the
+  WebID it acts as. Access control is real. A deployment would put Solid-OIDC in front of the
+  same rules (decision 0015 records how the earlier server build did it).
 
 ### Zero-knowledge layer (engineers will probe — lead with the honesty panel)
 
@@ -100,10 +99,8 @@ with zero-knowledge proofs so the underlying values never leave the pod (decisio
   ~63–174 ms with ~8.4 kB proofs (indicative, non-canonical measurements — zkp-fit Q2). Every
   live proof only counts alongside its issuer-signed operand-anchor credential — a bare
   filter proof would be forgeable (decision 0012).
-- **Tier B — precomputed, verified live:** composed manifests (cross-credential join +
-  hidden-issuer + not-revoked + holder proof-of-possession) need the native Rust toolchain, so
-  they are generated offline at seed time and each sub-proof is verified live in the tab —
-  labelled on screen "proved offline · verified live" (zkp-fit Q4).
+- **Tier B — research, not in the demo:** composed proofs (a join across credentials, a hidden
+  issuer, not revoked, possession by the holder) need the native Rust toolchain (zkp-fit Q4).
 - **Explicitly out of scope (Tier C):** the full manifest verifier on serverless, any TS
   reimplementation of it, and BBS+ selective disclosure (zkp-fit Q4).
 - **The honesty panel, verbatim on every proving surface** (decision 0005): the stack is
@@ -197,14 +194,13 @@ showcase is that story with a data store, ZK, and receipts already built.
 **Who hosts the borrower's pod?**
 Whoever the borrower chooses — that is the point of an open protocol. In the demo the pod
 runs in the visitor's own browser (default) or on the hosted community server (live mode);
-the wallet app models a consumer-scale host (the Verizon-modelled Data Vault, decision 0003).
+the wallet app shows a consumer-scale host (Cairn, decision 0003).
 Precedents for both postures exist: NatWest piloted bank-hosted pods with Inrupt; Flanders'
 Athumi runs a government-scale pod platform in production (prior-art §8).
 
 **What if the pod host disappears?**
 The data is portable by construction: standard RDF resources behind a standard protocol with
-multiple independent server implementations — the demo itself runs on two (sparq's server and
-CSS). Contrast: the closest prior mortgage-VC effort, FormFree Passport, was built on a
+multiple independent server implementations. This demo runs on one, sparq's server. Contrast: the closest prior mortgage-VC effort, FormFree Passport, was built on a
 single corporate platform (Web5) that was discontinued underneath it; what survives platform
 death is the standard, which is what we build on (prior-art §3).
 
