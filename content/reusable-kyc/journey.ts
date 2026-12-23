@@ -61,7 +61,7 @@ export async function getAttestation(
   return issueAttestation(world, time);
 }
 
-/** Step 2, Pennant's half: "Use verified identity" sends the Y1 request. Returns its URL. */
+/** Step 2, Pennant's half: "Use verified identity" sends the one-time request. Returns its URL. */
 export async function applyWithVerifiedIdentity(world: World, time = "10:20"): Promise<string> {
   await prepareReusableKyc(world);
   return requestVerifiedIdentity(world, time);
@@ -77,9 +77,13 @@ export function approveOneTimeRead(
   return approveVerifiedIdentity(world, requestUrl, grantOneTime, time);
 }
 
-/** Step 3. Pennant reads the statement once and checks it. */
-export function checkVerifiedIdentity(world: World, time = "10:22"): Promise<VerifiedIdentity> {
-  return verifyIdentity(world, time);
+/** Step 3. Pennant reads the statement once, checks it and files it; `watch` follows the issuer. */
+export function checkVerifiedIdentity(
+  world: World,
+  time = "10:22",
+  watch?: (topic: string) => Promise<unknown>,
+): Promise<VerifiedIdentity> {
+  return verifyIdentity(world, time, watch);
 }
 
 /** Step 5. Pennant asks again; the pod's answer (403 once the grant is used). */

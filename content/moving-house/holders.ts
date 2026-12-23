@@ -4,6 +4,10 @@
  * from (`prov:wasDerivedFrom`), under which agreement (`odrl:hasPolicy`) and when it was read
  * (`prov:generatedAtTime`). A copy is refreshed only by reading the source again, under the grant.
  *
+ * Before the move each organisation already has the old address, from its own paperwork
+ * (`seedFiles`). Replacing an address keeps the one before it (`…-v1`, `…-v2`), as any system of
+ * record does, so an organisation's page can show the old value, the new one and when it changed.
+ *
  * - On the wallet's grant notice, the back office subscribes to `profile/address` (runtime change
  *   notification). The bank, payroll and the servicer read it at once; the state, the county and
  *   the insurer read it when their page is opened (steps 4 to 6).
@@ -11,7 +15,10 @@
  *   refused by the pod (403); it marks its copy stale (`prov:invalidatedAtTime`) and keeps it.
  */
 
+import { RecordingReceipt } from "@mortgage/data-model";
 import { DataFactory } from "n3";
+import { DAY as MORTGAGE_DAY } from "../mortgage/facts.js";
+import { membersOf } from "../mortgage/grants.js";
 import {
   PodRequestError,
   podUrl,
@@ -22,10 +29,17 @@ import {
   webid,
 } from "../mortgage/world.js";
 import { AddressRecord, buildAddressRecord } from "./address.js";
-import type { AddressValue } from "./facts.js";
+import {
+  type AddressValue,
+  OLD_ADDRESS,
+  OLD_ADDRESS_FROM,
+  sameAddress,
+  samePremises,
+} from "./facts.js";
 import {
   addressUrl,
   codeOf,
+  HOLDERS,
   type Holder,
   holderPolicyUrl,
   RECEIPT_PATH,
@@ -61,25 +75,146 @@ export async function readCopy(world: World, holder: Holder): Promise<AddressRec
   return new AddressRecord(url, await readDataset(fetcher, url), DataFactory);
 }
 
+/** How each organisation came by the old address, in words, and when. */
+export const FIRST_HEARD: Readonly<Record<Holder, { how: string; day?: number }>> = Object.freeze({
+  bank: { how: "Change-of-address form" },
+  county: { day: MORTGAGE_DAY.closing, how: "Deed transfer form, filled in at closing" },
+  insurer: { how: "Car policy application" },
+  payroll: { how: "Employee details form" },
+  servicer: { day: MORTGAGE_DAY.application, how: "Loan application" },
+  state: { how: "Licence application" },
+});
+
+/** Before the story: every organisation's own record of the old address, from its own paperwork. */
+export async function seedFiles(world: World): Promise<void> {
+  for (const holder of HOLDERS) {
+    if ((await readCopy(world, holder)) !== undefined) continue;
+    const { day } = FIRST_HEARD[holder];
+    await putResource(
+      world.fetchAs(holder),
+      buildAddressRecord({
+        address: OLD_ADDRESS,
+        iri: copyUrl(world, holder),
+        modified:
+          day === undefined
+            ? new Date(`${OLD_ADDRESS_FROM}T09:00:00Z`)
+            : world.calendar.clock(day, "15:30"),
+        validFrom: OLD_ADDRESS_FROM,
+      }),
+    );
+  }
+}
+
+/** Was this record read from Alex's vault (rather than keyed in from a form)? */
+export function fromVault(record: AddressRecord | undefined): record is AddressRecord {
+  return record?.generatedAt !== undefined;
+}
+
+/** The addresses `holder` had before the current one, oldest first. */
+async function earlierCopies(world: World, holder: Holder): Promise<AddressRecord[]> {
+  const url = copyUrl(world, holder);
+  const fetcher = world.fetchAs(holder);
+  const container = url.slice(0, url.lastIndexOf("/") + 1);
+  if ((await statusOf(fetcher, container)) !== 200) return [];
+  const versions = (await membersOf(fetcher, container))
+    .filter((member) => member.startsWith(`${url}-v`))
+    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+  return Promise.all(
+    versions.map(
+      async (version) =>
+        new AddressRecord(version, await readDataset(fetcher, version), DataFactory),
+    ),
+  );
+}
+
+/** One line of an organisation's change history. */
+export interface AddressChange {
+  readonly address: AddressValue;
+  /** When the organisation recorded it. */
+  readonly at: Date;
+  /** How it heard: its own form, or a read of Alex's vault. */
+  readonly how: string;
+}
+
+/** What an organisation has on file for Alex: the current record and every address before it. */
+export interface AddressFile {
+  readonly current: AddressRecord;
+  /** The address before the current one, when there was one. */
+  readonly previous?: AddressValue;
+  /** Oldest first; the last is the current one. */
+  readonly history: readonly AddressChange[];
+}
+
+export async function readFile(world: World, holder: Holder): Promise<AddressFile | undefined> {
+  const current = await readCopy(world, holder);
+  if (current === undefined) return undefined;
+  const earlier = await earlierCopies(world, holder);
+  const previous = earlier.at(-1)?.address;
+  return {
+    current,
+    history: [...earlier, current].map((record) => ({
+      address: record.address,
+      at: record.generatedAt ?? record.modified,
+      how: fromVault(record) ? "Read from Alex's data vault" : FIRST_HEARD[holder].how,
+    })),
+    ...(previous === undefined ? {} : { previous }),
+  };
+}
+
+/** Keep the record being replaced as the next numbered version. */
+async function archive(world: World, holder: Holder, old: AddressRecord): Promise<void> {
+  const n = (await earlierCopies(world, holder)).length + 1;
+  await putResource(
+    world.fetchAs(holder),
+    buildAddressRecord({
+      address: old.address,
+      derivedFrom: [...old.derivedFrom],
+      ...(old.generatedAt === undefined ? {} : { generatedAt: old.generatedAt }),
+      iri: `${copyUrl(world, holder)}-v${n}`,
+      modified: old.modified,
+      ...(old.policy === undefined ? {} : { policy: old.policy }),
+      validFrom: old.validFrom,
+    }),
+  );
+}
+
 /** Read Alex's address as `holder`. Throws {@link PodRequestError} when the pod refuses. */
 export async function readSource(world: World, holder: Holder): Promise<AddressRecord> {
   const url = addressUrl(world);
   return new AddressRecord(url, await readDataset(world.fetchAs(holder), url), DataFactory);
 }
 
-/** Read the source and write the copy. Returns the address read. */
+/** What supports an address an organisation just read: the resources it checked it against. */
+export type Evidence = (address: AddressValue) => Promise<readonly string[]>;
+
+/**
+ * Read the source and write the copy, keeping the address it replaces. `evidence` returns what else
+ * the organisation checked the address against; without it, earlier evidence for the same premises
+ * still stands. Returns the address read.
+ */
 export async function readAndKeep(
   world: World,
   holder: Holder,
   time: string,
+  evidence?: Evidence,
 ): Promise<AddressValue> {
   const source = await readSource(world, holder);
+  const old = await readCopy(world, holder);
+  if (old !== undefined && !sameAddress(old.address, source.address)) {
+    await archive(world, holder, old);
+  }
+  const support =
+    evidence !== undefined
+      ? await evidence(source.address)
+      : old !== undefined && samePremises(old.address, source.address)
+        ? [...old.derivedFrom].filter((iri) => iri !== addressUrl(world))
+        : [];
   const now = world.calendar.clock(world.day, time);
   await putResource(
     world.fetchAs(holder),
     buildAddressRecord({
       address: source.address,
-      derivedFrom: [addressUrl(world)],
+      derivedFrom: [addressUrl(world), ...support],
       generatedAt: now,
       iri: copyUrl(world, holder),
       modified: now,
@@ -146,24 +281,23 @@ const visiting = new Map<string, Promise<AddressRecord | undefined>>();
 
 /**
  * The first visit to an organisation's page (steps 4 to 6): read the address once, if this
- * organisation has no copy yet, then run `after` (the state reads the evidence too). Concurrent
- * calls (React's double effect) share one read. A refusal by the pod is thrown as the
- * {@link PodRequestError} it is, so the page can show it.
+ * organisation has not read it before. `evidence` is what it checks the address against
+ * (the state reads the recorded deed's receipt). Concurrent calls (React's double effect) share one read.
+ * A refusal by the pod is thrown as the {@link PodRequestError} it is, so the page can show it.
  */
 export function firstLook(
   world: World,
   holder: Holder,
   time: string,
-  after?: () => Promise<unknown>,
+  evidence?: Evidence,
 ): Promise<AddressRecord | undefined> {
   const key = `${world.podOrigin} ${holder}`;
   let pending = visiting.get(key);
   if (pending === undefined) {
     pending = (async () => {
       const existing = await readCopy(world, holder);
-      if (existing !== undefined) return existing;
-      await readAndKeep(world, holder, time);
-      await after?.();
+      if (fromVault(existing)) return existing;
+      await readAndKeep(world, holder, time, evidence);
       return readCopy(world, holder);
     })();
     visiting.set(key, pending);
@@ -176,13 +310,38 @@ export function firstLook(
 }
 
 /**
- * The state also reads the evidence: the recorded deed's receipt from closing. Returns the
- * receipt's URL once read.
+ * The state also reads the evidence: the recorded deed's receipt from closing. Returns the receipt
+ * when the property it names is the address in Alex's vault, and nothing when it is not.
  */
-export async function readEvidence(world: World): Promise<string> {
+export async function readEvidence(world: World, address: AddressValue): Promise<string[]> {
   const url = podUrl(world, "alex", RECEIPT_PATH);
-  await readDataset(world.fetchAs("state"), url);
-  return url;
+  const receipt = new RecordingReceipt(
+    url,
+    await readDataset(world.fetchAs("state"), url),
+    DataFactory,
+  );
+  return receiptMatches(receipt, address) ? [url] : [];
+}
+
+/** Does the receipt's property match the address (same number, street, town, state and ZIP)? */
+export function receiptMatches(receipt: RecordingReceipt, address: AddressValue): boolean {
+  const property = receipt.subjectProperty?.address;
+  if (property === undefined) return false;
+  const street = property.streetAddress.toLowerCase();
+  return (
+    street.startsWith(`${address.number} ${address.street}`.toLowerCase()) &&
+    samePremises(
+      { ...address },
+      {
+        country: address.country,
+        locality: property.addressLocality,
+        number: address.number,
+        postalCode: property.postalCode,
+        region: property.addressRegion,
+        street: address.street,
+      },
+    )
+  );
 }
 
 export interface ChangeOutcome {

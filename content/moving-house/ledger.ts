@@ -6,7 +6,7 @@
  */
 
 import type { LensEntry, PodEvent } from "@mortgage/demo-kit/contracts";
-import { ADDRESS_PATH, HOLDERS, isHolder } from "./grants.js";
+import { ADDRESS_PATH, HOLDERS, type Holder, isHolder } from "./grants.js";
 
 export interface MovingHouseTotals {
   /** Alex's resources that every reading organisation read: the one shared record. */
@@ -65,6 +65,31 @@ export function movingHouseTotals(entries: Iterable<LensEntry>): MovingHouseTota
   const records =
     orgs.size === 0 ? 0 : [...readersOf.values()].filter((set) => set.size === orgs.size).length;
   return { denied, organisations: orgs.size, readers, reads, records };
+}
+
+/** What became of the latest change to the address, for one organisation. */
+export type ChangeReach = "read" | "refused" | "waiting";
+
+/**
+ * Who has the address as Alex last saved it: for each organisation told about the address, whether
+ * its request since that write was answered or refused. An organisation that has made none is
+ * "waiting" if it read the address before, and left out if it never did.
+ */
+export function changeReach(
+  entries: Iterable<LensEntry>,
+): Readonly<Partial<Record<Holder, ChangeReach>>> {
+  const reach: Partial<Record<Holder, ChangeReach>> = {};
+  for (const entry of entries) {
+    if (entry.source !== "pod" || entry.pod !== "alex" || pathOf(entry) !== ADDRESS) continue;
+    const org = entry.actor.org;
+    if (entry.kind === "write" && entry.status >= 200 && entry.status < 300) {
+      for (const holder of HOLDERS) if (reach[holder] !== undefined) reach[holder] = "waiting";
+    } else if (isHolder(org)) {
+      if (entry.kind === "denied") reach[org] = "refused";
+      else if (isOrgRead(entry)) reach[org] = "read";
+    }
+  }
+  return reach;
 }
 
 /** The holders in display order, for a ledger table. */

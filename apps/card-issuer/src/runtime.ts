@@ -9,7 +9,6 @@ import { refusalOf } from "@mortgage/content/mortgage/reads";
 import type { World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { reusableKycWorld } from "@mortgage/content/reusable-kyc/browser";
-import { DAY } from "@mortgage/content/reusable-kyc/facts";
 import {
   REUSABLE_KYC_HOLDER,
   reusableKycLens,
@@ -28,8 +27,10 @@ import {
   resetDemo,
   setDay,
   setTourContext,
+  watch,
 } from "@mortgage/pod-runtime";
 import { mountDemo } from "@mortgage/tour/mount";
+import { useSyncExternalStore } from "react";
 
 export const APP = "card-issuer" as const;
 export const ACTS_AS: PodOwner = "card-issuer";
@@ -38,6 +39,8 @@ export type { Outcome } from "@mortgage/demo-kit/react";
 
 let started: Promise<string> | undefined;
 let tourMode: () => string | undefined = () => undefined;
+let tourStep: () => string | undefined = () => undefined;
+const stepListeners = new Set<() => void>();
 
 /** Configure the runtime and mount the demo, once per page. Resolves with the demo's day 1. */
 export function startDemo(): Promise<string> {
@@ -54,10 +57,30 @@ export function startDemo(): Promise<string> {
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
       tour: reusableKycTour(),
     });
-    if (tour !== undefined) tourMode = () => tour.mode;
+    if (tour !== undefined) {
+      tourMode = () => tour.mode;
+      tourStep = () => (tour.mode === "free" ? undefined : tour.current?.id);
+      const tell = () => {
+        for (const listener of stepListeners) listener();
+      };
+      tour.addEventListener("change", tell);
+      tell();
+    }
     return info.dayOne;
   })();
   return started;
+}
+
+/** The guided tour's step, or `undefined` outside it. */
+export function useTourStep(): string | undefined {
+  return useSyncExternalStore(
+    (listener) => {
+      stepListeners.add(listener);
+      return () => stepListeners.delete(listener);
+    },
+    () => tourStep(),
+    () => undefined,
+  );
 }
 
 /** Is the tour presenting (the recorder's mode)? Then the wallet hand-off approves by itself. */
@@ -65,10 +88,13 @@ export function presenting(): boolean {
   return tourMode() === "present";
 }
 
-/** A World acting as Pennant on the day Alex applies. */
-export async function cardWorld(): Promise<World> {
+/**
+ * A World acting as Pennant on `day`. Without one (reading Pennant's own records) the demo clock
+ * stays where it is.
+ */
+export async function cardWorld(day?: number): Promise<World> {
   await startDemo();
-  return reusableKycWorld({ note, podFetch, ready, setDay }, ACTS_AS, DAY.apply);
+  return reusableKycWorld({ note, podFetch, ready, setDay }, ACTS_AS, day);
 }
 
 export const { useAction, usePodState } = createPodHooks<PodOwner>({
@@ -76,7 +102,7 @@ export const { useAction, usePodState } = createPodHooks<PodOwner>({
   refusalOf,
 });
 
-export { onReset };
+export { onReset, watch };
 
 /** The journey functions, loaded when a screen first needs them (they carry the credential kit). */
 export const journey = () => import("@mortgage/content/reusable-kyc/journey");

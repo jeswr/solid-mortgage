@@ -10,6 +10,7 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { put, readText, webid } from "../../mortgage/world.js";
 import { attestationUrl } from "../../reusable-kyc/attestation.js";
+import { readIdentityFile } from "../../reusable-kyc/card.js";
 import {
   applyWithVerifiedIdentity,
   approveOneTimeRead,
@@ -60,6 +61,8 @@ test("Pennant refuses a genuinely signed attestation that is not about Alex", as
     status: true,
   });
   expect(verified.claims).toBeUndefined();
+  // Nothing is filed, so the application stays at the identity step.
+  expect((await readIdentityFile(world)).claims).toBeUndefined();
   expect(
     h.log.slice(before).filter((entry) => entry.source === "app" && entry.kind === "verified"),
   ).toEqual([]);

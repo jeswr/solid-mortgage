@@ -77,12 +77,16 @@ test("not-found keeps the banner", async ({ page }) => {
 
 test("before Alex grants anything, the pod refuses Pennant's read", async ({ page }) => {
   await open(page, "./apply");
-  await expect(page.getByRole("group", { name: "Or fill in the form" })).toBeVisible();
+  // One main way in; the long form is there, folded away.
+  await expect(page.getByRole("button", { name: "Use verified identity" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Your details" })).toBeHidden();
+  await page.getByText("Or fill in the form and send photos of your ID").click();
+  await expect(page.getByRole("group", { name: "Your details" })).toBeVisible();
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
   await page.locator('[data-tour="card-check-identity"]').click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    /Refused by the vault \(40[13]\)/,
+    "Your data vault refused Pennant.",
     { timeout: 60_000 },
   );
   // Nothing was checked, so Pennant keeps no record, and the form stays open.
@@ -114,19 +118,24 @@ test("steps 2 to 5 from their tour buttons: one read under Y1, then a refusal", 
   expect((await readAs(page, "alex", "alex/consents/y1-given")).status).toBe(200);
   expect((await readAs(page, "alex", `${STATEMENT}.acl`)).body).toContain(PENNANT);
 
-  // 3. Check identity: one read, three checks, the form collapses prefilled.
+  // 3. Check identity: one read, three checks, the form is filled in.
   await gotoStep(page, "card-verify", "/card-issuer/apply");
   await act(page, "card-verify");
   await expect(page.getByTestId("card-prefilled")).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator("[data-gate]")).toHaveCount(3);
-  await expect(page.locator(".gates li.pass")).toHaveCount(3);
-  await page.getByText("Identity: prefilled from Alder Bank's statement").click();
+  await expect(page.locator(".gates li.pass")).toHaveCount(4);
+  await expect(page.locator("[data-gate]")).toHaveCount(4);
+  await expect(page.getByTestId("card-progress")).toContainText("Accepted");
+  await expect(page.getByRole("group", { name: "Your details" })).toHaveCount(0);
   await expect(page.getByTestId("card-claims")).toContainText("14 Larch Lane");
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
   const record = await readAs(page, "card-issuer", "card-issuer/applications/alex-identity-check");
   expect(record.status).toBe(200);
   expect(record.body).toContain("/alex/credentials/kyc-attestation");
+  // Pennant files the signed statement it relied on.
+  const filed = await readAs(page, "card-issuer", "card-issuer/applications/alex-signed-statement");
+  expect(filed.status).toBe(200);
+  expect(filed.body).toContain("eddsa-rdfc-2022");
   // The runtime closed Y1 after that read: Pennant's rule is gone from the statement's ACL.
   await expect
     .poll(async () => (await readAs(page, "alex", `${STATEMENT}.acl`)).body, { timeout: 30_000 })
@@ -145,15 +154,13 @@ test("steps 2 to 5 from their tour buttons: one read under Y1, then a refusal", 
 
   // 4. What Pennant did not see: a summary step on the same page.
   await gotoStep(page, "not-shared", "/card-issuer/apply");
+  await expect(page.getByRole("heading", { name: "Identity file: Alex Rivera" })).toBeInViewport();
 
-  // 5. Refresh: the pod refuses.
+  // 5. Ask again: the pod refuses.
   await gotoStep(page, "used-up", "/card-issuer/apply");
   await act(page, "used-up");
   await expect(page.getByTestId("card-refresh-refused")).toContainText(
-    "Refused by the vault (403)",
-  );
-  await expect(page.getByTestId("card-refresh-refused")).toContainText(
-    "One-time grant, closed by Alex's wallet",
+    "Alex allowed one read, and Pennant has used it",
   );
   await expectAccessible(page, OUTSIDE_LENS);
   expect((await readAs(page, "card-issuer", STATEMENT)).status).toBe(403);
@@ -164,7 +171,7 @@ test("steps 2 to 5 from their tour buttons: one read under Y1, then a refusal", 
     timeout: 60_000,
   });
   await expect(page.getByTestId("wallet-kyc-sharing")).toContainText(
-    "One-time grant, closed by your wallet",
+    "Has read it once. Your wallet then closed its access.",
   );
   await expect
     .poll(async () => (await readAs(page, "alex", "alex/consents/y1-used")).status, {
@@ -173,4 +180,48 @@ test("steps 2 to 5 from their tour buttons: one read under Y1, then a refusal", 
     .toBe(200);
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
+});
+
+test("the bank withdraws the statement: Pennant is told, holds the application, and can accept the new one", async ({
+  page,
+}) => {
+  test.setTimeout(480_000);
+  await startTour(page);
+  await act(page, "attestation");
+  await gotoStep(page, "card-consent", "/card-issuer/apply");
+  await actThroughWallet(page, "card-consent");
+  await gotoStep(page, "card-verify", "/card-issuer/apply");
+  await act(page, "card-verify");
+  await gotoStep(page, "reissue", "/bank/kyc");
+  await act(page, "reissue");
+  await expect
+    .poll(
+      async () =>
+        (await readAs(page, "card-issuer", "card-issuer/applications/alex-identity-recheck"))
+          .status,
+      { timeout: 60_000 },
+    )
+    .toBe(200);
+
+  // What Pennant learned, from the bank's own link: withdrawn, and the application on hold.
+  await page.getByRole("link", { name: "See what Pennant does about it" }).click();
+  await page.waitForURL((url) => url.pathname === "/card-issuer/apply");
+  await expect(page.getByTestId("card-withdrawn")).toContainText("has withdrawn the statement", {
+    timeout: 60_000,
+  });
+  await expect(page.locator('[data-gate="status"]')).toContainText("Withdrawn");
+  await expect(page.locator(".gates li.pass")).toHaveCount(3);
+  await expect(page.getByTestId("card-progress")).toContainText("On hold");
+  await expectAccessible(page, OUTSIDE_LENS);
+  await expectNoSideScroll(page);
+
+  // A new statement needs a new permission: Alex approves one more read, and it stands.
+  await page.getByRole("button", { name: "Use the new statement" }).click();
+  await page.waitForURL((url) => url.pathname === "/wallet/kyc/consent", { timeout: 60_000 });
+  await page.locator('[data-tour="wallet-kyc-approve"]').click();
+  await page.waitForURL((url) => url.pathname === "/card-issuer/apply", { timeout: 60_000 });
+  await page.getByRole("button", { name: "Check identity" }).click();
+  await expect(page.getByTestId("card-prefilled")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("card-withdrawn")).toHaveCount(0);
+  await expect(page.getByTestId("card-record")).toContainText("Replacement government photo ID");
 });

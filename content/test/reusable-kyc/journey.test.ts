@@ -20,7 +20,7 @@ import {
   issuedVersions,
   readIssuance,
 } from "../../reusable-kyc/attestation.js";
-import { readCheck } from "../../reusable-kyc/card.js";
+import { readCheck, readIdentityFile } from "../../reusable-kyc/card.js";
 import { DAY } from "../../reusable-kyc/facts.js";
 import {
   oneTimeState,
@@ -175,7 +175,7 @@ describe("reusable KYC, step by step", () => {
 
   test("3. Pennant reads once and verifies against the scheme's list; the runtime closes Y1", async () => {
     const start = h.log.length;
-    const verified = await checkVerifiedIdentity(h.world());
+    const verified = await checkVerifiedIdentity(h.world(), "10:22", h.watch);
     expect(verified.result.errors).toEqual([]);
     expect(verified.result.verified).toBe(true);
     expect(verified.result.gates).toEqual({
@@ -195,6 +195,10 @@ describe("reusable KYC, step by step", () => {
     const check = await readCheck(h.world());
     expect(check?.signatureVerified).toBe(true);
     expect(check?.statusChecked).toBe(true);
+    // Pennant files the statement it relied on: a bank must keep the identifying information.
+    const file = await readIdentityFile(h.world());
+    expect(file.claims).toEqual(verified.claims);
+    expect(file.recheck).toBeUndefined();
     const used = h.log.filter((e) => e.source === "app" && e.kind === "grant-used");
     expect(used).toHaveLength(1);
     slices.set("card-verify", [start, h.log.length]);
@@ -238,6 +242,14 @@ describe("reusable KYC, step by step", () => {
     expect(issued.version).toBe(2);
     expect(issued.revoked).toBe(1);
     expect(issued.previousBody).toBe(statementV1);
+    // Pennant is told that the bank's list changed and checks its file, without reading the vault.
+    await h.runner.idle();
+    expect(h.errors).toEqual([]);
+    const file = await readIdentityFile(h.world());
+    expect(file.check?.statusChecked).toBe(true);
+    expect(file.recheck?.signatureVerified).toBe(true);
+    expect(file.recheck?.statusChecked).toBe(false);
+    expect(file.recheck?.asOf.toISOString()).toBe(h.calendar.time(DAY.lost, "09:35"));
     expect(await issuedVersions(h.world())).toEqual([1, 2]);
     expect(await attestationStatusIndex(h.world(), 1)).not.toBe(
       await attestationStatusIndex(h.world(), 2),
@@ -267,13 +279,35 @@ describe("reusable KYC, step by step", () => {
     slices.set("ledger", [start, h.log.length]);
   });
 
+  test("afterwards Alex can let Pennant read the new statement, once more", async () => {
+    const before = h.log.length;
+    const again = await applyWithVerifiedIdentity(h.world(), "10:00");
+    await h.runner.idle();
+    await approveOneTimeRead(h.world(), again, h.grantOneTime, "10:01");
+    // Checked on the wrong day (before it was signed) it fails, and no earlier one stands in.
+    const early = h.world(DAY.apply);
+    const { verifyIdentity } = await import("../../reusable-kyc/card.js");
+    expect((await verifyIdentity(early, "10:22")).result.verified).toBe(false);
+    expect((await readIdentityFile(h.world())).claims).toBeUndefined();
+
+    const retry = await applyWithVerifiedIdentity(h.world(), "10:03");
+    await h.runner.idle();
+    await approveOneTimeRead(h.world(), retry, h.grantOneTime, "10:04");
+    const verified = await checkVerifiedIdentity(h.world(), "10:05", h.watch);
+    expect(verified.result.verified).toBe(true);
+    const file = await readIdentityFile(h.world());
+    expect(file.recheck).toBeUndefined();
+    expect(file.claims?.checks.at(-1)?.description).toBeDefined();
+    expect(await askAgain(h.world())).toBe(403);
+    h.log.length = before;
+  }, 60_000);
+
   test("the tour's done and expect patterns match what each step really produced", () => {
     for (const step of TOUR) {
       const slice = slices.get(step.id);
       expect(slice, step.id).toBeDefined();
       const [first, end] = slice as [number, number];
       const own = h.log.slice(first, end);
-      const sofar = h.log.slice(0, end);
       if (step.done.event !== undefined || step.done.note !== undefined) {
         expect(
           own.some((entry) => completesStep(step, entry)),
@@ -282,7 +316,7 @@ describe("reusable KYC, step by step", () => {
       }
       for (const pattern of step.expect) {
         expect(
-          sofar.some((entry) => matchesExpectation(entry, pattern)),
+          own.some((entry) => matchesExpectation(entry, pattern)),
           `${step.id} expects ${JSON.stringify(pattern)}`,
         ).toBe(true);
       }

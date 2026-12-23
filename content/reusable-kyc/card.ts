@@ -4,9 +4,14 @@
  * once under Y1 and checks three things with vc-kit's `verifyWithTrustList`, failing closed on
  * each: the signature (against the key in Alder Bank's own WebID profile), the status (Alder's
  * status list says it has not been withdrawn, and a status entry must be there at all), and that
- * Alder Bank is on Pennant's copy of the scheme's trusted-issuer list for KYC attestations. It
- * keeps a pointer (digest and outcome, not a copy) in its own pod. The second read is refused by
- * the pod: the runtime closed the one-time grant after the first.
+ * Alder Bank is on Pennant's copy of the scheme's trusted-issuer list for KYC attestations. When
+ * they pass, Pennant files the signed statement itself with its record of the check: a bank must
+ * keep the identifying information it relied on. The second read is refused by the pod: the
+ * runtime closed the one-time grant after the first.
+ *
+ * Pennant also asks to be told when Alder's status list changes. When it does, Pennant checks the
+ * statement on file again (`recheckStatement`), without any new read of Alex's vault, and records
+ * the outcome beside the first check.
  */
 
 import { parseRdf } from "@jeswr/fetch-rdf";
@@ -17,14 +22,16 @@ import {
 } from "@mortgage/data-model";
 import type { TrustListVerificationResult } from "@mortgage/vc-kit";
 import { DataFactory } from "n3";
-import { digestOf } from "../mortgage/issuers.js";
+import { digestOf, statusListUrl } from "../mortgage/issuers.js";
 import { vcKit } from "../mortgage/vc.js";
 import {
   at,
   PodRequestError,
   podUrl,
+  put,
   putResource,
   readDataset,
+  readText,
   statusOf,
   type World,
   webid,
@@ -42,17 +49,34 @@ export function checkUrl(world: Pick<World, "podOrigin">): string {
   return podUrl(world, CARD, CHECK_PATH);
 }
 
+/** The signed statement as Pennant read it, in Pennant's file (pod-relative). */
+export const STATEMENT_COPY_PATH = "applications/alex-signed-statement";
+/** The outcome of checking the statement on file again after Alder's status list changed. */
+export const RECHECK_PATH = "applications/alex-identity-recheck";
+
+export function statementCopyUrl(world: Pick<World, "podOrigin">): string {
+  return podUrl(world, CARD, STATEMENT_COPY_PATH);
+}
+export function recheckUrl(world: Pick<World, "podOrigin">): string {
+  return podUrl(world, CARD, RECHECK_PATH);
+}
+
+/** What the statement says, as Pennant's form and file show it. */
+export interface StatementClaims {
+  readonly name: string;
+  readonly birthDate: string;
+  readonly address: string;
+  /** The day the statement stops being usable. */
+  readonly validUntil?: string;
+  readonly checks: readonly { method: string; date: string; description: string }[];
+}
+
 export interface VerifiedIdentity {
   readonly result: TrustListVerificationResult;
   /** The attestation as Pennant read it. */
   readonly body: string;
   /** What the statement says, for the prefilled form (only when verified). */
-  readonly claims?: {
-    readonly name: string;
-    readonly birthDate: string;
-    readonly address: string;
-    readonly checks: readonly { method: string; date: string; description: string }[];
-  };
+  readonly claims?: StatementClaims;
 }
 
 /** Read the attestation as Pennant. A refused read throws a {@link PodRequestError}. */
@@ -63,10 +87,11 @@ async function readAttestation(world: World): Promise<string> {
   return response.text();
 }
 
-async function claimsOf(world: World, body: string): Promise<VerifiedIdentity["claims"]> {
+async function claimsOf(world: World, body: string): Promise<StatementClaims> {
   const url = attestationUrl(world);
   const dataset = await parseRdf(body, "text/turtle", { baseIRI: url });
-  const subject = new KycAttestationCredential(url, dataset, DataFactory).credentialSubject;
+  const credential = new KycAttestationCredential(url, dataset, DataFactory);
+  const subject = credential.credentialSubject;
   const address = subject.address;
   return {
     address: `${address.streetAddress}, ${address.addressLocality}, ${address.addressRegion} ${address.postalCode}`,
@@ -79,18 +104,21 @@ async function claimsOf(world: World, body: string): Promise<VerifiedIdentity["c
       }))
       .sort((a, b) => a.date.localeCompare(b.date)),
     name: subject.name,
+    ...(credential.validUntil === undefined
+      ? {}
+      : { validUntil: credential.validUntil.toISOString().slice(0, 10) }),
   };
 }
 
-/**
- * Step 3: read once, verify against the trusted-issuer list, record the outcome in Pennant's
- * pod, and tell the Lens what was checked (an app note: no pod request can show it).
- */
-export async function verifyIdentity(world: World, time: string): Promise<VerifiedIdentity> {
-  const body = await readAttestation(world);
+/** The three checks, on a statement Pennant holds, as they stand at `time`. */
+async function verifyBody(
+  world: World,
+  body: string,
+  time: string,
+): Promise<TrustListVerificationResult> {
   const card = world.fetchAs(CARD);
   const { verifyWithTrustList } = await vcKit();
-  const result = await verifyWithTrustList(body, {
+  return verifyWithTrustList(body, {
     expectShape: "kyc-attestation-credential",
     // The statement must be about Alex, whose pod Pennant read it from (holder binding).
     expectSubject: webid(world, "alex"),
@@ -99,28 +127,52 @@ export async function verifyIdentity(world: World, time: string): Promise<Verifi
     trustList: { document: await readTrustedListText(world), iri: trustedListUrl(world) },
     webIdFetch: card,
   });
-  await putResource(
-    card,
-    buildCredentialPointer({
-      asOf: at(world, time),
-      checkedAt: at(world, time),
-      credentialType: ATTESTATION_CLASS,
-      iri: checkUrl(world),
-      issuer: result.credential?.issuer ?? podUrl(world, "bank", "profile/card#me"),
-      sha256: digestOf(body),
-      signatureVerified: result.gates.signature,
-      statusChecked: result.gates.status,
-      url: attestationUrl(world),
-    }),
-  );
+}
+
+function outcomeRecord(
+  world: World,
+  iri: string,
+  body: string,
+  result: TrustListVerificationResult,
+  time: string,
+) {
+  return buildCredentialPointer({
+    asOf: at(world, time),
+    checkedAt: at(world, time),
+    credentialType: ATTESTATION_CLASS,
+    iri,
+    issuer: result.credential?.issuer ?? podUrl(world, "bank", "profile/card#me"),
+    sha256: digestOf(body),
+    signatureVerified: result.gates.signature,
+    statusChecked: result.gates.status,
+    url: attestationUrl(world),
+  });
+}
+
+/**
+ * Step 3: read once, verify against the trusted-issuer list, file the outcome (and the statement,
+ * when it passed) in Pennant's pod, tell the Lens what was checked (an app note: no pod request can
+ * show it) and, with `watch`, ask to be told when Alder's status list changes.
+ */
+export async function verifyIdentity(
+  world: World,
+  time: string,
+  watch?: (topic: string) => Promise<unknown>,
+): Promise<VerifiedIdentity> {
+  const body = await readAttestation(world);
+  const card = world.fetchAs(CARD);
+  const result = await verifyBody(world, body, time);
+  if (result.verified) await put(card, statementCopyUrl(world), body, "text/turtle");
+  await putResource(card, outcomeRecord(world, checkUrl(world), body, result, time));
   if (result.verified) {
     world.note({
       kind: "verified",
       org: CARD,
       refs: [attestationUrl(world), trustedListUrl(world)],
-      text: `${ORGS[CARD].short} checked the attestation: signed by ${result.entry?.name ?? "the issuer"}, not withdrawn, and the issuer is on ${TRUSTED_LIST_NAME} (agreement ${result.entry?.agreement ?? "unknown"})`,
+      text: `${ORGS[CARD].short} checked the statement: signed by ${result.entry?.name ?? "the issuer"}, not withdrawn, and the issuer is on ${TRUSTED_LIST_NAME} (agreement ${result.entry?.agreement ?? "unknown"})`,
     });
   }
+  if (result.verified) await watch?.(statusListUrl(world, "bank"));
   return {
     body,
     result,
@@ -129,8 +181,69 @@ export async function verifyIdentity(world: World, time: string): Promise<Verifi
 }
 
 /** Pennant's record of the check, if it has made one. */
-export async function readCheck(world: World): Promise<CredentialPointer | undefined> {
-  const url = checkUrl(world);
+export function readCheck(world: World): Promise<CredentialPointer | undefined> {
+  return readOutcome(world, checkUrl(world));
+}
+
+/** The later check of the statement on file, if Alder's list has changed since. */
+export function readRecheck(world: World): Promise<CredentialPointer | undefined> {
+  return readOutcome(world, recheckUrl(world));
+}
+
+/** The statement Pennant keeps on file, as text; `undefined` before it has one. */
+async function statementOnFile(world: World): Promise<string | undefined> {
+  const url = statementCopyUrl(world);
+  const card = world.fetchAs(CARD);
+  return (await statusOf(card, url)) === 200 ? readText(card, url) : undefined;
+}
+
+export interface IdentityFile {
+  /** What the signed statement on file says; absent unless the latest check accepted it. */
+  readonly claims?: StatementClaims;
+  readonly check?: CredentialPointer;
+  /** Only when it was made after the check it follows (a new statement starts a new file). */
+  readonly recheck?: CredentialPointer;
+}
+
+/** Pennant's whole identity file for Alex's application, from its own pod. */
+export async function readIdentityFile(world: World): Promise<IdentityFile> {
+  const body = await statementOnFile(world);
+  const check = await readCheck(world);
+  const recheck = await readRecheck(world);
+  const later =
+    recheck !== undefined &&
+    check !== undefined &&
+    recheck.asOf.getTime() > check.asOf.getTime() &&
+    recheck.sha256 === check.sha256;
+  // Only a statement that passed is filed. If the latest check was of another one, it failed, and
+  // the application stands on nothing until Pennant has a statement that passes.
+  const stands = body !== undefined && check !== undefined && check.sha256 === digestOf(body);
+  return {
+    ...(stands ? { claims: await claimsOf(world, body) } : {}),
+    ...(check === undefined ? {} : { check }),
+    ...(later ? { recheck } : {}),
+  };
+}
+
+/**
+ * Alder's status list changed: check the statement on file again and file the outcome. Reads
+ * nothing in Alex's vault. Returns `undefined` when Pennant holds no statement.
+ */
+export async function recheckStatement(
+  world: World,
+  time: string,
+): Promise<TrustListVerificationResult | undefined> {
+  const body = await statementOnFile(world);
+  if (body === undefined) return undefined;
+  const result = await verifyBody(world, body, time);
+  await putResource(
+    world.fetchAs(CARD),
+    outcomeRecord(world, recheckUrl(world), body, result, time),
+  );
+  return result;
+}
+
+async function readOutcome(world: World, url: string): Promise<CredentialPointer | undefined> {
   const card = world.fetchAs(CARD);
   if ((await statusOf(card, url)) !== 200) return undefined;
   return new CredentialPointer(url, await readDataset(card, url), DataFactory);

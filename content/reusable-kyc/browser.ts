@@ -19,17 +19,20 @@ export interface ReusableKycRuntime {
   note(note: AppNote): void;
 }
 
-/** A world acting as `actsAs` on `day`; the demo clock moves there first, so the Lens dates agree. */
+/**
+ * A world acting as `actsAs` on `day`; the demo clock moves there first, so the Lens dates agree.
+ * Without a day (a page that only reads its own records) the clock is left where it is.
+ */
 export async function reusableKycWorld(
   runtime: ReusableKycRuntime,
   actsAs: PodOwner,
-  day: number,
+  day?: number,
 ): Promise<World> {
   const { dayOne } = await runtime.ready();
-  await runtime.setDay(day);
+  if (day !== undefined) await runtime.setDay(day);
   return createBrowserWorld({
     actsAs,
-    day,
+    day: day ?? 1,
     dayOne,
     note: (entry) => runtime.note(entry),
     podFetch: runtime.podFetch,

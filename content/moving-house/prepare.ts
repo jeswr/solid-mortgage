@@ -7,6 +7,7 @@
  *   public record of the deed and the mortgage, and the recording receipt in Alex's closing drawer;
  * - State Online Services publishes its key and its status list, and holds Alex's driver licence
  *   (version 1, at the old address, in Alex's `identity/` drawer);
+ * - the six organisations' own records of the old address, each from its own paperwork;
  * - Alex's address record (the old address, its evidence the purchase agreement's predecessor:
  *   none) and its data product description.
  *
@@ -28,6 +29,7 @@ import {
   PURPOSE_TEXT,
   RECEIPT_PATH,
 } from "./grants.js";
+import { seedFiles } from "./holders.js";
 import { issuedVersions, issueLicence, publishState } from "./issuer.js";
 
 const on = (world: World, day: number): World => ({ ...world, day });
@@ -170,6 +172,7 @@ export async function prepareMovingHouse(world: World): Promise<boolean> {
   await ensureClosingRecords(moved);
   await ensureState(moved);
   await ensureLicence(moved);
+  await seedFiles(moved);
   await ensureAddress(moved);
   return true;
 }

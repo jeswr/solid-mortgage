@@ -32,10 +32,10 @@ test("not-found keeps the banner", async ({ page }) => {
 test("before Alex grants anything, the pod refuses Driver Services' read", async ({ page }) => {
   await open(page, "./driver-services");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    /Refused by the vault \(40[13]\)/,
+    "Your data vault refused our request.",
     { timeout: 60_000 },
   );
-  await expect(page.locator('[data-tour="state-update-licence"]')).toBeDisabled();
+  await expect(page.locator('[data-tour="state-update-licence"]')).toHaveCount(0);
   await expect(page.getByTestId("state-address")).toHaveCount(0);
   // The refusal is the pod's: the state may not read Alex's address.
   expect([401, 403]).toContain((await readAs(page, "state", "alex/profile/address")).status);
@@ -57,14 +57,22 @@ test("step 4 from its tour button: Driver Services reads the address and re-issu
   await expect(page.getByTestId("state-address")).toContainText("14 Larch Lane", {
     timeout: 60_000,
   });
-  await expect(page.getByTestId("state-licence")).toContainText("version 1");
+  await expect(page.getByTestId("state-change").locator("s")).toHaveText(
+    "208 Fenwick Street, Apt 3",
+  );
+  await expect(page.getByTestId("state-proof")).toContainText("Matches the recorded deed");
+  const licences = page.getByTestId("state-licence").getByRole("listitem");
+  await expect(licences).toHaveCount(1);
+  await expect(licences.first()).toContainText("208 Fenwick Street, Apt 3");
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
 
   await act(page, "driver-services");
-  await expect(page.getByTestId("state-licence")).toContainText("version 2", { timeout: 60_000 });
-  await expect(page.getByTestId("state-licence")).toContainText("Version 1 is withdrawn");
-  await expect(page.locator('[data-tour="state-update-licence"]')).toBeDisabled();
+  await expect(page.getByTestId("state-reissued")).toBeVisible({ timeout: 60_000 });
+  await expect(licences).toHaveCount(2);
+  await expect(licences.first()).toContainText("Valid");
+  await expect(licences.last()).toContainText("Withdrawn");
+  await expect(page.locator('[data-tour="state-update-licence"]')).toHaveCount(0);
   await expectAccessible(page, OUTSIDE_LENS);
 
   // Read back from the pods: the licence in Alex's pod carries the new address, the state

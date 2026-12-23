@@ -1,7 +1,14 @@
 // AUTHORED-BY Claude Opus 5.5
-import type { AddressRecord } from "@mortgage/content/moving-house/address";
-import { streetLine } from "@mortgage/content/moving-house/facts";
+import { refusalOf } from "@mortgage/content/mortgage/reads";
+import { DEED_REFERENCE, streetLine } from "@mortgage/content/moving-house/facts";
+import {
+  type AddressFile,
+  fromVault,
+  readCopy,
+  readFile,
+} from "@mortgage/content/moving-house/holders";
 import { issuedVersions, readIssuance } from "@mortgage/content/moving-house/issuer";
+import { stamp, twoLines } from "@mortgage/content/moving-house/org-file";
 import { isSmallBusinessLoanPage } from "@mortgage/content/small-business-loan/mount";
 import { HOLDERS } from "@mortgage/demo-kit/holders";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
@@ -9,7 +16,7 @@ import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useEffect } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
 import { org } from "./org.ts";
-import { journey, type Outcome, stateWorld, useAction, usePodState } from "./runtime.ts";
+import { journey, stateRecords, stateWorld, useAction, usePodState } from "./runtime.ts";
 import { sections } from "./sections/index.ts";
 
 /** The router base: Vite's `base` without its trailing slash ("/state"). */
@@ -44,23 +51,23 @@ function Home() {
   return (
     <Page title="Online services">
       <p className="lede">
-        Signed in as {org.persona?.name}. Services that need your address read it from your data
-        vault, under the grant you gave us.
+        Signed in as {org.persona?.name}. When you allow it, we read your address from your data
+        vault instead of asking you for a form.
       </p>
       <ul className="services">
         <li>
           <h2>
             <Link href="/driver-services">Driver Services</Link>
           </h2>
-          <p>Address on your driver licence, and a new licence credential when it changes.</p>
+          <p>The address on your driver licence, and a new licence when it changes.</p>
         </li>
         <li>
           <h2>
             <Link href="/revenue">Department of Revenue</Link>
           </h2>
           <p>
-            State tax records use the same address on file as Driver Services. There is no separate
-            form. Businesses can ask for a tax compliance credential.
+            State tax records use the same address as Driver Services, so there is no separate form.
+            Businesses can ask for a tax compliance certificate.
           </p>
         </li>
       </ul>
@@ -71,42 +78,114 @@ function Home() {
   );
 }
 
+interface Licence {
+  version: number;
+  issued: string;
+  /** The address the state had on file when it signed this version. */
+  address: string;
+}
+
 interface DriverServicesView {
-  copy: AddressRecord | undefined;
-  licence: { version: number; issued: Date } | undefined;
+  file: AddressFile | undefined;
+  /** The vault refused the state's request on opening this page. */
+  refused: boolean;
+  /** Is there a newer address than the one on the latest licence? */
+  updatable: boolean;
+  /** Every licence the state has signed for Alex, newest first; only the first is valid. */
+  licences: Licence[];
 }
 
 async function loadDriverServices(): Promise<DriverServicesView> {
-  const world = await stateWorld();
-  const { stateLooks } = await journey();
-  const copy = await stateLooks(world);
-  const latest = (await issuedVersions(world)).at(-1);
-  const licence =
-    latest === undefined
-      ? undefined
-      : { issued: (await readIssuance(world, latest)).asOf, version: latest };
-  return { copy, licence };
+  const here = await stateRecords();
+  let refused = false;
+  if (!fromVault(await readCopy(here, "state"))) {
+    try {
+      await (await journey()).stateLooks(await stateWorld());
+    } catch (error) {
+      if (refusalOf(error) === undefined) throw error;
+      refused = true;
+    }
+  }
+  const file = await readFile(here, "state");
+  const issued = await Promise.all(
+    (await issuedVersions(here)).map(async (version) => ({
+      at: (await readIssuance(here, version)).asOf,
+      version,
+    })),
+  );
+  const current = file?.current.generatedAt;
+  const latest = issued.at(-1);
+  return {
+    file,
+    licences: issued
+      .map(({ at, version }) => {
+        const known = file?.history.filter((change) => change.at.getTime() <= at.getTime()).at(-1);
+        return {
+          address: known === undefined ? "" : streetLine(known.address),
+          issued: stamp(at),
+          version,
+        };
+      })
+      .reverse(),
+    refused,
+    updatable:
+      current !== undefined && latest !== undefined && latest.at.getTime() < current.getTime(),
+  };
 }
 
-const when = (date: Date | undefined) =>
-  date === undefined
-    ? "–"
-    : date.toLocaleString("en-US", {
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        month: "short",
-        timeZone: "UTC",
-      });
-
-function Refused({ outcome }: { outcome: Extract<Outcome<unknown>, { state: "refused" }> }) {
+function Refused() {
   return (
     <div role="alert" className="alert">
       <p>
-        <strong>Refused by the vault ({outcome.status}).</strong> Alex has not shared an address
-        with Driver Services. Alex chooses who may read it, in Alex's own wallet.
+        <strong>Your data vault refused our request.</strong> You have not given Driver Services
+        permission to read your address. You decide who may, in your wallet.
       </p>
     </div>
+  );
+}
+
+function AddressStep({ file }: { file: AddressFile }) {
+  const [line, town] = twoLines(file.current.address);
+  const read = fromVault(file.current);
+  return (
+    <>
+      <div className="change" data-testid="state-change">
+        {file.previous === undefined ? null : (
+          <p className="was">
+            <span>Before</span>
+            <s>{streetLine(file.previous)}</s>
+          </p>
+        )}
+        <div>
+          <span>Now</span>
+          <address data-testid="state-address">
+            {line}
+            <br />
+            {town}
+          </address>
+        </div>
+      </div>
+      <p className="provenance">
+        {read
+          ? `Read from your data vault on ${stamp(file.current.generatedAt as Date)}, with your permission. The Department of Revenue uses the same record.`
+          : "From your licence application. We have not read your data vault."}
+      </p>
+    </>
+  );
+}
+
+function LicenceList({ licences }: { licences: Licence[] }) {
+  return (
+    <ol className="licences" data-testid="state-licence">
+      {licences.map((licence, index) => (
+        <li key={licence.version} className={index === 0 ? "valid" : "withdrawn"}>
+          <p className="licence-state">{index === 0 ? "Valid" : "Withdrawn"}</p>
+          <p className="licence-name">Alex Rivera</p>
+          <p>{licence.address}</p>
+          <p className="provenance">Signed {licence.issued}</p>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -114,94 +193,85 @@ function DriverServices() {
   const { outcome, reload } = usePodState(loadDriverServices, ["state"]);
   const update = useAction();
   const view = outcome.state === "ok" ? outcome.value : undefined;
-  const copy = view?.copy;
-  const updatable =
-    copy !== undefined &&
-    view?.licence !== undefined &&
-    copy.generatedAt !== undefined &&
-    view.licence.issued.getTime() < copy.generatedAt.getTime();
+  const file = view?.file;
+  const read = fromVault(file?.current);
+  const checked = [...(file?.current.derivedFrom ?? [])].some((iri) =>
+    iri.endsWith("/recording-receipt"),
+  );
+  const reissued = (view?.licences.length ?? 0) > 1 && !view?.updatable;
   return (
     <Page title="Driver Services">
-      <p className="lede">Your driver licence, and the address it carries.</p>
+      <p className="lede">Your address and your driver licence.</p>
       {outcome.state === "loading" ? (
-        <p role="status">Connecting to the data vaults…</p>
-      ) : outcome.state === "refused" ? (
-        <Refused outcome={outcome} />
+        <p role="status">Opening your record…</p>
       ) : outcome.state === "error" ? (
         <p role="alert" className="alert">
           {outcome.message}
         </p>
+      ) : outcome.state === "refused" || view?.refused ? (
+        <Refused />
       ) : null}
       <ol className="steps">
         <li>
-          <h2>Address on file</h2>
-          {copy === undefined ? (
+          <h2>Your address</h2>
+          {file === undefined ? (
             <p className="muted">No address on file.</p>
           ) : (
+            <AddressStep file={file} />
+          )}
+        </li>
+        <li>
+          <h2>Proof that you live there</h2>
+          {read && checked ? (
+            <p className="ok" data-testid="state-proof">
+              <strong>Matches the recorded deed.</strong> Deed {DEED_REFERENCE}, Marlow County, is
+              for the same number, street and ZIP code. You did not have to upload a document.
+            </p>
+          ) : read ? (
+            <p className="alert">The recorded deed is for a different address.</p>
+          ) : (
+            <p className="muted">Checked when we read a new address.</p>
+          )}
+        </li>
+        <li>
+          <h2>Your licence</h2>
+          {reissued ? (
+            <p role="status" className="ok" data-testid="state-reissued">
+              <strong>New licence signed and sent to your data vault.</strong> The old one is
+              withdrawn, so anyone who checks it will be told it is no longer valid.
+            </p>
+          ) : view === undefined || view.updatable ? (
             <>
-              <address data-testid="state-address">
-                {streetLine(copy.address)}
-                <br />
-                {copy.address.locality}, {copy.address.region} {copy.address.postalCode}
-              </address>
-              <p className="provenance">
-                Read from Alex's data vault at {when(copy.generatedAt)} under grant H1, effective{" "}
-                {copy.validFrom}.
-              </p>
+              {view?.updatable ? <p>The address on your licence is out of date.</p> : null}
+              <button
+                type="button"
+                className="primary"
+                data-tour="state-update-licence"
+                disabled={view === undefined || update.outcome.state === "running"}
+                onClick={() =>
+                  void update.run(async () => {
+                    const { stateUpdatesLicence } = await journey();
+                    await stateUpdatesLicence(await stateWorld());
+                    reload();
+                  })
+                }
+              >
+                {update.outcome.state === "running" ? "Signing…" : "Update licence"}
+              </button>
             </>
-          )}
-        </li>
-        <li>
-          <h2>Proof of address</h2>
-          {copy === undefined ? (
-            <p className="muted">Nothing read.</p>
-          ) : (
-            <p>
-              The recording receipt in Alex's data vault links the recorded warranty deed for this
-              address. Driver Services read it under the same grant. No document was uploaded.
-            </p>
-          )}
-        </li>
-        <li>
-          <h2>Licence</h2>
-          {view?.licence === undefined ? (
-            <p className="muted">No licence on record.</p>
-          ) : (
-            <p data-testid="state-licence">
-              Licence credential version {view.licence.version}, issued {when(view.licence.issued)}.
-              {view.licence.version > 1
-                ? ` Version ${view.licence.version - 1} is withdrawn on our status list.`
-                : ""}
-            </p>
-          )}
-          <button
-            type="button"
-            className="primary"
-            data-tour="state-update-licence"
-            disabled={!updatable || update.outcome.state === "running"}
-            onClick={() =>
-              void update.run(async () => {
-                const { stateUpdatesLicence } = await journey();
-                await stateUpdatesLicence(await stateWorld());
-                reload();
-              })
-            }
-          >
-            {update.outcome.state === "running" ? "Signing…" : "Update licence"}
-          </button>
-          {update.outcome.state === "ok" ? (
-            <p role="status" className="ok">
-              A new licence credential with this address is in Alex's data vault.
-            </p>
-          ) : update.outcome.state === "refused" ? (
-            <Refused outcome={update.outcome} />
+          ) : null}
+          {update.outcome.state === "refused" ? (
+            <Refused />
           ) : update.outcome.state === "error" ? (
             <p role="alert" className="alert">
               {update.outcome.message}
             </p>
-          ) : !updatable && copy !== undefined ? (
-            <p className="muted">The licence already carries the address on file.</p>
           ) : null}
+          {view === undefined || view.licences.length === 0 ? (
+            <p className="muted">No licence on record.</p>
+          ) : (
+            <LicenceList licences={view.licences} />
+          )}
         </li>
       </ol>
     </Page>
