@@ -36,11 +36,15 @@ export const PRIMER = [
 
 /** The adoption narrative: build the infrastructure for one journey, reuse it for the rest. */
 export const ADOPTION_LEAD =
-  "A mortgage needs every piece: data vaults, grants, credentials and an audit trail. Once customers hold data vaults and lenders, insurers and agencies read from them, the next process reuses the same pieces. The vault that closed Alex's loan then handles the move, the car claim and the next account opening, with no new point-to-point integration.";
+  "A mortgage needs every piece: data vaults, grants, credentials and an audit trail. Once customers hold data vaults and lenders, insurers and agencies read from them, the next process reuses the same pieces. The vault that closed a loan could then handle the move, the car claim and the next account opening, with no new point-to-point integration. The demos show one process each, and nothing passes from one demo to another.";
+
+/** Where the demos are listed: they name the same people, and are still separate. */
+export const SEPARATE_DEMOS =
+  "Each demo stands alone and starts from its own fresh copy of the records.";
 
 /** design.md §d.3: the honesty statement, in these words. */
 export const HONESTY_STATEMENT =
-  "Sign-in is simulated; access control is real (the Solid server checks each request against the access rules for that organisation); everything runs in your browser and nothing is sent to a server.";
+  "Sign-in is simulated; access control is real (the Solid server checks each request against the access rules for that organisation); everything runs in your browser and the demos send nothing to a server; only the feedback page does, if you use it.";
 
 export const FOOTER_LINE = demoPack.footerLegalLine({ organization: "", variant: "own" });
 

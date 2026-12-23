@@ -388,6 +388,19 @@ describe("watch pages", () => {
 });
 
 describe("honesty and ledger", () => {
+  // It said nothing is sent to a server; the feedback page sends what is written there.
+  it("does not promise that nothing at all is sent", () => {
+    expect(HONESTY_STATEMENT).toContain("only the feedback page does");
+  });
+
+  it("says beside the demos that nothing passes from one to another", () => {
+    const { container } = render(<App hook={at("/")} />);
+    expect(container.querySelector("#demos")?.textContent).toContain(
+      "Each demo stands alone and starts from its own fresh copy of the records.",
+    );
+    expect(container.textContent).not.toContain("The vault that closed Alex's loan");
+  });
+
   it("states what is real and what is simulated in the design's words", () => {
     render(<App hook={at("/honesty")} />);
     expect(screen.getByText(HONESTY_STATEMENT)).toBeTruthy();
@@ -409,7 +422,7 @@ describe("honesty and ledger", () => {
     expect(document.querySelector('[data-tour="journey-ledger"]')?.id).toBe("journey-ledger");
     const mount = document.querySelector("[data-journey-ledger-mount]");
     expect(mount?.id).toBe("journey-ledger");
-    expect(screen.getByRole("heading", { level: 1, name: "Journey ledger" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Access log" })).toBeTruthy();
   });
 
   it("lists the grants on record in Alex's pod, read when the page opens", async () => {

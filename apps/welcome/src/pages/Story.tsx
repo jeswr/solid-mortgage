@@ -80,7 +80,7 @@ export function Story() {
             </li>
             <li>
               <strong>A full audit trail.</strong> The Solid Lens, on the right of every screen,
-              logs each read, write and grant. The journey ledger at the end totals them.
+              logs each read, write and grant. The access log at the end totals them.
             </li>
           </ul>
         </section>
