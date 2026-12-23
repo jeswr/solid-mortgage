@@ -21,6 +21,7 @@ describe("Riverbend General Hospital", () => {
     render(<App hook={at("/")} />);
     expect(screen.getByRole("heading", { level: 1, name: "Summary" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Patient" }).textContent).toContain("Amoxicillin");
+    expect(screen.getByRole("region", { name: "Patient" }).textContent).toContain("Mar 14, 1958");
     expect(screen.getByRole("navigation", { name: "Patient record" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
     expect(

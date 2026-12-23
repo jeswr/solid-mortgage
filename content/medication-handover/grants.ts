@@ -97,7 +97,7 @@ export const MED_GRANTS: Readonly<Record<MedCode, MedGrant>> = Object.freeze({
     name: "Riverbend General Hospital keeps my record during my stay",
     permissions: [{ modes: ["Read", "Write"], paths: HEALTH_DRAWERS }],
     purpose: "Care during my hospital stay",
-    scope: "Reads and writes medicines, allergies and discharge, during the stay",
+    scope: "Read and update medicines, allergies and discharge summary, for the stay only",
     to: "hospital",
   },
   M2: {
@@ -108,7 +108,7 @@ export const MED_GRANTS: Readonly<Record<MedCode, MedGrant>> = Object.freeze({
       { modes: ["Write"], paths: [PATHS.dispenses] },
     ],
     purpose: "Dispensing my medicines",
-    scope: "Reads medicines and allergies; records what it supplies",
+    scope: "Read medicines and allergies, and record what it supplies. Not the discharge summary",
     to: "pharmacy",
   },
   M3: {
@@ -116,7 +116,7 @@ export const MED_GRANTS: Readonly<Record<MedCode, MedGrant>> = Object.freeze({
     name: "Larch Lane Family Practice keeps my record up to date",
     permissions: [{ modes: ["Read", "Write"], paths: HEALTH_DRAWERS }],
     purpose: "My ongoing care",
-    scope: "Reads and updates medicines, allergies and discharge",
+    scope: "Read and update medicines, allergies and discharge summary",
     to: "clinic",
   },
   M4: {
@@ -124,7 +124,7 @@ export const MED_GRANTS: Readonly<Record<MedCode, MedGrant>> = Object.freeze({
     name: "Alex can see my medicines",
     permissions: [{ modes: ["Read"], paths: [PATHS.medications] }],
     purpose: "Helping me with my care",
-    scope: "Reads medicines, read-only",
+    scope: "Read medicines. Cannot change anything",
     to: CARER,
   },
 });
@@ -132,7 +132,7 @@ export const MED_GRANTS: Readonly<Record<MedCode, MedGrant>> = Object.freeze({
 /** The DPV purpose every M grant carries: providing the service (care) Rosa asked for. */
 export const PURPOSE = DPV.ServiceProvision;
 export const UNTIL_WITHDRAWN = "Until withdrawn";
-export const M1_UNTIL_LABEL = "Until the afternoon of discharge";
+export const M1_UNTIL_LABEL = "Ends on the afternoon of discharge";
 /** When M1 ends: 14:00 on the discharge day. */
 export const M1_END_TIME = "14:00";
 

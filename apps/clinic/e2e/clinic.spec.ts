@@ -31,7 +31,7 @@ test("not-found keeps the banner", async ({ page }) => {
 test("before Rosa shares her record, the pod refuses the practice", async ({ page }) => {
   await open(page, "./consultation");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    /Refused by the vault \(40[13]\)/,
+    "Rosa's data vault refused",
     { timeout: 60_000 },
   );
   await expect(page.locator('[data-tour="clinic-save-consultation"]')).toHaveCount(0);
@@ -49,12 +49,15 @@ test("step 6 from its tour button: the practice stops the duplicate statin", asy
 
   await gotoStep(page, "consultation", "/clinic/consultation");
   await expect(page.getByTestId("clinic-duplicate")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("clinic-summary")).toContainText("Imani Brooks");
+  await expect(page.getByTestId("clinic-summary")).toContainText("Paul Adeyemi");
+  await expect(page.getByTestId("clinic-hold")).toContainText("held the simvastatin refill");
+  await expect(page.getByTestId("clinic-before-after")).toContainText("4 medicines, 2 statins");
   await expect(page.getByTestId("med-ibuprofen")).toContainText("Kidney function fell");
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
   await act(page, "consultation");
   await expect(page.getByTestId("clinic-saved")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("clinic-before-after")).toContainText("3 medicines, 1 statin");
   await expect(page.getByTestId("med-simvastatin")).toHaveAttribute("data-active", "false", {
     timeout: 60_000,
   });

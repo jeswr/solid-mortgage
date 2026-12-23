@@ -1,19 +1,34 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * Corner Dispensary's dispensing workstation: the queue on the left, the patient and the label
- * preview on the right. Rosa's medicines and allergies are read from her pod under grant M2; the
- * pharmacy's own supply records live in its own pod. Everything is fictional and none of it is
+ * preview on the right. Rosa's medicines and allergies are read from her pod under grant M2 and
+ * checked before supply (`checks.ts`); the pharmacy's own records live in its own pod. Everything is fictional and none of it is
  * clinical guidance.
  */
-import { DAY, NOT_CLINICAL, SUPPLY_QUANTITY } from "@mortgage/content/medication-handover/facts";
+import { type CheckResult, dispensingChecks } from "@mortgage/content/medication-handover/checks";
+import {
+  ageOn,
+  dateLabel,
+  nameOnly,
+  PATIENT,
+  timeLabel,
+} from "@mortgage/content/medication-handover/clinical";
+import {
+  CLINICIANS,
+  DAY,
+  isMedicineKey,
+  NOT_CLINICAL,
+  SUPPLY,
+} from "@mortgage/content/medication-handover/facts";
 import type { MedicationDispense } from "@mortgage/content/medication-handover/fhir";
 import type { QueueLine, QueueView } from "@mortgage/content/medication-handover/journey";
+import { PHARMACY_SEES } from "@mortgage/content/medication-handover/labels";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useEffect, useState } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch } from "wouter";
 import { org } from "./org.ts";
-import { appWorld, journey, type Outcome, useAction, usePodState } from "./runtime.ts";
+import { appWorld, journey, useAction, useDateOf, usePodState } from "./runtime.ts";
 
 /** The router base: Vite's `base` without its trailing slash ("/pharmacy"). */
 export const ROUTER_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -43,15 +58,12 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
   return <main className="station">{children}</main>;
 }
 
-const dayLabel = (date: Date) =>
-  date.toLocaleDateString("en-US", { day: "numeric", month: "short", timeZone: "UTC" });
-
-function Refused({ outcome }: { outcome: Extract<Outcome<unknown>, { state: "refused" }> }) {
+function Refused() {
   return (
     <div role="alert" className="alert">
       <p>
-        <strong>Refused by the vault ({outcome.status}).</strong> Rosa has not shared her medicines
-        with Corner Dispensary, or has withdrawn it. Our own dispensing records are unaffected.
+        <strong>Rosa's data vault refused.</strong> She has not shared her medicines with Corner
+        Dispensary, or has ended the sharing. Our own dispensing records are not affected.
       </p>
     </div>
   );
@@ -89,7 +101,7 @@ const STATUS_LABEL: Record<QueueLine["status"], string> = {
 function Lines({ lines, testid }: { lines: readonly QueueLine[]; testid: string }) {
   return (
     <table className="lines" data-testid={testid}>
-      <caption className="sr-only">Rosa's list against our last supply</caption>
+      <caption>Rosa's list against our last supply</caption>
       <thead>
         <tr>
           <th scope="col">Medicine</th>
@@ -109,14 +121,20 @@ function Lines({ lines, testid }: { lines: readonly QueueLine[]; testid: string 
               <span className={`tag tag-${line.status}`}>{STATUS_LABEL[line.status]}</span>
               {line.lastSupplied !== undefined ? (
                 <span className="small block">
-                  Last: {line.lastSupplied.product}, {dayLabel(line.lastSupplied.day)}
+                  {line.status === "changed" ? `Was ${line.lastSupplied.product}, ` : "Last "}
+                  {dateLabel(line.lastSupplied.day)}
                 </span>
+              ) : null}
+              {line.heldOn !== undefined ? (
+                <span className="small block">Refill held {dateLabel(line.heldOn)}</span>
+              ) : line.status === "unchanged" && line.refillDue !== undefined ? (
+                <span className="small block">Refill due {dateLabel(line.refillDue)}</span>
               ) : null}
             </td>
             <td className="small">
               {line.why === undefined
-                ? "–"
-                : `${line.why.text} (${line.why.author}, ${line.why.organisation})`}
+                ? "On Rosa's own list. No reason given."
+                : `${line.why.text} (${line.why.author}, ${dateLabel(line.why.recorded)})`}
             </td>
           </tr>
         ))}
@@ -125,24 +143,192 @@ function Lines({ lines, testid }: { lines: readonly QueueLine[]; testid: string 
   );
 }
 
+/** Prescription numbers and refills on the labels, from the workstation (fictional). */
+const RX: Readonly<Record<string, { number: string; refills: number; caution: string }>> = {
+  atorvastatin: {
+    caution: "Tell your doctor about unexplained muscle pain.",
+    number: "DEMO-70215",
+    refills: 5,
+  },
+  lisinopril: {
+    caution: "Do not use potassium salt substitutes unless your doctor agrees.",
+    number: "DEMO-70214",
+    refills: 5,
+  },
+};
+
+const quantityOf = (key: string) => (isMedicineKey(key) ? SUPPLY[key].quantity : 0);
+
 /** One label per item to dispense, as the printer will produce them. */
-function Labels({ lines }: { lines: readonly QueueLine[] | undefined }) {
-  if (lines === undefined || lines.length === 0) return null;
+function Labels({ lines, date }: { lines: readonly QueueLine[]; date: Date }) {
+  if (lines.length === 0) return null;
   return (
     <div className="labels" data-testid="label-preview">
-      {lines.map((line) => (
-        <figure className="label" key={line.key} aria-labelledby={`label-${line.key}`}>
-          <figcaption id={`label-${line.key}`}>Label preview: {line.now.product}</figcaption>
-          <div className="label-body">
-            <p className="label-drug">{line.now.product.toUpperCase()}</p>
-            <p>Quantity: {SUPPLY_QUANTITY}</p>
-            <p className="label-dose">{line.dosage}</p>
-            <p>Rosa Rivera</p>
-            <p className="label-from">
-              {org.organisation} · fictional label, not clinical guidance
+      {lines.map((line) => {
+        const rx = RX[line.key];
+        return (
+          <figure className="label" key={line.key} aria-labelledby={`label-${line.key}`}>
+            <figcaption id={`label-${line.key}`}>Label preview: {line.now.ingredient}</figcaption>
+            <div className="label-body">
+              <p>
+                {org.organisation} · Rx {rx?.number} · {dateLabel(date)}
+              </p>
+              <p>
+                <strong>RIVERA, ROSA</strong>
+              </p>
+              <p className="label-drug">{line.now.product.toUpperCase()}</p>
+              <p className="label-dose">{line.dosage}</p>
+              <p>
+                Qty {quantityOf(line.key)} · Refills {rx?.refills} ·{" "}
+                {nameOnly(CLINICIANS.hospitalPrescriber)}
+              </p>
+              <p>{rx?.caution}</p>
+              <p className="label-from">Fictional label, not clinical guidance</p>
+            </div>
+          </figure>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The check before supply: what was found, and what the pharmacist does about it. */
+function Checks({ result }: { result: CheckResult }) {
+  return (
+    <section aria-labelledby="checks-title" className="checks">
+      <h3 id="checks-title">Check before supply</h3>
+      <ul data-testid="pharmacy-checks">
+        {result.checks.map((check) => (
+          <li key={check.id} data-check={check.id} data-result={check.result}>
+            <p className="check-head">
+              <strong>{check.title}</strong>{" "}
+              <span className={`tag tag-${check.result === "action" ? "stopped" : "new"}`}>
+                {check.result === "action" ? "Act on this" : "Clear"}
+              </span>
             </p>
-          </div>
-        </figure>
+            <p>{check.finding}</p>
+            {check.action !== undefined ? <p className="check-action">{check.action}</p> : null}
+          </li>
+        ))}
+      </ul>
+      <p className="small muted">
+        Worked out from the list just read and our last supply, with demo rules for these medicines
+        only.
+      </p>
+    </section>
+  );
+}
+
+function PatientHead() {
+  const dateOf = useDateOf();
+  return (
+    <>
+      <h2 id="patient-title">Rosa Rivera</h2>
+      <p className="small">
+        Born {dateLabel(new Date(`${PATIENT.born}T00:00:00Z`), true)} (
+        {ageOn(dateOf(DAY.discharge))})
+      </p>
+    </>
+  );
+}
+
+/** What was supplied and held on the discharge day, from our own records. */
+function Receipt({
+  supplies,
+  lines,
+}: {
+  supplies: readonly MedicationDispense[];
+  /** Rosa's list as last read, to say whether a hold still waits. */
+  lines: readonly QueueLine[] | undefined;
+}) {
+  const isDecided = (supply: MedicationDispense) =>
+    lines?.some((l) => l.now.rxcui === supply.medicine.rxcui && l.status === "stopped") === true;
+  const newest = supplies[0]?.whenHandedOver;
+  const today = supplies.filter((s) => s.whenHandedOver.getTime() === newest?.getTime());
+  if (newest === undefined) return null;
+  const supplied = today.filter((s) => !s.isHeld);
+  const held = today.filter((s) => s.isHeld);
+  return (
+    <div className="receipt" data-testid="pharmacy-supplied">
+      <h3>
+        Dispensed {dateLabel(newest)}, {timeLabel(newest)}
+      </h3>
+      <ul>
+        {supplied.map((s) => (
+          <li key={s.value}>
+            <span className="tag tag-new">Supplied</span> {s.medicine.product} × {s.quantity}
+          </li>
+        ))}
+        {held.map((s) => (
+          <li key={s.value}>
+            <span className="tag tag-stopped">Held</span> {s.medicine.product} refill:{" "}
+            {isDecided(s)
+              ? "her doctor has since stopped it"
+              : "two statins on her list, waiting for a prescriber's decision"}
+          </li>
+        ))}
+      </ul>
+      <p className="small">
+        Written to Rosa's data vault, where her doctor can see it, and to our own dispensing
+        records, which we must keep.
+      </p>
+    </div>
+  );
+}
+
+/** What Rosa's sharing covers, and what it leaves out. */
+function Scope() {
+  return (
+    <div className="scope" data-testid="pharmacy-scope">
+      <div>
+        <h3>Rosa shares with us</h3>
+        <ul>
+          {PHARMACY_SEES.yes.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h3>Not shared with us</h3>
+        <ul>
+          {PHARMACY_SEES.no.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** What the new read tells the pharmacist: refills held since, now decided by a prescriber. */
+function Decided({ lines }: { lines: readonly QueueLine[] }) {
+  const decided = lines.filter(
+    (line) =>
+      line.heldOn !== undefined &&
+      line.status === "stopped" &&
+      line.why !== undefined &&
+      line.why.recorded.getTime() > line.heldOn.getTime(),
+  );
+  if (decided.length === 0) {
+    return (
+      <p className="small" role="status">
+        Rosa's list, read just now. Nothing we held has been decided yet.
+      </p>
+    );
+  }
+  return (
+    <div className="decided" role="status" data-testid="pharmacy-decided">
+      {decided.map((line) => (
+        <div key={line.key}>
+          <p>
+            <strong>
+              {line.now.product}: stopped by {line.why?.author}, {line.why?.organisation},{" "}
+              {line.why === undefined ? "" : dateLabel(line.why.recorded)}
+            </strong>
+          </p>
+          <p>“{line.why?.text}”</p>
+          <p>The refill we held can be closed. Nobody had to call us.</p>
+        </div>
       ))}
     </div>
   );
@@ -152,11 +338,13 @@ function Queue() {
   const { outcome, reload } = usePodState(loadStation, ["pharmacy"]);
   const dispense = useAction();
   const refresh = useAction();
+  const dateOf = useDateOf();
   const [refreshed, setRefreshed] = useState<QueueLine[] | undefined>(undefined);
   const station = outcome.state === "ok" ? outcome.value : undefined;
   const live = station?.live;
-  const lines = refreshed ?? live?.lines;
-  const prescribed = lines?.filter((line) => live?.prescriptions.includes(line.key as never));
+  const checked = live === undefined ? undefined : dispensingChecks(live);
+  const prescribed =
+    live?.lines.filter((line) => live.prescriptions.includes(line.key as never)) ?? [];
   return (
     <Page title="Queue">
       <aside className="queue" aria-labelledby="queue-title">
@@ -168,72 +356,61 @@ function Queue() {
               {station === undefined
                 ? "…"
                 : station.pending
-                  ? "Discharge prescriptions: 2"
-                  : "Supplied. Refresh to read her list again"}
+                  ? "2 prescriptions from Riverbend General Hospital"
+                  : refreshed === undefined
+                    ? "2 supplied, 1 refill on hold"
+                    : "List read again"}
             </span>
           </li>
         </ol>
         <p className="small muted">{NOT_CLINICAL}</p>
       </aside>
       <section className="patient" aria-labelledby="patient-title">
-        <h2 id="patient-title">Rosa Rivera</h2>
+        <PatientHead />
         {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
-        {outcome.state === "refused" ? <Refused outcome={outcome} /> : null}
+        {outcome.state === "refused" ? <Refused /> : null}
         {outcome.state === "error" ? (
           <p role="alert" className="alert">
             {outcome.message}
           </p>
         ) : null}
-        {live !== undefined ? (
+        {live !== undefined && checked !== undefined ? (
           <>
-            <p className="small">
-              Read from Rosa's data vault under grant M2: her medicines, the reason for each change,
-              and her allergies. Compared with our last supply, from our own records.
-            </p>
             <p className="allergy" data-testid="pharmacy-allergies">
               Allergy:{" "}
-              {live.allergies.map((allergy) => allergy.substance.product).join(", ") || "none"}
+              {live.allergies
+                .map((allergy) => `${allergy.substance.product}. ${allergy.notes.join(" ")}`)
+                .join("; ") || "none on record"}
             </p>
+            <Checks result={checked} />
             <Lines lines={live.lines} testid="pharmacy-lines" />
-            <div className="split">
-              <div>
-                <h3>To dispense</h3>
-                <ul className="small">
-                  {prescribed?.map((line) => (
-                    <li key={line.key}>
-                      {line.now.product} × {SUPPLY_QUANTITY}
-                    </li>
-                  ))}
-                </ul>
-                <button
-                  type="button"
-                  className="primary"
-                  data-tour="pharmacy-dispense"
-                  disabled={!station?.pending || dispense.outcome.state === "running"}
-                  onClick={() =>
-                    void dispense.run(async () => {
-                      await (await journey()).dispense(await appWorld(DAY.discharge));
-                      reload();
-                    })
-                  }
-                >
-                  {dispense.outcome.state === "running" ? "Recording…" : "Dispense"}
-                </button>
-              </div>
-              <Labels lines={prescribed} />
-            </div>
+            <h3>Ready to supply</h3>
+            <Labels lines={prescribed} date={dateOf(DAY.discharge)} />
+            <button
+              type="button"
+              className="primary"
+              data-tour="pharmacy-dispense"
+              disabled={!station?.pending || dispense.outcome.state === "running"}
+              onClick={() =>
+                void dispense.run(async () => {
+                  await (await journey()).dispense(await appWorld(DAY.discharge), checked.hold);
+                  reload();
+                })
+              }
+            >
+              {dispense.outcome.state === "running" ? "Recording…" : "Dispense"}
+            </button>
+            <p className="small">
+              Records {prescribed.length} supplies
+              {checked.hold.length === 0 ? "" : ` and the hold on ${checked.hold.join(", ")}`} in
+              Rosa's data vault and in our own records.
+            </p>
           </>
         ) : null}
         {station !== undefined && !station.pending ? (
           <>
-            <p className="small" data-testid="pharmacy-supplied">
-              Supplied:{" "}
-              {station.supplies
-                .slice(0, 2)
-                .map((supply) => `${supply.medicine.product} (${dayLabel(supply.whenHandedOver)})`)
-                .join(", ")}
-              . Recorded in Rosa's data vault and in our own records.
-            </p>
+            {refreshed !== undefined ? <Decided lines={refreshed} /> : null}
+            <Receipt supplies={station.supplies} lines={refreshed} />
             <button
               type="button"
               className="primary"
@@ -241,29 +418,31 @@ function Queue() {
               disabled={refresh.outcome.state === "running"}
               onClick={() =>
                 void refresh.run(async () => {
+                  setRefreshed(undefined);
                   setRefreshed(await (await journey()).refreshQueue(await appWorld()));
                 })
               }
             >
-              {refresh.outcome.state === "running" ? "Reading…" : "Refresh"}
+              {refresh.outcome.state === "running"
+                ? "Reading…"
+                : refreshed === undefined
+                  ? "Refresh"
+                  : "Refresh again"}
             </button>
-            {refresh.outcome.state === "refused" ? <Refused outcome={refresh.outcome} /> : null}
+            {refresh.outcome.state === "refused" ? <Refused /> : null}
             {refresh.outcome.state === "error" ? (
               <p role="alert" className="alert">
                 {refresh.outcome.message}
               </p>
             ) : null}
             {refreshed !== undefined ? (
-              <>
-                <p className="small" role="status">
-                  Rosa's list, read again under grant M2.
-                </p>
-                <Lines lines={refreshed} testid="pharmacy-refreshed" />
-              </>
-            ) : null}
+              <Lines lines={refreshed} testid="pharmacy-refreshed" />
+            ) : (
+              <Scope />
+            )}
           </>
         ) : null}
-        {dispense.outcome.state === "refused" ? <Refused outcome={dispense.outcome} /> : null}
+        {dispense.outcome.state === "refused" ? <Refused /> : null}
         {dispense.outcome.state === "error" ? (
           <p role="alert" className="alert">
             {dispense.outcome.message}
@@ -284,8 +463,8 @@ function Records() {
       <section className="patient wide" aria-labelledby="records-title">
         <h1 id="records-title">Our dispensing records</h1>
         <p className="small">
-          What we supplied to Rosa Rivera, kept in our own store as the law requires. Rosa's
-          withdrawal of access does not touch these.
+          What we supplied to Rosa Rivera, and what we held back. The law requires us to keep these,
+          so they stay here if she ends our access to her list.
         </p>
         {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
         {outcome.state === "error" ? (
@@ -297,8 +476,9 @@ function Records() {
           <ul className="records" data-testid="pharmacy-records">
             {outcome.value.map((supply) => (
               <li key={supply.value}>
-                <span className="mono">{dayLabel(supply.whenHandedOver)}</span>{" "}
-                {supply.medicine.product} × {supply.quantity}
+                <span className="mono">{dateLabel(supply.whenHandedOver)}</span>{" "}
+                {supply.medicine.product}
+                {supply.isHeld ? ": refill held, not supplied" : ` × ${supply.quantity}`}
               </li>
             ))}
           </ul>

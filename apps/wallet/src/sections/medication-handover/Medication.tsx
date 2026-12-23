@@ -7,9 +7,18 @@
  */
 import "../moving-house/moving-house.css";
 import "./medication.css";
+import {
+  byTimeOfDay,
+  dateLabel,
+  nameOnly,
+  purposeOf,
+  signedBy,
+  timesOf,
+} from "@mortgage/content/medication-handover/clinical";
 import { DAY, NOT_CLINICAL } from "@mortgage/content/medication-handover/facts";
 import type {
   AllergyIntolerance,
+  MedicationDispense,
   MedicationStatement,
   ProvenanceRecord,
 } from "@mortgage/content/medication-handover/fhir";
@@ -26,6 +35,7 @@ import {
   UNTIL_WITHDRAWN,
   withdrawMedGrant,
 } from "@mortgage/content/medication-handover/grants";
+import { PHARMACY_SEES } from "@mortgage/content/medication-handover/labels";
 import {
   type MedicationTotals,
   medicationTotals,
@@ -104,55 +114,141 @@ function Nav() {
   );
 }
 
-const dateLabel = (date: Date) =>
-  date.toLocaleDateString("en-US", { day: "numeric", month: "short", timeZone: "UTC" });
+/** What a list is drawn from: the medicines, why each changed, and what the pharmacy did. */
+interface ListData {
+  statements: readonly MedicationStatement[];
+  history: readonly ProvenanceRecord[];
+  dispenses: readonly MedicationDispense[];
+}
 
-function History({ records }: { records: readonly ProvenanceRecord[] }) {
-  if (records.length === 0) return <p className="muted small">Listed by Rosa.</p>;
+interface Entry {
+  statement: MedicationStatement;
+  dosage: string;
+  medicine: MedicationStatement["medicine"];
+  /** The latest change, when a clinician has made one. */
+  change: ProvenanceRecord | undefined;
+  /** The pharmacy's hold on the refill, while the medicine is still on the list. */
+  hold: MedicationDispense | undefined;
+}
+
+function entriesOf({ statements, history, dispenses }: ListData): Entry[] {
+  return statements
+    .map((statement) => ({
+      change: history
+        .filter((record) => record.targets.some((target) => target.iri === statement.value))
+        .at(-1),
+      dosage: statement.dosage,
+      hold: dispenses.find((d) => d.isHeld && d.medicine.rxcui === statement.medicine.rxcui),
+      medicine: statement.medicine,
+      statement,
+    }))
+    .sort(byTimeOfDay);
+}
+
+const badgeOf = ({ change, statement }: Entry): "New" | "Changed" | undefined =>
+  change === undefined || !statement.isActive
+    ? undefined
+    : change.activity === "CREATE"
+      ? "New"
+      : "Changed";
+
+function Why({ change }: { change: ProvenanceRecord }) {
   return (
-    <ol className="med-history" aria-label="Change history">
-      {records.map((record) => (
-        <li key={record.value}>
-          <strong>{dateLabel(record.recorded)}</strong> · {record.author},{" "}
-          {record.onBehalfOf.display}: {record.why}
-        </li>
-      ))}
-    </ol>
+    <p className="med-why">
+      {change.why}{" "}
+      <span className="muted small">
+        {signedBy(change)}, {change.onBehalfOf.display}, {dateLabel(change.recorded)}
+      </span>
+    </p>
   );
 }
 
-function MedicineCard({
-  statement,
-  history,
-}: {
-  statement: MedicationStatement;
-  history: readonly ProvenanceRecord[];
-}) {
-  const medicine = statement.medicine;
+/** ["Morning", "Evening"] → "Morning and evening". */
+const sentenceOf = (times: readonly string[]) =>
+  times.map((time, index) => (index === 0 ? time : time.toLowerCase())).join(" and ");
+
+/** The list in one line: how many to take, and what has stopped. */
+function countLine(statements: readonly MedicationStatement[]): string {
+  const taking = statements.filter((s) => s.isActive).length;
+  const stopped = statements.filter((s) => !s.isActive).map((s) => s.medicine.ingredient);
+  return `${taking} medicines to take.${
+    stopped.length === 0 ? "" : ` ${stopped.length} stopped: ${stopped.join(" and ")}.`
+  }`;
+}
+
+function TakeItem({ entry }: { entry: Entry }) {
+  const { change, dosage, hold, medicine } = entry;
+  const badge = badgeOf(entry);
+  const purpose = purposeOf(medicine);
   return (
     <li className="card med-card" data-testid={`med-${medicine.ingredient}`}>
-      <div className="med-head">
-        <p>
-          <strong>{medicine.product}</strong>
+      <p className="med-when">{sentenceOf(timesOf(dosage))}</p>
+      <p className="med-name">
+        <strong>{medicine.product}</strong>
+        {badge !== undefined ? (
+          <span className={`med-badge ${badge.toLowerCase()}`}>{badge}</span>
+        ) : null}
+      </p>
+      <p>
+        {dosage}
+        {purpose === undefined ? null : <span className="muted"> · {purpose}</span>}
+      </p>
+      {change !== undefined ? <Why change={change} /> : null}
+      {hold !== undefined ? (
+        <p className="med-hold">
+          {hold.performer.display} held this refill on {dateLabel(hold.whenHandedOver)}: it does the
+          same job as another medicine here. Ask your doctor before taking both.
         </p>
-        <span className={statement.isActive ? "med-state" : "med-state stopped"}>
-          {statement.isActive ? "Taking" : "Stopped"}
-        </span>
-      </div>
-      <p className="small">{statement.dosage}</p>
-      <p className="muted small">RxNorm {medicine.rxcui}</p>
-      <History records={history} />
+      ) : null}
     </li>
+  );
+}
+
+/** The list a patient or carer uses: what to take, through the day; then what stopped, and why. */
+function TakeList({ data }: { data: ListData }) {
+  const entries = entriesOf(data);
+  const current = entries.filter((entry) => entry.statement.isActive);
+  const stopped = entries.filter((entry) => !entry.statement.isActive);
+  return (
+    <>
+      <h2 className="med-h2">Take now</h2>
+      <ul className="mh-list" data-testid="med-take-now">
+        {current.map((entry) => (
+          <TakeItem key={entry.statement.value} entry={entry} />
+        ))}
+      </ul>
+      {stopped.length > 0 ? (
+        <>
+          <h2 className="med-h2 stopped">Stopped: do not take</h2>
+          <ul className="mh-list" data-testid="med-stopped">
+            {stopped.map(({ change, medicine, statement }) => (
+              <li
+                key={statement.value}
+                className="card med-card stopped"
+                data-testid={`med-${medicine.ingredient}`}
+              >
+                <p className="med-name">
+                  <strong>
+                    <s>{medicine.product}</s>
+                  </strong>
+                </p>
+                {change !== undefined ? <Why change={change} /> : <p>{statement.stopReason}</p>}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </>
   );
 }
 
 function AllergyCard({ allergy }: { allergy: AllergyIntolerance }) {
   return (
-    <li className="card med-card" data-testid={`allergy-${allergy.substance.ingredient}`}>
-      <p>
+    <li className="card med-card allergy" data-testid={`allergy-${allergy.substance.ingredient}`}>
+      <p className="med-name">
         <strong>{allergy.substance.product}</strong>
       </p>
-      <p className="small">{allergy.notes.join(" ")}</p>
+      <p>{allergy.notes.join(" ")}</p>
     </li>
   );
 }
@@ -161,6 +257,21 @@ interface HealthData {
   statements: MedicationStatement[];
   allergies: AllergyIntolerance[];
   history: ProvenanceRecord[];
+  dispenses: MedicationDispense[];
+}
+
+/** One line under the title: whose list this is, and what has happened to it since. */
+function listState(history: readonly ProvenanceRecord[]): string {
+  const last = history.at(-1);
+  if (last === undefined) return "You wrote this list yourself. Nobody has changed it.";
+  return `Last changed ${dateLabel(last.recorded)} by ${nameOnly(last.author)}, ${last.onBehalfOf.display}.`;
+}
+
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+function granteeName(code: MedCode): string {
+  const { to } = MED_GRANTS[code];
+  return to === "alex" ? HOLDERS.alex.name : ORGS[to].organisation;
 }
 
 /** Step 1: Rosa's medicines and allergy, with each change's history. */
@@ -168,13 +279,14 @@ export function MedHealth() {
   const { holder } = useWallet();
   const { data, error } = usePodData<HealthData>(async (world) => {
     if (world.holder !== MEDICATION_HOLDER.id)
-      return { allergies: [], history: [], statements: [] };
+      return { allergies: [], dispenses: [], history: [], statements: [] };
     const j = await journey();
     await prepared(world);
     // The history first: the page's last read is the allergy, which completes the tour step.
     const history = await j.readProvenance(world, "rosa");
+    const dispenses = await j.readDispenses(world, "rosa");
     const view = await j.openHealth(world);
-    return { ...view, history };
+    return { ...view, dispenses, history };
   });
   if (holder !== MEDICATION_HOLDER.id) {
     return (
@@ -186,25 +298,15 @@ export function MedHealth() {
   return (
     <Screen title="Health" page="Health">
       <p className="muted small">
-        Rosa's medicines and allergies, in her data vault. Every change carries who made it and why.{" "}
+        Your medicines and allergies, in your data vault.{" "}
+        {data === undefined ? "" : `${listState(data.history)} `}
         {NOT_CLINICAL}
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
-      {data === undefined && error === undefined ? <Loading what="Rosa's medicines" /> : null}
+      {data === undefined && error === undefined ? <Loading what="your medicines" /> : null}
       {data !== undefined ? (
         <>
-          <h2 className="med-h2">Medicines</h2>
-          <ul className="mh-list" data-testid="med-list">
-            {data.statements.map((statement) => (
-              <MedicineCard
-                key={statement.value}
-                statement={statement}
-                history={data.history.filter((record) =>
-                  record.targets.some((target) => target.iri === statement.value),
-                )}
-              />
-            ))}
-          </ul>
+          <TakeList data={data} />
           <h2 className="med-h2">Allergies</h2>
           <ul className="mh-list">
             {data.allergies.map((allergy) => (
@@ -221,6 +323,8 @@ export function MedHealth() {
 interface RequestsData {
   pending: { code: MedCode; name: string; from: string }[];
   grants: GrantRecord[];
+  /** What the hospital changed, and which of those it stopped. */
+  changes: { record: ProvenanceRecord; stopped: boolean }[];
 }
 
 async function loadRequests(world: World): Promise<RequestsData> {
@@ -235,7 +339,64 @@ async function loadRequests(world: World): Promise<RequestsData> {
       from: request.assigneeIri,
       name: request.name,
     }));
-  return { grants, pending };
+  const j = await journey();
+  const history = await j.readProvenance(world, "rosa");
+  const stopped = new Set(
+    (await j.readMedicationList(world, "rosa")).filter((s) => !s.isActive).map((s) => s.value),
+  );
+  const changes = history
+    .filter((record) => record.onBehalfOf.display === ORGS.hospital.organisation)
+    .map((record) => ({ record, stopped: stopped.has(record.targets[0]?.iri ?? "") }));
+  return { changes, grants, pending };
+}
+
+const CHANGE_WORDS = { CREATE: "New", UPDATE: "Changed" } as const;
+
+/** What the hospital changed, in three lines, above the question of who should see it. */
+function HospitalChanges({ changes }: { changes: RequestsData["changes"] }) {
+  const [first] = changes;
+  if (first === undefined) return null;
+  return (
+    <section className="card med-changes" aria-labelledby="med-changes">
+      <h2 id="med-changes">Your list changed on {dateLabel(first.record.recorded)}</h2>
+      <ul data-testid="med-hospital-changes">
+        {changes.map(({ record, stopped }) => (
+          <li key={record.value}>
+            <strong>{stopped ? "Stopped" : CHANGE_WORDS[record.activity]}:</strong>{" "}
+            {record.targets[0]?.display}
+          </li>
+        ))}
+      </ul>
+      <p className="small">
+        <Link href="/health">See the list, with the reasons</Link>
+      </p>
+    </section>
+  );
+}
+
+/** What each grantee may do now, after the approval. */
+function NowShared({ grants }: { grants: readonly GrantRecord[] }) {
+  const active = grants.filter((grant) => grant.state === "active" && isMedCode(grant.code));
+  const hospital = grants.find((grant) => grant.code === "M1");
+  return (
+    <section className="notice success" role="status" data-testid="med-approved">
+      <strong>Approved. Who can see your list now</strong>
+      <ul>
+        {active.map((grant) => (
+          <li key={grant.code}>
+            <strong>{granteeName(grant.code as MedCode)}</strong>:{" "}
+            {lowerFirst(MED_GRANTS[grant.code as MedCode].scope)}.
+          </li>
+        ))}
+      </ul>
+      {hospital !== undefined && hospital.state !== "active" ? (
+        <p>
+          {ORGS.hospital.organisation} no longer can: its access was for your stay. Its own chart of
+          the stay remains with it.
+        </p>
+      ) : null}
+    </section>
+  );
 }
 
 /** Step 3: answer the pharmacy's and the practice's requests, and add Alex as carer. */
@@ -260,13 +421,14 @@ export function MedRequests() {
   ];
   return (
     <Screen title="Requests" page="Health requests" back={BACK}>
-      <p className="muted small">
-        Each grant names who may see what, and why. The vault enforces it; you can withdraw it at
-        any time.
-      </p>
+      <p className="muted small">Choose who may see your list. You can withdraw it at any time.</p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="your requests" /> : null}
-      {data !== undefined ? (
+      {data !== undefined && codes.length === 0 && carerActive ? (
+        <NowShared grants={data.grants} />
+      ) : null}
+      {data !== undefined ? <HospitalChanges changes={data.changes} /> : null}
+      {data !== undefined && !(codes.length === 0 && carerActive) ? (
         <section className="card" aria-labelledby="med-requests">
           <h2 id="med-requests">Waiting for you</h2>
           {data.pending.length === 0 ? <p className="muted small">No requests waiting.</p> : null}
@@ -283,8 +445,7 @@ export function MedRequests() {
                     <OrgBadge webid={request.from} />
                     <div>
                       <p>
-                        <strong>{ORGS[spec.to as keyof typeof ORGS]?.organisation}</strong>{" "}
-                        <span className="mh-code">{request.code}</span>
+                        <strong>{granteeName(request.code)}</strong>
                       </p>
                       <p className="small">{spec.scope}</p>
                       <p className="muted small">
@@ -304,8 +465,7 @@ export function MedRequests() {
               onChange={(event) => setCarer(event.target.checked)}
             />
             <span>
-              <strong>Add {HOLDERS.alex.name} as my carer</strong>{" "}
-              <span className="mh-code">M4</span>
+              <strong>Add {HOLDERS.alex.name}, my son, as my carer</strong>
               <br />
               <span className="small">{MED_GRANTS.M4.scope}</span>
             </span>
@@ -326,12 +486,6 @@ export function MedRequests() {
         </section>
       ) : null}
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done !== undefined ? (
-        <div className="notice success" role="status">
-          <strong>Grants given</strong>
-          <p>Each was told in its inbox. The hospital's grant for the stay has ended.</p>
-        </div>
-      ) : null}
       <Nav />
     </Screen>
   );
@@ -341,8 +495,54 @@ function grantLine(record: GrantRecord): string {
   const code = record.code as MedCode;
   const until = code === "M1" ? M1_UNTIL_LABEL : UNTIL_WITHDRAWN;
   const state =
-    record.state === "active" ? until : record.state === "expired" ? "Ended" : "Withdrawn";
-  return `${MED_GRANTS[code].scope} · ${state}`;
+    record.state === "active"
+      ? until
+      : record.state === "expired"
+        ? `Ended ${dateLabel(record.since)}`
+        : `Withdrawn ${dateLabel(record.since)}`;
+  return record.state === "active" ? `${MED_GRANTS[code].scope} · ${state}` : state;
+}
+
+/**
+ * After the withdrawal: what the pharmacy keeps, what it no longer sees, and the refusal itself,
+ * from the vault's log.
+ */
+function AfterPharmacy({ dispenses }: { dispenses: readonly MedicationDispense[] }) {
+  const refused = useLog().findLast(
+    (entry) => entry.source === "pod" && entry.kind === "denied" && entry.actor.org === "pharmacy",
+  );
+  return (
+    <section className="card med-after" aria-labelledby="med-after" data-testid="med-after">
+      <h2 id="med-after">What changed for {ORGS.pharmacy.organisation}</h2>
+      {refused !== undefined ? (
+        <p className="med-refused" role="status" data-testid="med-refused">
+          It was told, tried your list again on {dateLabel(new Date(refused.at))}, and your vault
+          refused.
+        </p>
+      ) : null}
+      <h3>It no longer sees</h3>
+      <ul>
+        {PHARMACY_SEES.yes.map((item) => (
+          <li key={item}>{item.replace(/^Her/, "Your")}, from now on</li>
+        ))}
+      </ul>
+      <h3>It keeps, as the law requires</h3>
+      <ul>
+        {dispenses.map((d) => (
+          <li key={d.value}>
+            {dateLabel(d.whenHandedOver)}: {d.medicine.product}
+            {d.isHeld ? ", refill held" : `, ${d.quantity} tablets`}
+          </li>
+        ))}
+        <li>Its records of earlier supplies</li>
+      </ul>
+      <h3>Your new pharmacy</h3>
+      <p>
+        It asks you the same way {ORGS.pharmacy.organisation} did. When you approve, it reads this
+        same list, with every change and reason. (It is not part of this demo.)
+      </p>
+    </section>
+  );
 }
 
 /** Step 9: the grants on record; withdraw one. */
@@ -350,6 +550,13 @@ export function MedSharing() {
   const { holder } = useWallet();
   const grants = usePodData(async (world) =>
     world.holder === MEDICATION_HOLDER.id ? medGrants(await prepared(world)) : [],
+  );
+  const pharmacyLeft =
+    grants.data?.some((record) => record.code === "M2" && record.state === "revoked") === true;
+  const dispenses = usePodData(
+    async (world) =>
+      pharmacyLeft ? (await journey()).readDispenses(world, MEDICATION_HOLDER.id) : [],
+    [pharmacyLeft],
   );
   const { go, state } = useRun();
   if (holder !== MEDICATION_HOLDER.id) {
@@ -366,6 +573,7 @@ export function MedSharing() {
       {grants.data === undefined && grants.error === undefined ? (
         <Loading what="your grants" />
       ) : null}
+      {pharmacyLeft ? <AfterPharmacy dispenses={dispenses.data ?? []} /> : null}
       {grants.data !== undefined && shown.length === 0 ? (
         <Empty>Nobody can see your health record.</Empty>
       ) : null}
@@ -374,14 +582,13 @@ export function MedSharing() {
           const record = shown.find((candidate) => candidate.code === code);
           if (record === undefined) return [];
           const to = MED_GRANTS[code].to;
-          const name = to === "alex" ? HOLDERS.alex.name : ORGS[to].organisation;
           return [
             <li key={code} className="card" data-testid={`med-grant-${code}`}>
               <div className="card-head">
                 {to === "alex" ? null : <OrgBadge slug={to} />}
                 <div>
                   <p>
-                    <strong>{name}</strong> <span className="mh-code">{code}</span>
+                    <strong>{granteeName(code)}</strong>
                   </p>
                   <p className="small">{grantLine(record)}</p>
                 </div>
@@ -406,18 +613,22 @@ export function MedSharing() {
         })}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done !== undefined ? (
+      {state.done !== undefined && state.done !== "M2" ? (
         <div className="notice success" role="status">
-          <strong>Grant withdrawn</strong>
-          <p>
-            The withdrawal is in your consent records, and they were told. What they recorded
-            themselves stays with them.
-          </p>
+          <strong>Access withdrawn</strong>
+          <p>They have been told. What they recorded themselves stays with them.</p>
         </div>
       ) : null}
       <Nav />
     </Screen>
   );
+}
+
+function listChanged(history: readonly ProvenanceRecord[]): string {
+  const last = history.at(-1);
+  return last === undefined
+    ? "Nobody has changed it."
+    : `Last changed ${dateLabel(last.recorded)} by ${nameOnly(last.author)}.`;
 }
 
 /** Step 8: Alex's "Shared with me": Rosa's medicines, read-only, under M4. */
@@ -433,12 +644,10 @@ export function MedSharedWithMe() {
       </Screen>
     );
   }
-  const current = data?.statements.filter((statement) => statement.isActive) ?? [];
-  const stopped = data?.statements.filter((statement) => !statement.isActive) ?? [];
   return (
     <Screen title="Shared with me" page="Shared with me">
       <p className="muted small">
-        Records other people share with you. You can read them; you cannot change them.{" "}
+        Records your family shares with you. You can read them; you cannot change them.{" "}
         {NOT_CLINICAL}
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
@@ -449,22 +658,19 @@ export function MedSharedWithMe() {
         <Empty>Nothing is shared with you yet.</Empty>
       ) : null}
       {data !== undefined && data.sharedBy.length > 0 ? (
-        <section className="card" aria-labelledby="med-shared">
-          <h2 id="med-shared">{HOLDERS.rosa.name}: medicines</h2>
-          <p className="muted small">Read-only, under grant M4. Current as of this read.</p>
-          <ul className="mh-list" data-testid="med-shared-current">
-            {current.map((statement) => (
-              <li key={statement.value} className="med-line">
-                <strong>{statement.medicine.product}</strong>
-                <span className="small">{statement.dosage}</span>
-              </li>
-            ))}
-          </ul>
-          {stopped.length > 0 ? (
-            <p className="small" data-testid="med-shared-stopped">
-              Stopped: {stopped.map((statement) => statement.medicine.product).join(", ")}.
-            </p>
-          ) : null}
+        <section aria-labelledby="med-shared" className="med-shared" data-testid="med-shared">
+          <h2 id="med-shared">{HOLDERS.rosa.name}'s medicines</h2>
+          <p className="small">Read just now from her data vault. {listChanged(data.provenance)}</p>
+          <p className="med-count" data-testid="med-count">
+            {countLine(data.statements)}
+          </p>
+          <TakeList
+            data={{
+              dispenses: data.dispenses,
+              history: data.provenance,
+              statements: data.statements,
+            }}
+          />
         </section>
       ) : null}
     </Screen>
@@ -570,8 +776,8 @@ export function MedLedger() {
   return (
     <Screen title="Journey ledger" page="Medication journey ledger" back={BACK}>
       <p className="muted small">
-        Counted from the vault's request log, not typed in: who wrote to Rosa's list, who read it,
-        each change with its provenance record, and the read the vault refused.
+        Counted from the log of every request to your vault: who wrote to your list, who read it,
+        each change with its name and reason, and the read your vault refused.
       </p>
       <Totals totals={totals} />
       <div ref={mount} className="mh-ledger" data-tour="med-journey-ledger" />
