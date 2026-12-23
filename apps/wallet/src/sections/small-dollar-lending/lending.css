@@ -68,20 +68,10 @@
   gap: 8px;
 }
 
-.sd-code {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--teal-soft);
-  color: var(--teal);
-  font-weight: 800;
-  font-size: 0.8rem;
-}
-
 .sd-state {
   margin-left: auto;
   font-size: 0.85rem;
   font-weight: 700;
-  text-transform: capitalize;
 }
 
 .sd-state-active {
@@ -93,7 +83,40 @@
 }
 
 .sd-state-expired {
-  color: var(--amber-ink);
+  color: var(--ink-2);
+}
+
+.sd-group {
+  margin: 20px 4px 0;
+  font-size: 1rem;
+}
+
+.sd-need p {
+  margin: 6px 0 0;
+}
+
+.sd-position table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+}
+
+.sd-position th,
+.sd-position td {
+  padding: 7px 6px 7px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+.sd-position thead th {
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+.sd-position td strong {
+  color: var(--ok);
 }
 
 .sd-totals {

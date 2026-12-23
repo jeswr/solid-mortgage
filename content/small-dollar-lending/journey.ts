@@ -908,9 +908,15 @@ export async function readCredentials(world: World): Promise<CredentialCard[]> {
 /** The grants on Maya's record, with their states, for the sharing screen and the ledger. */
 export async function readGrants(
   world: World,
-): Promise<{ code: string; state: string; to: string }[]> {
+): Promise<{ code: string; state: string; to: string; reads: boolean }[]> {
   return (await lendingGrantRecords(world)).map((record) => ({
     code: record.code,
+    /** Does it let the organisation it was given to open anything? */
+    reads: [...record.agreement.permissions].some(
+      (permission) =>
+        permission.assigneeIri === record.agreement.assigneeIri &&
+        permission.modes.includes("Read"),
+    ),
     state: record.state,
     to: record.agreement.assigneeIri,
   }));

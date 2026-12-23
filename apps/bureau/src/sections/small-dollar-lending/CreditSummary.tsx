@@ -1,13 +1,22 @@
-// AUTHORED-BY Claude Opus 5.5
+// AUTHORED-BY Claude Opus 5.6
 /**
- * Quillon's lending section (flows.md section 4, step 5): both views of Maya side by side. Quillon signs a summary of her credit file into her pod under the write-only slot S4; lenders ask Quillon for the score itself, under her authorisation.
+ * Quillon's lending section (flows.md section 4, step 5): the file behind Maya's score. Nothing on
+ * it is negative; it is short. Quillon signs a summary into her data vault; it may add that record
+ * and read nothing. Lenders ask Quillon for the score itself, under her authorisation.
  */
 import "./lending.css";
 import { refusalOf } from "@mortgage/content/mortgage/reads";
 import { podUrl, statusOf } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { lendingPages } from "@mortgage/content/small-dollar-lending/browser";
-import { DAY, PERSON } from "@mortgage/content/small-dollar-lending/facts";
+import {
+  CREDIT,
+  DAY,
+  longDate,
+  PERSON,
+  usd,
+  VALID_DAYS,
+} from "@mortgage/content/small-dollar-lending/facts";
 import { createPodHooks } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { note, onEvent, onReset, podFetch, ready, setDay } from "@mortgage/pod-runtime";
@@ -20,46 +29,94 @@ const { useAction, usePodState } = createPodHooks({ events: { onEvent, onReset }
 const worldOf = lendingPages({ note, podFetch, ready, setDay }, ISSUER);
 const journey = () => import("@mortgage/content/small-dollar-lending/journey");
 
-/** The issuer's own records of what it issued to Maya, and the pod's answer to a read of it. */
+/** This organisation's own records of what it issued to Maya. */
 const RECORDS = ["maya-credit-summary"] as const;
-const WRITTEN = "credentials/credit-summary";
 
-async function load() {
+async function load(): Promise<boolean> {
   const world = await worldOf();
   const fetcher = world.fetchAs(ISSUER);
-  const issued = [];
   for (const record of RECORDS) {
-    if ((await statusOf(fetcher, podUrl(world, ISSUER, `issued/${record}`))) === 200) {
-      issued.push(record);
-    }
+    if ((await statusOf(fetcher, podUrl(world, ISSUER, `issued/${record}`))) !== 200) return false;
   }
-  return { issued, readBack: await statusOf(fetcher, podUrl(world, "maya", WRITTEN)) };
+  return true;
 }
 
 export function LendingCreditSummary() {
   useEffect(() => applyDocumentMeta(org, "Credit summary"), []);
   const { outcome, reload } = usePodState(load, [ISSUER, "maya"]);
   const send = useAction();
-  const view = outcome.state === "ok" ? outcome.value : undefined;
-  const done = view !== undefined && view.issued.length === RECORDS.length;
+  const done = outcome.state === "ok" && outcome.value;
   return (
     <div className="sd-section">
       <h1>Credit summary</h1>
-      <p>{PERSON.name} · Consumer credit file</p>
-      {outcome.state === "loading" ? <p role="status">Reading our records…</p> : null}
-      {outcome.state === "error" ? <p role="alert">{outcome.message}</p> : null}
+      <p className="sd-lede">{PERSON.name} · consumer credit file</p>
       <section className="sd-card" aria-labelledby="sd-what">
-        <h2 id="sd-what">What we sign</h2>
-        <dl>
-          <dt>Score</dt>
-          <dd>FICO 8, from the file</dd>
-          <dt>Accounts</dt>
-          <dd>Two trade lines: a thin file</dd>
-          <dt>Key factors</dt>
-          <dd>The two that weigh most</dd>
-          <dt>Lenders</dt>
-          <dd>Ask us for the score, under her authorisation</dd>
-        </dl>
+        <h2 id="sd-what">Credit score</h2>
+        <div className="sd-score">
+          <strong data-testid="bureau-lending-score">{CREDIT.creditScoreValue}</strong>
+          <span className="sd-note">on a scale of 300 to 850. Illustrative.</span>
+        </div>
+        <p>
+          Late payments: none. Collections: none. What holds the score down is the length of the
+          file, {CREDIT.historyMonths} months, not what is in it.
+        </p>
+      </section>
+      <section className="sd-card" aria-labelledby="sd-accounts">
+        <h2 id="sd-accounts">Accounts on file: {CREDIT.tradeLines}</h2>
+        <table className="sd-table">
+          <thead>
+            <tr>
+              <th scope="col">Account</th>
+              <th scope="col" className="sd-num">
+                Owed
+              </th>
+              <th scope="col" className="sd-num">
+                A month
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {CREDIT.tradeLineList.map((line) => (
+              <tr key={line.name}>
+                <th scope="row">
+                  {line.name}
+                  <small>Open {line.monthsOpen} months, paid as agreed</small>
+                </th>
+                <td className="sd-num">{usd(line.balanceUsd)}</td>
+                <td className="sd-num">{usd(line.monthlyPaymentUsd)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Payments a month</th>
+              <td />
+              <td className="sd-num">{usd(CREDIT.totalMonthlyDebtUsd)}</td>
+            </tr>
+          </tfoot>
+        </table>
+        <h2 style={{ marginTop: "1rem" }}>What lowers the score most</h2>
+        <ol>
+          {CREDIT.keyFactors.map((factor) => (
+            <li key={factor}>{factor}</li>
+          ))}
+        </ol>
+      </section>
+      <section className="sd-card" aria-labelledby="sd-share">
+        <h2 id="sd-share">{done ? "In your data vault" : "Send it to your data vault"}</h2>
+        {done ? (
+          <p className="sd-ok" role="status" data-testid="bureau-lending-issued">
+            Signed by Quillon and added {longDate(DAY.apply)}: the score and{" "}
+            {usd(CREDIT.totalMonthlyDebtUsd)} a month in payments. Good for {VALID_DAYS.credit}{" "}
+            days.
+          </p>
+        ) : (
+          <p>
+            You choose who sees it after that. {org.short} signs the record, so a lender can check
+            that it is genuine and unchanged.
+          </p>
+        )}
+        {outcome.state === "error" ? <p role="alert">{outcome.message}</p> : null}
         <button
           type="button"
           className="sd-send"
@@ -73,12 +130,15 @@ export function LendingCreditSummary() {
             })
           }
         >
-          {send.outcome.state === "running" ? "Signing…" : done ? "Sent" : "Send"}
+          {send.outcome.state === "running"
+            ? "Signing…"
+            : done
+              ? "✓ Sent to your data vault"
+              : "Send to my data vault"}
         </button>
         {send.outcome.state === "refused" ? (
           <p role="alert" className="sd-alert">
-            <strong>Refused by the vault ({send.outcome.status}).</strong> Maya has not approved our
-            write slot.
+            <strong>Your data vault refused the record.</strong> It needs your permission first.
           </p>
         ) : null}
         {send.outcome.state === "error" ? (
@@ -86,23 +146,10 @@ export function LendingCreditSummary() {
             {send.outcome.message}
           </p>
         ) : null}
-      </section>
-      <section className="sd-card" aria-labelledby="sd-records">
-        <h2 id="sd-records">Our records</h2>
-        {view === undefined || view.issued.length === 0 ? (
-          <p>Nothing issued to {PERSON.name} yet.</p>
-        ) : (
-          <p className="sd-ok" data-testid="bureau-lending-issued">
-            Signed and written to {PERSON.name}'s vault under her slot. We keep a pointer and a
-            digest for each: {view.issued.join(", ")}.
-          </p>
-        )}
-        {view !== undefined ? (
-          <p data-testid="bureau-lending-read-back">
-            Our read of <code>/{WRITTEN}</code>: the vault answers <strong>{view.readBack}</strong>.{" "}
-            {view.readBack === 200 ? "Readable." : "The slot lets us write; it never lets us read."}
-          </p>
-        ) : null}
+        <p className="sd-note">
+          You let Quillon add this one record. It cannot open anything in your vault. A lender still
+          asks Quillon for the score itself, and only with your authorisation.
+        </p>
       </section>
     </div>
   );

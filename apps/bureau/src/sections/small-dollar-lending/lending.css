@@ -1,36 +1,109 @@
-/* AUTHORED-BY Claude Opus 5.5
- * The small-dollar lending section: a plain layout in this app's own fonts and colours (bureau: --qc-*). */
+/* AUTHORED-BY Claude Opus 5.6
+ * The small-dollar lending section, in this app's own fonts and colours (bureau: --qc-*). */
 .sd-section {
-  max-width: 48rem;
+  max-width: 52rem;
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
 }
 
+.sd-section h1 {
+  margin: 0;
+}
+
+.sd-lede {
+  max-width: 40rem;
+  margin: 0.4rem 0 0;
+}
+
 .sd-card {
+  margin-top: 1rem;
+  padding: 1rem 1.1rem 1.1rem;
   border: 1px solid var(--qc-rule);
   border-radius: 6px;
-  padding: 1rem;
-  margin-top: 1rem;
   background: var(--qc-paper);
 }
 
-.sd-card dl {
-  display: grid;
-  grid-template-columns: minmax(6rem, auto) 1fr;
-  gap: 0.25rem 1rem;
+.sd-card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.sd-card p {
   margin: 0.5rem 0 0;
 }
 
-.sd-card dd {
+.sd-note {
+  color: var(--qc-muted);
+  font-size: 0.9rem;
+}
+
+.sd-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+}
+
+.sd-stats > div {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--qc-rule);
+  border-radius: 6px;
+  background: var(--qc-paper);
+}
+
+.sd-stats dt {
+  color: var(--qc-muted);
+  font-size: 0.85rem;
+}
+
+.sd-stats dd {
   margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.sd-table {
+  width: 100%;
+  margin-top: 0.6rem;
+  border-collapse: collapse;
+}
+
+.sd-table th,
+.sd-table td {
+  padding: 0.45rem 0.5rem 0.45rem 0;
+  border-bottom: 1px solid var(--qc-rule);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+.sd-table thead th {
+  color: var(--qc-muted);
+  font-size: 0.85rem;
+}
+
+.sd-table .sd-num {
+  padding-right: 0;
+  padding-left: 0.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-table tfoot th,
+.sd-table tfoot td {
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.sd-table small {
+  display: block;
+  color: var(--qc-muted);
 }
 
 .sd-send {
   margin-top: 1rem;
-  padding: 0.65rem 1.2rem;
-  border: 0;
+  padding: 0.7rem 1.2rem;
+  border: 2px solid var(--qc-blue);
   border-radius: 4px;
   background: var(--qc-blue);
   color: #ffffff;
@@ -40,18 +113,32 @@
 }
 
 .sd-send:disabled {
-  opacity: 0.6;
+  background: transparent;
+  color: var(--qc-blue);
   cursor: default;
 }
 
 .sd-ok {
-  border-left: 5px solid var(--qc-blue);
   padding: 0.25rem 0.75rem;
+  border-left: 5px solid var(--qc-blue);
 }
 
 .sd-alert {
+  padding: 0.75rem 1rem;
   border-left: 5px solid #9b1c1c;
   background: #fdecec;
   color: #7a1414;
-  padding: 0.75rem 1rem;
+}
+
+.sd-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.sd-score strong {
+  font-size: 3rem;
+  line-height: 1;
 }

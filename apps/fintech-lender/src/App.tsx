@@ -1,19 +1,30 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * Finchly Loans: an online instalment lender (flows.md section 4, steps 7, 8 and 11). A card stack
- * on a big number: the quote it gave on Maya's proofs, the application (grant L1, consent record
- * first), one decision run through two models side by side, the disclosure written into Maya's
- * pod, then servicing: the payments, the repayment credential, and what the pod answers once Maya
- * has withdrawn the grant.
+ * Finchly Loans: an online instalment lender (flows.md section 4, steps 7, 8 and 11). For Maya: the
+ * quote it gave on her proofs, the application (grant L1, consent record first), her offer with
+ * the disclosure written into her pod, and the payments of a year. For Finchly's credit desk (the
+ * top of the decision page): one application decided on the score alone and with cash flow, rule by
+ * rule, with the affordability check and what a risk officer would ask before using it.
  */
 import type { World } from "@mortgage/content/mortgage/world";
 import { podUrl, statusOf } from "@mortgage/content/mortgage/world";
-import { DAY, LOAN, PERSON, POLICY, usd } from "@mortgage/content/small-dollar-lending/facts";
+import {
+  APPLICATION,
+  DAY,
+  LOAN,
+  longDate,
+  PAYMENT_DAYS,
+  PERSON,
+  POLICY,
+  scheduleText,
+  shortDate,
+  usd,
+} from "@mortgage/content/small-dollar-lending/facts";
 import { CREDENTIAL_PATHS, LENDING_GRANTS } from "@mortgage/content/small-dollar-lending/grants";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useEffect, useState } from "react";
-import { type BaseLocationHook, Link, Route, Router, Switch } from "wouter";
+import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
 import { org } from "./org.ts";
 import { appWorld, journey, useAction, usePodState } from "./runtime.ts";
 
@@ -21,6 +32,9 @@ import { appWorld, journey, useAction, usePodState } from "./runtime.ts";
 export const ROUTER_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 const L1 = LENDING_GRANTS.L1;
+
+/** Finchly's fictional member of staff on the credit desk. */
+const CREDIT_DESK = { name: "Renata Osei", role: "credit risk at Finchly" };
 
 function Top() {
   return (
@@ -61,10 +75,10 @@ function BigNumber({ label, value, note }: { label: string; value: string; note?
   );
 }
 
-function Refused({ outcome, what }: { outcome: { status: number }; what: string }) {
+function Refused({ what }: { what: string }) {
   return (
     <p role="alert" className="alert">
-      <strong>Refused by the vault ({outcome.status}).</strong> {what}
+      <strong>Refused by Maya's data vault.</strong> {what}
     </p>
   );
 }
@@ -77,13 +91,6 @@ function Failure({ outcome }: { outcome: { readonly state: string; readonly mess
   ) : null;
 }
 
-const accessNote = (status: number | undefined) =>
-  status === undefined
-    ? "–"
-    : status === 200
-      ? "200: readable under grant L1"
-      : `${status}: Maya has not granted us access`;
-
 // --- Home ---------------------------------------------------------------------------------------
 
 function Home() {
@@ -92,7 +99,7 @@ function Home() {
       <BigNumber
         label="Up to"
         value={usd(LOAN.amountFinancedUsd)}
-        note={`${LOAN.numberOfPayments} payments, ${LOAN.annualPercentageRate}% APR`}
+        note={`over ${LOAN.termMonths} months, ${LOAN.annualPercentageRate}% APR`}
       />
       <p className="lede">
         We look at your income and how your account runs, not only a credit score. You keep the
@@ -103,19 +110,19 @@ function Home() {
           <h2>
             <Link href="/apply">Apply</Link>
           </h2>
-          <p>Your quote, and the one grant we ask for.</p>
+          <p>Your quote, and the three records we ask to read.</p>
         </li>
         <li className="card">
           <h2>
             <Link href="/decision">Decision</Link>
           </h2>
-          <p>Two models, one answer, and your disclosure.</p>
+          <p>How we decide, and your offer.</p>
         </li>
         <li className="card">
           <h2>
             <Link href="/servicing">Servicing</Link>
           </h2>
-          <p>Payments, and the record they build.</p>
+          <p>Your payments, and the credit record they build.</p>
         </li>
       </ul>
       <p className="small">
@@ -129,7 +136,7 @@ function Home() {
 
 interface ApplyView {
   quote: string | undefined;
-  /** The pod's answer to our read of Maya's cash-flow summary. */
+  /** The pod's answer to Finchly's read of Maya's cash-flow summary. */
   access: number;
 }
 
@@ -145,43 +152,74 @@ async function loadApply(): Promise<ApplyView> {
 const mayaPath = (world: World, key: keyof typeof CREDENTIAL_PATHS) =>
   podUrl(world, "maya", CREDENTIAL_PATHS[key]);
 
+/** The three records L1 lets Finchly read, and who signed each. */
+const ASKS = [
+  ["Identity record", "Trueline"],
+  ["Employment and income", "Ledgerly"],
+  ["Bank account summary", "Alder Bank"],
+] as const;
+
 function Apply() {
   const { outcome, reload } = usePodState(loadApply, ["fintech-lender", "maya"]);
   const apply = useAction();
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const granted = view?.access === 200;
   return (
-    <Page title="Apply">
+    <Page title={granted ? "Application sent" : "Your application"}>
       <BigNumber
         label="Your quote"
         value={usd(LOAN.amountFinancedUsd)}
-        note={`${LOAN.numberOfPayments} × ${usd(LOAN.paymentAmountUsd, true)} every ${LOAN.paymentIntervalDays} days`}
+        note={`${scheduleText()}. ${LOAN.annualPercentageRate}% APR.`}
       />
-      {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
+      {outcome.state === "loading" ? <p role="status">Opening your application…</p> : null}
       <Failure outcome={outcome} />
       <ol className="stack">
         <li className="card">
-          <h2>Pre-qualified on proofs</h2>
+          <h2>Pre-qualified</h2>
           {view?.quote === undefined ? (
             <p className="muted">
-              No quote yet. Maya's wallet proves our three questions first; we hold nothing about
-              her until she applies.
+              No quote yet. Your wallet answers our three questions first. Until you apply, we hold
+              no figure about you.
             </p>
           ) : (
             <p data-testid="fintech-quote">{view.quote}</p>
           )}
+          <dl className="pairs">
+            <div>
+              <dt>What it is for</dt>
+              <dd>{APPLICATION.purpose}</dd>
+            </div>
+            <div>
+              <dt>Rent, as you state it</dt>
+              <dd>{usd(APPLICATION.monthlyRentUsd)} a month</dd>
+            </div>
+          </dl>
         </li>
         <li className="card">
-          <h2>The grant we ask for: {L1.code}</h2>
-          <p>{L1.description}.</p>
-          <ul className="reads">
-            <li>Identity credential (Trueline Identity)</li>
-            <li>Employment and income (Ledgerly)</li>
-            <li>Cash-flow summary (Alder Bank)</li>
+          <h2>{granted ? "What you share with Finchly" : "What Finchly asks to read"}</h2>
+          <ul className="shares" data-testid="fintech-access">
+            {ASKS.map(([record, from]) => (
+              <li key={record}>
+                <span>
+                  {record} <span className="muted">from {from}</span>
+                </span>
+                <span className={granted ? "tag tag-yes" : "tag"}>
+                  {view === undefined ? "…" : granted ? "Shared" : "Not shared"}
+                </span>
+              </li>
+            ))}
+            <li>
+              <span>
+                Credit check <span className="muted">by Quillon, once you agree</span>
+              </span>
+              <span className={granted ? "tag tag-yes" : "tag"}>
+                {view === undefined ? "…" : granted ? "Agreed" : "Not agreed"}
+              </span>
+            </li>
           </ul>
           <p className="small">
-            {L1.endLabel}, or when Maya withdraws it. Maya's wallet writes the agreement and her
-            consent record before the data vault lets us read anything.
+            {L1.endLabel}, or sooner if you withdraw it. Your wallet records your consent before we
+            can read anything. We cannot see your credit summary or transactions in your vault.
           </p>
           <button
             type="button"
@@ -197,19 +235,15 @@ function Apply() {
             }
           >
             {apply.outcome.state === "running"
-              ? "Asking Maya's wallet…"
+              ? "Asking your wallet…"
               : granted
-                ? "Applied"
-                : "Apply"}
+                ? "✓ Applied and shared"
+                : "Apply and share"}
           </button>
           {apply.outcome.state === "refused" ? (
-            <Refused outcome={apply.outcome} what="The application could not be recorded." />
+            <Refused what="The application could not be recorded." />
           ) : null}
           <Failure outcome={apply.outcome} />
-        </li>
-        <li className="card">
-          <h2>Our access to Maya's data vault</h2>
-          <p data-testid="fintech-access">{accessNote(view?.access)}</p>
         </li>
       </ol>
     </Page>
@@ -244,31 +278,219 @@ async function loadDisclosure(): Promise<boolean> {
   );
 }
 
-function ModelCard({
+type Check = Decision["bureauOnly"]["checks"][number];
+
+function Verdict({
   title,
   model,
   testid,
+  children,
 }: {
   title: string;
   model: Decision["bureauOnly"];
   testid: string;
+  children: ReactNode;
 }) {
   return (
     <section
-      className={model.approved ? "card model model-yes" : "card model model-no"}
+      className={model.approved ? "verdict-card verdict-yes" : "verdict-card verdict-no"}
       aria-labelledby={`${testid}-h`}
       data-testid={testid}
     >
       <h2 id={`${testid}-h`}>{title}</h2>
       <p className="verdict">{model.approved ? "Approved" : "Declined"}</p>
-      <dl className="pairs">
-        {model.inputs.map((input) => (
-          <div key={input.label}>
-            <dt>{input.label}</dt>
-            <dd>{input.value}</dd>
-          </div>
+      <p className="why">{children}</p>
+    </section>
+  );
+}
+
+function Checks({ caption, checks }: { caption: string; checks: readonly Check[] }) {
+  return (
+    <table className="checks">
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Rule</th>
+          <th scope="col">Maya</th>
+          <th scope="col">Needs</th>
+          <th scope="col">Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        {checks.map((check) => (
+          <tr key={check.label}>
+            <th scope="row">
+              {check.label}
+              <small>{check.source}</small>
+            </th>
+            <td className="num">{check.value}</td>
+            <td className="num">{check.needs}</td>
+            <td>
+              <span className={check.passed ? "tag tag-yes" : "tag tag-no"}>
+                {check.passed ? "✓ Pass" : "✕ Fail"}
+              </span>
+            </td>
+          </tr>
         ))}
-      </dl>
+      </tbody>
+    </table>
+  );
+}
+
+/** What Finchly's credit desk sees: both answers, the rules behind them, and the open questions. */
+function CreditDesk({ decision }: { decision: Decision }) {
+  const { read } = decision;
+  const short = POLICY.bureauMinimumScore - read.score;
+  return (
+    <section className="desk" aria-label="Finchly's credit desk">
+      <p className="role">
+        Staff view: {CREDIT_DESK.name}, {CREDIT_DESK.role}. Application {LOAN.loanNumber},{" "}
+        {PERSON.name}, {usd(LOAN.amountFinancedUsd)}.
+      </p>
+      <div className="models">
+        <Verdict
+          title="On the credit score alone"
+          model={decision.bureauOnly}
+          testid="fintech-bureau-only"
+        >
+          {read.score}, {short} points under the {POLICY.bureauMinimumScore} cut-off. The file is
+          short, not bad.
+        </Verdict>
+        <Verdict
+          title="With income and cash flow"
+          model={decision.withCashFlow}
+          testid="fintech-with-cash-flow"
+        >
+          Same person, same score. {usd(read.income)} a month earned, a cash-flow score of{" "}
+          {read.cashFlowScore}, no returned payments.
+        </Verdict>
+      </div>
+      <div className="card">
+        <Checks caption="Why the answer changed" checks={decision.withCashFlow.checks} />
+        <Checks caption="Can she afford it?" checks={decision.affordability.checks} />
+        <p className="small" data-testid="fintech-affordability">
+          {usd(LOAN.paymentAmountUsd, true)} every two weeks is about{" "}
+          {usd(Math.round(LOAN.monthlyEquivalentUsd))} a month, from {usd(read.takeHome)} take-home
+          pay.{" "}
+          {decision.shorterTerm.affordable
+            ? null
+            : `Over six months it would be ${usd(decision.shorterTerm.paymentAmountUsd, true)}, over our ${POLICY.maximumPaymentShare * 100}% limit, so we offer ${LOAN.termMonths} months.`}
+        </p>
+        <h3>Reasons a decline on the score alone would give</h3>
+        <ol className="reasons" data-testid="fintech-reasons">
+          {decision.scoreFactors.map((factor) => (
+            <li key={factor}>{factor}</li>
+          ))}
+        </ol>
+        <p className="small">
+          From Quillon's report. All three records were checked: signed by the organisation named,
+          about Maya, unchanged and not cancelled. This decision and its inputs are on Finchly's own
+          file.
+        </p>
+      </div>
+      <details className="card">
+        <summary>Before a lender relies on this</summary>
+        <ul>
+          <li>
+            <strong>Validation.</strong> The scores and cut-offs here are illustrative. No loan
+            performance stands behind them.
+          </li>
+          <li>
+            <strong>Fair lending.</strong> Deposit patterns can stand in for a protected
+            characteristic. Test approvals and pricing by group, and look for a less discriminatory
+            model that does the job as well.
+          </li>
+          <li>
+            <strong>Part-time income.</strong> Weekend work counts. Regulation B does not let a
+            lender discount income because it is part-time (12 CFR 1002.6(b)(5)).
+          </li>
+          <li>
+            <strong>Declines still need reasons.</strong> If cash flow is why the answer is no, the
+            notice has to say what in it (12 CFR 1002.9(b)(2)).
+          </li>
+        </ul>
+      </details>
+    </section>
+  );
+}
+
+/** Reg Z's four figures, with the descriptions it asks for (12 CFR 1026.18(d), (e), (b), (h)). */
+const TILA: readonly [string, string, string][] = [
+  [
+    "Annual percentage rate",
+    "The cost of your credit as a yearly rate",
+    `${LOAN.annualPercentageRate}%`,
+  ],
+  [
+    "Finance charge",
+    "The dollar amount the credit will cost you",
+    usd(LOAN.financeChargeUsd, true),
+  ],
+  ["Amount financed", "The amount of credit provided to you", usd(LOAN.amountFinancedUsd, true)],
+  [
+    "Total of payments",
+    "What you will have paid after all scheduled payments",
+    usd(LOAN.totalOfPaymentsUsd, true),
+  ],
+];
+
+function Offer({ disclosed, reload }: { disclosed: boolean; reload: () => void }) {
+  const accept = useAction();
+  return (
+    <section className="offer" aria-labelledby="offer-h">
+      <p className="role">Maya's view: the offer on her phone</p>
+      <div className="card">
+        <h2 id="offer-h">
+          {disclosed
+            ? "Loan accepted"
+            : `Maya, you are approved for ${usd(LOAN.amountFinancedUsd)}`}
+        </h2>
+        <h3>Truth in Lending disclosure</h3>
+        <dl className="tila">
+          {TILA.map(([label, meaning, value]) => (
+            <div key={label}>
+              <dt>
+                {label}
+                <small>{meaning}</small>
+              </dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p>
+          {scheduleText()}, from {longDate(DAY.firstPayment)} to {longDate(DAY.payoff)}. You may pay
+          early without a penalty.
+        </p>
+        <button
+          type="button"
+          className="cta"
+          data-tour="fintech-accept"
+          disabled={disclosed || accept.outcome.state === "running"}
+          onClick={() =>
+            void accept.run(async () => {
+              const { acceptLoan } = await journey();
+              await acceptLoan(await appWorld(DAY.apply));
+              reload();
+            })
+          }
+        >
+          {accept.outcome.state === "running"
+            ? "Saving your disclosure…"
+            : disclosed
+              ? "✓ Accepted"
+              : "Accept the loan"}
+        </button>
+        {accept.outcome.state === "refused" ? (
+          <Refused what="The disclosure could not be saved." />
+        ) : null}
+        <Failure outcome={accept.outcome} />
+        {disclosed ? (
+          <p role="status" className="ok" data-testid="fintech-disclosed">
+            The disclosure is in {PERSON.short}'s data vault, under Loans. It is hers to keep,
+            whatever happens to this account.
+          </p>
+        ) : null}
+      </div>
     </section>
   );
 }
@@ -277,93 +499,28 @@ function DecisionPage() {
   const [attempt, setAttempt] = useState(0);
   const { outcome } = usePodState(decideOnce, [], [attempt]);
   const disclosure = usePodState(loadDisclosure, ["maya"]);
-  const accept = useAction();
   const decision = outcome.state === "ok" ? outcome.value : undefined;
-  const disclosed = disclosure.outcome.state === "ok" && disclosure.outcome.value;
+  const approved = decision?.withCashFlow.approved && decision.affordability.approved;
   return (
-    <Page title="Decision">
-      <p className="lede">
-        One application, run through two models. The bureau-only model sees a thin file. Ours also
-        reads the income and cash-flow credentials Maya granted, checked at their issuers.
-      </p>
+    <Page title="One application, decided twice">
       {outcome.state === "loading" ? (
-        <p role="status">Checking the credentials at source and asking Quillon for the score…</p>
+        <p role="status">Checking Maya's three records and asking Quillon for the score…</p>
       ) : null}
       {outcome.state === "refused" ? (
         <>
-          <Refused
-            outcome={outcome}
-            what="Maya has not granted Finchly access. Apply first; her wallet asks her."
-          />
+          <Refused what="Maya has not applied, so Finchly may not read anything. Apply first." />
           <button type="button" className="ghost" onClick={() => setAttempt((n) => n + 1)}>
             Try again
           </button>
         </>
       ) : null}
       <Failure outcome={outcome} />
-      {decision !== undefined ? (
-        <div className="models">
-          <ModelCard title="Bureau only" model={decision.bureauOnly} testid="fintech-bureau-only" />
-          <ModelCard
-            title="Bureau and cash flow"
-            model={decision.withCashFlow}
-            testid="fintech-with-cash-flow"
-          />
-        </div>
-      ) : null}
-      {decision?.withCashFlow.approved ? (
-        <section className="card disclosure" aria-labelledby="tila">
-          <h2 id="tila">Truth in Lending disclosure</h2>
-          <dl className="pairs">
-            <div>
-              <dt>Annual percentage rate</dt>
-              <dd>{LOAN.annualPercentageRate}%</dd>
-            </div>
-            <div>
-              <dt>Finance charge</dt>
-              <dd>{usd(LOAN.financeChargeUsd, true)}</dd>
-            </div>
-            <div>
-              <dt>Amount financed</dt>
-              <dd>{usd(LOAN.amountFinancedUsd, true)}</dd>
-            </div>
-            <div>
-              <dt>Total of payments</dt>
-              <dd>{usd(LOAN.totalOfPaymentsUsd, true)}</dd>
-            </div>
-          </dl>
-          <p className="small">
-            {LOAN.numberOfPayments} payments of {usd(LOAN.paymentAmountUsd, true)} every{" "}
-            {LOAN.paymentIntervalDays} days. Cut-offs: score {POLICY.bureauMinimumScore}; income{" "}
-            {usd(POLICY.minimumMonthlyIncomeUsd)} a month; cash-flow score{" "}
-            {POLICY.minimumCashFlowScore}; no returned payments.
-          </p>
-          <button
-            type="button"
-            className="cta"
-            data-tour="fintech-accept"
-            disabled={disclosed || accept.outcome.state === "running"}
-            onClick={() =>
-              void accept.run(async () => {
-                const { acceptLoan } = await journey();
-                await acceptLoan(await appWorld(DAY.apply));
-                disclosure.reload();
-              })
-            }
-          >
-            {accept.outcome.state === "running" ? "Writing…" : disclosed ? "Accepted" : "Accept"}
-          </button>
-          {accept.outcome.state === "refused" ? (
-            <Refused outcome={accept.outcome} what="The disclosure could not be written." />
-          ) : null}
-          <Failure outcome={accept.outcome} />
-          {disclosed ? (
-            <p role="status" className="ok" data-testid="fintech-disclosed">
-              The disclosure is in {PERSON.name}'s data vault, in <code>/loans/finchly/</code>. It
-              is hers to keep.
-            </p>
-          ) : null}
-        </section>
+      {decision !== undefined ? <CreditDesk decision={decision} /> : null}
+      {approved ? (
+        <Offer
+          disclosed={disclosure.outcome.state === "ok" && disclosure.outcome.value}
+          reload={disclosure.reload}
+        />
       ) : null}
     </Page>
   );
@@ -387,6 +544,25 @@ async function loadServicing(): Promise<ServicingView> {
   };
 }
 
+/** How long each payment's tick takes while the year runs, in milliseconds. */
+const TICK_MS = 70;
+
+/** Tick the schedule off while the payments are recorded; all of it at once for reduced motion. */
+function useTicks(running: boolean, paid: boolean): number {
+  const [ticks, setTicks] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    if (still) return;
+    const timer = setInterval(
+      () => setTicks((n) => Math.min(n + 1, LOAN.numberOfPayments - 1)),
+      TICK_MS,
+    );
+    return () => clearInterval(timer);
+  }, [running]);
+  return paid ? LOAN.numberOfPayments : running ? ticks : 0;
+}
+
 function Servicing() {
   const { outcome, reload } = usePodState(loadServicing, ["fintech-lender", "maya"]);
   const pay = useAction();
@@ -394,27 +570,28 @@ function Servicing() {
   const [refreshed, setRefreshed] = useState<number>();
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const paid = view?.credentialIssued === true;
+  const ticks = useTicks(pay.outcome.state === "running", paid);
+  const left = LOAN.totalOfPaymentsUsd - ticks * LOAN.paymentAmountUsd;
   return (
-    <Page title="Servicing">
+    <Page title={paid ? "Loan paid in full" : "Your loan"}>
       <BigNumber
-        label={`Loan ${LOAN.loanNumber}`}
-        value={paid ? usd(0, true) : usd(LOAN.totalOfPaymentsUsd, true)}
-        note={paid ? "Paid in full" : "Left to pay"}
+        label={paid ? `Paid in full on ${longDate(DAY.payoff)}` : "Left to pay"}
+        value={usd(Math.max(0, left), true)}
+        note={`${ticks} of ${LOAN.numberOfPayments} payments made, ${paid ? "every one on time" : `${usd(LOAN.paymentAmountUsd, true)} every second Monday`}`}
       />
-      {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
+      {outcome.state === "loading" ? <p role="status">Opening your loan…</p> : null}
       <Failure outcome={outcome} />
       <ol className="stack">
         <li className="card">
-          <h2>Payments</h2>
-          <ul className="schedule">
-            {[DAY.firstPayment, DAY.payoff].map((day, index) => (
-              <li key={day}>
-                <span>Payment {index + 1}</span>
-                <span className="num">{usd(LOAN.paymentAmountUsd, true)}</span>
-                <span>{paid ? "Paid on time" : `Due on day ${day}`}</span>
+          <h2>{paid ? "A year of payments" : "Payments"}</h2>
+          <ol className="schedule" aria-label="Payment schedule">
+            {PAYMENT_DAYS.map((day, index) => (
+              <li key={day} className={index < ticks ? "met" : undefined}>
+                <span aria-hidden="true">{index < ticks ? "✓" : index + 1}</span>
+                <small>{shortDate(day)}</small>
               </li>
             ))}
-          </ul>
+          </ol>
           <button
             type="button"
             className="cta"
@@ -428,29 +605,51 @@ function Servicing() {
               })
             }
           >
-            {pay.outcome.state === "running" ? "Recording…" : paid ? "Paid" : "Make the payments"}
+            {pay.outcome.state === "running"
+              ? "A year goes by…"
+              : paid
+                ? "✓ All payments made"
+                : "Make the payments"}
           </button>
           {pay.outcome.state === "refused" ? (
-            <Refused outcome={pay.outcome} what="Maya's grant does not cover this write." />
+            <Refused what="Finchly has no permission to add the repayment record." />
           ) : null}
           <Failure outcome={pay.outcome} />
         </li>
         <li className="card">
-          <h2>What the payments built</h2>
+          <h2>What the payments do for your credit</h2>
           {paid ? (
-            <p data-testid="fintech-repayment">
-              Reported to Quillon, and a repayment history credential signed by us is in Maya's data
-              vault: {LOAN.numberOfPayments} of {LOAN.numberOfPayments} on time.
-            </p>
+            <ul className="built" data-testid="fintech-repayment">
+              <li>
+                <strong>Reported to Quillon.</strong> {LOAN.numberOfPayments} of{" "}
+                {LOAN.numberOfPayments} payments on time, none late. Your credit file now has a
+                third account and a year more history.
+              </li>
+              <li>
+                <strong>Yours to show.</strong> A repayment record signed by Finchly is in your data
+                vault. You can show it to the next lender yourself.
+              </li>
+            </ul>
           ) : (
-            <p className="muted">Nothing yet.</p>
+            <p className="muted">
+              Nothing yet. Each payment made on time counts towards your credit file at Quillon and
+              a signed record of your own.
+            </p>
           )}
         </li>
         <li className="card">
-          <h2>Bank data</h2>
-          <p className="small">
-            While the grant lasts, our servicing file may read Maya's cash-flow summary again.
-          </p>
+          <h2>Finchly's view of your bank summary</h2>
+          {view?.accessEnded ? (
+            <p data-testid="fintech-access-ended">
+              Ended: you withdrew it. Finchly keeps the loan records the law requires and can no
+              longer open anything in your data vault.
+            </p>
+          ) : (
+            <p className="small">
+              While your permission lasts, Finchly may open the bank summary again to review the
+              account. You can end that in your wallet.
+            </p>
+          )}
           <button
             type="button"
             className="ghost"
@@ -463,24 +662,17 @@ function Servicing() {
               })
             }
           >
-            Refresh bank data
+            Let Finchly try to open it now
           </button>
           {refreshed === undefined ? null : refreshed === 200 ? (
             <p role="status" data-testid="fintech-refresh">
-              200: read under grant {L1.code}.
+              Opened: your permission still stands.
             </p>
           ) : (
             <p role="alert" className="alert" data-testid="fintech-refresh">
-              <strong>Refused by the vault ({refreshed}).</strong> Our access to Maya's data vault
-              has ended.
+              <strong>Refused by your data vault.</strong> Finchly has no permission to open it.
             </p>
           )}
-          {view?.accessEnded ? (
-            <p data-testid="fintech-access-ended">
-              Access ended: Maya withdrew grant {L1.code}. We keep the loan records the law
-              requires; we no longer read anything in her data vault.
-            </p>
-          ) : null}
         </li>
       </ol>
     </Page>
@@ -495,12 +687,18 @@ function NotFound() {
   );
 }
 
+/** The decision page is Finchly's credit desk; every other page is Maya's own account. */
+function PageBanner() {
+  const [location] = useLocation();
+  return location === "/decision" ? <TrustBanner signedInAs={CREDIT_DESK} /> : <TrustBanner />;
+}
+
 /** `hook` swaps the browser location for another (tests pass wouter's `memoryLocation`). */
 export function App({ hook }: { hook?: BaseLocationHook }) {
   return (
     <DemoTrust org={org}>
-      <TrustBanner />
       <Router {...(hook === undefined ? { base: ROUTER_BASE } : { hook })}>
+        <PageBanner />
         <Top />
         <Switch>
           <Route path="/" component={Home} />

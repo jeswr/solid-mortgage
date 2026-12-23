@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { EMPLOYMENT } from "@mortgage/content/small-dollar-lending/facts";
 import {
   isSmallDollarPage,
   smallDollarPersona,
@@ -94,7 +95,9 @@ export function App({ hook }: { hook?: BaseLocationHook }) {
               <span className="brand">
                 Ledgerly <span className="brand-sub">Payroll</span>
               </span>
-              <span className="employer">Northfield Engineering</span>
+              <span className="employer">
+                {lending ? EMPLOYMENT.employerName : "Northfield Engineering"}
+              </span>
               <a className="all-apps" href={appUrl("welcome")}>
                 All demo apps
               </a>

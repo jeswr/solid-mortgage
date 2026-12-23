@@ -7,6 +7,7 @@
  * payday.
  */
 
+import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { HOLDERS } from "@mortgage/demo-kit/holders";
 import { ACCOUNT_SUMMARY, cashFlowScore, RETURNED_PAYMENTS_90_DAYS } from "./account.js";
 
@@ -231,4 +232,23 @@ export function usd(amount: number, cents = false): string {
     maximumFractionDigits: cents ? 2 : 0,
     minimumFractionDigits: cents ? 2 : 0,
   })}`;
+}
+
+const calendar = createDemoCalendar();
+
+/** "September 14, 2026": the date of a simulated day. */
+export function longDate(day: number): string {
+  return new Date(`${calendar.date(day)}T00:00:00Z`).toLocaleDateString("en-US", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  });
+}
+
+/** "Sep 28": a payment's due date in a schedule. */
+export function shortDate(day: number): string {
+  return new Date(`${calendar.date(day)}T00:00:00Z`).toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
 }

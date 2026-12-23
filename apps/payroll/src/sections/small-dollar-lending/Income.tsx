@@ -1,13 +1,25 @@
-// AUTHORED-BY Claude Opus 5.5
+// AUTHORED-BY Claude Opus 5.6
 /**
- * Ledgerly's lending section (flows.md section 4, step 3): the same issuer app as the mortgage, a different person. Ledgerly signs Maya's employment and income, and the anchor a threshold proof checks against, into her pod under the write-only slot S2 she approves.
+ * Ledgerly's lending section (flows.md section 4, step 3): Maya's income from both kinds of work,
+ * with the pay behind it. Ledgerly signs the statement into her data vault, with a second signed
+ * value that lets her answer "at least this much?" without the figure. It may add that record and
+ * read nothing.
  */
 import "./lending.css";
 import { refusalOf } from "@mortgage/content/mortgage/reads";
 import { podUrl, statusOf } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
+import { TAKE_HOME_PER_PAYDAY_USD } from "@mortgage/content/small-dollar-lending/account";
 import { lendingPages } from "@mortgage/content/small-dollar-lending/browser";
-import { DAY, PERSON } from "@mortgage/content/small-dollar-lending/facts";
+import {
+  DAY,
+  EMPLOYMENT,
+  INCOME_STREAMS,
+  longDate,
+  PERSON,
+  usd,
+  VALID_DAYS,
+} from "@mortgage/content/small-dollar-lending/facts";
 import { createPodHooks } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { note, onEvent, onReset, podFetch, ready, setDay } from "@mortgage/pod-runtime";
@@ -20,46 +32,94 @@ const { useAction, usePodState } = createPodHooks({ events: { onEvent, onReset }
 const worldOf = lendingPages({ note, podFetch, ready, setDay }, ISSUER);
 const journey = () => import("@mortgage/content/small-dollar-lending/journey");
 
-/** The issuer's own records of what it issued to Maya, and the pod's answer to a read of it. */
+/** This organisation's own records of what it issued to Maya. */
 const RECORDS = ["maya-employment-income", "maya-employment-income-anchor"] as const;
-const WRITTEN = "credentials/employment-income";
 
-async function load() {
+async function load(): Promise<boolean> {
   const world = await worldOf();
   const fetcher = world.fetchAs(ISSUER);
-  const issued = [];
   for (const record of RECORDS) {
-    if ((await statusOf(fetcher, podUrl(world, ISSUER, `issued/${record}`))) === 200) {
-      issued.push(record);
-    }
+    if ((await statusOf(fetcher, podUrl(world, ISSUER, `issued/${record}`))) !== 200) return false;
   }
-  return { issued, readBack: await statusOf(fetcher, podUrl(world, "maya", WRITTEN)) };
+  return true;
 }
 
+/** One fortnight's pay, before and after tax: 26 paydays a year. */
+const GROSS = ((INCOME_STREAMS[0]?.monthlyAmountUsd ?? 0) * 12) / 26;
+const HOW_PAID = ["Every second Friday", "Weekly, after each weekend"];
+
 export function LendingIncome() {
-  useEffect(() => applyDocumentMeta(org, "Employment verification"), []);
+  useEffect(() => applyDocumentMeta(org, "Income statement"), []);
   const { outcome, reload } = usePodState(load, [ISSUER, "maya"]);
   const send = useAction();
-  const view = outcome.state === "ok" ? outcome.value : undefined;
-  const done = view !== undefined && view.issued.length === RECORDS.length;
+  const done = outcome.state === "ok" && outcome.value;
   return (
     <div className="sd-section">
-      <h1>Employment verification</h1>
-      <p>{PERSON.name} · Brightline Staffing, through Ledgerly</p>
-      {outcome.state === "loading" ? <p role="status">Reading our records…</p> : null}
-      {outcome.state === "error" ? <p role="alert">{outcome.message}</p> : null}
+      <h1>Income statement</h1>
+      <p className="sd-lede">
+        {PERSON.name}, {EMPLOYMENT.jobTitle.toLowerCase()} at {EMPLOYMENT.employerName} since
+        February 2023. This is what a lender will read if you share it.
+      </p>
+      <dl className="sd-stats">
+        <div>
+          <dt>Income a month, before tax</dt>
+          <dd data-testid="payroll-lending-income">{usd(EMPLOYMENT.monthlyGrossIncomeUsd)}</dd>
+        </div>
+        <div>
+          <dt>Latest pay, after tax</dt>
+          <dd>{usd(TAKE_HOME_PER_PAYDAY_USD, true)}</dd>
+        </div>
+      </dl>
       <section className="sd-card" aria-labelledby="sd-what">
-        <h2 id="sd-what">What we sign</h2>
-        <dl>
-          <dt>Employer</dt>
-          <dd>Brightline Staffing</dd>
-          <dt>Role</dt>
-          <dd>Warehouse team lead</dd>
-          <dt>Monthly income</dt>
-          <dd>Two streams, as paid through us</dd>
-          <dt>Anchor</dt>
-          <dd>A signed encoding of the income, for threshold proofs</dd>
-        </dl>
+        <h2 id="sd-what">Where it comes from</h2>
+        <table className="sd-table">
+          <thead>
+            <tr>
+              <th scope="col">Paid through Ledgerly</th>
+              <th scope="col" className="sd-num">
+                A month, before tax
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {INCOME_STREAMS.map((stream, index) => (
+              <tr key={stream.name}>
+                <th scope="row">
+                  {stream.name}
+                  <small>{HOW_PAID[index]}</small>
+                </th>
+                <td className="sd-num">{usd(stream.monthlyAmountUsd)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td className="sd-num">{usd(EMPLOYMENT.monthlyGrossIncomeUsd)}</td>
+            </tr>
+          </tfoot>
+        </table>
+        <p className="sd-note">
+          Latest Brightline pay, Friday September 11: {usd(GROSS, true)} before tax,{" "}
+          {usd(GROSS - TAKE_HOME_PER_PAYDAY_USD, true)} tax and deductions,{" "}
+          {usd(TAKE_HOME_PER_PAYDAY_USD, true)} paid.
+        </p>
+      </section>
+      <section className="sd-card" aria-labelledby="sd-share">
+        <h2 id="sd-share">{done ? "In your data vault" : "Send it to your data vault"}</h2>
+        {done ? (
+          <p className="sd-ok" role="status" data-testid="payroll-lending-issued">
+            Signed by Ledgerly and added {longDate(DAY.apply)}: employer, job, start date and{" "}
+            {usd(EMPLOYMENT.monthlyGrossIncomeUsd)} a month. Good for {VALID_DAYS.income} days. A
+            second signed value lets you answer “at least $2,200?” with a yes and no figure.
+          </p>
+        ) : (
+          <p>
+            You choose who sees it after that. {org.short} signs the record, so a lender can check
+            that it is genuine and unchanged.
+          </p>
+        )}
+        {outcome.state === "error" ? <p role="alert">{outcome.message}</p> : null}
         <button
           type="button"
           className="sd-send"
@@ -73,12 +133,15 @@ export function LendingIncome() {
             })
           }
         >
-          {send.outcome.state === "running" ? "Signing…" : done ? "Sent" : "Send"}
+          {send.outcome.state === "running"
+            ? "Signing…"
+            : done
+              ? "✓ Sent to your data vault"
+              : "Send to my data vault"}
         </button>
         {send.outcome.state === "refused" ? (
           <p role="alert" className="sd-alert">
-            <strong>Refused by the vault ({send.outcome.status}).</strong> Maya has not approved our
-            write slot.
+            <strong>Your data vault refused the record.</strong> It needs your permission first.
           </p>
         ) : null}
         {send.outcome.state === "error" ? (
@@ -86,23 +149,10 @@ export function LendingIncome() {
             {send.outcome.message}
           </p>
         ) : null}
-      </section>
-      <section className="sd-card" aria-labelledby="sd-records">
-        <h2 id="sd-records">Our records</h2>
-        {view === undefined || view.issued.length === 0 ? (
-          <p>Nothing issued to {PERSON.name} yet.</p>
-        ) : (
-          <p className="sd-ok" data-testid="payroll-lending-issued">
-            Signed and written to {PERSON.name}'s vault under her slot. We keep a pointer and a
-            digest for each: {view.issued.join(", ")}.
-          </p>
-        )}
-        {view !== undefined ? (
-          <p data-testid="payroll-lending-read-back">
-            Our read of <code>/{WRITTEN}</code>: the vault answers <strong>{view.readBack}</strong>.{" "}
-            {view.readBack === 200 ? "Readable." : "The slot lets us write; it never lets us read."}
-          </p>
-        ) : null}
+        <p className="sd-note">
+          You let Ledgerly add this one record. It cannot open anything in your vault. It keeps a
+          note of what it issued and when.
+        </p>
       </section>
     </div>
   );
