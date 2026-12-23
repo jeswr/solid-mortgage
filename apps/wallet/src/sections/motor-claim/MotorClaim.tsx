@@ -691,7 +691,9 @@ export function MotorClaimSharing() {
           </p>
         </>
       ) : null}
-      <h2 className="mc-heading">Who can still open your records</h2>
+      {grants.data === undefined ? null : (
+        <h2 className="mc-heading">Who can still open your records</h2>
+      )}
       <ul className="mc-list">
         {(grants.data?.grants ?? []).map((row) => {
           const spec = MOTOR_GRANTS[row.code];

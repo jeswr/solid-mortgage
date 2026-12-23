@@ -65,6 +65,9 @@ test("before Alex grants anything, the job card can open nothing", async ({ page
   });
   for (const target of ["repairer-write-estimate", "repairer-complete-job", "repairer-open-photos"])
     await expect(page.locator(`[data-tour="${target}"]`)).toBeDisabled();
+  // The card used to say Alex had already shared the report, beside "Waiting for Alex".
+  await expect(page.getByText("Alex has shared Wrenfield's damage report")).toHaveCount(0);
+  await expect(page.getByText("Opens once Alex shares the damage report")).toBeVisible();
   await checkPage(page);
   // Anvil keeps no job record yet, and the pod would refuse it Alex's claims folder.
   expect((await readAs(page, "repairer", "repairer/jobs/CLM-1")).status).toBe(404);
@@ -103,6 +106,10 @@ test("steps 5, 8 and 9 from their tour buttons: estimate, completion, then the p
 
   // 7 at Wrenfield, so the job can be completed against an approved estimate.
   await gotoStep(page, "approve-estimate", "/insurer/claims/desk");
+  // The header used to say "Waiting for estimate" above the estimate itself.
+  await expect(page.getByTestId("mc-case")).toContainText("Estimate to approve", {
+    timeout: 60_000,
+  });
   await act(page, "approve-estimate");
 
   // 8. Complete the job: the invoice is filed and Alex's wallet ends grant C2.
@@ -112,7 +119,8 @@ test("steps 5, 8 and 9 from their tour buttons: estimate, completion, then the p
   });
   await checkPage(page);
   await act(page, "complete");
-  await expect(page.getByTestId("job-invoice")).toContainText(
+  await expect(page.getByTestId("job-invoice")).toContainText("Wrenfield matched it");
+  await expect(page.getByTestId("job-grant")).toContainText(
     "Our access to Alex's records has ended.",
   );
   await expect(page.getByTestId("job-status")).toHaveText("Complete", { timeout: 60_000 });

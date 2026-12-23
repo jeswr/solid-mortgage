@@ -48,14 +48,23 @@ const TASKS: readonly { readonly code: string; readonly task: string }[] = [
   { code: "recovery", task: "Open recovery from the other insurer" },
 ];
 
-function statusOf(log: readonly LogEntry[]): string {
+/** The claim's status. `estimateIn`: the desk has just read an estimate that waits for a decision. */
+function statusOf(log: readonly LogEntry[], estimateIn: boolean): string {
   if (entryOf(log, "paid")) return "Repair paid, recovery open";
   if (entryOf(log, "approved")) return "In repair";
-  if (entryOf(log, "assessed")) return "Waiting for estimate";
+  if (entryOf(log, "assessed")) return estimateIn ? "Estimate to approve" : "Waiting for estimate";
   return "New";
 }
 
-function Header({ claimNumber, log }: { claimNumber: string; log: readonly LogEntry[] }) {
+function Header({
+  claimNumber,
+  estimateIn,
+  log,
+}: {
+  claimNumber: string;
+  estimateIn: boolean;
+  log: readonly LogEntry[];
+}) {
   const approved = entryOf(log, "reserve-set");
   const reserve =
     approved !== undefined
@@ -80,7 +89,7 @@ function Header({ claimNumber, log }: { claimNumber: string; log: readonly LogEn
         <h1>
           <span className="mc-kind">Car claim</span> {claimNumber}
         </h1>
-        <span className="mc-status">{statusOf(log)}</span>
+        <span className="mc-status">{statusOf(log, estimateIn)}</span>
       </div>
       <dl>
         {fields.map(([name, value]) => (
@@ -375,7 +384,13 @@ export function MotorClaimsDesk() {
         </p>
       </div>
       <main>
-        {claim !== undefined ? <Header claimNumber={claim.claimNumber} log={log} /> : null}
+        {claim !== undefined ? (
+          <Header
+            claimNumber={claim.claimNumber}
+            estimateIn={estimate !== undefined && estimate !== "none"}
+            log={log}
+          />
+        ) : null}
         {claim === undefined ? <h1>Claims desk</h1> : null}
         {outcome.state === "loading" ? <p role="status">Opening the claim…</p> : null}
         {outcome.state === "error" ? (
