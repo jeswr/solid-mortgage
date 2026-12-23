@@ -658,8 +658,8 @@ pre-qualification; 3 application; 4 Loan Estimate and intent to proceed; 5 order
   `dist/video/`. `vercel.json`: `outputDirectory: dist`, a single-page fallback per slug, `noindex` headers everywhere,
   `Service-Worker-Allowed: /`, long-cache hashed assets, and `Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy`
   on `/wallet/prove` only (multithreaded proving; single-threaded fallback elsewhere).
-- One production deployment per merge to `main`. Preview deployments only for pull requests labelled `preview`
-  (`ignoreCommand`), which keeps well under Hobby's 100 a day.
+- One production deployment per merge to `main`. Preview deployments only for branches named `preview/…`
+  (`git.deploymentEnabled`), which keeps well under Hobby's 100 a day.
 - No serverless functions. No environment variables except the optional host-mode domain.
 - The vocab project stays as it is: `https://solid-mortgage-vocab.vercel.app/mort#` is a permanent namespace.
 - Old `solid-mortgage-*.vercel.app` projects: deploy a redirect to the new path once, delete after 30 days. Turn the

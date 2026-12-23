@@ -20,13 +20,15 @@ import { collectCrs, siteApps } from "../tools/build-site.mjs";
 import { createSiteServer } from "../tools/serve-dist.mjs";
 import {
   CRS_URL_PATHS,
+  DEPLOYED_BRANCHES,
   headersFor,
   renderVercelJson,
   resolveRequest,
   SITE_SLUGS,
   VERCEL_JSON,
+  vercelConfig,
 } from "../tools/site-routes.mjs";
-import { decide } from "../tools/vercel-ignore.mjs";
+import { expectedDocuments, staleDocuments } from "../tools/vocab-deploy.mjs";
 
 describe("site routes", () => {
   it("vercel.json is generated from tools/site-routes.mjs", () => {
@@ -209,29 +211,31 @@ describe("serve-dist", () => {
   });
 });
 
-describe("vercel-ignore", () => {
-  const fakeFetch = (labels: string[], status = 200) =>
-    (async () =>
-      new Response(JSON.stringify(labels.map((name) => ({ name }))), { status })) as typeof fetch;
-  const pr = {
-    VERCEL_ENV: "preview",
-    VERCEL_GIT_PULL_REQUEST_ID: "12",
-    VERCEL_GIT_REPO_OWNER: "owner",
-    VERCEL_GIT_REPO_SLUG: "repo",
-  };
-
-  it("always builds production", async () => {
-    expect((await decide({ VERCEL_ENV: "production" }, fakeFetch([]))).code).toBe(1);
+describe("Vercel deployments", () => {
+  it("come from main and preview/ branches only, in both projects", () => {
+    const vocab = JSON.parse(
+      readFileSync(join(import.meta.dirname, "..", "apps", "vocab", "vercel.json"), "utf8"),
+    );
+    expect(vercelConfig().git.deploymentEnabled).toEqual(DEPLOYED_BRANCHES);
+    expect(vocab.git.deploymentEnabled).toEqual({ "**": false, main: true });
   });
 
-  it("builds a preview only for a pull request labelled preview", async () => {
-    expect((await decide(pr, fakeFetch(["preview"]))).code).toBe(1);
-    expect((await decide(pr, fakeFetch(["docs"]))).code).toBe(0);
-    expect((await decide(pr, fakeFetch([], 404))).code).toBe(0);
-    expect((await decide({ VERCEL_ENV: "preview" }, fakeFetch(["preview"]))).code).toBe(0);
-    expect((await decide({ VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "preview/x" })).code).toBe(
-      1,
-    );
+  const serving = (documents: Record<string, string>, status = 200) =>
+    (async (url: string) => {
+      const body = documents[new URL(url).pathname];
+      return new Response(body ?? "", { status: body === undefined ? 404 : status });
+    }) as typeof fetch;
+
+  it("the vocabulary site is out of date where a document is missing or different", async () => {
+    const expected = await expectedDocuments();
+    expect(await staleDocuments(expected, serving(expected))).toEqual([]);
+    const old = { "/mort": "# 0.1.0", "/shapes": expected["/shapes"] };
+    expect(await staleDocuments(expected, serving(old))).toEqual(["/mort", "/mort/shapes"]);
+  });
+
+  it("an outage is not taken for an old version", async () => {
+    const expected = { "/mort": "x" };
+    await expect(staleDocuments(expected, serving(expected, 503))).rejects.toThrow(/503/);
   });
 });
 

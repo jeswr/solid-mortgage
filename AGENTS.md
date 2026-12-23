@@ -75,7 +75,7 @@ packages/vc-kit/      issue, verify, status, re-issue, threshold proof (security
 content/orgs.ts       the organisation registry; content/<demo>/ holds seed, tour and copy
 e2e/                  acceptance suite (lane T1), run against dist/ by playwright.config.ts
 tools/                build-site, serve-dist, site-routes (generates vercel.json),
-                      vercel-ignore, vendor-sdk, lint-iris, check-insignia, check-mort-terms
+                      vocab-deploy, vendor-sdk, lint-iris, check-insignia, check-mort-terms
 vocab/                the pinned Concord release: mort.ttl, mort.shacl.ttl, concord.json
 vendor/               packed @jeswr tarballs not on npm (showcase-kit, app-shell)
 video/                recorder and narration (lane V1)
