@@ -18,8 +18,12 @@ export interface DrawerSpec {
 
 /** What the host knows about an access policy (from its own content or the pod). */
 export interface GrantInfo {
-  /** Short handle shown in entries, e.g. "G2". */
+  /** What to call it, in words that read after "allowed by": "the grant to Fernhollow". */
   label: string;
+  /** Who it was given to: a pod owner slug. The pod's own rules name no agreement; this does. */
+  to?: string;
+  /** Pod-relative paths it covers (a container covers what is below it). Absent: not known. */
+  paths?: readonly string[];
   /** Why access was given, in plain words. */
   purpose?: string;
   /** When it ends, in plain words ("until the trip ends"). */
@@ -43,7 +47,11 @@ export interface LensConfig {
   holder?: { id?: string; name?: string };
   /** The app hosting this Lens; its organisation is drawn larger on the map. */
   app?: AppSlug;
-  /** Plain-word names of the holder's resources, by pod-relative path. */
+  /**
+   * Plain-word names of resources: the holder's by pod-relative path (`/profile/card`), anyone's
+   * by `<pod>:<path>` (`county:/permits/`), and `*:<path>` for every pod but the holder's. A key
+   * ending in `*` names everything that starts with it; the longest such key wins.
+   */
   labels?: Record<string, string>;
   /** Cabinet layout: drawers in display order. Drawers seen in events are added after these. */
   drawers?: DrawerSpec[];
@@ -106,6 +114,14 @@ export interface LensStep {
   headline: string;
   chips: Chip[];
   canGoBack: boolean;
+}
+
+/** What the Lens shows in the step's place once the tour is over. */
+export interface LensEnd {
+  title: string;
+  body: string;
+  /** Where to go from here, the main one first. */
+  links: { label: string; href: string }[];
 }
 
 /** A tour step's outline, for the ledger's timeline. */

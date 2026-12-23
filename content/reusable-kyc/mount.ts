@@ -12,6 +12,7 @@
 import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { type GrantName, type TourEnd, tourEnd } from "../lens-kit.js";
 import { DEMO } from "./facts.js";
 import { POLICY_PATH, PURPOSE_TEXT, UNTIL_LABEL } from "./grants.js";
 import { ONE_TIME_LABEL, REUSABLE_KYC_LABELS } from "./labels.js";
@@ -39,7 +40,7 @@ export const REUSABLE_KYC_REVOKE_CAVEAT =
 export interface ReusableKycLensOptions {
   drawers: { path: string; label: string }[];
   labels: Record<string, string>;
-  grants: Record<string, { label: string; purpose?: string; until?: string }>;
+  grants: Record<string, GrantName>;
   recordDrawers: string[];
   revokeCaveat: string;
   grantsHref: string;
@@ -50,7 +51,13 @@ export function reusableKycLens(): ReusableKycLensOptions {
   return {
     drawers: REUSABLE_KYC_DRAWERS.map((drawer) => ({ ...drawer })),
     grants: {
-      [`/${POLICY_PATH}`]: { label: ONE_TIME_LABEL, purpose: PURPOSE_TEXT, until: UNTIL_LABEL },
+      [`/${POLICY_PATH}`]: {
+        label: ONE_TIME_LABEL,
+        paths: ["/credentials/kyc-attestation"],
+        purpose: PURPOSE_TEXT,
+        to: "card-issuer",
+        until: UNTIL_LABEL,
+      },
     },
     labels: { ...REUSABLE_KYC_LABELS },
     grantsHref: appUrl("wallet", "kyc"),
@@ -60,9 +67,22 @@ export function reusableKycLens(): ReusableKycLensOptions {
   };
 }
 
+/** What the Lens says once the tour is over. */
+const END: TourEnd = tourEnd(
+  "reusable-kyc",
+  "wallet",
+  "One bank's checks, relied on by another",
+  "Pennant relied on Alder Bank's signed statement, read once, instead of repeating the checks. When Alder withdrew the statement, Pennant was told and checked its file again.",
+);
+
 /** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function reusableKycTour(): { demo: string; holder: HolderId; steps: TourStep[] } {
-  return { demo: DEMO, holder: REUSABLE_KYC_HOLDER.id, steps: [...TOUR] };
+export function reusableKycTour(): {
+  demo: string;
+  holder: HolderId;
+  steps: TourStep[];
+  end: TourEnd;
+} {
+  return { demo: DEMO, holder: REUSABLE_KYC_HOLDER.id, steps: [...TOUR], end: END };
 }
 
 export { isReusableKycPage, REUSABLE_KYC_PAGES } from "./pages.js";

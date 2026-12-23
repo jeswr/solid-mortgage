@@ -12,6 +12,7 @@
 import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
 import { ORGS } from "../orgs.js";
 import { DEMO } from "./facts.js";
 import { HOLDER_CODES, HOLDER_GRANTS, PURPOSE_TEXT, UNTIL_LABEL } from "./grants.js";
@@ -40,7 +41,7 @@ export const MOVING_HOUSE_REVOKE_CAVEAT =
 export interface MovingHouseLensOptions {
   drawers: { path: string; label: string }[];
   labels: Record<string, string>;
-  grants: Record<string, { label: string; purpose?: string; until?: string }>;
+  grants: Record<string, GrantName>;
   recordDrawers: string[];
   revokeCaveat: string;
   grantsHref: string;
@@ -53,6 +54,8 @@ export function movingHouseLens(): MovingHouseLensOptions {
     grants[`/policies/${code.toLowerCase()}`] = {
       label: `the permission given to ${ORGS[HOLDER_GRANTS[code].to].short}`,
       purpose: `${PURPOSE_TEXT}: ${HOLDER_GRANTS[code].use.toLowerCase()}`,
+      paths: grantPaths(HOLDER_GRANTS[code].permissions, HOLDER_GRANTS[code].to),
+      to: HOLDER_GRANTS[code].to,
       until: UNTIL_LABEL,
     };
   }
@@ -67,9 +70,22 @@ export function movingHouseLens(): MovingHouseLensOptions {
   };
 }
 
+/** What the Lens says once the tour is over. */
+const END: TourEnd = tourEnd(
+  "moving-house",
+  "wallet",
+  "One change of address, and no forms to key in",
+  "Five organisations read the correction from the same record, each keeping its own customer file. Alder Bank, whose access had ended, was refused and marked its copy out of date.",
+);
+
 /** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function movingHouseTour(): { demo: string; holder: HolderId; steps: TourStep[] } {
-  return { demo: DEMO, holder: MOVING_HOUSE_HOLDER.id, steps: [...TOUR] };
+export function movingHouseTour(): {
+  demo: string;
+  holder: HolderId;
+  steps: TourStep[];
+  end: TourEnd;
+} {
+  return { demo: DEMO, holder: MOVING_HOUSE_HOLDER.id, steps: [...TOUR], end: END };
 }
 
 // Which pages belong to this demo lives in pages.ts, which an app can import without the tour.

@@ -4,8 +4,8 @@
  * export), timeline, the illustrative "today" comparison and calls to action. Rendered from
  * `computeLedger`, so every number traces back to an entry.
  */
-import { describe } from "./describe.js";
-import { h } from "./dom.js";
+import { describe, possessive, statusText } from "./describe.js";
+import { type Child, h } from "./dom.js";
 import { type ComplianceItem, type Examination, examine, registerCsv } from "./examiner.js";
 import { computeLedger, type Ledger, ledgerCsv } from "./ledger.js";
 import type { LensModel } from "./model.js";
@@ -56,12 +56,13 @@ export const LEDGER_CSS = `
 .ledger tbody th[scope="row"] { position: sticky; left: 0; z-index: 1; min-width: 180px; font-weight: 600; }
 .ledger thead th:first-child { left: 0; z-index: 3; }
 .ledger .grp th { background: var(--paper-3); font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
-.ledger .path { display: block; font-family: var(--mono); font-size: 0.78em; color: var(--ink-3); font-weight: 400; }
+.ledger .sub { display: block; font-size: 0.86em; color: var(--ink-3); font-weight: 400; }
+.ledger td.cell .did { display: block; }
 .ledger td.cell { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ledger td.cell[data-state="active"] { background: #efe9fb; }
 .ledger td.cell[data-state="expired"] { background: repeating-linear-gradient(135deg, #f1f2f4 0 6px, #e6e8eb 6px 8px); }
 .ledger td.cell[data-state="revoked"] { background: #fdeceb; }
-.ledger .mark { font-weight: 800; margin-right: 3px; }
+.ledger .mark { display: block; font-weight: 800; line-height: 1.2; }
 .ledger td.cell[data-state="active"] .mark { color: var(--grant); }
 .ledger td.cell[data-state="expired"] .mark { color: var(--expired); }
 .ledger td.cell[data-state="revoked"] .mark { color: var(--denied); }
@@ -104,7 +105,23 @@ export const LEDGER_CSS = `
 .ledger .obligation[data-met="false"] .verdict { color: var(--denied); }
 .ledger .rule { font-family: var(--mono); font-size: 0.84em; color: var(--ink-2); }
 .ledger ul.evidence { margin: 6px 0 0; padding-left: 18px; font-size: 0.9em; }
-.ledger .register td.refused { color: var(--denied); font-weight: 700; }
+.ledger .register .refused { color: var(--denied); font-weight: 700; }
+@media (max-width: 640px) {
+  .ledger { font-size: 14.5px; }
+  .ledger .totals { grid-template-columns: 1fr 1fr; }
+  .ledger .tile { padding: 8px 10px; }
+  .ledger .tile .n { font-size: 1.6em; }
+  .ledger th, .ledger td { padding: 7px 8px; }
+  .ledger table.matrix tbody th[scope="row"] { min-width: 0; width: 126px; max-width: 126px; overflow-wrap: anywhere; box-shadow: 1px 0 0 var(--line); }
+  .ledger table.matrix thead th:first-child { box-shadow: 1px 0 0 var(--line); }
+  .ledger table.matrix .grp th { white-space: nowrap; }
+  /* Six columns do not fit: each request becomes a card, its headings beside its values. */
+  .ledger table.register, .ledger table.register tbody, .ledger table.register caption { display: block; }
+  .ledger table.register thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ledger table.register tr { display: grid; grid-template-columns: 6.6em 1fr; gap: 2px 8px; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  .ledger table.register td, .ledger table.register th[scope="row"] { display: contents; }
+  .ledger table.register [data-label]::before { content: attr(data-label); color: var(--ink-3); font-weight: 400; }
+}
 `;
 
 const STATE_MARK = { active: "●", expired: "◌", revoked: "✕", never: "" } as const;
@@ -151,7 +168,7 @@ export function renderLedger(
       tile(
         "grants",
         t.grants.active + t.grants.expired + t.grants.revoked,
-        "Organisations given access",
+        "Given access",
         `${t.grants.active} active · ${t.grants.expired} ended on schedule · ${t.grants.revoked} withdrawn`,
       ),
       tile(
@@ -175,7 +192,7 @@ export function renderLedger(
     h(
       "tr",
       {},
-      h("th", { scope: "col" }, "Resource"),
+      h("th", { scope: "col" }, "Record"),
       ...ledger.columns.map((c) => h("th", { scope: "col", title: c.name }, c.label)),
     ),
   );
@@ -196,11 +213,13 @@ export function renderLedger(
       h(
         "tr",
         { "data-path": row.path },
-        h("th", { scope: "row" }, row.label, h("span", { class: "path" }, row.path)),
+        // The path is for whoever hovers, and in the CSV: it says nothing to a reader.
+        h("th", { scope: "row", title: row.path }, row.label),
         ...row.cells.map((c, i) => {
-          const bits: string[] = [];
-          if (c.reads) bits.push(`R${c.reads}`);
-          if (c.writes) bits.push(`W${c.writes}`);
+          const did = (n: number, one: string, many: string, cls = "did") =>
+            n === 0
+              ? null
+              : h("span", { class: cls, "aria-hidden": "true" }, `${n} ${n === 1 ? one : many}`);
           const spoken = [
             c.reads ? times(c.reads, "read") : "",
             c.writes ? times(c.writes, "wrote") : "",
@@ -220,10 +239,10 @@ export function renderLedger(
               "data-org": ledger.columns[i]?.key,
             },
             h("span", { class: "mark", "aria-hidden": "true" }, STATE_MARK[c.state]),
-            h("span", { "aria-hidden": "true" }, bits.join(" ") || (c.denied ? "" : "–")),
-            c.denied
-              ? h("span", { class: "refused", "aria-hidden": "true" }, ` ✕${c.denied}`)
-              : null,
+            did(c.reads, "read", "reads"),
+            did(c.writes, "write", "writes"),
+            did(c.denied, "refused", "refused", "did refused"),
+            c.reads + c.writes + c.denied === 0 ? h("span", { "aria-hidden": "true" }, "–") : null,
             h("span", { class: "sr-only" }, spoken),
           );
         }),
@@ -257,7 +276,6 @@ export function renderLedger(
       ),
       h("li", {}, legendSw("#fdeceb"), "✕ access withdrawn"),
       h("li", {}, legendSw("#fff"), "no shading: never granted"),
-      h("li", {}, "R reads · W writes · ✕ refused"),
     ),
     ledger.rows.length === 0
       ? h("p", { class: "src-note" }, "No requests to the data vault yet.")
@@ -275,7 +293,7 @@ export function renderLedger(
             h(
               "caption",
               {},
-              "Rows: resources grouped by drawer. Columns: organisations in the order they appeared.",
+              "What each organisation did with each record. Organisations are in the order they appeared.",
             ),
             thead,
             tbody,
@@ -364,7 +382,7 @@ export function renderLedger(
             h(
               "tr",
               {},
-              h("th", { scope: "col" }, "Resource"),
+              h("th", { scope: "col" }, "Record"),
               h("th", { scope: "col" }, "Usually holds a copy today"),
               h("th", { scope: "col" }, "Read it here (from the log)"),
             ),
@@ -511,6 +529,12 @@ export function renderLedger(
   return { el, ledger, examination };
 }
 
+/** What a request asked to do, by its method. */
+function askedTo(method: string): string {
+  if (method === "GET" || method === "HEAD") return "read";
+  return method === "DELETE" ? "delete" : "write";
+}
+
 function download(name: string, type: string, text: string): void {
   const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
@@ -588,6 +612,8 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
           ),
         );
 
+  const cell = (label: string, value: Child) =>
+    h("td", { role: "cell", "data-label": label }, h("span", {}, value));
   const csv = h("button", { class: "btn", type: "button" }, "Download the register as CSV");
   csv.addEventListener("click", () =>
     download("access-register.csv", "text/csv", registerCsv(model, x.register)),
@@ -608,7 +634,8 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
           },
           h(
             "table",
-            { class: "register" },
+            // On a phone each row is laid out as a card, which would cost the table its roles.
+            { class: "register", role: "table" },
             h(
               "caption",
               {},
@@ -616,38 +643,62 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
             ),
             h(
               "thead",
-              {},
+              { role: "rowgroup" },
               h(
                 "tr",
-                {},
-                ...["When", "Organisation", "Action", "Resource", "Outcome", "Under"].map((c) =>
-                  h("th", { scope: "col" }, c),
+                { role: "row" },
+                ...["When", "Organisation", "Action", "Record", "Outcome", "Under"].map((c) =>
+                  h("th", { scope: "col", role: "columnheader" }, c),
                 ),
               ),
             ),
             h(
               "tbody",
-              {},
+              { role: "rowgroup" },
               ...x.register.map((r) =>
                 h(
                   "tr",
-                  { "data-entry": r.rec.entry.id, "data-action": r.action, "data-org": r.org },
-                  h("td", {}, when(r.at)),
+                  {
+                    role: "row",
+                    "data-entry": r.rec.entry.id,
+                    "data-action": r.action,
+                    "data-org": r.org,
+                  },
+                  cell("When", when(r.at)),
                   h(
                     "th",
-                    { scope: "row" },
-                    r.orgName,
-                    r.viaAgent ? h("span", { class: "path" }, "back-office agent") : null,
+                    { scope: "row", role: "rowheader", "data-label": "Organisation" },
+                    h(
+                      "span",
+                      {},
+                      r.orgName,
+                      r.viaAgent ? h("span", { class: "sub" }, "its back office") : null,
+                    ),
                   ),
-                  h("td", { class: r.action === "refused" ? "refused" : "" }, r.action),
+                  cell(
+                    "Action",
+                    // The Outcome column says it was refused; this one says what was asked for.
+                    r.action === "refused" ? `tried to ${askedTo(r.method)}` : r.action,
+                  ),
                   h(
                     "td",
-                    {},
-                    r.resource,
-                    h("span", { class: "path" }, `${model.nameOf(r.pod)} · ${r.path}`),
+                    { role: "cell", title: r.path, "data-label": "Record" },
+                    h(
+                      "span",
+                      {},
+                      r.resource,
+                      h("span", { class: "sub" }, `${possessive(model.nameOf(r.pod))} vault`),
+                    ),
                   ),
-                  h("td", {}, String(r.status)),
-                  h("td", {}, r.under),
+                  cell(
+                    "Outcome",
+                    h(
+                      "span",
+                      { class: r.action === "refused" ? "refused" : "" },
+                      r.action === "refused" ? statusText(r.status) : "allowed",
+                    ),
+                  ),
+                  cell("Under", r.under),
                 ),
               ),
             ),

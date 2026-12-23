@@ -7,10 +7,10 @@
 import type { ChipKind, LensEntry } from "@mortgage/demo-kit/contracts";
 import { holdersActedFor, isHolderId } from "@mortgage/demo-kit/registry";
 import { describe, describeRules, possessive, revokeCaveat, type Sentence } from "./describe.js";
-import { h, replace } from "./dom.js";
+import { type Child, h, replace } from "./dom.js";
 import { resourceHistory } from "./history.js";
 import { chipIcon, icon } from "./icons.js";
-import { computeTotals, type LedgerTotals } from "./ledger.js";
+import { computeTotals, endFacts, type LedgerTotals } from "./ledger.js";
 import { LEDGER_CSS, type LedgerTab, type LedgerViewOptions, renderLedger } from "./ledger-view.js";
 import { LensMap } from "./map.js";
 import { isDenied, isOk, isPod, LensModel, type Received } from "./model.js";
@@ -18,6 +18,7 @@ import { localName, nodeOf, podRelative } from "./paths.js";
 import { LENS_CSS } from "./styles.js";
 import type {
   LensConfig,
+  LensEnd,
   LensLayout,
   LensMode,
   LensStep,
@@ -117,6 +118,8 @@ export class SolidLens extends HTMLElement {
   private lensMap: LensMap | undefined;
   private step: LensStep | null = null;
   private steps: TimelineStep[] = [];
+  /** The tour is over and this stands where its steps were. */
+  private end: LensEnd | null = null;
   private tab: Exclude<LensView, "ledger" | "examiner"> = "step";
   private pinned: Pinned | null = null;
   private selection: Selection = null;
@@ -264,6 +267,21 @@ export class SolidLens extends HTMLElement {
       if (noSolid && !isPod(noSolid.entry)) this.lensMap?.dim(noSolid.entry.text);
     }
     this.invalidate();
+  }
+
+  /** Put the end of the tour in the step's place (`null` takes it away). */
+  setEnd(end: LensEnd | null): void {
+    if (end === this.end) return;
+    this.end = end;
+    this.toggleAttribute("ended", end !== null);
+    if (this._model) this.invalidate();
+  }
+
+  /** Take the keyboard (and a screen reader) to the ending: the button pressed to get here is gone. */
+  focusEnd(): void {
+    this.flush();
+    const zone = this.guidedBar && this.collapsed ? this.els.peek : this.els.stepZone;
+    zone.querySelector<HTMLElement>('[data-end="title"]')?.focus();
   }
 
   /** Step outlines for the ledger's timeline. */
@@ -593,7 +611,8 @@ export class SolidLens extends HTMLElement {
    * followed without opening the sheet over the app.
    */
   private get guidedBar(): boolean {
-    return this.layout === "sheet" && this.step !== null && this.mode !== "free";
+    if (this.layout !== "sheet") return false;
+    return this.end !== null || (this.step !== null && this.mode !== "free");
   }
 
   private get reducedMotion(): boolean {
@@ -727,6 +746,41 @@ export class SolidLens extends HTMLElement {
       this.toggleAttribute("guided-bar", bar);
       this.emitInset();
     }
+    const { end } = this;
+    if (bar && end) {
+      const main = end.links[0];
+      const more = h("button", { class: "btn", type: "button", "data-bar": "more" }, "More");
+      more.addEventListener("click", () => {
+        this.collapsed = false;
+        this.focusEnd();
+      });
+      this.keepFocus(this.els.peek, () =>
+        replace(
+          this.els.peek,
+          h(
+            "div",
+            { class: "peek-title", tabindex: -1, "data-end": "title", "data-bar": "end-title" },
+            end.title,
+          ),
+          h("div", { class: "peek-why" }, firstSentence(end.body)),
+          this.collapsed
+            ? h(
+                "div",
+                { class: "peek-actions" },
+                main
+                  ? h(
+                      "a",
+                      { class: "btn primary", href: main.href, "data-bar": "end-0" },
+                      main.label,
+                    )
+                  : null,
+                more,
+              )
+            : null,
+        ),
+      );
+      return;
+    }
     const st = this.step;
     if (bar && st) {
       this.keepFocus(this.els.peek, () =>
@@ -817,8 +871,70 @@ export class SolidLens extends HTMLElement {
       : [back, next];
   }
 
+  /** The tour is over: what it changed, what the log counted, and where to go from here. */
+  private renderEnd(z: HTMLElement, end: LensEnd): void {
+    const facts = endFacts(this.model);
+    const fact = (n: number, one: string, many: string) =>
+      n === 0 ? null : h("li", {}, h("strong", {}, n), " ", n === 1 ? one : many);
+    const vault = `${possessive(this.model.holderName)} vault`;
+    const close = h(
+      "button",
+      { class: "icon-btn close", type: "button", "aria-label": "Close this and look around" },
+      "✕",
+    );
+    close.addEventListener("click", () => this.setEnd(null));
+    const restart = h(
+      "button",
+      { class: "restart", type: "button", "data-lens": "restart" },
+      "Restart this demo",
+    );
+    restart.addEventListener("click", () => this.emit("lens-restart"));
+    const [main, ...rest] = end.links;
+    this.keepFocus(z, () =>
+      replace(
+        z,
+        h(
+          "div",
+          { class: "end" },
+          close,
+          h("h2", { class: "zone-title" }, "End of the demo"),
+          h("h3", { tabindex: -1, "data-end": "title", "data-lens": "end-title" }, end.title),
+          h("p", {}, end.body),
+          h(
+            "ul",
+            { class: "end-facts", "aria-label": "Counted from the vault's log" },
+            fact(facts.organisations, "organisation took part", "organisations took part"),
+            fact(
+              facts.reads,
+              `read of ${vault} by an organisation`,
+              `reads of ${vault} by organisations`,
+            ),
+            fact(facts.refused, `request ${vault} refused`, `requests ${vault} refused`),
+          ),
+          main
+            ? h("a", { class: "btn primary", href: main.href, "data-lens": "end-0" }, main.label)
+            : null,
+          h(
+            "ul",
+            { class: "end-links" },
+            ...rest.map((l, i) =>
+              h("li", {}, h("a", { href: l.href, "data-lens": `end-${i + 1}` }, l.label)),
+            ),
+            h("li", {}, restart),
+          ),
+        ),
+      ),
+    );
+  }
+
   private renderStep(): void {
     const z = this.els.stepZone;
+    z.setAttribute("aria-label", this.end ? "End of the demo" : "Tour step");
+    if (this.end) {
+      z.hidden = false;
+      this.renderEnd(z, this.end);
+      return;
+    }
     const st = this.step;
     if (!st) {
       z.hidden = true;
@@ -829,7 +945,7 @@ export class SolidLens extends HTMLElement {
     const day =
       st.day === undefined
         ? null
-        : h("span", {}, `${cal ? cal.label(st.day) : `Day ${st.day}`} (simulated)`);
+        : h("span", { class: "day" }, `${cal ? cal.label(st.day) : `Day ${st.day}`} (simulated)`);
     const restart = h(
       "button",
       { class: "restart", type: "button", "data-lens": "restart" },
@@ -844,7 +960,7 @@ export class SolidLens extends HTMLElement {
           "h2",
           { class: "step-meta" },
           h("strong", {}, `Step ${st.index} of ${st.total}`),
-          h("span", {}, st.chapter),
+          h("span", { class: "chapter", title: st.chapter }, st.chapter),
           day,
         ),
         h("h3", {}, st.title),
@@ -1022,6 +1138,7 @@ export class SolidLens extends HTMLElement {
     }
     const e = p.rec.entry;
     const prev = p.prev?.entry;
+    const under = p.prev ? m.grantBehind(p.prev) : undefined;
     const reason = describe(m, p.rec).meta.find((x) => /withdrawn|ended|grant/.test(x));
     return h(
       "div",
@@ -1036,28 +1153,28 @@ export class SolidLens extends HTMLElement {
       h(
         "div",
         { class: "compare" },
-        prev && isPod(prev)
+        p.prev && prev && isPod(prev)
           ? h(
               "div",
               { class: "ok", "data-status": prev.status },
-              h("span", { class: "big" }, String(prev.status)),
-              `Allowed${prev.grant ? ` by ${m.grantInfo(prev.grant)?.label ?? localName(prev.grant)}` : ""}`,
-              h("br", {}),
-              h("small", {}, `${prev.method} ${m.labelOf(prev.path, prev.pod)}`),
+              h("span", { class: "when" }, "Before"),
+              h("span", { class: "big" }, "Allowed"),
+              h("span", { class: "what" }, m.labelOfEntry(prev)),
+              under ? h("small", {}, `by ${under.label}`) : null,
             )
           : h(
               "div",
-              { class: "ok" },
-              h("span", { class: "big" }, "–"),
-              "No earlier allowed request in this session",
+              { class: "none" },
+              h("span", { class: "when" }, "Before"),
+              "No earlier request was allowed in this session",
             ),
         isPod(e)
           ? h(
               "div",
               { class: "no", "data-status": e.status },
-              h("span", { class: "big" }, String(e.status)),
-              "Refused by the vault",
-              h("br", {}),
+              h("span", { class: "when" }, "Now"),
+              h("span", { class: "big" }, "Refused"),
+              h("span", { class: "what" }, m.labelOfEntry(e)),
               h("small", {}, reason ?? "no grant"),
             )
           : null,
@@ -1325,7 +1442,20 @@ export class SolidLens extends HTMLElement {
                 "tbody",
                 {},
                 ...grants.map((g) => {
-                  const info = m.grantInfo(g.policy);
+                  const infos = m.agreementsNow(g);
+                  // Several agreements with one organisation: each says which one it is.
+                  const say = (key: "purpose" | "until"): Child[] => {
+                    const told = infos.filter((i) => i[key]);
+                    if (told.length === 0) return ["–"];
+                    if (told.length === 1) return [told[0]?.[key]];
+                    return told.map((i) =>
+                      h(
+                        "div",
+                        {},
+                        `${i.label.charAt(0).toUpperCase()}${i.label.slice(1)}: ${i[key]}`,
+                      ),
+                    );
+                  };
                   const rules = g.state === "active" ? g.active : g.removed;
                   const what = rules.length
                     ? describeRules(m, g.org, rules).replace(/^\S+ may /, "")
@@ -1340,15 +1470,10 @@ export class SolidLens extends HTMLElement {
                   return h(
                     "tr",
                     { "data-org": g.org, "data-state": g.state },
-                    h(
-                      "th",
-                      { scope: "row" },
-                      m.nameOf(g.org),
-                      info ? h("small", {}, ` (${info.label})`) : null,
-                    ),
+                    h("th", { scope: "row" }, m.nameOf(g.org)),
                     h("td", {}, g.state === "active" ? what : `had: ${what}`),
-                    h("td", {}, info?.purpose ?? "–"),
-                    h("td", {}, info?.until ?? "–"),
+                    h("td", {}, ...say("purpose")),
+                    h("td", {}, ...say("until")),
                     h(
                       "td",
                       {},

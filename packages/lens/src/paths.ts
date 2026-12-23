@@ -41,9 +41,10 @@ export function drawerPathOf(path: string): string {
   return seg === undefined ? "/" : `/${seg}/`;
 }
 
-/** "travel-documents" → "Travel documents". */
+/** "travel-documents" → "Travel documents"; the hash some names end in is left out. */
 export function humanise(segment: string): string {
   const words = decodeURIComponent(segment)
+    .replace(/-[0-9a-f]{16,}$/, "")
     .replace(/\.[a-z0-9]+$/i, "")
     .replace(/[-_]+/g, " ")
     .trim();
@@ -58,6 +59,12 @@ export function labelFromPath(path: string): string {
     .filter((x) => x !== "");
   const last = segs[segs.length - 1];
   return last === undefined ? "the data vault root" : humanise(last);
+}
+
+/** Is `label` only the resource's own last path segment, which says nothing to a reader? */
+export function isPathLabel(label: string, path: string): boolean {
+  const bare = (x: string) => x.replace(/\/$/, "");
+  return bare(label) === bare(podRelative(path)).split("/").at(-1);
 }
 
 export function isAclPath(path: string): boolean {

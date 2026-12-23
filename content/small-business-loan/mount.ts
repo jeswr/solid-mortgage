@@ -16,6 +16,7 @@
 import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
 import { DEMO, PATHS } from "./facts.js";
 import { LOAN_GRANT_CODES, LOAN_GRANTS } from "./grants.js";
 import { SMALL_BUSINESS_LOAN_LABELS } from "./labels.js";
@@ -45,7 +46,7 @@ export const SMALL_BUSINESS_LOAN_REVOKE_CAVEAT =
 export interface SmallBusinessLoanLensOptions {
   drawers: { path: string; label: string }[];
   labels: Record<string, string>;
-  grants: Record<string, { label: string; purpose?: string; until?: string }>;
+  grants: Record<string, GrantName>;
   recordDrawers: string[];
   revokeCaveat: string;
   grantsHref: string;
@@ -58,7 +59,9 @@ export function smallBusinessLoanLens(): SmallBusinessLoanLensOptions {
     const spec = LOAN_GRANTS[code];
     grants[`/policies/${code.toLowerCase()}`] = {
       label: spec.handle,
+      paths: grantPaths(spec.permissions, spec.to),
       purpose: spec.purposeText,
+      to: spec.to,
       until: spec.untilLabel,
     };
   }
@@ -73,9 +76,22 @@ export function smallBusinessLoanLens(): SmallBusinessLoanLensOptions {
   };
 }
 
+/** What the Lens says once the tour is over. */
+const END: TourEnd = tourEnd(
+  "small-business-loan",
+  "wallet",
+  "A business loan, decided on signed records",
+  "Brackenridge decided from a cash flow record its applicant's bank signed and a tax clearance the state signed. It tested its covenant from the same record, until the loan was repaid.",
+);
+
 /** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function smallBusinessLoanTour(): { demo: string; holder: HolderId; steps: TourStep[] } {
-  return { demo: DEMO, holder: SMALL_BUSINESS_LOAN_HOLDER.id, steps: [...TOUR] };
+export function smallBusinessLoanTour(): {
+  demo: string;
+  holder: HolderId;
+  steps: TourStep[];
+  end: TourEnd;
+} {
+  return { demo: DEMO, holder: SMALL_BUSINESS_LOAN_HOLDER.id, steps: [...TOUR], end: END };
 }
 
 const REG_B = "https://www.ecfr.gov/current/title-12/chapter-X/part-1002/section-1002.9";

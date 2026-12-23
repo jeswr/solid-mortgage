@@ -13,6 +13,7 @@
 import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
 import { DEMO } from "./facts.js";
 import { LENDING_GRANT_CODES, LENDING_GRANTS } from "./grants.js";
 import { GRANT_LABELS, SMALL_DOLLAR_LABELS } from "./labels.js";
@@ -30,7 +31,7 @@ export const SMALL_DOLLAR_DRAWERS: readonly { path: string; label: string }[] = 
   { label: "Loans", path: "/loans/" },
   { label: "Banking", path: "/banking/" },
   { label: "Inbox", path: "/inbox/" },
-  { label: "Policies", path: "/policies/" },
+  { label: "Sharing agreements", path: "/policies/" },
   { label: "Consent records", path: "/consents/" },
 ]);
 
@@ -41,7 +42,7 @@ export const SMALL_DOLLAR_REVOKE_CAVEAT =
 export interface SmallDollarLensOptions {
   drawers: { path: string; label: string }[];
   labels: Record<string, string>;
-  grants: Record<string, { label: string; purpose?: string; until?: string }>;
+  grants: Record<string, GrantName>;
   recordDrawers: string[];
   revokeCaveat: string;
   grantsHref: string;
@@ -54,7 +55,9 @@ export function smallDollarLens(): SmallDollarLensOptions {
     const spec = LENDING_GRANTS[code];
     grants[`/policies/${code.toLowerCase()}`] = {
       label: GRANT_LABELS[code],
+      paths: grantPaths(spec.permissions, spec.to),
       purpose: spec.description,
+      to: spec.to,
       until: spec.endLabel,
     };
   }
@@ -69,9 +72,22 @@ export function smallDollarLens(): SmallDollarLensOptions {
   };
 }
 
+/** What the Lens says once the tour is over. */
+const END: TourEnd = tourEnd(
+  "small-dollar-lending",
+  "wallet",
+  "A small loan, decided on signed records",
+  "Finchly decided from signed identity, pay and bank records that Maya chose to share. It reported her repayments to the bureau, and its access ended when the loan was repaid.",
+);
+
 /** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function smallDollarTour(): { demo: string; holder: HolderId; steps: TourStep[] } {
-  return { demo: DEMO, holder: SMALL_DOLLAR_HOLDER.id, steps: [...TOUR] };
+export function smallDollarTour(): {
+  demo: string;
+  holder: HolderId;
+  steps: TourStep[];
+  end: TourEnd;
+} {
+  return { demo: DEMO, holder: SMALL_DOLLAR_HOLDER.id, steps: [...TOUR], end: END };
 }
 
 export { isSmallDollarPage, SMALL_DOLLAR_PAGES, smallDollarPersona } from "./pages.js";
