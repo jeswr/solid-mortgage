@@ -2,7 +2,7 @@
 /**
  * Cairn's motor-claim screens (flows.md section 7): Alex's claim file, as a draft and then saved
  * (step 1), the requests for the claim's grants (step 4), who saw which record (step 6), and the
- * end of the claim: the settlement, who can still open what, the closing revoke, the matrix of
+ * end of Alex's part: the settlement, who can still open what, the last revoke, the matrix of
  * who saw what and the access log (step 10).
  *
  * The motor-claim functions take the grant lock themselves (content/mortgage/grant-lock.ts), so
@@ -398,11 +398,11 @@ export function MotorClaimRequests() {
               ) : (
                 <dl className="mc-terms">
                   <dt>Can read</dt>
-                  <dd>Driving licence, motor policy, this claim file</dd>
+                  <dd>Driver's licence, auto policy, this claim file</dd>
                   <dt>Can add</dt>
                   <dd>Its damage report and letters</dd>
                   <dt>Ends</dt>
-                  <dd>When the claim closes</dd>
+                  <dd>When the claim closes, or when you end it</dd>
                 </dl>
               )}
               {row.state === "pending" && repairer ? (
@@ -587,10 +587,13 @@ const SHARING: Readonly<Record<(typeof MOTOR_CODES)[number], { what: string; end
     ended: "Ended when the job was completed. Can no longer open anything of yours.",
     what: "Reads the damage report and photos, for this repair.",
   },
-  P1: { ended: "", what: "Keeps your motor policy up to date, while you are insured with it." },
+  P1: { ended: "", what: "Keeps your auto policy up to date, while you are insured with it." },
 };
 
-/** Step 10: the grants, the claim's closing revoke, and the access log. */
+/**
+ * Step 10: the grants, the end of Wrenfield's claim access, and the access log. Alex ends the
+ * access; only Wrenfield can close its claim, which stays open while it recovers the money.
+ */
 export function MotorClaimSharing() {
   const grants = usePodData(loadSharing);
   const { go, state } = useRun();
@@ -636,7 +639,7 @@ export function MotorClaimSharing() {
     pushed.current = entries.length;
   }, [entries]);
   const c1 = grants.data?.grants.find((row) => row.code === "C1");
-  const closed = c1?.state === "revoked";
+  const ended = c1?.state === "revoked";
   const whoSaw = (
     <>
       <h2 className="mc-heading">Who saw what</h2>
@@ -649,21 +652,26 @@ export function MotorClaimSharing() {
     </>
   );
   return (
-    <Screen title={closed ? "Claim closed" : "Close the claim"} page="Close the claim" back={BACK}>
+    <Screen
+      title={ended ? "Wrenfield's access has ended" : "Who can open your claim"}
+      page="Access to your claim"
+      back={BACK}
+    >
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
         <Loading what="your claim" />
       ) : null}
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {closed ? (
+      {ended ? (
         <Result title="Wrenfield can no longer open your claim file" testId="mc-closed">
-          Your licence is closed to it too. It keeps its own record of the claim, as insurers must,
-          and can still read the policy it issued to you. The claim file stays yours.
+          It keeps its own claim open while it recovers the money from Pellmore, working from its
+          own copies. It can no longer open your licence either, but can still read the policy it
+          issued to you.
         </Result>
       ) : null}
-      {closed ? whoSaw : null}
+      {ended ? whoSaw : null}
       <Settlement file={grants.data?.file} />
-      {c1 !== undefined && !closed ? (
+      {c1 !== undefined && !ended ? (
         <>
           <button
             type="button"
@@ -674,9 +682,12 @@ export function MotorClaimSharing() {
               go(async (world) => (await journey()).closeClaim(onDay(world, DAY.close)))
             }
           >
-            {state.running ? "Closing…" : "Close claim"}
+            {state.running ? "Ending…" : "End Wrenfield's access"}
           </button>
-          <p className="muted small">Ends Wrenfield's access to the claim file and your licence.</p>
+          <p className="muted small">
+            Your repair is paid for. Wrenfield can no longer open the claim file or your licence
+            after this. Its own claim stays open while it recovers the money from Pellmore.
+          </p>
         </>
       ) : null}
       <h2 className="mc-heading">Who can still open your records</h2>
@@ -703,7 +714,7 @@ export function MotorClaimSharing() {
           );
         })}
       </ul>
-      {closed ? null : whoSaw}
+      {ended ? null : whoSaw}
       <h2 className="mc-heading">Every request, day by day</h2>
       <div ref={mount} className="mc-ledger" data-tour="mc-journey-ledger" />
     </Screen>

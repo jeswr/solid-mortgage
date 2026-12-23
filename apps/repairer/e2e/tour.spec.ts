@@ -142,19 +142,22 @@ test("the motor-claim tour, all ten steps, with the pods read back", async ({ pa
   await expect(page.getByTestId("job-refused")).toContainText("Refused");
   await checkPage(page);
 
-  // 10. Alex closes the claim and withdraws C1; P1, the policy grant, stays.
+  // 10. Alex ends Wrenfield's access (C1); P1, the policy grant, stays, and so does Wrenfield's claim.
   await gotoStep(page, "close", "/wallet/claim/sharing");
   await expect(page.getByTestId("mc-grant-c1")).toContainText("Allowed", { timeout: 60_000 });
   await checkPage(page);
   await act(page, "close");
   await expect(page.getByTestId("mc-grant-c1")).toContainText("Ended by you", { timeout: 60_000 });
+  await expect(page.getByTestId("mc-closed")).toContainText(
+    "It keeps its own claim open while it recovers the money from Pellmore",
+  );
   await expect(page.getByTestId("mc-grant-c2")).toContainText("Ended when the job was completed");
   await expect(page.getByTestId("mc-grant-p1")).toContainText("Allowed");
   await expect(page.getByTestId("mc-settlement")).toContainText("$1,216.43");
   // Who saw what: the three parties, by record.
   const row = (record: string) =>
     page.getByTestId("mc-seen").getByRole("row").filter({ hasText: record }).getByRole("cell");
-  await expect(row("Driving licence")).toHaveText(["Added", "Read", "Not seen"]);
+  await expect(row("Driver's licence")).toHaveText(["Added", "Read", "Not seen"]);
   await expect(row("Other driver's details")).toHaveText(["Added", "Read", "Not seen"]);
   await expect(row("Photos")).toHaveText(["Added", "Read", "ReadRefused"]);
   await expect(row("Repair estimate")).toHaveText([/Read|Not seen/, "Read", "Added"]);

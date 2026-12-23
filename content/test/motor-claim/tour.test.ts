@@ -204,8 +204,8 @@ describe("the ledger totals", () => {
     ]);
     expect(totals).toMatchObject({ claimGrants: 2, denied: 1, parties: 3, repairerThings: 2 });
     expect(totals.notSeen).toEqual([
-      "Driving licence",
-      "Motor policy",
+      "Driver's licence",
+      "Auto policy",
       "Incident report",
       "Other driver's details",
     ]);
@@ -214,7 +214,7 @@ describe("the ledger totals", () => {
 
   test("a read by the repairer outside its slice shows in what it saw", () => {
     const totals = motorClaimTotals([event("repairer", "/identity/driver-licence")]);
-    expect(totals.notSeen).not.toContain("Driving licence");
+    expect(totals.notSeen).not.toContain("Driver's licence");
     expect(totals.parties).toBe(0);
   });
 

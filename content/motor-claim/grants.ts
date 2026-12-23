@@ -5,10 +5,10 @@
  * `consents/`, and the ACL documents recomputed from every agreement on record. The pod enforces
  * the result; nothing here checks access itself.
  *
- * - P1, standing: Wrenfield keeps the motor policy credential in Alex's `insurance/` drawer
+ * - P1, standing: Wrenfield keeps the auto policy credential in Alex's `insurance/` drawer
  *   current. Given when Alex took the policy out (before the story), it lasts while the policy is
  *   in force. It is "the policy grant" that stays when the claim closes.
- * - C1, the claim: Wrenfield reads the driver licence and the motor policy, and reads and writes
+ * - C1, the claim: Wrenfield reads the driver licence and the auto policy, and reads and writes
  *   the claim folder, until the claim closes. Alex withdraws it in step 10.
  * - C2, the repair job: Anvil reads the damage report and the photos only, and adds its estimate
  *   and its invoice, until the job is complete. The invoice is the evidence: once it is in the
@@ -79,13 +79,13 @@ export interface MotorGrant {
 export const MOTOR_GRANTS: Readonly<Record<MotorCode, MotorGrant>> = Object.freeze({
   P1: {
     code: "P1",
-    description: "Keep my motor policy up to date in my vault",
+    description: "Keep my auto policy up to date in my vault",
     end: MORT.GrantEnd_MotorPolicyLapses,
     endLabel: "Lasts while the policy is in force",
-    name: "Motor policy",
+    name: "Auto policy",
     permissions: [
       {
-        label: "Read and replace the motor policy",
+        label: "Read and replace the auto policy",
         modes: ["Read", "Write"],
         paths: [PATHS.policy],
       },
@@ -95,13 +95,13 @@ export const MOTOR_GRANTS: Readonly<Record<MotorCode, MotorGrant>> = Object.free
   C1: {
     code: "C1",
     description:
-      "Handle my car claim: check my driving licence and my policy, read the claim file and add to it",
+      "Handle my car claim: check my driver's licence and my policy, read the claim file and add to it",
     end: MORT.GrantEnd_ClaimClosed,
     endLabel: "Until the claim closes",
     name: "Car claim",
     permissions: [
       {
-        label: "Read the driving licence and the motor policy",
+        label: "Read the driver's licence and the auto policy",
         modes: ["Read"],
         paths: [PATHS.licence, PATHS.policy],
       },

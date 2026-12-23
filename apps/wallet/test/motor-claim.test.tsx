@@ -24,7 +24,7 @@ describe("Cairn's motor-claim screens", () => {
     ["/claim", "Car claim"],
     ["/claim/requests", "Requests"],
     ["/claim/seen", "Who saw what"],
-    ["/claim/sharing", "Close the claim"],
+    ["/claim/sharing", "Who can open your claim"],
   ])("renders %s with its heading and the trust banner", (path, heading) => {
     render(<App hook={at(path)} started={never} />);
     expect(screen.getByRole("heading", { level: 1, name: heading })).toBeTruthy();
@@ -35,7 +35,7 @@ describe("Cairn's motor-claim screens", () => {
   it("shows what Alex entered before anything is saved, and lets Alex change it", () => {
     const { container } = render(<App hook={at("/claim")} started={never} />);
     const what = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "What happened" });
-    expect(what.value).toContain("Another car reversed out of the bay");
+    expect(what.value).toContain("Another car backed out of the space");
     fireEvent.change(what, { target: { value: "It was raining." } });
     expect(what.value).toBe("It was raining.");
     expect(screen.getByText("Draft, not saved")).toBeTruthy();
@@ -47,7 +47,7 @@ describe("Cairn's motor-claim screens", () => {
   it("lists what the workshop did not see, from an empty log", () => {
     render(<App hook={at("/claim/seen")} started={never} />);
     const list = screen.getByTestId("mc-not-seen");
-    expect(list.textContent).toContain("Driving licence");
+    expect(list.textContent).toContain("Driver's licence");
     expect(list.textContent).toContain("Other driver's details");
   });
 });

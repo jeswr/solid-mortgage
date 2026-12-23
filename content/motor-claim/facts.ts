@@ -1,6 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * The motor claim's fixed facts (flows.md section 7). Alex's car is reversed into in a car park
+ * The motor claim's fixed facts (flows.md section 7). Alex's car is backed into in a parking lot
  * some weeks after the move. Every person, organisation, vehicle and number here is fictional:
  * the vehicle identification number contains the letter O, which no real one uses, and the
  * telephone number is in the 555-0100 to 555-0199 range kept for fiction.
@@ -20,7 +20,7 @@ export const DAY = Object.freeze({
   estimate: MORTGAGE_DAY.closing + 44,
   /** The repair is finished; the repairer's grant ends; its next read is refused. */
   complete: MORTGAGE_DAY.closing + 49,
-  /** Alex closes the claim. */
+  /** Alex ends Wrenfield's access to the claim. Its recovery from the other insurer is still open. */
   close: MORTGAGE_DAY.closing + 50,
 });
 
@@ -72,7 +72,7 @@ export const ORG_PATHS = Object.freeze({
   insurerPolicyCheck: `claims/${CLAIM_FOLDER}-checks/motor-policy`,
   /** Wrenfield's own claim file: the documents it must keep to show how it handled the claim. */
   insurerFile: `claims/${CLAIM_FOLDER}-file/`,
-  /** Wrenfield's record that it issued the motor policy credential. */
+  /** Wrenfield's record that it issued the auto policy credential. */
   policyIssuance: "issued/motor-policy",
   /** Anvil's job record. */
   repairerJob: `jobs/${CLAIM_FOLDER}`,
@@ -87,7 +87,7 @@ export const CAR = Object.freeze({
   vin: "DEMOVIN0000000001",
 });
 
-/** The motor policy Wrenfield Mutual insures the car under. */
+/** The auto policy Wrenfield Mutual insures the car under. */
 export const MOTOR_POLICY = Object.freeze({
   coverages: ["Collision", "Comprehensive", "Liability"],
   deductibleUsd: 500,
@@ -100,8 +100,8 @@ export const MOTOR_POLICY = Object.freeze({
 /** What happened, in Alex's words. */
 export const INCIDENT = Object.freeze({
   description:
-    "Parked and empty. Another car reversed out of the bay opposite into the rear left corner. The other driver stopped and we swapped details.",
-  location: "Grafton Street car park, Marlow",
+    "Parked and empty. Another car backed out of the space opposite into the rear left corner. The other driver stopped and we exchanged details.",
+  location: "Grafton Street parking lot, Marlow",
   /** When it happened, on {@link DAY.incident}. */
   time: "08:40",
 });
@@ -158,13 +158,15 @@ export const ESTIMATE = Object.freeze({
     {
       bodyHours: 0.4,
       item: "Parking sensors and rear trim",
-      op: "Remove and refit",
+      op: "Remove and reinstall",
       partUsd: 18.4,
-      short: "refit sensors",
+      short: "reinstall sensors",
     },
     { item: "Diagnostic scan, before and after", mechanicalHours: 0.5, op: "Scan", short: "scan" },
   ] as const satisfies readonly Operation[]),
   rates: Object.freeze({ body: 64, materials: 42, mechanical: 110, refinish: 64 }),
+  /** What kind of parts the estimate prices, which an estimate should say. */
+  partsNote: "Parts are new originals from the car's maker (OEM). No aftermarket or used parts.",
   /** Sales tax on parts and paint materials. */
   taxRate: 0.07,
 });
@@ -194,5 +196,5 @@ export const WORKSHOP_LOG = Object.freeze([
   [1, "10:15", "stripped", "Bumper off. No further damage behind it, so no supplement."],
   [3, "15:20", "body", "Quarter panel dent repaired, new light fitted."],
   [4, "16:40", "paint", "Bumper and quarter panel painted, colour matched."],
-  [5, "14:10", "checked", "Sensors refitted, second scan clear, final check passed."],
+  [5, "14:10", "checked", "Sensors reinstalled, second scan clear, final check passed."],
 ] as const);

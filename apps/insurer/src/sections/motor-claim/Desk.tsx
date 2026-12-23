@@ -11,6 +11,7 @@ import { groupLines, splitBill, splitDetail, usd } from "@mortgage/content/motor
 import {
   CAR,
   DAY,
+  ESTIMATE,
   FIRST_RESERVE_USD,
   HANDLER,
   MOTOR_POLICY,
@@ -39,7 +40,7 @@ import {
 const TASKS: readonly { readonly code: string; readonly task: string }[] = [
   { code: "reported", task: "Take the first report" },
   { code: "checked", task: "Check licence and policy" },
-  { code: "covered", task: "Confirm cover" },
+  { code: "covered", task: "Confirm coverage" },
   { code: "assessed", task: "Assess the damage" },
   { code: "referred", task: "Refer to a repairer" },
   { code: "approved", task: "Approve the estimate" },
@@ -69,7 +70,7 @@ function Header({ claimNumber, log }: { claimNumber: string; log: readonly LogEn
     ["Place", loss?.[2] ?? "Not given"],
     ["Car", `${CAR.color} ${CAR.name}`],
     ["Policy", MOTOR_POLICY.policyNumber],
-    ["Cover", entryOf(log, "covered") ? "Collision, confirmed" : "Collision, to confirm"],
+    ["Coverage", entryOf(log, "covered") ? "Collision, confirmed" : "Collision, to confirm"],
     ["Deductible", usd(MOTOR_POLICY.deductibleUsd)],
     ["Damage reserve", reserve],
   ];
@@ -160,7 +161,7 @@ function Review({ review }: { review: DeskReview }) {
           </li>
         ))}
       </ul>
-      <Checks checks={review.cover} label="Cover" />
+      <Checks checks={review.cover} label="Coverage" />
       <h3>What Alex reported</h3>
       <blockquote>{review.incident.description}</blockquote>
       <Photos photos={review.photos} />
@@ -168,10 +169,10 @@ function Review({ review }: { review: DeskReview }) {
         <>
           <h3>Who should pay in the end</h3>
           <p>
-            {review.otherParty.name} reversed a {review.otherParty.vehicle.name} (
+            {review.otherParty.name} backed a {review.otherParty.vehicle.name} (
             {review.otherParty.vehicle.plate}) into a parked, empty car, so appears to be at fault.
             Insured by {review.otherParty.insurerName}, policy {review.otherParty.policyNumber}. We
-            repair Alex's car now under collision cover and seek the money back from{" "}
+            repair Alex's car now under collision coverage and seek the money back from{" "}
             {review.otherParty.insurerName} afterwards.
           </p>
         </>
@@ -217,6 +218,7 @@ function EstimateView({ review, children }: { review: EstimateReview; children: 
         </tfoot>
       </table>
       <div>
+        <p data-testid="mc-parts">{ESTIMATE.partsNote}</p>
         <h3>Desk checks</h3>
         <Checks checks={review.checks} label="Checks on the estimate" />
         <h3>Who pays Anvil</h3>
@@ -285,9 +287,9 @@ export function MotorClaimsDesk() {
         <>
           <p>This will:</p>
           <ol className="mc-will">
-            <li>Check that Alex's driving licence and policy are genuine and current</li>
+            <li>Check that Alex's driver's licence and policy are genuine and current</li>
             <li>Read Alex's report, photos and the other driver's details</li>
-            <li>Confirm cover and set a reserve</li>
+            <li>Confirm coverage and set a reserve</li>
             <li>Write the damage report and refer the car to a repairer</li>
           </ol>
           <button

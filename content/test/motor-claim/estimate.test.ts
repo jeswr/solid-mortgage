@@ -43,7 +43,15 @@ describe("the repair estimate", () => {
       const sum = items.reduce((a, b) => a + b, 0);
       expect(sum, line.name).toBeCloseTo(Number(/([0-9.]+) h at/.exec(text)?.[1]), 5);
     }
-    expect(splitDetail("Rear bumper cover, new")).toEqual({ text: "Rear bumper cover, new" });
+    expect(splitDetail("Rear bumper cover, new OEM")).toEqual({
+      text: "Rear bumper cover, new OEM",
+    });
+    // The estimate says what kind of parts it prices.
+    const replaced = estimateLines().filter((line) => /bumper cover|tail light a/i.test(line.name));
+    expect(replaced.map((line) => line.name)).toEqual([
+      "Parts: Rear bumper cover, new OEM",
+      "Parts: Left tail light assembly, new OEM",
+    ]);
   });
 
   test("passes the insurer's checks; a wrong sum, rate, hour count or subject fails one", () => {

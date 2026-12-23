@@ -525,7 +525,7 @@ Her pharmacy may read her medicines and her allergy. Her doctor's practice may a
 Grace, the pharmacist, sees what has changed, and why. She also sees two statins that do the same job.
 
 [do: act]
-So she supplies the new one, and holds the refill of the old one until a doctor decides.
+So she calls the hospital doctor, who confirms that the new one replaces the old. She supplies the two prescriptions, holds the old refill, and tells Rosa to take only the new statin.
 
 [do: step not-shared]
 [do: lens not-shared]
@@ -541,7 +541,7 @@ She stops the old one, and gives her reason.
 
 [do: step pharmacy-refresh]
 [do: act]
-The pharmacy reads the list again, and the question is settled. The practice and the pharmacy never exchanged a message.
+The pharmacy reads the list again, and the old statin is stopped. The practice and the pharmacy never exchanged a message.
 
 [do: step carer]
 And Alex can see what his mother should take, and what has stopped. He cannot change it.
@@ -645,7 +645,7 @@ steps: new-claim, report, claims-desk, repairer-consent, job-card, not-shared, a
        refused, close
 ```
 
-## A bump in a car park {#intro}
+## A bump in a parking lot {#intro}
 
 [do: card title]
 Someone has reversed into Alex's parked car. A claim like this involves a driver, an insurer and a body shop, and usually a lot of forwarded email.
@@ -658,7 +658,7 @@ Alex saves what happened, two photos and the other driver's details in a data va
 
 [do: step report]
 [do: act]
-Alex reports the claim. The insurer may now read three things, until the claim closes: the driving licence, the car policy, and this claim file.
+Alex reports the claim. The insurer may now read three things, until the claim closes: the driver's licence, the car policy, and this claim file.
 
 [do: step claims-desk]
 [do: act]
@@ -693,7 +693,7 @@ If someone there opens the photos again, the vault refuses.
 
 [do: step close]
 [do: act]
-Alex closes the claim. The insurer can no longer open the claim file, though it keeps its own record, as it must. It will ask the other driver's insurer for the money, including Alex's five hundred dollars.
+The repair is paid for, so Alex ends the insurer's access. It can no longer open the claim file. Its own claim stays open while it asks the other driver's insurer for the money, including Alex's five hundred dollars.
 
 [do: lens totals]
 Three parties, and two permissions, each for one job.

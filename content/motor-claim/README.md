@@ -22,7 +22,7 @@ functions against the real pod server.
 | `insurer.ts` | Wrenfield's claims desk: report (C1), check licence and policy at source, cover and reserve, damage report, referral, estimate approval, settlement letter, and Wrenfield's own copies of the papers it relied on |
 | `repairer.ts` | Anvil's job card and back office: the C2 request, the job record, the estimate, the invoice, the refused read |
 | `messages.ts` | Organisation-to-organisation messages of the claim, answered once |
-| `journey.ts` | One function per step, plus Alex's two wallet steps (approve the repairer, close the claim) |
+| `journey.ts` | One function per step, plus Alex's two wallet steps (approve the repairer, end the insurer's access) |
 | `agents.ts` | The repairer's inbox handler and the wallet's expiry pass, for the apps' `src/agent.ts` |
 | `ledger.ts` | Step 10's totals and the who-saw-what matrix, computed from the Lens log |
 | `mount.ts` | What the apps pass to `mountDemo()`: `motorClaimLens()`, `motorClaimTour()`, `isMotorClaimPage()` |
@@ -35,7 +35,7 @@ functions against the real pod server.
 | Code | To | Reads | Writes | Ends |
 |---|---|---|---|---|
 | P1 | Wrenfield | `insurance/motor-policy` | `insurance/motor-policy` | while the policy is in force (given before the story) |
-| C1 | Wrenfield | `identity/driver-licence`, `insurance/motor-policy`, `claims/CLM-1/` | `claims/CLM-1/` | when the claim closes: Alex withdraws it (step 10) |
+| C1 | Wrenfield | `identity/driver-licence`, `insurance/motor-policy`, `claims/CLM-1/` | `claims/CLM-1/` | when the claim closes, or when Alex ends it sooner (step 10) |
 | C2 | Anvil | `claims/CLM-1/damage-report`, `claims/CLM-1/photos/` | appends `estimate` and `invoice` to `claims/CLM-1/` | when the job is complete: the invoice is the evidence, and Alex's wallet expires it (step 8) |
 
 Anvil can create its estimate and invoice but cannot read them back, list the claim folder, or open

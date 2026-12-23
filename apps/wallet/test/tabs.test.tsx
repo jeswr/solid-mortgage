@@ -84,6 +84,8 @@ describe("the bottom menu", () => {
     const at = (path: string) => currentTab(tabsFor(path, "alex"), path)?.label;
     expect(at("/moving/address")).toBe("Address");
     expect(at("/moving/sharing")).toBe("Access");
+    // Only the insurer closes a claim: Alex's screen is about access.
+    expect(at("/claim/sharing")).toBe("Access");
     expect(at("/documents/income")).toBe("Documents");
     expect(at("/activity")).toBeUndefined();
   });

@@ -133,9 +133,10 @@ export async function completeJob(world: World): Promise<Completion> {
 }
 
 /**
- * Step 10. Alex closes the claim: the claim grant C1 is withdrawn, so Wrenfield's rules on the
+ * Step 10. Alex ends Wrenfield's access to the claim: the claim grant C1 is withdrawn, so Wrenfield's rules on the
  * licence and the claim folder go. The standing policy grant P1 stays, so Wrenfield still reads
- * and maintains the motor policy. Returns the ACL documents rewritten (none when already closed).
+ * and maintains the auto policy. Returns the ACL documents rewritten (none when already ended). The claim itself stays open at Wrenfield while it recovers
+ * the money from the other driver's insurer.
  */
 export function closeClaim(world: World): Promise<string[]> {
   return withGrantLock(world, async (held) => {
