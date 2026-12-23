@@ -109,6 +109,21 @@ export async function recordNetwork(context: BrowserContext): Promise<Recorder> 
   });
 
   /**
+   * The status, as soon as the browser has it. A page that needs only the status (a 404 while the
+   * wallet looks for a folder's access rules) may never read the body, and then the browser can
+   * report the request neither finished nor failed: waiting for that lost the answer, and left the
+   * request in flight for the rest of the walk.
+   */
+  context.on("response", (response) => {
+    const entry = byRequest.get(response.request());
+    if (entry === undefined) return;
+    entry.status = response.status();
+    entry.fromServiceWorker = response.fromServiceWorker();
+    entry.location = response.headers().location;
+    podDone(response.request());
+  });
+
+  /**
    * Record the response the browser received. A request can also fail after its response headers
    * arrived (its body was cancelled or never read): the status it was answered with is still what
    * the browser saw, so it is kept, beside the failure.
