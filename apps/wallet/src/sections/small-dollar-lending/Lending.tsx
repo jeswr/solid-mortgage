@@ -11,6 +11,7 @@ import {
   APPLICATION,
   CREDIT,
   CREDIT_AFTER,
+  DEMO,
   LOAN,
   POLICY,
   usd,
@@ -32,6 +33,7 @@ import { TOUR } from "@mortgage/content/small-dollar-lending/tour";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { isOrgSlug, type OrgSlug } from "@mortgage/demo-kit/registry";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
@@ -257,7 +259,7 @@ function stateOf(row: GrantRow): string {
 }
 
 /** Where Maya stood when she applied, and where she stands now the loan is repaid. */
-function Position({ readers }: { readers: number }) {
+function Position() {
   const rows: [string, string, string][] = [
     ["Credit score*", String(CREDIT.creditScoreValue), String(CREDIT_AFTER.creditScoreValue)],
     [
@@ -272,7 +274,6 @@ function Position({ readers }: { readers: number }) {
       "None",
       `${LOAN.numberOfPayments} of ${LOAN.numberOfPayments} on time`,
     ],
-    ["Lenders that can open her vault", "None", readers === 0 ? "None" : String(readers)],
   ];
   return (
     <section className="card sd-position" aria-labelledby="sd-position" data-testid="sd-position">
@@ -387,7 +388,12 @@ export function LendingSharing() {
         <Loading what="your permissions" />
       ) : null}
       {grants.data !== undefined && rows.length === 0 ? (
-        <Empty>You have not shared anything yet.</Empty>
+        <Empty>
+          You have not shared anything yet.{" "}
+          <a href={appUrl("wallet", "lending", { step: "vault", tour: DEMO })}>
+            Start Maya's story from the beginning
+          </a>
+        </Empty>
       ) : null}
       {withdrawn ? (
         <div className="notice success" role="status" data-testid="sd-withdrawn">
@@ -408,7 +414,7 @@ export function LendingSharing() {
           </p>
         </div>
       ) : null}
-      {withdrawn && updated.data !== undefined ? <Position readers={readers.length} /> : null}
+      {withdrawn && updated.data !== undefined ? <Position /> : null}
       {state.error !== undefined ? <Problem error={state.error} /> : null}
       {rows.length > 0 ? (
         <>

@@ -183,7 +183,11 @@ function Apply() {
               no figure about you.
             </p>
           ) : (
-            <p data-testid="fintech-quote">{view.quote}</p>
+            <p data-testid="fintech-quote">
+              Not a commitment to lend. Your wallet answered our three questions with a yes, each
+              vouched for by the organisation that holds the figure. We did not receive your income,
+              a score or any transaction.
+            </p>
           )}
           <dl className="pairs">
             <div>
@@ -219,7 +223,8 @@ function Apply() {
             ))}
             <li>
               <span>
-                Credit check <span className="muted">by Quillon, once you agree</span>
+                Credit check{" "}
+                <span className="muted">by Quillon{granted ? "" : ", once you agree"}</span>
               </span>
               <span className={tag}>{mark("Agreed", "Not agreed")}</span>
             </li>

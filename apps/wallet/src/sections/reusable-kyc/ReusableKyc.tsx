@@ -12,7 +12,7 @@ import "./reusable-kyc.css";
 import type { World } from "@mortgage/content/mortgage/world";
 import { remove } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
-import { SCHEME } from "@mortgage/content/reusable-kyc/facts";
+import { DEMO, SCHEME } from "@mortgage/content/reusable-kyc/facts";
 import type { OneTimeState } from "@mortgage/content/reusable-kyc/grants";
 import { PURPOSE_TEXT, UNTIL_LABEL } from "@mortgage/content/reusable-kyc/grants";
 import { type ReusableKycTotals, reusableKycTotals } from "@mortgage/content/reusable-kyc/ledger";
@@ -377,9 +377,6 @@ function Totals({ totals }: { totals: ReusableKycTotals }) {
     ["institutions", "institutions"],
     ["reads", totals.reads === 1 ? "read of your statement" : "reads of your statement"],
     ["denied", totals.denied === 1 ? "refused read" : "refused reads"],
-    ["accessWithdrawn", "time your wallet closed access"],
-    ["statementsWithdrawn", "statement the bank withdrew"],
-    ["withdrawals", "withdrawals in all"],
   ];
   return (
     <ul className="kyc-totals" aria-label="Totals counted from the log">
@@ -439,17 +436,35 @@ export function KycLedger() {
   }, [entries]);
   return (
     <Screen title="Access log" page="Access log" back={BACK}>
-      <p className="muted small">Counted from the vaults' own log, not typed in.</p>
-      <Totals totals={totals} />
+      {totals.checks === 0 ? (
+        <Empty>
+          Nothing has happened yet.{" "}
+          <a href={appUrl("bank", "kyc", { step: "attestation", tour: DEMO })}>
+            Start Alex's story from the beginning
+          </a>
+        </Empty>
+      ) : (
+        <>
+          <p className="muted small">Counted from the vaults' own log, not typed in.</p>
+          <Totals totals={totals} />
+        </>
+      )}
       <section className="card" aria-labelledby="kyc-two-ways">
         <h2 id="kyc-two-ways">Two ways to take it back</h2>
-        <p>
+        <p
+          className="muted small"
+          data-metric="reusable-kyc.withdrawals"
+          data-value={totals.withdrawals}
+        >
+          Used so far: {totals.withdrawals}
+        </p>
+        <p data-metric="reusable-kyc.accessWithdrawn" data-value={totals.accessWithdrawn}>
           <strong>You close access.</strong>{" "}
           {totals.accessWithdrawn > 0
             ? `${CARD.short} read your statement once; after that your vault refuses it.`
             : "Your wallet does that after one read."}
         </p>
-        <p>
+        <p data-metric="reusable-kyc.statementsWithdrawn" data-value={totals.statementsWithdrawn}>
           <strong>The bank withdraws its word.</strong>{" "}
           {totals.statementsWithdrawn > 0
             ? `${BANK.organisation} withdrew the statement signed on the lost ID. ${CARD.short} was told and checked its file again.`

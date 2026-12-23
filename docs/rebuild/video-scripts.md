@@ -388,7 +388,7 @@ If your organisation issues this sort of record, or relies on it, come and join 
 
 ```
 title: A small loan, the same afternoon
-target: 2:30 · about 390 words
+target: 2:00 · about 300 words
 steps: vault, identity, income, cash-flow, credit-summary, prove, apply, decision, decline-notice, payout,
        repayments, revoke
 ```
@@ -396,79 +396,66 @@ steps: vault, identity, income, cash-flow, credit-summary, prove, apply, decisio
 ## Two thousand dollars, this week {#intro}
 
 [do: card title]
-Maya's car has broken down, and she needs two thousand dollars to fix it. Her credit history is short, so her score is low. Her pay and her bank account tell a better story.
+Maya needs two thousand dollars this week to get her car fixed. She's got a steady job and she's never missed a payment, but her credit history is only fourteen months old, and a lender that goes by the score turns her down.
 
 [do: step vault]
-This is Maya's data vault: a Solid pod, acting as a vault, that only she controls. It has no records in it yet.
+This is her data vault. It's a Solid pod, so it belongs to her, and lenders only see what she lets them.
 
 ## Filling it {#fill}
 
 [do: step identity]
 [do: act]
-An identity service checks who she is, once, and adds a signed record. It can add to her vault, and cannot look inside.
-
 [do: step income]
 [do: act]
-Her payroll provider adds her income, from a warehouse job and weekend deliveries.
+The evidence comes signed, from the people who already hold it. Payroll confirms what she earns.
 
 [do: step cash-flow]
 [do: act]
-Her bank adds what a credit score misses. Every payday arrived, no payment was returned, and there was a little left over.
-
-[do: step credit-summary]
-And the credit bureau adds its view: a score of six hundred and twelve.
-
-[do: act]
-Nothing on the file is bad. It is only fourteen months long.
+Her bank covers what a score never sees. Every payday arrived, and no payment was returned in ninety days.
 
 ## Two quotes, nothing handed over {#shop}
 
+[do: step credit-summary]
+[do: act]
 [do: step prove]
-Two lenders ask yes-or-no questions. Does she earn enough? Is her account free of returned payments?
+Two lenders ask whether she earns enough to qualify.
 
 [do: act]
-Maya's wallet answers yes, with a proof. The answers do not contain her income, her score or her transactions. They do say who vouches for them, and which vault they came from.
+Her wallet says yes, with payroll vouching for it, and keeps the figure to itself. Finchly sends back a price.
 
 ## One decision, two models {#decide}
 
 [do: step apply]
 [do: act]
-She picks Finchly: two thousand dollars over a year, at thirty-two point nine per cent. It may read three records, for thirty days, to decide.
+To lend, Finchly needs the detail. It gets three records for thirty days, and her consent is on file before it opens any.
 
 [do: step decision]
-Here is one application, decided twice. On the credit score alone, Maya is declined. With her income and her bank record as well, she is approved.
+Its credit desk runs the application twice. On the score alone, it's a decline. With her pay and her bank record, it's a yes. Every rule shows where its figure came from, so a compliance team can follow it.
 
 [do: act]
-She accepts. The full cost is set out in her vault, and that is hers to keep.
+She accepts the offer.
 
 [do: step decline-notice]
-Her own bank said no. Its final decision looks only at the score. The reasons are in her vault too.
-
-## Paid out {#payout}
-
-[do: step payout]
-[do: act]
-The money goes to her debit card. The payment service may open one record, once: how much, and which card.
+Her own bank only looked at the score, and said no. The reasons it owes her are in her vault.
 
 ## Repaying, and leaving {#repay}
 
+[do: step payout]
+[do: act]
+The money goes to her card that afternoon.
+
 [do: step repayments]
 [do: act]
-A year goes by. She makes twenty-six payments of ninety dollars seventy-five, every one on time. The lender tells the credit bureau, and gives Maya a signed repayment record of her own.
+A year later, she's paid it all back on time. Finchly tells the credit bureau, and gives Maya a signed record of her own.
 
 [do: step revoke]
-The lender's permission to read her records ran out after thirty days. The loan is paid off, so Maya ends the rest.
+So she ends the last of its access.
 
 [do: act]
-It asks for the loan papers again, and the vault refuses.
-
-In this example, her score has risen to six hundred and sixty-eight.
-
-[do: lens totals]
-Five organisations signed records for Maya. Next time she borrows, she can prove every payment herself.
+Finchly asks again and is refused, though it keeps its own loan file, as it must. It's won a customer the score would have cost it, and Maya can prove how she pays.
 
 [do: card join]
-Try it from the welcome page, or join us at the EDMA Solid Community of Practice.
+Try the demo yourself, or join us at the EDMA Solid Community of Practice.
 
 [pause: 2.5]
 
@@ -707,7 +694,7 @@ We are looking for insurers to help shape this. Join the EDMA Solid Community of
 
 ```
 title: Verified once, accepted twice
-target: 1:55 · about 310 words
+target: 2:00 · about 300 words
 steps: attestation, card-consent, card-verify, not-shared, used-up, reissue, ledger
 note: the reliance wording follows 31 CFR 1020.220(a)(6), which also asks that the reliance be reasonable and that the other bank certify its programme every year.
 ```
@@ -715,54 +702,53 @@ note: the reliance wording follows 31 CFR 1020.220(a)(6), which also asks that t
 ## The same checks, again {#intro}
 
 [do: card title]
-When Alex opened a bank account, the bank checked who Alex was. Now Alex wants a credit card from another company, and it has to be sure too.
+Alex wants a new credit card. Alex's bank has already checked the ID, the address and the tax number, but none of that helps the card issuer.
 
 [do: card twice]
-Usually that means the same passport, the same proof of address, and another copy of both. Here, Alex has a data vault: a Solid pod, acting as a vault, that Alex controls.
+So it starts from scratch, and ends up looking after one more copy of somebody's passport.
 
 ## What the bank can say {#attest}
 
 [do: step attestation]
 [do: act]
-Alex asks the bank for a signed statement of what it checked, how, and when. There is no picture of the ID in it, and no tax number. It goes into Alex's vault, and nobody else can read it yet.
+Here, the bank puts its checks in writing. It signs a statement of what it looked at and when, and leaves out any picture of the ID. That goes into Alex's data vault, a Solid pod, which means Alex controls it and nobody else can read it yet.
 
 ## One read {#apply}
 
 [do: step card-consent]
-At the card company, Alex could fill in the form and send photos of an ID. Or there is this: your bank already knows you.
+Alex could still send the card issuer photos. It's quicker to use what the bank already knows.
 
 [do: act]
-Alex lets the card company read that one statement, once, within the hour.
+Alex approves that in a wallet. The issuer may read the one statement, once, within the hour.
 
 [do: step card-verify]
 [do: act]
-It checks four things. The bank signed the statement. The bank has not withdrawn it. It is about Alex. And an agreement covers this bank. The form fills itself in.
-
-[do: ring-lens last]
-That agreement matters. One bank may rely on another's checks only under conditions, and a contract between them is one.
+The form fills itself in. Before that, the issuer checked that the bank really signed the statement and hasn't withdrawn it, and that it's about Alex.
 
 [do: step not-shared]
-The card company still asks for the tax number, and makes its own credit decision. It never saw the ID, the bank account, or anything else in the vault.
+It also checked for a reliance agreement, because US rules expect a contract before one bank leans on another's checks. The issuer still asks for the tax number, screens for sanctions and makes its own credit decision.
 
 ## Used once {#revoke}
 
 [do: step used-up]
 [do: act]
-Can it come back for another look? No. Alex let it look once, and it has.
+If it tries to look again, the vault says no. Alex only agreed to one read.
 
 [do: step reissue]
-The next day, Alex loses the ID and tells the bank.
+The next day, Alex loses the ID.
 
 [do: act]
-The bank checks the replacement, signs a new statement, and withdraws the old one. The card company is told, and checks its file again.
+The bank checks the replacement, signs a new statement and withdraws the old one.
+
+[do: open card-issuer /apply]
+The issuer finds out straight away, and holds the application until there's a statement that stands.
 
 ## Two kinds of withdrawal {#ledger}
 
 [do: step ledger]
-[do: lens totals]
-One set of checks, two institutions, one read. And two ways to take something back: Alex's wallet closes the access, and the bank withdraws its word.
+So an issuer can identify a customer without asking for a single photo of an ID, and it hears when something changes. For Alex, there's one less copy of that ID out in the world.
 
 [do: card join]
-To work on reusable identity with other EDMA members, join the Solid Community of Practice.
+If you'd like to work on this with other EDMA members, come along to the Solid Community of Practice.
 
 [pause: 2.5]

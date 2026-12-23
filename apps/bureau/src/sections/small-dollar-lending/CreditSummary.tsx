@@ -57,8 +57,8 @@ export function LendingCreditSummary() {
           <span className="sd-note">on a scale of 300 to 850. Illustrative.</span>
         </div>
         <p>
-          Late payments: none. Collections: none. What holds the score down is the length of the
-          file, {CREDIT.historyMonths} months, not what is in it.
+          Late payments: none. Collections: none. The score is low because the file is thin:{" "}
+          {CREDIT.tradeLines} accounts, {CREDIT.historyMonths} months.
         </p>
       </section>
       <section className="sd-card" aria-labelledby="sd-accounts">

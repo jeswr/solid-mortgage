@@ -69,7 +69,7 @@ export const CHAPTERS = Object.freeze([
 export const TOUR: readonly TourStep[] = Object.freeze([
   {
     app: "wallet",
-    body: "Maya Torres, a warehouse team lead, needs $2,000 this week to repair her car. She has only 14 months of credit history. Her wallet, Cairn, opens her data vault: empty drawers for credentials, loans and banking. The Lens shows every read, write and permission.",
+    body: "Maya Torres needs $2,000 this week to repair her car, and her credit history is only 14 months long. This is her data vault, still empty. The Lens shows every use of it.",
     chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     // Done when the page has listed the pod (a summary step opened by a deep link is never
@@ -198,7 +198,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "lending",
     realWorld: {
-      rule: "Nothing on this file is negative. The score is low because the file is short.",
+      rule: "Consumers have a right to see their own credit file (FCRA, section 609).",
       stage: "Before applying",
     },
     title: "Quillon adds the credit summary",
@@ -206,7 +206,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Prove to two lenders", target: "wallet-lending-prove" },
     app: "wallet",
-    body: "Two lenders ask whether Maya meets their minimums. Her wallet answers yes with proofs that carry no figures. Finchly quotes at once. Alder Bank also wants a credit check, and she agrees. Press Prove to two lenders.",
+    body: "Two lenders ask whether Maya meets their minimums. Press Prove to two lenders: her wallet answers yes, and gives no figures. Alder Bank also wants a credit check, and she agrees.",
     chapter: "2 Two quotes",
     clock: { day: DAY.apply },
     done: { event: grant("/loans/alder/") },
@@ -270,7 +270,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Accept the loan", target: "fintech-accept" },
     app: "fintech-lender",
-    body: "At Finchly's credit desk, on the score alone Maya is declined; with her income and bank record she is approved. As Maya, press Accept the loan. That gives a second permission: Finchly may keep the loan papers in her vault for 12 months.",
+    body: "On the score alone, Finchly would decline Maya. With her income and bank record, it approves. As Maya, press Accept the loan. Finchly may then keep the loan papers in her vault for 12 months.",
     chapter: "3 One decision",
     clock: { day: DAY.apply },
     done: { event: write("maya", "/loans/finchly/disclosure", "fintech-lender") },

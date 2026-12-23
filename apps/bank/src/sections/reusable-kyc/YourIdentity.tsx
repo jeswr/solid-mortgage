@@ -213,30 +213,32 @@ export function YourIdentity() {
         </>
       ) : (
         <>
-          <section className="kyc-lost" aria-labelledby="kyc-lost-heading">
-            <div>
-              <h2 id="kyc-lost-heading">Lost your ID?</h2>
-              <p>
-                We check your replacement, sign a new statement and withdraw the one below, so
-                nobody relies on an ID that someone else may have.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="quiet"
-              data-tour="bank-kyc-report-lost"
-              disabled={busy}
-              onClick={() =>
-                void lost.run(async () => {
-                  const { reportDocumentLost } = await journey();
-                  await reportDocumentLost(await bankWorld(DAY.lost));
-                  reload();
-                })
-              }
-            >
-              {lost.outcome.state === "running" ? "Checking the replacement…" : "Report ID lost"}
-            </button>
-          </section>
+          {earlier.length > 0 ? null : (
+            <section className="kyc-lost" aria-labelledby="kyc-lost-heading">
+              <div>
+                <h2 id="kyc-lost-heading">Lost your ID?</h2>
+                <p>
+                  We check your replacement, sign a new statement and withdraw the one below, so
+                  nobody relies on an ID that someone else may have.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="quiet"
+                data-tour="bank-kyc-report-lost"
+                disabled={busy}
+                onClick={() =>
+                  void lost.run(async () => {
+                    const { reportDocumentLost } = await journey();
+                    await reportDocumentLost(await bankWorld(DAY.lost));
+                    reload();
+                  })
+                }
+              >
+                {lost.outcome.state === "running" ? "Checking the replacement…" : "Report ID lost"}
+              </button>
+            </section>
+          )}
           <Failed state={lost.outcome} />
           <section className="kyc-statement" aria-labelledby="kyc-statement-heading">
             <h2 id="kyc-statement-heading">Your identity statement</h2>

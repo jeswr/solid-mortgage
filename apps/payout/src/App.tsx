@@ -69,7 +69,6 @@ function Home() {
 }
 
 interface Receipt {
-  description: string;
   issued: Date | undefined;
 }
 
@@ -82,8 +81,7 @@ async function loadStatus(): Promise<StatusView> {
   const { readPayoutReceipt } = await journey();
   const record = await readPayoutReceipt(world);
   return {
-    receipt:
-      record === undefined ? undefined : { description: record.description, issued: record.issued },
+    receipt: record === undefined ? undefined : { issued: record.issued },
   };
 }
 
@@ -192,7 +190,7 @@ function Status() {
               <dd className="num">{when(receipt.issued)}</dd>
             </div>
           </dl>
-          <p className="small">{receipt.description} The garage can be paid today.</p>
+          <p className="small">You can pay the garage today.</p>
         </section>
       ) : null}
       <section className="probe" aria-labelledby="probe-heading">

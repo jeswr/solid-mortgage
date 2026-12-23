@@ -104,7 +104,7 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
 
   // 7. Apply: grant L1, its consent record written first.
   await gotoStep(page, "apply", "/fintech-lender/apply");
-  await expect(page.getByTestId("fintech-quote")).toContainText("Pre-qualified");
+  await expect(page.getByTestId("fintech-quote")).toContainText("three questions with a yes");
   await expect(page.getByTestId("fintech-access")).toContainText("Not shared");
   await checkPage(page);
   await act(page, "apply");
@@ -212,7 +212,7 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
   await expect(page.getByTestId("sd-grant-l1")).toContainText("Closed on October 14, 2026.");
   const position = page.getByTestId("sd-position");
   await expect(position.getByRole("row", { name: /Credit score/ })).toContainText("668");
-  await expect(position.getByRole("row", { name: /can open her vault/ })).toContainText("NoneNone");
+  await expect(page.getByText("No organisation.")).toBeVisible();
   await expect(page.getByRole("main").or(page.locator("body")).first()).not.toContainText(
     /\b(?:S[1-4]|A1|L[123])\b/,
   );
@@ -244,4 +244,10 @@ test("Maya's access page opened first says nothing is shared, and nothing fails"
     timeout: 90_000,
   });
   expect(warnings).toEqual([]);
+  // A link into the middle of the tour used to end here, with nowhere to go.
+  await page.getByRole("link", { name: "Start Maya's story from the beginning" }).click();
+  await expect(page).toHaveURL(/\/wallet\/lending\?.*step=vault/);
+  await expect(page.getByRole("heading", { name: "What Maya needs" })).toBeVisible({
+    timeout: 60_000,
+  });
 });
