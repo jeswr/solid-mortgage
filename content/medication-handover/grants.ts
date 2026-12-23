@@ -50,6 +50,7 @@ import {
   postResource,
   putResource,
   readDataset,
+  statusOf,
   type World,
   webid,
 } from "../mortgage/world.js";
@@ -431,6 +432,55 @@ export const giveAdmissionGrant = locked(async function giveAdmissionGrant(
   return syncMedAcls(world, before, await medGrants(world));
 });
 
+/**
+ * End every active grant whose end has passed by `time`, in `endGrantInOrder`'s order: the ACL
+ * documents as if the grants were already recorded as expired, and their "expired" consent
+ * records only once access is gone. Returns the records as they stand after it.
+ */
+async function endPassedGrants(
+  world: World,
+  before: readonly GrantRecord[],
+  time: string,
+): Promise<{ acls: string[]; expired: MedCode[]; records: readonly GrantRecord[] }> {
+  const now = at(world, time).getTime();
+  const passed = before.filter(
+    (record) =>
+      record.state === "active" &&
+      isMedCode(record.code) &&
+      record.agreement.permissions.some(
+        ({ end }) => end !== undefined && "until" in end && end.until.getTime() <= now,
+      ),
+  );
+  if (passed.length === 0) return { acls: [], expired: [], records: before };
+  const expired = passed.map((record) => record.code as MedCode);
+  const end = (records: readonly GrantRecord[]) =>
+    records.map((record) =>
+      expired.includes(record.code as MedCode) ? { ...record, state: "expired" as const } : record,
+    );
+  const records = end(before);
+  const acls = await syncMedAcls(world, before, records, async () => end(await medGrants(world)));
+  for (const record of passed) {
+    await putResource(
+      world.fetchAs(HOLDER),
+      consentFor(world, record, DPV.ConsentExpired, "expired", time),
+    );
+  }
+  return { acls, expired, records };
+}
+
+/**
+ * Rosa's wallet ends the hospital's access once the stay is over: the afternoon of discharge has
+ * passed and the signed discharge summary is in her vault. Until it is signed she is still in
+ * hospital, whatever day a visitor's clock shows. Returns the codes that ended.
+ */
+export const expireMedGrants = locked(async function expireMedGrants(
+  world: World,
+  time: string = "00:05",
+): Promise<MedCode[]> {
+  if ((await statusOf(world.fetchAs(HOLDER), rosaUrl(world, PATHS.summary))) !== 200) return [];
+  return (await endPassedGrants(world, await medGrants(world), time)).expired;
+});
+
 export interface MedApproval {
   /** Codes given now. */
   readonly given: MedCode[];
@@ -460,40 +510,7 @@ export const approveMedGrants = locked(async function approveMedGrants(
 ): Promise<MedApproval> {
   const rosa = world.fetchAs(HOLDER);
   const before = await medGrants(world);
-  const now = at(world, time).getTime();
-  const expired: MedCode[] = [];
-  for (const record of before) {
-    if (record.state !== "active" || !isMedCode(record.code)) continue;
-    const ends = record.agreement.permissions.some((permission) => {
-      const end = permission.end;
-      return end !== undefined && "until" in end && end.until.getTime() <= now;
-    });
-    if (!ends) continue;
-    expired.push(record.code);
-  }
-  // Grants that have ended first, in `endGrantInOrder`'s order: the ACL documents as if they were
-  // already recorded as expired, and their "expired" consent records only once access is gone.
-  const acls: string[] = [];
-  let base = before;
-  if (expired.length > 0) {
-    const ended = before.map((record) =>
-      expired.includes(record.code as MedCode) ? { ...record, state: "expired" as const } : record,
-    );
-    const end = (records: readonly GrantRecord[]) =>
-      records.map((record) =>
-        expired.includes(record.code as MedCode)
-          ? { ...record, state: "expired" as const }
-          : record,
-      );
-    acls.push(
-      ...(await syncMedAcls(world, before, ended, async () => end(await medGrants(world)))),
-    );
-    for (const record of before) {
-      if (!expired.includes(record.code as MedCode)) continue;
-      await putResource(rosa, consentFor(world, record, DPV.ConsentExpired, "expired", time));
-    }
-    base = ended;
-  }
+  const { acls, expired, records: base } = await endPassedGrants(world, before, time);
   const requests = await pendingRequests(world);
   const given: { code: MedCode; agreement: AccessAgreement }[] = [];
   const again: string[] = [];

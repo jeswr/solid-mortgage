@@ -698,14 +698,16 @@ export async function syncAcls(
   const beforeTargets = targetsOf(before);
   const afterTargets = targetsOf(after);
   let current = after;
-  let held = await oneTimeRulesInForce(sync, current);
+  // Of the grants active before as well: a one-time grant that ends unused (withdrawn, or its time
+  // ran out) still has its rule, and the document must be seen to change for it to be removed.
+  let held = await oneTimeRulesInForce(sync, [...before, ...current]);
   const keep: KeepOneTime = (policy, agent, target) =>
     fresh.includes(policy) || held.has(`${agent} ${target}`);
   // After a 412 everything is recomputed from what is on record now, for this document and the
   // ones after it: the grants, and the one-time rules the runtime may have closed since.
   const refresh = (target: string) => async () => {
     current = await reload();
-    held = await oneTimeRulesInForce(sync, current);
+    held = await oneTimeRulesInForce(sync, [...before, ...current]);
     return rulesFor(current, targetsOf(current), target, keep);
   };
   const written: string[] = [];
@@ -867,9 +869,11 @@ export const approveRequest = locked(async function approveRequest(
     }),
   );
   const agreement = new AccessAgreement(policy, await readDataset(alex, policy), DataFactory);
+  // Dated after the grant's last record, or a grant ended earlier today would still read as ended.
+  const last = before.find((record) => record.policy === policy)?.since;
   const consent = await writeConsent(
     world,
-    { agreement, code, policy },
+    { agreement, code, policy, ...(last === undefined ? {} : { since: last }) },
     DPV.ConsentGiven,
     "given",
     time,

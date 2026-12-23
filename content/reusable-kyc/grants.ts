@@ -17,6 +17,7 @@
 import {
   AccessAgreement,
   buildAccessRequest,
+  ConsentReceipt,
   DPV,
   type PermissionInit,
 } from "@mortgage/data-model";
@@ -46,6 +47,8 @@ const CARD = "card-issuer" as const;
 
 /** The Lens handle of the grant's agreement. */
 export const POLICY_PATH = `policies/${GRANT_CODE.toLowerCase()}`;
+/** The consent record the wallet writes once Pennant's one read has closed the grant. */
+const USED_RECORD_PATH = `consents/${GRANT_CODE.toLowerCase()}-used`;
 export const PURPOSE = DPV.IdentityVerification;
 export const PURPOSE_TEXT = "Check my identity for a card application";
 export const UNTIL_LABEL = `Once, within ${GRANT_WINDOW_MINUTES} minutes`;
@@ -154,13 +157,23 @@ export async function pennantHasRule(world: World): Promise<boolean> {
   return rules.some((rule) => [...rule.agent].includes(pennant));
 }
 
+/** Did Pennant's one read end the grant, or did its hour pass unread? The last record says. */
+async function wasUsed(world: World, record: GrantRecord): Promise<boolean> {
+  const alex = world.fetchAs("alex");
+  const url = podUrl(world, "alex", USED_RECORD_PATH);
+  if ((await statusOf(alex, url)) !== 200) return false;
+  const used = new ConsentReceipt(url, await readDataset(alex, url), DataFactory);
+  return used.issued.getTime() === record.since.getTime();
+}
+
 /** What Alex's wallet shows about Y1. */
 export type OneTimeState = "none" | "open" | "used" | "ended";
 
 export async function oneTimeState(world: World): Promise<OneTimeState> {
   const record = await oneTimeRecord(world);
   if (record === undefined) return "none";
-  if (record.state !== "active") return record.state === "expired" ? "used" : "ended";
+  if (record.state === "expired") return (await wasUsed(world, record)) ? "used" : "ended";
+  if (record.state !== "active") return "ended";
   return (await pennantHasRule(world)) ? "open" : "used";
 }
 
