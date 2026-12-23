@@ -512,5 +512,15 @@ export const actions: Record<string, Action> = {
   },
 };
 
-/** Runs in every page before its scripts. Nothing to hide: the tour's present mode does it. */
-export function presentation() {}
+/** Runs in every page before its scripts: hides what present mode leaves on screen. */
+export function presentation() {
+  // The tour's "This step's button is below" pill is for a visitor with a mouse; the recorder's
+  // own pointer goes to the button.
+  const hide = () => {
+    const style = document.createElement("style");
+    style.textContent = "[data-tour-hint] { display: none !important; }";
+    document.documentElement.append(style);
+  };
+  if (document.documentElement) hide();
+  else document.addEventListener("DOMContentLoaded", hide, { once: true });
+}
