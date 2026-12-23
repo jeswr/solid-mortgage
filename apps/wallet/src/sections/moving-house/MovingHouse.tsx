@@ -22,14 +22,19 @@ import {
   type Holder,
   holderGrants,
   PURPOSE_TEXT,
-  UNTIL_LABEL,
 } from "@mortgage/content/moving-house/grants";
-import { type MovingHouseTotals, movingHouseTotals } from "@mortgage/content/moving-house/ledger";
+import {
+  type ChangeReach,
+  changeReach,
+  type MovingHouseTotals,
+  movingHouseTotals,
+} from "@mortgage/content/moving-house/ledger";
 import { MOVING_HOUSE_HOLDER, movingHouseLens } from "@mortgage/content/moving-house/mount";
 import { TOUR } from "@mortgage/content/moving-house/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
@@ -37,6 +42,7 @@ import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet } from "../../runtime.tsx";
+import { useTourStep } from "../../tour-link.ts";
 
 const journey = () => import("@mortgage/content/moving-house/journey");
 
@@ -91,53 +97,98 @@ function Nav() {
   );
 }
 
-function ProductCard({ product }: { product: DataProduct }) {
-  const consumers = [...product.policies].sort();
+/** The organisations named in the address's data product description: who may read it now. */
+function readersOf(product: DataProduct): string[] {
+  const policies = [...product.policies];
+  return HOLDERS.filter((holder) =>
+    policies.some((policy) => policy.endsWith(`/policies/${codeOf(holder).toLowerCase()}`)),
+  ).map((holder) => ORGS[holder].short);
+}
+
+function RecordCard({ record, product }: { record: AddressRecord; product: DataProduct }) {
+  const proved = [...record.derivedFrom].length > 0;
+  const old = !samePremises(record.address, NEW_ADDRESS);
+  const readers = readersOf(product);
   return (
-    <section className="card" aria-labelledby="mh-product">
-      <h2 id="mh-product">Described as a data product</h2>
+    <section className="card" aria-labelledby="mh-record">
+      <h2 id="mh-record">{old ? "On record: your old address" : "On record: your address"}</h2>
+      <AddressLines address={record.address} />
       <dl className="fields">
         <div className="field">
-          <dt>Owner</dt>
-          <dd>{MOVING_HOUSE_HOLDER.name}</dd>
+          <dt>Kept by</dt>
+          <dd>You. Only you can change it.</dd>
         </div>
         <div className="field">
-          <dt>Purpose</dt>
-          <dd>{product.purpose}</dd>
-        </div>
-        <div className="field">
-          <dt>Consumers</dt>
+          <dt>Who can read it</dt>
           <dd data-testid="mh-consumers">
-            {consumers.length === 0
-              ? "None yet"
-              : `${consumers.length}: ${consumers
-                  .map((policy) => policy.split("/").pop()?.toUpperCase())
-                  .join(", ")}`}
+            {readers.length === 0 ? "Only you" : readers.join(", ")}
           </dd>
         </div>
+        <div className="field">
+          <dt>Proof</dt>
+          <dd>{proved ? "Your recorded deed, from closing" : "None needed yet"}</dd>
+        </div>
       </dl>
+      <p className="muted small mh-product">
+        For data teams: this record is published as a data product, in the DPROD vocabulary, with an
+        owner (Alex), a purpose (“{product.purpose}”) and a sharing agreement for each reader.
+      </p>
     </section>
   );
 }
 
-function RecordCard({ record }: { record: AddressRecord }) {
-  const evidence = [...record.derivedFrom];
+/** Each organisation's own page for this record: what it has on file, before and now. */
+const FILE_PAGES: Readonly<Record<Holder, string>> = {
+  bank: "moving/address",
+  county: "moving/treasurer",
+  insurer: "moving/policies",
+  payroll: "moving/address",
+  servicer: "moving/address",
+  state: "driver-services",
+};
+
+function FileLink({ holder }: { holder: Holder }) {
   return (
-    <section className="card" aria-labelledby="mh-record">
-      <h2 id="mh-record">Your address</h2>
-      <AddressLines address={record.address} />
-      <dl className="fields">
-        <div className="field">
-          <dt>Effective</dt>
-          <dd>{record.validFrom}</dd>
-        </div>
-        <div className="field">
-          <dt>Evidence</dt>
-          <dd>
-            {evidence.length === 0 ? "None linked" : "Recording receipt from closing (the deed)"}
-          </dd>
-        </div>
-      </dl>
+    <a className="mh-file" href={appUrl(holder, FILE_PAGES[holder])}>
+      See {ORGS[holder].short}'s record
+    </a>
+  );
+}
+
+const REACHED: Readonly<Record<ChangeReach, string>> = {
+  read: "Updated",
+  refused: "Refused",
+  waiting: "Asking…",
+};
+
+/** After the correction: who has the address as it is now, from the vault's log. */
+function Reach({ entries, title }: { entries: LensEntry[]; title: string }) {
+  const reach = changeReach(entries);
+  const updated = HOLDERS.filter((holder) => reach[holder] === "read").length;
+  return (
+    <section className="card" aria-labelledby="mh-reach" aria-live="polite">
+      <h2 id="mh-reach">
+        {title}: {updated} updated
+      </h2>
+      <ul className="mh-reach">
+        {HOLDERS.map((holder) => {
+          const got = reach[holder];
+          if (got === undefined) return null;
+          return (
+            <li key={holder} className={got} data-testid={`mh-reach-${holder}`}>
+              <strong>{ORGS[holder].organisation}</strong>
+              <span className="mh-state">{REACHED[got]}</span>
+              {got === "refused" ? (
+                <p className="small">
+                  You withdrew its access, so it still has{" "}
+                  <strong>{streetLine(NEW_ADDRESS_AS_SAVED)}</strong>, marked out of date.
+                </p>
+              ) : null}
+              <FileLink holder={holder} />
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -151,12 +202,14 @@ export function MovingHome() {
       {data === undefined && error === undefined ? <Loading what="your address" /> : null}
       {data !== undefined ? (
         <>
-          <p className="muted small">
-            One record in your data vault. Organisations read it under a grant you give; none keeps
-            its own form.
-          </p>
-          <RecordCard record={data.record} />
-          <ProductCard product={data.product} />
+          {samePremises(data.record.address, NEW_ADDRESS) ? null : (
+            <p className="mh-todo">
+              <strong>You moved to {streetLine(NEW_ADDRESS)} yesterday.</strong> The state, the
+              county, your bank, your insurer, payroll and your mortgage servicer all still have the
+              old address.
+            </p>
+          )}
+          <RecordCard record={data.record} product={data.product} />
         </>
       ) : null}
       <Nav />
@@ -170,15 +223,17 @@ function Input({
   value,
   onChange,
   autoComplete,
+  hint,
 }: {
   label: string;
   name: keyof AddressValue;
   value: string;
   onChange: (name: keyof AddressValue, value: string) => void;
   autoComplete?: string;
+  hint?: string;
 }) {
   return (
-    <label className="mh-input">
+    <label className={hint === undefined ? "mh-input" : "mh-input carried"}>
       <span>{label}</span>
       <input
         name={name}
@@ -186,6 +241,7 @@ function Input({
         autoComplete={autoComplete}
         onChange={(event) => onChange(name, event.target.value)}
       />
+      {hint === undefined ? null : <span className="mh-hint">{hint}</span>}
     </label>
   );
 }
@@ -203,7 +259,11 @@ export function MovingAddress() {
     });
   const current = data?.record.address;
   const moved = current !== undefined && samePremises(current, NEW_ADDRESS);
-  const correctable = moved && current?.unit !== undefined;
+  const entries = useLog();
+  // Alex notices the leftover unit a week later; the guided tour is still on the day of the move.
+  const unnoticed = useTourStep() === "change";
+  const correctable = moved && current?.unit !== undefined && !unnoticed;
+  const corrected = moved && current?.unit === undefined;
   const save = (event: FormEvent) => {
     event.preventDefault();
     go("saved", async (world) => (await journey()).saveNewAddress(world, form));
@@ -225,7 +285,15 @@ export function MovingAddress() {
               onChange={set}
               autoComplete="address-line1"
             />
-            <Input label="Unit" name="unit" value={form.unit ?? ""} onChange={set} />
+            <Input
+              label="Unit"
+              name="unit"
+              value={form.unit ?? ""}
+              onChange={set}
+              {...(form.unit === OLD_ADDRESS.unit
+                ? { hint: "Filled in from your old address" }
+                : {})}
+            />
             <Input label="Town" name="locality" value={form.locality} onChange={set} />
             <Input label="State" name="region" value={form.region} onChange={set} />
             <Input
@@ -237,8 +305,7 @@ export function MovingAddress() {
             />
           </div>
           <p className="small">
-            Effective today. Proof of address: the recording receipt from closing, already in your
-            data vault.
+            From today. Proof: your recorded deed, already in your data vault from closing.
           </p>
           <button
             type="submit"
@@ -250,13 +317,23 @@ export function MovingAddress() {
           </button>
         </form>
       ) : null}
-      {data !== undefined && moved ? <RecordCard record={data.record} /> : null}
+      {state.done === "saved" && !correctable && !corrected ? (
+        <div className="notice success" role="status">
+          <strong>Saved once, in your data vault</strong>
+          <p>No organisation has it yet. Next, you choose who should know.</p>
+        </div>
+      ) : null}
+      {corrected ? <Reach entries={entries} title="Correction saved" /> : null}
       {correctable ? (
         <section className="card" aria-labelledby="mh-correct">
-          <h2 id="mh-correct">Correct the unit</h2>
+          <h2 id="mh-correct">“{current?.unit}” should not be there</h2>
           <p>
-            14 Larch Lane is a house: the unit “{current?.unit}” came from the old flat. The
-            corrected address is {fullAddress(NEW_ADDRESS)}.
+            {streetLine(NEW_ADDRESS)} is a house. {current?.unit} was your old flat, and everyone
+            you told now has it too.
+          </p>
+          <p className="mh-swap">
+            <s>{streetLine(NEW_ADDRESS_AS_SAVED)}</s>
+            <strong>{streetLine(NEW_ADDRESS)}</strong>
           </p>
           <button
             type="button"
@@ -270,13 +347,8 @@ export function MovingAddress() {
         </section>
       ) : null}
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done !== undefined ? (
-        <div className="notice success" role="status">
-          <strong>{state.done === "saved" ? "Address saved" : "Correction saved"}</strong>
-          <p>
-            One write to your data vault. Organisations with a standing grant are told it changed.
-          </p>
-        </div>
+      {data !== undefined && moved ? (
+        <RecordCard record={data.record} product={data.product} />
       ) : null}
       <Nav />
     </Screen>
@@ -315,6 +387,7 @@ function HolderLine({ holder, children }: { holder: Holder; children?: ReactNode
 /** Step 3: who should know. */
 export function MovingWho() {
   const grants = usePodData(loadGrants);
+  const totals = movingHouseTotals(useLog());
   const { go, state } = useRun();
   const [chosen, setChosen] = useState<Set<Holder>>(new Set(HOLDERS));
   const pending = grants.data?.filter((row) => row.state !== "active") ?? [];
@@ -331,12 +404,21 @@ export function MovingWho() {
   return (
     <Screen title="Who should know" page="Who should know" back={BACK}>
       <p className="muted small">
-        Each organisation you tick may read your address, for one purpose: “{PURPOSE_TEXT}”, until
-        you withdraw it. They read the record in your data vault; nothing is sent as a form.
+        Each one you tick may read this record, only to “{PURPOSE_TEXT.toLowerCase()}”, until you
+        withdraw it.
       </p>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
-        <Loading what="your grants" />
+        <Loading what="who has access" />
+      ) : null}
+      {grants.data !== undefined && pending.length < grants.data.length ? (
+        <div className="notice success" role="status">
+          <strong>{grants.data.length - pending.length} organisations may read your address</strong>
+          <p>
+            Each was told. Those that say “Has read it” already updated their records; the others
+            read it when you open their page.
+          </p>
+        </div>
       ) : null}
       {grants.data !== undefined ? (
         <fieldset className="card mh-choose">
@@ -349,34 +431,36 @@ export function MovingWho() {
                 disabled={row.state === "active" || state.running}
                 onChange={() => toggle(row.holder)}
               />
-              <HolderLine holder={row.holder}>
-                <span className="mh-code">{codeOf(row.holder)}</span>
-              </HolderLine>
-              {row.state === "active" ? <span className="mh-state">Can read</span> : null}
+              <HolderLine holder={row.holder} />
+              {row.state === "active" ? (
+                <span className="mh-state">
+                  {(totals.readers[row.holder] ?? 0) > 0 ? "Has read it" : "Can read it"}
+                </span>
+              ) : null}
             </label>
           ))}
-          <button
-            type="button"
-            className="button primary wide"
-            data-tour="wallet-mh-approve"
-            disabled={selected.length === 0 || state.running}
-            onClick={() =>
-              go("approved", async (world) =>
-                (await journey()).approveWhoShouldKnow(world, selected),
-              )
-            }
-          >
-            {state.running ? "Approving…" : "Approve"}
-          </button>
+          {pending.length === 0 ? null : (
+            <button
+              type="button"
+              className="button primary wide"
+              data-tour="wallet-mh-approve"
+              disabled={selected.length === 0 || state.running}
+              onClick={() =>
+                go("approved", async (world) =>
+                  (await journey()).approveWhoShouldKnow(world, selected),
+                )
+              }
+            >
+              {state.running
+                ? "Approving…"
+                : selected.length === 0
+                  ? "Tick an organisation first"
+                  : `Approve ${selected.length}`}
+            </button>
+          )}
         </fieldset>
       ) : null}
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done !== undefined ? (
-        <div className="notice success" role="status">
-          <strong>Standing grants given</strong>
-          <p>Each organisation was told in its inbox. Ends: {UNTIL_LABEL.toLowerCase()}.</p>
-        </div>
-      ) : null}
       <Nav />
     </Screen>
   );
@@ -435,7 +519,7 @@ export function MovingReaders() {
   return (
     <Screen title="Who has read it" page="Who has read your address" back={BACK}>
       <p className="muted small">
-        From the vault's request log: each read was checked against your grants by the vault.
+        Counted from your vault's own log. The vault checked your permission before each read.
       </p>
       <Totals totals={totals} />
       <ul className="mh-list">
@@ -449,7 +533,8 @@ export function MovingReaders() {
                   {reads} {reads === 1 ? "read" : "reads"}
                 </span>
               </HolderLine>
-              {state === "revoked" ? <p className="small">Grant withdrawn.</p> : null}
+              {state === "revoked" ? <p className="small">You withdrew its access.</p> : null}
+              {reads > 0 ? <FileLink holder={holder} /> : null}
             </li>
           );
         })}
@@ -465,10 +550,10 @@ export function MovingSharing() {
   const { go, state } = useRun();
   const shown = grants.data?.filter((row) => row.state !== "none") ?? [];
   return (
-    <Screen title="Standing grants" page="Standing grants" back={BACK}>
+    <Screen title="Who can read it" page="Who can read your address" back={BACK}>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
-        <Loading what="your grants" />
+        <Loading what="who has access" />
       ) : null}
       {grants.data !== undefined && shown.length === 0 ? (
         <Empty>No organisation can read your address yet.</Empty>
@@ -476,17 +561,23 @@ export function MovingSharing() {
       <ul className="mh-list">
         {shown.map((row) => (
           <li key={row.holder} className="card" data-testid={`mh-grant-${row.holder}`}>
-            <HolderLine holder={row.holder}>
-              <span className="mh-code">{codeOf(row.holder)}</span>
-            </HolderLine>
-            <p className="small">
-              Reads your address · {PURPOSE_TEXT} ·{" "}
-              {row.state === "active" ? UNTIL_LABEL : "Withdrawn"}
-            </p>
+            <HolderLine holder={row.holder} />
+            {row.state === "active" ? (
+              <p className="small">Can read your address, until you withdraw it.</p>
+            ) : (
+              <div className="notice mh-ended" role="status">
+                <strong>Access withdrawn</strong>
+                <p>
+                  Your vault no longer answers {ORGS[row.holder].organisation}. It keeps the address
+                  it already read, but will not get your next change.
+                </p>
+              </div>
+            )}
             {row.state === "active" ? (
               <button
                 type="button"
                 className="button revoke"
+                aria-label={`Withdraw access: ${ORGS[row.holder].organisation}`}
                 data-tour={row.holder === "bank" ? "wallet-mh-revoke-bank" : undefined}
                 disabled={state.running}
                 onClick={() =>
@@ -495,22 +586,13 @@ export function MovingSharing() {
                   )
                 }
               >
-                Withdraw {ORGS[row.holder].short}
+                Withdraw access
               </button>
             ) : null}
           </li>
         ))}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done !== undefined ? (
-        <div className="notice success" role="status">
-          <strong>Grant withdrawn</strong>
-          <p>
-            {ORGS[state.done as Holder]?.organisation ?? "The organisation"} can no longer read your
-            address. The withdrawal is in your consent records.
-          </p>
-        </div>
-      ) : null}
       <Nav />
     </Screen>
   );
@@ -561,11 +643,11 @@ export function MovingLedger() {
   }, [entries]);
   return (
     <Screen title="Journey ledger" page="Journey ledger" back={BACK}>
-      <p className="muted small">
-        Counted from the vault's request log, not typed in: every read of your address and the grant
-        that allowed it.
-      </p>
+      <p className="muted small">Counted from your vault's own log, not typed in.</p>
       <Totals totals={totals} />
+      {Object.values(changeReach(entries)).includes("refused") ? (
+        <Reach entries={entries} title="Your last change" />
+      ) : null}
       <div ref={mount} className="mh-ledger" data-tour="mh-journey-ledger" />
       <Nav />
     </Screen>

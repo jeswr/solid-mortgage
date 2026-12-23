@@ -13,7 +13,13 @@ import { podUrl, readText, statusOf } from "../../mortgage/world.js";
 import { AddressRecord } from "../../moving-house/address.js";
 import { DAY, NEW_ADDRESS, NEW_ADDRESS_AS_SAVED, OLD_ADDRESS } from "../../moving-house/facts.js";
 import { addressUrl, HOLDERS, holderGrants } from "../../moving-house/grants.js";
-import { COPY_PATHS, readCopy } from "../../moving-house/holders.js";
+import {
+  COPY_PATHS,
+  FIRST_HEARD,
+  fromVault,
+  readCopy,
+  readFile,
+} from "../../moving-house/holders.js";
 import { issuedVersions, licenceUrl } from "../../moving-house/issuer.js";
 import {
   approveWhoShouldKnow,
@@ -25,7 +31,7 @@ import {
   stateLooks,
   stateUpdatesLicence,
 } from "../../moving-house/journey.js";
-import { movingHouseTotals } from "../../moving-house/ledger.js";
+import { changeReach, movingHouseTotals } from "../../moving-house/ledger.js";
 import { TOUR } from "../../moving-house/tour.js";
 import { createHarness, type Harness } from "./harness.js";
 
@@ -116,7 +122,11 @@ describe("moving house, step by step", () => {
       expect(copy?.policy).toBe(podUrl(h.world(), "alex", `policies/${code}`));
     }
     for (const holder of ["state", "county", "insurer"] as const) {
-      expect(await readCopy(h.world(), holder)).toBeUndefined();
+      // Not read yet: the old address, from the organisation's own paperwork.
+      const file = await readFile(h.world(), holder);
+      expect(fromVault(file?.current)).toBe(false);
+      expect(file?.current.address).toEqual(OLD_ADDRESS);
+      expect(file?.history).toHaveLength(1);
     }
     const view = await openAddress(h.world());
     expect(view.product.policies.size).toBe(6);
@@ -249,6 +259,39 @@ describe("moving house, step by step", () => {
     for (const id of ["ledger"]) slices.set(id, [start, h.log.length]);
   });
 
+  test("each organisation can show what it had before, and when each change came", async () => {
+    for (const holder of HOLDERS) {
+      const file = await readFile(h.world(), holder);
+      const addresses = file?.history.map((change) => change.address);
+      if (holder === "bank") {
+        expect(addresses).toEqual([OLD_ADDRESS, NEW_ADDRESS_AS_SAVED]);
+        expect(file?.previous).toEqual(OLD_ADDRESS);
+      } else {
+        expect(addresses).toEqual([OLD_ADDRESS, NEW_ADDRESS_AS_SAVED, NEW_ADDRESS]);
+        expect(file?.previous).toEqual(NEW_ADDRESS_AS_SAVED);
+      }
+      expect(file?.history[0]?.how).toBe(FIRST_HEARD[holder].how);
+      const times = file?.history.map((change) => change.at.getTime()) ?? [];
+      expect(times).toEqual([...times].sort((a, b) => a - b));
+    }
+    // The state still cites the recorded deed for the corrected address.
+    const state = await readCopy(h.world(), "state");
+    expect([...(state?.derivedFrom ?? [])]).toContain(
+      podUrl(h.world(), "alex", "mortgage/closing/recording-receipt"),
+    );
+  });
+
+  test("the log says who has the corrected address and who was refused", () => {
+    expect(changeReach(h.log)).toEqual({
+      bank: "refused",
+      county: "read",
+      insurer: "read",
+      payroll: "read",
+      servicer: "read",
+      state: "read",
+    });
+  });
+
   test("every organisation's copy is a shape-valid address record in its own pod", async () => {
     for (const holder of HOLDERS) {
       const copy = await readCopy(h.world(), holder);
@@ -263,16 +306,16 @@ describe("moving house, step by step", () => {
       expect(slice, step.id).toBeDefined();
       const [first, end] = slice as [number, number];
       const own = h.log.slice(first, end);
-      const sofar = h.log.slice(0, end);
       if (step.done.event !== undefined) {
         expect(
           own.some((entry) => completesStep(step, entry)),
           `${step.id} completes`,
         ).toBe(true);
       }
+      // In the step itself, not an earlier one: a step must not claim reads that already happened.
       for (const pattern of step.expect) {
         expect(
-          sofar.some((entry) => matchesExpectation(entry, pattern)),
+          own.some((entry) => matchesExpectation(entry, pattern)),
           `${step.id} expects ${JSON.stringify(pattern)}`,
         ).toBe(true);
       }

@@ -10,7 +10,7 @@ import { RecordingReceipt } from "@mortgage/data-model";
 import { DataFactory } from "n3";
 import { podUrl, putResource, readDataset, type World } from "../mortgage/world.js";
 import { AddressRecord, buildAddressRecord, DataProduct } from "./address.js";
-import { type AddressValue, NEW_ADDRESS, NEW_ADDRESS_AS_SAVED, samePremises } from "./facts.js";
+import { type AddressValue, NEW_ADDRESS, NEW_ADDRESS_AS_SAVED } from "./facts.js";
 import {
   ADDRESS_PRODUCT_PATH,
   addressUrl,
@@ -21,7 +21,14 @@ import {
   RECEIPT_PATH,
   withdrawHolder,
 } from "./grants.js";
-import { firstLook, readCopy, readEvidence, updateLicence } from "./holders.js";
+import {
+  firstLook,
+  fromVault,
+  readCopy,
+  readEvidence,
+  receiptMatches,
+  updateLicence,
+} from "./holders.js";
 import { prepareMovingHouse, writeAddressProduct } from "./prepare.js";
 
 export interface AddressView {
@@ -45,27 +52,6 @@ export async function openAddress(world: World): Promise<AddressView> {
 export async function readReceipt(world: World): Promise<RecordingReceipt> {
   const url = podUrl(world, "alex", RECEIPT_PATH);
   return new RecordingReceipt(url, await readDataset(world.fetchAs("alex"), url), DataFactory);
-}
-
-/** Does the receipt's property match the address (same number, street, town, state and ZIP)? */
-export function receiptMatches(receipt: RecordingReceipt, address: AddressValue): boolean {
-  const property = receipt.subjectProperty?.address;
-  if (property === undefined) return false;
-  const street = property.streetAddress.toLowerCase();
-  return (
-    street.startsWith(`${address.number} ${address.street}`.toLowerCase()) &&
-    samePremises(
-      { ...address },
-      {
-        country: address.country,
-        locality: property.addressLocality,
-        number: address.number,
-        postalCode: property.postalCode,
-        region: property.addressRegion,
-        street: address.street,
-      },
-    )
-  );
 }
 
 /** Write Alex's address, effective `validFrom`, with the recording receipt as its evidence. */
@@ -122,16 +108,17 @@ async function refreshProduct(world: World, time: string): Promise<void> {
 }
 
 /**
- * Step 4, on opening the state's page: Driver Services reads the address and its evidence (once).
+ * Step 4, on opening the state's page: Driver Services reads the address and checks it against the recorded deed (once).
  * Returns the state's copy. Without a grant the pod refuses, and the refusal is thrown.
  */
 export function stateLooks(world: World): Promise<AddressRecord | undefined> {
-  return firstLook(world, "state", "10:40", () => readEvidence(world));
+  return firstLook(world, "state", "10:40", (address) => readEvidence(world, address));
 }
 
 /** Step 4, "Update licence": the state issues a licence at the address it read, revoking the old. */
 export async function stateUpdatesLicence(world: World): Promise<number | undefined> {
-  const copy = (await readCopy(world, "state")) ?? (await stateLooks(world));
+  const kept = await readCopy(world, "state");
+  const copy = fromVault(kept) ? kept : await stateLooks(world);
   if (copy === undefined) throw new Error("Driver Services holds no address for Alex");
   return updateLicence(world, copy.address, "state", "10:45");
 }

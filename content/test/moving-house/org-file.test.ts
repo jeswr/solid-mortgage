@@ -1,0 +1,76 @@
+// AUTHORED-BY Claude Opus 5.6
+/** What each organisation's page shows, from the records in its own pod at each stage. */
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { DAY } from "../../moving-house/facts.js";
+import { readFile } from "../../moving-house/holders.js";
+import {
+  approveWhoShouldKnow,
+  correctUnit,
+  holderLooks,
+  openAddress,
+  revokeBank,
+  saveNewAddress,
+} from "../../moving-house/journey.js";
+import { describeFile, type FileHolder, type OrgFile } from "../../moving-house/org-file.js";
+import { createHarness, type Harness } from "./harness.js";
+
+let h: Harness;
+beforeAll(async () => {
+  h = await createHarness();
+  await openAddress(h.world());
+}, 180_000);
+afterAll(() => h?.stop());
+
+async function shown(holder: FileHolder): Promise<OrgFile> {
+  const file = await readFile(h.world(), holder);
+  if (file === undefined) throw new Error(`${holder} has no file`);
+  return describeFile(holder, file);
+}
+const row = (file: OrgFile, label: RegExp) => file.rows.find((r) => label.test(r.label));
+
+test("before the move every organisation has the old address, from its own form", async () => {
+  const servicer = await shown("servicer");
+  expect(servicer.now[0]).toBe("208 Fenwick Street, Apt 3");
+  expect(servicer.was).toBeUndefined();
+  expect(servicer.read).toBe(false);
+  expect(servicer.how).toBe("Loan application");
+  expect(servicer.check?.ok).toBe(false);
+});
+
+test("after the change: old value, new value, when, and what follows", async () => {
+  await saveNewAddress(h.world());
+  await approveWhoShouldKnow(h.world());
+  await h.runner.idle();
+  await holderLooks(h.world(), "county");
+  await holderLooks(h.world(), "insurer");
+  const county = await shown("county");
+  expect(county.was?.[0]).toBe("208 Fenwick Street, Apt 3");
+  expect(county.now[0]).toBe("14 Larch Lane, Apt 3");
+  expect(row(county, /\$2,250/)).toMatchObject({
+    now: "14 Larch Lane, Apt 3",
+    was: "208 Fenwick Street, Apt 3",
+  });
+  // The parcel is a house: the county's own record catches the stray unit.
+  expect(county.check).toMatchObject({ ok: false, title: "Check the unit: Apt 3" });
+  const insurer = await shown("insurer");
+  expect(row(insurer, /Premium/)).toEqual({
+    label: "Premium",
+    now: "$1,148 a year",
+    was: "$1,148 a year",
+  });
+  expect(row(await shown("payroll"), /W-2/)?.was).toBe("208 Fenwick Street, Apt 3");
+  expect((await shown("bank")).history).toHaveLength(2);
+}, 60_000);
+
+test("after the correction the county's check clears, and Alder's record is out of date", async () => {
+  await revokeBank(h.world());
+  h.day = DAY.correction;
+  await correctUnit(h.world());
+  await h.runner.idle();
+  expect((await shown("county")).check?.ok).toBe(true);
+  expect((await shown("servicer")).check?.ok).toBe(true);
+  const bank = await shown("bank");
+  expect(bank.now[0]).toBe("14 Larch Lane, Apt 3");
+  expect(bank.staleSince).toMatch(/11:05/);
+  expect(row(bank, /Statements/)?.now).toMatch(/Held/);
+}, 60_000);

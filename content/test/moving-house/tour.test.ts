@@ -62,6 +62,19 @@ describe("the moving-house tour", () => {
   });
 });
 
+describe("words a visitor sees", () => {
+  test("no grant codes, status codes or web jargon in the tour or the Lens", () => {
+    const lens = movingHouseLens();
+    const shown = JSON.stringify([
+      TOUR.map((s) => [s.title, s.body, s.lens, s.realWorld, s.action?.label]),
+      Object.values(lens.labels),
+      Object.values(lens.grants),
+      lens.revokeCaveat,
+    ]);
+    expect(shown).not.toMatch(/\bH[1-6]\b|\b40[13]\b|\bresource\b|at source|status list/i);
+  });
+});
+
 describe("the mountDemo options", () => {
   test("one Lens handle per standing grant, until withdrawn", () => {
     const lens = movingHouseLens();
@@ -69,6 +82,8 @@ describe("the mountDemo options", () => {
       HOLDER_CODES.map((code) => `/policies/${code.toLowerCase()}`),
     );
     expect(Object.values(lens.grants).every((g) => g.until === "Until withdrawn")).toBe(true);
+    expect(lens.grants["/policies/h3"]?.label).toBe("the permission given to Alder");
+    expect(lens.labels["/profile/address"]).toBe("Your address");
     expect(lens.revokeCaveat).toBe(MOVING_HOUSE_REVOKE_CAVEAT);
     expect(lens.grantsHref).toBe("/wallet/moving/sharing");
     expect(lens.ledgerHref).toBe("/wallet/moving/ledger");
