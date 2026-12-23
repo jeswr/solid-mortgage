@@ -6,6 +6,7 @@
 import "./moving-house.css";
 import { refusalOf } from "@mortgage/content/mortgage/reads";
 import { type OrgFile, openFile } from "@mortgage/content/moving-house/org-file";
+import { movingHouseStart } from "@mortgage/content/moving-house/pages";
 import { createPodHooks } from "@mortgage/demo-kit/react";
 import { note, onEvent, onReset, podFetch, ready, setDay } from "@mortgage/pod-runtime";
 import { Shell } from "../../screens/Shell.tsx";
@@ -97,14 +98,16 @@ export function MovingPolicies() {
         <p>Larkspur Tern, blue. We rate the car by where it is kept overnight.</p>
         {outcome.state === "loading" ? <p role="status">Opening the record…</p> : null}
         {outcome.state === "error" ? <p role="alert">{outcome.message}</p> : null}
-        {opened?.refused ? (
+        {opened?.file !== undefined && opened.refused ? (
           <p role="alert" className="mh-held-alert">
             <strong>Your data vault refused our request.</strong> You have not given Wrenfield
             permission to read the new address, so your policy below is unchanged.
           </p>
         ) : null}
-        {opened !== undefined && opened.file === undefined && !opened.refused ? (
-          <p>Nothing on file for Alex yet. The story starts in Alex's wallet.</p>
+        {opened !== undefined && opened.file === undefined ? (
+          <p data-testid="mh-not-started">
+            Nothing on file for Alex yet. <a href={movingHouseStart()}>Start in Alex's wallet</a>
+          </p>
         ) : null}
         {opened?.file === undefined ? null : <File file={opened.file} />}
       </div>

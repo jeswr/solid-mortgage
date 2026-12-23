@@ -9,6 +9,7 @@ import {
 } from "@mortgage/content/moving-house/holders";
 import { issuedVersions, readIssuance } from "@mortgage/content/moving-house/issuer";
 import { stamp, twoLines } from "@mortgage/content/moving-house/org-file";
+import { movingHouseStart } from "@mortgage/content/moving-house/pages";
 import { isSmallBusinessLoanPage } from "@mortgage/content/small-business-loan/mount";
 import { HOLDERS } from "@mortgage/demo-kit/holders";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
@@ -232,8 +233,10 @@ function DriverServices() {
       <ol className="steps">
         <li>
           <h2>Your address</h2>
-          {file === undefined ? (
-            <p className="muted">No address on file.</p>
+          {view === undefined ? null : file === undefined ? (
+            <p className="muted" data-testid="mh-not-started">
+              No address on file. <a href={movingHouseStart()}>Start in Alex's wallet</a>
+            </p>
           ) : (
             <AddressStep file={file} />
           )}
@@ -301,7 +304,7 @@ function DriverServices() {
               {update.outcome.message}
             </p>
           ) : null}
-          {view === undefined || view.licences.length === 0 ? (
+          {view === undefined ? null : view.licences.length === 0 ? (
             <p className="muted">No licence on record.</p>
           ) : (
             <LicenceList licences={view.licences} />

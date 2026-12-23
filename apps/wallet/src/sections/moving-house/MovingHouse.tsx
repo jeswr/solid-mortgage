@@ -8,7 +8,6 @@ import "./moving-house.css";
 import type { AddressRecord, DataProduct } from "@mortgage/content/moving-house/address";
 import {
   type AddressValue,
-  fullAddress,
   NEW_ADDRESS,
   NEW_ADDRESS_AS_SAVED,
   OLD_ADDRESS,
@@ -30,6 +29,7 @@ import {
   movingHouseTotals,
 } from "@mortgage/content/moving-house/ledger";
 import { MOVING_HOUSE_HOLDER, movingHouseLens } from "@mortgage/content/moving-house/mount";
+import { twoLines } from "@mortgage/content/moving-house/org-file";
 import { TOUR } from "@mortgage/content/moving-house/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
@@ -78,12 +78,15 @@ function AddressLines({ address }: { address: AddressValue }) {
   );
 }
 
+/** What Alex calls an organisation in a sentence. */
+const nameOf = (holder: Holder) => (holder === "state" ? "the state" : ORGS[holder].short);
+
 /** The organisations named in the address's data product description: who may read it now. */
 function readersOf(product: DataProduct): string[] {
   const policies = [...product.policies];
   return HOLDERS.filter((holder) =>
     policies.some((policy) => policy.endsWith(`/policies/${codeOf(holder).toLowerCase()}`)),
-  ).map((holder) => ORGS[holder].short);
+  ).map(nameOf);
 }
 
 function RecordCard({ record, product }: { record: AddressRecord; product: DataProduct }) {
@@ -102,7 +105,7 @@ function RecordCard({ record, product }: { record: AddressRecord; product: DataP
         <div className="field">
           <dt>Who can read it</dt>
           <dd data-testid="mh-consumers">
-            {readers.length === 0 ? "Only you" : readers.join(", ")}
+            {readers.length === 0 ? "Only you" : sentence(readers.join(", "))}
           </dd>
         </div>
         <div className="field">
@@ -110,13 +113,11 @@ function RecordCard({ record, product }: { record: AddressRecord; product: DataP
           <dd>{proved ? "Your recorded deed, from closing" : "Nothing yet"}</dd>
         </div>
       </dl>
-      <p className="muted small mh-product">
-        For data teams: this record is published as a data product, in the DPROD vocabulary, with an
-        owner (Alex), a purpose (“{product.purpose}”) and a sharing agreement for each reader.
-      </p>
     </section>
   );
 }
+
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Each organisation's own page for this record: what it has on file, before and now. */
 const FILE_PAGES: Readonly<Record<Holder, string>> = {
@@ -131,7 +132,7 @@ const FILE_PAGES: Readonly<Record<Holder, string>> = {
 function FileLink({ holder }: { holder: Holder }) {
   return (
     <a className="mh-file" href={appUrl(holder, FILE_PAGES[holder])}>
-      See {ORGS[holder].short}'s record
+      See {nameOf(holder)}'s record
     </a>
   );
 }
@@ -247,6 +248,9 @@ export function MovingAddress() {
   const unnoticed = useTourStep() === "change";
   const correctable = moved && current?.unit !== undefined && !unnoticed;
   const corrected = moved && current?.unit === undefined;
+  // Both check the address on their first read, and each says so on its own page.
+  const { readers } = movingHouseTotals(entries);
+  const flagged = (readers.state ?? 0) > 0 && (readers.county ?? 0) > 0;
   const save = (event: FormEvent) => {
     event.preventDefault();
     go("saved", async (world) => (await journey()).saveNewAddress(world, form));
@@ -258,7 +262,7 @@ export function MovingAddress() {
       {current !== undefined && !moved ? (
         <form className="card" onSubmit={save} aria-labelledby="mh-change">
           <h2 id="mh-change">New address</h2>
-          <p className="muted small">Was: {fullAddress(OLD_ADDRESS)}</p>
+          <p className="muted small">Was: {twoLines(OLD_ADDRESS).join(", ")}</p>
           <div className="mh-form">
             <Input label="Number" name="number" value={form.number} onChange={set} />
             <Input
@@ -311,8 +315,9 @@ export function MovingAddress() {
         <section className="card" aria-labelledby="mh-correct">
           <h2 id="mh-correct">“{current?.unit}” should not be there</h2>
           <p>
+            {flagged ? "The state and the county have both flagged it. " : null}
             {streetLine(NEW_ADDRESS)} is a house. {current?.unit} was your old flat, and everyone
-            you told now has it too.
+            you told has it too.
           </p>
           <p className="mh-swap">
             <s>{streetLine(NEW_ADDRESS_AS_SAVED)}</s>
@@ -352,6 +357,7 @@ async function loadGrants(world: Parameters<Parameters<typeof usePodData>[0]>[0]
 
 function HolderLine({ holder, children }: { holder: Holder; children?: ReactNode }) {
   const record = ORGS[holder];
+  const { also, use } = HOLDER_GRANTS[codeOf(holder)];
   return (
     <div className="card-head">
       <OrgBadge slug={holder} />
@@ -359,7 +365,8 @@ function HolderLine({ holder, children }: { holder: Holder; children?: ReactNode
         <p>
           <strong>{record.organisation}</strong>
         </p>
-        <p className="muted small">{HOLDER_GRANTS[codeOf(holder)].use}</p>
+        <p className="muted small">{use}</p>
+        {also === undefined ? null : <p className="muted small">{also}</p>}
       </div>
       {children}
     </div>
@@ -385,7 +392,7 @@ export function MovingWho() {
   );
   return (
     <Screen title="Who should know" page="Who should know" back={BACK}>
-      <p className="muted small">
+      <p className="muted small mh-note">
         Each one you tick may read this record, only to “{PURPOSE_TEXT.toLowerCase()}”, until you
         withdraw it.
       </p>
@@ -492,7 +499,7 @@ function Totals({ totals }: { totals: MovingHouseTotals }) {
         ))}
       </ul>
       {totals.deedReads === 0 ? null : (
-        <p className="muted small" data-testid="mh-all-reads">
+        <p className="muted small mh-note" data-testid="mh-all-reads">
           {totals.reads + totals.deedReads} reads of your vault in all: {totals.reads} of your
           address, and {totals.deedReads} of your deed receipt, which the state checked the address
           against.
@@ -508,7 +515,7 @@ export function MovingReaders() {
   const grants = usePodData(loadGrants);
   return (
     <Screen title="Who has read it" page="Who has read your address" back={BACK}>
-      <p className="muted small">
+      <p className="muted small mh-note">
         Counted from the log this demo keeps of every request to the vault. The vault checked your
         permission before each read.
       </p>
@@ -546,7 +553,10 @@ export function MovingSharing() {
         <Loading what="who has access" />
       ) : null}
       {grants.data !== undefined && shown.length === 0 ? (
-        <Empty>No organisation can read your address yet.</Empty>
+        <Empty>
+          No organisation can read your address yet.{" "}
+          <Link href="/moving/who">Choose who should know</Link>
+        </Empty>
       ) : null}
       <ul className="mh-list">
         {shown.map((row) => (
@@ -632,9 +642,6 @@ export function MovingLedger() {
   }, [entries]);
   return (
     <Screen title="Access log" page="Access log" back={BACK}>
-      <p className="muted small">
-        Counted from the log this demo keeps of every request to the vault, not typed in.
-      </p>
       <Totals totals={totals} />
       {Object.values(changeReach(entries)).includes("refused") ? (
         <Reach entries={entries} title="Your last change" />

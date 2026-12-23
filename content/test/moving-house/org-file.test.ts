@@ -60,7 +60,11 @@ test("after the change: old value, new value, when, and what follows", async () 
     was: "$1,148 a year",
   });
   expect(row(await shown("payroll"), /W-2/)?.was).toBe("208 Fenwick Street, Apt 3");
-  expect((await shown("bank")).history).toHaveLength(2);
+  const bank = await shown("bank");
+  expect(bank.history).toHaveLength(2);
+  // Alex is signed in on the bank's page; the county's is its clerk's.
+  expect(bank.history[0]?.how).toBe("Read from your data vault");
+  expect(county.history[0]?.how).toBe("Read from Alex's data vault");
 }, 60_000);
 
 test("after the correction the county's check clears, and Alder's record is out of date", async () => {

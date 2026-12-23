@@ -67,6 +67,9 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
 
   // 3. Choose who should know: six standing grants; bank, payroll and servicer read at once.
   await gotoStep(page, "who", "/wallet/moving/who");
+  // The state's permission is the only wider one (deed receipt, licence), and Alex is told so
+  // before approving: it used to be described as reading the address and nothing more.
+  await expect(page.getByText(/^Also reads your deed receipt/)).toHaveCount(1);
   await checkPage(page);
   await act(page, "who");
   for (const code of ["h1", "h2", "h3", "h4", "h5", "h6"]) {
@@ -145,6 +148,9 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
 
   // 9. Correct the unit, a week later: five read it again; the bank's read is refused (403).
   await gotoStep(page, "correction", "/wallet/moving/address");
+  await expect(
+    page.getByText("The state and the county have both flagged it.", { exact: false }),
+  ).toBeVisible({ timeout: 60_000 });
   await checkPage(page);
   await act(page, "correction");
   for (const copy of [
@@ -197,6 +203,28 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
       "ledger",
     ].sort(),
   );
+});
+
+// The county and the insurer used to say "the record below is unchanged" over an empty page.
+test("a page opened before the story starts sends the visitor to its first step", async ({
+  page,
+}) => {
+  for (const at of [
+    "/insurer/moving/policies",
+    "/county/moving/treasurer",
+    "/state/driver-services",
+  ]) {
+    await page.goto(at);
+    const start = page.getByTestId("mh-not-started");
+    await expect(start).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(/below is unchanged/)).toHaveCount(0);
+    await expect(start.getByRole("link", { name: "Start in Alex's wallet" })).toHaveAttribute(
+      "href",
+      "/wallet/moving?step=address&tour=moving-house",
+    );
+  }
+  await page.getByRole("link", { name: "Start in Alex's wallet" }).click();
+  await onStep(page, "address");
 });
 
 test("after the tour, the bank's page says its copy is out of date; payroll's is current", async ({

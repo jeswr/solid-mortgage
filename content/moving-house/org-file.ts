@@ -188,7 +188,11 @@ export function describeFile(holder: FileHolder, file: AddressFile): OrgFile {
   return {
     history: [...file.history].reverse().map((change) => ({
       at: stamp(change.at),
-      how: change.how,
+      // The county's page is its clerk's; the others are Alex's own account.
+      how:
+        holder === "county"
+          ? change.how
+          : change.how.replace("Alex's data vault", "your data vault"),
       line: streetLine(change.address),
     })),
     how: latest?.how ?? "",

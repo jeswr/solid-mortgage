@@ -1,76 +1,78 @@
 ---
 title: Moving house: tell everyone once
 script: Moving house: tell everyone once
-target: 2:05 · about 340 words
+target: 1:50 · about 300 words
 steps: address, change, who, driver-services, treasurer, insurer, readers, revoke-bank, correction, ledger
 ---
-<!-- AUTHORED-BY Claude Fable 5.2 and Claude Opus 5.6 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
+<!-- AUTHORED-BY Claude Opus 5.6 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
 <!-- Spoken words must stay equal to docs/rebuild/video-scripts.md: `record.ts --check` compares them. -->
 
 ## One address {#intro}
 
 [do: card title]
-Alex moved house yesterday. Six organisations still have the old address: the state, the county, the bank, the car insurer, the employer's payroll, and the company that collects the mortgage.
+Alex moved house yesterday. Six organisations still have the old address.
 
 [do: card forms]
-Usually that is six forms, and six copies of an address that slowly drift apart.
+If you handle address changes, you know the rest. Everybody has a form to key in, and post keeps going to the old place.
 
 [do: step address]
-Alex keeps one address, in a data vault: a Solid pod, acting as a vault, that Alex controls. For now it holds the old address, and nobody else can read it.
+Alex keeps the address in a data vault, which is a Solid pod that Alex controls. This time, all six will read it from there.
 
 ## Change it once {#change}
 
 [do: step change]
-Alex types in the new address, and misses something. Look at the unit. Apartment three was the old flat.
+So Alex types in the new address, and makes a slip. Apartment three was the old flat.
 
 [do: act]
-It saves. The street is checked against the deed from the purchase, already in the vault.
+It saves anyway, because the street matches the deed.
 
 [do: step who]
-Then Alex chooses who should know.
+Now Alex picks who should know.
 
 [do: act]
 [then: ring-lens map]
-Six organisations may each read this one record, for one purpose, until Alex says stop. The bank, payroll and the mortgage company read it straight away.
+Each organisation may read that one record until Alex says stop. The bank, payroll and mortgage company do it straight away.
 
 ## Everyone reads the same record {#read}
 
 [do: step driver-services]
-The state has read the address too, and checked it against the deed.
+The state checks the address against the deed, and queries the apartment number.
 
 [do: act]
-It signs a new driver's licence, and withdraws the old one.
+It still signs a new driver's licence, and withdraws the old one.
 
 [do: step treasurer]
-The county's tax bill now goes to the right street. Its system has also noticed the mistake: this is a house, with no units.
+The county's records show a single house, so the tax bill leaves the apartment off.
 
 [do: step insurer]
-The car policy has the new address too. The price stays the same, because the zip code has not changed.
-
-[do: step readers]
-Six organisations have read one record. Alex has not filled in one of their forms.
+At the car insurer the zip code hasn't changed, so neither has the price.
 
 ## Taking one away {#revoke}
 
+[do: step readers]
 [do: step revoke-bank]
+Alex is closing the old bank account.
+
 [do: act]
-Alex is closing the old bank account, so the bank no longer needs to know. Its access is withdrawn.
+So the bank loses its access, and the other five keep theirs.
 
 [do: step correction]
-A week later, Alex spots the wrong unit, and corrects it once.
+A week later, Alex gets round to that apartment number.
 
 [do: act]
-Five organisations read the correction and update their files. The bank asks too, and the vault refuses.
+It's fixed once, with nobody to ring. Five organisations read the correction and update their files.
 
-So the bank still has the wrong address, marked out of date. The others are right, because they could ask again.
+The bank asks as well, and the vault turns it down. Its file is still wrong, but at least it's marked out of date.
 
 ## One record, six organisations {#ledger}
 
 [do: step ledger]
 [do: lens totals]
-One record. Six organisations. Eleven reads, and one refusal, all counted from the vault's own log.
+That's eleven reads of the address and one refusal, all counted from the log.
+
+If you run one of those teams, the change reached you with nothing to key in. And if your access ends, you know not to trust your copy. Alex typed one address and fixed one mistake.
 
 [do: card join]
-This is the same data vault that carried Alex's mortgage. To build the next sector with us, join the EDMA Solid Community of Practice.
+Come and build the next one with us, in the EDMA Solid Community of Practice.
 
 [pause: 2.5]

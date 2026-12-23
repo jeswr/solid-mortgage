@@ -34,6 +34,13 @@ describe("State Online Services", () => {
     expect(button?.disabled).toBe(true);
   });
 
+  // It used to say "No address on file" and "No licence on record" while the record was opening.
+  it("claims nothing about the record until it has been read", () => {
+    render(<App hook={at("/driver-services")} />);
+    expect(screen.getByRole("status").textContent).toBe("Opening your record…");
+    expect(screen.queryByText(/No address on file|No licence on record/)).toBeNull();
+  });
+
   it("keeps the banner on a not-found route", () => {
     render(<App hook={at("/no-such-page")} />);
     expect(screen.getByRole("heading", { name: "Page not found" })).toBeTruthy();

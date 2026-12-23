@@ -109,7 +109,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-mh-approve" },
     app: "wallet",
-    body: "Press Approve: Alex tells six organisations at once. Each may read this one record, for one purpose, until Alex says stop. Alder Bank, Ledgerly and Marigold read it as soon as they are told.",
+    body: "Press Approve: Alex tells six organisations at once. Each may read this one record until Alex says stop; the state may also check the deed and replace the licence. Alder Bank, Ledgerly and Marigold read it as soon as they are told.",
     chapter: "2 Who should know",
     clock: { day: DAY.moved },
     done: { event: write("alex", "/profile/address.dprod", "alex") },
@@ -260,7 +260,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Save correction", target: "wallet-mh-correct-unit" },
     app: "wallet",
-    body: "Press Save correction: a week later Alex spots Apt 3, and fixes it once. Watch the list. Five organisations read the address again and update their files. Alder Bank asks too, and the vault refuses.",
+    body: "Press Save correction: a week later Alex sees that Apt 3 was flagged, and fixes it once. Five organisations read the address again and update their files. Alder Bank asks too, and the vault refuses.",
     chapter: "4 Taking one away",
     clock: { day: DAY.correction },
     done: {

@@ -6,7 +6,7 @@ import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { describe, expect, test } from "vitest";
 import { validateTour } from "../../../packages/tour/src/schema.js";
 import { DAY } from "../../moving-house/facts.js";
-import { HOLDER_CODES } from "../../moving-house/grants.js";
+import { ADDRESS_PATH, HOLDER_CODES, HOLDER_GRANTS } from "../../moving-house/grants.js";
 import { movingHouseTotals } from "../../moving-house/ledger.js";
 import {
   isMovingHousePage,
@@ -80,6 +80,18 @@ describe("words a visitor sees", () => {
     expect(shown).not.toMatch(
       /\bH[1-6]\b|\b40[13]\b|\bresource\b|at source|status list|driving licence|driver licence/i,
     );
+  });
+});
+
+describe("what Alex is told when approving", () => {
+  test("a permission wider than reading the address says what else it allows, and only then", () => {
+    for (const grant of Object.values(HOLDER_GRANTS)) {
+      const wider = grant.permissions.some(
+        ({ modes, paths }) =>
+          modes.some((mode) => mode !== "Read") || paths.some((path) => path !== ADDRESS_PATH),
+      );
+      expect(grant.also !== undefined, grant.to).toBe(wider);
+    }
   });
 });
 

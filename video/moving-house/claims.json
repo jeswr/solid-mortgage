@@ -1,9 +1,4 @@
 [
-  { "says": "One record.", "metric": "moving-house.records", "value": 1 },
-  { "says": "Six organisations.", "metric": "moving-house.organisations", "value": 6 },
-  {
-    "says": "Eleven reads",
-    "metric": "moving-house.reads",
-    "value": 11
-  }
+  { "says": "eleven reads", "metric": "moving-house.reads", "value": 11 },
+  { "says": "one refusal", "metric": "moving-house.denied", "value": 1 }
 ]
