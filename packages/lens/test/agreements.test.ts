@@ -176,4 +176,13 @@ suite("counts", () => {
     ]);
     expect(computeLedger(m).rows.map((r) => r.path)).toEqual([A]);
   });
+
+  it("records others touched lead each drawer; a folder only the holder opened makes no row", () => {
+    const m = lens([
+      pod("alex", "alex", "/certificates/"),
+      pod("alex", "alex", "/certificates/another"),
+      pod("county", "alex", A),
+    ]);
+    expect(computeLedger(m).rows.map((r) => r.path)).toEqual([A, "/certificates/another"]);
+  });
 });

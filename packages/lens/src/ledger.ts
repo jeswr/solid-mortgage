@@ -185,11 +185,18 @@ export function computeLedger(model: LensModel, steps: TimelineStep[] = []): Led
     else if (entry.kind === "write" || entry.kind === "delete") cell.writes++;
   }
 
-  const sorted = [...rows.values()].sort(
-    (a, b) =>
-      (drawerOrder.get(a.drawerPath) ?? 999) - (drawerOrder.get(b.drawerPath) ?? 999) ||
-      a.path.localeCompare(b.path),
-  );
+  // What only the holder touched comes after what others did or may still do.
+  const untouched = (row: LedgerRow) =>
+    row.cells.every((c) => c.reads + c.writes + c.denied === 0 && c.state === "never");
+  const sorted = [...rows.values()]
+    // A folder that only the holder opened is not a record anyone else could have seen.
+    .filter((row) => !(row.path.endsWith("/") && untouched(row)))
+    .sort(
+      (a, b) =>
+        (drawerOrder.get(a.drawerPath) ?? 999) - (drawerOrder.get(b.drawerPath) ?? 999) ||
+        Number(untouched(a)) - Number(untouched(b)) ||
+        a.path.localeCompare(b.path),
+    );
 
   return { columns, rows: sorted, totals: computeTotals(model), timeline: timeline(model, steps) };
 }

@@ -23,7 +23,7 @@ await mountDemo({
   registry: ORGS,
   holder: { name: "Alex" },                           // optional; see below
   runtime: { onEvent, resetDemo, setTourContext },   // setTourContext is optional
-  tour: { demo: "<demo>", holder: "alex", steps: TOUR, sources: SOURCE_IDS },
+  tour: { demo: "<demo>", holder: "alex", steps: TOUR, sources: SOURCE_IDS, end },
   lens: { drawers, grants, recordDrawers, revokeCaveat, grantsHref, ledgerHref },
   ledger: { today, todaySource, callsToAction, compliance }, // compliance: the examiner view's obligations
 });
@@ -34,6 +34,11 @@ Each demo names its holder: `tour.holder` is a registered `HolderId` (`@mortgage
 holder: the tour's wins, a `holder.id` that disagrees with it throws, and the name defaults to the
 registry's `short`. With neither it is Alex, so a mount that names no holder behaves as before.
 Step `owner` fields accept any organisation slug or registered holder.
+
+`tour.end` (`{ title, body, links: [{ label, href }] }`) is what the Lens shows once the visitor
+presses Finish: the tour goes to free mode, and the card takes the step's place with facts counted
+from the log. The first link is the main one, and the one a collapsed phone sheet carries. Without
+`end`, Finish only goes to free mode. A reload does not bring the card back.
 
 Also put the view-transition opt-in in the app's `index.html`, so the incoming page has opted
 in before it renders (mount injects it too, but only after the page has rendered, which is too
