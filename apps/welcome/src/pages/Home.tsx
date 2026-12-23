@@ -34,7 +34,7 @@ import {
   SEPARATE_DEMOS,
   SIMULATED,
 } from "../copy.ts";
-import { DEMOS, type Demo, demoById, demosOfScale, tourLength } from "../demos.ts";
+import { DEMOS, type Demo, demoById, demosOfScale, FEATURED, tourLength } from "../demos.ts";
 import {
   guidedDemo,
   shortTourUrl,
@@ -100,7 +100,7 @@ function FiveMinutes({ href }: { href: string }) {
 
 export function Home() {
   useEffect(() => applyMeta(), []);
-  const flagship = demoById("mortgage");
+  const flagship = demoById(FEATURED);
   // The finder changes the query in place, so the page reads it as state.
   const search = useSearch();
   const guided = guidedDemo(search) !== undefined;
@@ -167,12 +167,11 @@ export function Home() {
           <header className="section__header">
             <h2 id={DEMOS_TITLE_ID} tabIndex={-1}>
               {role === undefined
-                ? "Start small, then see a whole journey"
+                ? "Start with the mortgage, or a shorter one"
                 : `Demos for ${role.plural}`}
             </h2>
             <p className="section__lead">
-              New to Solid? Take a short one first. Each tour tells you what to press, and you can
-              stop at any step. {SEPARATE_DEMOS}
+              Each tour tells you what to press, and you can stop at any step. {SEPARATE_DEMOS}
             </p>
           </header>
           <ListFinder current={role} />
@@ -183,16 +182,17 @@ export function Home() {
           </p>
           {role === undefined ? (
             <>
+              {flagship === undefined ? null : <DemoCard demo={flagship} featured />}
               <DemoGroup
                 id="single"
                 title="Single interactions"
-                lead="One person's records, one task, five to seven minutes each. Start here if Solid is new to you."
+                lead="One person's records, one task, five to seven minutes each."
                 demos={demosOfScale("single")}
               />
               <DemoGroup
                 id="journeys"
                 title="Whole journeys"
-                lead="A loan or an account from first request to last, six minutes or more. The mortgage is the fullest."
+                lead="A loan or an account from first request to last, six to eight minutes each."
                 demos={demosOfScale("journey")}
               />
             </>
