@@ -83,6 +83,8 @@ export interface Demo {
   youAre: string;
   /** Steps in the guided tour (content/<id>/tour.ts; a unit test compares them). */
   steps: number;
+  /** Steps in the five-minute version, when there is one (`SHORT_TOUR` in the demo's content). */
+  shortSteps?: number;
   sectors: readonly Sector[];
   scale: DemoScale;
   /** The parties that take part, as tags: the data vault holder first, then each kind of organisation. */
@@ -119,6 +121,7 @@ export const DEMOS: readonly Demo[] = [
     here: "Each one asks the borrower's data vault for the part it needs. Nobody uploads a document, and the borrower can end a lender's access.",
     youAre: "the borrower, the loan officer, the processor, the appraiser and the title agent",
     steps: 24,
+    shortSteps: 9,
     sectors: ["Finance", "Insurance"],
     scale: "journey",
     story: "/story/mortgage",
@@ -751,10 +754,12 @@ export const SINGLE_ORDER = [
 ] as const;
 export const JOURNEY_ORDER = [
   "small-dollar-lending",
-  "mortgage",
   "business-kyb",
   "small-business-loan",
 ] as const;
+
+/** The demo the list opens with, on its own: the one that shows every piece working together. */
+export const FEATURED = "mortgage";
 
 /** The demos of one scale, in page order. */
 export function demosOfScale(scale: DemoScale): readonly Demo[] {

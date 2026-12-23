@@ -53,6 +53,14 @@ describe("validateTour", () => {
     expect(issues(steps)).toEqual([]);
   });
 
+  it("keeps the id of the requests that set a demo up for them", () => {
+    const steps = clone();
+    const [a] = steps;
+    if (!a) throw new Error("fixture");
+    a.id = "preparation";
+    expect(issues(steps).join()).toContain("the id is kept for the requests that set a demo up");
+  });
+
   it("rejects duplicates, unknown apps, bad target names and unknown sources", () => {
     const steps = clone();
     const [a, b, c] = steps;

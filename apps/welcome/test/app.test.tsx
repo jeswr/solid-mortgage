@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
 import { App } from "../src/App.tsx";
 import { EXPLAINER, FOOTER_LINE, HEADLINE, HONESTY_STATEMENT, OPENING } from "../src/copy.ts";
-import { DEMOS, JOURNEY_ORDER, SINGLE_ORDER } from "../src/demos.ts";
+import { DEMOS, FEATURED, JOURNEY_ORDER, SINGLE_ORDER } from "../src/demos.ts";
 import { LINKS } from "../src/site.ts";
 
 const at = (path: string) => memoryLocation({ path }).hook;
@@ -73,7 +73,23 @@ describe("home", () => {
     expect(terms).toEqual(["Data vault", "Grant", "Credential", "Audit trail"]);
   });
 
-  it("puts single interactions before whole journeys, every demo in one of them", () => {
+  // Someone sent to see the mortgage had to scroll past the other demos to find it.
+  it("opens the list with the mortgage and its two routes, before every other demo", () => {
+    render(<App hook={at("/")} probe={missing} />);
+    const cards = within(document.getElementById("demos") as HTMLElement).getAllByRole("article");
+    expect(cards[0]?.id).toBe("demo-mortgage");
+    const routes = within(cards[0] as HTMLElement)
+      .getByRole("list", { name: "Two ways to take the Buying a home demo" })
+      .querySelectorAll("a");
+    expect(
+      [...routes].map((a) => [a.getAttribute("href"), a.lastElementChild?.textContent]),
+    ).toEqual([
+      ["/welcome/?tour=mortgage&step=welcome", "24 steps, about 16 min"],
+      ["/welcome/?tour=mortgage&step=welcome&route=short", "9 steps, the rest done for you"],
+    ]);
+  });
+
+  it("puts single interactions before whole journeys, every other demo in one of them", () => {
     render(<App hook={at("/")} probe={missing} />);
     const single = screen.getByRole("list", { name: "Single interactions" });
     const journeys = screen.getByRole("list", { name: "Whole journeys" });
@@ -86,7 +102,7 @@ describe("home", () => {
         .map((card) => card.id.replace(/^demo-/, "")),
     );
     expect(ids).toEqual([...SINGLE_ORDER, ...JOURNEY_ORDER]);
-    expect([...ids].sort()).toEqual(DEMOS.map((demo) => demo.id).sort());
+    expect([FEATURED, ...ids].sort()).toEqual(DEMOS.map((demo) => demo.id).sort());
   });
 
   it("gives each card the problem, the difference, the length, and one main and one second action", () => {
@@ -96,9 +112,10 @@ describe("home", () => {
       expect(card.getByText(demo.today)).toBeTruthy();
       expect(card.getByText(demo.here)).toBeTruthy();
       expect(card.getByText(new RegExp(`^${demo.steps} steps, about \\d+ min$`))).toBeTruthy();
-      expect(
-        card.getByRole("link", { name: `Try it yourself: ${demo.title}` }).className,
-      ).toContain("button--primary");
+      const main = card.getAllByRole("link", { name: /^Try it yourself/ });
+      expect(main).toHaveLength(1);
+      expect(main[0]?.textContent).toContain(`Try it yourself: ${demo.title}`);
+      expect(main[0]?.className).toMatch(/button--primary|route--full/);
       expect(card.getByRole("link", { name: /^Watch/ }).getAttribute("href")).toBe(
         `/watch/${demo.id}`,
       );

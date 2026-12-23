@@ -28,13 +28,15 @@ async function axe(page: Page): Promise<string[]> {
   );
 }
 
+/** Fold the Lens, or open it with its detail (map and log) showing: everything it can hold. */
 async function setLensCollapsed(page: Page, collapsed: boolean): Promise<void> {
   const found = await page.evaluate((value) => {
     const lens = document.querySelector("solid-lens") as
-      | (HTMLElement & { collapsed?: boolean })
+      | (HTMLElement & { collapsed?: boolean; detailOpen?: boolean })
       | null;
     if (lens === null) return false;
     lens.collapsed = value;
+    if (!value) lens.detailOpen = true;
     return true;
   }, collapsed);
   if (!found) throw new Error(`no <solid-lens> on ${page.url()}`);

@@ -6,6 +6,7 @@
  */
 import { type AppNote, TOUR_STEP_LIMITS, type TourStep } from "@mortgage/demo-kit/contracts";
 import { isAppSlug, isOrgSlug, isPodOwner } from "@mortgage/demo-kit/registry";
+import { PREPARATION_STEP } from "@mortgage/lens/model";
 import { z } from "zod";
 
 export const CHIP_KINDS = [
@@ -149,6 +150,8 @@ export function validateTour(steps: unknown[], opts: ValidateOptions = {}): Tour
   steps.forEach((raw, i) => {
     const rawId = typeof raw === "object" && raw && "id" in raw ? raw.id : undefined;
     if (typeof rawId === "string") {
+      if (rawId === PREPARATION_STEP)
+        issues.push(`step ${i + 1} (${rawId}): the id is kept for the requests that set a demo up`);
       if (ids.has(rawId)) issues.push(`step ${i + 1} (${rawId}): duplicate id`);
       ids.add(rawId);
     }

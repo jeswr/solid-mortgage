@@ -6,8 +6,8 @@
  * so and links nowhere.
  */
 import { Link } from "wouter";
-import { type Demo, tourLength } from "../demos.ts";
-import { startTourFresh, tourUrl } from "../demos-links.ts";
+import { type Demo, type DemoTour, tourLength } from "../demos.ts";
+import { shortTourUrl, startTourFresh, tourUrl } from "../demos-links.ts";
 import { formatDuration, isoDuration } from "../format.ts";
 import { TodayHere } from "./Framing.tsx";
 import { ArrowIcon } from "./icons.tsx";
@@ -18,14 +18,41 @@ export interface DemoCardProps {
   part?: string;
   /** Marks the first of a role's demos. */
   first?: boolean;
+  /** The demo the list opens with: across its whole width, with a time under each route. */
+  featured?: boolean;
 }
 
-export function DemoCard({ demo, part, first = false }: DemoCardProps) {
+/** The two ways through a demo that has a five-minute version, side by side. */
+function Routes({ demo, tour }: { demo: Demo; tour: DemoTour }) {
+  return (
+    <ul className="routes" aria-label={`Two ways to take the ${demo.title} demo`}>
+      <li>
+        <a href={tourUrl(tour)} onClick={startTourFresh} className="route route--full">
+          <span className="route__name">
+            Try it yourself<span className="visually-hidden">: {demo.title}</span>, in full{" "}
+            <ArrowIcon />
+          </span>
+          <span className="route__length">{tourLength(demo)}</span>
+        </a>
+      </li>
+      <li>
+        <a href={shortTourUrl(tour)} onClick={startTourFresh} className="route">
+          <span className="route__name">
+            Five-minute version<span className="visually-hidden">: {demo.title}</span> <ArrowIcon />
+          </span>
+          <span className="route__length">{demo.shortSteps} steps, the rest done for you</span>
+        </a>
+      </li>
+    </ul>
+  );
+}
+
+export function DemoCard({ demo, part, first = false, featured = false }: DemoCardProps) {
   const headingId = `demo-${demo.id}-title`;
   const live = demo.status === "live";
   return (
     <article
-      className={`demo-card demo-card--${demo.status}`}
+      className={`demo-card demo-card--${demo.status}${featured ? " demo-card--featured" : ""}`}
       id={`demo-${demo.id}`}
       aria-labelledby={headingId}
     >
@@ -36,7 +63,9 @@ export function DemoCard({ demo, part, first = false }: DemoCardProps) {
           <span className="badge badge--coming">{demo.framing.label}</span>
         ) : null}
         <span className="demo-card__sector">{demo.sectors.join(", ")}</span>
-        {live ? <span className="demo-card__length">{tourLength(demo)}</span> : null}
+        {live && demo.shortSteps === undefined ? (
+          <span className="demo-card__length">{tourLength(demo)}</span>
+        ) : null}
       </p>
       <h3 id={headingId} className="demo-card__title">
         {demo.title}
@@ -49,9 +78,17 @@ export function DemoCard({ demo, part, first = false }: DemoCardProps) {
       <TodayHere demo={demo} />
       {live && demo.tour !== undefined ? (
         <div className="demo-card__actions">
-          <a href={tourUrl(demo.tour)} onClick={startTourFresh} className="button button--primary">
-            Try it yourself<span className="visually-hidden">: {demo.title}</span> <ArrowIcon />
-          </a>
+          {demo.shortSteps === undefined ? (
+            <a
+              href={tourUrl(demo.tour)}
+              onClick={startTourFresh}
+              className="button button--primary"
+            >
+              Try it yourself<span className="visually-hidden">: {demo.title}</span> <ArrowIcon />
+            </a>
+          ) : (
+            <Routes demo={demo} tour={demo.tour} />
+          )}
           <Link href={`/watch/${demo.id}`} className="button button--secondary">
             <span>
               Watch<span className="visually-hidden"> the {demo.title} video</span>

@@ -1,6 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 import "fake-indexeddb/auto";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import { PREPARATION_STEP } from "@mortgage/lens/model";
 import { describe, expect, it } from "vitest";
 import { parseTourParams, TourEngine, type TourOptions } from "../src/engine.js";
 import { idbStore, memoryStore } from "../src/store.js";
@@ -60,6 +61,17 @@ describe("TourEngine", () => {
     expect(t.ingest(write)).toBe(true);
     await new Promise((r) => setTimeout(r));
     expect(t.isDone("certify")).toBe(true);
+  });
+
+  // A step opened by a direct link was ticked off by the page writing the demo's starting records.
+  it("is not completed by a request that sets the demo up", async () => {
+    const t = await TourEngine.create(options());
+    const setUp: LensEntry = { ...write, tour: { demo: "trail", step: PREPARATION_STEP } };
+    expect(t.ingest(setUp)).toBe(false);
+    expect(t.ingest(setUp, { replayed: true })).toBe(false);
+    await new Promise((r) => setTimeout(r));
+    expect(t.isDone("certify")).toBe(false);
+    expect(t.ingest({ ...write, id: 2 })).toBe(true);
   });
 
   it("is done from its signal, and settles once everything it expects has arrived", async () => {

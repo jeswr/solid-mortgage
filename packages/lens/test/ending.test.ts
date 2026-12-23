@@ -126,12 +126,14 @@ describe("the ending", () => {
 });
 
 describe("the step card", () => {
-  it("keeps the count, the chapter and the day apart, so that only the chapter gives way", () => {
+  it("says the count and the day in full; the chapter is a tooltip and the log's heading", () => {
     const { root } = mount([]);
     const meta = root.querySelector(".step-meta");
-    expect(meta?.querySelector(".chapter")?.textContent).toContain("A chapter with quite");
-    expect(meta?.querySelector(".chapter")?.textContent).not.toContain("Step 7 of 7");
+    // It used to be cut to "4 When the jo…" between the two.
+    expect(meta?.getAttribute("title")).toContain("A chapter with quite");
+    expect(meta?.textContent).not.toContain("A chapter with quite");
     expect(meta?.textContent).toContain("Step 7 of 7");
+    expect(meta?.querySelector(".day")?.textContent).toContain("(simulated)");
   });
 
   it("says allowed and refused in words; the status stays in the markup and the Raw tab", () => {

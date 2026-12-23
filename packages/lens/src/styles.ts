@@ -103,6 +103,8 @@ aside.lens {
 }
 .peek-count { color: var(--brand); font-size: 0.86em; }
 .peek-count::after { content: " ·"; }
+.peek-why .lens-refusal { display: block; }
+.peek-why .lens-refusal svg { width: 15px; height: 15px; vertical-align: -3px; margin: 0 4px 0 0; }
 .peek-why {
   margin-top: 4px; color: var(--ink-2); font-size: 0.9em; line-height: 1.3;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
@@ -144,17 +146,20 @@ aside.lens {
   text-transform: uppercase; color: var(--ink-3);
 }
 
-/* ---- zone 1: step card ------------------------------------------------------------------ */
+/* ---- step card -------------------------------------------------------------------------- */
 .step { background: linear-gradient(180deg, var(--brand-soft), var(--paper) 85%); }
 :host([mode="free"]:not([ended])) .step, :host([mode="present"]) .step { display: none; }
+.step { border-bottom: 0; }
+/* Four controls on one line of the dock. */
+.step-actions .btn { padding-inline: 9px; }
+.step-actions .restart { padding-inline: 0; }
 .step .step-meta { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; font-size: 0.82em; color: var(--ink-2); }
 .step-meta strong { color: var(--brand); letter-spacing: 0.05em; text-transform: uppercase; font-size: 0.95em; }
 .step-meta strong, .step-meta .day { flex: none; }
-.step-meta .chapter { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.step h3 { margin: 4px 0 2px; font-size: 1.15em; line-height: 1.3; }
-.step p { margin: 0 0 8px; color: var(--ink-2); }
+.step h3 { margin: 6px 0 4px; font-size: 1.3em; line-height: 1.25; }
+.step p { margin: 0 0 10px; color: var(--ink); font-size: 1.05em; }
 .step-done { display: inline-flex; align-items: center; gap: 4px; color: var(--write); font-weight: 600; font-size: 0.86em; }
-.step-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.step-actions { display: flex; flex-wrap: wrap; gap: 6px 5px; align-items: center; margin-top: 6px; }
 .btn {
   border: 1px solid var(--line); background: var(--paper); border-radius: 8px;
   padding: 6px 11px; min-height: 34px; font-weight: 600; color: var(--ink);
@@ -166,9 +171,7 @@ aside.lens {
 .spacer { flex: 1; }
 .for-you { font-size: 0.86em; color: var(--ink-2); }
 .step-settling { color: var(--ink-3); font-size: 0.86em; margin: 0; }
-.practice { margin: 10px 0 0; padding: 7px 10px; border-left: 3px solid var(--line); background: var(--paper-2); font-size: 0.86em; }
-.practice p { margin: 0; }
-.practice-title { font-weight: 650; }
+.practice p { margin: 0; color: var(--ink-2); font-size: 0.93em; }
 .practice a { color: var(--brand); }
 .end h3 { font-size: 1.35em; margin-top: 0; margin-right: 44px; }
 .end .close { float: right; }
@@ -182,8 +185,32 @@ a.btn { text-decoration: none; }
 .peek a.btn { display: inline-flex; align-items: center; }
 .restart { font-size: 0.82em; color: var(--ink-3); background: none; border: 0; text-decoration: underline; padding: 4px; }
 
-/* ---- zone 2: where Solid is ------------------------------------------------------------- */
-.headline { margin: 0 0 8px; font-size: 1.02em; font-weight: 550; }
+/* ---- what Solid does here: one line, and a refusal when there is one ---------------------- */
+.where { padding-top: 14px; padding-bottom: 14px; border-bottom: 0; border-top: 1px solid var(--line-2); }
+.where-title { margin: 0 0 3px; font-size: 0.93em; font-weight: 700; color: var(--brand); }
+.where-when { font-weight: 400; color: var(--ink-3); }
+.headline { margin: 0; font-size: 1.1em; line-height: 1.4; font-weight: 550; }
+:host([mode="present"]) .headline { font-size: 1.25em; }
+:host([mode="present"]) .brand-sub { display: none; }
+.lens-refusal { display: flex; align-items: flex-start; gap: 8px; margin: 0; }
+.lens-refusal svg { flex: none; color: var(--denied); margin-top: 2px; }
+.lens-refusal b { font-weight: 650; }
+.lens-refusal-word { color: var(--denied); }
+.where .lens-refusal {
+  margin-top: 8px; padding: 9px 11px; border: 1.5px solid var(--denied); border-left-width: 5px;
+  border-radius: 8px; background: #fff7f6;
+}
+.where .lens-refusal:first-of-type { margin-top: 4px; }
+
+/* ---- the detail: chips, map and log ----------------------------------------------------- */
+.detail-bar { padding: 0 14px 12px; border-bottom: 1px solid var(--line-2); }
+.detail-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--paper); color: var(--ink-2); font-weight: 600; text-align: left;
+}
+.detail-toggle:hover { background: var(--paper-2); }
+:host([layout="sheet"]) .detail-toggle { min-height: 44px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
 .chip {
   display: inline-flex; align-items: center; gap: 5px;
@@ -203,7 +230,7 @@ a.btn { text-decoration: none; }
 .chip[data-seen="true"] .chip-state { color: inherit; }
 .chips-note { margin: 6px 0 0; font-size: 0.78em; color: var(--ink-3); }
 
-/* ---- zone 3: map ------------------------------------------------------------------------ */
+/* ---- map ------------------------------------------------------------------------ */
 .map-zone { padding-bottom: 8px; }
 .map-wrap { position: relative; }
 .map-wrap svg.map { width: 100%; height: auto; display: block; }
@@ -264,7 +291,7 @@ svg.map [role="button"]:focus-visible rect.face, svg.map [role="button"]:focus-v
   stroke: var(--focus); stroke-width: 3;
 }
 
-/* ---- zone 4: inspector ------------------------------------------------------------------ */
+/* ---- inspector ------------------------------------------------------------------ */
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 -14px 10px; padding: 0 10px; overflow-x: auto; }
 .tab {
   border: 0; background: none; padding: 8px 9px; font-weight: 600; color: var(--ink-2);
@@ -356,7 +383,7 @@ pre.turtle { white-space: pre-wrap; word-break: break-word; background: var(--pa
 .compare small { color: var(--ink-2); }
 .compare .ok .big { color: var(--write); }
 .compare .no .big { color: var(--denied); }
-.caveat { margin: 6px 0 0; font-size: 0.88em; color: var(--ink); border-top: 1px dashed var(--line); padding-top: 6px; }
+.caveat { margin: 6px 0 0; font-size: 0.93em; color: var(--ink-2); }
 
 .foot { padding: 10px 14px; display: flex; justify-content: flex-end; }
 .ledger-link {

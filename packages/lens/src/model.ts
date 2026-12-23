@@ -26,7 +26,7 @@ import {
   podRelative,
   within,
 } from "./paths.js";
-import type { DrawerSpec, GrantInfo, LensConfig } from "./types.js";
+import { type DrawerSpec, type GrantInfo, type LensConfig, PREPARATION_STEP } from "./types.js";
 
 export type PodEntry = { source: "pod" } & PodEvent;
 export type AppEntry = { source: "app"; id: number; at: string } & AppNote;
@@ -768,6 +768,11 @@ export class LensModel {
   /** Is this drawer bookkeeping (access requests, policies), not documents? */
   isRecordDrawer(path: string): boolean {
     return this.recordDrawers.includes(drawerPathOf(path));
+  }
+
+  /** The latest entry that is not part of bringing the pods to where a demo starts. */
+  latest(): Received | undefined {
+    return this.received.findLast((r) => r.step !== PREPARATION_STEP);
   }
 
   entriesForStep(step: string | undefined): Received[] {

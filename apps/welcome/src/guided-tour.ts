@@ -53,8 +53,11 @@ async function calendar() {
 
 /** Mount the tour's step card and the Solid Lens on this page. */
 export async function mountGuidedTour(): Promise<void> {
+  const guided = guidedDemo(window.location.search) !== undefined;
   const { lens, tour } = await mountDemo({
     app: APP,
+    // Until someone is on the tour the page is about choosing a demo, and nothing has happened yet.
+    folded: !guided,
     calendar: await calendar(),
     holder: MORTGAGE_HOLDER,
     lens: mortgageLens(),
@@ -63,7 +66,6 @@ export async function mountGuidedTour(): Promise<void> {
     tour: mortgageTour(),
   });
   if (tour === undefined) return;
-  const guided = guidedDemo(window.location.search) !== undefined;
   if (guided) {
     if (tour.mode === "free") await tour.setMode("guided");
   } else if (tour.current?.id === tour.steps[0]?.id && !tour.isDone(tour.steps[0]?.id ?? "")) {
@@ -71,6 +73,9 @@ export async function mountGuidedTour(): Promise<void> {
     // the Lens describes the data vault instead of a step whose button is not on the page.
     lens.setMode("free");
     lens.setStep(null);
+  } else if (tour.mode !== "free" && lens.getAttribute("layout") === "dock") {
+    // Back here part-way through the tour: its step is what they want to see.
+    lens.collapsed = false;
   }
 }
 

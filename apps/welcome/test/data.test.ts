@@ -13,7 +13,7 @@ import { isAppSlug, ORG_SLUGS } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { describe, expect, it } from "vitest";
 import { contrast, textOn } from "../src/colour.ts";
-import { DEMOS, demoById, tourLength, tourMinutes } from "../src/demos.ts";
+import { DEMOS, demoById, demosOfScale, tourLength, tourMinutes } from "../src/demos.ts";
 import { guidedDemo, tourUrl } from "../src/demos-links.ts";
 import { formatClock, formatDuration, isoDuration } from "../src/format.ts";
 import { demosFor, ROLES, roleFrom, searchFor } from "../src/roles.ts";
@@ -70,11 +70,12 @@ describe("the demo list", () => {
     expect(DEMOS.filter((demo) => demo.id === "mortgage").map(tourLength)).toEqual([
       "24 steps, about 16 min",
     ]);
-    // The page's own words: "five to sixteen minutes", "five to seven" and "six or more".
-    const minutes = (scale: string) =>
-      DEMOS.filter((demo) => demo.scale === scale).map(tourMinutes);
+    expect(demoById("mortgage")?.shortSteps).toBe(SHORT_TOUR.length);
+    // The page's own words: "five to sixteen minutes", "five to seven" and "six to eight".
+    const minutes = (scale: string) => demosOfScale(scale as "single" | "journey").map(tourMinutes);
     expect([Math.min(...minutes("single")), Math.max(...minutes("single"))]).toEqual([5, 7]);
-    expect([Math.min(...minutes("journey")), Math.max(...minutes("journey"))]).toEqual([6, 16]);
+    expect([Math.min(...minutes("journey")), Math.max(...minutes("journey"))]).toEqual([6, 8]);
+    expect(Math.max(...DEMOS.map(tourMinutes))).toBe(16);
     // "The five-minute version" holds at the same pace, give or take a minute.
     expect((SHORT_TOUR.length * 40) / 60).toBeLessThanOrEqual(6);
   });

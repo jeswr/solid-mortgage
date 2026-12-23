@@ -110,10 +110,16 @@ test("present mode hides the step card and enlarges the Lens; window.__demo driv
   await open(page, "/payroll/?tour=trail&step=certify&present=1");
   await expect(page.locator("solid-lens")).toHaveAttribute("mode", "present");
   await expect(card(page)).toBeHidden();
+  // The recorder rings the map and the headline without asking for a view first.
+  await expect(page.locator("solid-lens .map-zone")).toBeVisible();
+  await expect(page.locator("solid-lens .zone.where .headline")).toBeVisible();
+  await expect(page.locator("solid-lens .detail-toggle")).toBeHidden();
   await page.evaluate(() => window.__demo?.present(false));
   await expect(page.locator("solid-lens")).toHaveAttribute("mode", "guided");
   await expect(card(page)).toBeVisible();
+  await expect(page.locator("solid-lens .map-zone")).toBeHidden();
   await page.evaluate(() => window.__demo?.lens("grants"));
+  await expect(page.locator("solid-lens [role=tabpanel]:not([hidden])")).toBeVisible();
   await expect(page.locator("solid-lens [role=tab][aria-selected=true]")).toHaveText("Grants");
   // The examiner view of the journey ledger is reachable the same way.
   await page.evaluate(() => window.__demo?.lens("examiner"));
