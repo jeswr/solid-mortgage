@@ -4,8 +4,8 @@
  * and the five-minute version, which runs the steps it leaves out for the visitor against the
  * same pods (`SHORT_TOUR` in content/mortgage/tour.ts).
  */
-import { SHORT_TOUR, SOURCE_IDS } from "@mortgage/content/mortgage/tour";
 import { expect, type Page, test } from "@playwright/test";
+import { SHORT_TOUR, TOUR } from "../content/mortgage/tour.ts";
 
 interface DemoState {
   step: string;
@@ -46,17 +46,17 @@ test("the five-minute version goes from the front door to the ledger", async ({ 
     await expect
       .poll(async () => (await stateOf(page))?.done.includes(step), { timeout: 60_000 })
       .toBe(true);
-    // Some steps move on by themselves, to the page the next one starts on.
+    // Approving ends on another app's page: a press while that page loads is lost, so press again.
     await expect(async () => {
       const now = (await stateOf(page))?.step;
       if (now === step) await lens.locator('[data-lens="next"]').click({ timeout: 2000 });
-      expect((await stateOf(page))?.step).not.toBe(step);
+      expect((await stateOf(page))?.step).toBe(SHORT_TOUR[i + 1]);
     }).toPass({ timeout: 60_000 });
   }
 
   // Every step a later one needs was really done; the two pre-qualification steps are not claimed.
   const done = new Set((await stateOf(page))?.done);
-  const left = Object.keys(SOURCE_IDS).filter((id) => !done.has(id));
+  const left = TOUR.map((step) => step.id).filter((id) => !done.has(id));
   expect(left.filter((id) => !["lender-b-received", "ledger"].includes(id))).toEqual([]);
 
   await lens.locator('[data-lens="next"]').click();

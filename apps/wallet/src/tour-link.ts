@@ -26,9 +26,16 @@ export function currentStepId(): string | undefined {
   return engine.current?.id;
 }
 
-/** The demo whose guided tour is running, or undefined in free play. */
+/**
+ * The page was opened by the tour. Every page starts with the tour's first step on offer, so an
+ * address with no tour in it, on that first step, is someone looking around by themselves.
+ */
+const openedByTour = new URLSearchParams(window.location.search).has("tour");
+
+/** The demo whose guided tour the visitor is taking, or undefined when they are not taking one. */
 function currentDemo(): string | undefined {
-  return engine === undefined || engine.mode === "free" ? undefined : engine.demo;
+  if (engine === undefined || engine.mode === "free") return undefined;
+  return openedByTour || engine.index > 0 ? engine.demo : undefined;
 }
 
 export function useTourDemo(): string | undefined {

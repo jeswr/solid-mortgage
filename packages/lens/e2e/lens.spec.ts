@@ -239,7 +239,8 @@ test.describe("accessibility", () => {
     const lens = page.locator("solid-lens");
     await expect(lens).toHaveAttribute("layout", "sheet");
     await expect(lens).toHaveAttribute("collapsed", "");
-    expect((await lens.boundingBox())?.height).toBe(64);
+    // Room for the step's whole title and its buttons.
+    expect((await lens.boundingBox())?.height).toBe(118);
     await expect(page.locator("solid-lens .peek-title")).toContainText("Step 7 of 7");
     await axe(page);
     await page.locator("solid-lens .bar button[aria-expanded=false]").click();
@@ -571,11 +572,15 @@ test("a burst of live entries, one per task, is drawn once per frame and loses n
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       observer.disconnect();
       channel.port1.close();
-      return { rebuilds, shown: panel.querySelectorAll("ol.entries > li").length };
+      // The same line repeated is one row that says how often ("×400").
+      const shown = [...panel.querySelectorAll("ol.entries > li")]
+        .map((li) => Number(li.querySelector(".times")?.textContent?.replace(/\D/g, "") || 1))
+        .reduce((sum, times) => sum + times, 0);
+      return { rebuilds, shown };
     },
     [template, burst] as const,
   );
-  // Every entry is in the step panel...
+  // Every entry is counted in the step panel...
   expect(result.shown).toBeGreaterThanOrEqual(burst);
   // ...drawn in far fewer passes than there were entries (once per frame, not once per entry).
   expect(result.rebuilds).toBeGreaterThan(0);
