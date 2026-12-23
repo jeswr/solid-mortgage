@@ -71,6 +71,24 @@ function ScrollToTop({ device }: { device: RefObject<HTMLDivElement | null> }) {
   return null;
 }
 
+/**
+ * The part of the device that scrolls. Without a menu (the carer's page) it can hold nothing to
+ * tab to, so it takes focus itself: the keyboard could not scroll it otherwise.
+ */
+function DeviceScreen({ children }: { children: ReactNode }) {
+  const device = useRef<HTMLDivElement>(null);
+  const [location] = useLocation();
+  const { holder } = useWallet();
+  const menu = tabsFor(location, holder).length > 0;
+  return (
+    <div className="device-screen" ref={device} {...(menu ? {} : { tabIndex: 0 })}>
+      <ScrollToTop device={device} />
+      {children}
+      <TabBar />
+    </div>
+  );
+}
+
 /** A screen inside the device: its title bar, content and the tab bar. */
 export function Screen({
   title,
@@ -198,7 +216,6 @@ export function App({
   holder?: HolderId;
   demoHolder?: HolderId;
 }) {
-  const device = useRef<HTMLDivElement>(null);
   return (
     <DemoTrust org={org}>
       <WalletProvider
@@ -210,8 +227,7 @@ export function App({
         <Router {...(hook === undefined ? { base: ROUTER_BASE, hook: useDemoLocation } : { hook })}>
           {hook === undefined ? <HolderInUrl demoHolder={demoHolder} /> : null}
           <div className="device">
-            <div className="device-screen" ref={device}>
-              <ScrollToTop device={device} />
+            <DeviceScreen>
               <Screens>
                 <Switch>
                   <Route path="/" component={Home} />
@@ -234,8 +250,7 @@ export function App({
                   <Route component={NotFound} />
                 </Switch>
               </Screens>
-              <TabBar />
-            </div>
+            </DeviceScreen>
           </div>
         </Router>
       </WalletProvider>
