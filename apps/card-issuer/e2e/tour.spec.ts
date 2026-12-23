@@ -75,6 +75,8 @@ test("the reusable-KYC tour, all seven steps, with the pods read back", async ({
   await expect(page.getByTestId("bank-kyc-withdrawn")).toContainText("Withdrawn.", {
     timeout: 60_000,
   });
+  // Reported once: the offer to report it used to stay, about the statement just signed.
+  await expect(page.locator('[data-tour="bank-kyc-report-lost"]')).toHaveCount(0);
   await checkPage(page);
   expect((await readAs(page, "bank", "bank/issued/kyc-attestation-v2")).status).toBe(200);
   expect((await readAs(page, null, "bank/status/list")).status).toBe(200);
@@ -120,4 +122,18 @@ test("the reusable-KYC tour, all seven steps, with the pods read back", async ({
       { timeout: 30_000 },
     )
     .toBe(200);
+});
+
+test("the access log opened first says nothing has happened, and where to start", async ({
+  page,
+}) => {
+  // It used to list seven zeros.
+  await page.goto("/wallet/kyc/ledger");
+  await expect(page.getByText("Nothing has happened yet.")).toBeVisible({ timeout: 90_000 });
+  await expect(page.locator(".kyc-totals")).toHaveCount(0);
+  await page.getByRole("link", { name: "Start Alex's story from the beginning" }).click();
+  await expect(page).toHaveURL(/\/bank\/kyc\?.*step=attestation/);
+  await expect(page.getByRole("button", { name: "Get signed statement" })).toBeEnabled({
+    timeout: 60_000,
+  });
 });
