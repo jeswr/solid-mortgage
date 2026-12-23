@@ -93,9 +93,10 @@ export const SEATS: readonly SeatOutcome[] = Object.freeze([
   },
   {
     changes:
-      "The boarding data comes from its source: contact details, evidence of insurance and the payment instruction, under your own grant.",
+      "Contact details, evidence of insurance and the payment instruction come from the borrower's vault, under your own permission.",
     seat: "Servicer",
-    stays: "The transfer notices, their deadlines and the 60-day payment protection are the same.",
+    stays:
+      "Loan balance, terms and history still come from the prior servicer. The notices, their deadlines and the 60-day payment protection are the same.",
   },
   {
     changes:

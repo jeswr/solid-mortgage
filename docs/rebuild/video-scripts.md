@@ -34,6 +34,7 @@ The tour engine exposes `window.__demo` (`design.md` §d.6), so the recorder nee
 | `lens <view>` | Switches the Solid Lens: `map`, `step`, `grants`, `not-shared`, `raw`, `ledger`, `totals`, `examiner` |
 | `ring-lens <part>` | Rings part of the Lens: `headline`, `map`, `last` (newest entry), `edge:<org-slug>`, `drawer:<name>` |
 | `chip <text>` | Sets the corner label naming the organisation on screen (set automatically by `step`; use to override) |
+| `offstage <step-id> …` | Runs those tour steps for real, without showing them, so a video can skip to the next step worth watching. The page on screen stays; the Lens counts what they did |
 | `open <slug> <path>` | Free navigation outside the tour order |
 
 Step ids below are normative: `content/<demo>/tour.ts` must use them.
@@ -43,185 +44,145 @@ Step ids below are normative: `content/<demo>/tour.ts` must use them.
 # Mortgage
 
 ```
-title: A mortgage on Solid: thirteen applications, one data vault
-target: 5:25 · about 700 words
-steps: welcome, payroll-share, bank-share, bureau-share, prove, lender-b-received, apply-consent, apply-submit,
-       credit-aus, aus-sources, loan-estimate, order-services, appraisal, title-commitment, insurance, conditions,
-       closing-disclosure, signing, recording, sale, servicer, revoke, refused, ledger
+title: A mortgage where nobody asks twice
+target: 4:45 · about 690 words
+steps: welcome, payroll-share, bank-share, bureau-share, wallet-prove, lender-b-received, apply-consent, apply-submit, desk-credit-aus, aus-source-checks, intent-to-proceed, order-services, appraisal-report, title-commitment, insurance-bind, refresh-clear, cd-received, closing-sign, county-record, deliver-loan, servicer-connect, revoke-juniper, denied-read, ledger
 ```
 
-## Thirteen applications, one data vault {#intro}
+## The call before closing {#call}
 
 [do: card title]
-This is a mortgage, from the first enquiry to the first payment, rebuilt on Solid. Twelve organisations take part. All of them are fictional, and each has its own application.
+It's a week before closing, and someone at the lender is calling the borrower's employer. They checked the job weeks ago. Now they have to check it again.
 
 [do: card copies]
-Today, each of those organisations collects its own copy of the borrower's documents.
+If you work in mortgages, you know that call. And it isn't only jobs. The lender collects the records, the investor checks them again, the servicer asks for some of them once more, and everyone ends up holding copies they have to protect.
 
-Here the borrower, Alex, keeps the data in a data vault: a Solid pod that Alex controls, acting as a vault. Each organisation asks for the part it needs.
+Now suppose each record was signed once, by the company that knows it's true, and the borrower kept it.
 
-[pause: 0.5]
+[pause: 0.6]
+
+## Signed by whoever knows {#signed}
 
 [do: step welcome]
-Before we start, look at the panel on the right. This is the Solid Lens. It shows every read, every write and every permission on Alex's vault, as it happens.
+Alex is buying a house, and has a data vault: a private store online that opens only to the companies Alex says yes to. It's built on Solid, an open web standard.
 
 [do: ring-lens map]
-In the middle is Alex's vault, drawn as a cabinet with a drawer for each kind of record. Organisations appear around it as they take part, and each line to the vault is a grant.
-
-[pause: 1]
-
-## Getting ready {#ready}
+The panel on the right shows the vault. When a company reads something, or gets turned away, you'll see it there.
 
 [do: step payroll-share]
-Alex starts with the payroll provider their employer uses.
+Alex asks Ledgerly, the payroll company, to confirm the job and the salary.
 
 [do: act]
-It signs a statement of employment and income, and writes it to the vault as a verifiable credential.
+Ledgerly signs that record and puts it in the vault. Any lender Alex lets in can check that signature on the spot, like holding a twenty up to the light. No need to call Ledgerly.
 
 [do: step bank-share]
 [do: act]
-The bank does the same for savings.
+Alex's bank does the same for savings.
 
 [do: step bureau-share]
 [do: act]
-And the credit bureau, for a credit summary.
-
-Three issuers, one place. Each record can be checked later without calling the issuer.
+And the credit bureau signs a summary of Alex's credit.
 
 [pause: 0.5]
 
-## Shopping without handing over data {#shop}
+## A yes without the number {#shop}
 
-[do: step prove]
-Now Alex shops around.
+[do: step wallet-prove]
+Alex asks two lenders for a quote. Both want to know two things. Does Alex earn at least seven thousand dollars a month? And is the credit score six twenty or better?
 
-Two lenders ask the same thing: is income at least seven thousand dollars a month, and is the credit score at least six hundred and twenty?
+Imagine proving you're over twenty-one without showing your birthday. Alex can do that with a salary.
 
 [do: act]
-The wallet answers with a proof. Each lender learns yes or no, and nothing else.
+Each lender gets a yes it can rely on, because it rests on what Ledgerly and the credit bureau signed.
 
 [do: step lender-b-received]
-This is everything the second lender holds: an answer, and who vouches for it.
+Here's everything one of those lenders, Copperfield, ends up with. Two yeses, and who stands behind them. It never sees the salary or the score, so it doesn't have to protect them.
 
-[pause: 0.5]
+[pause: 0.6]
 
 ## Applying {#apply}
 
 [do: step apply-consent]
-Alex's offer on a house is accepted, so it is time to apply.
-
-The lender asks for access, and the wallet shows what is being asked: which records, for what purpose, until when, and who else will see them.
+Alex picks the other lender, Juniper. Now Juniper needs the real figures, and it has to say which records, what for, until when, and who else will read them.
 
 [do: act]
-[then: ring-lens edge:lender]
-Approving creates a grant. You can see it appear in the Lens.
+Alex approves it.
 
 [do: step apply-submit]
-The application fills itself in from the vault. Every field shows where it came from.
+[do: act]
+Most of the application fills itself in, with income and savings already signed for. Juniper still pulls its own credit report.
+
+[do: offstage desk-credit-aus]
+[then: step aus-source-checks]
+If you buy loans, watch this part. Castellan is the investor, and it doesn't have to take Juniper's word for Alex's income.
+
+It reads the same signed records itself, and checks the signatures. If anyone had changed a number on the way, the check would fail.
+
+[pause: 0.6]
+
+## The week before closing {#week}
+
+[do: offstage intent-to-proceed]
+[then: step order-services]
+Then come a few weeks of ordinary work: the appraisal, the title search, the insurance.
 
 [do: act]
-Once the lender has six key items, US rules give it three business days to send a Loan Estimate.
+[then: offstage appraisal-report title-commitment insurance-bind]
+Each company reads the one or two records its job needs. None of the three ever sees what Alex earns.
 
-[pause: 0.5]
-
-[do: step credit-aus]
-[do: act]
-On the lender's side, the loan officer pulls a credit report and runs automated underwriting.
-
-The lender's own credit report does not come from the vault, and the Lens says so.
-
-[do: step aus-sources]
-The underwriting service reads two credentials at source, income and assets, and checks each signature.
-
-[do: step loan-estimate]
-[do: act]
-The Loan Estimate arrives in the vault the next day, and Alex confirms they want to go ahead.
-
-[pause: 0.5]
-
-## Processing {#processing}
-
-[do: step order-services]
-[do: act]
-The processor orders an appraisal, a title search, a flood check and tax transcripts.
-
-[do: step appraisal]
-[do: act]
-The appraiser is assigned independently of the lender's sales staff. They read the property record and the purchase contract.
-
-[do: lens not-shared]
-They never see Alex's income, savings or credit.
-
-[do: step title-commitment]
-[do: act]
-The title company reads a name and a contract, and writes its commitment to the vault.
-
-[do: step insurance]
-[do: act]
-The insurer quotes from property facts already in the vault. It writes evidence of insurance once, for the lender to read.
-
-[do: step conditions]
-A month on, the lender must check employment again, within ten business days of closing.
+[do: step refresh-clear]
+Now it's a week before closing, and Juniper has to make sure Alex still has the job. This is where that call normally happens.
 
 [do: act]
-That is a fresh credential from the payroll provider, not a phone call.
+Instead, Juniper sends one request. Ledgerly signs a new record from today's payroll, and the old one is cancelled. No phone call. The underwriter clears the loan.
 
-The loan is clear to close.
+[pause: 0.6]
 
-[pause: 0.5]
+## When it's over {#after}
 
-## Closing {#closing}
-
-[do: step closing-disclosure]
-[do: act]
-The Closing Disclosure lands in the vault. Three business days must pass before signing.
-
-[do: step signing]
-[do: act]
-At the title company, Alex signs. Signed copies go to the vault.
-
-[do: step recording]
-[do: act]
-The deed is recorded with the county. Solid plays no part here, because land records are public. The Lens says that too.
-
-[pause: 0.5]
-
-## After closing {#after}
-
-[do: step sale]
-[do: act]
-The lender sells the loan. That is between organisations, but the notice to Alex arrives in the vault.
-
-[do: step servicer]
-[do: act]
-A new company will collect the payments. It asks for three things: contact details, the insurance policy, and a payment account.
-
-[do: step revoke]
-The original lender no longer needs Alex's live data.
+[do: offstage cd-received closing-sign county-record]
+[then: step deliver-loan]
+Alex signs, and gets the keys.
 
 [do: act]
-So Alex withdraws its access.
+A week later, Juniper sells the loan to Castellan.
 
-[do: step refused]
+[do: step servicer-connect]
 [do: act]
-When the lender tries to read the bank data again, the vault refuses.
+A new company, Marigold, starts collecting the payments. It reads Alex's contact details, proof of insurance and payment instruction, and that's all.
 
-The lender keeps the loan file the law requires it to keep. What has ended is its access to Alex's data at source.
+[do: step revoke-juniper]
+But what about Juniper? It sold the loan, and it can still open Alex's bank record. Alex can see that, and end it.
 
-[pause: 0.5]
+[do: act]
+One button.
 
-## The whole journey {#ledger}
+[do: step denied-read]
+So what happens if Juniper looks again?
+
+[do: act]
+[pause: 1.4]
+
+It's refused.
+
+[pause: 1.6]
+
+Juniper still keeps its loan file, as the law requires. What it loses is the way back into Alex's vault.
+
+[pause: 0.6]
+
+## What changed {#end}
 
 [do: step ledger]
-This is the whole journey on one page: every organisation, every record, every grant, and what each one never saw.
+The vault kept a log of the whole mortgage: who read what, and when.
 
 [do: lens totals]
-Thirteen applications. Nine grants. No documents uploaded.
+Nine organisations were given access. Alex uploaded no documents.
 
-[pause: 0.5]
+Remember that call, a week before closing? Here, it was one request. The lender and the investor worked from the same signed facts. And Alex decided who could look, and when to stop.
 
 [do: card join]
-Everything you saw ran in a browser, on open standards. Try it yourself from the welcome page, or join the EDMA Solid Community of Practice. We meet every week.
+The companies here are invented, but the signatures and the refusal are real, and it all runs in your browser. Try it yourself, and come and help shape it at the EDMA Solid Community of Practice.
 
 [pause: 2.5]
 

@@ -15,7 +15,7 @@ the Solid Suite walkthrough recorder; one generic `scenes.ts` serves every demo
 | `record.ts` | Check, rehearse or record one demo |
 | `voice.ts` | Prepare narration takes and split them into clips |
 | `publish.ts` | Re-encode recordings for the web into `published/` (committed, served by the site) |
-| `scenes.ts` | The actions: `card`, `step`, `act`, `ring`, `lens`, `ring-lens`, `chip`, `open` |
+| `scenes.ts` | The actions: `card`, `step`, `act`, `offstage`, `ring`, `lens`, `ring-lens`, `chip`, `open` |
 | `lib/` | Narration parser, the static check, screencast capture, the pointer and rings, the mux |
 | `stage/` | The overlay injected into every page (pointer, rings, organisation chip, cross-fades) |
 

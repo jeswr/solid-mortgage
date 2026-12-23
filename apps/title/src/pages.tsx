@@ -314,8 +314,8 @@ export function ClosingRoom({ file }: { file: FileState }) {
       </TableScroll>
       <p className="muted">
         The borrower's copies and the settlement statement are delivered to Alex's vault. The
-        original note is held for the lender; the deed and the mortgage go to the county. A loan to
-        buy a home has no three-day right to cancel.
+        registered original of the note is controlled by the lender; the deed and the mortgage go to
+        the county. A loan to buy a home has no three-day right to cancel.
       </p>
       <div className="actions">
         <button

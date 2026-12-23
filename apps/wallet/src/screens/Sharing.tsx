@@ -80,7 +80,7 @@ function AccessRules({ grant }: { grant: GrantItem }) {
   );
 }
 
-function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(who: string): void }) {
+function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }) {
   const { run, world } = useWallet();
   const w = world();
   const { record, history } = grant;
@@ -97,7 +97,6 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(who: stri
   );
   const end = explainEnd(
     endOfPermissions(agreement.permissions.map((permission) => permission.end)),
-    w.calendar,
   );
   const dayLabel = (date: Date) => w.calendar.label(w.calendar.dayOf(isoDay(date)));
   const [busy, setBusy] = useState(false);
@@ -114,7 +113,7 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(who: stri
     setError(undefined);
     try {
       await run((current) => revokeGrant(current, code));
-      onRevoked(who);
+      onRevoked();
     } catch (caught) {
       setError(caught);
     } finally {
@@ -197,9 +196,28 @@ const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "cent
 /** Sharing: every grant by organisation, with scope, end and state; Revoke for active ones. */
 export function Sharing() {
   const grants = usePodData(readGrants);
-  const [withdrawn, setWithdrawn] = useState<string>();
-  const active = grants.data?.filter((grant) => grant.record.state === "active") ?? [];
-  const ended = grants.data?.filter((grant) => grant.record.state !== "active") ?? [];
+  const [withdrawn, setWithdrawn] = useState<{ policy: string; who: string }>();
+  // The grant just withdrawn is shown as withdrawn at once: the list is read again from the vault
+  // a moment later, and must not say "Active" under "Access withdrawn" until then.
+  const items = (grants.data ?? []).map((grant) =>
+    grant.record.policy === withdrawn?.policy && grant.record.state === "active"
+      ? { ...grant, record: { ...grant.record, state: "revoked" as const } }
+      : grant,
+  );
+  const active = items.filter((grant) => grant.record.state === "active");
+  const ended = items.filter((grant) => grant.record.state !== "active");
+  const card = (grant: GrantItem) => (
+    <GrantCard
+      key={grant.record.policy}
+      grant={grant}
+      onRevoked={() =>
+        setWithdrawn({
+          policy: grant.record.policy,
+          who: nameOfWebid(grant.record.agreement.assigneeIri),
+        })
+      }
+    />
+  );
   return (
     <Screen title="Sharing">
       <p className="lede">
@@ -208,8 +226,8 @@ export function Sharing() {
       </p>
       {withdrawn === undefined ? null : (
         <p className="withdrawn" role="status" ref={intoView}>
-          <Icon name="shield" /> Access withdrawn. The next request {withdrawn} makes under this
-          grant is refused.
+          <Icon name="shield" /> Access withdrawn. The next request {withdrawn.who} makes under this
+          permission is refused.
         </p>
       )}
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
@@ -218,13 +236,9 @@ export function Sharing() {
       ) : null}
       {grants.data?.length === 0 ? <Empty>You are not sharing anything yet.</Empty> : null}
       {active.length > 0 ? <h2 className="section-title">Sharing now</h2> : null}
-      {active.map((grant) => (
-        <GrantCard key={grant.record.policy} grant={grant} onRevoked={setWithdrawn} />
-      ))}
+      {active.map(card)}
       {ended.length > 0 ? <h2 className="section-title">Ended</h2> : null}
-      {ended.map((grant) => (
-        <GrantCard key={grant.record.policy} grant={grant} onRevoked={setWithdrawn} />
-      ))}
+      {ended.map(card)}
       <p className="more-links">
         <Link href="/activity">
           Consent history <Icon name="chevron-right" />

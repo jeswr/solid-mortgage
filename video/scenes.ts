@@ -415,6 +415,19 @@ export const actions: Record<string, Action> = {
     if (c.state.chip) await chip(c, c.state.chip);
   },
 
+  /** Tour steps the video leaves out but later ones need: run for real while this page stays up. */
+  async offstage(c, ...ids) {
+    await c.d.settle();
+    await page(c).evaluate(
+      (steps) => (window as unknown as PageGlobals).__demo?.run(steps),
+      ids.map((id) => findStep(c, id).id),
+    );
+    const done = await page(c).evaluate(
+      () => (window as unknown as PageGlobals).__demo?.state()?.done ?? [],
+    );
+    for (const id of ids) if (!done.includes(id)) c.d.warn(`step ${id}: not done off stage`);
+  },
+
   async ring(c, name) {
     await ringApp(c, page(c).locator(`[data-tour="${name}"]`), `[data-tour="${name}"]`);
   },

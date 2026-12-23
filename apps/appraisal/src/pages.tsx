@@ -281,9 +281,8 @@ export function Field() {
           />
           {report !== undefined ? (
             <div className="done-card" role="status">
-              <strong>Report delivered.</strong> {usd(report.valueUsd)} for {report.address}. Grant
-              The grant ends with delivery: Alex's wallet removes your access when it next applies
-              expiries.
+              <strong>Report delivered.</strong> {usd(report.valueUsd)} for {report.address}. Your
+              access to Alex's records ended with delivery.
               <Link href={`${ORDER_PATH}/review`}>See the signed report</Link>
             </div>
           ) : null}

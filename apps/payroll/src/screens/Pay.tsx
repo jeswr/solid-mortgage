@@ -16,14 +16,14 @@ export function Pay() {
     <div className="page">
       <header className="page-head">
         <p className="eyebrow">Pay</p>
-        <h1>Payslips</h1>
+        <h1>Pay stubs</h1>
         <p className="lede">
-          These stay with Ledgerly. A verification you share says your base pay, not your payslips.
+          These stay with Ledgerly. A verification you share says your base pay, not your pay stubs.
         </p>
       </header>
       <section className="tile wide" aria-labelledby="slips-heading">
         <h2 id="slips-heading" className="sr-only">
-          Payslips
+          Pay stubs
         </h2>
         <div className="table-wrap">
           <table>

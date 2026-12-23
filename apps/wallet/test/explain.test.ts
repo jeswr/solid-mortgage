@@ -90,11 +90,12 @@ describe("what", () => {
 describe("until when, why, state", () => {
   const calendar = createDemoCalendar("2026-08-03");
 
-  it("labels a fixed end on the demo calendar and an end event in words", () => {
+  it("gives a fixed end as a date and an end event in words", () => {
     const until = new Date(`${calendar.date(8)}T00:00:00Z`);
-    expect(explainEnd({ until }, calendar)).toBe(`Until ${calendar.label(8)}`);
-    expect(explainEnd({ event: MORT.GrantEnd_Closing }, calendar)).toBe("Until closing");
-    expect(explainEnd(undefined, calendar)).toBe("No end date given");
+    expect(calendar.date(8)).toBe("2026-08-10");
+    expect(explainEnd({ until })).toBe("Until August 10, 2026, or when you end it");
+    expect(explainEnd({ event: MORT.GrantEnd_Closing })).toBe("Until closing");
+    expect(explainEnd(undefined)).toBe("No end date given");
   });
 
   it("takes the earliest fixed end of a policy's permissions", () => {

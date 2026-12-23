@@ -306,8 +306,9 @@ function Orders() {
   );
 }
 
-const CAVEAT =
-  "Juniper still holds the loan file it is required to keep. What has ended is its access to Alex's data at source.";
+/** Record-keeping rules make a lender keep its file: said apart from the refusal, not under it. */
+const KEPT =
+  "Juniper keeps the loan file from closing day, as the law requires. What it can no longer do is look at Alex's accounts today.";
 
 type Outcome =
   | { kind: "denied"; read: DeniedRead; records: readonly string[] }
@@ -355,10 +356,14 @@ function ReadAgain() {
       {outcome?.kind === "denied" && (
         <div className="denied" data-testid="denied-result" ref={intoView}>
           <p className="denied-line">
-            <Chip tone="bad">{outcome.read.assets} Forbidden</Chip> <Mono>GET {assetsPath}</Mono> ·
-            Alex's vault refused Juniper. Alex withdrew this grant.
+            <Chip tone="bad">{outcome.read.assets} Forbidden</Chip> <Mono>GET {assetsPath}</Mono>
           </p>
-          <p className="caveat">{CAVEAT}</p>
+          <p className="caveat">Alex's vault refused Juniper: Alex withdrew this permission.</p>
+        </div>
+      )}
+      {outcome?.kind === "denied" && (
+        <div className="kept" data-testid="kept-records">
+          <p>{KEPT}</p>
           <TableScroll label="Records Juniper keeps">
             <table className="grid">
               <caption>Records Juniper keeps in its own vault (read just now)</caption>

@@ -81,11 +81,16 @@ describe("tour content", () => {
     expect(denied?.done.event?.actor).toEqual({ org: "lender" });
   });
 
-  test("the revoke caveat is the sentence the design fixes", () => {
+  test("the refused read says the lender keeps its file, and what it can no longer do", () => {
     const denied = TOUR.find((step) => step.id === "denied-read");
-    expect(denied?.realWorld.rule).toBe(
-      "Juniper still holds the loan file it is required to keep. What has ended is its access to Alex's data at source.",
-    );
+    expect(denied?.body).toContain("Juniper keeps the loan file");
+    expect(denied?.body).toContain("What it can no longer do");
+  });
+
+  test("a step with nothing to press is done by the read its own page makes", () => {
+    const looks = TOUR.filter((step) => step.mode === "summary");
+    expect(looks.length).toBeGreaterThan(0);
+    for (const step of looks) expect(step.expect, step.id).toContainEqual(step.done.event);
   });
 });
 

@@ -384,6 +384,29 @@ export class TourEngine extends EventTarget {
     );
   }
 
+  /**
+   * Run steps in the background while the page on screen stays, as the short version does with the
+   * ones it leaves out. Throws at a step that cannot be run.
+   */
+  async runUnseen(ids: readonly string[]): Promise<void> {
+    if (this.flight) throw new Error("steps are already being run");
+    const toRun = ids.map((id) => {
+      const step = this.steps.find((s) => s.id === id);
+      const run = step && this.runStep?.(step);
+      if (!step || !run) throw new Error(`cannot run step: ${id}`);
+      return { step, run };
+    });
+    const run = { stopped: false };
+    const flight = this.fillIn(toRun, run);
+    this.flight = { done: flight, run };
+    const failed = await flight.finally(() => {
+      this.flight = undefined;
+      this.running = undefined;
+      this.announceChange();
+    });
+    if (failed) throw new Error(`could not run step: ${failed.id}`);
+  }
+
   /** The steps between here and `to` that later ones depend on and that are not done yet. */
   private leftOut(to: TourStep): { step: TourStep; run: () => Promise<void> }[] {
     return this.steps.slice(this.index + 1, this.steps.indexOf(to)).flatMap((step) => {

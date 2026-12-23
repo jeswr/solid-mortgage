@@ -88,7 +88,8 @@ export function checkSsn(input: string, last4: string | undefined): SsnCheck {
       ok: false,
     };
   return {
-    message: "Last four digits match your identity credential. The number is not stored.",
+    message:
+      "Last four digits match your identity credential. It goes to Juniper, not into your vault. This demo discards it.",
     ok: true,
   };
 }

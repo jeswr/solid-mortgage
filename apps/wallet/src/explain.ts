@@ -162,18 +162,12 @@ const END_EVENTS: Readonly<Record<string, string>> = Object.freeze({
 
 export type EndView = { until: Date } | { event: string } | undefined;
 
-/** A calendar the screens use for simulated dates (a subset of the demo calendar). */
-export interface DayLabeler {
-  dayOf(date: string): number;
-  label(day: number): string;
-}
+const longDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
-const dateOnly = (date: Date) => date.toISOString().slice(0, 10);
-
-/** "Until Day 63 · Mon", "Until closing", or "No end date given". */
-export function explainEnd(end: EndView, calendar: DayLabeler): string {
+/** "Until March 1, 2027, or when you end it", "Until closing", or "No end date given". */
+export function explainEnd(end: EndView): string {
   if (end === undefined) return "No end date given";
-  if ("until" in end) return `Until ${calendar.label(calendar.dayOf(dateOnly(end.until)))}`;
+  if ("until" in end) return `Until ${longDate.format(end.until)}, or when you end it`;
   return END_EVENTS[end.event] ?? `Until ${end.event}`;
 }
 
