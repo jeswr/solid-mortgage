@@ -1,0 +1,79 @@
+# AUTHORED-BY Claude Opus 5.6
+name: Vocabulary site
+
+# Deploys https://solid-mortgage-vocab.vercel.app when it does not serve what main holds, and
+# only then, so it costs a deployment only when there is something to deploy. If Vercel refuses
+# (Hobby allows 100 deployments a day), the site stays out of date and the next run retries.
+# Needs the VERCEL_TOKEN secret; without it a run only warns. See docs/deploy.md.
+on:
+  schedule:
+    - cron: '23 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Deploy even if the served documents match (after a change to the site's pages)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vocab-deploy
+  cancel-in-progress: false
+
+env:
+  VERCEL_ORG_ID: team_gEDQJDOVUapnHCzWwvyxaIB2
+  VERCEL_CLI: vercel@65.4.0
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 10.4.1
+          run_install: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Compare the site with main
+        id: plan
+        env:
+          FORCE: ${{ inputs.force && 'true' || 'false' }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node tools/vocab-deploy.mjs plan
+      - name: Pull the project's production settings
+        if: steps.plan.outputs.project
+        env:
+          VERCEL_PROJECT_ID: ${{ steps.plan.outputs.project }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes "$VERCEL_CLI" pull --yes --environment=production --token "$VERCEL_TOKEN"
+      # Built here, so the token is not in the environment of the build.
+      - name: Build
+        if: steps.plan.outputs.project
+        env:
+          VERCEL_PROJECT_ID: ${{ steps.plan.outputs.project }}
+        run: npx --yes "$VERCEL_CLI" build --prod
+      - name: Deploy
+        if: steps.plan.outputs.project
+        env:
+          VERCEL_PROJECT_ID: ${{ steps.plan.outputs.project }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          COMMIT: ${{ steps.plan.outputs.commit }}
+        run: |
+          npx --yes "$VERCEL_CLI" deploy --prebuilt --prod \
+            --meta "vocabCommitSha=$COMMIT" --token "$VERCEL_TOKEN"
+      - name: Check the site now serves main
+        if: steps.plan.outputs.project
+        run: |
+          for _ in 1 2 3 4 5; do
+            sleep 15
+            if node tools/vocab-deploy.mjs --check; then exit 0; fi
+          done
+          exit 1

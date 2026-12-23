@@ -79,6 +79,12 @@ export const API_HEADERS = Object.freeze({ "Cache-Control": "no-store" });
 const toVercelHeaders = (headers) =>
   Object.entries(headers).map(([key, value]) => ({ key, value }));
 
+/**
+ * The branches whose pushes Vercel deploys. Others create no deployment at all: one skipped by an
+ * `ignoreCommand` still counts towards Hobby's 100 a day. A `true` rule wins over a `false` one.
+ */
+export const DEPLOYED_BRANCHES = Object.freeze({ "**": false, main: true, "preview/**": true });
+
 /** The committed `vercel.json`, as data. */
 export function vercelConfig() {
   return {
@@ -87,7 +93,7 @@ export function vercelConfig() {
     installCommand: "pnpm install --frozen-lockfile",
     buildCommand: "pnpm run build",
     outputDirectory: "dist",
-    ignoreCommand: "node tools/vercel-ignore.mjs",
+    git: { deploymentEnabled: DEPLOYED_BRANCHES },
     functions: API_FUNCTIONS,
     redirects: [
       { source: "/", destination: `/${HOME_SLUG}/`, permanent: false },
