@@ -243,7 +243,7 @@ test.describe("accessibility", () => {
     await expect(lens).toHaveAttribute("layout", "sheet");
     await expect(lens).toHaveAttribute("collapsed", "");
     // Room for the step's whole title and its buttons.
-    expect((await lens.boundingBox())?.height).toBe(158);
+    expect((await lens.boundingBox())?.height).toBe(184);
     await expect(page.locator("solid-lens .peek-title")).toContainText("Step 7 of 7");
     await axe(page);
     await page.locator("solid-lens .bar button[aria-expanded=false]").click();
@@ -380,7 +380,7 @@ test("the journey ledger totals equal counts computed in the test, and export as
   expect(csv).toContain("Itinerary,Route plan,/itinerary/route-plan,");
 
   await axe(page);
-  await dialog.getByRole("button", { name: "Close the ledger" }).click();
+  await dialog.getByRole("button", { name: "Close the log" }).click();
   await expect(dialog).toBeHidden();
 });
 
@@ -422,7 +422,7 @@ test("runtime notices, a one-time closure, change history and the examiner view,
     "true",
   );
   await expect(dialog.locator("table.register")).toBeHidden();
-  await dialog.getByRole("button", { name: "Close the ledger" }).click();
+  await dialog.getByRole("button", { name: "Close the log" }).click();
 });
 
 test("a resource card shows who wrote each version", async ({ page }) => {
@@ -510,7 +510,7 @@ test("a resource card says what a credential proves and who can read it now", as
   );
 });
 
-test("the withdrawal card stays for the next step only; the before/after card for its own step", async ({
+test("the withdrawal card and the before/after card each show in their own step only", async ({
   page,
 }) => {
   await open(page);
@@ -519,11 +519,9 @@ test("the withdrawal card stays for the next step only; the before/after card fo
   await through(page, 20);
   const revoked = page.locator('solid-lens [data-pinned="revoked"]');
   await expect(revoked).toBeVisible();
+  // Over the next step it read as that step's news.
   await step(page, "retry", 7);
-  await expect(revoked).toContainText("Next: see what Fernhollow gets now.");
-  await step(page, "certify", 1);
   await expect(revoked).toHaveCount(0);
-  await step(page, "retry", 7);
   await through(page, 21);
   await expect(page.locator('solid-lens [data-pinned="compare"]')).toBeVisible();
   await step(page, "certify", 1);

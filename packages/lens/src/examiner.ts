@@ -1,6 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * The examiner view of the journey ledger: what a regulator auditing the session would ask. Who
+ * The examiner view of the access log: what a regulator auditing the session would ask. Who
  * accessed what, under which grant, every change to access, and each obligation the demo's
  * content names with the entries that evidence it. Everything is computed from the entries the
  * Lens received; an obligation with no matching entry is shown as not evidenced, never assumed.
@@ -159,7 +159,8 @@ export function examine(model: LensModel, compliance: ComplianceItem[] = []): Ex
   }
   const obligations = compliance.map((item) => {
     const evidence = item.evidence.map((pattern) => ({
-      matches: model.received.filter((rec) => matchesEvidence(rec, pattern)),
+      // The owner making room for a record is not the record.
+      matches: model.received.filter((rec) => !model.isSetUp(rec) && matchesEvidence(rec, pattern)),
       pattern,
     }));
     return {

@@ -119,7 +119,7 @@ test("present mode hides the step card and enlarges the Lens; window.__demo driv
   await page.evaluate(() => window.__demo?.lens("examiner"));
   const examiner = page.locator('solid-lens dialog [role="tab"][data-tab="examiner"]');
   await expect(examiner).toHaveAttribute("aria-selected", "true");
-  await page.locator("solid-lens dialog").getByRole("button", { name: "Close the ledger" }).click();
+  await page.locator("solid-lens dialog").getByRole("button", { name: "Close the log" }).click();
   await page.evaluate(() => window.__demo?.act());
   await expect(page.locator("#status")).toHaveText("Certificate sent.");
   const totals = await page.evaluate(() => window.__demo?.totals());
@@ -150,7 +150,7 @@ test("Finish ends the tour and shows what changed and where to go", async ({ pag
   await expect(end.locator("h3")).toBeFocused();
   await expect(end.locator(".end-facts li")).toHaveText([
     "2 organisations took part",
-    "1 read of Alex's vault by an organisation",
+    "1 record in Alex's vault opened by 1 organisation",
   ]);
   expect((await page.evaluate(() => window.__demo?.state()))?.mode).toBe("free");
   const axe = await new AxeBuilder({ page })
@@ -164,6 +164,17 @@ test("Finish ends the tour and shows what changed and where to go", async ({ pag
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
   await expect(end).toHaveCount(0);
+});
+
+// "The trip is over" used to be said, with what the skipped steps would have shown.
+test("skipping to the end does not claim what never happened", async ({ page }) => {
+  await open(page, "/welcome/ledger?tour=trail&step=finish");
+  await expect(next(page)).toHaveText("Skip ›");
+  await next(page).click();
+  const end = card(page).locator(".end");
+  await expect(end).toContainText("You skipped some steps");
+  await expect(end).not.toContainText("The trip is over");
+  await expect(end.getByRole("link", { name: "Next: another trip" })).toBeVisible();
 });
 
 test("Restart from the ending starts the tour again", async ({ page }) => {

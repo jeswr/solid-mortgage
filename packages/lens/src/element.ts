@@ -4,9 +4,17 @@
  * are `push()`ed `LensEntry` values and the configuration (registry, layout, copy); it never
  * creates an entry. Four zones: step card, "Where Solid is", the map, the inspector.
  */
-import type { ChipKind, LensEntry } from "@mortgage/demo-kit/contracts";
+import type { Chip, ChipKind, LensEntry } from "@mortgage/demo-kit/contracts";
 import { holdersActedFor, isHolderId } from "@mortgage/demo-kit/registry";
-import { describe, describeRules, possessive, revokeCaveat, type Sentence } from "./describe.js";
+import { dayText, whenText } from "./day.js";
+import {
+  COUNTED_FROM,
+  describe,
+  describeRules,
+  possessive,
+  revokeCaveat,
+  type Sentence,
+} from "./describe.js";
 import { type Child, h, replace } from "./dom.js";
 import { resourceHistory } from "./history.js";
 import { chipIcon, icon } from "./icons.js";
@@ -109,9 +117,10 @@ function chipsOf(rec: Received): ChipKind[] {
 }
 
 /** The collapsed sheet's height on a phone with a step in it; styles.ts gives it the same. */
-const GUIDED_BAR_PX = 158;
+const GUIDED_BAR_PX = 184;
 
-const firstSentence = (text: string): string => text.match(/^.*?[.?!](?=\s|$)/s)?.[0] ?? text;
+/** Said beside the links to other demos: they tell one story, but nothing passes between them. */
+const FRESH_START = "Each demo starts from its own fresh copy of the records.";
 
 export class SolidLens extends HTMLElement {
   private root: ShadowRoot;
@@ -323,7 +332,7 @@ export class SolidLens extends HTMLElement {
     );
   }
 
-  /** Switch the inspector tab, or open the journey ledger. */
+  /** Switch the inspector tab, or open the access log. */
   view(v: LensView): void {
     if (v === "ledger" || v === "examiner") {
       this.openLedger(v === "examiner" ? "examiner" : "journey");
@@ -440,10 +449,10 @@ export class SolidLens extends HTMLElement {
       "aria-relevant": "additions",
     });
     const dialogBody = h("div", {});
-    const closeDialog = h("button", { class: "btn", type: "button" }, "Close the ledger");
+    const closeDialog = h("button", { class: "btn", type: "button" }, "Close the log");
     const dialog = h(
       "dialog",
-      { class: "ledger-dialog", "aria-label": "Journey ledger" },
+      { class: "ledger-dialog", "aria-label": "Access log" },
       h("div", { class: "dialog-bar" }, closeDialog),
       dialogBody,
     );
@@ -763,7 +772,7 @@ export class SolidLens extends HTMLElement {
             { class: "peek-title", tabindex: -1, "data-end": "title", "data-bar": "end-title" },
             end.title,
           ),
-          h("div", { class: "peek-why" }, firstSentence(end.body)),
+          h("div", { class: "peek-why" }, end.body),
           this.collapsed
             ? h(
                 "div",
@@ -794,7 +803,7 @@ export class SolidLens extends HTMLElement {
             " ",
             st.title,
           ),
-          st.body ? h("div", { class: "peek-why" }, firstSentence(st.body)) : null,
+          st.body ? h("div", { class: "peek-why" }, st.body) : null,
           h(
             "div",
             { class: "peek-actions" },
@@ -878,6 +887,12 @@ export class SolidLens extends HTMLElement {
     const fact = (n: number, one: string, many: string) =>
       n === 0 ? null : h("li", {}, h("strong", {}, n), " ", n === 1 ? one : many);
     const vault = `${possessive(this.model.holderName)} vault`;
+    const { organisations: orgs, people } = facts.openedBy;
+    const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+    const openers = [
+      orgs === 0 ? "" : count(orgs, "organisation", "organisations"),
+      people === 0 ? "" : count(people, "person", "people"),
+    ].filter(Boolean);
     const close = h(
       "button",
       { class: "icon-btn close", type: "button", "aria-label": "Close this and look around" },
@@ -903,13 +918,16 @@ export class SolidLens extends HTMLElement {
           h("p", {}, end.body),
           h(
             "ul",
-            { class: "end-facts", "aria-label": "Counted from the vault's log" },
+            { class: "end-facts", "aria-label": COUNTED_FROM },
             fact(facts.organisations, "organisation took part", "organisations took part"),
-            fact(
-              facts.reads,
-              `read of ${vault} by an organisation`,
-              `reads of ${vault} by organisations`,
-            ),
+            facts.opened === 0
+              ? null
+              : h(
+                  "li",
+                  {},
+                  h("strong", {}, facts.opened),
+                  ` ${facts.opened === 1 ? "record" : "records"} in ${vault} opened by ${openers.join(" and ")}`,
+                ),
             fact(facts.refused, `request ${vault} refused`, `requests ${vault} refused`),
           ),
           main
@@ -923,6 +941,7 @@ export class SolidLens extends HTMLElement {
             ),
             h("li", {}, restart),
           ),
+          h("p", { class: "chips-note" }, FRESH_START),
         ),
       ),
     );
@@ -942,11 +961,10 @@ export class SolidLens extends HTMLElement {
       return;
     }
     z.hidden = false;
-    const cal = this.model.config.calendar;
     const day =
       st.day === undefined
         ? null
-        : h("span", { class: "day" }, `${cal ? cal.label(st.day) : `Day ${st.day}`} (simulated)`);
+        : h("span", { class: "day" }, `${dayText(st.day, this.model.config.calendar)} (simulated)`);
     const restart = h(
       "button",
       { class: "restart", type: "button", "data-lens": "restart" },
@@ -1037,10 +1055,7 @@ export class SolidLens extends HTMLElement {
       headline = this.step.headline;
       chips = this.step.chips.map((c) => ({
         ...c,
-        // A step that looks back describes what earlier steps showed; nothing new will arrive.
-        seen:
-          stepEntries.some((r) => chipSeen(c.kind, r)) ||
-          (this.step?.summary === true && m.received.some((r) => chipSeen(c.kind, r))),
+        seen: this.chipLit(c, stepEntries),
       }));
     } else {
       const latest = m.received.at(-1);
@@ -1076,20 +1091,40 @@ export class SolidLens extends HTMLElement {
   }
 
   /**
-   * Pinned cards belong to the guided path: the withdrawal card shows in its step and the next
-   * one ("Next: see what … gets"), the before/after card only in the step of the refusal.
-   * Without a step (free play) they show until dismissed, but not beside the ending.
+   * Has the thing a chip names happened in this step? Only an entry the step waits for says so
+   * ({@link LensStep.expects}): a page reads and writes on its own account as it opens. Chips of
+   * one kind cannot be told apart by an entry, so they light together, once the step is done; and
+   * so does a chip of a kind the step names no entry for.
+   */
+  private chipLit(chip: Chip, stepEntries: Received[]): boolean {
+    const st = this.step;
+    if (!st) return false;
+    const ofKind = (r: Received) => chipSeen(chip.kind, r) && !this.model.isSetUp(r);
+    const { expects } = st;
+    // A step that looks back describes what earlier steps showed; nothing new will arrive.
+    const entries = st.summary ? this.model.received : stepEntries;
+    if (!expects) return entries.some(ofKind);
+    if (st.expectsKind?.(chip.kind)) {
+      const alone = st.chips.filter((c) => c.kind === chip.kind).length === 1;
+      return (
+        (alone || st.done || st.summary === true) &&
+        entries.some((r) => ofKind(r) && expects(r.entry))
+      );
+    }
+    return (st.done || st.summary === true) && entries.some(ofKind);
+  }
+
+  /**
+   * Pinned cards belong to the guided path: each shows only in the step it happened in, where
+   * "just now" is true. Without a step (free play) they show until dismissed, but not beside the
+   * ending.
    */
   private pinnedVisible(p: Pinned): boolean {
     if (this.end) return false;
     const current = this.step?.id;
     if (current === undefined || this.mode === "free") return true;
     const at = p.rec.step;
-    if (at === undefined) return true;
-    if (p.type === "compare") return at === current;
-    const order = this.steps.map((s) => s.id);
-    const gap = order.indexOf(current) - order.indexOf(at);
-    return at === current || (order.includes(at) && order.includes(current) && gap === 1);
+    return at === undefined || at === current;
   }
 
   private renderPinned(): HTMLElement | null {
@@ -1115,16 +1150,17 @@ export class SolidLens extends HTMLElement {
           : p.sentence.meta.filter((x) => x.startsWith("Removed:"));
       // Every rule that went is worth having, but not worth pushing the step off the screen.
       const long = removed.join(" ").length > 120;
+      const heading = m.endedAsAgreed(p.rec.seq) ? "Access ended as agreed" : "Access withdrawn";
       return h(
         "div",
         {
           class: "card pinned",
           "data-pinned": "revoked",
           role: "note",
-          "aria-label": "Access withdrawn",
+          "aria-label": heading,
         },
         dismiss,
-        h("h3", {}, `Access withdrawn${p.rec.replayed ? "" : " just now"}`),
+        h("h3", {}, `${heading}${p.rec.replayed ? "" : " just now"}`),
         ...(long
           ? [
               h(
@@ -1135,9 +1171,9 @@ export class SolidLens extends HTMLElement {
               ),
             ]
           : removed.map((r) => h("p", {}, r))),
-        p.rec.step !== undefined && p.rec.step === this.steps.at(-1)?.id
-          ? null
-          : h("p", {}, `Next: see what ${name} gets now.`),
+        this.step?.refusedNext?.some((org) => nodeOf(m.registry, org) === p.org)
+          ? h("p", {}, `Next: see what ${name} gets now.`)
+          : null,
       );
     }
     const e = p.rec.entry;
@@ -1338,12 +1374,6 @@ export class SolidLens extends HTMLElement {
     const m = this.model;
     const versions = resourceHistory(m, pod, path);
     if (versions.length === 0) return [];
-    const when = (at: string) => {
-      const date = at.slice(0, 10);
-      const cal = m.config.calendar;
-      const day = cal ? cal.label(cal.dayOf(date)) : date;
-      return `${day} ${at.slice(11, 16)}`.trim();
-    };
     return [
       h("h4", { class: "history-h" }, "Change history"),
       h(
@@ -1356,7 +1386,7 @@ export class SolidLens extends HTMLElement {
             h("strong", {}, v.writerName),
             ` ${v.change} it`,
             v.viaAgent ? " (back-office agent)" : "",
-            h("span", { class: "history-when" }, ` · ${when(v.at)}`),
+            h("span", { class: "history-when" }, ` · ${whenText(v.at)}`),
           ),
         ),
       ),
@@ -1686,7 +1716,7 @@ export class SolidLens extends HTMLElement {
 
   private renderFoot(): void {
     const href = this._model?.config.ledgerHref;
-    const content = [icon("table"), "Journey ledger ›"];
+    const content = [icon("table"), "Access log ›"];
     if (href) {
       replace(this.els.foot, h("a", { class: "ledger-link", href }, ...content));
     } else {

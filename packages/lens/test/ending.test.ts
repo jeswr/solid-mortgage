@@ -74,7 +74,7 @@ describe("the ending", () => {
       [...(zone?.querySelectorAll(".end-facts li") ?? [])].map((li) => li.textContent),
     ).toEqual([
       "5 organisations took part",
-      "4 reads of Alex's vault by organisations",
+      "4 records in Alex's vault opened by 2 organisations",
       "2 requests Alex's vault refused",
     ]);
     expect([...(zone?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"))).toEqual([
@@ -93,7 +93,7 @@ describe("the ending", () => {
     lens.flush();
     expect([...root.querySelectorAll(".end-facts li")].map((li) => li.textContent)).toEqual([
       "1 organisation took part",
-      "1 read of Alex's vault by an organisation",
+      "1 record in Alex's vault opened by 1 organisation",
     ]);
   });
 
@@ -116,7 +116,7 @@ describe("the ending", () => {
     lens.flush();
     expect(root.querySelector(".peek-title")?.textContent).toContain("The trip is over");
     expect(root.querySelector(".peek-why")?.textContent).toBe(
-      "Fernhollow checked one certificate.",
+      "Fernhollow checked one certificate. It asked for nothing else.",
     );
     expect(root.querySelector(".peek a.btn")?.getAttribute("href")).toBe("/next");
     root.querySelector<HTMLElement>('[data-bar="more"]')?.click();

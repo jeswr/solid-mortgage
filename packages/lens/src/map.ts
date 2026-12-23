@@ -17,6 +17,9 @@ const W = 344;
 const CAB_W = 148;
 const CAB_X = (W - CAB_W) / 2;
 const CAB_R = CAB_X + CAB_W;
+/** Where a drawer's key and seal sit, at its right end; the label has the rest. */
+const KEY_X = CAB_R - 18;
+const SEAL_X = CAB_R - 28;
 /** Top of the cabinet; the band above it carries the paths between organisations. */
 const CAB_Y = 18;
 const HEAD_H = 24;
@@ -223,7 +226,7 @@ export class LensMap {
       const count = d.resources.size;
       const label = [
         `${d.label} drawer`,
-        `${count} item${count === 1 ? "" : "s"} seen`,
+        `${count} record${count === 1 ? "" : "s"} seen`,
         sealed
           ? `${d.credentials.size} signed credential${d.credentials.size === 1 ? "" : "s"}`
           : "",
@@ -247,8 +250,8 @@ export class LensMap {
         s("rect", { class: "face", x: CAB_X + 5, y, width: CAB_W - 10, height: fh, rx: 3 }),
         // Marks the drawers the pointed-at organisation reaches, on the wall facing it.
         s("rect", { class: "reach", x: CAB_X + 5, y, width: 4, height: fh, rx: 1.5 }),
-        s("text", { class: "dl", x: CAB_X + 13, y: mid + 3.5 }, clip(d.label, 15)),
-        s("circle", { class: "seal", cx: CAB_R - 54, cy: mid, r: 3.4 }),
+        s("text", { class: "dl", x: CAB_X + 13, y: mid + 3.5 }, clip(d.label, 19)),
+        s("circle", { class: "seal", cx: SEAL_X, cy: mid, r: 3.4 }),
         s(
           "g",
           {
@@ -258,13 +261,8 @@ export class LensMap {
             "stroke-width": 1.5,
             "stroke-linecap": "round",
           },
-          s("circle", { cx: CAB_R - 44, cy: mid, r: 2.3 }),
-          s("path", { d: `M${CAB_R - 41.7} ${mid}h5.2m-1.6 0v2.2m1.6-2.2v1.6` }),
-        ),
-        s(
-          "text",
-          { class: "dc", x: CAB_R - 13, y: mid + 3.3, "text-anchor": "end" },
-          count > 0 ? count : "",
+          s("circle", { cx: KEY_X, cy: mid, r: 2.3 }),
+          s("path", { d: `M${KEY_X + 2.3} ${mid}h5.2m-1.6 0v2.2m1.6-2.2v1.6` }),
         ),
       );
       g.addEventListener("click", () => this.opts.onSelectDrawer(d.path));
@@ -715,9 +713,11 @@ export class LensMap {
       "text",
       {
         class: "wall-refused",
-        x: wall[0] + (from[0] < W / 2 ? -4 : 4),
-        y: wall[1] - 8,
-        "text-anchor": from[0] < W / 2 ? "end" : "start",
+        // In the gap between the organisation's circle and the wall, above the line's own cross:
+        // beside the wall, it ran into both.
+        x: (wall[0] + from[0] + (from[0] < W / 2 ? 1 : -1) * (CUR_R + 2)) / 2,
+        y: wall[1] - 18,
+        "text-anchor": "middle",
       },
       "refused",
     );
@@ -811,7 +811,7 @@ export class LensMap {
     const keys = kind === "grant" ? [] : drawers;
     const drops = keys.map((dp) => {
       const y = this.drawerY.get(dp) ?? 0;
-      const k = s("circle", { cx: CAB_R - 44, cy: y, r: 2.6, fill: "var(--grant)" });
+      const k = s("circle", { cx: KEY_X, cy: y, r: 2.6, fill: "var(--grant)" });
       this.overlay.append(k);
       return k
         .animate(

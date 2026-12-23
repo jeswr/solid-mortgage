@@ -331,6 +331,21 @@ export class TourEngine extends EventTarget {
     if (!this.onStepPage(step)) this.navigateTo(this.stepUrl(step));
   }
 
+  /**
+   * Has everything the visitor was asked to do been done, by them or for them? Steps to look at
+   * are not asked for, and nor is one the short version leaves out because nothing depends on it.
+   */
+  get allDone(): boolean {
+    return this.steps.every(
+      (step) =>
+        step.action === undefined ||
+        this.isDone(step.id) ||
+        (this.state.route === "short" &&
+          !this.short.includes(step.id) &&
+          this.runStep?.(step) === undefined),
+    );
+  }
+
   /** Go to the next step of the route. While the short version is running steps, a press does nothing. */
   async next(): Promise<void> {
     if (this.flight || this.mustDo) return;

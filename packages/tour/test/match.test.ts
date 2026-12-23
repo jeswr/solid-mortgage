@@ -6,6 +6,9 @@ import {
   completesStep,
   matchesExpectation,
   matchesPartial,
+  namedByStep,
+  namesChipKind,
+  refusedIn,
 } from "../src/match.js";
 import { TRAIL_TOUR } from "./fixtures/trail-tour.js";
 
@@ -99,5 +102,20 @@ describe("step completion", () => {
     expect(matchesExpectation(write, { kind: "notified" })).toBe(false);
     const used: LensEntry = { ...note, kind: "grant-used", org: "wallet" };
     expect(matchesExpectation(used, { kind: "grant-used" })).toBe(true);
+  });
+
+  it("says which entries and chips a step is about, and who it expects to be refused", () => {
+    expect(namedByStep(certify, write)).toBe(true);
+    expect(namedByStep(certify, { ...write, pod: "county" })).toBe(false);
+    expect(namesChipKind(certify, "pod write")).toBe(true);
+    // A signed record arrives as any write: the entry, not the step, says it is one.
+    expect(namesChipKind(certify, "credential")).toBe(false);
+    expect(namesChipKind(permit, "pod write")).toBe(false);
+    const denied = {
+      actor: { org: "county", viaAgent: false, webid: "" },
+      kind: "denied",
+    } as const;
+    expect(refusedIn({ ...finish, expect: [denied] })).toEqual(["county"]);
+    expect(refusedIn(certify)).toEqual([]);
   });
 });

@@ -21,6 +21,7 @@ import {
 import { parseTourParams, TourEngine, type TourParams } from "./engine.js";
 import { type TargetHint, targetHint } from "./hint.js";
 import { demoHolder } from "./holder.js";
+import { namedByStep, namesChipKind, refusedIn } from "./match.js";
 import { validateTour } from "./schema.js";
 import { idbStore, type TourState, type TourStore } from "./store.js";
 
@@ -136,6 +137,16 @@ function writeSeen(seen: Seen | null): void {
   }
 }
 
+/** The ending of a tour whose steps were not all done: it may not say what they would have shown. */
+export function endingFor(end: LensEnd, allDone: boolean): LensEnd {
+  if (allDone) return end;
+  return {
+    body: "You skipped some steps, so not everything described here has happened.",
+    links: end.links,
+    title: "You reached the end",
+  };
+}
+
 type SourceLinks = NonNullable<NonNullable<MountOptions["tour"]>["sourceLinks"]>;
 
 function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): LensStep {
@@ -161,6 +172,9 @@ function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): 
     ...(step.clock ? { day: step.clock.day } : {}),
     headline: step.lens.headline,
     chips: step.lens.chips,
+    expects: (entry) => namedByStep(step, entry),
+    expectsKind: (kind) => namesChipKind(step, kind),
+    refusedNext: refusedIn(tour.path[index + 1]),
     canGoBack: index > 0,
   };
 }
@@ -278,7 +292,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   // the ending. A reload in free mode does not bring it back.
   tour?.addEventListener("finish", async () => {
     const end = opts.tour?.end;
-    if (end) lens.setEnd(end);
+    if (end) lens.setEnd(endingFor(end, tour?.allDone ?? false));
     await tour?.setMode("free");
     if (end) lens.focusEnd();
   });

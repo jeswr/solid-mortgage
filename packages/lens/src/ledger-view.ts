@@ -1,10 +1,12 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * The journey ledger view (design.md §c.5): totals strip, matrix (a real table with CSV
+ * The access log's view, "journey ledger" in the code (design.md §c.5): totals strip, matrix (a real table with CSV
  * export), timeline, the illustrative "today" comparison and calls to action. Rendered from
  * `computeLedger`, so every number traces back to an entry.
  */
-import { describe, possessive, statusText } from "./describe.js";
+
+import { dayText, whenText } from "./day.js";
+import { COUNTED_FROM, describe, possessive, statusText } from "./describe.js";
 import { type Child, h } from "./dom.js";
 import { type ComplianceItem, type Examination, examine, registerCsv } from "./examiner.js";
 import { computeLedger, type Ledger, ledgerCsv } from "./ledger.js";
@@ -147,9 +149,11 @@ export function renderLedger(
   const t = ledger.totals;
   const holder = model.holderName;
   const titleTag = opts.headingLevel === 1 ? "h1" : "h2";
-  const title = h(titleTag, { class: "title", id: "ledger-title" }, "Journey ledger");
+  const title = h(titleTag, { class: "title", id: "ledger-title" }, "Access log");
   const sec = opts.headingLevel === 1 ? "h2" : "h3";
 
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const given = t.permissions.active + t.permissions.expired + t.permissions.revoked;
   const reuse = t.credentials.reduce((n, c) => n + c.reuses, 0);
   const tile = (key: string, n: number, label: string, detail?: string) =>
     h(
@@ -172,7 +176,7 @@ export function renderLedger(
         "grants",
         t.grants.active + t.grants.expired + t.grants.revoked,
         "Given access",
-        `${t.grants.active} active · ${t.grants.expired} ended on schedule · ${t.grants.revoked} withdrawn`,
+        `${count(given, "permission", "permissions")}: ${t.permissions.active} in force · ${t.permissions.expired} ended as agreed · ${t.permissions.revoked} withdrawn`,
       ),
       tile(
         "credentials",
@@ -256,7 +260,7 @@ export function renderLedger(
   csvBtn.addEventListener("click", () => {
     const blob = new Blob([ledgerCsv(ledger)], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
-    const a = h("a", { href: url, download: "journey-ledger.csv" });
+    const a = h("a", { href: url, download: "access-log.csv" });
     document.body.append(a);
     a.click();
     a.remove();
@@ -288,7 +292,7 @@ export function renderLedger(
             class: "matrix-wrap",
             tabindex: 0,
             role: "region",
-            "aria-label": "Ledger matrix, scrollable",
+            "aria-label": "Who did what with each record, scrollable",
           },
           h(
             "table",
@@ -310,8 +314,6 @@ export function renderLedger(
   );
 
   // Timeline.
-  const dayLabel = (d: number | undefined) =>
-    d === undefined ? "" : (model.config.calendar?.label(d) ?? `Day ${d}`);
   const timeline = h(
     "section",
     { "aria-labelledby": "timeline-h" },
@@ -333,7 +335,11 @@ export function renderLedger(
                 { "data-step": st.id },
                 h("strong", {}, st.title),
                 st.day !== undefined
-                  ? h("span", { class: "day" }, ` · ${dayLabel(st.day)} (simulated calendar)`)
+                  ? h(
+                      "span",
+                      { class: "day" },
+                      ` · ${dayText(st.day, model.config.calendar)} (simulated)`,
+                    )
                   : null,
                 h(
                   "span",
@@ -460,11 +466,7 @@ export function renderLedger(
   const journeyPanel = h(
     "div",
     { role: "tabpanel", id: "ledger-panel-journey", "aria-labelledby": "ledger-tab-journey" },
-    h(
-      "p",
-      { class: "lede" },
-      `Every number on this page is counted from the log of requests ${holder}'s data vault answered in this session, plus the notes apps added. Nothing is typed in.`,
-    ),
+    h("p", { class: "lede" }, `${COUNTED_FROM} The apps' own notes are in it too, marked as such.`),
     totals,
     seats,
     today,
@@ -477,7 +479,11 @@ export function renderLedger(
     examiner: examinerPanel,
     journey: journeyPanel,
   };
-  const tabs = h("div", { class: "ledger-tabs", role: "tablist", "aria-label": "Ledger views" });
+  const tabs = h("div", {
+    class: "ledger-tabs",
+    role: "tablist",
+    "aria-label": "Views of the log",
+  });
   const buttons = new Map<LedgerTab, HTMLButtonElement>();
   const select = (tab: LedgerTab, focus = false) => {
     for (const [id, button] of buttons) {
@@ -556,11 +562,6 @@ function download(name: string, type: string, text: string): void {
 function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTMLElement {
   const holder = model.holderName;
   const sub = sec === "h2" ? "h3" : "h4";
-  const when = (at: string) => {
-    const date = at.slice(0, 10);
-    const cal = model.config.calendar;
-    return `${cal ? cal.label(cal.dayOf(date)) : date} ${at.slice(11, 16)}`.trim();
-  };
 
   const obligations =
     x.obligations.length === 0
@@ -609,7 +610,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
                         return h(
                           "li",
                           { "data-entry": `${r.entry.source}:${r.entry.id}` },
-                          `${when(r.entry.at)} · ${s.text}`,
+                          `${whenText(r.entry.at)} · ${s.text}`,
                           s.meta.length ? ` (${s.meta.join(" · ")})` : "",
                         );
                       }),
@@ -671,7 +672,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
                     "data-action": r.action,
                     "data-org": r.org,
                   },
-                  cell("When", when(r.at)),
+                  cell("When", whenText(r.at)),
                   h(
                     "th",
                     { scope: "row", role: "rowheader", "data-label": "Organisation" },
@@ -728,7 +729,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
               "li",
               { "data-entry": c.rec.entry.id },
               h("strong", {}, c.text),
-              h("span", { class: "day" }, ` · ${when(c.at)}`),
+              h("span", { class: "day" }, ` · ${whenText(c.at)}`),
               ...c.meta.map((m) => h("span", { class: "clock" }, m)),
             ),
           ),
@@ -741,7 +742,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
     h(
       "p",
       { class: "lede" },
-      `What an examiner would ask of this session: who reached ${holder}'s data and the organisations' data vaults, under which grant, and what evidences each obligation. Built from the same log as the journey view. The access log is the demo's record, not a feature of the Solid protocol.`,
+      `What an examiner would ask of this session: who reached ${holder}'s data and the organisations' data vaults, under which grant, and what evidences each obligation. Built from the same log as the journey view. This demo keeps that log itself: it is not a feature of the Solid protocol.`,
     ),
     obligations,
     register,

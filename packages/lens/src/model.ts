@@ -86,7 +86,7 @@ export interface GrantRecord {
   /** Every rule this organisation was ever given, across grants. */
   everRules: AccessRule[];
   /** How each rule that no longer holds ended: by expiry, or withdrawn by the holder. */
-  endedRules: Array<{ rule: AccessRule; state: "expired" | "revoked" }>;
+  endedRules: Array<{ rule: AccessRule; state: "expired" | "revoked"; seq: number }>;
   /**
    * Modes an inherited rule no longer gives on one resource below it: the resource got an ACL
    * document of its own without them (the runtime reports that as a removal scoped to it).
@@ -183,6 +183,10 @@ export class LensModel {
   private readonly agreedAt = new Map<string, number>();
   /** Organisation → seqs at which the last of its rules went. */
   private readonly endsOf = new Map<string, number[]>();
+  /** `config.grants` key → how the holder's own record of it says it ended, and at which seq. */
+  private readonly recordedEnd = new Map<string, { state: "expired" | "revoked"; seq: number }>();
+  /** Seqs of the ACL events that took away access the holder's record says had run its course. */
+  private readonly ranOut = new Set<number>();
 
   constructor(config: LensConfig) {
     this.config = config;
@@ -271,6 +275,7 @@ export class LensModel {
         const rel = podRelative(e.path);
         const key = Object.keys(this.config.grants ?? {}).find((k) => rel === k);
         if (key !== undefined) this.agreedAt.set(key, rec.seq);
+        this.foldEndRecord(rel, rec.seq);
       }
       this.meet(e.actor.org, rec.seq);
       if (e.pod !== this.holder) this.meet(e.pod, rec.seq);
@@ -298,6 +303,33 @@ export class LensModel {
       const peer = this.peerOf(e);
       if (peer !== undefined) this.meet(peer, rec.seq);
     }
+  }
+
+  /**
+   * The holder's record of how an agreement ended: a write to `…/<agreement>-expired`, `-used` or
+   * `-withdrawn`. The rules' removal alone does not say: the holder's own page may apply an end
+   * date that has come, and a withdrawal may leave the organisation what another agreement gives.
+   */
+  private foldEndRecord(path: string, seq: number): void {
+    const [, id, how] = /\/([^/]+)-(expired|used|withdrawn)$/.exec(path) ?? [];
+    if (id === undefined) return;
+    const [key, info] =
+      Object.entries(this.config.grants ?? {}).find(([k]) => k.endsWith(`/${id}`)) ?? [];
+    if (key === undefined || info === undefined) return;
+    const state = how === "withdrawn" ? "revoked" : "expired";
+    this.recordedEnd.set(key, { seq, state });
+    const g = info.to === undefined ? undefined : this.grant(info.to);
+    if (state !== "expired" || !g) return;
+    const from = this.agreedAt.get(key) ?? 0;
+    const covered = (r: AccessRule) =>
+      info.paths === undefined || info.paths.some((p) => within(podRelative(r.resource), p));
+    for (const ended of g.endedRules) {
+      if (ended.seq < from || ended.state === "expired" || !covered(ended.rule)) continue;
+      ended.state = "expired";
+      this.ranOut.add(ended.seq);
+    }
+    if (g.state === "revoked" && g.endedSeq !== undefined && this.ranOut.has(g.endedSeq))
+      g.state = "expired";
   }
 
   private foldAcl(e: PodEntry, rec: Received): void {
@@ -329,7 +361,7 @@ export class LensModel {
       g.active = withoutModes(g.active, rule);
       if (JSON.stringify(g.active) !== before) {
         g.removed.push(rule);
-        g.endedRules.push({ rule, state: e.actor.viaAgent ? "expired" : "revoked" });
+        g.endedRules.push({ rule, seq: rec.seq, state: e.actor.viaAgent ? "expired" : "revoked" });
         touched.add(org);
       } else if (g.active.some((r) => coversBelow(r, rule.resource))) {
         // A resource below an inherited rule got its own ACL document without it: the pod uses
@@ -458,6 +490,49 @@ export class LensModel {
    */
   closedOneTime(seq: number): string | undefined {
     return this.oneTimeClosed.get(seq);
+  }
+
+  /** Did this access change take away only what the holder's record says had come to its end? */
+  endedAsAgreed(seq: number): boolean {
+    return this.ranOut.has(seq);
+  }
+
+  /**
+   * How each agreement stands: by the holder's own record of its end, else by the rules. One the
+   * holder never wrote down in this log is left out.
+   */
+  agreementStates(): Array<{ info: GrantInfo; state: GrantState }> {
+    return Object.entries(this.config.grants ?? {}).flatMap(([key, info]) => {
+      const given = this.agreedAt.get(key);
+      if (given === undefined) return [];
+      const end = this.recordedEnd.get(key);
+      if (end !== undefined && end.seq > given) return [{ info, state: end.state }];
+      const g = info.to === undefined ? undefined : this.grant(info.to);
+      return [
+        {
+          info,
+          state:
+            g === undefined || g.endedSeq === undefined || g.endedSeq < given ? "active" : g.state,
+        },
+      ];
+    });
+  }
+
+  /**
+   * The owner making an empty place in their own vault, a folder or a record someone else is to
+   * fill: it says nothing yet, so it is nobody's upload and evidences nothing. (A picture or other
+   * file has no types either; its name has an extension.)
+   */
+  isSetUp(rec: Received): boolean {
+    const e = rec.entry;
+    return (
+      isPod(e) &&
+      e.kind === "write" &&
+      nodeOf(this.registry, e.actor.org) === nodeOf(this.registry, e.pod) &&
+      e.resource?.types.length === 0 &&
+      e.resource.credential === undefined &&
+      !/\.[a-z0-9]+$/i.test(e.path)
+    );
   }
 
   /**

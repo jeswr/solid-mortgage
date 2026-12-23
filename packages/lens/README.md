@@ -79,8 +79,10 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
   map to organisations by the `/pods/<owner>/profile/card#me` WebID shape. When an
   organisation's last rule is removed, the grant is **expired** if the removing request has
   `actor.viaAgent: true` (the holder's app applying expiry automatically, design.md §b.4) and
-  **withdrawn** otherwise. The wallet must therefore apply expiry through its agent and a
-  visitor's Revoke through a normal request. A rule is identified by agent, resource, scope and
+  **withdrawn** otherwise. An end recorded by the holder says which it was, whoever took the rules
+  away: a record written at `/consents/<id>-expired` or `<id>-used` makes the agreement
+  `/policies/<id>` ended as agreed, and `<id>-withdrawn` makes it withdrawn. Agreements are named
+  in `config.grants`. A rule is identified by agent, resource, scope and
   `acl:origin` limits, and an event lists only the modes it removed, so a rule keeps the modes it
   still has: taking one mode away, or an origin-limited rule beside an unlimited one, narrows a
   grant without ending it, and the entry reads "{holder} narrowed {org}'s access to {resource}"
@@ -113,6 +115,14 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
   runtime; the Solid Notifications Protocol in production". A back-office revoke that follows a
   `grant-used` note for the same organisation is labelled "one-time grant, closed by {holder}'s
   wallet" instead of "expiry applied automatically".
+- **Set-up writes.** An empty place the holder makes for someone else's record (a successful write
+  by the owner with no types, no credential and no file extension) reads "{holder} set up
+  {resource}". It is not an upload, and it evidences no obligation.
+- **Chips** light when the entry the step waits for arrives (`LensStep.expects`), not for any entry
+  of the same kind: the page's own reads as it opens light nothing. Where several chips share a
+  kind, or the step names no entry for one, they light when the step is done.
+- **Dates** are said as dates ("Wed, Dec 2, 2026"); a calendar that does not count plain days
+  keeps its own label.
 - **Change history.** A resource card lists every write and delete the pod accepted for that
   resource in this session (writer, created/changed/deleted, back-office or not, time):
   `resourceHistory(model, pod, path)`. It comes from pod entries only, never from what the
@@ -120,7 +130,7 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
 
 ## Examiner view
 
-A tab of the journey ledger ("Journey" | "Examiner view"), available to every demo:
+A tab of the access log ("Journey" | "Examiner view"), available to every demo:
 
 - **Obligations.** `ledgerOptions.compliance` (or `<journey-ledger>`'s options) is a list of
   `{ id, obligation, rule, source?, evidence }`. `evidence` holds entry patterns matched like a
@@ -137,17 +147,20 @@ A tab of the journey ledger ("Journey" | "Examiner view"), available to every de
 
 ## Journey ledger totals (the definitions test 13 recomputes)
 
+The page is called "Access log" on screen, and the journey ledger in the code.
+
 Counted over all received entries:
 
 | Total | Definition |
 |---|---|
 | Organisations involved | distinct organisation nodes (an app's `actsAs`) appearing as a pod event's actor or pod owner, an ACL rule's agent, a note's `org`, or an org-to-org note's other party; never a person or business that is a registered holder |
 | Grants active / expired / withdrawn | one per organisation granted access to the holder's pod, by its final state |
+| Permissions in force / ended as agreed / withdrawn (`permissions`) | one per agreement in `config.grants` the holder gave, by its final state; an organisation can hold several |
 | Credentials issued | distinct holder-pod paths written successfully (`kind: "write"`) with `resource.credential` |
 | Reuses of a credential | successful reads of that path by organisations other than the writer and the holder |
 | Documents delivered to the data vault | distinct holder-pod paths written successfully by an organisation, without a credential, outside `recordDrawers`, not `.acl` |
 | Requests refused | pod entries with `kind: "denied"` or status 401/403 |
-| Uploads by the holder | distinct holder-pod paths written successfully by the holder, outside `recordDrawers`, not `.acl` |
+| Uploads by the holder | distinct holder-pod paths written successfully by the holder, outside `recordDrawers`, not `.acl`, not a set-up write |
 
 Pass the holder's bookkeeping drawers (policies, consent records, inbox) as `recordDrawers` so
 they are not counted as uploads.
