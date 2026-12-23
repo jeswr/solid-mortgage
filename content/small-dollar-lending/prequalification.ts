@@ -47,7 +47,7 @@ import {
   type World,
   webid,
 } from "../mortgage/world.js";
-import { LOAN, MAYA, POLICY, usd } from "./facts.js";
+import { LOAN, MAYA, POLICY, scheduleText, usd } from "./facts.js";
 import { CREDENTIAL_PATHS, mayaUrl } from "./grants.js";
 
 export const PREQUALIFYING_LENDERS = ["fintech-lender", "bank"] as const;
@@ -232,8 +232,8 @@ export interface LendingQuote {
 /** The quote each lender gives when every statement is proved. */
 export function quoteText(lender: PrequalifyingLender): string {
   return lender === "fintech-lender"
-    ? `Pre-qualified: ${usd(LOAN.amountFinancedUsd)} over 28 days, two payments of ${usd(LOAN.paymentAmountUsd, true)}, ${LOAN.annualPercentageRate}% APR. Not a commitment to lend.`
-    : `Pre-qualified on income and returned payments: a ${usd(LOAN.amountFinancedUsd)} personal loan, subject to a credit check. Not a commitment to lend.`;
+    ? `Pre-qualified: ${usd(LOAN.amountFinancedUsd)} over ${LOAN.termMonths} months, ${scheduleText()}, ${LOAN.annualPercentageRate}% APR. Not a commitment to lend.`
+    : `Pre-qualified on income and returned payments: ${usd(LOAN.amountFinancedUsd)}, subject to a credit check. Not a commitment to lend.`;
 }
 
 /**
@@ -310,7 +310,7 @@ export async function verifyQuote(
     }
   }
   const qualified = errors.length === 0;
-  const received = `Received: ${proved.length} proofs and ${proved.length} issuer anchors. Not received: a name, the income, the score, any transaction.`;
+  const received = `Maya's wallet answered ${proved.length} questions with a yes, each vouched for by the organisation that holds the figure. We did not receive her income, a score or any transaction.`;
   const record = await putResource(
     fetcher,
     buildDeliveredDocument({
@@ -329,7 +329,7 @@ export async function verifyQuote(
     org: lender as OrgSlug,
     refs: [presentationUrl, record],
     text: qualified
-      ? `${proved.length} threshold proofs verified against the issuers' anchors. The lender learned yes or no, and who vouches for it.`
+      ? `${proved.length} proofs checked against the signatures of the organisations that vouch for them. The lender learned yes or no, not the figures.`
       : "The presentation did not verify.",
   });
   return { errors, lender, proved, qualified, record };

@@ -182,7 +182,7 @@ export async function inquireScore(
       from: lender,
       kind: MORT.MessageKind_ScoreInquiry,
       objects: [mayaUrl(world, AUTHORISATIONS[AUTHORISATION_OF[lender]])],
-      summary: `Score inquiry for loan ${LOAN.loanNumber}, with Maya's authorisation`,
+      summary: `Credit score request for loan ${LOAN.loanNumber}, with Maya's authorisation`,
       time: times[0],
       to: "bureau",
     });
