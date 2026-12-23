@@ -76,11 +76,16 @@ export async function taxVersions(world: World): Promise<number[]> {
     .sort((a, b) => a - b);
 }
 
-/** The end of the last calendar quarter before `day` (filings are due quarterly). */
+/**
+ * The end of the last calendar quarter whose return is due by `day`. A quarterly return is due by
+ * the end of the month after the quarter, so early in January the last one filed is the third
+ * quarter's.
+ */
 export function lastQuarterEnd(world: Pick<World, "calendar">, day: number): Date {
   const date = dateOf(world, day);
-  const quarterStartMonth = Math.floor(date.getUTCMonth() / 3) * 3;
-  return new Date(Date.UTC(date.getUTCFullYear(), quarterStartMonth, 0));
+  const due = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - 1, 1));
+  const quarterStartMonth = Math.floor(due.getUTCMonth() / 3) * 3;
+  return new Date(Date.UTC(due.getUTCFullYear(), quarterStartMonth, 0));
 }
 
 async function statusIndex(world: Pick<World, "podOrigin">, version: number): Promise<number> {

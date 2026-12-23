@@ -76,7 +76,7 @@ export function Revenue() {
         <p role="status">Connecting to the data vaults…</p>
       ) : outcome.state === "refused" ? (
         <p role="alert" className="alert">
-          <strong>Refused by the vault ({outcome.status}).</strong>
+          <strong>Refused by the vault.</strong>
         </p>
       ) : outcome.state === "error" ? (
         <p role="alert" className="alert">
@@ -85,17 +85,32 @@ export function Revenue() {
       ) : null}
       <ol className="steps">
         <li>
-          <h2>Tax compliance credential</h2>
+          <h2>Your filings</h2>
+          <dl className="revenue-facts">
+            <dt>Sales and withholding tax</dt>
+            <dd>Filed quarterly</dd>
+            <dt>Returns due and not filed</dt>
+            <dd>None</dd>
+            <dt>Balance owed</dt>
+            <dd>$0</dd>
+          </dl>
+        </li>
+        <li>
+          <h2>Tax clearance</h2>
           <p>
-            A lender may ask whether Northwind's state taxes are in order. We sign a credential that
-            says so, and Northwind keeps it in its own data vault. It states the turnover band,
-            never a figure, and it is valid for {TAX.validDays} days.
+            A lender may ask whether Northwind's state taxes are in order. We sign a clearance that
+            says so, and it goes into Northwind's own data vault. It gives a turnover band, never
+            the figure, and is valid for {TAX.validDays} days.
           </p>
           <button
             type="button"
-            className="primary"
+            className={credential === undefined ? "primary" : "primary revenue-done"}
             data-tour="state-revenue-issue-tax"
-            disabled={outcome.state === "loading" || issue.outcome.state === "running"}
+            disabled={
+              outcome.state === "loading" ||
+              issue.outcome.state === "running" ||
+              credential !== undefined
+            }
             onClick={() =>
               void issue.run(async () => {
                 await startDemo();
@@ -105,16 +120,19 @@ export function Revenue() {
               })
             }
           >
-            {issue.outcome.state === "running" ? "Signing…" : "Issue tax compliance credential"}
+            {issue.outcome.state === "running"
+              ? "Signing…"
+              : credential === undefined
+                ? "Request tax clearance"
+                : `Signed ${dateOnly(credential.validFrom)}`}
           </button>
           {issue.outcome.state === "ok" ? (
             <p role="status" className="ok">
-              Signed. The credential is in Northwind's data vault.
+              Signed. The clearance is in Northwind's data vault.
             </p>
           ) : issue.outcome.state === "refused" ? (
             <p role="alert" className="alert">
-              <strong>Refused by the vault ({issue.outcome.status}).</strong> Northwind's wallet did
-              not store the credential.
+              <strong>Refused by the vault.</strong> Northwind's wallet did not store the clearance.
             </p>
           ) : issue.outcome.state === "error" ? (
             <p role="alert" className="alert">
@@ -125,7 +143,7 @@ export function Revenue() {
         <li>
           <h2>In Northwind's data vault</h2>
           {subject === undefined || credential === undefined ? (
-            <p className="muted">No tax compliance credential yet.</p>
+            <p className="muted">No tax clearance yet.</p>
           ) : (
             <dl className="revenue-facts" data-testid="state-tax-credential">
               <dt>Status</dt>
@@ -142,9 +160,8 @@ export function Revenue() {
           )}
           {view !== undefined && view.versions.length > 0 ? (
             <p className="provenance">
-              Read back from Northwind's data vault at credentials/tax-compliance. We keep issuance
-              record version {view.versions.at(-1)} and our status list; the credential itself is
-              Northwind's.
+              This is what the signed clearance in Northwind's data vault says. We keep a note that
+              we issued it, so we can withdraw it if a return is missed.
             </p>
           ) : null}
         </li>

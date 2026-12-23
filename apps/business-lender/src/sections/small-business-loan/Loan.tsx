@@ -13,6 +13,11 @@
 import "./loan.css";
 import { loanWorld } from "@mortgage/content/small-business-loan/browser";
 import {
+  EXISTING_DEBT_SERVICE,
+  monthlyHeadroomUsd,
+} from "@mortgage/content/small-business-loan/cash-flow";
+import {
+  COLLATERAL,
   COVENANTS,
   DAY,
   LOAN,
@@ -24,7 +29,7 @@ import type {
   CovenantTest,
   Delivered,
 } from "@mortgage/content/small-business-loan/lender";
-import type { CashFlowAssessment } from "@mortgage/data-model";
+import type { CashFlowAssessment, MonthlyCashFlowInit } from "@mortgage/data-model";
 import type { ActionOutcome } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { note, podFetch, ready, setDay } from "@mortgage/pod-runtime";
@@ -53,15 +58,21 @@ const dateOnly = (date: Date | undefined) =>
         year: "numeric",
       });
 
+const month = (date: Date) =>
+  date.toLocaleDateString("en-US", { month: "short", timeZone: "UTC", year: "numeric" });
+
+const MIN_COVERAGE = COVENANTS.find((c) => c.metric === "dscr")?.threshold ?? 0;
+const MIN_BALANCE = COVENANTS.find((c) => c.metric === "average-balance")?.threshold ?? 0;
+
 const COVENANT_WORDS: Record<string, string> = {
-  "average-balance": `Average balance at least ${usd(COVENANTS.find((c) => c.metric === "average-balance")?.threshold ?? 0)}`,
-  dscr: `Debt service coverage at least ${(COVENANTS.find((c) => c.metric === "dscr")?.threshold ?? 0).toFixed(2)}x`,
+  "average-balance": `Average balance at least ${usd(MIN_BALANCE)}`,
+  dscr: `Debt service coverage at least ${MIN_COVERAGE.toFixed(2)}x`,
 };
 
 const TABS = [
   { href: "/loan", label: "Application" },
   { href: "/loan/decision", label: "Decision" },
-  { href: "/loan/covenants", label: "Covenants" },
+  { href: "/loan/covenants", label: "Quarterly conditions" },
 ] as const;
 
 function LoanPage({ title, children }: { title: string; children: ReactNode }) {
@@ -110,7 +121,7 @@ function ActionResult({
   if (outcome.state === "refused") {
     return (
       <p role="alert" className="alert" data-testid="lender-refused">
-        <strong>Refused by the vault ({outcome.status}).</strong> {refused}
+        <strong>Refused by the vault.</strong> {refused}
       </p>
     );
   }
@@ -136,26 +147,96 @@ function Loading({ outcome }: { outcome: Outcome<unknown> }) {
   return null;
 }
 
-function MeasuresCard({ record, title }: { record: CashFlowAssessment; title: string }) {
+/** A finished step's button says what happened and when; it no longer invites a press. */
+function StepButton({
+  target,
+  label,
+  running,
+  done,
+  disabled,
+  onClick,
+}: {
+  target: string;
+  label: string;
+  running: string | false;
+  done?: string | undefined;
+  disabled: boolean;
+  onClick: () => void;
+}) {
   return (
-    <section className="pane" aria-labelledby="measures-heading" data-testid="lender-measures">
-      <h2 id="measures-heading">{title}</h2>
-      <dl className="terms">
-        <dt>Debt service coverage</dt>
-        <dd data-testid="lender-dscr">{record.debtServiceCoverageRatio.toFixed(2)}x</dd>
-        <dt>Average balance</dt>
-        <dd>{usd(record.averageBalanceUsd)}</dd>
-        <dt>Covenants</dt>
-        <dd>
-          <span className={`status status-${record.covenantsMet ? "met" : "pending"}`}>
-            {record.covenantsMet ? "Met" : "Missed"}
-          </span>
-        </dd>
-        <dt>Checked</dt>
-        <dd>{dateOnly(record.checkedAt)}</dd>
-      </dl>
-      <p className="muted small">Kept in our own credit file.</p>
-    </section>
+    <button
+      type="button"
+      className={done === undefined || running !== false ? "loan-button" : "loan-button done"}
+      data-tour={target}
+      disabled={disabled || running !== false || done !== undefined}
+      onClick={onClick}
+    >
+      {running !== false ? running : (done ?? label)}
+    </button>
+  );
+}
+
+function Result({ met, words }: { met: boolean; words?: string }) {
+  return (
+    <span className={`status status-${met ? "met" : "pending"}`}>
+      {words ?? (met ? "Met" : "Missed")}
+    </span>
+  );
+}
+
+/** The two measures against the minimums, from Brackenridge's own credit file. */
+function MeasuresTable({
+  columns,
+  testId,
+}: {
+  columns: readonly { label: string; coverage: number; balance: number }[];
+  testId: string;
+}) {
+  const last = columns.at(-1);
+  if (last === undefined) return null;
+  return (
+    <div className="table-wrap">
+      <table className="table" data-testid={testId}>
+        <thead>
+          <tr>
+            <th scope="col">Condition</th>
+            <th scope="col">Minimum</th>
+            {columns.map((column) => (
+              <th key={column.label} scope="col">
+                {column.label}
+              </th>
+            ))}
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Debt service coverage</th>
+            <td className="num">{MIN_COVERAGE.toFixed(2)}x</td>
+            {columns.map((column) => (
+              <td key={column.label} className="num">
+                {column.coverage.toFixed(2)}x
+              </td>
+            ))}
+            <td>
+              <Result met={last.coverage >= MIN_COVERAGE} />
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Average balance</th>
+            <td className="num">{usd(MIN_BALANCE)}</td>
+            {columns.map((column) => (
+              <td key={column.label} className="num">
+                {usd(column.balance)}
+              </td>
+            ))}
+            <td>
+              <Result met={last.balance >= MIN_BALANCE} />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -173,71 +254,181 @@ const BANDS: Record<string, string> = {
   "under-500k": "under $500k",
 };
 
-function DealSheet({ sheet }: { sheet: Assessment }) {
+/** What the borrower asked for, as a credit officer sees it before reading anything. */
+function Request() {
   return (
-    <div className="deal" data-testid="lender-deal-sheet">
-      <section className="pane" aria-labelledby="sources-heading">
-        <h2 id="sources-heading">Checked at source</h2>
+    <section className="pane" aria-labelledby="request-heading">
+      <h2 id="request-heading">The request</h2>
+      <dl className="terms">
+        <dt>Borrower</dt>
+        <dd>Northwind Logistics LLC</dd>
+        <dt>Amount</dt>
+        <dd>{usd(LOAN.principalUsd)}</dd>
+        <dt>Purpose</dt>
+        <dd>{LOAN.purpose}</dd>
+        <dt>Terms asked</dt>
+        <dd>
+          {LOAN.termMonths} months at {LOAN.interestRate}% fixed
+        </dd>
+        <dt>Payment</dt>
+        <dd>{usd(LOAN_PAYMENT)} a month</dd>
+        <dt>Security</dt>
+        <dd>{COLLATERAL} (simulated)</dd>
+      </dl>
+    </section>
+  );
+}
+
+const TO_READ = [
+  ["Company identity", "Halyard, the business register"],
+  ["Ownership record", "Halyard, the business register"],
+  ["Tax clearance", "Department of Revenue"],
+  ["Cash flow, 12 months", "Alder Bank"],
+] as const;
+
+/** The file before the assessment: what will be read, and who stands behind each record. */
+function ToRead() {
+  return (
+    <section className="pane" aria-labelledby="to-read-heading">
+      <h2 id="to-read-heading">What we may read, for 30 days</h2>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Record</th>
+              <th scope="col">Comes from</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {TO_READ.map(([record, from]) => (
+              <tr key={record}>
+                <th scope="row">{record}</th>
+                <td>{from}</td>
+                <td>
+                  <Result met={false} words="Not read yet" />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+const CHECK_LABELS: Record<string, string> = {
+  Identity: "Company identity",
+  Ownership: "Ownership record",
+  "Tax compliance": "Tax clearance",
+};
+
+function DealSheet({ sheet }: { sheet: Assessment }) {
+  const flow = sheet.cashFlow;
+  const monthly = (total: number) => usd(total / flow.months);
+  const headroom = monthlyHeadroomUsd(flow, MIN_COVERAGE);
+  return (
+    <div data-testid="lender-deal-sheet">
+      <div className="deal">
+        <section className="pane" aria-labelledby="coverage-heading">
+          <h2 id="coverage-heading">Can the business carry the payment?</h2>
+          <p className="muted small">Monthly averages over the {flow.months} months read.</p>
+          <dl className="loan-sum" data-testid="lender-coverage">
+            <dt>Money in</dt>
+            <dd>{monthly(flow.inflowUsd)}</dd>
+            <dt>Operating costs</dt>
+            <dd>−{monthly(flow.inflowUsd - flow.netOperatingUsd)}</dd>
+            <dt className="total">Cash before debt payments</dt>
+            <dd className="total">{monthly(flow.netOperatingUsd)}</dd>
+            <dt>Current truck leases</dt>
+            <dd>{usd(EXISTING_DEBT_SERVICE)}</dd>
+            <dt>New loan payment</dt>
+            <dd>{usd(LOAN_PAYMENT)}</dd>
+            <dt className="total">Debt payments with this loan</dt>
+            <dd className="total">{monthly(flow.debtServiceUsd)}</dd>
+          </dl>
+          <p className="loan-figure">
+            <span data-testid="lender-sheet-dscr">{flow.dscr.toFixed(2)}x</span>{" "}
+            <span className="loan-figure-note">coverage; the loan needs {MIN_COVERAGE}x</span>
+          </p>
+          <p className="muted small">
+            Cash flow could fall by {usd(headroom)} a month before coverage reaches the minimum.
+            Before income tax and owners' withdrawals.
+          </p>
+        </section>
+        <section className="pane" aria-labelledby="sheet-heading">
+          <h2 id="sheet-heading">Deal sheet</h2>
+          <dl className="terms">
+            <dt>Borrower</dt>
+            <dd>{sheet.legalName}</dd>
+            <dt>Owners at 25% or more</dt>
+            <dd>{sheet.beneficialOwners.join(", ")}</dd>
+            <dt>State taxes</dt>
+            <dd>In order, filed through {dateOnly(sheet.filingsCurrentThrough)}</dd>
+            <dt>Yearly deposits</dt>
+            <dd data-testid="lender-band">
+              {usd(flow.annualisedInflowUsd)}.{" "}
+              {sheet.bandAgrees
+                ? `Agrees with the state's turnover band, ${BANDS[sheet.turnoverBand ?? ""] ?? "–"}`
+                : "Outside the state's turnover band: refer"}
+            </dd>
+            <dt>Average balance</dt>
+            <dd>
+              {usd(flow.averageBalanceUsd)}; the loan needs {usd(MIN_BALANCE)}
+            </dd>
+            <dt>Recommendation</dt>
+            <dd>
+              <Result
+                met={sheet.approve}
+                words={sheet.approve ? "Approve with conditions" : "Refer"}
+              />
+            </dd>
+          </dl>
+          <p className="muted small">
+            Credit reports and truck valuations are not part of this demo.
+          </p>
+        </section>
+      </div>
+      <section className="pane loan-gap" aria-labelledby="sources-heading">
+        <h2 id="sources-heading">Where the figures come from</h2>
         <div className="table-wrap">
           <table className="table" data-testid="lender-checks">
-            <caption>Read from Northwind's data vault under grant S2</caption>
+            <caption>Read from Northwind's data vault. Nothing was uploaded or retyped.</caption>
             <thead>
               <tr>
-                <th scope="col">Resource</th>
+                <th scope="col">Record</th>
+                <th scope="col">Signed</th>
                 <th scope="col">Result</th>
               </tr>
             </thead>
             <tbody>
               {sheet.checks.map((check) => (
                 <tr key={check.path} data-testid={`lender-check-${check.path.split("/").pop()}`}>
-                  <th scope="row">{check.label}</th>
+                  <th scope="row">{CHECK_LABELS[check.label] ?? check.label}</th>
                   <td>
-                    <span className={`status status-${check.verified ? "met" : "pending"}`}>
-                      {check.verified ? "Verified" : "Failed"}
-                    </span>
+                    {dateOnly(
+                      check.check.result.credential?.validFrom === undefined
+                        ? undefined
+                        : new Date(check.check.result.credential.validFrom),
+                    )}
+                  </td>
+                  <td>
+                    <Result met={check.verified} words={check.verified ? "Verified" : "Failed"} />{" "}
+                    {check.verified ? "signature, dates, not withdrawn" : check.errors.join("; ")}
                   </td>
                 </tr>
               ))}
               <tr>
                 <th scope="row">Cash flow</th>
+                <td>Not signed</td>
                 <td>
-                  <span className="status status-met">Read</span> written by Alder Bank
+                  <Result met words="Read" /> written by Alder Bank, the only one Northwind lets
+                  write it
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p className="muted small">
-          Signatures checked against the register's and the Department of Revenue's published keys
-          and status lists. Nothing was uploaded.
-        </p>
-      </section>
-      <section className="pane" aria-labelledby="sheet-heading">
-        <h2 id="sheet-heading">Deal sheet</h2>
-        <dl className="terms">
-          <dt>Borrower</dt>
-          <dd>{sheet.legalName}</dd>
-          <dt>Owners of 25% or more</dt>
-          <dd>{sheet.beneficialOwners.join(", ")}</dd>
-          <dt>State taxes</dt>
-          <dd>Compliant, filings current through {dateOnly(sheet.filingsCurrentThrough)}</dd>
-          <dt>Turnover band</dt>
-          <dd>{BANDS[sheet.turnoverBand ?? ""] ?? "–"}</dd>
-          <dt>Twelve months' inflow</dt>
-          <dd>{usd(sheet.cashFlow.inflowUsd)}</dd>
-          <dt>New payment</dt>
-          <dd>{usd(LOAN_PAYMENT)} a month</dd>
-          <dt>Coverage with it</dt>
-          <dd data-testid="lender-sheet-dscr">{sheet.cashFlow.dscr.toFixed(2)}x</dd>
-          <dt>Average balance</dt>
-          <dd>{usd(sheet.cashFlow.averageBalanceUsd)}</dd>
-          <dt>Recommendation</dt>
-          <dd>
-            <span className={`status status-${sheet.approve ? "met" : "pending"}`}>
-              {sheet.approve ? "Approve with covenants" : "Refer"}
-            </span>
-          </dd>
-        </dl>
       </section>
     </div>
   );
@@ -252,38 +443,50 @@ export function LoanApplication() {
   return (
     <LoanPage title="Equipment loan application">
       <Loading outcome={outcome} />
-      <section className="pane" aria-labelledby="apply-heading">
-        <h2 id="apply-heading">Assess the application</h2>
-        <p>
-          Northwind applied from its wallet and granted us 30 days' read of four resources in its
-          data vault, for a credit decision: its identity, ownership and tax compliance credentials,
-          and the cash flow record Alder Bank keeps there. We read them at source; nothing is
-          re-collected.
-        </p>
-        <button
-          type="button"
-          className="loan-button"
-          data-tour="lender-loan-assess"
-          disabled={outcome.state === "loading" || assess.outcome.state === "running"}
+      {sheet === undefined ? (
+        <div className="deal">
+          <Request />
+          {saved === undefined ? (
+            <ToRead />
+          ) : (
+            <section className="pane" aria-labelledby="measures-heading">
+              <h2 id="measures-heading">Our assessment, {dateOnly(saved.checkedAt)}</h2>
+              <MeasuresTable
+                testId="lender-measures"
+                columns={[
+                  {
+                    balance: saved.averageBalanceUsd,
+                    coverage: saved.debtServiceCoverageRatio,
+                    label: "At assessment",
+                  },
+                ]}
+              />
+              <p className="muted small">Kept in our own credit file.</p>
+            </section>
+          )}
+        </div>
+      ) : null}
+      <div className="loan-action">
+        <StepButton
+          target="lender-loan-assess"
+          label="Run the assessment"
+          running={assess.outcome.state === "running" && "Reading and checking…"}
+          done={saved === undefined ? undefined : `Assessed ${dateOnly(saved.checkedAt)}`}
+          disabled={outcome.state === "loading"}
           onClick={() =>
             void assess.run(async () => {
               setSheet(await (await journey()).assessment(await world(DAY.apply)));
               reload();
             })
           }
-        >
-          {assess.outcome.state === "running" ? "Reading at source…" : "Assess at source"}
-        </button>
+        />
         <ActionResult
           outcome={assess.outcome}
-          ok="Assessed. The deal sheet is in our credit file."
-          refused="Northwind has not granted us access to its application documents."
+          ok="Done. The result is in our credit file."
+          refused="Northwind has not let us read its application records."
         />
-      </section>
+      </div>
       {sheet !== undefined ? <DealSheet sheet={sheet} /> : null}
-      {sheet === undefined && saved !== undefined ? (
-        <MeasuresCard record={saved} title="Origination assessment" />
-      ) : null}
     </LoanPage>
   );
 }
@@ -291,9 +494,53 @@ export function LoanApplication() {
 // ---------------------------------------------------------------------------------------------
 // Step 5: the decision and the documents written back.
 
-async function loadDelivered(): Promise<Delivered> {
+interface DecisionView {
+  delivered: Delivered;
+  /** Our own assessment, from our credit file. */
+  assessment?: CashFlowAssessment;
+}
+
+async function loadDecision(): Promise<DecisionView> {
+  const here = await world();
+  const { readAssessment, readDelivered } = await lender();
   // Read back as Brackenridge, under the S2 write-back it holds on the three documents.
-  return (await lender()).readDelivered(await world(), LENDER);
+  const [delivered, assessment] = await Promise.all([
+    readDelivered(here, LENDER),
+    readAssessment(here),
+  ]);
+  return { delivered, ...(assessment === undefined ? {} : { assessment }) };
+}
+
+/** The memo in front of the credit officer before the decision goes out. */
+function Memo({ assessment }: { assessment: CashFlowAssessment }) {
+  return (
+    <section className="pane" aria-labelledby="memo-heading" data-testid="lender-memo">
+      <h2 id="memo-heading">Credit memo</h2>
+      <MeasuresTable
+        testId="lender-memo-measures"
+        columns={[
+          {
+            balance: assessment.averageBalanceUsd,
+            coverage: assessment.debtServiceCoverageRatio,
+            label: "Northwind",
+          },
+        ]}
+      />
+      <dl className="terms loan-gap">
+        <dt>Offer</dt>
+        <dd>
+          {usd(LOAN.principalUsd)} over {LOAN.termMonths} months at {LOAN.interestRate}% fixed,{" "}
+          {usd(LOAN_PAYMENT)} a month
+        </dd>
+        <dt>Security</dt>
+        <dd>{COLLATERAL} (simulated)</dd>
+        <dt>Conditions</dt>
+        <dd>Both minimums above, tested every quarter</dd>
+        <dt>Northwind receives</dt>
+        <dd>The decision, the loan terms and the notice, in its own data vault</dd>
+      </dl>
+    </section>
+  );
 }
 
 function DeliveredDocuments({ delivered }: { delivered: Delivered }) {
@@ -315,7 +562,7 @@ function DeliveredDocuments({ delivered }: { delivered: Delivered }) {
             <dt>Payment</dt>
             <dd>{usd(terms.monthlyPaymentUsd)} a month</dd>
             {terms.covenants.map((covenant) => (
-              <FragmentRow key={covenant.metric ?? covenant.name} label="Covenant">
+              <FragmentRow key={covenant.metric ?? covenant.name} label="Condition">
                 {COVENANT_WORDS[covenant.metric ?? ""] ?? covenant.name}, tested quarterly
               </FragmentRow>
             ))}
@@ -326,7 +573,7 @@ function DeliveredDocuments({ delivered }: { delivered: Delivered }) {
         )}
       </section>
       <section className="pane" aria-labelledby="notice-heading">
-        <h2 id="notice-heading">Notice of action taken</h2>
+        <h2 id="notice-heading">Notice to Northwind</h2>
         {notice === undefined ? (
           <p className="muted">Not written yet.</p>
         ) : (
@@ -336,7 +583,7 @@ function DeliveredDocuments({ delivered }: { delivered: Delivered }) {
             </p>
             <p className="loan-notice">{notice.description}</p>
             <p className="muted small">
-              12 CFR 1002.9: written into Northwind's data vault, which keeps it.
+              In Northwind's data vault, where it stays when our access ends.
             </p>
           </>
         )}
@@ -356,45 +603,46 @@ function FragmentRow({ label, children }: { label: string; children: ReactNode }
 
 /** Step 5: `loan/decision`. */
 export function LoanDecision() {
-  const { outcome, reload } = usePodState(loadDelivered, [LENDER]);
+  const { outcome, reload } = usePodState(loadDecision, [LENDER]);
   const decide = useAction();
-  const delivered = outcome.state === "ok" ? outcome.value : undefined;
+  const view = outcome.state === "ok" ? outcome.value : undefined;
+  const delivered = view?.delivered;
+  const sent = delivered?.decision?.issued;
   return (
     <LoanPage title="Credit decision">
       <Loading outcome={outcome} />
       {outcome.state === "refused" ? (
         <p role="alert" className="alert">
-          <strong>Refused by the vault ({outcome.status}).</strong> Our grant to write into
-          Northwind's loan folder is not in force.
+          <strong>Refused by the vault.</strong> We may no longer write into Northwind's loan
+          folder.
         </p>
       ) : null}
-      <section className="pane" aria-labelledby="decide-heading">
-        <h2 id="decide-heading">Approve with covenants</h2>
-        <p>
-          The committee approves on two financial covenants, tested each quarter. We write the
-          decision, the loan terms and the notice of action taken into Northwind's data vault, where
-          S2 lets us write those three documents and nothing else.
-        </p>
-        <button
-          type="button"
-          className="loan-button"
-          data-tour="lender-loan-decide"
-          disabled={outcome.state === "loading" || decide.outcome.state === "running"}
+      {view !== undefined && view.assessment === undefined ? (
+        <p className="muted">The application has not been assessed yet.</p>
+      ) : null}
+      {view?.assessment !== undefined && sent === undefined ? (
+        <Memo assessment={view.assessment} />
+      ) : null}
+      <div className="loan-action">
+        <StepButton
+          target="lender-loan-decide"
+          label="Approve and send"
+          running={decide.outcome.state === "running" && "Writing three documents…"}
+          done={sent === undefined ? undefined : `Approved and sent ${dateOnly(sent)}`}
+          disabled={outcome.state === "loading"}
           onClick={() =>
             void decide.run(async () => {
               await (await journey()).decision(await world(DAY.decision));
               reload();
             })
           }
-        >
-          {decide.outcome.state === "running" ? "Writing…" : "Approve and deliver"}
-        </button>
+        />
         <ActionResult
           outcome={decide.outcome}
-          ok="Approved. Three documents are in Northwind's data vault."
-          refused="Northwind's data vault would not take the documents."
+          ok="Approved. The decision, the terms and the notice are in Northwind's data vault."
+          refused="We may write there only while Northwind's 30-day permission lasts."
         />
-      </section>
+      </div>
       {delivered !== undefined && (delivered.terms ?? delivered.notice) !== undefined ? (
         <DeliveredDocuments delivered={delivered} />
       ) : null}
@@ -405,31 +653,96 @@ export function LoanDecision() {
 // ---------------------------------------------------------------------------------------------
 // Step 7: the quarterly covenant test.
 
-async function loadCovenantTest(): Promise<CashFlowAssessment | undefined> {
-  return (await lender()).readCovenantTest(await world(), 1);
+interface CovenantView {
+  origin?: CashFlowAssessment;
+  test?: CashFlowAssessment;
+}
+
+async function loadCovenants(): Promise<CovenantView> {
+  const here = await world();
+  const { readAssessment, readCovenantTest } = await lender();
+  const [origin, test] = await Promise.all([readAssessment(here), readCovenantTest(here, 1)]);
+  return { ...(origin === undefined ? {} : { origin }), ...(test === undefined ? {} : { test }) };
+}
+
+function MonthsTested({ rows }: { rows: readonly MonthlyCashFlowInit[] }) {
+  return (
+    <div className="table-wrap">
+      <table className="table" data-testid="lender-quarter-months">
+        <caption>The three months read from Northwind's data vault</caption>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col">In</th>
+            <th scope="col">Debt payments</th>
+            <th scope="col">Balance</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.periodStart.toISOString()}>
+              <th scope="row">{month(row.periodStart)}</th>
+              <td className="num">{usd(row.inflowUsd)}</td>
+              <td className="num">{usd(row.debtServiceUsd)}</td>
+              <td className="num">{usd(row.closingBalanceUsd)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 /** Step 7: `loan/covenants`. */
 export function LoanCovenants() {
-  const { outcome, reload } = usePodState(loadCovenantTest, [LENDER]);
+  const { outcome, reload } = usePodState(loadCovenants, [LENDER]);
   const run = useAction();
+  const again = useAction();
   const [result, setResult] = useState<CovenantTest | undefined>();
-  const saved = outcome.state === "ok" ? outcome.value : undefined;
+  const [reread, setReread] = useState<number | undefined>();
+  const view = outcome.state === "ok" ? outcome.value : undefined;
+  const test = view?.test;
+  const column = (label: string, record: CashFlowAssessment) => ({
+    balance: record.averageBalanceUsd,
+    coverage: record.debtServiceCoverageRatio,
+    label,
+  });
+  const columns = [
+    ...(view?.origin === undefined ? [] : [column("When approved", view.origin)]),
+    ...(test === undefined ? [] : [column("Quarter 1", test)]),
+  ];
   return (
-    <LoanPage title="Covenant monitoring">
+    <LoanPage title="Quarterly conditions">
       <Loading outcome={outcome} />
-      <section className="pane" aria-labelledby="quarter-heading">
-        <h2 id="quarter-heading">Quarter 1 test</h2>
-        <p>
-          Northwind granted us a standing read of its cash flow record while the loan is open (grant
-          S3). Each quarter end the calendar brings the test round: we read the latest three months
-          and test both covenants.
+      <section
+        className="pane"
+        aria-labelledby="quarter-heading"
+        data-testid={test === undefined ? undefined : "lender-quarter"}
+      >
+        <h2 id="quarter-heading">
+          {test === undefined ? "Quarter 1 test is due" : "Quarter 1 test"}
+        </h2>
+        {columns.length === 0 ? (
+          view === undefined ? null : (
+            <p className="muted">There is no loan to test yet.</p>
+          )
+        ) : (
+          <MeasuresTable testId="lender-covenant-table" columns={columns} />
+        )}
+        <p className="muted small">
+          {test === undefined
+            ? "We read the last three months of the cash flow record, which Alder Bank keeps up to date. Northwind prepares no certificate."
+            : `Tested ${dateOnly(test.checkedAt)}. The new payment started in the second month.`}
         </p>
-        <button
-          type="button"
-          className="loan-button"
-          data-tour="lender-loan-quarter"
-          disabled={outcome.state === "loading" || run.outcome.state === "running"}
+        {result === undefined ? null : <MonthsTested rows={result.months} />}
+      </section>
+      <div className="loan-action">
+        <StepButton
+          target="lender-loan-quarter"
+          label="Run the quarter's test"
+          running={run.outcome.state === "running" && "Reading and testing…"}
+          done={test === undefined ? undefined : `Tested ${dateOnly(test.checkedAt)}`}
+          disabled={outcome.state === "loading"}
           onClick={() =>
             void run.run(async () => {
               const done = await (await journey()).quarterStep(await world(DAY.quarter));
@@ -437,50 +750,38 @@ export function LoanCovenants() {
               reload();
             })
           }
-        >
-          {run.outcome.state === "running" ? "Testing…" : "Run the quarter's test"}
-        </button>
+        />
+        {test === undefined ? null : (
+          <button
+            type="button"
+            className="loan-button secondary"
+            data-testid="lender-read-again"
+            disabled={again.outcome.state === "running"}
+            onClick={() =>
+              void again.run(async () => {
+                setReread((await (await lender()).readAgain(await world())).status);
+              })
+            }
+          >
+            Read the record again
+          </button>
+        )}
         <ActionResult
           outcome={run.outcome}
-          ok="Tested. The result is in our credit file."
-          refused="Northwind has not granted us a standing read of its cash flow."
+          ok="The result is in our credit file."
+          refused="Northwind has not let us read its cash flow each quarter."
         />
-      </section>
-      {result !== undefined ? (
-        <section className="pane" aria-labelledby="result-heading" data-testid="lender-quarter">
-          <h2 id="result-heading">Three months to the quarter end</h2>
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col">Covenant</th>
-                  <th scope="col" className="num">
-                    Value
-                  </th>
-                  <th scope="col">Result</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.covenants.map((row) => (
-                  <tr key={row.covenant.metric}>
-                    <th scope="row">{COVENANT_WORDS[row.covenant.metric] ?? row.covenant.name}</th>
-                    <td className="num">
-                      {row.covenant.metric === "dscr" ? `${row.value.toFixed(2)}x` : usd(row.value)}
-                    </td>
-                    <td>
-                      <span className={`status status-${row.met ? "met" : "pending"}`}>
-                        {row.met ? "Met" : "Missed"}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : saved !== undefined ? (
-        <MeasuresCard record={saved} title="Quarter 1 result" />
-      ) : null}
+        {reread === undefined ? null : reread === 200 ? (
+          <p role="status" className="loan-ok">
+            Read. Our permission lasts until the loan is repaid.
+          </p>
+        ) : (
+          <p role="alert" className="alert" data-testid="lender-refused">
+            <strong>Refused by the vault.</strong> Northwind repaid the loan and ended our access.
+            We keep our own credit file.
+          </p>
+        )}
+      </div>
     </LoanPage>
   );
 }

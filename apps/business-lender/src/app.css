@@ -257,3 +257,31 @@ footer.foot {
   color: var(--bb-muted);
   font-size: 0.9rem;
 }
+
+.table tr.changed th,
+.table tr.changed td {
+  background: var(--bb-met-soft);
+}
+
+/* A note to the demo's visitor, set apart from the bank's own screen. */
+.meanwhile {
+  margin-top: 1.5rem;
+  padding: 1rem 1.1rem;
+  border: 2px dashed var(--bb-muted);
+  border-radius: 4px;
+}
+
+.meanwhile h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.meanwhile p {
+  margin: 0.4rem 0 0;
+}
+
+.meanwhile .meanwhile-tag {
+  margin: 0 0 0.4rem;
+  color: var(--bb-muted);
+  font-size: 0.85rem;
+}

@@ -1,4 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
+
+import { BANK_ANALYST } from "@mortgage/content/business-kyb/facts";
 import { isBusinessKybPage } from "@mortgage/content/business-kyb/pages";
 import { BORROWER } from "@mortgage/content/mortgage/facts";
 import { isSmallBusinessLoanPage } from "@mortgage/content/small-business-loan/pages";
@@ -37,15 +39,17 @@ const NAV = [
 ] as const;
 
 /**
- * Who the bank shows as signed in on this page: on the business pages (business KYB under `kyb/`,
- * the small business loan under `business/`) Northwind, whose pod Jordan Blake operates; on the
+ * Who the bank shows as signed in on this page: on the due diligence pages (business KYB under
+ * `kyb/`) the bank's own analyst; on business banking (the small business loan, `business/`)
+ * Northwind, whose pod Jordan Blake operates; on the
  * small-dollar lending pages (`lending/`) Maya; elsewhere Alex, the registry's persona. Returns
  * `undefined` for Alex, so the banner keeps the registry's own line.
  */
-function usePagePersona(): { name: string; role?: string } | undefined {
+function usePagePersona(): { name: string; role?: string; staff?: true } | undefined {
   const [location] = useLocation();
   const path = `/bank${location}`;
-  if (isBusinessKybPage(path, "bank") || isSmallBusinessLoanPage(path, "bank")) {
+  if (isBusinessKybPage(path, "bank")) return { ...BANK_ANALYST, staff: true };
+  if (isSmallBusinessLoanPage(path, "bank")) {
     const { name, operator } = HOLDERS.northwind;
     return { name: operator ?? name, role: `for ${name}` };
   }
@@ -58,7 +62,9 @@ function usePagePersona(): { name: string; role?: string } | undefined {
 
 function BankTrustBanner() {
   const business = usePagePersona();
-  return business === undefined ? <TrustBanner /> : <TrustBanner signedInAs={business} />;
+  if (business === undefined) return <TrustBanner />;
+  const { name, role } = business;
+  return <TrustBanner signedInAs={role === undefined ? { name } : { name, role }} />;
 }
 
 function TopNav() {
@@ -79,17 +85,19 @@ function TopNav() {
           </svg>
           Alder Bank
         </Link>
-        <nav aria-label="Online banking">
-          <ul>
-            {NAV.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} aria-current={item.match(location) ? "page" : undefined}>
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {business?.staff === true ? null : (
+          <nav aria-label="Online banking">
+            <ul>
+              {NAV.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} aria-current={item.match(location) ? "page" : undefined}>
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
         <p className="signed-in">
           <span className="sr-only">Signed in as </span>
           {business === undefined ? (
@@ -97,7 +105,9 @@ function TopNav() {
           ) : (
             <>
               {business.name}
-              {business.role === undefined ? null : (
+              {business.role === undefined ? null : business.staff === true ? (
+                `, ${business.role}`
+              ) : (
                 <span className="sr-only"> {business.role}</span>
               )}
             </>

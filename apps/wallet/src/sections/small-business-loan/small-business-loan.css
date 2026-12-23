@@ -20,15 +20,6 @@
   gap: 12px;
 }
 
-.sbl-code {
-  margin-left: auto;
-  font-weight: 800;
-  color: var(--teal);
-  border: 2px solid var(--teal);
-  border-radius: var(--radius-s);
-  padding: 2px 8px;
-}
-
 .sbl-plain {
   margin: 4px 0 0;
   padding-left: 1.2rem;

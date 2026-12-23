@@ -121,3 +121,18 @@
   padding: 0.75rem;
   margin-top: 1rem;
 }
+.sbl-balance {
+  display: grid;
+  margin: 0 0 1rem;
+}
+.sbl-balance strong {
+  font-family: var(--ab-serif);
+  font-size: 2.2rem;
+  line-height: 1.2;
+}
+.sbl-button.done:disabled {
+  background: var(--ab-forest-soft);
+  color: var(--ab-forest-deep);
+  opacity: 1;
+  cursor: default;
+}
