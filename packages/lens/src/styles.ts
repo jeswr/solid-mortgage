@@ -103,8 +103,8 @@ aside.lens {
 }
 .peek-count { color: var(--brand); font-size: 0.86em; }
 .peek-count::after { content: " ·"; }
-.peek-why .refusal { display: block; }
-.peek-why .refusal svg { width: 15px; height: 15px; vertical-align: -3px; margin: 0 4px 0 0; }
+.peek-why .lens-refusal { display: block; }
+.peek-why .lens-refusal svg { width: 15px; height: 15px; vertical-align: -3px; margin: 0 4px 0 0; }
 .peek-why {
   margin-top: 4px; color: var(--ink-2); font-size: 0.9em; line-height: 1.3;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
@@ -192,15 +192,15 @@ a.btn { text-decoration: none; }
 .headline { margin: 0; font-size: 1.1em; line-height: 1.4; font-weight: 550; }
 :host([mode="present"]) .headline { font-size: 1.25em; }
 :host([mode="present"]) .brand-sub { display: none; }
-.refusal { display: flex; align-items: flex-start; gap: 8px; margin: 0; }
-.refusal svg { flex: none; color: var(--denied); margin-top: 2px; }
-.refusal b { font-weight: 650; }
-.refusal-word { color: var(--denied); }
-.where .refusal {
+.lens-refusal { display: flex; align-items: flex-start; gap: 8px; margin: 0; }
+.lens-refusal svg { flex: none; color: var(--denied); margin-top: 2px; }
+.lens-refusal b { font-weight: 650; }
+.lens-refusal-word { color: var(--denied); }
+.where .lens-refusal {
   margin-top: 8px; padding: 9px 11px; border: 1.5px solid var(--denied); border-left-width: 5px;
   border-radius: 8px; background: #fff7f6;
 }
-.where .refusal:first-of-type { margin-top: 4px; }
+.where .lens-refusal:first-of-type { margin-top: 4px; }
 
 /* ---- the detail: chips, map and log ----------------------------------------------------- */
 .detail-bar { padding: 0 14px 12px; border-bottom: 1px solid var(--line-2); }

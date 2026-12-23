@@ -1136,12 +1136,12 @@ export class SolidLens extends HTMLElement {
     const why = refusalReason(this.model, rec);
     return h(
       "p",
-      { class: "refusal", "data-seq": rec.seq },
+      { class: "lens-refusal", "data-seq": rec.seq },
       icon("denied"),
       h(
         "span",
         {},
-        h("strong", { class: "refusal-word" }, "Refused."),
+        h("strong", { class: "lens-refusal-word" }, "Refused."),
         " ",
         ...parts.map((p) => (typeof p === "string" ? p : h("b", {}, p.b))),
         why ? ` (${why}).` : ".",

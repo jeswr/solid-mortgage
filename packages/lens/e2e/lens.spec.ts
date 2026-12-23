@@ -504,7 +504,7 @@ test("the default is the step, its button and one line; the detail stays as the 
   await through(page, 19, true);
   await step(page, "retry", 7);
   const lens = page.locator("solid-lens");
-  const refused = lens.locator(".where .refusal");
+  const refused = lens.locator(".where .lens-refusal");
   await expect(lens.getByRole("button", { name: "Do it for me" })).toBeVisible();
   await expect(
     lens.getByRole("heading", { name: "What Solid does here once this step is done" }),

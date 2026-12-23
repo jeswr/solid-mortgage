@@ -126,12 +126,12 @@ describe("a refusal", () => {
 
   it("is said beside the step, with who, what and why, while the detail is closed", () => {
     const { detail, lens, root } = mount(STEP, LOG.slice(0, 20));
-    expect(where(root).querySelector(".refusal")).toBeNull();
+    expect(where(root).querySelector(".lens-refusal")).toBeNull();
     lens.push(denied);
     lens.setStep({ ...STEP, done: true });
     lens.flush();
     expect(detail.hidden).toBe(true);
-    expect(where(root).querySelector(".refusal")?.textContent).toMatch(
+    expect(where(root).querySelector(".lens-refusal")?.textContent).toMatch(
       /^Refused\. Fernhollow tried to read Route plan \(grant withdrawn/,
     );
     // Beside the refusal, not in the detail: without it "refused" would claim too much.
@@ -142,14 +142,14 @@ describe("a refusal", () => {
     // The next step has its own news.
     lens.setStep({ ...STEP, id: "after" });
     lens.flush();
-    expect(where(root).querySelector(".refusal")).toBeNull();
+    expect(where(root).querySelector(".lens-refusal")).toBeNull();
   });
 
   it("that the step does not wait for is left to the log", () => {
     const { lens, root } = mount({ ...STEP, expects: () => false });
     lens.push(denied);
     lens.flush();
-    expect(where(root).querySelector(".refusal")).toBeNull();
+    expect(where(root).querySelector(".lens-refusal")).toBeNull();
     expect(root.querySelector("ol.entries")?.textContent).toContain("refused");
   });
 
