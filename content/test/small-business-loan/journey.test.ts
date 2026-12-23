@@ -72,6 +72,7 @@ import {
 import { TOUR } from "../../small-business-loan/tour.js";
 import { createHarness, type Harness } from "../business-kyb/harness.js";
 import { failingAcl } from "../failing-acl.js";
+import { beforeInboxRead } from "../race.js";
 
 let h: Harness;
 const slices = new Map<string, [number, number]>();
@@ -231,8 +232,17 @@ describe("small business loan, from a cold start", () => {
     h.day = DAY.apply;
     const request = await probe(() => ensureApplication(h.world()));
     expect(request).toBeDefined();
-    const approval = await step("apply", DAY.apply, () => approveApplication(h.world()));
-    expect(approval.reserved).toHaveLength(3);
+    // The page looks for the request again while the approval is under way: no second request.
+    const { approval, again } = await step("apply", DAY.apply, async () => {
+      let done: Awaited<ReturnType<typeof approveApplication>> | undefined;
+      const racing = beforeInboxRead(h.world(), HOLDER, async () => {
+        done = await approveApplication(h.world());
+      });
+      return { again: await ensureApplication(racing), approval: done };
+    });
+    expect(again).toBeUndefined();
+    expect(await probe(() => pendingRequest(h.world(), "S2"))).toBeUndefined();
+    expect(approval?.reserved).toHaveLength(3);
     const record = await probe(() => loanGrant(h.world(), "S2"));
     expect(record?.state).toBe("active");
     const permission = record?.agreement.permissions[0];

@@ -22,6 +22,7 @@ import {
   loanGrant,
   loanPolicyUrl,
   pendingRequest,
+  requestLoanAccess,
   withdrawLoanGrant,
 } from "./grants.js";
 import { assess, decide, readAgain, readDelivered, testQuarter } from "./lender.js";
@@ -57,12 +58,24 @@ export async function taxComplianceStep(world: World) {
   return { issue, version: issue.version };
 }
 
+/**
+ * The request waiting for an answer, or a new one, unless the grant is on record already. The
+ * grant is looked up again once no request is found waiting: the wallet may have approved it in
+ * between, and asking again would leave a second request nobody made.
+ */
+async function askOnce(world: World, code: "S2" | "S3", time: string): Promise<string | undefined> {
+  if ((await loanGrant(world, code)) !== undefined) return undefined;
+  const waiting = await pendingRequest(world, code);
+  if (waiting !== undefined) return waiting;
+  if ((await loanGrant(world, code)) !== undefined) return undefined;
+  return requestLoanAccess(world, code, time);
+}
+
 /** Step 3, before the click: Brackenridge's application request is waiting in the inbox. */
 export async function ensureApplication(world: World): Promise<string | undefined> {
   const day = on(world, DAY.apply);
   await prepareSmallBusinessLoan(day);
-  if ((await loanGrant(day, "S2")) !== undefined) return undefined;
-  return ensureLoanRequest(day, "S2", "10:00");
+  return askOnce(day, "S2", "10:00");
 }
 
 /** Step 3. Northwind approves S2: four reads, 30 days, "credit decision". */
@@ -81,8 +94,7 @@ export const decision = (world: World) => decide(on(world, DAY.decision), "15:00
 /** Step 6, before the click: Brackenridge's monitoring request, sent with the decision. */
 export async function ensureMonitoringRequest(world: World): Promise<string | undefined> {
   const day = on(world, DAY.decision);
-  if ((await loanGrant(day, "S3")) !== undefined) return undefined;
-  return ensureLoanRequest(day, "S3", "15:05");
+  return askOnce(day, "S3", "15:05");
 }
 
 /** Step 6. Northwind approves S3: a quarterly read of the cash flow while the loan is open. */
