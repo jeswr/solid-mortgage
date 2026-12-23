@@ -1,13 +1,13 @@
+# Generated from the Concord release in vocab/ by packages/data-model/scripts/build-shapes.mjs.
+# DO NOT EDIT: change the model in Concord, or shapes/additions/ for what Concord can't say.
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix dpv: <https://w3id.org/dpv#> .
-@prefix odrl: <http://www.w3.org/ns/odrl/2/> .
 @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix odrl: <http://www.w3.org/ns/odrl/2/> .
+@prefix dpv: <https://w3id.org/dpv#> .
 
-# Decision 0006: this is an APP-LEVEL receipt. WAC enforces the access change;
-# neither WAC nor the Solid protocol is represented as an audit provider.
 mshape:ConsentReceiptShape
   a sh:NodeShape ;
   sh:targetClass dpv:ConsentReceipt ;
@@ -17,10 +17,22 @@ mshape:ConsentReceiptShape
     sh:hasValue dpv:ConsentReceipt ;
   ] ;
   sh:property [
-    sh:path dpv:hasDataSubject ;
+    sh:path dcterms:issued ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:dateTime ;
+  ] ;
+  sh:property [
+    sh:path odrl:target ;
+    sh:minCount 1 ;
+    sh:nodeKind sh:IRI ;
+  ] ;
+  sh:property [
+    sh:path dpv:hasConsentStatus ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
+    sh:in ( dpv:ConsentExpired dpv:ConsentGiven dpv:ConsentWithdrawn ) ;
   ] ;
   sh:property [
     sh:path dpv:hasDataController ;
@@ -29,13 +41,12 @@ mshape:ConsentReceiptShape
     sh:nodeKind sh:IRI ;
   ] ;
   sh:property [
-    # One receipt may cover several pod resources (a grant spans containers).
-    sh:path odrl:target ;
+    sh:path dpv:hasDataSubject ;
     sh:minCount 1 ;
+    sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
   ] ;
   sh:property [
-    # The ODRL policy (policies/<grant>) this record is the audit entry for.
     sh:path dpv:hasPolicy ;
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
@@ -44,17 +55,4 @@ mshape:ConsentReceiptShape
     sh:path dpv:hasPurpose ;
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
-  ] ;
-  sh:property [
-    sh:path dpv:hasConsentStatus ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:in ( dpv:ConsentGiven dpv:ConsentWithdrawn dpv:ConsentExpired ) ;
-    sh:nodeKind sh:IRI ;
-  ] ;
-  sh:property [
-    sh:path dcterms:issued ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:dateTime ;
   ] .

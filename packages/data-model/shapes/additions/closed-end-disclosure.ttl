@@ -1,0 +1,15 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
+@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+
+# loans/<lender>/disclosure: the closed-end credit disclosure a small-dollar lender delivers before
+# the borrower accepts (12 CFR 1026.17-18; flows.md section 4, step 8). Ported from the disclosure
+# fields of jeswr/solid-lending's LoanOfferCredentialShape, as a document the lender writes rather
+# than a credential.
+# dcterms:creator: The creditor's WebID.
+mshape:ClosedEndCreditDisclosureShape
+  sh:property [
+    sh:path mort:annualPercentageRate ;
+    sh:message "the demo's small-dollar loans stay at or under a 36% APR" ;
+  ] .

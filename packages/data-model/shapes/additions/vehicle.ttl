@@ -1,0 +1,5 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# VehicleShape: A vehicle as a motor policy, an incident report or a damage report names it
+# (schema:Car). Every identifier in the demo is fictional: the identification numbers contain the
+# letter O, which no real vehicle identification number uses.

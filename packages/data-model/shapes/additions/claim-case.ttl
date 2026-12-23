@@ -1,0 +1,5 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# ClaimCaseShape: An organisation's own record of its part in a claim (the insurer's claim, the
+# repairer's job), kept in its own store. It points at the claim file in the claimant's pod; it
+# copies nothing.

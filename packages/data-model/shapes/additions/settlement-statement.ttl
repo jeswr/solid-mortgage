@@ -1,0 +1,4 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# SettlementStatementShape: mortgage/closing/settlement-statement: written by the settlement agent
+# at closing.

@@ -64,24 +64,6 @@
     "https://schema.org/DepositAccount": {
       "verified": "2026-11-27"
     },
-    "https://schema.org/DigitalDocument": {
-      "verified": "2026-11-27"
-    },
-    "https://schema.org/ItemList": {
-      "verified": "2026-11-27"
-    },
-    "https://schema.org/MonetaryAmount": {
-      "verified": "2026-11-27"
-    },
-    "https://schema.org/Organization": {
-      "verified": "2026-11-27"
-    },
-    "https://schema.org/Report": {
-      "verified": "2026-11-27"
-    },
-    "https://schema.org/Vehicle": {
-      "verified": "2026-11-27"
-    },
     "https://schema.org/accountId": {
       "verified": "2026-11-27"
     },

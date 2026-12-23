@@ -1,0 +1,8 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# DataProductShape: profile/address.dprod (moving-house demo, flows.md section 2): the address
+# described the way a data team describes a data product (EKGF DPROD): one owner, a stated purpose
+# (in words and as a DPV purpose), one output port (the resource itself, served as a
+# dcat:DataService), and its consumers as the ODRL agreements that let each of them read it.
+
+# DataServiceShape: The output port: where consumers read the product.

@@ -1,0 +1,5 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# DamageReportShape: claims/<claim>/damage-report: the insurer's assessment, written into the
+# claimant's claim file. It names the damaged parts and the photos that show them; it says nothing
+# about the driver.

@@ -1,12 +1,13 @@
+# Generated from the Concord release in vocab/ by packages/data-model/scripts/build-shapes.mjs.
+# DO NOT EDIT: change the model in Concord, or shapes/additions/ for what Concord can't say.
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix schema: <https://schema.org/> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
 @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+@prefix schema: <https://schema.org/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
 
-# A public land record in the county's own store (public read).
 mshape:RecordedInstrumentShape
   a sh:NodeShape ;
   sh:targetClass mort:RecordedInstrument ;
@@ -16,6 +17,11 @@ mshape:RecordedInstrumentShape
     sh:hasValue mort:RecordedInstrument ;
   ] ;
   sh:property [
+    sh:path dcterms:creator ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+  ] ;
+  sh:property [
     sh:path schema:name ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
@@ -23,26 +29,13 @@ mshape:RecordedInstrumentShape
     sh:minLength 1 ;
   ] ;
   sh:property [
-    sh:path mort:recordingReference ;
+    sh:path mort:grantee ;
     sh:minCount 1 ;
-    sh:maxCount 1 ;
     sh:datatype xsd:string ;
     sh:minLength 1 ;
-  ] ;
-  sh:property [
-    sh:path mort:recordedAt ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:dateTime ;
   ] ;
   sh:property [
     sh:path mort:grantor ;
-    sh:minCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
-  ] ;
-  sh:property [
-    sh:path mort:grantee ;
     sh:minCount 1 ;
     sh:datatype xsd:string ;
     sh:minLength 1 ;
@@ -55,7 +48,15 @@ mshape:RecordedInstrumentShape
     sh:minLength 1 ;
   ] ;
   sh:property [
-    sh:path dcterms:creator ;
+    sh:path mort:recordedAt ;
+    sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
+    sh:datatype xsd:dateTime ;
+  ] ;
+  sh:property [
+    sh:path mort:recordingReference ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
   ] .

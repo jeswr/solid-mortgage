@@ -1,0 +1,4 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# RepairInvoiceShape: claims/<claim>/invoice: the repairer's invoice for the work its accepted
+# estimate priced.

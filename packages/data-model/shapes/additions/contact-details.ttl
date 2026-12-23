@@ -1,0 +1,4 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# ContactDetailsShape: profile/contact: how to reach the borrower. Read by the lender (G4) and the
+# servicer (G8).

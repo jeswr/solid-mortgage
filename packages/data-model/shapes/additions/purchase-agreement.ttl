@@ -1,0 +1,4 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# PurchaseAgreementShape: property/purchase-agreement: the executed contract (seeded). Read by the
+# lender (G4), the appraiser (G5) and the title agent (G6).

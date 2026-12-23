@@ -1,19 +1,16 @@
+# Generated from the Concord release in vocab/ by packages/data-model/scripts/build-shapes.mjs.
+# DO NOT EDIT: change the model in Concord, or shapes/additions/ for what Concord can't say.
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
+@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
 @prefix schema: <https://schema.org/> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix cred: <https://www.w3.org/2018/credentials#> .
 @prefix sec: <https://w3id.org/security#> .
 @prefix fibo-fbc-dae-dbt: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/> .
 @prefix fibo-loan-ln-ln: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/> .
-@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
-@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
-
-# AUTHORED-BY Claude Opus 5.5
-# Small business loan (demo 6, flows.md section 6): the revenue department's tax compliance
-# credential, the bank's cash flow record written into the business's pod, the loan terms with
-# their covenants, and the lender's own cash flow assessment.
 
 mshape:TaxComplianceCredentialShape
   a sh:NodeShape ;
@@ -22,7 +19,29 @@ mshape:TaxComplianceCredentialShape
   sh:ignoredProperties ( sec:proof ) ;
   sh:property [
     sh:path rdf:type ;
+    sh:hasValue mort:TaxComplianceCredential ;
+  ] ;
+  sh:property [
+    sh:path rdf:type ;
     sh:hasValue cred:VerifiableCredential ;
+  ] ;
+  sh:property [
+    sh:path cred:credentialSchema ;
+    sh:nodeKind sh:IRI ;
+  ] ;
+  sh:property [
+    sh:path cred:credentialStatus ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:node mshape:BitstringStatusListEntryShape ;
+  ] ;
+  sh:property [
+    sh:path cred:credentialSubject ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:node mshape:TaxComplianceSubjectShape ;
   ] ;
   sh:property [
     sh:path cred:issuer ;
@@ -41,24 +60,6 @@ mshape:TaxComplianceCredentialShape
     sh:path cred:validUntil ;
     sh:maxCount 1 ;
     sh:datatype xsd:dateTime ;
-  ] ;
-  sh:property [
-    sh:path cred:credentialStatus ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:BlankNodeOrIRI ;
-    sh:node mshape:BitstringStatusListEntryShape ;
-  ] ;
-  sh:property [
-    sh:path cred:credentialSubject ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
-    sh:node mshape:TaxComplianceSubjectShape ;
-  ] ;
-  sh:property [
-    sh:path cred:credentialSchema ;
-    sh:nodeKind sh:IRI ;
   ] .
 
 mshape:TaxComplianceSubjectShape
@@ -76,17 +77,16 @@ mshape:TaxComplianceSubjectShape
     sh:minLength 1 ;
   ] ;
   sh:property [
-    sh:path mort:taxIdLast4 ;
+    sh:path mort:annualTurnoverBand ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:pattern "^[0-9]{4}$" ;
-  ] ;
-  sh:property [
-    sh:path mort:taxComplianceStatus ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:in ( mort:TaxComplianceStatus-Compliant mort:TaxComplianceStatus-NotCompliant ) ;
+    sh:nodeKind sh:IRI ;
+    sh:in (
+      mort:TurnoverBand-1MTo5M
+      mort:TurnoverBand-500kTo1M
+      mort:TurnoverBand-Over5M
+      mort:TurnoverBand-Under500k
+    ) ;
   ] ;
   sh:property [
     sh:path mort:filingsCurrentThrough ;
@@ -95,10 +95,18 @@ mshape:TaxComplianceSubjectShape
     sh:datatype xsd:date ;
   ] ;
   sh:property [
-    sh:path mort:annualTurnoverBand ;
+    sh:path mort:taxComplianceStatus ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:in ( mort:TurnoverBand-Under500k mort:TurnoverBand-500kTo1M mort:TurnoverBand-1MTo5M mort:TurnoverBand-Over5M ) ;
+    sh:nodeKind sh:IRI ;
+    sh:in ( mort:TaxComplianceStatus-Compliant mort:TaxComplianceStatus-NotCompliant ) ;
+  ] ;
+  sh:property [
+    sh:path mort:taxIdLast4 ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^([0-9]{4})$" ;
   ] .
 
 mshape:CashFlowRecordShape
@@ -108,20 +116,6 @@ mshape:CashFlowRecordShape
   sh:property [
     sh:path rdf:type ;
     sh:hasValue mort:CashFlowRecord ;
-  ] ;
-  sh:property [
-    sh:path schema:name ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
-  ] ;
-  sh:property [
-    sh:path dcterms:subject ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
-    sh:message "the account holder's WebID" ;
   ] ;
   sh:property [
     sh:path dcterms:creator ;
@@ -137,11 +131,25 @@ mshape:CashFlowRecordShape
     sh:datatype xsd:dateTime ;
   ] ;
   sh:property [
+    sh:path dcterms:subject ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:message "the account holder's WebID" ;
+  ] ;
+  sh:property [
+    sh:path schema:name ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
+  ] ;
+  sh:property [
     sh:path mort:accountLast4 ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:string ;
-    sh:pattern "^[0-9]{4}$" ;
+    sh:pattern "^([0-9]{4})$" ;
   ] ;
   sh:property [
     sh:path mort:monthlyCashFlow ;
@@ -159,10 +167,17 @@ mshape:MonthlyCashFlowShape
     sh:hasValue mort:MonthlyCashFlow ;
   ] ;
   sh:property [
-    sh:path mort:periodStart ;
+    sh:path mort:closingBalanceUsd ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:datatype xsd:date ;
+    sh:datatype xsd:decimal ;
+  ] ;
+  sh:property [
+    sh:path mort:debtServiceUsd ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:decimal ;
+    sh:minInclusive 0.0 ;
   ] ;
   sh:property [
     sh:path mort:inflowUsd ;
@@ -179,17 +194,10 @@ mshape:MonthlyCashFlowShape
     sh:minInclusive 0.0 ;
   ] ;
   sh:property [
-    sh:path mort:debtServiceUsd ;
+    sh:path mort:periodStart ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:datatype xsd:decimal ;
-    sh:minInclusive 0.0 ;
-  ] ;
-  sh:property [
-    sh:path mort:closingBalanceUsd ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:decimal ;
+    sh:datatype xsd:date ;
   ] .
 
 mshape:BusinessLoanTermsShape
@@ -199,26 +207,6 @@ mshape:BusinessLoanTermsShape
   sh:property [
     sh:path rdf:type ;
     sh:hasValue mort:BusinessLoanTerms ;
-  ] ;
-  sh:property [
-    sh:path schema:name ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
-  ] ;
-  sh:property [
-    sh:path mort:loanNumber ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
-  ] ;
-  sh:property [
-    sh:path fibo-fbc-dae-dbt:hasBorrower ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
   ] ;
   sh:property [
     sh:path dcterms:creator ;
@@ -233,13 +221,6 @@ mshape:BusinessLoanTermsShape
     sh:datatype xsd:dateTime ;
   ] ;
   sh:property [
-    sh:path fibo-loan-ln-ln:hasPrincipalAmount ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:BlankNodeOrIRI ;
-    sh:node mshape:MonetaryAmountShape ;
-  ] ;
-  sh:property [
     sh:path schema:interestRate ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
@@ -247,6 +228,26 @@ mshape:BusinessLoanTermsShape
     sh:minInclusive 0.0 ;
     sh:maxInclusive 25.0 ;
     sh:message "interestRate is the note rate in percent (e.g. 8.25)" ;
+  ] ;
+  sh:property [
+    sh:path schema:name ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
+  ] ;
+  sh:property [
+    sh:path mort:covenant ;
+    sh:minCount 1 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:node mshape:FinancialCovenantShape ;
+  ] ;
+  sh:property [
+    sh:path mort:loanNumber ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
   ] ;
   sh:property [
     sh:path mort:loanTermMonths ;
@@ -264,10 +265,17 @@ mshape:BusinessLoanTermsShape
     sh:node mshape:MonetaryAmountShape ;
   ] ;
   sh:property [
-    sh:path mort:covenant ;
+    sh:path fibo-fbc-dae-dbt:hasBorrower ;
     sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+  ] ;
+  sh:property [
+    sh:path fibo-loan-ln-ln:hasPrincipalAmount ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
-    sh:node mshape:FinancialCovenantShape ;
+    sh:node mshape:MonetaryAmountShape ;
   ] .
 
 mshape:FinancialCovenantShape
@@ -288,6 +296,7 @@ mshape:FinancialCovenantShape
     sh:path mort:covenantMetric ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
     sh:in ( mort:CovenantMetric-DebtServiceCoverage mort:CovenantMetric-MinimumAverageBalance ) ;
   ] ;
   sh:property [
@@ -307,11 +316,16 @@ mshape:CashFlowAssessmentShape
     sh:hasValue mort:CashFlowAssessment ;
   ] ;
   sh:property [
-    sh:path schema:name ;
+    sh:path dcterms:creator ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
+    sh:nodeKind sh:IRI ;
+  ] ;
+  sh:property [
+    sh:path dcterms:source ;
+    sh:minCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:message "the pod resources the measures were taken from" ;
   ] ;
   sh:property [
     sh:path dcterms:subject ;
@@ -321,28 +335,11 @@ mshape:CashFlowAssessmentShape
     sh:message "the borrower's WebID" ;
   ] ;
   sh:property [
-    sh:path dcterms:creator ;
+    sh:path schema:name ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
-  ] ;
-  sh:property [
-    sh:path mort:checkedAt ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:dateTime ;
-  ] ;
-  sh:property [
-    sh:path dcterms:source ;
-    sh:minCount 1 ;
-    sh:nodeKind sh:IRI ;
-    sh:message "the pod resources the measures were taken from" ;
-  ] ;
-  sh:property [
-    sh:path mort:debtServiceCoverageRatio ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:decimal ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
   ] ;
   sh:property [
     sh:path mort:averageBalanceUsd ;
@@ -351,8 +348,20 @@ mshape:CashFlowAssessmentShape
     sh:datatype xsd:decimal ;
   ] ;
   sh:property [
+    sh:path mort:checkedAt ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:dateTime ;
+  ] ;
+  sh:property [
     sh:path mort:covenantsMet ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:boolean ;
+  ] ;
+  sh:property [
+    sh:path mort:debtServiceCoverageRatio ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:decimal ;
   ] .

@@ -1,9 +1,10 @@
+# Generated from the Concord release in vocab/ by packages/data-model/scripts/build-shapes.mjs.
+# DO NOT EDIT: change the model in Concord, or shapes/additions/ for what Concord can't say.
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix foaf: <http://xmlns.com/foaf/0.1/> .
 @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
 
-# A WebID profile document (profile/card) of Alex or of an organisation.
 mshape:AgentProfileShape
   a sh:NodeShape ;
   sh:targetClass foaf:PersonalProfileDocument ;

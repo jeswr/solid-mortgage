@@ -18,10 +18,11 @@
  */
 // AUTHORED-BY Claude Opus 5.5 (record fallback, retry with backoff)
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { Parser } from "n3";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const CACHE_FILE = path.join(ROOT, ".cache", "iri-lint.json");
@@ -46,6 +47,14 @@ const SKIP_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 // the vocab project is redeployed. Remove this entry after that deploy. Every other IRI on the
 // vocab host (the mort: namespace) is checked like any other namespace (decision 0010).
 const UNSERVED_DOCUMENTS = new Set(["https://solid-mortgage-vocab.vercel.app/shapes"]);
+// The documents of the Concord release in vocab/: its version IRI and its shapes. The vocab site
+// serves them from the same commit, so they are live only once it is merged and deployed;
+// apps/vocab/test/serve.test.ts checks that the site answers for both.
+const RELEASE = JSON.parse(readFileSync(path.join(ROOT, "vocab", "concord.json"), "utf8"));
+const RELEASE_DOCUMENTS = new Set([
+  `${RELEASE.ontology}/${RELEASE.version}`,
+  `${RELEASE.ontology}/shapes`,
+]);
 
 // Namespaces whose terms are defined by another published document rather than by a namespace
 // document of their own. The checker dereferences the defining document instead. The W3C VC
@@ -69,6 +78,7 @@ function shouldSkip(iri) {
   return (
     SKIP_HOSTS.has(hostname) ||
     UNSERVED_DOCUMENTS.has(iri) ||
+    RELEASE_DOCUMENTS.has(iri) ||
     hostname.endsWith(".localhost") ||
     hostname === "example.com" ||
     hostname.endsWith(".example") ||
@@ -83,11 +93,51 @@ function shouldSkip(iri) {
 const ANYURI_LITERAL =
   /"(?:[^"\\\n]|\\.)*"\^\^(?:xsd:anyURI|<http:\/\/www\.w3\.org\/2001\/XMLSchema#anyURI>)/g;
 
+const RELEASE_FILES = new Set(["vocab/mort.ttl", "vocab/mort.shacl.ttl"]);
+const PREFIX = /^\s*@prefix\s+[\w-]*:\s*<([^>]+)>/gm;
+
+/**
+ * Writes the borrowed terms of a Concord release as prefixed names, as every other file here
+ * does. Concord spells out a term whose namespace it knows no prefix for. Its namespace, declared
+ * by another tracked file, is what gets checked, whichever way the term is written.
+ */
+export function withPrefixedTerms(source, namespaces) {
+  return source.replace(/<(https?:\/\/[^>\s]+)>/g, (whole, iri) => {
+    const namespace = iri.slice(0, Math.max(iri.lastIndexOf("/"), iri.lastIndexOf("#")) + 1);
+    return namespace !== iri && namespaces.has(namespace) ? `<${namespace}>` : whole;
+  });
+}
+
+const LINKS = new Set([
+  "http://www.w3.org/2000/01/rdf-schema#seeAlso",
+  ...["exactMatch", "closeMatch", "broadMatch", "narrowMatch", "relatedMatch"].map(
+    (name) => `http://www.w3.org/2004/02/skos/core#${name}`,
+  ),
+]);
+
+/** What a source points readers to, or maps its codes to. Each is checked, however written. */
+export function outwardLinks(source) {
+  return new Parser({ format: "text/turtle" })
+    .parse(source)
+    .filter((quad) => LINKS.has(quad.predicate.value) && quad.object.termType === "NamedNode")
+    .map((quad) => `<${quad.object.value}>`)
+    .join("\n");
+}
+
 /** Every checkable IRI used in the Git-tracked RDF data. */
 export async function trackedIris() {
+  const sources = new Map();
+  for (const file of trackedRdfFiles()) sources.set(file, await readFile(file, "utf8"));
+  const namespaces = new Set();
+  for (const source of sources.values())
+    for (const [, namespace] of source.matchAll(PREFIX)) namespaces.add(namespace);
   const iris = new Set();
-  for (const file of trackedRdfFiles()) {
-    for (const iri of extractIris(await readFile(file, "utf8"))) iris.add(iri);
+  for (const [file, source] of sources) {
+    const isRelease = RELEASE_FILES.has(path.relative(ROOT, file));
+    const text = isRelease
+      ? `${withPrefixedTerms(source, namespaces)}\n${outwardLinks(source)}`
+      : source;
+    for (const iri of extractIris(text)) iris.add(iri);
   }
   return iris;
 }

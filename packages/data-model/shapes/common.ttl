@@ -1,18 +1,13 @@
+# Generated from the Concord release in vocab/ by packages/data-model/scripts/build-shapes.mjs.
+# DO NOT EDIT: change the model in Concord, or shapes/additions/ for what Concord can't say.
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix schema: <https://schema.org/> .
 @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+@prefix schema: <https://schema.org/> .
 @prefix status: <https://www.w3.org/ns/credentials/status#> .
 @prefix fibo-fnd-arr-asmt: <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Assessments/> .
 @prefix fibo-fnd-plc-rp: <https://spec.edmcouncil.org/fibo/ontology/FND/Places/RealProperty/> .
-
-# Shared support shapes referenced (sh:node) by the nine resource shapes.
-# None declares a target: they validate only where a resource shape points at them.
-# OMG Commons (cmns-*) and GLEIF term IRIs do not dereference, so dates use
-# dcterms/xsd literals and money uses schema:MonetaryAmount (vocab.md section 3,
-# decision 0005); FIBO object properties keep FIBO semantics where their term
-# IRIs resolve.
 
 mshape:PostalAddressShape
   a sh:NodeShape ;
@@ -20,13 +15,6 @@ mshape:PostalAddressShape
   sh:property [
     sh:path rdf:type ;
     sh:hasValue schema:PostalAddress ;
-  ] ;
-  sh:property [
-    sh:path schema:streetAddress ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
   ] ;
   sh:property [
     sh:path schema:addressLocality ;
@@ -40,7 +28,7 @@ mshape:PostalAddressShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:string ;
-    sh:pattern "^[A-Z]{2}$" ;
+    sh:pattern "^([A-Z]{2})$" ;
     sh:message "addressRegion must be a two-letter US state code" ;
   ] ;
   sh:property [
@@ -48,16 +36,21 @@ mshape:PostalAddressShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:string ;
-    sh:pattern "^[0-9]{5}(-[0-9]{4})?$" ;
+    sh:pattern "^([0-9]{5}(-[0-9]{4})?)$" ;
     sh:message "postalCode must be a US ZIP or ZIP+4" ;
+  ] ;
+  sh:property [
+    sh:path schema:streetAddress ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
   ] .
 
 mshape:OrganizationShape
   a sh:NodeShape ;
   sh:closed true ;
   sh:property [
-    # Extra types (e.g. fibo-loan-ln-ln:Servicer on the servicer node) are
-    # permitted: only the presence of schema:Organization is required.
     sh:path rdf:type ;
     sh:hasValue schema:Organization ;
   ] ;
@@ -77,31 +70,37 @@ mshape:MonetaryAmountShape
     sh:hasValue schema:MonetaryAmount ;
   ] ;
   sh:property [
+    sh:path schema:currency ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:in ( "USD" ) ;
+  ] ;
+  sh:property [
     sh:path schema:value ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:decimal ;
     sh:minInclusive 0.0 ;
-  ] ;
-  sh:property [
-    sh:path schema:currency ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:in ( "USD" ) ;
   ] .
 
-# The appraised value is DISCLOSED, never ZK-proved (decision 0005): it is a
-# display MonetaryAmount double-typed with the FIBO assessment concept.
 mshape:AppraisedValueShape
   a sh:NodeShape ;
   sh:closed true ;
   sh:property [
     sh:path rdf:type ;
-    sh:hasValue fibo-fnd-arr-asmt:AppraisedValue ;
+    sh:hasValue schema:MonetaryAmount ;
   ] ;
   sh:property [
     sh:path rdf:type ;
-    sh:hasValue schema:MonetaryAmount ;
+    sh:hasValue fibo-fnd-arr-asmt:AppraisedValue ;
+  ] ;
+  sh:property [
+    sh:path schema:currency ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:in ( "USD" ) ;
   ] ;
   sh:property [
     sh:path schema:value ;
@@ -109,21 +108,12 @@ mshape:AppraisedValueShape
     sh:maxCount 1 ;
     sh:datatype xsd:decimal ;
     sh:minInclusive 0.0 ;
-  ] ;
-  sh:property [
-    sh:path schema:currency ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:in ( "USD" ) ;
   ] .
 
-# The subject property (URLA section 4a). hasEstimatedValue is optional here;
-# the appraisal credential requires it via mshape:AppraisedPropertyShape.
 mshape:PropertyShape
   a sh:NodeShape ;
   sh:closed true ;
   sh:property [
-    # Secondary display types (e.g. schema:SingleFamilyResidence) are permitted.
     sh:path rdf:type ;
     sh:hasValue fibo-fnd-plc-rp:RealEstate ;
   ] ;
@@ -141,32 +131,39 @@ mshape:PropertyShape
     sh:node mshape:AppraisedValueShape ;
   ] .
 
-# Refinement used by the appraisal credential: same property, value required.
 mshape:AppraisedPropertyShape
   a sh:NodeShape ;
   sh:node mshape:PropertyShape ;
   sh:property [
     sh:path fibo-fnd-arr-asmt:hasEstimatedValue ;
     sh:minCount 1 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:node mshape:AppraisedValueShape ;
     sh:message "an appraised property must carry its appraised value" ;
   ] .
 
-# W3C Bitstring Status List v1.0 entry, as @mortgage/vc-kit issues it
-# (StatusListClient.entry() through @jeswr/solid-vc's bitstringStatusListEntry
-# validator, written by issue.ts StatusEntryWriteNode): a typed node with a
-# known purpose, a non-negative integer index as a plain string literal (the
-# VC 2.0 context gives statusListIndex no datatype) and the http(s) IRI of the
-# status list credential. Every credential shape references it from
-# cred:credentialStatus, so a dangling or half-shaped entry, which a verifier
-# could not resolve, never conforms.
 mshape:BitstringStatusListEntryShape
   a sh:NodeShape ;
   sh:closed true ;
   sh:property [
     sh:path rdf:type ;
     sh:hasValue status:BitstringStatusListEntry ;
+  ] ;
+  sh:property [
+    sh:path status:statusListCredential ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:pattern "^https?://" ;
+    sh:message "statusListCredential must be the http(s) IRI of the status list credential" ;
+  ] ;
+  sh:property [
+    sh:path status:statusListIndex ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^((0|[1-9][0-9]*))$" ;
+    sh:message "statusListIndex must be a non-negative integer string" ;
   ] ;
   sh:property [
     sh:path status:statusPurpose ;
@@ -177,18 +174,8 @@ mshape:BitstringStatusListEntryShape
     sh:message "statusPurpose must be revocation or suspension" ;
   ] ;
   sh:property [
-    sh:path status:statusListIndex ;
+    sh:path rdf:type ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:pattern "^(0|[1-9][0-9]*)$" ;
-    sh:message "statusListIndex must be a non-negative integer string" ;
-  ] ;
-  sh:property [
-    sh:path status:statusListCredential ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
-    sh:pattern "^https?://" ;
-    sh:message "statusListCredential must be the http(s) IRI of the status list credential" ;
+    sh:hasValue status:BitstringStatusListEntry ;
   ] .

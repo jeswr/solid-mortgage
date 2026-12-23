@@ -1,0 +1,51 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix schema: <https://schema.org/> .
+@prefix odrl: <http://www.w3.org/ns/odrl/2/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
+@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+
+# NamedPartyShape: Support shapes of the static rebuild (decision 0017), referenced via sh:node.
+# None declares a target. A party known only by name (a seller, a current title holder).
+
+# LineItemShape: One named amount: a settlement charge or credit, or an escrow item. A credit to the
+# borrower is a negative value.
+
+# FloorSizeShape: Living area as a schema:QuantitativeValue in square feet (UN/CEFACT code FTK).
+
+# One disclosed credit score (15 U.S.C. 1681g(g)(1)(A)): the score, the model, the date it was
+# created, the file it came from and up to five key factors (four, plus inquiries when they count).
+# schema:name: The consumer reporting agency file the score was calculated from.
+mshape:ScoreDisclosureShape
+  sh:property [
+    sh:path mort:scoreModel ;
+    sh:in (
+      mort:ScoreModel-FICO8
+      mort:ScoreModel-ClassicFICO
+      mort:ScoreModel-VantageScore4
+    ) ;
+  ] .
+
+# An ODRL constraint on a permission: its purpose (a DPV purpose), a fixed end (odrl:dateTime), an
+# event that ends it (odrl:event with a concept from mort:GrantEndScheme) or how many times it may
+# be used (odrl:count, an xsd:integer: 1 for a one-time grant).
+mshape:ConstraintShape
+  sh:property [
+    sh:path odrl:rightOperand ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+  ] .
+
+# PermissionShape: One ODRL permission: who (assignee) may do what (actions mapped to the WAC modes
+# the wallet writes: read, append, write) to which pod resources, under which constraints.
+
+# The person or organisation a WebID profile document describes. sec:verificationMethod and
+# sec:assertionMethod point at the issuer's published Multikey (written by vc-kit).
+mshape:AgentShape
+  sh:property [
+    sh:path rdf:type ;
+    sh:minCount 1 ;
+    sh:in ( schema:Person schema:Organization foaf:Agent ) ;
+  ] .

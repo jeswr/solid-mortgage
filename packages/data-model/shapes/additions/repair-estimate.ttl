@@ -1,0 +1,4 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# RepairEstimateShape: claims/<claim>/estimate: the repairer's priced estimate for the damage a
+# damage report describes.

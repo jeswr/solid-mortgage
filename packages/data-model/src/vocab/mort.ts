@@ -4,11 +4,11 @@
 /** IRI of the mort ontology (the hash-namespace document). */
 export const MORT_ONTOLOGY_IRI = "https://solid-mortgage-vocab.vercel.app/mort";
 
-/** Namespace of the mort residue vocabulary. */
+/** Namespace of the mort vocabulary. */
 export const MORT_NAMESPACE = "https://solid-mortgage-vocab.vercel.app/mort#";
 
 /**
- * IRI constants for every term defined in vocab/mort.ttl
+ * IRI constants for every term of vocab/mort.ttl that data can name
  * (hyphens in SKOS concept local names become underscores).
  */
 export const MORT = {
@@ -20,11 +20,14 @@ export const MORT = {
   annualPremium: "https://solid-mortgage-vocab.vercel.app/mort#annualPremium",
   annualTurnoverBand: "https://solid-mortgage-vocab.vercel.app/mort#annualTurnoverBand",
   applicationDate: "https://solid-mortgage-vocab.vercel.app/mort#applicationDate",
+  ApplicationFacetScheme: "https://solid-mortgage-vocab.vercel.app/mort#ApplicationFacetScheme",
   AppraisalCredential: "https://solid-mortgage-vocab.vercel.app/mort#AppraisalCredential",
   appraiserLicenseId: "https://solid-mortgage-vocab.vercel.app/mort#appraiserLicenseId",
   asOf: "https://solid-mortgage-vocab.vercel.app/mort#asOf",
   AssetCredential: "https://solid-mortgage-vocab.vercel.app/mort#AssetCredential",
   authorisedBy: "https://solid-mortgage-vocab.vercel.app/mort#authorisedBy",
+  AutomatedRecommendationScheme:
+    "https://solid-mortgage-vocab.vercel.app/mort#AutomatedRecommendationScheme",
   averageBalanceUsd: "https://solid-mortgage-vocab.vercel.app/mort#averageBalanceUsd",
   averageDailyBalance: "https://solid-mortgage-vocab.vercel.app/mort#averageDailyBalance",
   beneficialOwnershipArrayCommitment:
@@ -35,6 +38,7 @@ export const MORT = {
   CaseKind_InsuranceClaim: "https://solid-mortgage-vocab.vercel.app/mort#CaseKind-InsuranceClaim",
   CaseKind_RepairJob: "https://solid-mortgage-vocab.vercel.app/mort#CaseKind-RepairJob",
   CaseKindScheme: "https://solid-mortgage-vocab.vercel.app/mort#CaseKindScheme",
+  CaseStatusScheme: "https://solid-mortgage-vocab.vercel.app/mort#CaseStatusScheme",
   CashFlowAssessment: "https://solid-mortgage-vocab.vercel.app/mort#CashFlowAssessment",
   CashFlowCredential: "https://solid-mortgage-vocab.vercel.app/mort#CashFlowCredential",
   CashFlowRecord: "https://solid-mortgage-vocab.vercel.app/mort#CashFlowRecord",
@@ -59,6 +63,7 @@ export const MORT = {
   closingBalanceUsd: "https://solid-mortgage-vocab.vercel.app/mort#closingBalanceUsd",
   closingDate: "https://solid-mortgage-vocab.vercel.app/mort#closingDate",
   ClosingDisclosure: "https://solid-mortgage-vocab.vercel.app/mort#ClosingDisclosure",
+  ConsentStateScheme: "https://solid-mortgage-vocab.vercel.app/mort#ConsentStateScheme",
   constructionType: "https://solid-mortgage-vocab.vercel.app/mort#constructionType",
   controlPerson: "https://solid-mortgage-vocab.vercel.app/mort#controlPerson",
   covenant: "https://solid-mortgage-vocab.vercel.app/mort#covenant",
@@ -110,6 +115,7 @@ export const MORT = {
   filingsCurrentThrough: "https://solid-mortgage-vocab.vercel.app/mort#filingsCurrentThrough",
   financeCharge: "https://solid-mortgage-vocab.vercel.app/mort#financeCharge",
   FinancialCovenant: "https://solid-mortgage-vocab.vercel.app/mort#FinancialCovenant",
+  GrantActionScheme: "https://solid-mortgage-vocab.vercel.app/mort#GrantActionScheme",
   grantee: "https://solid-mortgage-vocab.vercel.app/mort#grantee",
   GrantEnd_ClaimClosed: "https://solid-mortgage-vocab.vercel.app/mort#GrantEnd-ClaimClosed",
   GrantEnd_Closing: "https://solid-mortgage-vocab.vercel.app/mort#GrantEnd-Closing",
@@ -122,6 +128,8 @@ export const MORT = {
   GrantEnd_ReportDelivered: "https://solid-mortgage-vocab.vercel.app/mort#GrantEnd-ReportDelivered",
   GrantEnd_ServicingEnds: "https://solid-mortgage-vocab.vercel.app/mort#GrantEnd-ServicingEnds",
   GrantEndScheme: "https://solid-mortgage-vocab.vercel.app/mort#GrantEndScheme",
+  GrantLimitScheme: "https://solid-mortgage-vocab.vercel.app/mort#GrantLimitScheme",
+  GrantOperatorScheme: "https://solid-mortgage-vocab.vercel.app/mort#GrantOperatorScheme",
   grantor: "https://solid-mortgage-vocab.vercel.app/mort#grantor",
   identifiedBeneficialOwner:
     "https://solid-mortgage-vocab.vercel.app/mort#identifiedBeneficialOwner",
@@ -271,6 +279,7 @@ export const MORT = {
     "https://solid-mortgage-vocab.vercel.app/mort#ServiceKind-TaxTranscripts",
   ServiceKind_Title: "https://solid-mortgage-vocab.vercel.app/mort#ServiceKind-Title",
   ServiceKindScheme: "https://solid-mortgage-vocab.vercel.app/mort#ServiceKindScheme",
+  ServiceOrderStatusScheme: "https://solid-mortgage-vocab.vercel.app/mort#ServiceOrderStatusScheme",
   SettlementStatement: "https://solid-mortgage-vocab.vercel.app/mort#SettlementStatement",
   signatureVerified: "https://solid-mortgage-vocab.vercel.app/mort#signatureVerified",
   statusChecked: "https://solid-mortgage-vocab.vercel.app/mort#statusChecked",

@@ -1,14 +1,14 @@
+# Generated from the Concord release in vocab/ by packages/data-model/scripts/build-shapes.mjs.
+# DO NOT EDIT: change the model in Concord, or shapes/additions/ for what Concord can't say.
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix schema: <https://schema.org/> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
 @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+@prefix schema: <https://schema.org/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix fibo-fbc-dae-dbt: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/> .
 
-# mortgage/juniper/score-notice: the scores the lender used, with the notice to the home loan
-# applicant (15 U.S.C. 1681g(g)).
 mshape:CreditScoreNoticeShape
   a sh:NodeShape ;
   sh:targetClass mort:CreditScoreNotice ;
@@ -16,6 +16,24 @@ mshape:CreditScoreNoticeShape
   sh:property [
     sh:path rdf:type ;
     sh:hasValue mort:CreditScoreNotice ;
+  ] ;
+  sh:property [
+    sh:path dcterms:creator ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+  ] ;
+  sh:property [
+    sh:path dcterms:issued ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:date ;
+  ] ;
+  sh:property [
+    sh:path schema:description ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
   ] ;
   sh:property [
     sh:path schema:name ;
@@ -32,24 +50,6 @@ mshape:CreditScoreNoticeShape
     sh:minLength 1 ;
   ] ;
   sh:property [
-    sh:path fibo-fbc-dae-dbt:hasBorrower ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
-  ] ;
-  sh:property [
-    sh:path dcterms:creator ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
-  ] ;
-  sh:property [
-    sh:path dcterms:issued ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:date ;
-  ] ;
-  sh:property [
     sh:path mort:scoreDisclosure ;
     sh:minCount 1 ;
     sh:maxCount 3 ;
@@ -57,8 +57,8 @@ mshape:CreditScoreNoticeShape
     sh:node mshape:ScoreDisclosureShape ;
   ] ;
   sh:property [
-    sh:path schema:description ;
+    sh:path fibo-fbc-dae-dbt:hasBorrower ;
+    sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
+    sh:nodeKind sh:IRI ;
   ] .

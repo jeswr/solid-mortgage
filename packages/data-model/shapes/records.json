@@ -1,0 +1,534 @@
+{
+  "AccessRequest": {
+    "shape": "AccessRequestShape",
+    "document": "access-request",
+    "target": "http://www.w3.org/ns/odrl/2/Request",
+    "role": true
+  },
+  "AddressRecord": {
+    "shape": "AddressRecordShape",
+    "document": "address-record",
+    "target": "http://www.w3.org/ns/locn#Address",
+    "role": true
+  },
+  "AdverseActionNotice": {
+    "shape": "AdverseActionNoticeShape",
+    "document": "adverse-action-notice",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#AdverseActionNotice"
+  },
+  "AgentProfile": {
+    "shape": "AgentProfileShape",
+    "document": "agent-profile",
+    "target": "http://xmlns.com/foaf/0.1/PersonalProfileDocument",
+    "role": true
+  },
+  "AppraisalCredential": {
+    "shape": "AppraisalCredentialShape",
+    "document": "appraisal-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#AppraisalCredential"
+  },
+  "AppraisalSubject": {
+    "shape": "AppraisalSubjectShape",
+    "document": "appraisal-credential",
+    "role": true
+  },
+  "AppraisalReport": {
+    "shape": "AppraisalEvidenceShape",
+    "document": "appraisal-credential",
+    "role": true
+  },
+  "LicensedAppraiser": {
+    "shape": "AppraiserShape",
+    "document": "appraisal-credential",
+    "role": true
+  },
+  "AssetCredential": {
+    "shape": "AssetCredentialShape",
+    "document": "asset-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#AssetCredential"
+  },
+  "AssetSubject": {
+    "shape": "AssetSubjectShape",
+    "document": "asset-credential",
+    "role": true
+  },
+  "VerifiedDepositAccount": {
+    "shape": "DepositAccountShape",
+    "document": "asset-credential",
+    "role": true
+  },
+  "BorrowerProfile": {
+    "shape": "BorrowerProfileShape",
+    "document": "borrower-profile",
+    "target": "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/Borrower",
+    "role": true
+  },
+  "CashFlowCredential": {
+    "shape": "CashFlowCredentialShape",
+    "document": "cash-flow-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#CashFlowCredential"
+  },
+  "CashFlowSubject": {
+    "shape": "CashFlowSubjectShape",
+    "document": "cash-flow-credential",
+    "role": true
+  },
+  "DepositStream": {
+    "shape": "DepositStreamShape",
+    "document": "cash-flow-credential"
+  },
+  "ClaimCase": {
+    "shape": "ClaimCaseShape",
+    "document": "claim-case",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#ClaimCase"
+  },
+  "ClosedEndCreditDisclosure": {
+    "shape": "ClosedEndCreditDisclosureShape",
+    "document": "closed-end-disclosure",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#ClosedEndCreditDisclosure"
+  },
+  "ClosingDisclosure": {
+    "shape": "ClosingDisclosureShape",
+    "document": "closing-disclosure",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#ClosingDisclosure"
+  },
+  "ClosingRecord": {
+    "shape": "ClosingRecordShape",
+    "document": "closing-record",
+    "target": "https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/Mortgages/Mortgage",
+    "role": true
+  },
+  "UsPostalAddress": {
+    "shape": "PostalAddressShape",
+    "document": "common",
+    "role": true
+  },
+  "NamedOrganization": {
+    "shape": "OrganizationShape",
+    "document": "common",
+    "role": true
+  },
+  "UsDollarAmount": {
+    "shape": "MonetaryAmountShape",
+    "document": "common",
+    "role": true
+  },
+  "AppraisedDollarValue": {
+    "shape": "AppraisedValueShape",
+    "document": "common",
+    "role": true
+  },
+  "CollateralProperty": {
+    "shape": "PropertyShape",
+    "document": "common",
+    "role": true
+  },
+  "AppraisedProperty": {
+    "shape": "AppraisedPropertyShape",
+    "document": "common",
+    "role": true
+  },
+  "CredentialStatusEntry": {
+    "shape": "BitstringStatusListEntryShape",
+    "document": "common",
+    "role": true
+  },
+  "AccessConsentReceipt": {
+    "shape": "ConsentReceiptShape",
+    "document": "consent-receipt",
+    "target": "https://w3id.org/dpv#ConsentReceipt",
+    "role": true
+  },
+  "ContactDetails": {
+    "shape": "ContactDetailsShape",
+    "document": "contact-details",
+    "target": "https://schema.org/ContactPoint",
+    "role": true
+  },
+  "CredentialPointer": {
+    "shape": "CredentialPointerShape",
+    "document": "credential-pointer",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#CredentialPointer"
+  },
+  "CreditReport": {
+    "shape": "CreditReportShape",
+    "document": "credit-report",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#CreditReport"
+  },
+  "CreditScoreCredential": {
+    "shape": "CreditScoreCredentialShape",
+    "document": "credit-score-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#CreditScoreCredential"
+  },
+  "CreditScoreSubject": {
+    "shape": "CreditScoreSubjectShape",
+    "document": "credit-score-credential",
+    "role": true
+  },
+  "DamageReport": {
+    "shape": "DamageReportShape",
+    "document": "damage-report",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#DamageReport"
+  },
+  "AddressDataProduct": {
+    "shape": "DataProductShape",
+    "document": "data-product",
+    "target": "https://ekgf.github.io/dprod/DataProduct",
+    "role": true
+  },
+  "PodDataService": {
+    "shape": "DataServiceShape",
+    "document": "data-product",
+    "role": true
+  },
+  "DeliveredDocument": {
+    "shape": "DocumentShape",
+    "document": "document",
+    "target": "https://schema.org/DigitalDocument",
+    "role": true
+  },
+  "EmploymentIncomeCredential": {
+    "shape": "EmploymentIncomeCredentialShape",
+    "document": "employment-income-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#EmploymentIncomeCredential"
+  },
+  "EmploymentIncomeSubject": {
+    "shape": "EmploymentIncomeSubjectShape",
+    "document": "employment-income-credential",
+    "role": true
+  },
+  "EscrowAccountStatement": {
+    "shape": "EscrowAccountStatementShape",
+    "document": "escrow-statement",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#EscrowAccountStatement"
+  },
+  "EvidenceOfInsuranceCredential": {
+    "shape": "EvidenceOfInsuranceCredentialShape",
+    "document": "evidence-of-insurance-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#EvidenceOfInsuranceCredential"
+  },
+  "EvidenceOfInsuranceSubject": {
+    "shape": "EvidenceOfInsuranceSubjectShape",
+    "document": "evidence-of-insurance-credential",
+    "role": true
+  },
+  "IdentityCredential": {
+    "shape": "IdentityCredentialShape",
+    "document": "identity-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#IdentityCredential"
+  },
+  "IdentitySubject": {
+    "shape": "IdentitySubjectShape",
+    "document": "identity-credential",
+    "role": true
+  },
+  "InboxMessage": {
+    "shape": "InboxMessageShape",
+    "document": "inbox-message",
+    "target": "https://www.w3.org/ns/activitystreams#Announce",
+    "role": true
+  },
+  "BeneficialOwnershipCredential": {
+    "shape": "BeneficialOwnershipCredentialShape",
+    "document": "kyb-beneficial-ownership-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#BeneficialOwnershipCredential"
+  },
+  "BeneficialOwnershipSubject": {
+    "shape": "BeneficialOwnershipSubjectShape",
+    "document": "kyb-beneficial-ownership-credential",
+    "role": true
+  },
+  "CddDecisionRecord": {
+    "shape": "CddDecisionRecordShape",
+    "document": "kyb-cdd-decision-record",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#CddDecisionRecord"
+  },
+  "IllustrativeLei": {
+    "shape": "LegalEntityIdentifierShape",
+    "document": "kyb-common",
+    "role": true
+  },
+  "DirectOwnership": {
+    "shape": "EntityOwnershipShape",
+    "document": "kyb-common",
+    "role": true
+  },
+  "EntityOwner": {
+    "shape": "EntityOwnerShape",
+    "document": "kyb-common",
+    "role": true
+  },
+  "AuthorisedOfficer": {
+    "shape": "AuthorisedOfficerShape",
+    "document": "kyb-common",
+    "role": true
+  },
+  "OfficerAuthorisationCredential": {
+    "shape": "OfficerAuthorisationCredentialShape",
+    "document": "kyb-officer-authorisation-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#OfficerAuthorisationCredential"
+  },
+  "OfficerAuthorisationSubject": {
+    "shape": "OfficerAuthorisationSubjectShape",
+    "document": "kyb-officer-authorisation-credential",
+    "role": true
+  },
+  "OrganisationalIdentityCredential": {
+    "shape": "OrganisationalIdentityCredentialShape",
+    "document": "kyb-organisational-identity-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#OrganisationalIdentityCredential"
+  },
+  "OrganisationalIdentitySubject": {
+    "shape": "OrganisationalIdentitySubjectShape",
+    "document": "kyb-organisational-identity-credential",
+    "role": true
+  },
+  "KycAttestationCredential": {
+    "shape": "KycAttestationCredentialShape",
+    "document": "kyc-attestation-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#KycAttestationCredential"
+  },
+  "KycAttestationSubject": {
+    "shape": "KycAttestationSubjectShape",
+    "document": "kyc-attestation-credential",
+    "role": true
+  },
+  "IdentityCheck": {
+    "shape": "IdentityCheckShape",
+    "document": "kyc-attestation-credential"
+  },
+  "MortgageApplication": {
+    "shape": "LoanApplicationShape",
+    "document": "loan-application",
+    "target": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/LoanApplication",
+    "role": true
+  },
+  "LoanEstimate": {
+    "shape": "LoanEstimateShape",
+    "document": "loan-estimate",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#LoanEstimate"
+  },
+  "MotorIncidentReport": {
+    "shape": "MotorIncidentReportShape",
+    "document": "motor-incident-report",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#MotorIncidentReport"
+  },
+  "MotorPolicyCredential": {
+    "shape": "MotorPolicyCredentialShape",
+    "document": "motor-policy-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#MotorPolicyCredential"
+  },
+  "MotorPolicySubject": {
+    "shape": "MotorPolicySubjectShape",
+    "document": "motor-policy-credential",
+    "role": true
+  },
+  "AccessAgreement": {
+    "shape": "OdrlPolicyShape",
+    "document": "odrl-policy",
+    "target": "http://www.w3.org/ns/odrl/2/Agreement",
+    "role": true
+  },
+  "OtherPartyDetails": {
+    "shape": "OtherPartyDetailsShape",
+    "document": "other-party-details",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#OtherPartyDetails"
+  },
+  "PaymentMandate": {
+    "shape": "PaymentMandateShape",
+    "document": "payment-mandate",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#PaymentMandate"
+  },
+  "PayoutInstruction": {
+    "shape": "PayoutInstructionShape",
+    "document": "payout-instruction",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#PayoutInstruction"
+  },
+  "PurchaseAgreement": {
+    "shape": "PurchaseAgreementShape",
+    "document": "purchase-agreement",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#PurchaseAgreement"
+  },
+  "RecordedInstrument": {
+    "shape": "RecordedInstrumentShape",
+    "document": "recorded-instrument",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#RecordedInstrument"
+  },
+  "RecordingReceipt": {
+    "shape": "RecordingReceiptShape",
+    "document": "recording-receipt",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#RecordingReceipt"
+  },
+  "RepairEstimate": {
+    "shape": "RepairEstimateShape",
+    "document": "repair-estimate",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#RepairEstimate"
+  },
+  "RepairInvoice": {
+    "shape": "RepairInvoiceShape",
+    "document": "repair-invoice",
+    "target": "https://schema.org/Invoice",
+    "role": true
+  },
+  "RepaymentHistoryCredential": {
+    "shape": "RepaymentHistoryCredentialShape",
+    "document": "repayment-history-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#RepaymentHistoryCredential"
+  },
+  "RepaymentHistorySubject": {
+    "shape": "RepaymentHistorySubjectShape",
+    "document": "repayment-history-credential",
+    "role": true
+  },
+  "LoanPaymentHistory": {
+    "shape": "PaymentHistoryShape",
+    "document": "repayment-history-credential",
+    "role": true
+  },
+  "CreditScoreNotice": {
+    "shape": "CreditScoreNoticeShape",
+    "document": "score-notice",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#CreditScoreNotice"
+  },
+  "ServiceOrder": {
+    "shape": "ServiceOrderShape",
+    "document": "service-order",
+    "target": "https://schema.org/Order",
+    "role": true
+  },
+  "LoanTransferNotice": {
+    "shape": "LoanTransferNoticeShape",
+    "document": "servicing-notice",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#LoanTransferNotice"
+  },
+  "SettlementStatement": {
+    "shape": "SettlementStatementShape",
+    "document": "settlement-statement",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#SettlementStatement"
+  },
+  "TaxComplianceCredential": {
+    "shape": "TaxComplianceCredentialShape",
+    "document": "small-business-loan",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#TaxComplianceCredential"
+  },
+  "TaxComplianceSubject": {
+    "shape": "TaxComplianceSubjectShape",
+    "document": "small-business-loan",
+    "role": true
+  },
+  "CashFlowRecord": {
+    "shape": "CashFlowRecordShape",
+    "document": "small-business-loan",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#CashFlowRecord"
+  },
+  "MonthlyCashFlow": {
+    "shape": "MonthlyCashFlowShape",
+    "document": "small-business-loan"
+  },
+  "BusinessLoanTerms": {
+    "shape": "BusinessLoanTermsShape",
+    "document": "small-business-loan",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#BusinessLoanTerms"
+  },
+  "FinancialCovenant": {
+    "shape": "FinancialCovenantShape",
+    "document": "small-business-loan"
+  },
+  "CashFlowAssessment": {
+    "shape": "CashFlowAssessmentShape",
+    "document": "small-business-loan",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#CashFlowAssessment"
+  },
+  "HomeFacts": {
+    "shape": "SubjectPropertyShape",
+    "document": "subject-property",
+    "target": "https://schema.org/SingleFamilyResidence",
+    "role": true
+  },
+  "NamedParty": {
+    "shape": "NamedPartyShape",
+    "document": "support",
+    "role": true
+  },
+  "LineItem": {
+    "shape": "LineItemShape",
+    "document": "support",
+    "role": true
+  },
+  "FloorSize": {
+    "shape": "FloorSizeShape",
+    "document": "support",
+    "role": true
+  },
+  "ScoreDisclosure": {
+    "shape": "ScoreDisclosureShape",
+    "document": "support",
+    "role": true
+  },
+  "GrantConstraint": {
+    "shape": "ConstraintShape",
+    "document": "support",
+    "role": true
+  },
+  "GrantPermission": {
+    "shape": "PermissionShape",
+    "document": "support",
+    "role": true
+  },
+  "ProfiledAgent": {
+    "shape": "AgentShape",
+    "document": "support",
+    "role": true
+  },
+  "TitleClearCredential": {
+    "shape": "TitleClearCredentialShape",
+    "document": "title-clear-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#TitleClearCredential"
+  },
+  "TitleClearSubject": {
+    "shape": "TitleClearSubjectShape",
+    "document": "title-clear-credential",
+    "role": true
+  },
+  "TitleCommitmentCredential": {
+    "shape": "TitleCommitmentCredentialShape",
+    "document": "title-commitment-credential",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#TitleCommitmentCredential"
+  },
+  "TitleCommitmentSubject": {
+    "shape": "TitleCommitmentSubjectShape",
+    "document": "title-commitment-credential",
+    "role": true
+  },
+  "TrustedIssuerList": {
+    "shape": "TrustedIssuerListShape",
+    "document": "trusted-issuer-list",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#TrustedIssuerList"
+  },
+  "TrustedIssuerEntry": {
+    "shape": "TrustedIssuerEntryShape",
+    "document": "trusted-issuer-list",
+    "role": true
+  },
+  "UnderwritingOutcome": {
+    "shape": "UnderwritingDecisionShape",
+    "document": "underwriting-decision",
+    "target": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision",
+    "role": true
+  },
+  "IdentifiedVehicle": {
+    "shape": "VehicleShape",
+    "document": "vehicle",
+    "role": true
+  },
+  "ZkOperandAnchor": {
+    "shape": "ZkOperandAnchorShape",
+    "document": "zk-operand-anchor",
+    "target": "https://solid-mortgage-vocab.vercel.app/mort#ZkOperandAnchor"
+  },
+  "ZkOperandAnchorSubject": {
+    "shape": "ZkOperandAnchorSubjectShape",
+    "document": "zk-operand-anchor",
+    "role": true
+  }
+}
