@@ -587,7 +587,7 @@ export function MedSharing() {
     <Screen title="Who can see it" page="Who can see your health record" back={BACK}>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
-        <Loading what="your grants" />
+        <Loading what="who can see your list" />
       ) : null}
       {pharmacyLeft ? <AfterPharmacy dispenses={dispenses.data ?? []} /> : null}
       {grants.data !== undefined && shown.length === 0 ? (

@@ -294,7 +294,9 @@ function Reconciliation({ view }: { view: DischargeView }) {
               <Dose product={s.medicine.product} dosage={s.dosage} />
             </td>
             <td data-label="Decision">
-              <span className="marker">Continue</span>
+              <span className="marker">
+                {s.medicine.ingredient === "metformin" ? "Continue" : "Undecided"}
+              </span>
             </td>
             <td data-label="Reason" className="small">
               {s.medicine.ingredient === "metformin" ? (
@@ -340,10 +342,9 @@ function Discharge() {
           <Reconciliation view={state.view} />
           <aside className="aside" data-testid="hospital-missed">
             <p>
-              <strong>Demo note, not on the hospital's screen.</strong> Simvastatin should have
-              stopped when atorvastatin started: they do the same job. The ward missed it, and this
-              demo's ward system lets the list be signed with a line undecided. A real one may warn.
-              The pharmacy catches it the same day.
+              <strong>Demo note, not on the hospital's screen.</strong> The two statins do the same
+              job, so simvastatin should have stopped. The ward missed it. A real ward system may
+              warn before signing.
             </p>
           </aside>
           <button

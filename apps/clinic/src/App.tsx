@@ -369,10 +369,11 @@ function Consultation() {
                 </h2>
                 <StatinTrail view={view} />
                 <Statins view={view} stopped={stopped} />
-                <p>
-                  {saved ? "Recorded" : "Your decision: stop simvastatin. Reason to record"}:{" "}
-                  <q>{PRACTICE_CHANGE.why}</q>
-                </p>
+                {saved ? null : (
+                  <p>
+                    Your decision: stop simvastatin. Reason to record: <q>{PRACTICE_CHANGE.why}</q>
+                  </p>
+                )}
                 <button
                   type="button"
                   className="save"

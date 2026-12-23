@@ -47,6 +47,8 @@ test("step 2 from its tour button, then the pod refuses the ward once the stay's
   await expect(changes.locator('tr[data-change="none"]').last()).toContainText(
     "No decision recorded",
   );
+  // It used to be marked "Continue", as if somebody had decided to keep it.
+  await expect(changes.locator('tr[data-change="none"]').last()).toContainText("Undecided");
   await expect(page.getByTestId("hospital-missed")).toContainText("Simvastatin");
   await expect(page.getByTestId("hospital-missed")).toContainText("not on the hospital's screen");
   await expect(page.getByTestId("hospital-results")).toContainText("Creatinine");
