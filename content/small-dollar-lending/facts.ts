@@ -140,6 +140,8 @@ export const CREDIT_AFTER = Object.freeze({
 /** What Maya states on Finchly's application; no record in her vault says it. */
 export const APPLICATION = Object.freeze({
   monthlyRentUsd: 780,
+  /** Food, fuel, phone and everything else she usually spends in a month (`account.ts`). */
+  monthlyOtherSpendingUsd: 1180,
   purpose: "Car repair (transmission)",
 });
 
@@ -157,6 +159,8 @@ export const POLICY = Object.freeze({
   /** Finchly: what must be left each month after rent, debts and the new loan. */
   minimumLeftToLiveOnUsd: 1100,
   minimumMonthlyIncomeUsd: 2200,
+  /** Finchly: what must still be spare after her other usual spending. */
+  minimumSpareUsd: 100,
 });
 
 const APR_PERCENT = 32.9;
@@ -210,6 +214,13 @@ export const PAYMENT_DAYS: readonly number[] = Object.freeze(
 /** "26 payments of $90.75, one every two weeks". */
 export const scheduleText = () =>
   `${LOAN.numberOfPayments} payments of ${usd(LOAN.paymentAmountUsd, true)}, one every two weeks`;
+
+/** How to reach the lender and the bureau, for the decline notice. Fictional, like both of them. */
+export const CONTACTS = Object.freeze({
+  alder: "Alder Bank, Consumer Lending, 12 Alder Square, Marlow, OH 43004",
+  quillon: "Quillon, Consumer Help Desk, 400 Ledger Way, Marlow, OH 43004",
+  quillonPhone: "1-800-555-0199 (toll-free)",
+});
 
 /** The payout goes to Maya's Alder Bank debit card, named by its last four digits only. */
 export const PAYOUT = Object.freeze({

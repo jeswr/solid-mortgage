@@ -12,6 +12,7 @@ import { ORGS } from "@mortgage/content/orgs";
 import { lendingPages } from "@mortgage/content/small-dollar-lending/browser";
 import {
   CASH_FLOW,
+  CONTACTS,
   CREDIT,
   DAY,
   LOAN,
@@ -33,9 +34,9 @@ const worldOf = lendingPages({ note, podFetch, ready, setDay }, LENDER);
 const journey = () => import("@mortgage/content/small-dollar-lending/journey");
 
 async function decideOnOpen() {
-  const { alderDecides, ADVERSE_ACTION_REASONS } = await journey();
+  const { alderDecides, ADVERSE_ACTION_REASONS, ECOA_NOTICE, REPORT_RIGHTS } = await journey();
   const notice = await alderDecides(await worldOf(DAY.apply));
-  return { notice, reasons: ADVERSE_ACTION_REASONS };
+  return { ecoa: ECOA_NOTICE, notice, reasons: ADVERSE_ACTION_REASONS, rights: REPORT_RIGHTS };
 }
 
 const onScale = (score: number) => `${((score - 300) / 550) * 100}%`;
@@ -49,8 +50,8 @@ export function LendingLoans() {
     <div className="sd-section">
       <h1>Your personal loan application</h1>
       <p className="sd-lede">
-        {usd(LOAN.amountFinancedUsd)}, {PERSON.name}. You were pre-qualified on income and returned
-        payments, subject to a credit check by Quillon.
+        {usd(LOAN.amountFinancedUsd)}, {PERSON.name}. Alder pre-qualified you on income. Its final
+        decision looks only at your credit score, from Quillon.
       </p>
       {outcome.state === "loading" ? (
         <p role="status">Asking Quillon for your score, as you authorised…</p>
@@ -74,7 +75,9 @@ export function LendingLoans() {
       {view?.notice !== undefined ? (
         <>
           <section className="sd-card sd-letter" aria-labelledby="sd-decision">
-            <p className="sd-note">Alder Bank · {longDate(DAY.apply)}</p>
+            <p className="sd-note">
+              {CONTACTS.alder} · {longDate(DAY.apply)}
+            </p>
             <h2 id="sd-decision">Notice of action taken: declined</h2>
             <p>We cannot offer you this loan.</p>
             <h3>Principal reasons</h3>
@@ -96,14 +99,25 @@ export function LendingLoans() {
               Your score is {CREDIT.creditScoreValue}, on a scale of 300 to 850. We lend from{" "}
               {POLICY.bureauMinimumScore}. It came from Quillon on {longDate(DAY.apply)}.
             </p>
-            <h3>Your rights</h3>
-            <p className="sd-note">
-              You may ask Quillon for a free copy of your credit report within 60 days, and dispute
-              anything in it. Quillon did not make this decision. Federal law prohibits creditors
-              from discriminating against credit applicants.
+            <h3>Key factors that lowered the score</h3>
+            <ul data-testid="bank-lending-factors">
+              {CREDIT.keyFactors.map((factor) => (
+                <li key={factor}>{factor}</li>
+              ))}
+            </ul>
+            <h3>Your credit report</h3>
+            <p className="sd-note" data-testid="bank-lending-rights">
+              {view.rights}
             </p>
+            <h3>Equal credit opportunity</h3>
+            {view.ecoa.map((paragraph) => (
+              <p key={paragraph} className="sd-note" data-testid="bank-lending-ecoa">
+                {paragraph}
+              </p>
+            ))}
             <p className="sd-ok" data-testid="bank-lending-notice">
-              This notice is in your data vault, under Loans.
+              This notice is in your data vault, under Loans. Alder's permission to deliver there,
+              and Quillon's to answer its credit check, ended when it arrived.
             </p>
           </section>
           <section className="sd-card" aria-labelledby="sd-unused">

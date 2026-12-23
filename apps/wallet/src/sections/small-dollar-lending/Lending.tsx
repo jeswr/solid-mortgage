@@ -17,6 +17,8 @@ import {
 } from "@mortgage/content/small-dollar-lending/facts";
 import {
   CREDENTIAL_PATHS,
+  DOCUMENT_PATHS,
+  type FinchlyGrant,
   isLendingGrantCode,
   LENDING_GRANTS,
 } from "@mortgage/content/small-dollar-lending/grants";
@@ -247,7 +249,9 @@ const STATE_WORDS: Readonly<Record<string, string>> = {
 };
 
 function stateOf(row: GrantRow): string {
-  if (row.code === "L2" && row.state === "expired") return "Used once, closed";
+  // A payout permission that ran out unread is "expired" too: only the "used" record says used.
+  if (row.used) return "Used once, closed";
+  if (row.code === "L2" && row.state === "expired") return "Ended, no use on record";
   if (row.state === "active" && !row.reads) return "Can add, not read";
   return STATE_WORDS[row.state] ?? row.state;
 }
@@ -301,7 +305,7 @@ function Position({ readers }: { readers: number }) {
   );
 }
 
-/** Has Finchly asked for the bank summary since the withdrawal, and been refused? */
+/** Has Finchly asked for the loan papers since the withdrawal, and been refused? */
 function useFinchlyRefused(): boolean {
   return useLog().some(
     (entry) =>
@@ -309,26 +313,37 @@ function useFinchlyRefused(): boolean {
       entry.pod === SMALL_DOLLAR_HOLDER.id &&
       entry.kind === "denied" &&
       entry.actor.org === "fintech-lender" &&
-      entry.path.endsWith(CREDENTIAL_PATHS.cashFlow) &&
-      entry.tour?.step !== "apply",
+      entry.path.endsWith(DOCUMENT_PATHS.disclosure),
   );
 }
 
-/** Steps 7 to 12 from Maya's side: every permission, and the withdrawal of Finchly's. */
+const isFinchly = (code: string): code is FinchlyGrant => code === "L1" || code === "L3";
+
+/**
+ * Steps 7 to 12 from Maya's side: every permission, and the withdrawal of Finchly's two: the one to
+ * decide (30 days) and the one to look after the loan.
+ */
 export function LendingSharing() {
   const { run } = useWallet();
   const grants = usePodData(async (world) => (await journey()).readGrants(world));
-  const updated = usePodData(async (world) => (await journey()).readUpdatedFile(world));
   const refused = useFinchlyRefused();
   const [state, setState] = useState<{ running: boolean; error?: unknown }>({ running: false });
   const rows: GrantRow[] = grants.data ?? [];
-  const finchly = rows.find((row) => row.code === "L1");
-  const withdrawn = finchly?.state === "revoked";
+  const servicing = rows.find((row) => row.code === "L3");
+  const deciding = rows.find((row) => row.code === "L1");
+  const withdrawn = servicing?.state === "revoked";
+  // Quillon has no updated file to show before the loan is repaid, and asking it is refused.
+  const updated = usePodData(
+    async (world) => (withdrawn ? (await journey()).readUpdatedFile(world) : undefined),
+    [withdrawn],
+  );
   const readers = rows.filter((row) => row.reads && row.state === "active");
-  const others = rows.filter((row) => !readers.includes(row) && row.code !== "L1");
-  const withdraw = () => {
+  const others = rows
+    .filter((row) => !readers.includes(row))
+    .sort((a, b) => Number(isFinchly(b.code)) - Number(isFinchly(a.code)));
+  const withdraw = (code: FinchlyGrant) => {
     setState({ running: true });
-    run(async (world) => (await journey()).withdrawFinchly(world)).then(
+    run(async (world) => (await journey()).withdrawFinchly(world, code)).then(
       () => setState({ running: false }),
       (error: unknown) => setState({ error, running: false }),
     );
@@ -344,16 +359,22 @@ export function LendingSharing() {
           <span className={`sd-state sd-state-${row.state}`}>{stateOf(row)}</span>
         </div>
         <p className="small">{spec?.description}.</p>
-        {row.state === "active" ? <p className="small muted">{spec?.endLabel}.</p> : null}
-        {row.code === "L1" && row.state === "active" ? (
+        <p className="small muted">
+          {row.state === "active" ? `${spec?.endLabel}.` : `Closed on ${row.since}.`}
+        </p>
+        {isFinchly(row.code) && row.state === "active" ? (
           <button
             type="button"
             className="button revoke"
-            data-tour="wallet-lending-revoke-finchly"
+            {...(row.code === "L3" ? { "data-tour": "wallet-lending-revoke-finchly" } : {})}
             disabled={state.running}
-            onClick={withdraw}
+            onClick={() => isFinchly(row.code) && withdraw(row.code)}
           >
-            {state.running ? "Withdrawing…" : "Withdraw Finchly's access"}
+            {state.running
+              ? "Withdrawing…"
+              : row.code === "L3"
+                ? "Withdraw Finchly's access"
+                : "Stop Finchly reading these now"}
           </button>
         ) : null}
       </li>
@@ -370,11 +391,20 @@ export function LendingSharing() {
       ) : null}
       {withdrawn ? (
         <div className="notice success" role="status" data-testid="sd-withdrawn">
-          <strong>Finchly's access has ended</strong>
+          <strong>
+            {deciding?.state === "active"
+              ? "You withdrew one of Finchly's two permissions"
+              : "Finchly's access has ended"}
+          </strong>
           <p>
             {refused
-              ? "Finchly's system has already asked for your bank summary again. Your data vault refused."
-              : "Finchly can no longer open anything in your data vault, and has been told."}
+              ? "Finchly's system has already asked for the loan papers again. Your data vault refused."
+              : "Finchly can no longer open the loan papers in your data vault, and has been told."}{" "}
+            {deciding === undefined
+              ? null
+              : deciding.state === "active"
+                ? "It can still read the records it decides on, until that permission ends."
+                : `Its permission to read your identity, income and bank records closed on ${deciding.since}.`}
           </p>
         </div>
       ) : null}
@@ -386,9 +416,7 @@ export function LendingSharing() {
           {readers.length === 0 ? <Empty>No organisation.</Empty> : null}
           <ul className="sd-grants">{readers.map(card)}</ul>
           <h2 className="sd-group">Everyone else you dealt with</h2>
-          <ul className="sd-grants">
-            {[...(withdrawn && finchly !== undefined ? [finchly] : []), ...others].map(card)}
-          </ul>
+          <ul className="sd-grants">{others.map(card)}</ul>
         </>
       ) : null}
     </Screen>

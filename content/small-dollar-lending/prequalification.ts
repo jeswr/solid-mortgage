@@ -6,8 +6,8 @@
  * - Finchly (fintech-lender) asks for three statements: monthly income of at least $2,200, a
  *   cash-flow score of at least 660, and no returned payments in 90 days (`eq 0`, proved on the
  *   one-digit circuit member).
- * - Alder Bank asks for two: the income threshold and no returned payments. Its model also checks
- *   the credit file, which it may only do with Maya's authorisation (grant A1, `journey.ts`).
+ * - Alder Bank asks for one: the income threshold. (It holds her account, so it would not ask her
+ *   to prove something it vouches for itself.) Its model also checks the credit file, which it may only do with Maya's authorisation (grant A1, `journey.ts`).
  *
  * Each lender publishes a challenge (a fresh nonce and its statements) in its own pod. Maya's
  * wallet reads her credentials and the issuers' operand anchors, proves each statement bound to
@@ -72,7 +72,7 @@ const NO_RETURNED_PAYMENTS: TierAStatement = {
 /** What each lender asks Maya to prove. */
 export const LENDER_STATEMENTS: Readonly<Record<PrequalifyingLender, readonly TierAStatement[]>> =
   Object.freeze({
-    bank: Object.freeze([INCOME, NO_RETURNED_PAYMENTS]),
+    bank: Object.freeze([INCOME]),
     "fintech-lender": Object.freeze([INCOME, CASH_FLOW_SCORE, NO_RETURNED_PAYMENTS]),
   });
 
@@ -233,7 +233,7 @@ export interface LendingQuote {
 export function quoteText(lender: PrequalifyingLender): string {
   return lender === "fintech-lender"
     ? `Pre-qualified: ${usd(LOAN.amountFinancedUsd)} over ${LOAN.termMonths} months, ${scheduleText()}, ${LOAN.annualPercentageRate}% APR. Not a commitment to lend.`
-    : `Pre-qualified on income and returned payments: ${usd(LOAN.amountFinancedUsd)}, subject to a credit check. Not a commitment to lend.`;
+    : `Pre-qualified on income: ${usd(LOAN.amountFinancedUsd)}, subject to a credit check. Not a commitment to lend.`;
 }
 
 /**
@@ -310,7 +310,7 @@ export async function verifyQuote(
     }
   }
   const qualified = errors.length === 0;
-  const received = `Maya's wallet answered ${proved.length} questions with a yes, each vouched for by the organisation that holds the figure. We did not receive her income, a score or any transaction.`;
+  const received = `Maya's wallet answered ${proved.length === 1 ? "one question with a yes," : `${proved.length} questions with a yes, each`} vouched for by the organisation that holds the figure. We did not receive her income, a score or any transaction.`;
   const record = await putResource(
     fetcher,
     buildDeliveredDocument({
@@ -329,7 +329,7 @@ export async function verifyQuote(
     org: lender as OrgSlug,
     refs: [presentationUrl, record],
     text: qualified
-      ? `${proved.length} proofs checked against the signatures of the organisations that vouch for them. The lender learned yes or no, not the figures.`
+      ? `${proved.length === 1 ? "One proof" : `${proved.length} proofs`} checked against the signature of whoever vouches for the figure. The lender learned yes or no, not the figures.`
       : "The presentation did not verify.",
   });
   return { errors, lender, proved, qualified, record };

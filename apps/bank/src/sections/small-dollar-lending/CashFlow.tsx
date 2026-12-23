@@ -14,6 +14,7 @@ import {
   ACCOUNT_WEEKS,
   CASH_FLOW_SCORE_BASE,
   cashFlowScoreParts,
+  TOWING_USD,
 } from "@mortgage/content/small-dollar-lending/account";
 import { lendingPages } from "@mortgage/content/small-dollar-lending/browser";
 import {
@@ -52,7 +53,7 @@ async function load(): Promise<boolean> {
 }
 
 const WEEKS = ACCOUNT_WEEKS.slice(-13);
-const TOP = 2500;
+const TOP = 3000;
 const share = (amount: number) => `${(amount / TOP) * 100}%`;
 const dayMonth = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
@@ -77,7 +78,7 @@ function AccountChart() {
         aria-label={`Thirteen weeks of deposits and week-end balances. Pay arrives every second week. The balance never falls below ${usd(Math.min(...WEEKS.map((week) => week.lowestBalance)))}.`}
       >
         <div className="sd-axis" aria-hidden="true">
-          {[0, 500, 1000, 1500, 2000, 2500].map((tick) => (
+          {[0, 500, 1000, 1500, 2000, 2500, 3000].map((tick) => (
             <span key={tick} style={{ bottom: share(tick) }}>
               {usd(tick)}
             </span>
@@ -228,7 +229,10 @@ export function LendingCashFlow() {
       <section className="sd-card" aria-labelledby="sd-weeks">
         <h2 id="sd-weeks">The last 13 weeks</h2>
         <AccountChart />
-        <p className="sd-note">Last week includes $500 for towing and a rental car.</p>
+        <p className="sd-note" data-testid="bank-lending-left">
+          Usually unspent each month: about {usd(ACCOUNT_SUMMARY.usuallyLeftMonthlyUsd)}, leaving
+          out the {usd(TOWING_USD)} for towing and a rental car in the last week.
+        </p>
       </section>
       <section className="sd-card" aria-labelledby="sd-made">
         <h2 id="sd-made">What the {CASH_FLOW.cashFlowScoreValue} is made of</h2>

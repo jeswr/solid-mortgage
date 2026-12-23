@@ -21,7 +21,7 @@ export interface AccountWeek {
 
 /** Take-home pay per payday, after tax and deductions. */
 export const TAKE_HOME_PER_PAYDAY_USD = 900;
-const OPENING_BALANCE_USD = 863.4;
+const OPENING_BALANCE_USD = 663.4;
 const FIRST_MONDAY = Date.UTC(2026, 2, 16);
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -29,19 +29,21 @@ const DELIVERY = [
   89, 80, 111, 79, 145, 83, 105, 78, 142, 101, 125, 126, 116, 83, 99, 106, 101, 129, 133, 114, 84,
   146, 147, 131, 126, 101,
 ];
-/** The last week includes $500 for towing and a rental car. */
+/** What the breakdown cost her in the last week: towing and a rental car. */
+export const TOWING_USD = 500;
+/** The last week includes {@link TOWING_USD}. */
 const SPENT = [
-  491, 278, 1007, 316, 264, 520, 1047, 345, 239, 506, 196, 1020, 325, 495, 266, 1022, 415, 257, 549,
-  1006, 405, 216, 502, 260, 1022, 870,
+  424, 211, 941, 316, 264, 520, 1047, 316, 210, 477, 167, 991, 296, 466, 237, 993, 386, 228, 520,
+  977, 376, 187, 473, 231, 993, 842,
 ];
 const AVERAGE = [
-  647.11, 733.69, 505.4, 485.4, 832.4, 829.83, 827.83, 577.69, 882.69, 972.69, 1283.26, 809.4,
-  1092.97, 1313.83, 1464.97, 1144.69, 1183.11, 1370.83, 1468.54, 1513.26, 1299.11, 1427.97, 1704.97,
-  1886.97, 1603.83, 1228.4,
+  480.61, 634.19, 472.4, 485.4, 832.4, 829.83, 827.83, 592.19, 926.19, 1045.19, 1384.76, 939.9,
+  1252.47, 1502.33, 1682.47, 1391.19, 1458.61, 1675.33, 1802.04, 1875.76, 1690.61, 1848.47, 2154.47,
+  2365.47, 2111.33, 1764.4,
 ];
 const LOWEST = [
-  372.4, 355.4, 156.4, 60.4, 666.4, 463.4, 227.4, 255.4, 726.4, 515.4, 1167.4, 423.4, 973.4, 1015.4,
-  1311.4, 536.4, 979.4, 986.4, 1303.4, 1330.4, 1039.4, 1029.4, 1451.4, 1501.4, 1347.4, 761.4,
+  172.4, 222.4, 90.4, 60.4, 666.4, 463.4, 227.4, 255.4, 755.4, 573.4, 1254.4, 539.4, 1118.4, 1189.4,
+  1514.4, 768.4, 1240.4, 1276.4, 1622.4, 1678.4, 1416.4, 1435.4, 1886.4, 1965.4, 1840.4, 1283.4,
 ];
 
 const cents = (value: number) => Math.round(value * 100) / 100;
@@ -85,6 +87,8 @@ export interface AccountSummary {
   readonly daysCovered: number;
   /** Deposits left after all spending, as a whole percentage of deposits. */
   readonly leftOverPercent: number;
+  /** What is usually unspent each month, leaving out the one-off {@link TOWING_USD}. */
+  readonly usuallyLeftMonthlyUsd: number;
 }
 
 const MONTHS = ACCOUNT_WEEKS.length / (52 / 12);
@@ -105,6 +109,9 @@ export const ACCOUNT_SUMMARY: AccountSummary = Object.freeze({
   paydaysDue: ACCOUNT_WEEKS.length / 2,
   paydaysMet: ACCOUNT_WEEKS.filter((week) => week.payroll > 0).length,
   payrollMonthlyUsd: Math.round(sum((week) => week.payroll) / MONTHS),
+  usuallyLeftMonthlyUsd: Math.round(
+    (sum((week) => week.delivery + week.payroll - week.spent) + TOWING_USD) / MONTHS,
+  ),
 });
 
 export interface ScorePart {
@@ -148,7 +155,7 @@ export function cashFlowScoreParts(
       fact: `${summary.leftOverPercent}% of deposits not spent`,
       label: "Money left over",
       most: 100,
-      points: Math.max(0, Math.min(100, summary.leftOverPercent * 10)),
+      points: Math.max(0, Math.min(100, summary.leftOverPercent * 3)),
     },
   ];
 }

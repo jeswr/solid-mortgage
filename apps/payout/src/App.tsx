@@ -90,7 +90,9 @@ async function loadStatus(): Promise<StatusView> {
 const instructionUrl = (world: World) => podUrl(world, "maya", "banking/payout-instruction");
 
 const when = (date: Date | undefined) =>
-  date === undefined ? "–" : date.toISOString().replace("T", " ").slice(0, 16);
+  date === undefined
+    ? "–"
+    : `${date.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}, ${date.toLocaleTimeString("en-US", { timeStyle: "short", timeZone: "UTC" })}`;
 
 function Status() {
   const { outcome, reload } = usePodState(loadStatus, ["payout", "maya"]);

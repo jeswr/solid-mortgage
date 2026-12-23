@@ -158,10 +158,11 @@
   gap: 2px;
   height: 11rem;
   border-bottom: 1px solid var(--ab-muted);
+  /* One line for each step of $500, up to the chart's top of $3,000. */
   background: repeating-linear-gradient(
     to top,
-    transparent 0 calc(20% - 1px),
-    var(--ab-rule) calc(20% - 1px) 20%
+    transparent 0 calc(100% / 6 - 1px),
+    var(--ab-rule) calc(100% / 6 - 1px) calc(100% / 6)
   );
 }
 
@@ -268,7 +269,8 @@
   font-size: 1rem;
 }
 
-.sd-letter ol {
+.sd-letter ol,
+.sd-letter ul {
   margin: 0.4rem 0 0;
   padding-left: 1.3rem;
 }
