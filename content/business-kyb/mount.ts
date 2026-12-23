@@ -13,6 +13,7 @@
 import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
 import { ORGS } from "../orgs.js";
 import { DEMO, PATHS } from "./facts.js";
 import { KYB_GRANT_CODES, KYB_GRANTS } from "./grants.js";
@@ -40,7 +41,7 @@ export const BUSINESS_KYB_REVOKE_CAVEAT =
 export interface BusinessKybLensOptions {
   drawers: { path: string; label: string }[];
   labels: Record<string, string>;
-  grants: Record<string, { label: string; purpose?: string; until?: string }>;
+  grants: Record<string, GrantName>;
   recordDrawers: string[];
   revokeCaveat: string;
   grantsHref: string;
@@ -53,7 +54,9 @@ export function businessKybLens(): BusinessKybLensOptions {
     const spec = KYB_GRANTS[code];
     grants[`/policies/${code.toLowerCase()}`] = {
       label: `the grant to ${ORGS[spec.to].short}`,
+      paths: grantPaths([spec], spec.to),
       purpose: spec.purposeText,
+      to: spec.to,
       until: spec.untilLabel,
     };
   }
@@ -68,9 +71,22 @@ export function businessKybLens(): BusinessKybLensOptions {
   };
 }
 
+/** What the Lens says once the tour is over. */
+const END: TourEnd = tourEnd(
+  "business-kyb",
+  "wallet",
+  "Due diligence from the source, kept current",
+  "Alder Bank and Brackenridge worked from the registry's signed records. When an owner sold up, each saw the new ownership in the same place, and Alder keeps the file the rules require.",
+);
+
 /** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function businessKybTour(): { demo: string; holder: HolderId; steps: TourStep[] } {
-  return { demo: DEMO, holder: BUSINESS_KYB_HOLDER.id, steps: [...TOUR] };
+export function businessKybTour(): {
+  demo: string;
+  holder: HolderId;
+  steps: TourStep[];
+  end: TourEnd;
+} {
+  return { demo: DEMO, holder: BUSINESS_KYB_HOLDER.id, steps: [...TOUR], end: END };
 }
 
 const CDD_RULE =

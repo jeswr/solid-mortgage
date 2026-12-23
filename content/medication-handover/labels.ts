@@ -5,6 +5,7 @@
  * the ibuprofen change" and not the last segment of a URL.
  */
 
+import { STORE_LABELS } from "../lens-kit.js";
 import { DAY, DISCHARGE_CHANGES, MEDICINE_KEYS, PRACTICE_CHANGE } from "./facts.js";
 import type { MedCode } from "./grants.js";
 
@@ -27,6 +28,14 @@ const WHO: Readonly<Record<MedCode, string>> = {
 
 function build(): Record<string, string> {
   const labels: Record<string, string> = {
+    ...STORE_LABELS,
+    "*:/inbox/medication-grant-*": "Copy of the sharing agreement",
+    "*:/inbox/medication-withdrawn-*": "Notice that access was withdrawn",
+    "/consents/": "The Consent records drawer",
+    "/inbox/": "The Inbox drawer",
+    "/policies/": "The Sharing agreements drawer",
+    "clinic:/consultations/rosa-day-*": "Notes of Rosa's consultation",
+    "pharmacy:/dispensing/": "Dispensing records",
     "/allergies/": "Allergies",
     "/allergies/amoxicillin": "Amoxicillin allergy",
     "/discharge/": "Discharge summary",
@@ -38,6 +47,7 @@ function build(): Record<string, string> {
   };
   for (const key of MEDICINE_KEYS) {
     labels[`/medications/${key}`] = upper(key);
+    labels[`pharmacy:/dispensing/rosa-${key}-day-*`] = `Dispensing record: ${key}`;
     labels[`/medications/requests/${key}`] = `Discharge prescription: ${key}`;
     labels[`/medications/dispenses/${key}-day-${DAY.discharge}`] = `Pharmacy record: ${key}`;
   }
@@ -49,6 +59,7 @@ function build(): Record<string, string> {
     `Reason for the ${PRACTICE_CHANGE.medicine.key} change`;
   for (const code of Object.keys(WHO) as MedCode[]) {
     const slug = code.toLowerCase();
+    labels[`/inbox/medication-request-${slug}-*`] = `Access request: ${WHO[code]}`;
     labels[`/policies/${slug}`] = `Sharing agreement: ${WHO[code]}`;
     labels[`/consents/${slug}-given`] = `Consent record: ${WHO[code]}`;
     labels[`/consents/${slug}-expired`] = `Record that access ended: ${WHO[code]}`;

@@ -538,7 +538,7 @@ export class LensMap {
     const dur = Math.round(600 * speed);
 
     if (!isPod(e)) {
-      const from = this.nodePoint(e.org);
+      const from = this.nodePoint(this.model.speaker(e));
       if (kind === "proof") {
         this.opts.onCaption("answer only: the vault was not opened", "proof");
         // The answer leaves by the organisation's own port: nothing comes out of a drawer.
@@ -548,7 +548,7 @@ export class LensMap {
         const peer = this.model.peerOf(e);
         this.opts.onCaption("between organisations, not through the vault", "org-to-org");
         if (peer !== undefined) await this.arc(from, this.nodePoint(peer), false, reduced);
-        else await this.flash(nodeOf(this.model.registry, e.org), reduced);
+        else await this.flash(this.model.speaker(e), reduced);
       } else if (kind === "no-solid") {
         this.dim(e.text);
         this.opts.onCaption("no Solid in this step", "no-solid");
@@ -560,10 +560,10 @@ export class LensMap {
               ? "change notice from the demo runtime, not the vault"
               : e.kind === "grant-used"
                 ? "one-time grant used"
-                : `checked by ${this.model.nameOf(e.org)}`,
+                : `checked by ${this.model.nameOf(this.model.speaker(e))}`,
           "verified",
         );
-        await this.flash(nodeOf(this.model.registry, e.org), reduced);
+        await this.flash(this.model.speaker(e), reduced);
       }
       return;
     }
@@ -595,10 +595,10 @@ export class LensMap {
         this.pulseDrawer(drawerPath, "write");
         return;
       case "denied": {
-        this.opts.onCaption(`refused: ${e.status}`, "denied");
+        this.opts.onCaption("refused", "denied");
         // Refused at the wall: the request never reaches a drawer.
         const wall = route.at(-2) ?? route[0] ?? orgPt;
-        await this.bounce(orgPt, wall, e.status, Math.round(780 * speed), reduced);
+        await this.bounce(orgPt, wall, Math.round(780 * speed), reduced);
         return;
       }
       case "grant":
@@ -710,17 +710,16 @@ export class LensMap {
     g.remove();
   }
 
-  private async bounce(
-    from: Pt,
-    wall: Pt,
-    status: number,
-    dur: number,
-    reduced: boolean,
-  ): Promise<void> {
+  private async bounce(from: Pt, wall: Pt, dur: number, reduced: boolean): Promise<void> {
     const label = s(
       "text",
-      { class: "wall-403", x: wall[0] + (from[0] < W / 2 ? -26 : 4), y: wall[1] - 8 },
-      String(status),
+      {
+        class: "wall-refused",
+        x: wall[0] + (from[0] < W / 2 ? -4 : 4),
+        y: wall[1] - 8,
+        "text-anchor": from[0] < W / 2 ? "end" : "start",
+      },
+      "refused",
     );
     this.overlay.append(label);
     if (!reduced) {

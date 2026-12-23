@@ -15,6 +15,7 @@ import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
 import { DEMO } from "./facts.js";
 import { M1_UNTIL_LABEL, MED_CODES, MED_GRANTS, UNTIL_WITHDRAWN } from "./grants.js";
 import { GRANT_LABELS, MEDICATION_LABELS } from "./labels.js";
@@ -31,7 +32,7 @@ export const MEDICATION_DRAWERS: readonly { path: string; label: string }[] = Ob
   { label: "Allergies", path: "/allergies/" },
   { label: "Discharge summary", path: "/discharge/" },
   { label: "Inbox", path: "/inbox/" },
-  { label: "Policies", path: "/policies/" },
+  { label: "Sharing agreements", path: "/policies/" },
   { label: "Consent records", path: "/consents/" },
 ]);
 
@@ -42,7 +43,7 @@ export const MEDICATION_REVOKE_CAVEAT =
 export interface MedicationLensOptions {
   drawers: { path: string; label: string }[];
   labels: Record<string, string>;
-  grants: Record<string, { label: string; purpose?: string; until?: string }>;
+  grants: Record<string, GrantName>;
   recordDrawers: string[];
   revokeCaveat: string;
   grantsHref: string;
@@ -54,7 +55,9 @@ export function medicationLens(): MedicationLensOptions {
   for (const code of MED_CODES) {
     grants[`/policies/${code.toLowerCase()}`] = {
       label: GRANT_LABELS[code],
+      paths: grantPaths(MED_GRANTS[code].permissions, MED_GRANTS[code].to),
       purpose: MED_GRANTS[code].purpose,
+      to: MED_GRANTS[code].to,
       until: code === "M1" ? M1_UNTIL_LABEL : UNTIL_WITHDRAWN,
     };
   }
@@ -69,9 +72,22 @@ export function medicationLens(): MedicationLensOptions {
   };
 }
 
+/** What the Lens says once the tour is over. */
+const END: TourEnd = tourEnd(
+  "medication-handover",
+  "wallet",
+  "One medicines list, every change explained",
+  "Hospital, pharmacy and practice worked from the same list, and each change carries a name and a reason. The pharmacy Rosa left keeps its dispensing records and no longer sees her list.",
+);
+
 /** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function medicationTour(): { demo: string; holder: HolderId; steps: TourStep[] } {
-  return { demo: DEMO, holder: MEDICATION_HOLDER.id, steps: [...TOUR] };
+export function medicationTour(): {
+  demo: string;
+  holder: HolderId;
+  steps: TourStep[];
+  end: TourEnd;
+} {
+  return { demo: DEMO, holder: MEDICATION_HOLDER.id, steps: [...TOUR], end: END };
 }
 
 /** The apps with pages in this demo, and the path prefix those pages live under. */

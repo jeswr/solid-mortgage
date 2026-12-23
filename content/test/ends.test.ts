@@ -1,0 +1,67 @@
+// AUTHORED-BY Claude Opus 5.6
+/** What each demo's Lens says once its tour is over, and the names it gives records and grants. */
+import { describe, expect, test } from "vitest";
+import { businessKybLens, businessKybTour } from "../business-kyb/mount.js";
+import type { GrantName, TourEnd } from "../lens-kit.js";
+import { medicationLens, medicationTour } from "../medication-handover/mount.js";
+import { mortgageLens, mortgageTour } from "../mortgage/mount.js";
+import { motorClaimLens, motorClaimTour } from "../motor-claim/mount.js";
+import { movingHouseLens, movingHouseTour } from "../moving-house/mount.js";
+import { reusableKycLens, reusableKycTour } from "../reusable-kyc/mount.js";
+import { smallBusinessLoanLens, smallBusinessLoanTour } from "../small-business-loan/mount.js";
+import { smallDollarLens, smallDollarTour } from "../small-dollar-lending/mount.js";
+
+interface Lens {
+  drawers: { path: string; label: string }[];
+  labels: Record<string, string>;
+  grants: Record<string, GrantName>;
+}
+
+/** In the order each suggests the next. */
+const DEMOS: [string, { demo: string; end: TourEnd }, Lens][] = [
+  ["moving-house", movingHouseTour(), movingHouseLens()],
+  ["motor-claim", motorClaimTour(), motorClaimLens()],
+  ["reusable-kyc", reusableKycTour(), reusableKycLens()],
+  ["medication-handover", medicationTour(), medicationLens()],
+  ["small-dollar-lending", smallDollarTour(), smallDollarLens()],
+  ["business-kyb", businessKybTour(), businessKybLens()],
+  ["small-business-loan", smallBusinessLoanTour(), smallBusinessLoanLens()],
+  ["mortgage", mortgageTour(), mortgageLens()],
+];
+
+describe.each(DEMOS)("%s", (id, tour, lens) => {
+  test("ends with what changed, the next demo, the video, the demos and feedback", () => {
+    const next = DEMOS[(DEMOS.findIndex(([d]) => d === id) + 1) % DEMOS.length]?.[0];
+    expect(tour.end.title.length).toBeLessThan(60);
+    expect(tour.end.body.split(/\s+/).length).toBeLessThanOrEqual(35);
+    expect(tour.end.links.map((l) => l.href.replace(/&from=[a-z-]+/, ""))).toEqual([
+      `/welcome/watch/${next}`,
+      `/welcome/watch/${id}`,
+      "/welcome/",
+      `/feedback/?demo=${id}`,
+    ]);
+    expect(tour.end.links[0]?.label).toMatch(/^Next: /);
+  });
+
+  test("names records and grants in words: no code, path or hash", () => {
+    const words = [
+      ...lens.drawers.map((d) => d.label),
+      ...Object.values(lens.labels),
+      ...Object.values(lens.grants).map((g) => g.label),
+      tour.end.title,
+      tour.end.body,
+    ];
+    for (const text of words)
+      expect(text).not.toMatch(/\/|\b[A-Z]{1,2}\d\b|[0-9a-f]{12}|_|\b403\b/);
+    expect(lens.drawers.map((d) => d.label)).not.toContain("Policies");
+  });
+
+  test("says whose each grant is and which records it covers, so the Lens can name it", () => {
+    for (const [key, grant] of Object.entries(lens.grants)) {
+      expect(key).toMatch(/^\/policies\//);
+      expect(grant.to).toBeTruthy();
+      expect(grant.paths.length).toBeGreaterThan(0);
+      for (const path of grant.paths) expect(path).toMatch(/^\//);
+    }
+  });
+});

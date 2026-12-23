@@ -14,6 +14,7 @@ import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import type { OrgSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
 import { ORGS } from "../orgs.js";
 import { GRANT_CODES, GRANTS } from "./grants.js";
 import { MORTGAGE_LABELS } from "./labels.js";
@@ -36,14 +37,14 @@ export const MORTGAGE_DRAWERS: readonly { path: string; label: string }[] = Obje
   { label: "Insurance", path: "/insurance/" },
   { label: "Banking", path: "/banking/" },
   { label: "Inbox", path: "/inbox/" },
-  { label: "Policies", path: "/policies/" },
+  { label: "Sharing agreements", path: "/policies/" },
   { label: "Consent records", path: "/consents/" },
 ]);
 
 export interface MortgageLensOptions {
   drawers: { path: string; label: string }[];
   labels: Record<string, string>;
-  grants: Record<string, { label: string; purpose?: string; until?: string }>;
+  grants: Record<string, GrantName>;
   recordDrawers: string[];
   revokeCaveat: string;
   grantsHref: string;
@@ -61,7 +62,9 @@ export function mortgageLens(): MortgageLensOptions {
     const spec = GRANTS[code];
     grants[`/policies/${code.toLowerCase()}`] = {
       label: `the grant to ${ORGS[spec.to as OrgSlug].short}`,
+      paths: grantPaths(spec.permissions, spec.to),
       purpose: spec.description,
+      to: spec.to,
       until: spec.endLabel,
     };
   }
@@ -82,6 +85,14 @@ export function mortgageLens(): MortgageLensOptions {
   };
 }
 
+/** What the Lens says once the tour is over. */
+const END: TourEnd = tourEnd(
+  "mortgage",
+  "welcome",
+  "A mortgage with nothing to upload",
+  "Juniper decided from signed pay, bank and credit records in Alex's vault, and checked income again before closing without asking for a document. It keeps its loan file; its access has ended.",
+);
+
 /**
  * The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. `runStep` is how the
  * page runs a step the five-minute version leaves out (`stepRunner` in browser.ts).
@@ -93,12 +104,14 @@ export function mortgageTour(runStep?: (step: TourStep) => (() => Promise<void>)
   sources: string[];
   sourceLinks: Record<string, { label: string; href: string }>;
   short: readonly string[];
+  end: TourEnd;
   runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
 } {
   return {
     demo: DEMO,
     holder: MORTGAGE_HOLDER.id,
     ...(runStep === undefined ? {} : { runStep }),
+    end: END,
     short: SHORT_TOUR,
     sourceLinks: { ...SOURCE_LINKS },
     sources: [...SOURCE_IDS],

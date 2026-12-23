@@ -1,9 +1,12 @@
 // AUTHORED-BY Claude Opus 5.6
+import { STORE_LABELS } from "../lens-kit.js";
+
 /**
  * The plain-word names of what is in Alex's data vault, by pod-relative path (leading slash), as
  * the Lens and the ledger show them (the pattern of `../mortgage/labels.ts`).
  */
 export const MOTOR_CLAIM_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  ...STORE_LABELS,
   "/claims/": "The Claims drawer",
   "/claims/CLM-1/": "The car claim file",
   "/claims/CLM-1/damage-report": "Damage report",
@@ -27,7 +30,28 @@ export const MOTOR_CLAIM_LABELS: Readonly<Record<string, string>> = Object.freez
   "/identity/driver-licence": "Driving licence",
   "/insurance/": "The Insurance drawer",
   "/insurance/motor-policy": "Motor policy",
+  "/inbox/request-c1-*": "Access request: Wrenfield, claim",
+  "/inbox/request-c2-*": "Access request: Anvil, repair",
+  "/inbox/request-p1-*": "Access request: Wrenfield, policy",
   "/policies/c1": "Sharing agreement: Wrenfield, claim",
   "/policies/c2": "Sharing agreement: Anvil, repair",
   "/policies/p1": "Sharing agreement: Wrenfield, policy",
+  "insurer:/claims/CLM-1": "Claim record",
+  "insurer:/claims/CLM-1-checks/driver-licence": "Check of the driving licence",
+  "insurer:/claims/CLM-1-checks/motor-policy": "Check of the motor policy",
+  "insurer:/claims/CLM-1-file/damage-report": "Damage report, kept on file",
+  "insurer:/claims/CLM-1-file/estimate": "Repair estimate, kept on file",
+  "insurer:/claims/CLM-1-file/incident": "Incident report, kept on file",
+  "insurer:/claims/CLM-1-file/invoice": "Repair invoice, kept on file",
+  "insurer:/claims/CLM-1-file/other-party": "Other driver's details, kept on file",
+  "insurer:/claims/CLM-1-file/photos/*": "Photo, kept on file",
+  "insurer:/inbox/repaircompletion-*": "Notice that the repair is done",
+  "insurer:/issued/motor-policy": "Motor policy, as issued",
+  "repairer:/inbox/claim-grant-*": "Copy of the sharing agreement",
+  "repairer:/inbox/repairauthorisation-*": "Repair authorisation",
+  "repairer:/inbox/repairreferral-*": "Repair referral",
+  "repairer:/jobs/CLM-1": "Job record",
+  "repairer:/jobs/CLM-1-file/estimate": "Estimate, kept on file",
+  "repairer:/jobs/CLM-1-file/invoice": "Invoice, kept on file",
+  "state:/issued/driver-licence-v*": "Driving licence, as issued",
 });

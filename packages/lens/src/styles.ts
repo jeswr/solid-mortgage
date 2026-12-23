@@ -146,9 +146,11 @@ aside.lens {
 
 /* ---- zone 1: step card ------------------------------------------------------------------ */
 .step { background: linear-gradient(180deg, var(--brand-soft), var(--paper) 85%); }
-:host([mode="free"]) .step, :host([mode="present"]) .step { display: none; }
-.step .step-meta { margin: 0; display: flex; justify-content: space-between; gap: 8px; font-size: 0.82em; color: var(--ink-2); }
+:host([mode="free"]:not([ended])) .step, :host([mode="present"]) .step { display: none; }
+.step .step-meta { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; font-size: 0.82em; color: var(--ink-2); }
 .step-meta strong { color: var(--brand); letter-spacing: 0.05em; text-transform: uppercase; font-size: 0.95em; }
+.step-meta strong, .step-meta .day { flex: none; }
+.step-meta .chapter { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .step h3 { margin: 4px 0 2px; font-size: 1.15em; line-height: 1.3; }
 .step p { margin: 0 0 8px; color: var(--ink-2); }
 .step-done { display: inline-flex; align-items: center; gap: 4px; color: var(--write); font-weight: 600; font-size: 0.86em; }
@@ -168,6 +170,16 @@ aside.lens {
 .practice p { margin: 0; }
 .practice-title { font-weight: 650; }
 .practice a { color: var(--brand); }
+.end h3 { font-size: 1.35em; margin-top: 0; }
+.end .close { float: right; }
+.end-facts { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 2px; }
+.end-facts strong { display: inline-block; min-width: 2em; font-size: 1.25em; color: var(--brand); font-variant-numeric: tabular-nums; }
+.end a.btn { display: inline-flex; align-items: center; }
+.end-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; padding: 0; list-style: none; }
+.end-links a { display: inline-block; padding: 4px 0; color: var(--brand); font-weight: 600; }
+.end-links .restart { font-size: 1em; font-weight: 600; color: var(--brand); padding: 4px 0; }
+a.btn { text-decoration: none; }
+.peek a.btn { display: inline-flex; align-items: center; }
 .restart { font-size: 0.82em; color: var(--ink-3); background: none; border: 0; text-decoration: underline; padding: 4px; }
 
 /* ---- zone 2: where Solid is ------------------------------------------------------------- */
@@ -247,7 +259,7 @@ svg.map[data-dimmed="true"] .dim-layer { opacity: 0.72; }
 svg.map .dim-caption { font-size: 12px; font-weight: 700; fill: var(--ink); opacity: 0; }
 svg.map[data-dimmed="true"] .dim-caption { opacity: 1; }
 svg.map .travel { pointer-events: none; }
-svg.map .wall-403 { font-size: 11px; font-weight: 800; fill: var(--denied); }
+svg.map .wall-refused { font-size: 11px; font-weight: 800; fill: var(--denied); }
 svg.map [role="button"] { cursor: pointer; outline: none; }
 svg.map [role="button"]:focus-visible rect.face, svg.map [role="button"]:focus-visible circle.ring {
   stroke: var(--focus); stroke-width: 3;
@@ -293,7 +305,6 @@ button.entry:hover { background: var(--paper-2); }
   font-size: 0.68em; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--k); margin-right: 6px;
 }
-.entry .status-403 { color: var(--denied); font-weight: 800; }
 
 table { border-collapse: collapse; width: 100%; font-size: 0.86em; }
 th, td { text-align: left; vertical-align: top; padding: 5px 6px; border-bottom: 1px solid var(--line-2); }
@@ -340,7 +351,10 @@ pre.turtle { white-space: pre-wrap; word-break: break-word; background: var(--pa
 .compare > div { border: 1.5px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 0.84em; background: var(--paper); }
 .compare .ok { border-left: 4px solid var(--write); }
 .compare .no { border-left: 4px solid var(--denied); }
-.compare .big { font-size: 1.4em; font-weight: 800; display: block; }
+.compare .when { display: block; color: var(--ink-3); font-size: 0.9em; }
+.compare .big { font-size: 1.5em; line-height: 1.25; font-weight: 800; display: block; }
+.compare .what { display: block; font-weight: 600; }
+.compare small { color: var(--ink-2); }
 .compare .ok .big { color: var(--write); }
 .compare .no .big { color: var(--denied); }
 .caveat { margin: 6px 0 0; font-size: 0.88em; color: var(--ink); border-top: 1px dashed var(--line); padding-top: 6px; }

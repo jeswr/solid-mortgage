@@ -124,7 +124,7 @@ describe("what a visitor reads", () => {
         g.permissions.map((p) => p.label),
       ]),
       Object.values(motorClaimLens().labels),
-      Object.values(motorClaimLens().grants),
+      Object.values(motorClaimLens().grants).map((g) => [g.label, g.purpose, g.until]),
     ]);
     expect(words).not.toMatch(/\b[PC][12]\b|CLM-1|\b403\b|at source|driver licence/i);
   });

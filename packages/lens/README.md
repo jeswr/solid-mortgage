@@ -26,9 +26,13 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
 - `configure(config)` resets the log. `LensConfig` (src/types.ts): `registry`, `holder`
   (`{ id?, name? }`: the registered holder whose pod is the cabinet, default `alex`; `name`
   defaults to the registry's `short`; an unregistered id throws. Other holders appear on the map
-  like organisations, and their pods' ACLs never become this holder's grants), `app`
+  like organisations when they reach this pod, and their pods' ACLs never become this holder's
+  grants; what they do in their own pods is ignored), `app`
   (drawn larger on the map), `drawers` (cabinet order and plain-word labels), `grants` (policy
-  handles keyed by IRI or IRI suffix: `{ label, purpose?, until? }`), `revokeCaveat` (template
+  handles keyed by IRI or IRI suffix: `{ label, purpose?, until?, to?, paths? }`; `to` and
+  `paths` let the Lens name the agreement when an event carries only an access rule), `labels`
+  (plain names: `/path` in the holder's pod, `<pod>:/path` in one organisation's, `*:/path` in
+  any other; a trailing `*` matches a prefix, the longest wins), `revokeCaveat` (template
   with `{org}` and `{holder}`), `recordDrawers` (default `["/inbox/"]`), `calendar`
   (`label(day)`, `dayOf(date)`), `grantsHref`, `ledgerHref`, `loadTurtle`.
 - `push(entry, { replayed })`: replayed entries rebuild state silently; live ones animate and
@@ -37,6 +41,8 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
   once per animation frame for everything pushed since the last one, or on a short timer while
   the page is hidden. `flush()` draws what is pending now.
 - `setStep(step | null)`, `setSteps(outline)`, `setMode("guided" | "free" | "present")`,
+  `setEnd(end | null)` (the card after the last step: `{ title, body, links }`, with facts
+  counted from the log; the first link is the main one), `focusEnd()`,
   `view("step" | "grants" | "not-shared" | "raw" | "ledger" | "examiner")`, `collapsed`,
   `totals()`, `flush()`; `ledgerOptions` (illustrative comparison, calls to action, restart,
   `compliance`). `view("examiner")` opens the ledger on its examiner tab; with `ledgerHref` it
@@ -98,7 +104,8 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
 - **Refusals** say why from the grant history at that moment: "no grant covers it", "no rule in
   force covers it", or "grant withdrawn 20 seconds ago" / "access ended" after an ending.
 - **Before/after card** (§c.4): a refusal by an organisation whose grant has ended is compared
-  with that organisation's latest successful request for the same method and path.
+  with that organisation's latest successful request for the same method and path. It says
+  "Allowed" and "Refused"; the status codes are in `data-status` and the Raw tab.
 
 - **Runtime notes.** `notified` and `grant-used` notes come from the demo runtime, not an app
   (pod-runtime README, "Runtime services"). They are dashed like app notes but read "Runtime
@@ -123,9 +130,9 @@ A tab of the journey ledger ("Journey" | "Examiner view"), available to every de
   evidenced in this session".
 - **Access register.** One row per request a pod answered for an organisation other than its
   owner: when, who (and whether its back-office agent), read / wrote / deleted / refused, which
-  resource, the status, and "under": the policy handle from `grants`, the policy IRI's local
-  name, "a rule in the access list that names no policy", or "none: refused, {reason}". Exports
-  as CSV.
+  record, allowed or refused, and "under": the agreement's label from `grants`, "the access rules
+  of {owner}'s vault" when no one agreement can be named, or "none: refused, {reason}". Exports
+  as CSV, with the paths and status codes the page leaves out.
 - **Changes to access.** Every successful ACL write, in the Lens's own words.
 
 ## Journey ledger totals (the definitions test 13 recomputes)
@@ -134,7 +141,7 @@ Counted over all received entries:
 
 | Total | Definition |
 |---|---|
-| Organisations involved | distinct organisation nodes (an app's `actsAs`) appearing as a pod event's actor or pod owner, an ACL rule's agent, a note's `org`, or an org-to-org note's other party; never the holder |
+| Organisations involved | distinct organisation nodes (an app's `actsAs`) appearing as a pod event's actor or pod owner, an ACL rule's agent, a note's `org`, or an org-to-org note's other party; never a person or business that is a registered holder |
 | Grants active / expired / withdrawn | one per organisation granted access to the holder's pod, by its final state |
 | Credentials issued | distinct holder-pod paths written successfully (`kind: "write"`) with `resource.credential` |
 | Reuses of a credential | successful reads of that path by organisations other than the writer and the holder |

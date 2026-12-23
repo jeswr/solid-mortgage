@@ -4,6 +4,7 @@
  * computed from the entries the Lens received. The definitions are in README.md and are the
  * contract the end-to-end test recomputes independently.
  */
+import { isHolderId } from "@mortgage/demo-kit/registry";
 import {
   type GrantState,
   isDenied,
@@ -47,6 +48,27 @@ export interface LedgerTotals {
   documentsDelivered: number;
   denied: number;
   uploads: number;
+}
+
+/** What the tour's last card counts. */
+export interface EndFacts {
+  organisations: number;
+  /** Successful reads of the holder's vault by organisations. */
+  reads: number;
+  /** Requests to the holder's vault that it refused. */
+  refused: number;
+}
+
+export function endFacts(model: LensModel): EndFacts {
+  let reads = 0;
+  let refused = 0;
+  for (const { entry } of model.received) {
+    if (!isPod(entry) || entry.pod !== model.holder || isAclPath(entry.path)) continue;
+    if (isHolderId(nodeOf(model.registry, entry.actor.org))) continue;
+    if (isDenied(entry)) refused++;
+    else if (entry.kind === "read" && isOk(entry.status)) reads++;
+  }
+  return { organisations: computeTotals(model).organisations, reads, refused };
 }
 
 export interface TimelineGroup {
@@ -114,7 +136,8 @@ export function computeTotals(model: LensModel): LedgerTotals {
   }
 
   return {
-    organisations: model.orgs().length,
+    // A person who takes part (a carer, say) is on the map, and is not an organisation.
+    organisations: model.orgs().filter((o) => !isHolderId(o.key)).length,
     grants,
     credentialsIssued: credentials.size,
     credentials: [...credentials.values()].map(({ writer: _w, ...rest }) => rest),
@@ -132,6 +155,8 @@ export function computeLedger(model: LensModel, steps: TimelineStep[] = []): Led
 
   for (const { entry } of model.received) {
     if (!isPod(entry) || entry.pod !== model.holder || isAclPath(entry.path)) continue;
+    // Looking for a record that is not there makes no row.
+    if (!isDenied(entry) && !isOk(entry.status)) continue;
     const path = podRelative(entry.path);
     const dp = drawerPathOf(path);
     let row = rows.get(path);
@@ -156,16 +181,22 @@ export function computeLedger(model: LensModel, steps: TimelineStep[] = []): Led
     const cell = row.cells[col];
     if (!cell) continue;
     if (isDenied(entry)) cell.denied++;
-    else if (!isOk(entry.status)) continue;
     else if (entry.kind === "read") cell.reads++;
     else if (entry.kind === "write" || entry.kind === "delete") cell.writes++;
   }
 
-  const sorted = [...rows.values()].sort(
-    (a, b) =>
-      (drawerOrder.get(a.drawerPath) ?? 999) - (drawerOrder.get(b.drawerPath) ?? 999) ||
-      a.path.localeCompare(b.path),
-  );
+  // What only the holder touched comes after what others did or may still do.
+  const untouched = (row: LedgerRow) =>
+    row.cells.every((c) => c.reads + c.writes + c.denied === 0 && c.state === "never");
+  const sorted = [...rows.values()]
+    // A folder that only the holder opened is not a record anyone else could have seen.
+    .filter((row) => !(row.path.endsWith("/") && untouched(row)))
+    .sort(
+      (a, b) =>
+        (drawerOrder.get(a.drawerPath) ?? 999) - (drawerOrder.get(b.drawerPath) ?? 999) ||
+        Number(untouched(a)) - Number(untouched(b)) ||
+        a.path.localeCompare(b.path),
+    );
 
   return { columns, rows: sorted, totals: computeTotals(model), timeline: timeline(model, steps) };
 }

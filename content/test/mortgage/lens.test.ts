@@ -168,6 +168,22 @@ describe("the Lens over the mortgage journey's log", () => {
     );
   });
 
+  test("every record in an organisation's own store has a name, not its path", () => {
+    const model = lens();
+    const given = new Set(Object.values(mortgageLens().labels));
+    const unnamed = new Set<string>();
+    for (const { entry } of model.received) {
+      if (entry.source !== "pod" || entry.pod === "alex" || entry.path.endsWith(".acl")) continue;
+      const path = entry.path.replace(/^\/pods\/[^/]+/, "").replace(/[?#].*$/, "");
+      if (path === "/" || path === "/_pods" || entry.status >= 400) continue;
+      const last = (path.split("/").filter(Boolean).at(-1) ?? "").replaceAll("-", " ");
+      const label = model.labelOf(entry.path, entry.pod);
+      if (!given.has(label) && label.toLowerCase() === last.toLowerCase())
+        unnamed.add(`${entry.pod}:${path}`);
+    }
+    expect([...unnamed]).toEqual([]);
+  });
+
   test("organisations sharing their own files are said as such, never as Alex's grants", () => {
     const model = lens();
     const shares = model.received.filter(
@@ -184,7 +200,7 @@ describe("the Lens over the mortgage journey's log", () => {
       expect(sentence.text).toMatch(/ shared .+ with /);
       expect(sentence.meta).toContain("not one of Alex's grants");
       if (rec.entry.source === "pod" && rec.entry.path === "/prequalification/challenge.acl") {
-        expect(sentence.text).toMatch(/ shared challenge with Alex$/);
+        expect(sentence.text).toMatch(/ shared Questions for Alex's quote with Alex$/);
         expect(sentence.meta).toContain("in its own data vault");
       } else {
         expect(sentence.meta).toContain("in its own data vault, between organisations");

@@ -14,6 +14,7 @@ import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
 import { DEMO } from "./facts.js";
 import { MOTOR_CODES, MOTOR_GRANTS, type MotorCode } from "./grants.js";
 import { MOTOR_CLAIM_LABELS } from "./labels.js";
@@ -30,7 +31,7 @@ export const MOTOR_CLAIM_DRAWERS: readonly { path: string; label: string }[] = O
   { label: "Insurance", path: "/insurance/" },
   { label: "Claims", path: "/claims/" },
   { label: "Inbox", path: "/inbox/" },
-  { label: "Policies", path: "/policies/" },
+  { label: "Sharing agreements", path: "/policies/" },
   { label: "Consent records", path: "/consents/" },
 ]);
 
@@ -48,7 +49,7 @@ export const GRANT_NAMES: Readonly<Record<MotorCode, string>> = Object.freeze({
 export interface MotorClaimLensOptions {
   drawers: { path: string; label: string }[];
   labels: Record<string, string>;
-  grants: Record<string, { label: string; purpose?: string; until?: string }>;
+  grants: Record<string, GrantName>;
   recordDrawers: string[];
   revokeCaveat: string;
   grantsHref: string;
@@ -61,7 +62,9 @@ export function motorClaimLens(): MotorClaimLensOptions {
     const spec = MOTOR_GRANTS[code];
     grants[`/policies/${code.toLowerCase()}`] = {
       label: GRANT_NAMES[code],
+      paths: grantPaths(spec.permissions, spec.to),
       purpose: spec.description,
+      to: spec.to,
       until: spec.endLabel,
     };
   }
@@ -76,9 +79,22 @@ export function motorClaimLens(): MotorClaimLensOptions {
   };
 }
 
+/** What the Lens says once the tour is over. */
+const END: TourEnd = tourEnd(
+  "motor-claim",
+  "wallet",
+  "The claim is paid and closed",
+  "Wrenfield worked from the policy and claim file in one place, and keeps its own claim record. Anvil saw only what the repair needed, and lost access when the job ended.",
+);
+
 /** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function motorClaimTour(): { demo: string; holder: HolderId; steps: TourStep[] } {
-  return { demo: DEMO, holder: MOTOR_CLAIM_HOLDER.id, steps: [...TOUR] };
+export function motorClaimTour(): {
+  demo: string;
+  holder: HolderId;
+  steps: TourStep[];
+  end: TourEnd;
+} {
+  return { demo: DEMO, holder: MOTOR_CLAIM_HOLDER.id, steps: [...TOUR], end: END };
 }
 
 /** The apps with pages in this demo, and the path prefix those pages live under. */

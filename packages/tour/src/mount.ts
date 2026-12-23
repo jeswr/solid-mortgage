@@ -13,6 +13,7 @@ import {
   type LedgerViewOptions,
   type LensCalendar,
   type LensConfig,
+  type LensEnd,
   type LensStep,
   type LensView,
   type SolidLens,
@@ -51,6 +52,8 @@ export interface MountOptions {
     runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
     /** Where each `realWorld.source` id leads: the step card links it. */
     sourceLinks?: Readonly<Record<string, { label: string; href: string }>>;
+    /** What the Lens says once the visitor presses Finish, and where it sends them. */
+    end?: LensEnd;
   };
   /** Lens layout and copy: drawers, grant handles, caveat, record drawers, links. */
   lens?: Omit<LensConfig, "registry" | "app" | "holder" | "calendar">;
@@ -247,6 +250,8 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     hint.inset(bottomInset);
   }
   const show = () => {
+    // Back in the tour (Restart, or a step opened from the page): the ending goes.
+    if (tour && tour.mode !== "free") lens.setEnd(null);
     if (!tour) {
       lens.setMode("free");
       lens.setStep(null);
@@ -269,8 +274,14 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   };
   show();
   tour?.addEventListener("change", show);
-  // Past the last step the visitor is on their own: the Lens stays, the step card goes.
-  tour?.addEventListener("finish", () => void tour?.setMode("free"));
+  // Past the last step the visitor is on their own: the Lens stays, and its step card gives way to
+  // the ending. A reload in free mode does not bring it back.
+  tour?.addEventListener("finish", async () => {
+    const end = opts.tour?.end;
+    if (end) lens.setEnd(end);
+    await tour?.setMode("free");
+    if (end) lens.focusEnd();
+  });
 
   // A second window (the popped-out Lens) follows the tour through a broadcast channel.
   const channel =

@@ -18,6 +18,7 @@ import {
   HOLDER,
   humanise,
   isAclPath,
+  isPathLabel,
   labelFromPath,
   nodeOf,
   ownerOfWebid,
@@ -176,6 +177,12 @@ export class LensModel {
   private readonly docRules = new Map<string, AccessRule[]>();
   /** Seq of an ACL event → the organisations it took rules from that keep others in it. */
   private readonly narrowedAt = new Map<number, Set<string>>();
+  /** `config.labels` keys that end in `*`, longest first. */
+  private readonly labelPrefixes: { prefix: string; label: string }[];
+  /** `config.grants` key → seq of the holder's latest write of that agreement. */
+  private readonly agreedAt = new Map<string, number>();
+  /** Organisation → seqs at which the last of its rules went. */
+  private readonly endsOf = new Map<string, number[]>();
 
   constructor(config: LensConfig) {
     this.config = config;
@@ -184,6 +191,10 @@ export class LensModel {
     if (!isHolderId(id)) throw new Error(`solid-lens: ${id} is not a registered holder`);
     this.holder = id;
     this.holderName = config.holder?.name ?? HOLDERS[id].short;
+    this.labelPrefixes = Object.entries(config.labels ?? {})
+      .filter(([key]) => key.endsWith("*"))
+      .map(([key, label]) => ({ label, prefix: key.slice(0, -1) }))
+      .sort((a, b) => b.prefix.length - a.prefix.length);
     this.recordDrawers = (config.recordDrawers ?? ["/inbox/"]).map(drawerPathOf);
     for (const spec of config.drawers ?? []) {
       this.addDrawer(spec, 0);
@@ -196,13 +207,38 @@ export class LensModel {
     this.currentStep = step;
   }
 
-  /** Ingest one entry. Returns undefined for a duplicate (same source and id). */
+  /**
+   * Another holder at work in their own data vault (their app opening their own records on load)
+   * is not part of this holder's story. The same person reading this holder's vault is.
+   */
+  private elsewhere(entry: LensEntry): boolean {
+    return (
+      isPod(entry) &&
+      entry.pod !== this.holder &&
+      isHolderId(entry.pod) &&
+      nodeOf(this.registry, entry.actor.org) === entry.pod
+    );
+  }
+
+  /**
+   * Map node a note comes from. A person's app speaks for whoever is using it: in this holder's
+   * Lens that is this holder, whichever person the registry names for the app.
+   */
+  speaker(note: { org: string }): string {
+    const key = nodeOf(this.registry, note.org);
+    return isHolderId(key) ? this.holder : key;
+  }
+
+  /**
+   * Ingest one entry. Returns undefined for one it does not take: a duplicate (same source and
+   * id), or another holder's business with their own vault.
+   */
   push(
     entry: LensEntry,
     opts: { replayed?: boolean; receivedAt?: number } = {},
   ): Received | undefined {
     const key = entryKey(entry);
-    if (this.seen.has(key)) return undefined;
+    if (this.seen.has(key) || this.elsewhere(entry)) return undefined;
     this.seen.add(key);
     const replayed = opts.replayed ?? false;
     let step: string | undefined;
@@ -229,7 +265,13 @@ export class LensModel {
   private fold(rec: Received): void {
     const e = rec.entry;
     if (isPod(e)) {
-      if (e.resource?.label) this.labels.set(`${e.pod} ${podRelative(e.path)}`, e.resource.label);
+      if (e.resource?.label && !isPathLabel(e.resource.label, e.path))
+        this.labels.set(`${e.pod} ${podRelative(e.path)}`, e.resource.label);
+      if (e.pod === this.holder && e.kind === "write" && isOk(e.status)) {
+        const rel = podRelative(e.path);
+        const key = Object.keys(this.config.grants ?? {}).find((k) => rel === k);
+        if (key !== undefined) this.agreedAt.set(key, rec.seq);
+      }
       this.meet(e.actor.org, rec.seq);
       if (e.pod !== this.holder) this.meet(e.pod, rec.seq);
       if (e.pod === this.holder && !isAclPath(e.path)) {
@@ -245,7 +287,7 @@ export class LensModel {
       const otherHolder = e.pod !== this.holder && isHolderId(e.pod);
       if (e.acl && isOk(e.status) && !otherHolder) this.foldAcl(e, rec);
     } else {
-      this.meet(e.org, rec.seq);
+      this.meet(this.speaker(e), rec.seq);
       if (e.kind === "grant-used") {
         const org = this.orgOfAgent(e.refs?.[1] ?? "");
         if (org !== undefined) {
@@ -326,6 +368,7 @@ export class LensModel {
       if (!g || g.active.length > 0) continue;
       g.state = e.actor.viaAgent ? "expired" : "revoked";
       g.endedSeq = rec.seq;
+      this.endsOf.set(org, [...(this.endsOf.get(org) ?? []), rec.seq]);
       g.endedAt = rec.receivedAt;
     }
   }
@@ -447,14 +490,27 @@ export class LensModel {
   /** What to call the resource an entry touched: the host's name for it first, as everywhere. */
   labelOfEntry(e: PodEvent): string {
     const path = e.path.replace(/\.acl$/, "");
-    const given = e.pod === this.holder ? this.config.labels?.[podRelative(path)] : undefined;
-    return given ?? e.resource?.label ?? this.labelOf(path, e.pod);
+    const told = e.resource?.label;
+    return (
+      this.givenLabel(path, e.pod) ??
+      (told !== undefined && !isPathLabel(told, path) ? told : this.labelOf(path, e.pod))
+    );
+  }
+
+  /** The host's own name for a resource (`LensConfig.labels`). */
+  private givenLabel(path: string, pod: string): string | undefined {
+    const rel = podRelative(path);
+    const labels = this.config.labels ?? {};
+    const keys = [`${pod}:${rel}`, pod === this.holder ? rel : `*:${rel}`];
+    for (const key of keys) if (Object.hasOwn(labels, key)) return labels[key];
+    return this.labelPrefixes.find(({ prefix }) => keys.some((key) => key.startsWith(prefix)))
+      ?.label;
   }
 
   /** A resource's label: the host's name for it, else as events described it, else its path. */
   labelOf(path: string, pod: string = this.holder): string {
     const rel = podRelative(path);
-    const given = pod === this.holder ? this.config.labels?.[rel] : undefined;
+    const given = this.givenLabel(rel, pod);
     if (given !== undefined) return given;
     const known = this.labels.get(`${pod} ${rel}`);
     if (known !== undefined) return known;
@@ -582,6 +638,56 @@ export class LensModel {
     for (const [key, info] of Object.entries(table))
       if (iri.endsWith(key) || policy.endsWith(key)) return info;
     return undefined;
+  }
+
+  /**
+   * The agreement behind a request the holder's vault allowed. An event names the access rule that
+   * allowed it, not the agreement the rule came from, so this looks for the one agreement with
+   * that organisation, for that record, in force at the time. None, or more than one: undefined.
+   */
+  grantBehind(rec: Received): GrantInfo | undefined {
+    const e = rec.entry;
+    if (!isPod(e)) return undefined;
+    const named = this.grantInfo(e.grant);
+    if (named || e.pod !== this.holder) return named;
+    const found = this.agreements(e.actor.org, rec.seq).filter(
+      (info) => info.paths === undefined || info.paths.some((p) => within(podRelative(e.path), p)),
+    );
+    return found.length === 1 ? found[0] : undefined;
+  }
+
+  /**
+   * The agreements with an organisation in force just before entry `seq` (default: after the last
+   * one): written since the last time all of its access ended. Those of a grant that is over are
+   * the ones it had.
+   */
+  agreements(org: string, seq = Number.POSITIVE_INFINITY): GrantInfo[] {
+    const node = nodeOf(this.registry, org);
+    const all = Object.entries(this.config.grants ?? {}).filter(
+      ([, info]) => info.to !== undefined && nodeOf(this.registry, info.to) === node,
+    );
+    const written = all.filter(([key]) => (this.agreedAt.get(key) ?? seq) < seq);
+    // Written before this log began: known only when there is no other it could be.
+    if (written.length === 0) return all.length === 1 ? all.map(([, info]) => info) : [];
+    const last = Math.max(...written.map(([key]) => this.agreedAt.get(key) ?? 0));
+    const cut = Math.max(0, ...(this.endsOf.get(node) ?? []).filter((end) => end < last));
+    return written.filter(([key]) => (this.agreedAt.get(key) ?? 0) > cut).map(([, info]) => info);
+  }
+
+  /** The agreements behind an organisation's row in the Grants view, as its rules stand now. */
+  agreementsNow(g: GrantRecord): GrantInfo[] {
+    const named = this.grantInfo(g.policy);
+    if (named) return [named];
+    const all = this.agreements(g.org);
+    if (g.state !== "active") return all;
+    const reached = (path: string) =>
+      g.active.some(
+        (r) =>
+          podRelative(r.resource) === path ||
+          (r.inherited && within(path, podRelative(r.resource))),
+      );
+    // One that ended while another goes on has lost at least one of its paths.
+    return all.filter((info) => info.paths === undefined || info.paths.every(reached));
   }
 
   /** Is this drawer bookkeeping (access requests, policies), not documents? */

@@ -1,21 +1,69 @@
 // AUTHORED-BY Claude Opus 5.6
+import { STORE_LABELS } from "../lens-kit.js";
+import { ORGS } from "../orgs.js";
+
+/** Who each of Alex's sharing agreements is with, by the code in its path. */
+const WITH = {
+  g1: ORGS.payroll.short,
+  g2: ORGS.bank.short,
+  g3: ORGS.bureau.short,
+  g4: ORGS.lender.short,
+  g5: ORGS.appraisal.short,
+  g6: ORGS.title.short,
+  g7: ORGS.insurer.short,
+  g8: ORGS.servicer.short,
+};
+const bookkeeping = Object.fromEntries(
+  Object.entries(WITH).flatMap(([slug, who]) => [
+    [`/consents/${slug}-expired`, `Record that access ended: ${who}`],
+    [`/consents/${slug}-given`, `Consent record: ${who}`],
+    [`/consents/${slug}-withdrawn`, `Withdrawal record: ${who}`],
+    [`/inbox/request-${slug}-*`, `Access request: ${who}`],
+    [`/policies/${slug}`, `Sharing agreement: ${who}`],
+  ]),
+);
+
+/** What Juniper's loan file keeps a copy of, and what it points to in Alex's vault. */
+const FILED: Readonly<Record<string, string>> = {
+  appraisal: "Appraisal report",
+  assets: "Bank account summary",
+  "closing-disclosure": "Closing Disclosure",
+  "credit-summary": "Credit summary",
+  "employment-income": "Employment and income",
+  "employment-income-reverified": "Employment and income, checked again",
+  "evidence-of-insurance": "Evidence of insurance",
+  identity: "Identity credential",
+  "loan-estimate": "Loan Estimate",
+};
+const LOAN_FILE = "/loans/JHL-1001";
+const filed = Object.fromEntries(
+  Object.entries(FILED).flatMap(([name, label]) => [
+    [`lender:${LOAN_FILE}/pointers/${name}`, `Where to read: ${label}`],
+    [`lender:${LOAN_FILE}/records/${name}`, `${label}, kept on file`],
+  ]),
+);
+
 /**
  * The plain-word names of what is in Alex's data vault, by pod-relative path (leading slash). The
  * Lens and the ledger use these, so a visitor reads "Employment and income" and not the last
  * segment of a URL.
  */
 export const MORTGAGE_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  ...STORE_LABELS,
+  ...bookkeeping,
+  ...filed,
   "/banking/": "The Banking drawer",
+  "/consents/": "The Consent records drawer",
   "/credentials/": "The Credentials drawer",
   "/identity/": "The Identity drawer",
+  "/inbox/": "The Inbox drawer",
   "/insurance/": "The Insurance drawer",
   "/mortgage/": "The Mortgage drawer",
+  "/policies/": "The Sharing agreements drawer",
   "/profile/": "The Profile drawer",
   "/property/": "The Property drawer",
   "/banking/payment-mandate": "Autopay instruction",
   "/consents/g4-credit-report-authorisation": "Credit report authorisation",
-  "/consents/g4-given": "Consent record: Juniper",
-  "/consents/g4-withdrawn": "Withdrawal record: Juniper",
   "/credentials/assets": "Bank account summary",
   "/credentials/credit-summary": "Credit summary",
   "/credentials/credit-summary-anchor": "Credit summary (for proofs)",
@@ -43,9 +91,61 @@ export const MORTGAGE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "/mortgage/servicing/": "Servicing documents",
   "/mortgage/servicing/escrow-statement": "Escrow statement",
   "/mortgage/servicing/transfer-notice": "Notice of servicing transfer (Marigold)",
-  "/policies/g4": "Sharing agreement: Juniper",
   "/profile/card": "Name and public profile",
   "/profile/contact": "Contact details",
   "/property/purchase-agreement": "Purchase agreement",
   "/property/subject-property": "Property details",
+  "*:/inbox/prequalification-*": "Alex's proofs for a quote",
+  "*:/inbox/serviceorder-*": "Order from Juniper",
+  "*:/inbox/refreshrequest-*": "Request to check the record again",
+  "*:/prequalification/challenge": "Questions for Alex's quote",
+  "*:/quotes/prequalification": "Alex's quote",
+  "appraisal:/issued/appraisal": "Appraisal report, as issued",
+  "appraisal:/orders/PV-7731/": "Appraisal order file",
+  "appraisal:/orders/PV-7731/appraisal": "Appraisal report",
+  "aus:/casefiles/": "Case files",
+  "aus:/casefiles/JHL-1001/": "Case file for the loan",
+  "aus:/casefiles/JHL-1001/findings": "Underwriting findings",
+  "aus:/casefiles/JHL-1001/source-checks/": "Checks on the source records",
+  "aus:/casefiles/JHL-1001/source-checks/assets": "Check of the bank account summary",
+  "aus:/casefiles/JHL-1001/source-checks/employment-income": "Check of employment and income",
+  "aus:/deliveries/JHL-1001": "Record of the loan's purchase",
+  "aus:/inbox/casefilesubmission-*": "Loan file submitted for findings",
+  "aus:/inbox/loandelivery-*": "Loan delivered for sale",
+  "bank:/issued/assets": "Bank account summary, as issued",
+  "bank:/issued/identity": "Identity credential, as issued",
+  "bureau:/inbox/creditreportorder-*": "Credit report order",
+  "bureau:/issued/credit-summary": "Credit summary, as issued",
+  "bureau:/issued/credit-summary-anchor": "Credit summary, as issued (for proofs)",
+  "bureau:/orders/JHL-1001/": "Credit report file for the loan",
+  "bureau:/orders/JHL-1001/report": "Credit report",
+  "county:/inbox/recordingsubmission-*": "Documents to record",
+  "county:/records/2026-0048113": "Recorded deed",
+  "county:/records/2026-0048114": "Recorded mortgage",
+  "insurer:/issued/evidence-of-insurance": "Evidence of insurance, as issued",
+  "lender:/inbox/appraisaldelivery-*": "Notice that the appraisal is ready",
+  "lender:/inbox/closingconfirmation-*": "Confirmation of closing",
+  "lender:/inbox/commitmentdelivery-*": "Notice that the title commitment is ready",
+  "lender:/inbox/creditreportdelivery-*": "Notice that the credit report is ready",
+  "lender:/inbox/findingsdelivery-*": "Notice that the findings are ready",
+  "lender:/inbox/purchaseconfirmation-*": "Confirmation of the loan's purchase",
+  "lender:/inbox/recordingconfirmation-*": "Confirmation of recording",
+  "lender:/inbox/refreshdelivery-*": "Notice that the record was checked again",
+  "lender:/loans/JHL-1001/application": "Loan application",
+  "lender:/loans/JHL-1001/closing-record": "Closing record",
+  "lender:/loans/JHL-1001/decision": "Credit decision",
+  "lender:/loans/JHL-1001/orders/appraisal": "Appraisal order",
+  "lender:/loans/JHL-1001/orders/credit-report": "Credit report order",
+  "lender:/loans/JHL-1001/orders/title": "Title order",
+  "lender:/loans/JHL-1001/pointers/": "Where to read each record",
+  "lender:/loans/JHL-1001/records/": "Records kept on file",
+  "payroll:/issued/employment-income": "Employment and income, as issued",
+  "payroll:/issued/employment-income-anchor": "Employment and income, as issued (for proofs)",
+  "payroll:/issued/employment-income-refresh-day-*": "Employment and income, checked again",
+  "servicer:/inbox/servicingboarding-*": "New loan to service",
+  "title:/files/STE-2026-0417/": "Title file",
+  "title:/files/STE-2026-0417/commitment": "Title commitment",
+  "title:/inbox/closinginstructions-*": "Closing instructions",
+  "title:/inbox/recordingconfirmation-*": "Confirmation of recording",
+  "title:/issued/title-commitment": "Title commitment, as issued",
 });
