@@ -1,5 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
 import { App } from "../src/App.tsx";
@@ -19,10 +19,10 @@ describe("Cairn's motor-claim screens", () => {
   });
 
   it.each([
-    ["/claim", "Claim CLM-1"],
+    ["/claim", "Car claim"],
     ["/claim/requests", "Requests"],
     ["/claim/seen", "Who saw what"],
-    ["/claim/sharing", "Grants and ledger"],
+    ["/claim/sharing", "Close the claim"],
   ])("renders %s with its heading and the trust banner", (path, heading) => {
     render(<App hook={at(path)} started={never} />);
     expect(screen.getByRole("heading", { level: 1, name: heading })).toBeTruthy();
@@ -30,10 +30,22 @@ describe("Cairn's motor-claim screens", () => {
     expect(screen.getByRole("navigation", { name: "Motor claim" })).toBeTruthy();
   });
 
+  it("shows what Alex entered before anything is saved, and lets Alex change it", () => {
+    const { container } = render(<App hook={at("/claim")} started={never} />);
+    const what = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "What happened" });
+    expect(what.value).toContain("Another car reversed out of the bay");
+    fireEvent.change(what, { target: { value: "It was raining." } });
+    expect(what.value).toBe("It was raining.");
+    expect(screen.getByText("Draft, not saved")).toBeTruthy();
+    expect(screen.getAllByRole("img", { name: /bumper|tail light/ })).toHaveLength(2);
+    const start = container.querySelector<HTMLButtonElement>('[data-tour="wallet-mc-start"]');
+    expect(start?.disabled).toBe(true);
+  });
+
   it("lists what the workshop did not see, from an empty log", () => {
     render(<App hook={at("/claim/seen")} started={never} />);
     const list = screen.getByTestId("mc-not-seen");
-    expect(list.textContent).toContain("Driver licence");
+    expect(list.textContent).toContain("Driving licence");
     expect(list.textContent).toContain("Other driver's details");
   });
 });

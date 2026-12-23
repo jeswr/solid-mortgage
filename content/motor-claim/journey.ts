@@ -6,18 +6,18 @@
  * order against the real wasm. Copy lives in `tour.ts`.
  *
  *  1 wallet    startClaimFile      W claims/CLM-1/ (incident, other party, photos)
- *  2 insurer   reportClaim         C1 requested and approved; Wrenfield's claim record
+ *  2 insurer   reportClaim         C1 requested and approved; R incident; Wrenfield's claim record
  *  3 insurer   checkClaim          licence and policy checked at source; W damage-report; referral
  *  4 wallet    approveRepairer     C2 approved; a copy of the agreement to Anvil; Anvil's job
  *  5 repairer  sendEstimate        R damage-report, photos; W estimate
  *  6 wallet    (the not-shared view: nothing is written)
  *  7 insurer   approveEstimate     R estimate; authorisation to Anvil
- *  8 repairer  completeJob         W invoice; C2 expires
+ *  8 repairer  completeJob         W invoice; Wrenfield checks it, settles, W settlement; C2 expires
  *  9 repairer  openPhotosAgain     403
  * 10 wallet    closeClaim          C1 withdrawn; P1 stays
  */
 
-import { AccessRequest, type ClaimCase } from "@mortgage/data-model";
+import { AccessRequest, type ClaimCase, type RepairInvoice } from "@mortgage/data-model";
 import { DataFactory } from "n3";
 import { withGrantLock } from "../mortgage/grant-lock.js";
 import { membersOf } from "../mortgage/grants.js";
@@ -25,6 +25,7 @@ import { answerOrAwait } from "../mortgage/messages.js";
 import { readDataset, type World } from "../mortgage/world.js";
 import { alexUrl, type ClaimFileView, readClaimFile } from "./claim.js";
 import {
+  applyMotorClaimExpiries,
   approveClaimGrant,
   CLAIM_CODES,
   findClaimRequest,
@@ -36,12 +37,20 @@ import {
   noticeOfGrant,
   withdrawMotorGrant,
 } from "./grants.js";
+import { settleClaim } from "./insurer.js";
 import { prepareMotorClaim } from "./prepare.js";
-import { readJob, takeGrantNotice } from "./repairer.js";
+import { closeJob, fileInvoice, readJob, takeGrantNotice } from "./repairer.js";
 
 export { startClaimFile } from "./claim.js";
-export { approveEstimate, checkClaim, readInsurerCase, reportClaim } from "./insurer.js";
-export { completeJob, openJob, openPhotosAgain, readJob, sendEstimate } from "./repairer.js";
+export {
+  approveEstimate,
+  checkClaim,
+  lookAtEstimate,
+  readInsurerCase,
+  reportClaim,
+  settleClaim,
+} from "./insurer.js";
+export { openJob, openPhotosAgain, readJob, readOwnPapers, sendEstimate } from "./repairer.js";
 
 /** Step 1, on opening "New claim": the story's starting point, then the claim folder as it is. */
 export async function openNewClaim(world: World): Promise<ClaimFileView> {
@@ -98,6 +107,29 @@ export async function approveRepairer(world: World): Promise<ClaimCase> {
     look: () => readJob(world),
     messageUrl: notice,
   });
+}
+
+/** What step 8 wrote and ended. */
+export interface Completion {
+  readonly invoice: RepairInvoice;
+  readonly job: ClaimCase;
+  /** The grants Alex's wallet expired: `["C2"]` the first time. */
+  readonly expired: readonly string[];
+}
+
+/**
+ * Step 8. The repair is finished: Anvil files its invoice in Alex's claim folder and tells
+ * Wrenfield, which checks it against the estimate it approved and settles the claim; Anvil closes
+ * the job; and Alex's wallet sees the end event's evidence (the invoice) and expires C2, which
+ * removes Anvil's rules. That expiry is the step's last write, so leaving the page once the tour
+ * marks the step done cuts nothing short.
+ */
+export async function completeJob(world: World): Promise<Completion> {
+  const invoice = await fileInvoice(world);
+  await settleClaim(world);
+  const job = await closeJob(world, invoice);
+  const expired = await applyMotorClaimExpiries(world, "16:05");
+  return { expired, invoice, job };
 }
 
 /**

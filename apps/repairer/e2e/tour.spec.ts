@@ -30,11 +30,16 @@ const metric = (page: Page, key: string) => page.locator(`[data-metric="motor-cl
 test("the motor-claim tour, all ten steps, with the pods read back", async ({ page }) => {
   // 1. Alex starts the claim file in Alex's own pod.
   await startTour(page);
+  await expect(page.getByText("Draft, not saved")).toBeVisible();
+  expect((await readAs(page, "alex", `${CLAIM}/incident`)).status).toBe(404);
+  const what = page.getByRole("textbox", { name: "What happened" });
+  await what.fill(`${await what.inputValue()} Nobody was hurt.`);
   await checkPage(page);
   await act(page, "new-claim");
   await expect(page.getByTestId("mc-incident")).toBeVisible({ timeout: 60_000 });
   const incident = await readAs(page, "alex", `${CLAIM}/incident`);
   expect(incident.status).toBe(200);
+  expect(incident.body).toContain("Nobody was hurt.");
   expect(incident.body).toContain(`${CLAIM}/photos/rear-bumper.svg`);
   expect((await readAs(page, "alex", `${CLAIM}/other-party`)).status).toBe(200);
 
@@ -51,10 +56,14 @@ test("the motor-claim tour, all ten steps, with the pods read back", async ({ pa
 
   // 3. The claims desk checks licence and policy at source and writes the damage report.
   await gotoStep(page, "claims-desk", "/insurer/claims/desk");
+  await expect(page.getByText(/Signed in as Nadia Ferris, claims handler/)).toBeVisible();
+  await expect(page.getByTestId("mc-case")).toContainText("WM-C-204417", { timeout: 60_000 });
   await checkPage(page);
   await act(page, "claims-desk");
   await expect(page.getByTestId("mc-checks").getByRole("listitem")).toHaveCount(2);
   await expect(page.getByTestId("mc-checks")).not.toContainText("Failed");
+  await expect(page.getByTestId("mc-case")).toContainText("Collision, confirmed");
+  await expect(page.getByText("Nobody was hurt.")).toBeVisible();
   await checkPage(page);
   const report = await readAs(page, "alex", `${CLAIM}/damage-report`);
   expect(report.status).toBe(200);
@@ -81,7 +90,7 @@ test("the motor-claim tour, all ten steps, with the pods read back", async ({ pa
   await expect(page.getByTestId("job-status")).toHaveText("Open", { timeout: 60_000 });
   await checkPage(page);
   await act(page, "job-card");
-  await expect(page.getByTestId("job-estimate")).toContainText("$1,415.50");
+  await expect(page.getByTestId("job-estimate")).toContainText("$1,716.43");
   await checkPage(page);
   expect((await readAs(page, "alex", `${CLAIM}/estimate`)).body).toContain(pod("repairer"));
 
@@ -99,7 +108,13 @@ test("the motor-claim tour, all ten steps, with the pods read back", async ({ pa
   await gotoStep(page, "approve-estimate", "/insurer/claims/desk");
   await checkPage(page);
   await act(page, "approve-estimate");
-  await expect(page.getByTestId("mc-estimate")).toContainText("$1,415.50");
+  const approved = page.getByTestId("mc-estimate");
+  await expect(approved).toContainText("$1,716.43");
+  await expect(approved.getByText("Wrenfield pays").locator("..")).toContainText("$1,216.43");
+  await expect(approved.getByText(/^Alex pays/).locator("..")).toContainText("$500.00");
+  await expect(approved.getByRole("list", { name: "Checks on the estimate" })).not.toContainText(
+    ": no",
+  );
   expect((await readAs(page, "insurer", "insurer/claims/CLM-1")).body).toContain(
     `${CLAIM}/estimate`,
   );
@@ -113,23 +128,37 @@ test("the motor-claim tour, all ten steps, with the pods read back", async ({ pa
   await act(page, "complete");
   await expect(page.getByTestId("job-status")).toHaveText("Complete", { timeout: 60_000 });
   expect((await readAs(page, "alex", `${CLAIM}/invoice`)).status).toBe(200);
+  // Wrenfield settles: its letter to Alex, and its own copies of what it relied on.
+  expect((await readAs(page, "alex", `${CLAIM}/settlement`)).body).toContain(pod("insurer"));
+  for (const paper of ["incident", "estimate", "invoice"]) {
+    expect((await readAs(page, "insurer", `insurer/claims/CLM-1-file/${paper}`)).status).toBe(200);
+  }
   expect((await readAs(page, "alex", `${CLAIM}/photos/.acl`)).body).not.toContain(pod("repairer"));
   expect((await readAs(page, "alex", `${CLAIM}/.acl`)).body).toContain(pod("insurer"));
 
   // 9. The workshop opens the photos again: the pod refuses (403).
   await gotoStep(page, "refused", "/repairer/jobs/CLM-1");
   await act(page, "refused");
-  await expect(page.getByTestId("job-refused")).toContainText("403");
+  await expect(page.getByTestId("job-refused")).toContainText("Refused");
   await checkPage(page);
 
   // 10. Alex closes the claim and withdraws C1; P1, the policy grant, stays.
   await gotoStep(page, "close", "/wallet/claim/sharing");
-  await expect(page.getByTestId("mc-grant-c1")).toContainText("Active", { timeout: 60_000 });
+  await expect(page.getByTestId("mc-grant-c1")).toContainText("Allowed", { timeout: 60_000 });
   await checkPage(page);
   await act(page, "close");
-  await expect(page.getByTestId("mc-grant-c1")).toContainText("Withdrawn", { timeout: 60_000 });
-  await expect(page.getByTestId("mc-grant-c2")).toContainText("Expired");
-  await expect(page.getByTestId("mc-grant-p1")).toContainText("Active");
+  await expect(page.getByTestId("mc-grant-c1")).toContainText("Ended by you", { timeout: 60_000 });
+  await expect(page.getByTestId("mc-grant-c2")).toContainText("Ended when the job was completed");
+  await expect(page.getByTestId("mc-grant-p1")).toContainText("Allowed");
+  await expect(page.getByTestId("mc-settlement")).toContainText("$1,216.43");
+  // Who saw what: the three parties, by record.
+  const row = (record: string) =>
+    page.getByTestId("mc-seen").getByRole("row").filter({ hasText: record }).getByRole("cell");
+  await expect(row("Driving licence")).toHaveText(["Added", "Read", "Not seen"]);
+  await expect(row("Other driver's details")).toHaveText(["Added", "Read", "Not seen"]);
+  await expect(row("Photos")).toHaveText(["Added", "Read", "ReadRefused"]);
+  await expect(row("Repair estimate")).toHaveText([/Read|Not seen/, "Read", "Added"]);
+  await expect(row("Settlement letter")).toHaveText(["Read", "Added", "Not seen"]);
   await expect(metric(page, "parties")).toHaveAttribute("data-value", "3");
   await expect(metric(page, "grants")).toHaveAttribute("data-value", "2");
   await expect(metric(page, "denied")).toHaveAttribute("data-value", "1");

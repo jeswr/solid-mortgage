@@ -50,7 +50,7 @@ import {
   type World,
   webid,
 } from "../mortgage/world.js";
-import { CLAIM_NUMBER, PATHS } from "./facts.js";
+import { PATHS } from "./facts.js";
 
 export const MOTOR_CODES = ["P1", "C1", "C2"] as const;
 export type MotorCode = (typeof MOTOR_CODES)[number];
@@ -79,7 +79,7 @@ export interface MotorGrant {
 export const MOTOR_GRANTS: Readonly<Record<MotorCode, MotorGrant>> = Object.freeze({
   P1: {
     code: "P1",
-    description: "Keep my motor policy credential current",
+    description: "Keep my motor policy up to date in my vault",
     end: MORT.GrantEnd_MotorPolicyLapses,
     endLabel: "Lasts while the policy is in force",
     name: "Motor policy",
@@ -94,33 +94,39 @@ export const MOTOR_GRANTS: Readonly<Record<MotorCode, MotorGrant>> = Object.free
   },
   C1: {
     code: "C1",
-    description: `Handle claim ${CLAIM_NUMBER}: check my licence and my policy, read the claim file and add the damage report`,
+    description:
+      "Handle my car claim: check my driving licence and my policy, read the claim file and add to it",
     end: MORT.GrantEnd_ClaimClosed,
     endLabel: "Until the claim closes",
-    name: `Claim ${CLAIM_NUMBER}`,
+    name: "Car claim",
     permissions: [
       {
-        label: "Read the driver licence and the motor policy",
+        label: "Read the driving licence and the motor policy",
         modes: ["Read"],
         paths: [PATHS.licence, PATHS.policy],
       },
-      { label: "Read and add to the claim folder", modes: ["Read", "Write"], paths: [PATHS.claim] },
+      { label: "Read and add to the claim file", modes: ["Read", "Write"], paths: [PATHS.claim] },
     ],
     to: "insurer",
   },
   C2: {
     code: "C2",
-    description: `Repair the car on claim ${CLAIM_NUMBER}: read the damage report and the photos, and add the estimate and the invoice`,
+    description:
+      "Repair my car: read the damage report and the photos, and add the estimate and the invoice",
     end: MORT.GrantEnd_JobCompleted,
     endLabel: "Until the job is complete",
-    name: `Repair job ${CLAIM_NUMBER}`,
+    name: "Car repair",
     permissions: [
       {
         label: "Read the damage report and the photos",
         modes: ["Read"],
         paths: [PATHS.damageReport, PATHS.photos],
       },
-      { label: "Add documents to the claim folder", modes: ["Append"], paths: [PATHS.claim] },
+      {
+        label: "Add documents to the claim file, without reading it",
+        modes: ["Append"],
+        paths: [PATHS.claim],
+      },
       {
         label: "Write the estimate and the invoice",
         modes: ["Write"],
