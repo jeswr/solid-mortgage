@@ -1,112 +1,75 @@
-// AUTHORED-BY Claude Opus 5.5
+// AUTHORED-BY Claude Opus 5.6
 /**
- * One demo on the welcome page (design.md §e item 2). A live demo plays its video in place and
- * offers Watch and Try it yourself; a coming demo says so and links nowhere.
+ * One demo on the welcome page: the problem today, what the demo does differently, who the
+ * visitor acts as and how long the tour takes, then one main action (try it) and one second
+ * (watch). The video, its chapters and the background live on the watch page. A coming demo says
+ * so and links nowhere.
  */
 import { Link } from "wouter";
-import type { Demo } from "../demos.ts";
+import { type Demo, tourLength } from "../demos.ts";
 import { startTourFresh, tourUrl } from "../demos-links.ts";
 import { formatDuration, isoDuration } from "../format.ts";
-import { Framing, Parties } from "./Framing.tsx";
+import { TodayHere } from "./Framing.tsx";
 import { ArrowIcon } from "./icons.tsx";
-import { VideoPlayer } from "./VideoPlayer.tsx";
 
 export interface DemoCardProps {
   demo: Demo;
-  probe?: (url: string) => Promise<boolean>;
+  /** The part the chosen kind of visitor plays in this demo. */
+  part?: string;
+  /** Marks the first of a role's demos. */
+  first?: boolean;
 }
 
-export function DemoCard({ demo, probe }: DemoCardProps) {
+export function DemoCard({ demo, part, first = false }: DemoCardProps) {
   const headingId = `demo-${demo.id}-title`;
-  if (demo.status === "coming") {
-    return (
-      <article
-        className="demo-card demo-card--coming"
-        id={`demo-${demo.id}`}
-        aria-labelledby={headingId}
-      >
-        <div className="demo-card__meta">
-          <span className="badge badge--coming">Coming next</span>
-          <Sectors demo={demo} />
-        </div>
-        <h3 id={headingId} className="demo-card__title">
-          {demo.title}
-        </h3>
-        <p className="demo-card__sentence">{demo.sentence}</p>
-        <p className="demo-card__duration">
-          Video about{" "}
-          <time dateTime={isoDuration(demo.durationSeconds)}>
-            {formatDuration(demo.durationSeconds)}
-          </time>
-        </p>
-      </article>
-    );
-  }
+  const live = demo.status === "live";
   return (
     <article
-      className="demo-card demo-card--live"
+      className={`demo-card demo-card--${demo.status}`}
       id={`demo-${demo.id}`}
       aria-labelledby={headingId}
     >
-      <div className="demo-card__media">
-        <VideoPlayer
-          demo={demo}
-          idPrefix={`card-${demo.id}`}
-          transcriptHref={(chapter) => `/watch/${demo.id}#chapter-${chapter}`}
-          {...(probe === undefined ? {} : { probe })}
-        />
-      </div>
-      <div className="demo-card__body">
-        <div className="demo-card__meta">
-          <span className="badge badge--live">Live demo</span>
-          <Sectors demo={demo} />
-        </div>
-        <h3 id={headingId} className="demo-card__title">
-          {demo.title}
-        </h3>
-        <p className="demo-card__video-title">{demo.videoTitle}</p>
-        <Framing demo={demo} />
-        <p className="demo-card__sentence">{demo.sentence}</p>
-        <Parties demo={demo} />
-        <p className="demo-card__duration">
-          Narrated video,{" "}
-          <time dateTime={isoDuration(demo.durationSeconds)}>
-            {formatDuration(demo.durationSeconds)}
-          </time>
-          , with captions and a transcript
+      <p className="demo-card__meta">
+        {first ? <span className="badge badge--live">Start here</span> : null}
+        {live ? null : <span className="badge badge--coming">Coming next</span>}
+        {demo.framing?.onCard ? (
+          <span className="badge badge--coming">{demo.framing.label}</span>
+        ) : null}
+        <span className="demo-card__sector">{demo.sectors.join(", ")}</span>
+        {live ? <span className="demo-card__length">{tourLength(demo)}</span> : null}
+      </p>
+      <h3 id={headingId} className="demo-card__title">
+        {demo.title}
+      </h3>
+      {part === undefined ? null : (
+        <p className="demo-card__part">
+          <strong>Your part:</strong> {part}
         </p>
+      )}
+      <TodayHere demo={demo} />
+      {live && demo.tour !== undefined ? (
         <div className="demo-card__actions">
+          <a href={tourUrl(demo.tour)} onClick={startTourFresh} className="button button--primary">
+            Try it yourself<span className="visually-hidden">: {demo.title}</span> <ArrowIcon />
+          </a>
+          <Link href={`/watch/${demo.id}`} className="button button--secondary">
+            <span>
+              Watch<span className="visually-hidden"> the {demo.title} video</span>
+              <span className="demo-card__duration">
+                {" "}
+                <time dateTime={isoDuration(demo.durationSeconds)}>
+                  {formatDuration(demo.durationSeconds)}
+                </time>
+              </span>
+            </span>
+          </Link>
           {demo.story === undefined ? null : (
-            <Link href={demo.story} className="button button--secondary">
+            <Link href={demo.story} className="demo-card__story">
               Read the story first<span className="visually-hidden">: {demo.title}</span>
             </Link>
           )}
-          <Link href={`/watch/${demo.id}`} className="button button--secondary">
-            Watch<span className="visually-hidden"> the {demo.title} video</span>
-          </Link>
-          {demo.tour === undefined ? null : (
-            <a
-              href={tourUrl(demo.tour)}
-              onClick={startTourFresh}
-              className="button button--primary"
-            >
-              Try it yourself<span className="visually-hidden">: {demo.title}</span> <ArrowIcon />
-            </a>
-          )}
         </div>
-      </div>
+      ) : null}
     </article>
-  );
-}
-
-function Sectors({ demo }: { demo: Demo }) {
-  return (
-    <ul className="sectors" aria-label="Sectors">
-      {demo.sectors.map((sector) => (
-        <li key={sector} className={`sector sector--${sector.toLowerCase()}`}>
-          {sector}
-        </li>
-      ))}
-    </ul>
   );
 }

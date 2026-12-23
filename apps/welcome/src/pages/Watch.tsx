@@ -6,17 +6,17 @@
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { useEffect } from "react";
 import { Link } from "wouter";
-import { Framing, Parties } from "../components/Framing.tsx";
+import { Framing, Parties, TodayHere } from "../components/Framing.tsx";
 import { ArrowIcon } from "../components/icons.tsx";
 import { VideoPlayer } from "../components/VideoPlayer.tsx";
-import type { Demo } from "../demos.ts";
+import { type Demo, tourLength } from "../demos.ts";
 import { startTourFresh, tourUrl } from "../demos-links.ts";
 import { formatDuration, isoDuration } from "../format.ts";
 import { applyMeta } from "../site.ts";
 
 export function Watch({ demo, probe }: { demo: Demo; probe?: (url: string) => Promise<boolean> }) {
   useEffect(() => applyMeta(`Watch: ${demo.title}`), [demo]);
-  // A chapter link from the home page carries #chapter-<id>; scroll there once rendered.
+  // A shared chapter link carries #chapter-<id>; scroll there once rendered.
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (id !== "") document.getElementById(id)?.scrollIntoView();
@@ -32,7 +32,24 @@ export function Watch({ demo, probe }: { demo: Demo; probe?: (url: string) => Pr
         <header className="page__header">
           <p className="eyebrow">{demo.sectors.join(" · ")}</p>
           <h1>{demo.videoTitle}</h1>
-          <p className="page__lead">{demo.sentence}</p>
+          <TodayHere demo={demo} />
+          {demo.tour === undefined ? null : (
+            <p className="watch__try">
+              <a
+                href={tourUrl(demo.tour)}
+                onClick={startTourFresh}
+                className="button button--primary"
+              >
+                Try it yourself <ArrowIcon />
+              </a>{" "}
+              <span className="page__meta">{tourLength(demo)}</span>
+            </p>
+          )}
+          {demo.story === undefined ? null : (
+            <p>
+              <Link href={demo.story}>Read the story first: what happens, and who sees what</Link>
+            </p>
+          )}
           <p className="page__meta">
             {live ? "Narrated video" : "Planned video"},{" "}
             <time dateTime={isoDuration(demo.durationSeconds)}>
@@ -40,13 +57,6 @@ export function Watch({ demo, probe }: { demo: Demo; probe?: (url: string) => Pr
             </time>
             {live ? ", with English captions" : null}
           </p>
-          <Framing demo={demo} />
-          <Parties demo={demo} />
-          {demo.story === undefined ? null : (
-            <p>
-              <Link href={demo.story}>Read the story first: what happens, and who sees what</Link>
-            </p>
-          )}
         </header>
 
         {live ? (
@@ -55,21 +65,13 @@ export function Watch({ demo, probe }: { demo: Demo; probe?: (url: string) => Pr
               <VideoPlayer
                 demo={demo}
                 idPrefix={`watch-${demo.id}`}
-                transcriptHref={(chapter) => `/watch/${demo.id}#chapter-${chapter}`}
                 {...(probe === undefined ? {} : { probe })}
               />
             </div>
-            {demo.tour === undefined ? null : (
-              <p className="watch__try">
-                <a
-                  href={tourUrl(demo.tour)}
-                  onClick={startTourFresh}
-                  className="button button--primary"
-                >
-                  Try it yourself <ArrowIcon />
-                </a>
-              </p>
-            )}
+            <div className="watch__about">
+              <Framing demo={demo} />
+              <Parties demo={demo} />
+            </div>
             <p className="watch__feedback">
               <a href={appUrl("feedback", "", { from: "welcome", demo: demo.id })}>
                 Give feedback on this demo
