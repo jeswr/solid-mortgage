@@ -141,8 +141,8 @@ export const DAY = {
   orders: 5,
   revoke: 72,
   sale: 45,
-  servicingTransfer: 70,
-  titleCommitment: 14,
+  servicingTransfer: 71,
+  titleCommitment: 15,
   transferNotice: 52,
 } as const;
 

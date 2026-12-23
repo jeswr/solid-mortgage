@@ -19,7 +19,7 @@ import { Launcher } from "../components/Launcher.tsx";
 import { PodDiagram } from "../components/PodDiagram.tsx";
 import { ADOPTION_LEAD, EXPLAINER, HEADLINE, PRIMER, REAL, SIMULATED } from "../copy.ts";
 import { type Demo, demoById, demosOfScale } from "../demos.ts";
-import { guidedDemo, startTourFresh, tourUrl } from "../demos-links.ts";
+import { guidedDemo, startFromFrontDoor, startTourFresh, tourUrl } from "../demos-links.ts";
 import { applyMeta, CONVENER, LINKS } from "../site.ts";
 
 /**
@@ -84,6 +84,7 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
                   <a
                     href={appUrl("wallet")}
                     data-tour="tour-start"
+                    onClick={startFromFrontDoor}
                     className="button button--light"
                   >
                     Start
@@ -93,18 +94,20 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
                   </Link>
                 </>
               ) : (
-                <a href="#demos" className="button button--light">
-                  See the demos
-                </a>
-              )}
-              {guided || flagship?.tour === undefined ? null : (
-                <a
-                  href={tourUrl(flagship.tour)}
-                  onClick={startTourFresh}
-                  className="button button--ghost-light"
-                >
-                  Try the mortgage demo
-                </a>
+                <>
+                  {flagship?.tour === undefined ? null : (
+                    <a
+                      href={tourUrl(flagship.tour)}
+                      onClick={startTourFresh}
+                      className="button button--light"
+                    >
+                      Try the mortgage demo
+                    </a>
+                  )}
+                  <a href="#demos" className="button button--ghost-light">
+                    See the demos
+                  </a>
+                </>
               )}
             </div>
           </div>

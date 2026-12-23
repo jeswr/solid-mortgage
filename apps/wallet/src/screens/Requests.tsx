@@ -6,7 +6,7 @@ import { ORGS } from "@mortgage/content/orgs";
 import type { AccessRequest } from "@mortgage/data-model";
 import { isAppSlug, type OrgSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { Screen } from "../App.tsx";
 import { Icon } from "../components/Icon.tsx";
@@ -99,14 +99,25 @@ interface Asked {
   readonly byTour: boolean;
 }
 
-function HandoffCard({ handoff, onAsked }: { handoff: Handoff; onAsked: (asked: Asked) => void }) {
+/**
+ * The organisation whose request the visitor is waiting for. On arriving at the step the request
+ * is sent straight away (`auto`), so the consent screen the step is about is what they see; the
+ * button is there if it was declined, or could not be sent.
+ */
+function HandoffCard({
+  handoff,
+  auto,
+  onAsked,
+}: {
+  handoff: Handoff;
+  auto: boolean;
+  onAsked: (asked: Asked) => void;
+}) {
   const { run } = useWallet();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(auto);
   const [error, setError] = useState<unknown>();
   const name = ORGS[handoff.org].organisation;
-  const ask = async (event: MouseEvent<HTMLButtonElement>) => {
-    // The tour's cursor clicks with a synthetic event; a person's click is trusted.
-    const byTour = !event.nativeEvent.isTrusted;
+  const ask = async (byTour: boolean) => {
     setBusy(true);
     setError(undefined);
     try {
@@ -118,6 +129,21 @@ function HandoffCard({ handoff, onAsked }: { handoff: Handoff; onAsked: (asked: 
       setBusy(false);
     }
   };
+  const sent = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, on arriving at the step.
+  useEffect(() => {
+    if (!auto || sent.current) return;
+    sent.current = true;
+    void ask(false);
+  }, []);
+  if (busy) {
+    return (
+      <section className="card handoff" aria-labelledby="handoff-heading">
+        <h2 id="handoff-heading">{name} is sending its request</h2>
+        <Loading what="the request" />
+      </section>
+    );
+  }
   return (
     <section className="card handoff" aria-labelledby="handoff-heading">
       <h2 id="handoff-heading">Waiting for {name}</h2>
@@ -135,15 +161,18 @@ function HandoffCard({ handoff, onAsked }: { handoff: Handoff; onAsked: (asked: 
           type="button"
           className="button primary"
           data-tour={TOUR_TARGETS[handoff.code]}
-          disabled={busy}
-          onClick={ask}
+          // The tour's cursor clicks with a synthetic event; a person's click is trusted.
+          onClick={(event) => ask(!event.nativeEvent.isTrusted)}
         >
-          {busy ? "Asking…" : `Have ${name} ask now`}
+          {`Have ${name} ask now`}
         </button>
       </div>
     </section>
   );
 }
+
+/** How long the consent screen stays up when the tour, not a person, presses Approve. */
+const READING_MS = 2500;
 
 type Outcome = { kind: "approved" | "declined"; who: string };
 
@@ -166,9 +195,11 @@ function ConsentCard({
   // one-time grant; the generic approval refuses it (content/mortgage/grants.ts).
   const limited = isLimitedUse(request);
 
-  const act = async (kind: "approve" | "decline") => {
+  const act = async (kind: "approve" | "decline", byTour = false) => {
     setBusy(kind);
     setError(undefined);
+    // "Do it for me" is there to be watched: leave the request readable before it is answered.
+    if (byTour) await new Promise((resolve) => setTimeout(resolve, READING_MS));
     try {
       if (kind === "approve") await run((world) => approveRequest(world, item.url));
       // Declining shares nothing: the request leaves the inbox and no grant is written.
@@ -242,7 +273,7 @@ function ConsentCard({
           <Icon name="check" /> Already answered. See <Link href="/sharing">Sharing</Link>.
         </p>
       ) : (
-        <div className="actions">
+        <div className="actions answer">
           <button
             type="button"
             className="button ghost"
@@ -266,7 +297,7 @@ function ConsentCard({
               className="button primary"
               data-tour={tourTarget}
               disabled={busy !== undefined}
-              onClick={() => act("approve")}
+              onClick={(event) => act("approve", !event.nativeEvent.isTrusted)}
             >
               {busy === "approve" ? "Approving…" : "Approve"}
             </button>
@@ -358,7 +389,14 @@ export function Requests() {
       {focused !== undefined ? (
         <ConsentCard item={focused} tourTarget={targetOf(focused)} onOutcome={onOutcome} />
       ) : null}
-      {awaiting !== undefined ? <HandoffCard handoff={awaiting} onAsked={setAsked} /> : null}
+      {awaiting !== undefined ? (
+        <HandoffCard
+          key={awaiting.code}
+          handoff={awaiting}
+          auto={outcome === undefined && focus === null}
+          onAsked={setAsked}
+        />
+      ) : null}
       {requests.data !== undefined &&
       waiting.length === 0 &&
       focused === undefined &&

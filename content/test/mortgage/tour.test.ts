@@ -6,12 +6,15 @@ import {
   earliestConsummationAfterClosingDisclosure,
   earliestConsummationAfterLoanEstimate,
   loanEstimateDeadline,
+  OFFICE_DAYS,
 } from "@mortgage/demo-kit/calendar";
 import { TOUR_STEP_LIMITS } from "@mortgage/demo-kit/contracts";
 import { ORG_SLUGS } from "@mortgage/demo-kit/registry";
 import { describe, expect, test } from "vitest";
 import { DAY } from "../../mortgage/facts.js";
 import { JOURNEY } from "../../mortgage/journey.js";
+import { MORTGAGE_LABELS } from "../../mortgage/labels.js";
+import { SOURCE_LINKS } from "../../mortgage/outcomes.js";
 import { CHAPTERS, SOURCE_IDS, TOUR } from "../../mortgage/tour.js";
 
 const words = (text: string) => text.trim().split(/\s+/).length;
@@ -84,6 +87,26 @@ describe("tour content", () => {
       "Juniper still holds the loan file it is required to keep. What has ended is its access to Alex's data at source.",
     );
   });
+});
+
+test("every day an office works on is one the calendar keeps open", () => {
+  // demo-kit cannot import the mortgage's days; this holds its list to them.
+  expect([...OFFICE_DAYS].sort((a, b) => a - b)).toEqual(
+    [...new Set<number>(Object.values(DAY))].sort((a, b) => a - b),
+  );
+});
+
+test("every source a step cites has a link, and every resource a step names has a label", () => {
+  for (const step of TOUR) {
+    const { source } = step.realWorld;
+    if (source !== undefined) expect(SOURCE_LINKS[source], `${step.id}: ${source}`).toBeDefined();
+    for (const item of step.expect) {
+      if (!("path" in item) || item.pod !== "alex" || item.path === undefined) continue;
+      const path = item.path.replace(/\.acl$/, "");
+      if (path.endsWith("/") || /^\/(consents|policies)\//.test(path)) continue;
+      expect(MORTGAGE_LABELS[path], path).toBeDefined();
+    }
+  }
 });
 
 describe("the regulatory clocks hold whichever Monday the demo starts on", () => {

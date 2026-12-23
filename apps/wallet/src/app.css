@@ -407,6 +407,25 @@ code {
   flex: 1 1 140px;
 }
 
+/* The answer to a request stays in view while its terms scroll: above the pinned tab bar, and on a
+ * phone above the Solid Lens's bar too. */
+.actions.answer {
+  position: sticky;
+  bottom: 62px;
+  z-index: 1;
+  margin: 0 -18px -18px;
+  padding: 10px 18px 14px;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 18px 18px;
+}
+
+@media (max-width: 520px) {
+  .actions.answer {
+    bottom: calc(62px + var(--solid-lens-inset-bottom, 0px));
+  }
+}
+
 /* --- Documents -------------------------------------------------------------------------- */
 
 .credential {

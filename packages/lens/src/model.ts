@@ -80,8 +80,12 @@ export interface GrantRecord {
   grantedSeq: number;
   endedSeq?: number;
   endedAt?: number;
-  /** Rules removed by the event that ended the grant. */
+  /** Rules removed since the grant began, by whichever events removed them. */
   removed: AccessRule[];
+  /** Every rule this organisation was ever given, across grants. */
+  everRules: AccessRule[];
+  /** How each rule that no longer holds ended: by expiry, or withdrawn by the holder. */
+  endedRules: Array<{ rule: AccessRule; state: "expired" | "revoked" }>;
   /**
    * Modes an inherited rule no longer gives on one resource below it: the resource got an ACL
    * document of its own without them (the runtime reports that as a removal scoped to it).
@@ -278,6 +282,7 @@ export class LensModel {
       g.active = withoutModes(g.active, rule);
       if (JSON.stringify(g.active) !== before) {
         g.removed.push(rule);
+        g.endedRules.push({ rule, state: e.actor.viaAgent ? "expired" : "revoked" });
         touched.add(org);
       } else if (g.active.some((r) => coversBelow(r, rule.resource))) {
         // A resource below an inherited rule got its own ACL document without it: the pod uses
@@ -295,6 +300,8 @@ export class LensModel {
           org,
           active: [],
           everCovered: g?.everCovered ?? new Set(),
+          everRules: g?.everRules ?? [],
+          endedRules: g?.endedRules ?? [],
           state: "active",
           grantedSeq: rec.seq,
           removed: [],
@@ -303,6 +310,7 @@ export class LensModel {
         this.grantMap.set(org, g);
       }
       g.active = withModes(g.active, rule);
+      g.everRules = withModes(g.everRules, rule);
       if (g.cutOff !== undefined) g.cutOff = withoutModes(g.cutOff, rule);
       for (const d of this.coverage(rule, rec.seq)) g.everCovered.add(d);
       touched.delete(org);
@@ -431,9 +439,11 @@ export class LensModel {
     return undefined;
   }
 
-  /** A resource's label as events described it, or its humanised last segment. */
+  /** A resource's label: the host's name for it, else as events described it, else its path. */
   labelOf(path: string, pod: string = this.holder): string {
     const rel = podRelative(path);
+    const given = pod === this.holder ? this.config.labels?.[rel] : undefined;
+    if (given !== undefined) return given;
     const known = this.labels.get(`${pod} ${rel}`);
     if (known !== undefined) return known;
     if (pod === this.holder && rel.endsWith("/")) {
@@ -500,6 +510,24 @@ export class LensModel {
     return g.state;
   }
 
+  /**
+   * Grant state of an organisation for one resource: a rule on it (or inherited from a container
+   * above it) in force, ended, or never given. A drawer can hold records an organisation was
+   * never given: one slot in it is not the whole drawer.
+   */
+  resourceState(org: string, path: string): GrantState | "never" {
+    const g = this.grant(org);
+    if (!g) return "never";
+    const rel = podRelative(path);
+    const covers = (r: AccessRule) => {
+      const res = podRelative(r.resource);
+      return res === rel || (r.inherited && within(rel, res));
+    };
+    if (g.active.some(covers)) return "active";
+    if (!g.everRules.some(covers)) return "never";
+    return g.endedRules.findLast((x) => covers(x.rule))?.state ?? g.state;
+  }
+
   /** Organisations whose rules in force let them read `path` now. */
   whoCanRead(path: string): string[] {
     const rel = podRelative(path);
@@ -530,8 +558,12 @@ export class LensModel {
   grantInfo(iri: string | undefined): GrantInfo | undefined {
     if (iri === undefined) return undefined;
     const table = this.config.grants ?? {};
-    if (table[iri]) return table[iri];
-    for (const [key, info] of Object.entries(table)) if (iri.endsWith(key)) return info;
+    // An event may name one rule of a policy (`…/policies/g2#rule-1`): the policy is the grant.
+    const policy = iri.split("#")[0] ?? iri;
+    const exact = table[iri] ?? table[policy];
+    if (exact) return exact;
+    for (const [key, info] of Object.entries(table))
+      if (iri.endsWith(key) || policy.endsWith(key)) return info;
     return undefined;
   }
 

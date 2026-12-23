@@ -365,9 +365,9 @@ test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Jun
   const harness = await openHarness(context);
   await harness.beats(UP_TO_SERVICING);
   expect(await harness.status("lender", "alex", "credentials/assets")).toBe(200);
-  const request = await harness.request("G8", 70);
+  const request = await harness.request("G8", 71);
 
-  // Step 21, in the guided tour (day 70).
+  // Step 21, in the guided tour (day 71).
   await page.goto(
     `requests?tour=mortgage&step=servicer-connect&request=${encodeURIComponent(request)}`,
   );

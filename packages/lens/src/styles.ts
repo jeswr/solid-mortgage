@@ -93,6 +93,18 @@ aside.lens {
 :host([layout="sheet"][collapsed]) .peek { display: block; }
 :host([layout="sheet"][collapsed]) .brand-sub { display: none; }
 .peek-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:host([layout="sheet"][collapsed][guided-bar]) { height: 118px; }
+:host([layout="sheet"][collapsed][guided-bar]) .bar { min-height: 116px; align-items: flex-start; }
+:host([layout="sheet"][collapsed][guided-bar]) .brand,
+:host([layout="sheet"][collapsed][guided-bar]) .pulse { display: none; }
+:host([guided-bar]) .peek-title {
+  white-space: normal; line-height: 1.25; min-height: 2.5em;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+.peek-count { color: var(--brand); font-size: 0.86em; }
+.peek-count::after { content: " ·"; }
+.peek-actions { display: flex; gap: 8px; margin-top: 8px; }
+.peek-actions .btn { min-height: 44px; }
 .icon-btn {
   display: inline-grid; place-items: center;
   min-width: 36px; height: 36px; padding: 0 8px;
@@ -145,6 +157,11 @@ aside.lens {
 .btn.primary:hover { background: #42307a; }
 .btn[disabled] { opacity: 0.55; cursor: default; }
 .spacer { flex: 1; }
+.step-settling { color: var(--ink-3); font-size: 0.86em; margin: 0; }
+.practice { margin: 10px 0 0; padding: 7px 10px; border-left: 3px solid var(--line); background: var(--paper-2); font-size: 0.86em; }
+.practice p { margin: 0; }
+.practice-title { font-weight: 650; }
+.practice a { color: var(--brand); }
 .restart { font-size: 0.82em; color: var(--ink-3); background: none; border: 0; text-decoration: underline; padding: 4px; }
 
 /* ---- zone 2: where Solid is ------------------------------------------------------------- */
@@ -177,6 +194,9 @@ aside.lens {
 }
 .map-caption[data-kind="denied"] { color: var(--denied); }
 .map-caption[data-kind="proof"] { color: var(--proof); }
+.legend-box summary, .own summary { cursor: pointer; font-size: 0.82em; color: var(--ink-2); padding: 4px 0; }
+.own { margin-top: 8px; border-top: 1px solid var(--line-2); padding-top: 4px; }
+.times { color: var(--ink-3); font-weight: 600; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 0.76em; color: var(--ink-2); }
 .legend li { display: inline-flex; align-items: center; gap: 5px; }
 .map-alt { font-size: 0.78em; margin-top: 4px; }

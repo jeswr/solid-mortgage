@@ -12,8 +12,12 @@
 
 import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
+import type { OrgSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { ORGS } from "../orgs.js";
 import { GRANT_CODES, GRANTS } from "./grants.js";
+import { MORTGAGE_LABELS } from "./labels.js";
+import { SOURCE_LINKS } from "./outcomes.js";
 import { DEMO, SOURCE_IDS, TOUR } from "./tour.js";
 
 /** The mortgage demo's holder, from the holder registry: Alex. */
@@ -38,6 +42,7 @@ export const MORTGAGE_DRAWERS: readonly { path: string; label: string }[] = Obje
 
 export interface MortgageLensOptions {
   drawers: { path: string; label: string }[];
+  labels: Record<string, string>;
   grants: Record<string, { label: string; purpose?: string; until?: string }>;
   recordDrawers: string[];
   revokeCaveat: string;
@@ -55,7 +60,7 @@ export function mortgageLens(): MortgageLensOptions {
   for (const code of GRANT_CODES) {
     const spec = GRANTS[code];
     grants[`/policies/${code.toLowerCase()}`] = {
-      label: code,
+      label: `the grant to ${ORGS[spec.to as OrgSlug].short} (${code})`,
       purpose: spec.description,
       until: spec.endLabel,
     };
@@ -63,6 +68,7 @@ export function mortgageLens(): MortgageLensOptions {
   return {
     drawers: MORTGAGE_DRAWERS.map((drawer) => ({ ...drawer })),
     grants,
+    labels: { ...MORTGAGE_LABELS },
     // Access requests, agreements and consent records are bookkeeping, not documents. So is the
     // autopay mandate Alex sets up for Marigold (banking/payment-mandate, step 21): an instruction
     // she gives, like a consent, not a document she uploads. design.md c.5 counts uploads by the
@@ -82,6 +88,13 @@ export function mortgageTour(): {
   holder: HolderId;
   steps: TourStep[];
   sources: string[];
+  sourceLinks: Record<string, { label: string; href: string }>;
 } {
-  return { demo: DEMO, holder: MORTGAGE_HOLDER.id, sources: [...SOURCE_IDS], steps: [...TOUR] };
+  return {
+    demo: DEMO,
+    holder: MORTGAGE_HOLDER.id,
+    sourceLinks: { ...SOURCE_LINKS },
+    sources: [...SOURCE_IDS],
+    steps: [...TOUR],
+  };
 }

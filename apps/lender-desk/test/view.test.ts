@@ -6,6 +6,7 @@ import {
   canPullCredit,
   canReadAgain,
   canRefreshAndClear,
+  conceptName,
   EMPTY_FILE,
   employmentFreshness,
   type FileState,
@@ -133,5 +134,8 @@ describe("formatting", () => {
     expect(shortDigest("0123456789abcdef")).toBe("0123456789ab…");
     expect(podPath("https://x.test/pods/alex/credentials/assets")).toBe("/credentials/assets");
     expect(lastSegment("https://x.test/pods/lender/loans/JHL-1001/pointers/")).toBe("pointers");
+    // Both used to read "mort": the name is in the fragment, which lastSegment drops.
+    expect(conceptName("https://x.test/mort#DecisionStatus-Approved")).toBe("Approved");
+    expect(conceptName("https://x.test/mort#ScoreModel-ClassicFICO")).toBe("Classic FICO");
   });
 });

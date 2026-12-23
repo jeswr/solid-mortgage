@@ -29,6 +29,7 @@ import {
   canPullCredit,
   canReadAgain,
   canRefreshAndClear,
+  conceptName,
   employmentFreshness,
   lastSegment,
   podPath,
@@ -87,9 +88,7 @@ export function CreditTab() {
                   {report.value.scores.map((score) => (
                     <tr key={score.source}>
                       <td>{score.source}</td>
-                      <td>
-                        <Mono>{lastSegment(score.scoreModel).split("#").pop()}</Mono>
-                      </td>
+                      <td>{conceptName(score.scoreModel)}</td>
                       <td className="num">
                         <Mono>{score.score}</Mono>
                       </td>
@@ -479,7 +478,7 @@ export function ConditionsTab() {
               [
                 "Status",
                 <Chip key="s" tone="ok">
-                  {lastSegment(decision.value.decisionStatus).split("-").pop()}
+                  {conceptName(decision.value.decisionStatus)}
                 </Chip>,
               ],
               [
@@ -566,15 +565,17 @@ export function PostClosingTab() {
         )}
       </Panel>
       <Panel title="Notices in Alex's vault">
-        <table className="grid">
-          <tbody>
-            <NoticeRow
-              label="Notice of sale (from Castellan, via Juniper's drawer)"
-              notice={saleNotice}
-            />
-            <NoticeRow label="Notice of servicing transfer" notice={transferNotice} />
-          </tbody>
-        </table>
+        <div className="table-wrap">
+          <table className="grid">
+            <tbody>
+              <NoticeRow
+                label="Notice of sale (from Castellan, via Juniper's drawer)"
+                notice={saleNotice}
+              />
+              <NoticeRow label="Notice of servicing transfer" notice={transferNotice} />
+            </tbody>
+          </table>
+        </div>
         <p className="dim">
           The sale is between Juniper and Castellan. No consent from Alex is needed.
         </p>

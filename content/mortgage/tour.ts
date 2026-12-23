@@ -123,7 +123,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "payroll-share",
     lens: {
       chips: [
-        { kind: "grant", label: "G1" },
+        { kind: "grant", label: "Payroll may deliver" },
         { kind: "credential", label: "Employment and income" },
         { kind: "pod write" },
       ],
@@ -159,7 +159,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "bank-share",
     lens: {
       chips: [
-        { kind: "grant", label: "G2" },
+        { kind: "grant", label: "Bank may deliver" },
         { kind: "credential", label: "Assets" },
         { kind: "pod write" },
       ],
@@ -192,7 +192,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "bureau-share",
     lens: {
       chips: [
-        { kind: "grant", label: "G3" },
+        { kind: "grant", label: "Credit bureau may deliver" },
         { kind: "credential", label: "Credit summary" },
         { kind: "pod write" },
       ],
@@ -285,7 +285,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "apply-consent",
     lens: {
       chips: [
-        { kind: "grant", label: "G4" },
+        { kind: "grant", label: "Juniper may read" },
         { kind: "pod write", label: "Policy and consent record" },
       ],
       headline:
@@ -323,7 +323,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "apply-submit",
     lens: {
       chips: [
-        { kind: "pod read", label: "Under G4" },
+        { kind: "pod read", label: "Juniper" },
         { kind: "credential", label: "Four checked at source" },
         { kind: "pod write", label: "Alex's copy of the application" },
       ],
@@ -451,8 +451,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "order-services",
     lens: {
       chips: [
-        { kind: "grant", label: "G5" },
-        { kind: "grant", label: "G6" },
+        { kind: "grant", label: "Appraiser may read" },
+        { kind: "grant", label: "Title agent may read" },
         { kind: "no Solid in this step", label: "Flood determination and tax transcripts" },
       ],
       headline: "Four orders. Two need borrower data, and each asks for only its part",
@@ -490,12 +490,17 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "appraisal-report",
     lens: {
       chips: [
-        { kind: "pod read", label: "Under G5" },
+        { kind: "pod read", label: "Appraiser" },
         { kind: "credential", label: "Appraisal" },
         { kind: "pod write", label: "Alex's copy" },
       ],
       headline: "The appraiser read the property and the contract. Not income, assets or credit",
-      notShared: ["Income", "Assets", "Credit", "G5 ended when the report was delivered"],
+      notShared: [
+        "Income",
+        "Assets",
+        "Credit",
+        "The appraiser's access ended when the report was delivered",
+      ],
     },
     mode: "interactive",
     path: "/orders/PV-7731/field",
@@ -524,7 +529,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "title-commitment",
     lens: {
       chips: [
-        { kind: "pod read", label: "Under G6" },
+        { kind: "pod read", label: "Title agent" },
         { kind: "credential", label: "Title commitment" },
         { kind: "pod write" },
       ],
@@ -559,7 +564,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "insurance-bind",
     lens: {
       chips: [
-        { kind: "grant", label: "G7" },
+        { kind: "grant", label: "Insurer may deliver" },
         { kind: "pod read", label: "Property facts" },
         { kind: "credential", label: "Evidence of insurance" },
         { kind: "pod write" },
@@ -597,8 +602,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     lens: {
       chips: [
         { kind: "credential", label: "Employment, re-issued" },
-        { kind: "pod write", label: "By Ledgerly, under G1" },
-        { kind: "pod read", label: "By Juniper, under G4" },
+        { kind: "pod write", label: "Ledgerly" },
+        { kind: "pod read", label: "Juniper" },
       ],
       headline: "Re-verification is a re-issue, not a phone call. The old credential is revoked",
     },
@@ -664,7 +669,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       notShared: [
         "The original note is held for the lender",
         "The deed and the mortgage go to the county",
-        "G1 ended at closing",
+        "Ledgerly's access ended at closing",
       ],
     },
     mode: "interactive",
@@ -733,7 +738,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       headline: "The sale is between organisations. The notice to Alex lands in the vault",
       notShared: [
         "Castellan gets the closed loan from Juniper, not from the vault",
-        "G6 ended when the title policy was issued",
+        "The title agent's access ended when the title policy was issued",
       ],
     },
     mode: "interactive",
@@ -767,7 +772,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "servicer-connect",
     lens: {
       chips: [
-        { kind: "grant", label: "G8" },
+        { kind: "grant", label: "Marigold may read" },
         { kind: "pod read", label: "Three resources" },
         { kind: "pod write", label: "Transfer notice and escrow statement" },
       ],
@@ -800,7 +805,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "revoke-juniper",
     lens: {
       chips: [
-        { kind: "grant", label: "G4 withdrawn" },
+        { kind: "grant", label: "Juniper's access withdrawn" },
         { kind: "pod write", label: "Access rules rewritten" },
       ],
       headline: "The grant is withdrawn; the access rule is removed",
@@ -836,7 +841,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     ],
     id: "denied-read",
     lens: {
-      chips: [{ kind: "denied", label: "403" }],
+      chips: [{ kind: "denied", label: "403, refused" }],
       headline: "403. The vault refused. Records Juniper must keep by law are unaffected",
     },
     mode: "interactive",

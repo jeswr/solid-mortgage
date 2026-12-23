@@ -11,9 +11,14 @@ export function tourUrl(tour: DemoTour): string {
   return appUrl(tour.app, tour.path, { tour: tour.demo, step: tour.step });
 }
 
-/** The demo a `?tour=<demo>` URL guides, or `undefined` (no tour, or `tour=off`). */
+/**
+ * The demo a `?tour=<demo>` URL guides, or `undefined` (no tour, or `tour=off`). `?guided=1` is
+ * the short link people share: it opens the mortgage tour at its Start button.
+ */
 export function guidedDemo(search: string): string | undefined {
-  const demo = new URLSearchParams(search).get("tour");
+  const query = new URLSearchParams(search);
+  const demo = query.get("tour");
+  if (demo === null && query.get("guided") === "1") return "mortgage";
   return demo === null || demo === "" || demo === "off" ? undefined : demo;
 }
 
@@ -26,6 +31,23 @@ export function guidedDemo(search: string): string | undefined {
 export function startTourFresh(event: MouseEvent<HTMLAnchorElement>): void {
   if (event.defaultPrevented || event.button !== 0) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  restartInto(event);
+}
+
+/**
+ * The hero's Start button. It opens Alex's wallet, which completes step 1. Someone who comes back
+ * by the shared link part-way through a tour gets a fresh start too: without it, Start would drop
+ * them into the wallet with the tour still on the step they left.
+ */
+export function startFromFrontDoor(event: MouseEvent<HTMLAnchorElement>): void {
+  if (event.defaultPrevented || event.button !== 0) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const at = window.__demo?.state()?.step;
+  if (at === undefined || at === "welcome") return;
+  restartInto(event);
+}
+
+function restartInto(event: MouseEvent<HTMLAnchorElement>): void {
   event.preventDefault();
   const link = event.currentTarget;
   if (link.getAttribute("aria-busy") === "true") return;

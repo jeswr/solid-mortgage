@@ -181,6 +181,16 @@ export function lastSegment(url: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }
 
+/**
+ * A vocabulary concept as words: `…/mort#DecisionStatus-Approved` reads "Approved" and
+ * `…/mort#ScoreModel-ClassicFICO` "Classic FICO". The name is in the fragment, not in the path.
+ */
+export function conceptName(iri: string): string {
+  const local = iri.slice(Math.max(iri.lastIndexOf("#"), iri.lastIndexOf("/")) + 1);
+  const name = local.slice(local.lastIndexOf("-") + 1);
+  return name.replace(/([a-z])([A-Z])/g, "$1 $2");
+}
+
 /** The pod-relative path of a URL (`/credentials/assets`), dropping `/pods/<owner>`. */
 export function podPath(url: string): string {
   return new URL(url).pathname.replace(/^\/pods\/[^/]+/, "");

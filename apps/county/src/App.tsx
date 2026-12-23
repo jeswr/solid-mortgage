@@ -4,7 +4,7 @@ import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/tr
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch, useSearch } from "wouter";
-import { CatchUp, OutcomeNote, Refusal } from "./components.tsx";
+import { CatchUp, OutcomeNote, Refusal, TableScroll } from "./components.tsx";
 import {
   probeQueueAnonymously,
   type RecordView,
@@ -105,31 +105,33 @@ function Intake() {
       {value === undefined ? null : (
         <>
           <h2>Submissions received</h2>
-          <table className="bordered">
-            <caption className="sr-only">eRecording submissions</caption>
-            <thead>
-              <tr>
-                <th scope="col">Received (UTC)</th>
-                <th scope="col">Submitter</th>
-                <th scope="col">Package</th>
-              </tr>
-            </thead>
-            <tbody>
-              {value.submissions.length === 0 ? (
+          <TableScroll label="Submissions received">
+            <table className="bordered">
+              <caption className="sr-only">eRecording submissions</caption>
+              <thead>
                 <tr>
-                  <td colSpan={3}>No submissions in the queue.</td>
+                  <th scope="col">Received (UTC)</th>
+                  <th scope="col">Submitter</th>
+                  <th scope="col">Package</th>
                 </tr>
-              ) : (
-                value.submissions.map((submission) => (
-                  <tr key={submission.url}>
-                    <td>{recordedOn(submission.received)}</td>
-                    <td>{submission.from}</td>
-                    <td>{submission.summary}</td>
+              </thead>
+              <tbody>
+                {value.submissions.length === 0 ? (
+                  <tr>
+                    <td colSpan={3}>No submissions in the queue.</td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  value.submissions.map((submission) => (
+                    <tr key={submission.url}>
+                      <td>{recordedOn(submission.received)}</td>
+                      <td>{submission.from}</td>
+                      <td>{submission.summary}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </TableScroll>
           <div className="record-box">
             <h2>Record the package from Sextant Title &amp; Escrow</h2>
             <p>
@@ -170,33 +172,35 @@ function Intake() {
 
 function RecordTable({ records }: { records: RecordView[] }) {
   return (
-    <table className="bordered">
-      <caption className="sr-only">Recorded instruments</caption>
-      <thead>
-        <tr>
-          <th scope="col">Instrument number</th>
-          <th scope="col">Document type</th>
-          <th scope="col">Recorded (UTC)</th>
-          <th scope="col">Grantor</th>
-          <th scope="col">Grantee</th>
-          <th scope="col">Parcel</th>
-        </tr>
-      </thead>
-      <tbody>
-        {records.map((record) => (
-          <tr key={record.reference}>
-            <td>
-              <Link href={`/records/${record.reference}`}>{record.reference}</Link>
-            </td>
-            <td>{record.name}</td>
-            <td>{recordedOn(record.recordedAt)}</td>
-            <td>{record.grantors.join("; ")}</td>
-            <td>{record.grantees.join("; ")}</td>
-            <td>{record.parcel}</td>
+    <TableScroll label="Recorded documents">
+      <table className="bordered">
+        <caption className="sr-only">Recorded instruments</caption>
+        <thead>
+          <tr>
+            <th scope="col">Instrument number</th>
+            <th scope="col">Document type</th>
+            <th scope="col">Recorded (UTC)</th>
+            <th scope="col">Grantor</th>
+            <th scope="col">Grantee</th>
+            <th scope="col">Parcel</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {records.map((record) => (
+            <tr key={record.reference}>
+              <td>
+                <Link href={`/records/${record.reference}`}>{record.reference}</Link>
+              </td>
+              <td>{record.name}</td>
+              <td>{recordedOn(record.recordedAt)}</td>
+              <td>{record.grantors.join("; ")}</td>
+              <td>{record.grantees.join("; ")}</td>
+              <td>{record.parcel}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableScroll>
   );
 }
 

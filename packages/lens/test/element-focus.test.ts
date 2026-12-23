@@ -40,11 +40,11 @@ beforeAll(async () => {
   await import("../src/index.js");
 });
 
-function mount(): SolidLens {
+function mount(step: LensStep = STEP): SolidLens {
   const lens = document.createElement("solid-lens") as SolidLens;
   document.body.append(lens);
   lens.configure({ ...CONFIG, app: "county" });
-  lens.setStep(STEP);
+  lens.setStep(step);
   lens.flush();
   return lens;
 }
@@ -52,7 +52,8 @@ function mount(): SolidLens {
 describe("the Lens step zone under live requests", () => {
   for (const which of ["next", "act", "back"]) {
     it(`keeps keyboard focus on ${which} when a request arrives`, () => {
-      const lens = mount();
+      // "Do it for me" is there while the step is open; once it is done, Next takes its place.
+      const lens = mount(which === "act" ? { ...STEP, done: false } : STEP);
       const root = lens.shadowRoot as ShadowRoot;
       const button = root.querySelector<HTMLElement>(`[data-lens="${which}"]`);
       expect(button).not.toBeNull();
@@ -66,6 +67,18 @@ describe("the Lens step zone under live requests", () => {
       lens.remove();
     });
   }
+
+  it("moves focus from Do it for me to Next when the step is done", () => {
+    const lens = mount({ ...STEP, done: false });
+    const root = lens.shadowRoot as ShadowRoot;
+    root.querySelector<HTMLElement>('[data-lens="act"]')?.focus();
+    lens.setStep(STEP);
+    lens.flush();
+    expect((root.activeElement as HTMLElement | null)?.dataset.lens).toBe("next");
+    expect(root.querySelector('[data-lens="act"]')).toBeNull();
+    expect(root.querySelector('[data-lens="next"]')?.className).toBe("btn primary");
+    lens.remove();
+  });
 
   it("does not pull focus into the Lens when it was elsewhere", () => {
     const outside = document.createElement("button");

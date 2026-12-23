@@ -645,12 +645,12 @@ export interface TourStep {
 ### d.7 Demo calendar
 
 A simulated calendar makes the regulatory clocks visible without fake timestamps. Day 1 is the latest Monday at least
-75 days before today; every date in the demo is therefore a real past date. Issuers stamp credentials with the
+75 days before today that puts none of the days an office works (`OFFICE_DAYS`) on a federal holiday; every date in the demo is therefore a real past date. Issuers stamp credentials with the
 calendar's time; verifiers compare against it. `demo-kit/calendar.ts` implements both TRID business-day definitions
 with the federal holiday table. The Lens shows "Day 12 · Fri (simulated calendar)". Days: 1 credentials and
-pre-qualification; 3 application; 4 Loan Estimate and intent to proceed; 5 orders; 12 appraisal; 14 title commitment;
+pre-qualification; 3 application; 4 Loan Estimate and intent to proceed; 5 orders; 12 appraisal; 15 title commitment;
 16 insurance; 31 employment refresh and clear to close; 32 Closing Disclosure; 38 closing and recording; 45 sale;
-52 transfer notice; 70 servicing transfer; 72 revoke.
+52 transfer notice; 71 servicing transfer; 72 revoke.
 
 ### d.8 Deployment
 

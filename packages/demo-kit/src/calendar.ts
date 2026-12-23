@@ -236,10 +236,23 @@ export function withinBusinessDays(
 /** How far back day 1 sits, so every demo date is a real past date (design.md §d.7). */
 export const DAY_ONE_MIN_DAYS_BEFORE_TODAY = 75;
 
-/** Day 1: the latest Monday at least 75 days before `today`. */
+/**
+ * The demo days on which an office has to be open: offices sign, close, record and transfer on
+ * them, so none may fall on a federal holiday. (They are weekdays by construction, as day 1 is a
+ * Monday.) A content test holds the demo days of the flagship journey to this list.
+ */
+export const OFFICE_DAYS: readonly number[] = Object.freeze([
+  1, 3, 4, 5, 12, 15, 16, 31, 32, 38, 45, 52, 71, 72,
+]);
+
+/** Day 1: the latest Monday at least 75 days before `today` that keeps every office day open. */
 export function demoDayOne(today: Date | IsoDate = new Date()): IsoDate {
   const candidate = addDays(isoDate(today), -DAY_ONE_MIN_DAYS_BEFORE_TODAY);
-  return addDays(candidate, -((dayOfWeek(candidate) + 6) % 7));
+  let dayOne = addDays(candidate, -((dayOfWeek(candidate) + 6) % 7));
+  while (!OFFICE_DAYS.every((day) => isBusinessDay(addDays(dayOne, day - 1), "general"))) {
+    dayOne = addDays(dayOne, -7);
+  }
+  return dayOne;
 }
 
 export interface DemoCalendar {

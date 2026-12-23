@@ -384,12 +384,14 @@ export function ClosingTab() {
       </Panel>
       <Panel title="County record (public register)">
         <p className="dim">The land register is public by law: no grant is needed to read it.</p>
-        <table className="grid">
-          <tbody>
-            <RecordRow label="Warranty deed" record={deed} />
-            <RecordRow label="Mortgage" record={file.mortgageRecord} />
-          </tbody>
-        </table>
+        <div className="table-wrap">
+          <table className="grid">
+            <tbody>
+              <RecordRow label="Warranty deed" record={deed} />
+              <RecordRow label="Mortgage" record={file.mortgageRecord} />
+            </tbody>
+          </table>
+        </div>
       </Panel>
     </>
   );

@@ -89,6 +89,8 @@ a {
   padding: 0;
   list-style: none;
   counter-reset: none;
+  /* The line between milestones runs behind their numbers, the previous one's included. */
+  isolation: isolate;
 }
 
 .tracker li {
@@ -103,6 +105,7 @@ a {
   right: 50%;
   left: -50%;
   height: 3px;
+  z-index: -1;
   background: var(--sand-deep);
   content: "";
 }

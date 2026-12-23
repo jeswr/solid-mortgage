@@ -62,6 +62,36 @@ describe("TourEngine", () => {
     expect(t.isDone("certify")).toBe(true);
   });
 
+  it("is done from its signal, and settles once everything it expects has arrived", async () => {
+    const [first, ...rest] = TRAIL_TOUR;
+    if (!first) throw new Error("fixture empty");
+    const receipt = { kind: "write", pod: "payroll", path: "/issued/first-aid" } as const;
+    const steps = [{ ...first, expect: [...first.expect, receipt] }, ...rest];
+    const t = await TourEngine.create(options({ steps }));
+    expect(t.ingest(write)).toBe(true);
+    expect(t.isSettling("certify")).toBe(true);
+    await new Promise((r) => setTimeout(r));
+    expect(t.isDone("certify")).toBe(true);
+    t.ingest({ ...write, id: 2, pod: "payroll", path: "/pods/payroll/issued/first-aid" });
+    expect(t.isSettling("certify")).toBe(false);
+  });
+
+  it("stops waiting for an entry that never comes", async () => {
+    const [first, ...rest] = TRAIL_TOUR;
+    if (!first) throw new Error("fixture empty");
+    const never = { kind: "write", pod: "payroll", path: "/never" } as const;
+    const t = await TourEngine.create(
+      options({ settleMs: 20, steps: [{ ...first, expect: [never] }, ...rest] }),
+    );
+    let changes = 0;
+    t.addEventListener("change", () => changes++);
+    t.ingest(write);
+    expect(t.isSettling("certify")).toBe(true);
+    await new Promise((r) => setTimeout(r, 60));
+    expect(t.isSettling("certify")).toBe(false);
+    expect(changes).toBe(2);
+  });
+
   it("only lets a replayed entry complete the step it is tagged with", async () => {
     const t = await TourEngine.create(options());
     const untagged = { ...write, tour: undefined };

@@ -701,7 +701,8 @@ export class LensMap {
       frames.push({
         transform: `translate(${p[0]}px, ${p[1]}px)`,
         opacity: 1,
-        offset: 0.1 + (0.9 * run) / total,
+        // The legs' sum can pass the total by a rounding error; an offset above 1 is refused.
+        offset: Math.min(1, 0.1 + (0.9 * run) / total),
       });
     });
     const anim = g.animate(frames, { duration: dur, easing: "ease-in-out" });

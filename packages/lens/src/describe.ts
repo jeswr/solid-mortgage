@@ -208,7 +208,7 @@ export function describe(model: LensModel, rec: Received): Sentence {
   const actorNode = nodeOf(model.registry, e.actor.org);
   const onHolder = e.pod === model.holder;
   const owner = model.nameOf(e.pod);
-  const label = e.resource?.label ?? model.labelOf(e.path, e.pod);
+  const label = model.labelOf(e.path, e.pod);
   const drawer = onHolder && !isAclPath(e.path) ? model.drawer(e.path)?.label : undefined;
   const where = onHolder ? drawer : `${possessive(owner)} store`;
   const via = e.actor.viaAgent ? ["by its back-office agent"] : [];

@@ -188,7 +188,6 @@ a {
   border-bottom: 1px solid var(--st-rule);
   padding: 0.4rem 0.3rem;
   vertical-align: top;
-  overflow-wrap: anywhere;
 }
 
 .ledger .num {
@@ -345,4 +344,15 @@ button:disabled {
   border: 1px dashed var(--st-navy-2);
   padding: 1rem;
   margin: 1rem 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
+
+@media (max-width: 640px) {
+  .table-scroll table {
+    min-width: 34rem;
+  }
 }

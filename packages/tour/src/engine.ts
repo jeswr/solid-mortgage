@@ -10,7 +10,7 @@ import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ActOptions, TourCursor, waitForTarget } from "./cursor.js";
-import { completesByEntry, completesStep } from "./match.js";
+import { completesByEntry, completesStep, matchesExpectation } from "./match.js";
 import { memoryStore, type TourMode, type TourState, type TourStore } from "./store.js";
 
 export interface TourOptions {
@@ -26,6 +26,11 @@ export interface TourOptions {
   /** The current page URL (default `location.href`). */
   href?: () => string;
   doc?: Document;
+  /**
+   * How long after its done signal a step may show as still finishing while entries it expects
+   * have not arrived (default 8 seconds).
+   */
+  settleMs?: number;
 }
 
 export interface TourChange {
@@ -70,6 +75,10 @@ export class TourEngine extends EventTarget {
   private readonly doc: Document;
   private readonly cursor = new TourCursor();
   private state: TourState;
+  private readonly settleMs: number;
+  /** What the current step expects, by index, that has arrived on this page. */
+  private seen: { step: string; items: Set<number> } = { step: "", items: new Set() };
+  private settle: { step: string; timer: ReturnType<typeof setTimeout> } | undefined;
   private clickListener: ((ev: Event) => void) | undefined;
 
   private constructor(opts: TourOptions, state: TourState) {
@@ -82,6 +91,7 @@ export class TourEngine extends EventTarget {
     this.urlFor = opts.urlFor ?? ((step, params) => appUrl(step.app, step.path, params));
     this.href = opts.href ?? (() => window.location.href);
     this.doc = opts.doc ?? document;
+    this.settleMs = opts.settleMs ?? 8000;
     this.state = state;
   }
 
@@ -124,12 +134,32 @@ export class TourEngine extends EventTarget {
     return this.state.done.includes(stepId);
   }
 
+  /**
+   * The step is done, and more that it expects is still arriving: an app working through several
+   * writes reports the one that completes the step before the last of them. Only shown, never
+   * saved: the step is done from its signal, and this ends by itself.
+   */
+  isSettling(stepId: string): boolean {
+    return this.settle?.step === stepId;
+  }
+
+  private endSettling(): void {
+    if (!this.settle) return;
+    clearTimeout(this.settle.timer);
+    this.settle = undefined;
+    this.announceChange();
+  }
+
   snapshot(): TourState {
     return structuredClone(this.state);
   }
 
   private async commit(): Promise<void> {
     await this.store.save(this.state);
+    this.announceChange();
+  }
+
+  private announceChange(): void {
     const step = this.current;
     this.dispatchEvent(
       new CustomEvent<TourChange>("change", {
@@ -151,13 +181,26 @@ export class TourEngine extends EventTarget {
    */
   ingest(entry: LensEntry, opts: { replayed?: boolean } = {}): boolean {
     const step = this.current;
-    if (!step || this.isDone(step.id) || this.state.mode === "free") return false;
+    if (!step || this.state.mode === "free") return false;
     if (opts.replayed) {
       const tagged =
         entry.source === "pod" && entry.tour?.demo === this.demo && entry.tour.step === step.id;
       if (!tagged) return false;
     }
-    if (!completesStep(step, entry)) return false;
+    if (this.seen.step !== step.id) this.seen = { step: step.id, items: new Set() };
+    step.expect.forEach((pattern, i) => {
+      if (matchesExpectation(entry, pattern)) this.seen.items.add(i);
+    });
+    const complete = this.seen.items.size === step.expect.length;
+    if (complete && this.isSettling(step.id)) this.endSettling();
+    if (this.isDone(step.id) || !completesStep(step, entry)) return false;
+    if (!complete && !opts.replayed) {
+      if (this.settle) clearTimeout(this.settle.timer);
+      this.settle = {
+        step: step.id,
+        timer: setTimeout(() => this.endSettling(), this.settleMs),
+      };
+    }
     void this.markDone(step.id);
     return true;
   }
@@ -197,17 +240,7 @@ export class TourEngine extends EventTarget {
     if (state.demo !== this.demo || !this.steps.some((s) => s.id === state.stepId)) return;
     if (JSON.stringify(state) === JSON.stringify(this.state)) return;
     this.state = structuredClone(state);
-    const step = this.current;
-    this.dispatchEvent(
-      new CustomEvent<TourChange>("change", {
-        detail: {
-          step,
-          index: this.index,
-          done: step ? this.isDone(step.id) : false,
-          mode: this.state.mode,
-        },
-      }),
-    );
+    this.announceChange();
   }
 
   async markDone(stepId: string): Promise<void> {
@@ -284,6 +317,8 @@ export class TourEngine extends EventTarget {
   }
 
   dispose(): void {
+    if (this.settle) clearTimeout(this.settle.timer);
+    this.settle = undefined;
     if (this.clickListener) {
       this.doc.removeEventListener("click", this.clickListener, true);
       this.doc.removeEventListener("focusin", this.clickListener, true);

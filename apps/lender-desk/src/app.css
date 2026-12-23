@@ -225,8 +225,18 @@ a {
   margin: 6px 0;
 }
 
+/* Words stay whole: a wide table scrolls inside its panel. Identifiers may still break. */
 .table-wrap {
   overflow-x: auto;
+  overflow-wrap: normal;
+}
+.table-wrap code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .table-wrap table.grid {
+    min-width: 34rem;
+  }
 }
 
 table.grid,

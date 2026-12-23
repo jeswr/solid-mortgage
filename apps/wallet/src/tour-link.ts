@@ -26,6 +26,22 @@ export function currentStepId(): string | undefined {
   return engine.current?.id;
 }
 
+/** The demo whose guided tour is running, or undefined in free play. */
+function currentDemo(): string | undefined {
+  return engine === undefined || engine.mode === "free" ? undefined : engine.demo;
+}
+
+export function useTourDemo(): string | undefined {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    currentDemo,
+    () => undefined,
+  );
+}
+
 /** Click the current step's target again with the tour's cursor ("Do it for me", continued). */
 export function continueTour(): Promise<unknown> {
   return engine === undefined ? Promise.resolve() : engine.act();

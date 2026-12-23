@@ -14,6 +14,8 @@ import type { TimelineStep } from "./types.js";
 
 export interface LedgerViewOptions {
   steps?: TimelineStep[];
+  /** What the journey changes for each party that takes part, and what it leaves as it is. */
+  seats?: Array<{ seat: string; changes: string; stays: string }>;
   /** Illustrative: who holds a copy of each resource in the conventional process. */
   today?: Array<{ resource: string; holders: string[] }>;
   /** Where the illustrative comparison comes from (shown under it). */
@@ -78,6 +80,12 @@ export const LEDGER_CSS = `
 .ledger .day { color: var(--ink-3); font-size: 0.86em; }
 .ledger .clock { display: block; color: var(--note); font-size: 0.88em; }
 .ledger .illustrative { display: inline-block; font-size: 0.72em; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--note); border: 1.5px dashed var(--note); border-radius: 6px; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
+.ledger .seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ledger .seats li { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.ledger .seats h3, .ledger .seats h4 { margin: 0 0 4px; font-size: 1em; }
+.ledger .seats p { margin: 0 0 6px; font-size: 0.92em; }
+.ledger .seats .stays { color: var(--ink-3); }
+.ledger .table-wrap { overflow-x: auto; }
 .ledger .cta { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; list-style: none; }
 .ledger .cta a { color: var(--brand); font-weight: 700; }
 .ledger .src-note { font-size: 0.84em; color: var(--ink-3); }
@@ -143,8 +151,8 @@ export function renderLedger(
       tile(
         "grants",
         t.grants.active + t.grants.expired + t.grants.revoked,
-        "Grants",
-        `${t.grants.active} active · ${t.grants.expired} expired · ${t.grants.revoked} withdrawn`,
+        "Organisations given access",
+        `${t.grants.active} active · ${t.grants.expired} ended on schedule · ${t.grants.revoked} withdrawn`,
       ),
       tile(
         "credentials",
@@ -152,7 +160,7 @@ export function renderLedger(
         "Credentials issued",
         t.credentialsIssued === 0
           ? undefined
-          : `read ${reuse} time${reuse === 1 ? "" : "s"} by others: ${t.credentials.map((c) => `${c.label} ${c.reuses}`).join(", ")}`,
+          : `read ${reuse} time${reuse === 1 ? "" : "s"} by organisations other than the one that signed them`,
       ),
       tile("documents", t.documentsDelivered, "Documents delivered to the data vault"),
       tile("denied", t.denied, "Requests refused"),
@@ -340,37 +348,68 @@ export function renderLedger(
         h("span", { class: "illustrative" }, "Illustrative"),
       ),
       h(
-        "table",
-        {},
+        "div",
+        {
+          class: "table-wrap",
+          tabindex: 0,
+          role: "region",
+          "aria-label": "Compared with today, scrollable",
+        },
         h(
-          "thead",
+          "table",
           {},
           h(
-            "tr",
+            "thead",
             {},
-            h("th", { scope: "col" }, "Resource"),
-            h("th", { scope: "col" }, "Usually holds a copy today"),
-            h("th", { scope: "col" }, "Read it here (from the log)"),
-          ),
-        ),
-        h(
-          "tbody",
-          {},
-          ...opts.today.map((r) => {
-            const here = readersOf(r.resource);
-            return h(
+            h(
               "tr",
               {},
-              h("th", { scope: "row" }, r.resource),
-              h("td", {}, r.holders.join(", ")),
-              h("td", {}, here.length ? here.join(", ") : "nobody"),
-            );
-          }),
+              h("th", { scope: "col" }, "Resource"),
+              h("th", { scope: "col" }, "Usually holds a copy today"),
+              h("th", { scope: "col" }, "Read it here (from the log)"),
+            ),
+          ),
+          h(
+            "tbody",
+            {},
+            ...opts.today.map((r) => {
+              const here = readersOf(r.resource);
+              return h(
+                "tr",
+                {},
+                h("th", { scope: "row" }, r.resource),
+                h("td", {}, r.holders.join(", ")),
+                h("td", {}, here.length ? here.join(", ") : "nobody"),
+              );
+            }),
+          ),
         ),
       ),
       opts.todaySource ? h("p", { class: "src-note" }, `Source: ${opts.todaySource}`) : null,
     );
   }
+
+  const seats =
+    (opts.seats?.length ?? 0) > 0
+      ? h(
+          "section",
+          { "aria-labelledby": "seats-h" },
+          h(sec, { id: "seats-h" }, "What this changes for each seat at the table"),
+          h(
+            "ul",
+            { class: "seats" },
+            ...(opts.seats ?? []).map((s) =>
+              h(
+                "li",
+                {},
+                h(opts.headingLevel === 1 ? "h3" : "h4", {}, s.seat),
+                h("p", {}, s.changes),
+                h("p", { class: "stays" }, h("b", {}, "Stays the same: "), s.stays),
+              ),
+            ),
+          ),
+        )
+      : null;
 
   // Calls to action.
   let cta: HTMLElement | null = null;
@@ -402,9 +441,10 @@ export function renderLedger(
       `Every number on this page is counted from the log of requests ${holder}'s data vault answered in this session, plus the notes apps added. Nothing is typed in.`,
     ),
     totals,
+    seats,
+    today,
     matrix,
     timeline,
-    today,
     cta,
   );
   const examinerPanel = renderExaminer(model, examination, sec);
