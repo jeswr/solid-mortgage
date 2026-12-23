@@ -1,6 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
+import { HANDLER } from "@mortgage/content/motor-claim/facts";
 import { DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
-import { type BaseLocationHook, Link, Route, Router, Switch } from "wouter";
+import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
 import { org } from "./org.ts";
 import { Evidence } from "./screens/Evidence.tsx";
 import { Property } from "./screens/Property.tsx";
@@ -23,12 +24,22 @@ function NotFound() {
   );
 }
 
+/** The claims desk is a staff screen; every other page is Alex's (the registry persona). */
+function Banner() {
+  const [location] = useLocation();
+  return location.startsWith("/claims/desk") ? (
+    <TrustBanner signedInAs={HANDLER} />
+  ) : (
+    <TrustBanner />
+  );
+}
+
 /** `hook` swaps the browser location for another (tests pass wouter's `memoryLocation`). */
 export function App({ hook }: { hook?: BaseLocationHook }) {
   return (
     <DemoTrust org={org}>
-      <TrustBanner />
       <Router {...(hook === undefined ? { base: ROUTER_BASE } : { hook })}>
+        <Banner />
         <Switch>
           <Route path="/" component={Start} />
           <Route path="/property" component={Property} />

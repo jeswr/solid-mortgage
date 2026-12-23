@@ -1,19 +1,415 @@
-/* AUTHORED-BY Claude Opus 5.5
- * The motor-claim section: Wrenfield's own fonts and colours (tokens.css), one layout of its own. */
+/* AUTHORED-BY Claude Opus 5.6
+ * The motor-claim section: Wrenfield's own fonts and colours (tokens.css). The claims page keeps
+ * the customer funnel; the claims desk is a denser staff layout of its own. */
+.mc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.mc-why {
+  display: block;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.mc-cover {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0 0 1.5rem;
+}
+
+.mc-cover dt {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.mc-cover dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.mc-opened {
+  margin-top: 0;
+}
+
+.mc-next {
+  padding-left: 1.4rem;
+}
+
+.mc-next li {
+  margin: 0.35rem 0;
+}
+
 .mc-photos {
   list-style: none;
-  margin: 1rem 0;
+  margin: 0.75rem 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   gap: 0.75rem;
 }
 
 .mc-photos img {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: 16px;
+  aspect-ratio: 3 / 2;
+  border-radius: 8px;
   background: var(--sky-soft);
+}
+
+.mc-photos span {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+/* --- The desk ----------------------------------------------------------------------------- */
+.mc-desk {
+  min-height: 100vh;
+  font-size: 1rem;
+  line-height: 1.5;
+  background: #edf2f9;
+}
+
+.mc-deskbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.7rem clamp(1rem, 3vw, 2rem);
+  background: var(--ink);
+  color: #fff;
+}
+
+.mc-deskbar p {
+  margin: 0;
+}
+
+.mc-deskname {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.mc-deskname span {
+  margin-left: 0.5rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid #7f93b0;
+  font-weight: 500;
+}
+
+.mc-desk main {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1rem clamp(0.75rem, 3vw, 2rem) 3rem;
+}
+
+.mc-claim,
+.mc-panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem 1.15rem;
+}
+
+.mc-claim-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.mc-desk h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+}
+
+.mc-kind {
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.mc-status {
+  padding: 0.2rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--sun-soft);
+  border: 1px solid var(--sun);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.mc-claim dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(45%, 12.5rem), 1fr));
+  gap: 0.6rem 1.25rem;
+  margin: 0.9rem 0 0;
+}
+
+.mc-claim dt {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.mc-claim dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.mc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: 1rem;
+  margin-top: 1rem;
+  align-items: start;
+}
+
+.mc-grid > div {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+@media (max-width: 60rem) {
+  .mc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mc-panel h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.15rem;
+}
+
+.mc-panel h3 {
+  margin: 1.1rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+.mc-panel p {
+  margin: 0.4rem 0;
+}
+
+.mc-panel .cta {
+  margin: 0.75rem 0 0.25rem;
+  padding: 0.7rem 1.5rem;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.mc-panel .success {
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+}
+
+.mc-panel blockquote {
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  border-left: 4px solid var(--sky);
+  background: var(--canvas);
+}
+
+.mc-will,
+.mc-done {
+  margin: 0.4rem 0;
+  padding-left: 1.3rem;
+}
+
+.mc-records {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+
+.mc-records li {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.mc-ok {
+  display: block;
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.mc-records p {
+  font-size: 0.925rem;
+}
+
+.mc-ticks,
+.mc-tasks,
+.mc-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mc-ticks li {
+  position: relative;
+  padding: 0.15rem 0 0.15rem 1.6rem;
+}
+
+.mc-ticks li > span:first-child {
+  position: absolute;
+  left: 0.2rem;
+  font-weight: 700;
+  color: var(--ok);
+}
+
+.mc-ticks .bad > span:first-child {
+  color: var(--refusal);
+}
+
+.mc-tasks li {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+  color: var(--ink-soft);
+}
+
+.mc-tasks small,
+.mc-done small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.825rem;
+}
+
+.mc-tasks .done,
+.mc-tasks .next {
+  color: var(--ink);
+}
+
+.mc-tasks .next {
+  font-weight: 700;
+}
+
+.mc-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-top: 0.1rem;
+  border: 2px solid #8fa3bf;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.done .mc-mark {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+
+.next .mc-mark {
+  background: var(--sun);
+  border-color: var(--ink);
+}
+
+.mc-log li {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.925rem;
+}
+
+.mc-log li:first-child {
+  border-top: 0;
+}
+
+.mc-log time {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.825rem;
+}
+
+.mc-keep p {
+  font-size: 0.925rem;
+}
+
+.mc-estimate {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.75rem;
+}
+
+.mc-estimate h3:first-child {
+  margin-top: 0;
+}
+
+.mc-estimate table {
+  width: 100%;
+  border-collapse: collapse;
+  align-self: start;
+  font-size: 0.95rem;
+}
+
+.mc-estimate caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 0.35rem;
+}
+
+.mc-estimate th {
+  text-align: left;
+  font-weight: 400;
+  padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+}
+
+.mc-estimate th small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.mc-estimate td {
+  vertical-align: top;
+  padding: 0.25rem 0;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-group th,
+.mc-group td {
+  padding-left: 0;
+  padding-top: 0.5rem;
+  font-weight: 700;
+  border-top: 1px solid var(--line);
+}
+
+.mc-estimate tfoot th,
+.mc-estimate tfoot td {
+  border-top: 2px solid var(--ink);
+  padding: 0.45rem 0;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.mc-split {
+  margin: 0;
+}
+
+.mc-split > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.mc-split dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
