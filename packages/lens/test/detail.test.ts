@@ -134,6 +134,11 @@ describe("a refusal", () => {
     expect(where(root).querySelector(".refusal")?.textContent).toMatch(
       /^Refused\. Fernhollow tried to read Route plan \(grant withdrawn/,
     );
+    // Beside the refusal, not in the detail: without it "refused" would claim too much.
+    expect(where(root).querySelector("[data-caveat]")?.textContent).toMatch(
+      /^Fernhollow still holds/,
+    );
+    expect(detail.querySelector("[data-caveat]")).toBeNull();
     // The next step has its own news.
     lens.setStep({ ...STEP, id: "after" });
     lens.flush();

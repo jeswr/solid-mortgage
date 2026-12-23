@@ -1157,6 +1157,8 @@ export class SolidLens extends HTMLElement {
     if (this.end) return;
     const latest = m.latest();
     const refused = this.refusal();
+    const p = this.pinned;
+    const ended = refused && p?.type === "compare" && p.rec === refused ? p : undefined;
     const waiting = st !== null && !st.done && st.actionLabel !== undefined && !refused;
     replace(
       this.els.whereZone,
@@ -1179,6 +1181,8 @@ export class SolidLens extends HTMLElement {
                 : `Nothing has reached ${possessive(m.holderName)} data vault yet.`,
           ),
       refused ? this.refusalLine(refused) : null,
+      // What an ended access does not undo: said with the refusal, or it would claim too much.
+      ended ? h("p", { class: "caveat", "data-caveat": "" }, revokeCaveat(m, ended.org)) : null,
     );
   }
 
@@ -1384,7 +1388,6 @@ export class SolidLens extends HTMLElement {
             )
           : null,
       ),
-      h("p", { class: "caveat", "data-caveat": "" }, revokeCaveat(m, p.org)),
     );
   }
 

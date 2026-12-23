@@ -383,7 +383,7 @@ pre.turtle { white-space: pre-wrap; word-break: break-word; background: var(--pa
 .compare small { color: var(--ink-2); }
 .compare .ok .big { color: var(--write); }
 .compare .no .big { color: var(--denied); }
-.caveat { margin: 6px 0 0; font-size: 0.88em; color: var(--ink); border-top: 1px dashed var(--line); padding-top: 6px; }
+.caveat { margin: 6px 0 0; font-size: 0.93em; color: var(--ink-2); }
 
 .foot { padding: 10px 14px; display: flex; justify-content: flex-end; }
 .ledger-link {

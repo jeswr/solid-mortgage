@@ -170,7 +170,7 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
   await expect(compare.locator('.no[data-status="403"]')).toHaveCount(1);
   await expect(compare).not.toContainText(/\b(200|403)\b/);
   await expect(compare.locator(".no")).toContainText(/grant withdrawn (just now|\d+ seconds? ago)/);
-  await expect(compare.locator("[data-caveat]")).toHaveText(
+  await expect(page.locator("solid-lens .where [data-caveat]")).toHaveText(
     "Fernhollow still holds the copies it was given and any records it must keep. What has ended is its access to Alex's data vault.",
   );
   await expect(thisStep(page).locator('[data-kind="denied"]')).toContainText(
@@ -518,6 +518,7 @@ test("the default is the step, its button and one line; the detail stays as the 
   await expect(refused).toBeVisible();
   await expect(refused).toContainText("Refused. Fernhollow tried to read Route plan");
   await expect(refused).toBeInViewport({ ratio: 1 });
+  await expect(lens.locator(".where [data-caveat]")).toBeInViewport({ ratio: 1 });
   await shot(page, info, "refusal, detail closed");
   await axe(page);
 

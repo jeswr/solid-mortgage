@@ -56,7 +56,8 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
 ## What shows, and what is under "Show the detail"
 
 By default the Lens shows the step (title, text, buttons), then one line under "What Solid does
-here": the step's headline. An expected refusal is added there in a sentence, and on a phone's
+here": the step's headline. An expected refusal is added there in a sentence, with the caveat on
+what an ended access does not undo, and on a phone's
 collapsed sheet it takes the step text's place. The practice note, chips, before/after card, map,
 tabbed log and access-log link are behind one disclosure button.
 
