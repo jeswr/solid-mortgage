@@ -63,6 +63,23 @@ describe("TourEngine", () => {
     expect(t.isDone("certify")).toBe(true);
   });
 
+  // The address kept the old step on the same page, so a reload went back a step.
+  it("keeps the step in the address when the next step is on the same page", async () => {
+    const [first] = TRAIL_TOUR;
+    if (first === undefined) throw new Error("no steps");
+    const next = { ...first, id: "certify-again" };
+    const replaced: string[] = [];
+    const o = options({
+      href: () => `${BASE}/payroll/${first.path}?tour=trail&step=certify`,
+      replaceUrl: (url) => replaced.push(url),
+      steps: [first, next],
+    });
+    const t = await TourEngine.create(o);
+    await t.goto("certify-again");
+    expect(o.visits).toEqual([]);
+    expect(replaced.map((url) => new URL(url).searchParams.get("step"))).toEqual(["certify-again"]);
+  });
+
   // A step opened by a direct link was ticked off by the page writing the demo's starting records.
   it("is not completed by a request that sets the demo up", async () => {
     const t = await TourEngine.create(options());

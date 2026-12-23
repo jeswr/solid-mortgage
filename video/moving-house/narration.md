@@ -16,7 +16,7 @@ Alex moved house yesterday. Six organisations still have the old address.
 If you handle address changes, you know the rest. Everybody has a form to key in, and post keeps going to the old place.
 
 [do: step address]
-Alex keeps the address in a data vault, which is a Solid pod that Alex controls. This time, all six will read it from there.
+Alex keeps the address in a data vault: a private store online that opens only to those Alex says yes to. It's built on Solid, an open web standard. This time, all six will read it from there.
 
 ## Change it once {#change}
 

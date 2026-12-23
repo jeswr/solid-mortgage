@@ -101,7 +101,7 @@ export const HOLDER_GRANTS: Readonly<Record<HolderCode, HolderGrant>> = Object.f
     code: "H5",
     permissions: [{ modes: ["Read"], paths: [ADDRESS_PATH] }],
     to: "payroll",
-    use: "Tax forms and payslips",
+    use: "Tax forms and pay stubs",
   },
   H6: {
     code: "H6",

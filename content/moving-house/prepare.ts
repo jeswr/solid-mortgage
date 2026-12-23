@@ -23,6 +23,7 @@ import { buildAddressRecord, buildDataProduct } from "./address.js";
 import {
   DAY,
   DEED_REFERENCE,
+  DEMO,
   MORTGAGE_REFERENCE,
   OLD_ADDRESS,
   OLD_ADDRESS_FROM,
@@ -179,7 +180,8 @@ async function ensureLicence(world: World): Promise<void> {
  */
 export async function prepareMovingHouse(world: World): Promise<boolean> {
   if (await isPrepared(world)) return false;
-  const moved = on(world, DAY.moved);
+  // Not a tour step's doing: a visitor who opens a later step has not changed the address yet.
+  const moved = on(world.preparing?.(DEMO) ?? world, DAY.moved);
   await ensureClosingRecords(moved);
   await ensureState(moved);
   await ensureLicence(moved);

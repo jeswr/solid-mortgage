@@ -171,7 +171,7 @@ export function renderLedger(
     h(
       "ul",
       { class: "totals" },
-      tile("organisations", t.organisations, "Organisations involved"),
+      tile("organisations", t.organisations, "Organisations that took part"),
       tile(
         "grants",
         t.grants.active + t.grants.expired + t.grants.revoked,
@@ -181,7 +181,7 @@ export function renderLedger(
       tile(
         "credentials",
         t.credentialsIssued,
-        "Credentials issued",
+        "Signed records issued",
         t.credentialsIssued === 0
           ? undefined
           : `read ${reuse} time${reuse === 1 ? "" : "s"} by organisations other than the one that signed them`,

@@ -22,6 +22,8 @@ export interface TourOptions {
   store?: TourStore;
   /** Full navigation to another page (default `location.assign`). */
   navigate?: (url: string) => void;
+  /** Change the address without loading a page (default: leave it as it is). */
+  replaceUrl?: (url: string) => void;
   /** The page URL of a step (default `appUrl(step.app, step.path, params)`). */
   urlFor?: (step: TourStep, params: Record<string, string>) => string;
   /** The current page URL (default `location.href`). */
@@ -82,6 +84,7 @@ export class TourEngine extends EventTarget {
   readonly app: AppSlug;
   private readonly store: TourStore;
   private readonly navigateTo: (url: string) => void;
+  private readonly replaceUrl: (url: string) => void;
   private readonly urlFor: (step: TourStep, params: Record<string, string>) => string;
   private readonly href: () => string;
   private readonly doc: Document;
@@ -104,6 +107,7 @@ export class TourEngine extends EventTarget {
     this.steps = opts.steps;
     this.app = opts.app;
     this.store = opts.store ?? memoryStore();
+    this.replaceUrl = opts.replaceUrl ?? (() => undefined);
     this.navigateTo = opts.navigate ?? ((url) => window.location.assign(url));
     this.urlFor = opts.urlFor ?? ((step, params) => appUrl(step.app, step.path, params));
     this.href = opts.href ?? (() => window.location.href);
@@ -333,6 +337,15 @@ export class TourEngine extends EventTarget {
     if (step.mode === "summary" && !step.done.target && !completesByEntry(step))
       await this.markDone(step.id);
     if (!this.onStepPage(step)) this.navigateTo(this.stepUrl(step));
+    else this.keepStepInUrl(step);
+  }
+
+  /** A step on the same page: the address follows it, so a reload does not go back a step. */
+  private keepStepInUrl(step: TourStep): void {
+    const url = new URL(this.href());
+    if (!url.searchParams.has("step") || url.searchParams.get("step") === step.id) return;
+    url.searchParams.set("step", step.id);
+    this.replaceUrl(url.href);
   }
 
   /**

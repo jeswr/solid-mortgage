@@ -16,7 +16,7 @@ Rosa's going home from hospital today. One of her medicines has been stopped, on
 Usually that goes out in a letter, and her pharmacy and her doctor each type it in again.
 
 [do: step health]
-Here, Rosa keeps the list herself, in a data vault that belongs to her. It's a Solid pod, and she decides who gets to use it.
+Here, Rosa keeps the list herself, in a data vault that belongs to her. It's built on Solid, an open web standard, and she decides who gets to use it.
 
 ## The ward {#discharge}
 

@@ -19,7 +19,7 @@ So it starts from scratch, and ends up looking after one more copy of somebody's
 
 [do: step attestation]
 [do: act]
-Here, the bank puts its checks in writing. It signs a statement of what it looked at and when, and leaves out any picture of the ID. That goes into Alex's data vault, a Solid pod, which means Alex controls it and nobody else can read it yet.
+Here, the bank puts its checks in writing. It signs a statement of what it looked at and when, and leaves out any picture of the ID. That goes into Alex's data vault, which is built on Solid, an open web standard. Alex controls it, and nobody else can read it yet.
 
 ## One read {#apply}
 

@@ -121,7 +121,7 @@ function rowsFor(
       ];
     case "payroll":
       return [
-        row("Form W-2 and payslips are mailed to", file, streetLine),
+        row("Form W-2 and pay stubs are mailed to", file, streetLine),
         row("Town for local income tax", file, town),
       ];
     case "servicer":

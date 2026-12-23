@@ -14,7 +14,7 @@ Somebody's backed into Alex's parked car. It's a small claim, but the photos and
 
 [do: step new-claim]
 [do: act]
-This time the claim file stays with Alex, in a personal data vault, which is a Solid pod. The photos go in once.
+This time the claim file stays with Alex, in a personal data vault built on Solid, an open web standard. The photos go in once.
 
 ## The insurer {#insurer}
 

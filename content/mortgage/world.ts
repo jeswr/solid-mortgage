@@ -29,6 +29,11 @@ export interface World {
   keyFor(owner: PodOwner): Promise<KeyPair>;
   /** An "app said" Lens entry: something no pod request can show. */
   note(note: AppNote): void;
+  /**
+   * This world with every request tagged as bringing `demo`'s pods to where it starts, not as part
+   * of a tour step. Only a browser's world has it: nothing else has a tour to mislead.
+   */
+  readonly preparing?: (demo: string) => World;
 }
 
 /** The absolute URL of `path` in `owner`'s pod (`path` has no leading slash). */

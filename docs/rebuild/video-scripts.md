@@ -204,7 +204,7 @@ Alex moved house yesterday. Six organisations still have the old address.
 If you handle address changes, you know the rest. Everybody has a form to key in, and post keeps going to the old place.
 
 [do: step address]
-Alex keeps the address in a data vault, which is a Solid pod that Alex controls. This time, all six will read it from there.
+Alex keeps the address in a data vault: a private store online that opens only to those Alex says yes to. It's built on Solid, an open web standard. This time, all six will read it from there.
 
 ## Change it once {#change}
 
@@ -285,7 +285,7 @@ Before you open an account for a company, you need to know who really owns it. S
 The next bank does it all again. If an owner sells up, you might not hear until the next review.
 
 [do: step vault]
-Northwind, a small freight company, has its own data vault, which is a Solid pod.
+Northwind, a small freight company, keeps its records in a data vault. That's a private store online, built on Solid, an open web standard.
 
 ## Signed by the register {#issue}
 
@@ -360,7 +360,7 @@ steps: vault, identity, income, cash-flow, credit-summary, prove, apply, decisio
 Maya needs two thousand dollars this week to get her car fixed. She's got a steady job and she's never missed a payment, but her credit history is only fourteen months old, and a lender that goes by the score turns her down.
 
 [do: step vault]
-This is her data vault. It's a Solid pod, so it belongs to her, and lenders only see what she lets them.
+This is her data vault. It's built on Solid, an open web standard. It belongs to her, and lenders only see what she lets them.
 
 ## Filling it {#fill}
 
@@ -440,7 +440,7 @@ Rosa's going home from hospital today. One of her medicines has been stopped, on
 Usually that goes out in a letter, and her pharmacy and her doctor each type it in again.
 
 [do: step health]
-Here, Rosa keeps the list herself, in a data vault that belongs to her. It's a Solid pod, and she decides who gets to use it.
+Here, Rosa keeps the list herself, in a data vault that belongs to her. It's built on Solid, an open web standard, and she decides who gets to use it.
 
 ## The ward {#discharge}
 
@@ -515,7 +515,7 @@ steps: publish-cash-flow, tax-compliance, apply, assessment, decision, monitorin
 If you lend to small businesses, you know how this goes. The borrower exports a year of bank statements, and somebody on your side types them into a spreadsheet.
 
 [do: card reuse]
-Northwind Logistics wants a hundred and fifty thousand dollars for two trucks. Its data vault, which is a Solid pod, already holds the business register's signed record of who owns it.
+Northwind Logistics wants a hundred and fifty thousand dollars for two trucks. It keeps its records in a data vault built on Solid, an open web standard, and the business register's signed record of who owns it is already there.
 
 ## Figures from the bank {#source}
 
@@ -588,7 +588,7 @@ Somebody's backed into Alex's parked car. It's a small claim, but the photos and
 
 [do: step new-claim]
 [do: act]
-This time the claim file stays with Alex, in a personal data vault, which is a Solid pod. The photos go in once.
+This time the claim file stays with Alex, in a personal data vault built on Solid, an open web standard. The photos go in once.
 
 ## The insurer {#insurer}
 
@@ -669,7 +669,7 @@ So it starts from scratch, and ends up looking after one more copy of somebody's
 
 [do: step attestation]
 [do: act]
-Here, the bank puts its checks in writing. It signs a statement of what it looked at and when, and leaves out any picture of the ID. That goes into Alex's data vault, a Solid pod, which means Alex controls it and nobody else can read it yet.
+Here, the bank puts its checks in writing. It signs a statement of what it looked at and when, and leaves out any picture of the ID. That goes into Alex's data vault, which is built on Solid, an open web standard. Alex controls it, and nobody else can read it yet.
 
 ## One read {#apply}
 

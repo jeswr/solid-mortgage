@@ -16,7 +16,7 @@ Before you open an account for a company, you need to know who really owns it. S
 The next bank does it all again. If an owner sells up, you might not hear until the next review.
 
 [do: step vault]
-Northwind, a small freight company, has its own data vault, which is a Solid pod.
+Northwind, a small freight company, keeps its records in a data vault. That's a private store online, built on Solid, an open web standard.
 
 ## Signed by the register {#issue}
 

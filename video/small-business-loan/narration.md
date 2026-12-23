@@ -13,7 +13,7 @@ steps: publish-cash-flow, tax-compliance, apply, assessment, decision, monitorin
 If you lend to small businesses, you know how this goes. The borrower exports a year of bank statements, and somebody on your side types them into a spreadsheet.
 
 [do: card reuse]
-Northwind Logistics wants a hundred and fifty thousand dollars for two trucks. Its data vault, which is a Solid pod, already holds the business register's signed record of who owns it.
+Northwind Logistics wants a hundred and fifty thousand dollars for two trucks. It keeps its records in a data vault built on Solid, an open web standard, and the business register's signed record of who owns it is already there.
 
 ## Figures from the bank {#source}
 

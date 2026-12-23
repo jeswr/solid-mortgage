@@ -244,6 +244,9 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         ...(opts.tour.short ? { short: opts.tour.short } : {}),
         ...(opts.tour.runStep ? { runStep: opts.tour.runStep } : {}),
         ...(opts.navigate ? { navigate: opts.navigate } : {}),
+        ...(opts.href === undefined
+          ? { replaceUrl: (next: string) => history.replaceState(history.state, "", next) }
+          : {}),
         href: () => opts.href ?? window.location.href,
         doc,
       },

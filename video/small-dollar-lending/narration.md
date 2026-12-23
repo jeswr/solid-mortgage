@@ -13,7 +13,7 @@ steps: vault, identity, income, cash-flow, credit-summary, prove, apply, decisio
 Maya needs two thousand dollars this week to get her car fixed. She's got a steady job and she's never missed a payment, but her credit history is only fourteen months old, and a lender that goes by the score turns her down.
 
 [do: step vault]
-This is her data vault. It's a Solid pod, so it belongs to her, and lenders only see what she lets them.
+This is her data vault. It's built on Solid, an open web standard. It belongs to her, and lenders only see what she lets them.
 
 ## Filling it {#fill}
 
