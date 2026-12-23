@@ -5,16 +5,9 @@ import "@fontsource/nunito-sans/400.css";
 import "@fontsource/nunito-sans/600.css";
 import "@fontsource/nunito-sans/800.css";
 import "./app.css";
-import { isBusinessKybPage } from "@mortgage/content/business-kyb/pages";
-import { isMedicationPage } from "@mortgage/content/medication-handover/pages";
 import { mortgageSeed, stepRunner, trackTourContext } from "@mortgage/content/mortgage/browser";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
-import { isMotorClaimPage } from "@mortgage/content/motor-claim/pages";
-import { isMovingHousePage } from "@mortgage/content/moving-house/pages";
 import { ORGS } from "@mortgage/content/orgs";
-import { isReusableKycPage } from "@mortgage/content/reusable-kyc/pages";
-import { isSmallBusinessLoanPage } from "@mortgage/content/small-business-loan/pages";
-import { isSmallDollarPage } from "@mortgage/content/small-dollar-lending/pages";
 import {
   configure,
   note,
@@ -28,30 +21,28 @@ import {
 import { mountDemo } from "@mortgage/tour/mount";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App.tsx";
+import { App, StartFailed } from "./App.tsx";
 import { initialHolder } from "./holder.ts";
+import { DEMO_HOLDERS, demoOfPage } from "./page-demo.ts";
 import { setDayOne, setWalletDay } from "./runtime.tsx";
 import { linkTour } from "./tour-link.ts";
 
 /**
- * The demo this page belongs to: a page under lending/, health/, loan/, kyb/ (or prove/kyb),
- * kyc/, moving/ or claim/ belongs to the demo of that name in src/sections/, every other page to
- * the mortgage. Each demo loads only on its own pages, so none adds to the first load of the
- * mortgage's screens (acceptance test 15). The small business loan is checked before business
- * KYB, as its pages module asks.
+ * The guide, Lens and holder of the demo this page belongs to (src/page-demo.ts). Each demo loads
+ * only on its own pages, so none adds to the first load of the mortgage's screens (acceptance
+ * test 15).
  */
 async function demoOptions() {
-  const on = (isPage: typeof isBusinessKybPage) =>
-    isPage(location.pathname, "wallet", location.search);
-  if (on(isSmallDollarPage)) {
+  const demo = demoOfPage(window.location.href);
+  if (demo === "small-dollar-lending") {
     const l = await import("@mortgage/content/small-dollar-lending/mount");
     return { holder: l.SMALL_DOLLAR_HOLDER, lens: l.smallDollarLens(), tour: l.smallDollarTour() };
   }
-  if (on(isMedicationPage)) {
+  if (demo === "medication-handover") {
     const m = await import("@mortgage/content/medication-handover/mount");
     return { holder: m.MEDICATION_HOLDER, lens: m.medicationLens(), tour: m.medicationTour() };
   }
-  if (on(isSmallBusinessLoanPage)) {
+  if (demo === "small-business-loan") {
     const b = await import("@mortgage/content/small-business-loan/mount");
     return {
       holder: b.SMALL_BUSINESS_LOAN_HOLDER,
@@ -60,7 +51,7 @@ async function demoOptions() {
       tour: b.smallBusinessLoanTour(),
     };
   }
-  if (on(isBusinessKybPage)) {
+  if (demo === "business-kyb") {
     const k = await import("@mortgage/content/business-kyb/mount");
     return {
       holder: k.BUSINESS_KYB_HOLDER,
@@ -69,15 +60,15 @@ async function demoOptions() {
       tour: k.businessKybTour(),
     };
   }
-  if (on(isReusableKycPage)) {
+  if (demo === "reusable-kyc") {
     const r = await import("@mortgage/content/reusable-kyc/mount");
     return { holder: r.REUSABLE_KYC_HOLDER, lens: r.reusableKycLens(), tour: r.reusableKycTour() };
   }
-  if (on(isMovingHousePage)) {
+  if (demo === "moving-house") {
     const h = await import("@mortgage/content/moving-house/mount");
     return { holder: h.MOVING_HOUSE_HOLDER, lens: h.movingHouseLens(), tour: h.movingHouseTour() };
   }
-  if (on(isMotorClaimPage)) {
+  if (demo === "motor-claim") {
     const c = await import("@mortgage/content/motor-claim/mount");
     return { holder: c.MOTOR_CLAIM_HOLDER, lens: c.motorClaimLens(), tour: c.motorClaimTour() };
   }
@@ -135,4 +126,10 @@ async function start(): Promise<void> {
   );
 }
 
-start().catch((error: unknown) => console.error("wallet: the page did not open", error));
+start().catch((error: unknown) => {
+  console.error("wallet: the page did not open", error);
+  const root = document.getElementById("root");
+  if (root === null) return;
+  const [holder] = DEMO_HOLDERS[demoOfPage(window.location.href)];
+  createRoot(root).render(<StartFailed holder={holder} />);
+});
