@@ -314,8 +314,8 @@ type Outcome =
   | { kind: "denied"; read: DeniedRead; records: readonly string[] }
   | { kind: "allowed"; status: number };
 
-/** The refusal is what the step is about: on a small screen it lands below the button. */
-const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest" });
+/** The refusal is what the step is about: centred, so a phone's step sheet does not cover it. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "center" });
 
 /** Step 23. The same read as on application day, now against a withdrawn grant. */
 function ReadAgain() {

@@ -434,6 +434,7 @@ export function Requests() {
       {requests.data !== undefined &&
       waiting.length === 0 &&
       focused === undefined &&
+      !arriving &&
       awaiting === undefined ? (
         <Empty>No organisation is waiting for an answer.</Empty>
       ) : null}
