@@ -2,7 +2,7 @@
 /**
  * Cairn's moving-house screens (flows.md section 2): Alex's one address record and its data
  * product description, changing it once, choosing who should know (the standing grants H1 to H6),
- * who has read it, withdrawing a grant, and the journey ledger with totals counted from the log.
+ * who has read it, withdrawing a grant, and the access log with totals counted from the log.
  */
 import "./moving-house.css";
 import type { AddressRecord, DataProduct } from "@mortgage/content/moving-house/address";
@@ -577,7 +577,7 @@ export function MovingSharing() {
   );
 }
 
-/** Step 10: the journey ledger, with totals counted from the same log. */
+/** Step 10: the access log, with totals counted from the same log. */
 export function MovingLedger() {
   const entries = useLog();
   const totals = movingHouseTotals(entries);

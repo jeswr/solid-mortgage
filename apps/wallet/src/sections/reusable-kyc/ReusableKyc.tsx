@@ -2,7 +2,7 @@
 /**
  * Cairn's reusable-KYC screens (flows.md section 8): Alex's verified identity (the statement Alder
  * Bank signed, and who may read it), the consent screen for Pennant's one-time request, and
- * the journey ledger with totals counted from the log.
+ * the access log with totals counted from the log.
  *
  * Approving it registers a one-time grant with the pod runtime before the grant itself: after
  * Pennant's first read the runtime closes it, as Alex's wallet. The wallet then writes the consent
@@ -373,7 +373,7 @@ function Totals({ totals }: { totals: ReusableKycTotals }) {
   );
 }
 
-/** Step 7: the journey ledger, with totals counted from the same log. */
+/** Step 7: the access log, with totals counted from the same log. */
 export function KycLedger() {
   const entries = useLog();
   const totals = reusableKycTotals(entries);

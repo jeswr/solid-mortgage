@@ -41,7 +41,7 @@ function useRail(): readonly RailItem[] {
   return [
     section.demo === "moving-house"
       ? { href: `/${section.path}`, icon: "home", label: "Address" }
-      : { href: `/${section.path}`, icon: "shield", label: "Verify" },
+      : { href: `/${section.path}`, icon: "pay", label: "Income" },
   ];
 }
 

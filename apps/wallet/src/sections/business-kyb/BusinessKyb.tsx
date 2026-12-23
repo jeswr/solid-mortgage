@@ -2,7 +2,7 @@
 /**
  * Cairn's business KYB screens (flows.md section 3): Northwind Logistics' credentials drawer,
  * the two banks' requests (K1, K2), the in-browser ownership proof for Brackenridge, the grants
- * with the closing withdrawal, and the journey ledger with its examiner view. Jordan Blake, the
+ * with the closing withdrawal, and the access log with its examiner view. Jordan Blake, the
  * managing member, operates Northwind's pod in the wallet.
  */
 import "./business-kyb.css";
@@ -551,7 +551,7 @@ export function KybSharing() {
   );
 }
 
-// --- Step 12: the journey ledger and the examiner view -----------------------------------------
+// --- Step 12: the access log and the examiner view -----------------------------------------
 
 /** Every entry of the pods' request log, now and as it grows (a restart empties it). */
 function useLog(): LensEntry[] {
@@ -581,7 +581,7 @@ function useLog(): LensEntry[] {
   return entries;
 }
 
-/** Step 12: the journey ledger, opening on the examiner view (`kyb/ledger`). */
+/** Step 12: the access log, opening on the examiner view (`kyb/ledger`). */
 export function KybLedger() {
   const entries = useLog();
   const mount = useRef<HTMLDivElement>(null);

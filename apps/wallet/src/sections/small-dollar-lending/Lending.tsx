@@ -2,7 +2,7 @@
 /**
  * Cairn's small-dollar lending screens (flows.md section 4), for Maya: her pod and the credentials
  * the issuers wrote into it, the threshold proofs to two lenders (made on this device), her grants
- * with the withdrawal that ends Finchly's access, and the journey ledger with totals counted from
+ * with the withdrawal that ends Finchly's access, and the access log with totals counted from
  * the pod's request log.
  */
 import "./lending.css";
@@ -443,7 +443,7 @@ function Totals({ totals }: { totals: LendingTotals }) {
   );
 }
 
-/** The journey ledger, with totals counted from the same log. */
+/** The access log, with totals counted from the same log. */
 export function LendingLedger() {
   const entries = useLog();
   const totals = lendingTotals(entries);

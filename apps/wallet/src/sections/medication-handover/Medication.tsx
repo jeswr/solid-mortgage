@@ -2,7 +2,7 @@
 /**
  * Cairn's medication-handover screens (flows.md section 5): Rosa's medicines and allergy with the
  * change history each change carries, the requests she answers (and her carer), the grants she
- * can withdraw, Alex's "Shared with me", and the journey ledger with totals counted from the log.
+ * can withdraw, Alex's "Shared with me", and the access log with totals counted from the log.
  * Every clinical detail is fictional and none of it is clinical guidance.
  */
 import "../moving-house/moving-house.css";
@@ -717,7 +717,7 @@ function Totals({ totals }: { totals: MedicationTotals }) {
   );
 }
 
-/** Step 10: the journey ledger, with totals counted from the same log. */
+/** Step 10: the access log, with totals counted from the same log. */
 export function MedLedger() {
   const entries = useLog();
   const totals = medicationTotals(entries);

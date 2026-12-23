@@ -3,7 +3,7 @@
  * Cairn's motor-claim screens (flows.md section 7): Alex's claim file, as a draft and then saved
  * (step 1), the requests for the claim's grants (step 4), who saw which record (step 6), and the
  * end of the claim: the settlement, who can still open what, the closing revoke, the matrix of
- * who saw what and the journey ledger (step 10).
+ * who saw what and the access log (step 10).
  *
  * The motor-claim functions take the grant lock themselves (content/mortgage/grant-lock.ts), so
  * they run through `runApart`, outside the wallet's own queue: each grant change waits for the
@@ -590,7 +590,7 @@ const SHARING: Readonly<Record<(typeof MOTOR_CODES)[number], { what: string; end
   P1: { ended: "", what: "Keeps your motor policy up to date, while you are insured with it." },
 };
 
-/** Step 10: the grants, the claim's closing revoke, and the journey ledger. */
+/** Step 10: the grants, the claim's closing revoke, and the access log. */
 export function MotorClaimSharing() {
   const grants = usePodData(loadSharing);
   const { go, state } = useRun();

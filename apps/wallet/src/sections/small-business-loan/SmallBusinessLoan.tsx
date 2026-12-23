@@ -3,7 +3,7 @@
  * Cairn's small business loan screens (flows.md section 6), operated by Jordan Blake for
  * Northwind Logistics LLC: what the loan put in Northwind's pod (`loan`), the requests from Alder
  * Bank and Brackenridge Bank with grants S2 and S3 (`loan/requests`), the grants with the
- * withdrawal on repayment (`loan/sharing`), and the journey ledger with its examiner view
+ * withdrawal on repayment (`loan/sharing`), and the access log with its examiner view
  * (`loan/ledger`). The credentials from the business onboarding demo are reused: nothing is
  * collected again.
  */
@@ -413,7 +413,7 @@ export function LoanSharing() {
   );
 }
 
-// --- Step 9: the journey ledger and the examiner view ------------------------------------------
+// --- Step 9: the access log and the examiner view ------------------------------------------
 
 /** Every entry of the pods' request log, now and as it grows (a restart empties it). */
 function useLog(): LensEntry[] {
@@ -443,7 +443,7 @@ function useLog(): LensEntry[] {
   return entries;
 }
 
-/** Step 9: the journey ledger, opening on the examiner view (`loan/ledger`). */
+/** Step 9: the access log, opening on the examiner view (`loan/ledger`). */
 export function LoanLedger() {
   const entries = useLog();
   const totals = loanTotals(entries);
