@@ -24,38 +24,60 @@ export const DAY = Object.freeze({
   close: MORTGAGE_DAY.closing + 50,
 });
 
-export const CLAIM_NUMBER = "CLM-1";
+/** The name of the claim's folder and records (paths only; nobody says it aloud). */
+export const CLAIM_FOLDER = "CLM-1";
+/** Wrenfield's number for the claim, given when it is reported. */
+export const CLAIM_NUMBER = "WM-C-204417";
+/** Anvil's number for the job. */
+export const REPAIR_ORDER = "RO-5127";
+
+/** Who works the claim at Wrenfield. The trust banner names this person on the claims desk. */
+export const HANDLER = Object.freeze({ name: "Nadia Ferris", role: "claims handler" });
 
 /** Paths in Alex's pod. A trailing slash is a container. */
 export const PATHS = Object.freeze({
-  claim: `claims/${CLAIM_NUMBER}/`,
-  incident: `claims/${CLAIM_NUMBER}/incident`,
-  otherParty: `claims/${CLAIM_NUMBER}/other-party`,
-  photos: `claims/${CLAIM_NUMBER}/photos/`,
-  damageReport: `claims/${CLAIM_NUMBER}/damage-report`,
-  estimate: `claims/${CLAIM_NUMBER}/estimate`,
-  invoice: `claims/${CLAIM_NUMBER}/invoice`,
+  claim: `claims/${CLAIM_FOLDER}/`,
+  incident: `claims/${CLAIM_FOLDER}/incident`,
+  otherParty: `claims/${CLAIM_FOLDER}/other-party`,
+  photos: `claims/${CLAIM_FOLDER}/photos/`,
+  damageReport: `claims/${CLAIM_FOLDER}/damage-report`,
+  estimate: `claims/${CLAIM_FOLDER}/estimate`,
+  invoice: `claims/${CLAIM_FOLDER}/invoice`,
+  /** Wrenfield's settlement letter to Alex. */
+  settlement: `claims/${CLAIM_FOLDER}/settlement`,
   licence: "identity/driver-licence",
   policy: "insurance/motor-policy",
 });
 
 /** The photos Alex took, as drawings (`photos.ts`), and what each shows. */
 export const PHOTOS = Object.freeze([
-  { caption: "Rear bumper, cracked at the left corner", file: "rear-bumper.svg" },
-  { caption: "Left tail light, lens broken", file: "tail-light.svg" },
+  {
+    caption: "Rear of the car: bumper split and pushed in at the left corner",
+    file: "rear-bumper.svg",
+    taken: "8:46 AM",
+  },
+  {
+    caption: "Close-up: left tail light broken, dent beside it",
+    file: "tail-light.svg",
+    taken: "8:47 AM",
+  },
 ] as const);
 
 /** Paths in the organisations' own pods. */
 export const ORG_PATHS = Object.freeze({
   /** Wrenfield's claim record. */
-  insurerCase: `claims/${CLAIM_NUMBER}`,
+  insurerCase: `claims/${CLAIM_FOLDER}`,
   /** Wrenfield's records of the two credentials it checked at source. */
-  insurerLicenceCheck: `claims/${CLAIM_NUMBER}-checks/driver-licence`,
-  insurerPolicyCheck: `claims/${CLAIM_NUMBER}-checks/motor-policy`,
+  insurerLicenceCheck: `claims/${CLAIM_FOLDER}-checks/driver-licence`,
+  insurerPolicyCheck: `claims/${CLAIM_FOLDER}-checks/motor-policy`,
+  /** Wrenfield's own claim file: the documents it must keep to show how it handled the claim. */
+  insurerFile: `claims/${CLAIM_FOLDER}-file/`,
   /** Wrenfield's record that it issued the motor policy credential. */
   policyIssuance: "issued/motor-policy",
   /** Anvil's job record. */
-  repairerJob: `jobs/${CLAIM_NUMBER}`,
+  repairerJob: `jobs/${CLAIM_FOLDER}`,
+  /** Anvil's own copies of the estimate and the invoice it wrote. */
+  repairerFile: `jobs/${CLAIM_FOLDER}-file/`,
 });
 
 /** Alex's car. */
@@ -89,24 +111,66 @@ export const OTHER_PARTY = Object.freeze({
   insurerName: "Pellmore Insurance",
   name: "Lee Navarro",
   policyNumber: "PM-AU-30117",
-  telephone: "(614) 555-0142",
+  telephone: "(614) 555-0187",
   vehicle: Object.freeze({ name: "Calder Vane", plate: "DEMO 417" }),
 });
 
 /** The damage Wrenfield's handler records from the photos. */
 export const DAMAGE = Object.freeze([
-  "Rear bumper cover: cracked at the left corner, replace",
-  "Left tail light: lens broken, replace",
+  "Left rear quarter panel: small dent beside the light, repair",
+  "Left tail light: lens and housing broken, replace",
+  "Rear bumper cover: split at the left corner, replace",
 ]);
 
-/** Anvil's estimate, from the damage report (amounts are illustrative). */
+/** What Wrenfield sets aside when it opens the damage claim, before it has an estimate. */
+export const FIRST_RESERVE_USD = 2000;
+
+/**
+ * Anvil's work sheet. The estimate's lines are worked out from it (`estimate.ts`), so the hours,
+ * the rates and the totals cannot disagree. Every figure is illustrative.
+ */
 export const ESTIMATE = Object.freeze({
   estimateNumber: "ANV-2041",
   invoiceNumber: "ANV-INV-2041",
-  lineItems: Object.freeze([
-    Object.freeze({ amountUsd: 640, name: "Rear bumper cover, part" }),
-    Object.freeze({ amountUsd: 185.5, name: "Left tail light assembly, part" }),
-    Object.freeze({ amountUsd: 380, name: "Labour, 4 hours" }),
-    Object.freeze({ amountUsd: 210, name: "Paint and materials" }),
-  ]),
+  operations: Object.freeze([
+    { bodyHours: 1.8, item: "Rear bumper cover", op: "Replace", partUsd: 486, refinishHours: 2.6 },
+    { bodyHours: 0.4, item: "Left tail light assembly", op: "Replace", partUsd: 214.5 },
+    { bodyHours: 3, item: "Left rear quarter panel, dent", op: "Repair", refinishHours: 2.3 },
+    {
+      bodyHours: 0.4,
+      item: "Parking sensors and rear trim",
+      op: "Remove and refit",
+      partUsd: 18.4,
+    },
+    { item: "Diagnostic scan, before and after", mechanicalHours: 0.5, op: "Scan" },
+  ] as const satisfies readonly Operation[]),
+  rates: Object.freeze({ body: 64, materials: 42, mechanical: 110, refinish: 64 }),
+  /** Sales tax on parts and paint materials. */
+  taxRate: 0.07,
 });
+
+export interface Operation {
+  readonly op: string;
+  readonly item: string;
+  readonly partUsd?: number;
+  readonly bodyHours?: number;
+  readonly refinishHours?: number;
+  readonly mechanicalHours?: number;
+}
+
+/** The hourly rates Wrenfield and Anvil agreed for network repairs: an estimate may not exceed them. */
+export const AGREED_RATES: Readonly<Record<string, number>> = Object.freeze({
+  Body: 64,
+  Mechanical: 110,
+  "Paint materials": 42,
+  Refinish: 64,
+});
+
+/** What the workshop logs between the approval and the invoice: [day after the approval, time, code, text]. */
+export const WORKSHOP_LOG = Object.freeze([
+  [1, "08:30", "car-in", "Car dropped off. Alex signed the repair order."],
+  [1, "10:15", "stripped", "Bumper off. No further damage behind it, so no supplement."],
+  [3, "15:20", "body", "Quarter panel dent repaired, new light fitted."],
+  [4, "16:40", "paint", "Bumper and quarter panel painted, colour matched."],
+  [5, "14:10", "checked", "Sensors refitted, second scan clear, final check passed."],
+] as const);

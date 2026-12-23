@@ -15,7 +15,8 @@ import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { DEMO } from "./facts.js";
-import { MOTOR_CODES, MOTOR_GRANTS } from "./grants.js";
+import { MOTOR_CODES, MOTOR_GRANTS, type MotorCode } from "./grants.js";
+import { MOTOR_CLAIM_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
 
 /** The motor claim's holder, from the holder registry: Alex. */
@@ -35,10 +36,18 @@ export const MOTOR_CLAIM_DRAWERS: readonly { path: string; label: string }[] = O
 
 /** The caveat under a refused read after a grant ended (`{org}` and `{holder}` are filled in). */
 export const MOTOR_CLAIM_REVOKE_CAVEAT =
-  "{org} keeps the records it is required to keep about the job. What has ended is its access to {holder}'s claim file at source.";
+  "{org} keeps the records it is required to keep about the job. What has ended is its access to {holder}'s claim file.";
+
+/** What the Lens calls each grant. Wrenfield holds two, so the name says which. */
+export const GRANT_NAMES: Readonly<Record<MotorCode, string>> = Object.freeze({
+  C1: "the claim permission to Wrenfield",
+  C2: "the repair permission to Anvil",
+  P1: "the policy permission to Wrenfield",
+});
 
 export interface MotorClaimLensOptions {
   drawers: { path: string; label: string }[];
+  labels: Record<string, string>;
   grants: Record<string, { label: string; purpose?: string; until?: string }>;
   recordDrawers: string[];
   revokeCaveat: string;
@@ -51,7 +60,7 @@ export function motorClaimLens(): MotorClaimLensOptions {
   for (const code of MOTOR_CODES) {
     const spec = MOTOR_GRANTS[code];
     grants[`/policies/${code.toLowerCase()}`] = {
-      label: code,
+      label: GRANT_NAMES[code],
       purpose: spec.description,
       until: spec.endLabel,
     };
@@ -59,6 +68,7 @@ export function motorClaimLens(): MotorClaimLensOptions {
   return {
     drawers: MOTOR_CLAIM_DRAWERS.map((drawer) => ({ ...drawer })),
     grants,
+    labels: { ...MOTOR_CLAIM_LABELS },
     grantsHref: appUrl("wallet", "claim/sharing"),
     ledgerHref: appUrl("wallet", "claim/sharing"),
     recordDrawers: ["/inbox/", "/policies/", "/consents/"],

@@ -6,11 +6,11 @@
  */
 
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { CLAIM_NUMBER, PATHS } from "./facts.js";
+import { PATHS } from "./facts.js";
 
 /** What the wallet lists under "Anvil did not see", with the path in Alex's pod. */
 export const NOT_FOR_THE_REPAIRER = Object.freeze([
-  { label: "Driver licence", path: PATHS.licence },
+  { label: "Driving licence", path: PATHS.licence },
   { label: "Motor policy", path: PATHS.policy },
   { label: "Incident report", path: PATHS.incident },
   { label: "Other driver's details", path: PATHS.otherParty },
@@ -93,5 +93,60 @@ export function motorClaimTotals(entries: Iterable<LensEntry>): MotorClaimTotals
   };
 }
 
-/** The claim's label in the ledger. */
-export const LEDGER_TITLE = `Claim ${CLAIM_NUMBER}: who saw what`;
+/** The three parties of the claim, as the matrix shows them. */
+export const PARTIES = ["alex", "insurer", "repairer"] as const;
+export type Party = (typeof PARTIES)[number];
+
+/** What one party did with one kind of record. */
+export interface Touch {
+  readonly read: boolean;
+  readonly wrote: boolean;
+  /** The pod refused a read of it. */
+  readonly refused: boolean;
+}
+
+/** The records of the claim, in the order the claim makes them. */
+export const RECORDS: readonly { readonly label: string; readonly path: string }[] = Object.freeze([
+  { label: "Driving licence", path: PATHS.licence },
+  { label: "Motor policy", path: PATHS.policy },
+  { label: "Incident report", path: PATHS.incident },
+  { label: "Other driver's details", path: PATHS.otherParty },
+  { label: "Photos", path: PATHS.photos },
+  { label: "Damage report", path: PATHS.damageReport },
+  { label: "Repair estimate", path: PATHS.estimate },
+  { label: "Repair invoice", path: PATHS.invoice },
+  { label: "Settlement letter", path: PATHS.settlement },
+]);
+
+export interface MatrixRow {
+  readonly label: string;
+  readonly path: string;
+  readonly parties: Readonly<Record<Party, Touch>>;
+}
+
+/** Who read, wrote or was refused each record: one row per record, counted from the log. */
+export function claimMatrix(entries: Iterable<LensEntry>): MatrixRow[] {
+  type Mutable = { -readonly [K in keyof Touch]: boolean };
+  const none = (): Mutable => ({ read: false, refused: false, wrote: false });
+  const rows = RECORDS.map((record) => ({
+    ...record,
+    parties: { alex: none(), insurer: none(), repairer: none() },
+  }));
+  for (const entry of entries) {
+    if (!inAlex(entry)) continue;
+    const party = PARTIES.find((slug) => slug === entry.actor.org);
+    const path = pathOf(entry);
+    if (party === undefined || path.endsWith(".acl")) continue;
+    const row = rows.find((candidate) =>
+      candidate.path.endsWith("/")
+        ? path.startsWith(`/${candidate.path}`)
+        : path === `/${candidate.path}`,
+    );
+    if (row === undefined) continue;
+    const touch = row.parties[party];
+    if (entry.kind === "denied") touch.refused = true;
+    else if (ok(entry) && entry.kind === "read" && entry.method === "GET") touch.read = true;
+    else if (ok(entry) && entry.kind === "write") touch.wrote = true;
+  }
+  return rows;
+}

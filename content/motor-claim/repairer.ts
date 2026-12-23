@@ -2,7 +2,8 @@
 /**
  * Anvil Collision Repair's side (steps 4, 5, 8 and 9, and its back office). Every read of Alex's
  * pod is made as the repairer, so the pod decides it under grant C2: the damage report and the
- * photos, and nothing else. Anvil keeps its own job record in its own pod.
+ * photos, and nothing else. Anvil keeps its own job record, with its own copies of the estimate and
+ * the invoice it wrote, in its own pod.
  */
 
 import {
@@ -15,8 +16,8 @@ import {
   DamageReport,
   MORT,
   type MortgageResource,
-  type RepairEstimate,
-  type RepairInvoice,
+  RepairEstimate,
+  RepairInvoice,
 } from "@mortgage/data-model";
 import { DataFactory } from "n3";
 import {
@@ -32,15 +33,20 @@ import {
   type World,
   webid,
 } from "../mortgage/world.js";
+import { addToCaseLog, type LogEntry } from "./case-log.js";
 import { alexUrl } from "./claim.js";
-import { CLAIM_NUMBER, ESTIMATE, ORG_PATHS, PATHS, PHOTOS } from "./facts.js";
+import { estimateLines, splitBill, usd } from "./estimate.js";
 import {
-  applyMotorClaimExpiries,
-  findClaimRequest,
-  motorPolicyUrl,
-  readGrantNotice,
-  requestClaimGrant,
-} from "./grants.js";
+  CLAIM_NUMBER,
+  DAY,
+  ESTIMATE,
+  ORG_PATHS,
+  PATHS,
+  PHOTOS,
+  REPAIR_ORDER,
+  WORKSHOP_LOG,
+} from "./facts.js";
+import { findClaimRequest, motorPolicyUrl, readGrantNotice, requestClaimGrant } from "./grants.js";
 import { answerMotorOnce, readMotorMessage, send } from "./messages.js";
 import { PHOTO_TYPE } from "./photos.js";
 
@@ -55,9 +61,43 @@ export async function readJob(world: World): Promise<ClaimCase | undefined> {
   return new ClaimCase(url, await readDataset(repairer, url), DataFactory);
 }
 
+/** Where Anvil keeps its own copy of the estimate or the invoice. */
+const ownCopyUrl = (world: Pick<World, "podOrigin">, name: "estimate" | "invoice"): string =>
+  podUrl(world, "repairer", `${ORG_PATHS.repairerFile}${name}`);
+
+/** Anvil's own estimate and invoice, from its own pod (it may not read them back from Alex's). */
+export async function readOwnPapers(
+  world: World,
+): Promise<{ estimate?: RepairEstimate; invoice?: RepairInvoice }> {
+  const repairer = world.fetchAs("repairer");
+  const read = async (name: "estimate" | "invoice") => {
+    const url = ownCopyUrl(world, name);
+    return (await statusOf(repairer, url)) === 200
+      ? { dataset: await readDataset(repairer, url), url }
+      : undefined;
+  };
+  const estimate = await read("estimate");
+  const invoice = await read("invoice");
+  return {
+    ...(estimate && { estimate: new RepairEstimate(estimate.url, estimate.dataset, DataFactory) }),
+    ...(invoice && { invoice: new RepairInvoice(invoice.url, invoice.dataset, DataFactory) }),
+  };
+}
+
+const entry = (world: World, time: string, code: string, text: string): LogEntry => ({
+  at: at(world, time),
+  code,
+  text,
+});
+
 async function writeJob(
   world: World,
-  fields: { status?: CaseStatusIri; acceptedEstimate?: string; description: string; time: string },
+  fields: {
+    status?: CaseStatusIri;
+    acceptedEstimate?: string;
+    log: readonly LogEntry[];
+    time: string;
+  },
 ): Promise<ClaimCase> {
   const current = await readJob(world);
   const acceptedEstimate = fields.acceptedEstimate ?? current?.acceptedEstimateIri;
@@ -66,9 +106,9 @@ async function writeJob(
     buildClaimCase({
       caseKind: MORT.CaseKind_RepairJob,
       claimFile: alexUrl(world, PATHS.claim),
-      claimNumber: CLAIM_NUMBER,
+      claimNumber: REPAIR_ORDER,
       customer: webid(world, "alex"),
-      description: fields.description,
+      description: addToCaseLog(current?.description, fields.log),
       iri: jobUrl(world),
       modified: at(world, fields.time),
       policy: motorPolicyUrl(world, "C2"),
@@ -121,8 +161,14 @@ export function takeGrantNotice(world: World, noticeUrl: string): Promise<ClaimC
     return (
       (await readJob(world)) ??
       writeJob(world, {
-        description:
-          "Job opened. The policyholder granted the damage report and the photos until the job is complete.",
+        log: [
+          entry(
+            world,
+            "11:02",
+            "opened",
+            `Job opened on Wrenfield claim ${CLAIM_NUMBER}. Alex shared the damage report and the photos.`,
+          ),
+        ],
         status: CLAIM_SCHEMA.ActiveActionStatus,
         time: "11:02",
       })
@@ -141,7 +187,10 @@ export function takeAuthorisation(
     if (estimate === undefined) throw new Error("the authorisation names no estimate of this job");
     return writeJob(world, {
       acceptedEstimate: estimate,
-      description: "Estimate approved by Wrenfield Mutual. Parts ordered.",
+      log: [
+        entry(world, "15:01", "approved", message.summary ?? "Estimate approved by Wrenfield."),
+        entry(world, "15:01", "parts", "Parts ordered."),
+      ],
       time: "15:01",
     });
   });
@@ -168,74 +217,97 @@ export async function openJob(world: World): Promise<JobView> {
 }
 
 /**
- * Step 5. The workshop opens the job (the damage report and the photos) and writes its estimate
- * into Alex's claim folder, where Wrenfield will read it. Writing again changes nothing.
+ * Step 5. The workshop opens the job (the damage report and the photos), prices the work, keeps its
+ * own copy and logs it, then writes the estimate into Alex's claim folder, where Wrenfield will
+ * read it. Writing again changes nothing.
  */
 export async function sendEstimate(
   world: World,
 ): Promise<JobView & { readonly estimate: RepairEstimate }> {
   const view = await openJob(world);
-  const estimate = buildRepairEstimate({
-    about: view.damageReport.value,
-    created: at(world, "11:40"),
-    creator: webid(world, "repairer"),
-    estimateNumber: ESTIMATE.estimateNumber,
-    iri: alexUrl(world, PATHS.estimate),
-    lineItems: ESTIMATE.lineItems.map((item) => ({ ...item })),
-    name: `Repair estimate ${ESTIMATE.estimateNumber}`,
-  });
+  const build = (iri: string) =>
+    buildRepairEstimate({
+      about: view.damageReport.value,
+      created: at(world, "11:40"),
+      creator: webid(world, "repairer"),
+      estimateNumber: ESTIMATE.estimateNumber,
+      iri,
+      lineItems: estimateLines(),
+      name: `Repair estimate ${ESTIMATE.estimateNumber}`,
+    });
+  const estimate = build(alexUrl(world, PATHS.estimate));
+  if ((await readJob(world)) !== undefined) {
+    await putResource(world.fetchAs("repairer"), build(ownCopyUrl(world, "estimate")));
+    await writeJob(world, {
+      log: [
+        entry(
+          world,
+          "11:40",
+          "estimated",
+          `Estimate ${ESTIMATE.estimateNumber} written: ${usd(estimate.totalUsd)}.`,
+        ),
+      ],
+      time: "11:40",
+    });
+  }
   await createOnce(world, estimate);
   return { ...view, estimate };
 }
 
-/** What step 8 wrote and ended. */
-export interface Completion {
-  readonly invoice: RepairInvoice;
-  readonly job: ClaimCase;
-  /** The grants Alex's wallet expired: `["C2"]` the first time. */
-  readonly expired: readonly string[];
-}
-
 /**
- * Step 8. The repair is finished: Anvil files its invoice in Alex's claim folder and closes the
- * job; Alex's wallet sees the end event's evidence (the invoice) and expires C2, which removes
- * Anvil's rules. Wrenfield is told the job is complete.
+ * Step 8, Anvil's part. The car is ready: Anvil files its invoice in Alex's claim folder, keeps
+ * its own copy, and tells Wrenfield. `closeJob` follows once Wrenfield has answered.
  */
-export async function completeJob(world: World): Promise<Completion> {
+export async function fileInvoice(world: World): Promise<RepairInvoice> {
   const url = alexUrl(world, PATHS.invoice);
-  const before = await readJob(world);
-  const invoice = buildRepairInvoice({
-    created: at(world, "16:00"),
-    creator: webid(world, "repairer"),
-    estimate: alexUrl(world, PATHS.estimate),
-    invoiceNumber: ESTIMATE.invoiceNumber,
-    iri: url,
-    lineItems: ESTIMATE.lineItems.map((item) => ({ ...item })),
-    name: `Invoice ${ESTIMATE.invoiceNumber}`,
-  });
-  if (before?.completed !== true) await createOnce(world, invoice);
-  const job =
-    before?.completed === true
-      ? before
-      : await writeJob(world, {
-          description: `Repair complete. Invoice ${ESTIMATE.invoiceNumber} filed in the policyholder's claim folder.`,
-          status: CLAIM_SCHEMA.CompletedActionStatus,
-          time: "16:02",
-        });
-  if (before?.completed !== true) {
+  const build = (iri: string) =>
+    buildRepairInvoice({
+      created: at(world, "15:55"),
+      creator: webid(world, "repairer"),
+      estimate: alexUrl(world, PATHS.estimate),
+      invoiceNumber: ESTIMATE.invoiceNumber,
+      iri,
+      lineItems: estimateLines(),
+      name: `Invoice ${ESTIMATE.invoiceNumber}`,
+    });
+  const invoice = build(url);
+  if ((await readJob(world))?.completed === true) return invoice;
+  await putResource(world.fetchAs("repairer"), build(ownCopyUrl(world, "invoice")));
+  if (await createOnce(world, invoice)) {
     await send(world, {
       from: "repairer",
       kind: MORT.MessageKind_RepairCompletion,
       objects: [url],
-      summary: `Repair on claim ${CLAIM_NUMBER} complete. Invoice ${ESTIMATE.invoiceNumber} is in the policyholder's claim folder.`,
-      time: "16:03",
+      summary: `Repair on claim ${CLAIM_NUMBER} complete. Invoice ${ESTIMATE.invoiceNumber} is in the customer's claim file.`,
+      time: "15:56",
       to: "insurer",
     });
   }
-  // Alex's wallet applies the end: the invoice is the evidence that the job is complete. This is
-  // the step's last write, so leaving the page once the tour marks it done cuts nothing short.
-  const expired = await applyMotorClaimExpiries(world, "16:05");
-  return { expired, invoice, job };
+  return invoice;
+}
+
+/** Anvil closes the job in its own record, with the workshop's log of the days in between. */
+export async function closeJob(world: World, invoice: RepairInvoice): Promise<ClaimCase> {
+  const before = await readJob(world);
+  if (before?.completed === true) return before;
+  const bill = splitBill(invoice);
+  return writeJob(world, {
+    log: [
+      ...WORKSHOP_LOG.map(([days, time, code, text]) => ({
+        at: world.calendar.clock(DAY.estimate + days, time),
+        code,
+        text,
+      })),
+      entry(
+        world,
+        "15:55",
+        "invoiced",
+        `Invoice ${invoice.invoiceNumber} filed: ${usd(bill.insurerUsd)} due from Wrenfield, ${usd(bill.customerUsd)} from Alex at pick-up.`,
+      ),
+    ],
+    status: CLAIM_SCHEMA.CompletedActionStatus,
+    time: "16:05",
+  });
 }
 
 /**
