@@ -51,12 +51,18 @@ describe("the checker catches", () => {
     expect((await errorsOf(source)).join("\n")).toMatch(/"lender-b-received" has no action/);
   });
 
+  test("an off-stage step that does not exist", async () => {
+    const source = mortgage.replace("[do: offstage desk-credit-aus]", "[do: offstage desk-credit]");
+    const errors = (await errorsOf(source)).join("\n");
+    expect(errors).toMatch(/no tour step "desk-credit"/);
+    expect(errors).toMatch(/tour step "desk-credit-aus" is never shown or run/);
+  });
+
   test("a missing card, an unknown action, Lens view and organisation", async () => {
     const source = mortgage
       .replace("[do: card copies]", "[do: card nothing-here]")
       .replace("[do: ring-lens map]", "[do: ring-lens edge:nobody]")
-      .replace("[do: lens not-shared]", "[do: lens everything]")
-      .replace("[do: lens totals]", "[do: lens totals]\n[do: zoom 2]");
+      .replace("[do: lens totals]", "[do: lens everything]\n[do: zoom 2]");
     const errors = (await errorsOf(source)).join("\n");
     expect(errors).toMatch(/no slide "nothing-here"/);
     expect(errors).toMatch(/no organisation "nobody"/);
@@ -74,9 +80,8 @@ describe("the checker catches", () => {
 
   test("a spoken total that differs from the ledger", async () => {
     const errors = await errorsOf(mortgage, [
-      { says: "Thirteen applications.", metric: "registry.apps", value: 13 },
-      { says: "Nine grants.", metric: "grants.total", value: 8 },
-      { says: "No documents uploaded.", metric: "uploads", value: 0 },
+      { says: "Nine organisations were given access.", metric: "grants.total", value: 8 },
+      { says: "Alex uploaded no documents.", metric: "uploads", value: 0 },
     ]);
     expect(errors.join("\n")).toMatch(/says 9, claims 8/);
     expect(errors.join("\n")).toMatch(/grants.total is 9 in content\//);
@@ -96,14 +101,16 @@ describe("the checker catches", () => {
 
   test("a number spoken over the totals with no claim behind it", async () => {
     const errors = await errorsOf(mortgage, [
-      { says: "Thirteen applications.", metric: "registry.apps", value: 13 },
+      { says: "Alex uploaded no documents.", metric: "uploads", value: 0 },
     ]);
-    expect(errors.join("\n")).toMatch(/"Nine grants\." states a total with no entry/);
+    expect(errors.join("\n")).toMatch(
+      /"Nine organisations were given access\." states a total with no entry/,
+    );
   });
 
   test("words that drift from the script of record", async () => {
-    const source = mortgage.replace("The bank does the same for savings.", "The bank does too.");
-    expect((await errorsOf(source)).join("\n")).toMatch(/mortgage#ready: spoken words differ/);
+    const source = mortgage.replace("Alex approves it.", "Alex says yes.");
+    expect((await errorsOf(source)).join("\n")).toMatch(/mortgage#apply: spoken words differ/);
   });
 });
 

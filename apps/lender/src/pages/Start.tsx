@@ -80,7 +80,7 @@ export function StartPage() {
         </section>
         <section className="choice" aria-labelledby="hand-heading">
           <h2 id="hand-heading">Fill in by hand</h2>
-          <p>Type everything in and upload payslips, statements and your contract.</p>
+          <p>Type everything in and upload pay stubs, statements and your contract.</p>
           <Link href="/manual" className="button button-quiet">
             See what that takes
           </Link>

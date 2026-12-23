@@ -55,12 +55,16 @@ export const ACTION_ARITY: Record<string, [number, number]> = {
   card: [1, 1],
   step: [1, 1],
   act: [0, 0],
+  offstage: [1, -1],
   ring: [1, 1],
   lens: [1, 1],
   "ring-lens": [1, 1],
   chip: [0, -1],
   open: [1, 2],
 };
+
+/** Steps no runner covers (`SKIPPED_IN_CATCH_UP`, content/mortgage/catch-up.ts). */
+const UNSEEN_NEVER = new Set(["wallet-prove", "lender-b-received"]);
 
 export const LENS_VIEWS = [
   "map",
@@ -222,6 +226,19 @@ export async function checkDemo(
             currentStep = arg;
             actedOn = undefined;
             break;
+          case "offstage":
+            // Done for real, but not shown: these count as visited, in their place in the tour.
+            for (const id of a.args) {
+              if (!stepIds.includes(id)) add("error", at, `no tour step "${id}"`);
+              else if (tour && UNSEEN_NEVER.has(id))
+                add("error", at, `"${id}" cannot run off stage: show it, or leave it out`);
+              else {
+                if (visited.includes(id)) add("warning", at, "step shown or run twice");
+                visited.push(id);
+              }
+              acted.add(id);
+            }
+            break;
           case "act": {
             if (!currentStep) add("error", at, "act before any step");
             else if (actedOn === currentStep) add("error", at, "a second act on the same step");
@@ -270,7 +287,7 @@ export async function checkDemo(
 
   if (tour) {
     for (const s of tour) {
-      if (!visited.includes(s.id)) add("error", id, `tour step "${s.id}" is never shown`);
+      if (!visited.includes(s.id)) add("error", id, `tour step "${s.id}" is never shown or run`);
       else if (s.action && !acted.has(s.id))
         add("note", id, `step "${s.id}" is shown but its action ("${s.action.label}") is not done`);
     }

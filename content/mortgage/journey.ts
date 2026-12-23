@@ -689,7 +689,7 @@ export const agents = {
         kind: "no-solid",
         org: "county",
         refs: recorded,
-        text: "The land register is public by law. The deed and the mortgage are recorded in the county's own system, readable by anyone. Nothing was read from Alex's vault.",
+        text: "Land records are public by law. The deed and the mortgage are recorded in the county's own system, readable by anyone. Nothing was read from Alex's vault.",
       });
       return deliver(world, {
         from: "county",

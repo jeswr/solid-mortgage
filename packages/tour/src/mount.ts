@@ -81,6 +81,8 @@ export interface MountedDemo {
 export interface DemoApi {
   goto(stepId: string): Promise<void>;
   act(): Promise<string>;
+  /** Run steps without showing them, for the video recorder; throws at one that cannot be run. */
+  run(stepIds: readonly string[]): Promise<void>;
   lens(view: LensView): void;
   present(on: boolean): Promise<void>;
   totals(): LedgerTotals;
@@ -357,6 +359,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   const api: DemoApi = {
     goto: async (id) => tour?.goto(id),
     act: async () => (tour ? tour.act() : "no-action"),
+    run: async (ids) => tour?.runUnseen(ids),
     lens: (view) => lens.view(view),
     present: async (onOff) => {
       if (tour) await tour.setMode(onOff ? "present" : "guided");

@@ -27,6 +27,7 @@ export interface Cards {
 export interface DemoApi {
   goto(stepId: string): Promise<void>;
   act(): Promise<string>;
+  run(stepIds: string[]): Promise<void>;
   lens(view: string): void;
   totals(): unknown;
   state(): { step?: string; done: string[]; mode: string } | undefined;

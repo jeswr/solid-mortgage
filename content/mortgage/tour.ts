@@ -88,7 +88,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Start", target: "tour-start" },
     app: "welcome",
-    body: "Alex Rivera is buying 14 Larch Lane for $425,000. Alex keeps personal data in a data vault: a Solid pod Alex controls, acting as a vault. Organisations must ask first. The Solid Lens on the right shows every read, write and permission. Press Start.",
+    body: "Alex Rivera is buying a $425,000 house. Today lender, investor and servicer each collect and check the same records. Here they are signed once, into Alex's data vault (a Solid pod), and each company reads only its part. The Lens shows every read. Press Start.",
     chapter: "Welcome",
     clock: { day: DAY.credentials },
     done: { event: read("alex", "/") },
@@ -109,7 +109,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Sign and send", target: "payroll-sign-send" },
     app: "payroll",
-    body: "Ledgerly runs payroll for Alex's employer. Alex asks it for a signed statement of job and income. Ledgerly asks for one slot in the vault, Alex approves, and Ledgerly writes the credential into it. Here the demo approves for you; from step 7 you decide.",
+    body: "Ledgerly runs payroll for Alex's employer. Alex asks it for a signed statement of job and income. Ledgerly asks for one slot in the vault and writes the signed record. Here the demo approves for you; you decide the important ones. Press Sign and send.",
     chapter: "1 Get ready",
     clock: { day: DAY.credentials },
     done: { event: put("alex", "/credentials/employment-income") },
@@ -130,7 +130,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       headline:
         "A signed credential is written to the vault. The payroll provider keeps the source record",
       notShared: [
-        "Payslips and pay history stay with Ledgerly",
+        "Pay stubs and pay history stay with Ledgerly",
         "Ledgerly can write its own credential. It cannot read anything in the vault",
       ],
     },
@@ -248,7 +248,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Copperfield Mortgage holds a yes to each question and the names of the issuers that vouch for the answers. It has no income figure, no score and no access to the vault. Look at what it received.",
     chapter: "2 Shop",
     clock: { day: DAY.credentials },
-    done: { target: "lender-b-received" },
+    done: { event: read("lender-b", "/quotes/prequalification"), target: "lender-b-received" },
     expect: [read("lender-b", "/quotes/prequalification")],
     id: "lender-b-received",
     lens: {
@@ -290,7 +290,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       ],
       headline:
         "A grant: which resources, why, until when, and who else (the underwriting service)",
-      notShared: ["Bank transactions", "Payslips", "The full credit file"],
+      notShared: ["Bank transactions", "Pay stubs", "The full credit file"],
     },
     mode: "interactive",
     path: "/requests",
@@ -303,7 +303,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Submit application", target: "lender-submit-application" },
     app: "lender",
-    body: "Juniper fills the application from the vault and checks each credential's signature with its issuer. Alex types the Social Security number: the vault holds only the last four digits. With six items in, the application exists. Press Submit.",
+    body: "Juniper fills the application from the vault. It checks each signature against the issuer's published key, and that nothing was revoked; no issuer has to answer a call. Alex types the Social Security number, because the vault holds only its last four digits. Press Submit.",
     chapter: "3 Apply",
     clock: { day: DAY.application },
     done: { event: put("alex", "/mortgage/juniper/application") },
@@ -330,7 +330,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       headline:
         "The form is filled from the vault; each field shows its issuer. Six items complete: the clock starts",
       notShared: [
-        "Payslips and bank statements",
+        "Pay stubs and bank statements",
         "The full Social Security number is stored in no vault",
       ],
     },
@@ -387,7 +387,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Castellan did not take Juniper's word for the figures. It read income and assets in Alex's vault, as the grant allows, checked each signature, and took credit from the bureau's report. Its findings are a recommendation; a person at Juniper decides. Look at the checks.",
     chapter: "3 Apply",
     clock: { day: DAY.application },
-    done: { target: "aus-source-checks" },
+    done: {
+      event: read("aus", "/casefiles/JHL-1001/source-checks/"),
+      target: "aus-source-checks",
+    },
     expect: [
       read("aus", "/casefiles/JHL-1001/source-checks/"),
       read("aus", "/casefiles/JHL-1001/findings"),
@@ -650,7 +653,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Sign", target: "title-sign" },
     app: "title",
-    body: "Closing day. Alex signs the note electronically with Sextant, the settlement agent, then the mortgage and the deed. Alex's copies and the settlement statement go into the vault. The signing here is simulated. A purchase loan has no three-day right to cancel. Press Sign.",
+    body: "Closing day. Alex signs the note electronically with Sextant, the settlement agent, then the mortgage. The seller signs the deed. Alex's copies and the settlement statement go into the vault. The signing here is simulated. Press Sign.",
     chapter: "5 Closing",
     clock: { day: DAY.closing },
     done: { event: put("alex", "/mortgage/closing/settlement-statement") },
@@ -689,7 +692,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Record", target: "county-record" },
     app: "county",
-    body: "Sextant sends the deed and the mortgage to the Marlow County recorder. The land register is public, so the county reads nothing from Alex's vault. Sextant then puts a receipt in the vault that links to the public record. Press Record.",
+    body: "Sextant sends the deed and the mortgage to the Marlow County recorder. Land records are public, so the county reads nothing from Alex's vault. Sextant then puts a receipt in the vault that links to the public record. Press Record.",
     chapter: "5 Closing",
     clock: { day: DAY.closing },
     done: { event: put("alex", "/mortgage/closing/recording-receipt") },
@@ -703,10 +706,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "county-record",
     lens: {
       chips: [
-        { kind: "no Solid in this step", label: "The public land register" },
+        { kind: "no Solid in this step", label: "The public land records" },
         { kind: "pod write", label: "Recording receipt" },
       ],
-      headline: "No Solid here: the land register is public. The receipt is linked from the vault",
+      headline: "No Solid here: land records are public. The receipt is linked from the vault",
     },
     mode: "interactive",
     path: "/intake",
@@ -758,7 +761,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-approve-g8" },
     app: "wallet",
-    body: "Marigold now collects Alex's payments. The transfer needed no consent. Marigold asks for only three things: contact details, the insurance evidence and a payment instruction. Alex approves and sets up the monthly payment. Read the request, then press Approve.",
+    body: "Marigold now collects Alex's payments. The transfer needed no consent. Marigold reads three things: contact details, the insurance evidence and a payment instruction. It gets one drawer for its own notices. Alex approves and sets up the monthly payment. Press Approve.",
     chapter: "6 After closing",
     clock: { day: DAY.servicingTransfer },
     done: { event: put("alex", "/mortgage/servicing/transfer-notice") },
@@ -781,7 +784,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "pod read", label: "Three resources" },
         { kind: "pod write", label: "Transfer notice and escrow statement" },
       ],
-      headline: "The new servicer asks for three things and nothing more",
+      headline: "The new servicer reads three things, and has one drawer for its notices",
       notShared: ["Income", "Assets", "Credit", "Identity", "The loan application"],
     },
     mode: "interactive",
@@ -796,7 +799,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Revoke", target: "wallet-revoke-juniper" },
     app: "wallet",
-    body: "Juniper no longer owns or services the loan, but its grant would run for weeks more. Alex ends it now. The wallet records the withdrawal and rewrites the access rules, so Juniper is no longer on them. Press Revoke.",
+    body: "Juniper no longer owns or services the loan, but its permission would run for weeks more. Alex ends it now. That also ends the reads given through it, Castellan's and the credit bureau's. The records already checked stay on file. Press Revoke.",
     chapter: "6 After closing",
     clock: { day: DAY.revoke },
     done: { event: put("alex", "/consents/g4-withdrawn") },
@@ -813,7 +816,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "grant", label: "Juniper's access withdrawn" },
         { kind: "pod write", label: "Access rules rewritten" },
       ],
-      headline: "The grant is withdrawn; the access rule is removed",
+      headline: "The permission is withdrawn, and the vault's access rule is removed",
     },
     mode: "interactive",
     path: "/sharing",
@@ -826,7 +829,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Read bank data again", target: "desk-read-again" },
     app: "lender-desk",
-    body: "Back at Juniper's desk, send the same read as on application day: Alex's asset credential. The vault refuses. Juniper still holds the loan file it is required to keep. What has ended is its access to Alex's data at source.",
+    body: "Juniper tries the same read as on application day: Alex's bank record. The vault refuses. Juniper keeps the loan file from closing day, as the law requires. What it can no longer do is look at Alex's accounts today. Press the button.",
     chapter: "6 After closing",
     clock: { day: DAY.revoke },
     done: {
@@ -847,12 +850,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "denied-read",
     lens: {
       chips: [{ kind: "denied", label: "403, refused" }],
-      headline: "403. The vault refused. Records Juniper must keep by law are unaffected",
+      headline: "403. The vault refused: Juniper's access has ended",
     },
     mode: "interactive",
     path: "/loans/JHL-1001/verifications",
     realWorld: {
-      rule: "Juniper still holds the loan file it is required to keep. What has ended is its access to Alex's data at source.",
+      rule: "Today a borrower has no single place to see, or end, the access that past lenders were given to their data.",
       stage: "After the loan is sold",
     },
     title: "Juniper asks again and is refused",
@@ -862,7 +865,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "That is the whole mortgage. The ledger is built from the vault's own request log: who read what, under which grant, which grants ended, and what was never shared. Alex uploaded no document at any point.",
     chapter: "Summary",
     clock: { day: DAY.revoke },
-    done: { target: "journey-ledger" },
+    done: { event: read("alex", "/policies/"), target: "journey-ledger" },
     expect: [read("alex", "/policies/"), read("alex", "/consents/")],
     id: "ledger",
     lens: {
@@ -889,6 +892,7 @@ export const SHORT_TOUR: readonly string[] = Object.freeze([
   "wallet-prove",
   "apply-consent",
   "apply-submit",
+  "aus-source-checks",
   "refresh-clear",
   "revoke-juniper",
   "denied-read",

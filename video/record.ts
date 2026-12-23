@@ -73,7 +73,7 @@ const { values: argv } = parseArgs({
 
 const log = (s: string) => console.log(s);
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-/** George reads at about 2.6 words a second here; drafts use that guess. */
+/** A narrator reads at about 2.6 words a second here; drafts use that guess. */
 const estimate = (t: string) => Math.max(0.8, t.split(/\s+/).filter(Boolean).length / 2.6);
 
 export async function probeDuration(file: string): Promise<number> {

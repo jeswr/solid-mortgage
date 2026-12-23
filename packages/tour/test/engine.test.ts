@@ -122,6 +122,39 @@ describe("TourEngine", () => {
     expect(t.current?.id).toBe("certify");
   });
 
+  it("runs steps unseen while the page and the current step stay, for the video recorder", async () => {
+    const ran: string[] = [];
+    const runStep = (step: { id: string }) =>
+      step.id === "finish"
+        ? undefined
+        : async () => {
+            if (step.id === "certify") throw new Error("refused");
+            ran.push(step.id);
+          };
+    const t = await TourEngine.create(options({ runStep }));
+    await t.runUnseen(["permit"]);
+    expect(ran).toEqual(["permit"]);
+    expect(t.isDone("permit")).toBe(true);
+    expect(t.current?.id).toBe("certify");
+    await expect(t.runUnseen(["finish"])).rejects.toThrow("cannot run step: finish");
+    await expect(t.runUnseen(["certify"])).rejects.toThrow("could not run step: certify");
+    expect(t.isDone("certify")).toBe(false);
+  });
+
+  it("the short version lets a step with nothing to press be passed", async () => {
+    const [first, second, ...rest] = TRAIL_TOUR;
+    if (!first || !second) throw new Error("fixture too short");
+    const { action: _, ...look } = first;
+    const steps = [{ ...look, mode: "summary" as const }, second, ...rest];
+    const t = await TourEngine.create(
+      options({ steps, short: ["certify", "finish"], runStep: () => async () => {} }),
+      { route: "short" },
+    );
+    expect(t.mustDo).toBe(false);
+    await t.next();
+    expect(t.current?.id).toBe("finish");
+  });
+
   it("the short version hands the visitor a step it could not run", async () => {
     const runStep = () => async () => {
       throw new Error("refused");

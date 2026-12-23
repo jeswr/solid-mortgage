@@ -33,13 +33,13 @@ export function Dashboard() {
           <p className="small">Since {shortDate(EMPLOYMENT.startDate)}</p>
         </section>
         <section className="tile" aria-labelledby="pay-heading">
-          <h2 id="pay-heading">Last payslip</h2>
+          <h2 id="pay-heading">Last pay stub</h2>
           <p className="big">{latest === undefined ? "…" : usd(latest.grossUsd)}</p>
           <p className="small">
             {latest === undefined ? "" : `${latest.period}, paid ${shortDate(latest.payDate)}`}
           </p>
           <p className="figure-tag">{FIGURE_TAG}</p>
-          <Link href="/pay">All payslips</Link>
+          <Link href="/pay">All pay stubs</Link>
         </section>
         <section className="tile" aria-labelledby="issued-heading">
           <h2 id="issued-heading">Verifications issued</h2>

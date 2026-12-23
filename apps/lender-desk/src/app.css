@@ -363,8 +363,8 @@ table.grid.pipeline td {
   padding: 8px 12px;
   margin-top: 8px;
 }
-.denied table.grid {
-  background: var(--desk-surface);
+.kept {
+  margin-top: 16px;
 }
 .denied-line {
   font-weight: 600;

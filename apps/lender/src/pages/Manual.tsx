@@ -6,7 +6,7 @@ import { Link } from "wouter";
 import { org } from "../org.ts";
 
 const PAPERWORK = [
-  "Two recent payslips and two years of W-2 forms",
+  "Two recent pay stubs and two years of W-2 forms",
   "Two months of statements for every bank account",
   "A government photo ID",
   "The signed purchase agreement",

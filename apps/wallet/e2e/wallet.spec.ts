@@ -281,7 +281,7 @@ test("step 7: Juniper's request explained, approved, enforced, and the visitor s
   await expect(card).toContainText("Juniper Home Loans");
   await expect(card).toContainText("may read");
   await expect(card).toContainText("Castellan Housing Finance may read");
-  await expect(card).toContainText("Until Day");
+  await expect(card).toContainText(/Until \w+ \d+, \d{4}, or when you end it/);
   await page.locator('[data-tour="wallet-approve-g4"]').click();
   await page.waitForURL(/\/lender\/application$/);
   expect(await harness.status("alex", "alex", "policies/g4")).toBe(200);
