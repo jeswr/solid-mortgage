@@ -2,7 +2,13 @@
 /** The estimate's arithmetic, the insurer's checks on it, the split at the deductible, the log. */
 import { describe, expect, test } from "vitest";
 import { addToCaseLog, parseCaseLog } from "../../motor-claim/case-log.js";
-import { checkEstimate, estimateLines, groupLines, splitBill } from "../../motor-claim/estimate.js";
+import {
+  checkEstimate,
+  estimateLines,
+  groupLines,
+  splitBill,
+  splitDetail,
+} from "../../motor-claim/estimate.js";
 import { photoFiles } from "../../motor-claim/photos.js";
 
 const REPORT = "https://pods.test/damage-report";
@@ -26,6 +32,18 @@ describe("the repair estimate", () => {
       ["Tax", 64.73],
     ]);
     expect(total(estimateLines())).toBe(1716.43);
+  });
+
+  test("each labour line's hours are the sum of the hours per item in its brackets", () => {
+    const labour = estimateLines().filter((line) => line.name.startsWith("Labour: "));
+    expect(labour).toHaveLength(3);
+    for (const line of labour) {
+      const { detail, text } = splitDetail(line.name);
+      const items = (detail ?? "").split(", ").map((item) => Number(item.split(" ").at(-1)));
+      const sum = items.reduce((a, b) => a + b, 0);
+      expect(sum, line.name).toBeCloseTo(Number(/([0-9.]+) h at/.exec(text)?.[1]), 5);
+    }
+    expect(splitDetail("Rear bumper cover, new")).toEqual({ text: "Rear bumper cover, new" });
   });
 
   test("passes the insurer's checks; a wrong sum, rate, hour count or subject fails one", () => {

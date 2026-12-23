@@ -118,7 +118,9 @@ test("steps 5, 8 and 9 from their tour buttons: estimate, completion, then the p
   await expect(page.getByTestId("job-status")).toHaveText("Complete", { timeout: 60_000 });
   await expect(page.locator('[data-tour="repairer-complete-job"]')).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Job progress" })).not.toContainText("To do");
-  await expect(page.getByText("Wrenfield pays", { exact: true }).locator("..")).toContainText("$1,216.43");
+  await expect(page.getByText("Wrenfield pays", { exact: true }).locator("..")).toContainText(
+    "$1,216.43",
+  );
   await expect(page.getByText(/^Alex pays at pick-up/).locator("..")).toContainText("$500.00");
   await checkPage(page);
   const invoice = await readAs(page, "alex", `${CLAIM}/invoice`);
