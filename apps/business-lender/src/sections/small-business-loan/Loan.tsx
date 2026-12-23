@@ -190,13 +190,18 @@ function Result({ met, words }: { met: boolean; words?: string }) {
 /** The two measures against the minimums, from Brackenridge's own credit file. */
 function MeasuresTable({
   columns,
+  due,
   testId,
 }: {
   columns: readonly { label: string; coverage: number; balance: number }[];
+  /** A test still to run: its name heads the last column, and no result is shown yet. */
+  due?: string;
   testId: string;
 }) {
   const last = columns.at(-1);
   if (last === undefined) return null;
+  const result = (met: boolean) =>
+    due === undefined ? <Result met={met} /> : <Result met={false} words="Not tested yet" />;
   return (
     <div className="table-wrap">
       <table className="table" data-testid={testId}>
@@ -209,7 +214,7 @@ function MeasuresTable({
                 {column.label}
               </th>
             ))}
-            <th scope="col">Result</th>
+            <th scope="col">{due ?? "Result"}</th>
           </tr>
         </thead>
         <tbody>
@@ -221,9 +226,7 @@ function MeasuresTable({
                 {column.coverage.toFixed(2)}x
               </td>
             ))}
-            <td>
-              <Result met={last.coverage >= MIN_COVERAGE} />
-            </td>
+            <td>{result(last.coverage >= MIN_COVERAGE)}</td>
           </tr>
           <tr>
             <th scope="row">Average balance</th>
@@ -233,9 +236,7 @@ function MeasuresTable({
                 {usd(column.balance)}
               </td>
             ))}
-            <td>
-              <Result met={last.balance >= MIN_BALANCE} />
-            </td>
+            <td>{result(last.balance >= MIN_BALANCE)}</td>
           </tr>
         </tbody>
       </table>
@@ -505,12 +506,9 @@ interface DecisionView {
 
 async function loadDecision(): Promise<DecisionView> {
   const here = await world();
-  const { readAssessment, readDelivered } = await lender();
-  // Read back as Brackenridge, under the S2 write-back it holds on the three documents.
-  const [delivered, assessment] = await Promise.all([
-    readDelivered(here, LENDER),
-    readAssessment(here),
-  ]);
+  const { readAssessment, readKeptCopies } = await lender();
+  // From our own credit file, so the page says what was sent after our 30-day access has ended.
+  const [delivered, assessment] = await Promise.all([readKeptCopies(here), readAssessment(here)]);
   return { delivered, ...(assessment === undefined ? {} : { assessment }) };
 }
 
@@ -586,7 +584,8 @@ function DeliveredDocuments({ delivered }: { delivered: Delivered }) {
             </p>
             <p className="loan-notice">{notice.description}</p>
             <p className="muted small">
-              In Northwind's data vault, where it stays when our access ends.
+              Sent to Northwind's data vault, where it stays when our access ends. This page shows
+              the copy in our own credit file.
             </p>
           </>
         )}
@@ -610,7 +609,7 @@ export function LoanDecision() {
   const decide = useAction();
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const delivered = view?.delivered;
-  const sent = delivered?.decision?.issued;
+  const sent = delivered?.notice?.issued;
   return (
     <LoanPage title="Credit decision">
       <Loading outcome={outcome} />
@@ -661,7 +660,27 @@ interface CovenantView {
   test?: CashFlowAssessment;
 }
 
+/** Is the visitor on the tour's quarterly step (and not looking around by themselves)? */
+const onQuarterStep = () => new URLSearchParams(window.location.search).get("step") === "quarter";
+
+let arriving: Promise<unknown> | undefined;
+
+/**
+ * The tour opens this page a quarter later: the calendar moves on, our 30-day access ends and the
+ * bank adds its new months before anyone presses anything. Once per page.
+ */
+async function arriveAtQuarter(): Promise<void> {
+  const steps = await journey();
+  if (!(await steps.loanIsOpen(await world()))) return;
+  arriving ??= (async () => steps.quarterArrives(await world(DAY.quarter)))().catch((error) => {
+    arriving = undefined;
+    throw error;
+  });
+  await arriving;
+}
+
 async function loadCovenants(): Promise<CovenantView> {
+  if (onQuarterStep()) await arriveAtQuarter();
   const here = await world();
   const { readAssessment, readCovenantTest } = await lender();
   const [origin, test] = await Promise.all([readAssessment(here), readCovenantTest(here, 1)]);
@@ -677,7 +696,7 @@ function MonthsTested({ rows }: { rows: readonly MonthlyCashFlowInit[] }) {
           The three months read from Northwind's data vault.
           {paying === undefined
             ? ""
-            : ` The new loan payment starts in ${month(paying.periodStart)}.`}
+            : ` The new loan payment starts in ${month(paying.periodStart)}; the coverage above counts it in all three months.`}
         </caption>
         <thead>
           <tr>
@@ -736,7 +755,11 @@ export function LoanCovenants() {
             <p className="muted">There is no loan to test yet.</p>
           )
         ) : (
-          <MeasuresTable testId="lender-covenant-table" columns={columns} />
+          <MeasuresTable
+            testId="lender-covenant-table"
+            columns={columns}
+            {...(test === undefined ? { due: "Quarter 1" } : {})}
+          />
         )}
         <p className="muted small">
           {test === undefined

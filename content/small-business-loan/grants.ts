@@ -142,7 +142,7 @@ export const LOAN_GRANTS: Readonly<Record<LoanGrantCode, LoanGrantSpec>> = Objec
     purposeText: "Covenant monitoring",
     reserve: [],
     to: "business-lender",
-    untilLabel: "quarterly, until repaid",
+    untilLabel: "until the loan is repaid",
   },
 });
 

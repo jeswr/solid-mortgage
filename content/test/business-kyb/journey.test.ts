@@ -197,12 +197,11 @@ describe("business KYB, step by step", () => {
       ["Marcus Webb", 1800],
       ["Dana Reyes", 1200],
     ]);
-    expect(result.screened.map((s) => s.outcome)).toEqual([
-      "cleared",
-      "clear",
-      "clear",
-      "clear",
-      "clear",
+    // Screened: the company and the people the bank must identify, not the smaller owners.
+    expect(result.screened.map((s) => [s.name, s.outcome])).toEqual([
+      ["Northwind Logistics LLC", "cleared"],
+      ["Jordan Blake", "clear"],
+      ["Priya Nandakumar", "clear"],
     ]);
     expect(result.rating.rating).toBe("low");
     expect((await probe(() => readRating(h.world())))?.description).toContain("Next review");

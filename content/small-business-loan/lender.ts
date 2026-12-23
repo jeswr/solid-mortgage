@@ -48,6 +48,7 @@ import {
 } from "../mortgage/world.js";
 import {
   cashFlowUrl,
+  firstPaymentMonth,
   inBand,
   isEmptyRecord,
   type Measures,
@@ -55,7 +56,7 @@ import {
   readCashFlow,
   testCovenants,
 } from "./cash-flow.js";
-import { COVENANTS, HOLDER, LENDER_PATHS, LOAN, LOAN_PAYMENT, PATHS, usd } from "./facts.js";
+import { COVENANTS, DAY, HOLDER, LENDER_PATHS, LOAN, LOAN_PAYMENT, PATHS, usd } from "./facts.js";
 
 const LENDER = "business-lender" as const;
 
@@ -240,31 +241,35 @@ export interface Decision {
 /**
  * Step 5. Approve with conditions (the covenants), and write three documents into Northwind's
  * `loans/brackenridge/` under S2: the decision, the loan terms, and the notice of action taken.
+ * Brackenridge keeps a copy of each in its own credit file (12 CFR 1002.12(b)): its access to
+ * Northwind's pod ends with S2. The notice's copy goes in last, once everything was delivered.
  */
 export async function decide(world: World, time = "15:00"): Promise<Decision> {
   const assessment = await readAssessment(world);
   if (assessment === undefined) throw new Error("Brackenridge decides only after its assessment");
   const lender = world.fetchAs(LENDER);
   const issued = at(world, time);
-  const decision = await putResource(
-    lender,
+  const file = {
+    decision: lenderUrl(world, LENDER_PATHS.decision),
+    notice: lenderUrl(world, LENDER_PATHS.notice),
+    terms: lenderUrl(world, LENDER_PATHS.terms),
+  };
+  const decisionAt = (iri: string) =>
     buildUnderwritingDecision({
       approvedAmountUsd: LOAN.principalUsd,
       conditions: COVENANTS.map((covenant) => `Covenant, tested quarterly: ${covenant.name}`),
       creator: webid(world, LENDER),
       decisionStatus: MORT.DecisionStatus_ApprovedWithConditions,
       evaluates: assessment.value,
-      iri: holderUrl(world, PATHS.decision),
+      iri,
       issued,
-    }),
-  );
-  const terms = await putResource(
-    lender,
+    });
+  const termsAt = (iri: string) =>
     buildBusinessLoanTerms({
       borrower: webid(world, HOLDER),
       covenants: COVENANTS,
       interestRate: LOAN.interestRate,
-      iri: holderUrl(world, PATHS.terms),
+      iri,
       issued,
       lender: webid(world, LENDER),
       loanNumber: LOAN.loanNumber,
@@ -272,21 +277,24 @@ export async function decide(world: World, time = "15:00"): Promise<Decision> {
       name: `${LOAN.name}: ${LOAN.purpose}`,
       principalUsd: LOAN.principalUsd,
       termMonths: LOAN.termMonths,
-    }),
-  );
-  const notice = await putResource(
-    lender,
+    });
+  const noticeAt = (iri: string, about: string) =>
     buildDeliveredDocument({
-      about: decision,
+      about,
       creator: webid(world, LENDER),
       description: `Brackenridge Bank approved your application for a ${usd(LOAN.principalUsd)} ${LOAN.name.toLowerCase()} on the terms delivered with this notice, subject to two financial covenants tested quarterly. Reasons: identity, ownership and tax compliance were checked with the organisations that signed them, and twelve months of cash flow show debt service coverage of ${assessment.debtServiceCoverageRatio.toFixed(2)}x with the new payment.`,
       identifier: "Notice of action taken (12 CFR 1002.9)",
-      iri: holderUrl(world, PATHS.notice),
+      iri,
       issued,
       loanNumber: LOAN.loanNumber,
       name: "Notice of action taken: approved",
-    }),
-  );
+    });
+  const decision = await putResource(lender, decisionAt(holderUrl(world, PATHS.decision)));
+  const terms = await putResource(lender, termsAt(holderUrl(world, PATHS.terms)));
+  await putResource(lender, decisionAt(file.decision));
+  await putResource(lender, termsAt(file.terms));
+  const notice = await putResource(lender, noticeAt(holderUrl(world, PATHS.notice), decision));
+  await putResource(lender, noticeAt(file.notice, file.decision));
   world.note({
     kind: "org-to-org",
     org: LENDER,
@@ -304,17 +312,37 @@ export interface Delivered {
 
 /** What Brackenridge delivered into Northwind's pod, read as `reader` (default Northwind). */
 export async function readDelivered(world: World, reader: PodOwner = HOLDER): Promise<Delivered> {
+  return readDocuments(world, reader, {
+    decision: holderUrl(world, PATHS.decision),
+    notice: holderUrl(world, PATHS.notice),
+    terms: holderUrl(world, PATHS.terms),
+  });
+}
+
+/** Brackenridge's own copies of what it delivered, whatever access it still has. */
+export async function readKeptCopies(world: World): Promise<Delivered> {
+  return readDocuments(world, LENDER, {
+    decision: lenderUrl(world, LENDER_PATHS.decision),
+    notice: lenderUrl(world, LENDER_PATHS.notice),
+    terms: lenderUrl(world, LENDER_PATHS.terms),
+  });
+}
+
+async function readDocuments(
+  world: World,
+  reader: PodOwner,
+  urls: Readonly<Record<keyof Delivered, string>>,
+): Promise<Delivered> {
   const fetcher = world.fetchAs(reader);
-  const load = async (path: string) => {
-    const url = holderUrl(world, path);
+  const load = async (url: string) => {
     if ((await statusOf(fetcher, url)) !== 200) return undefined;
     const dataset = await readDataset(fetcher, url);
     return dataset.size === 0 ? undefined : { dataset, url };
   };
   const [decision, terms, notice] = await Promise.all([
-    load(PATHS.decision),
-    load(PATHS.terms),
-    load(PATHS.notice),
+    load(urls.decision),
+    load(urls.terms),
+    load(urls.notice),
   ]);
   return {
     ...(decision === undefined
@@ -340,7 +368,8 @@ export interface CovenantTest {
 
 /**
  * Step 7. The quarterly covenant test: read the cash flow under S3, measure the last three months
- * (the loan's payment is in their debt service already), keep the result in Brackenridge's file.
+ * and keep the result in Brackenridge's file. The loan's payment counts in all three: a month
+ * before the first payment, which the record shows without it, has it added.
  * A refused read throws `PodRequestError`.
  */
 export async function testQuarter(
@@ -349,7 +378,8 @@ export async function testQuarter(
   time = "09:30",
 ): Promise<CovenantTest> {
   const record = await readCashFlow(world, LENDER);
-  const measures = measure(record, 3);
+  const firstPayment = firstPaymentMonth(world, DAY.decision);
+  const measures = measure(record, 3, LOAN_PAYMENT, firstPayment);
   const covenants = testCovenants(measures);
   await ensureContainers(world, [LENDER_PATHS.credit, LENDER_PATHS.file]);
   const saved = await putResource(

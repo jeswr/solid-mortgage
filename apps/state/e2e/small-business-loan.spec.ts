@@ -35,7 +35,7 @@ test("step 2 from its tour button: the credential lands in Northwind's pod", asy
   const credential = await readAs(page, "northwind", "northwind/credentials/tax-compliance");
   expect(credential.status).toBe(200);
   expect(credential.body).toContain("TaxComplianceCredential");
-  expect(credential.body).toContain("4417");
+  expect(credential.body).toContain("6038");
   // The department keeps an issuance record and its status list, not the credential.
   expect((await readAs(page, "state", "state/issued/tax-compliance-northwind-v1")).status).toBe(
     200,

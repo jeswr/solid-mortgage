@@ -58,7 +58,9 @@ test("steps 3, 6, 8 and 9: Northwind's grants from their tour buttons", async ({
   await openStep(page, "monitoring");
   const monitoring = page.getByTestId("wallet-loan-request-s3");
   await expect(monitoring).toBeVisible({ timeout: 90_000 });
-  await expect(monitoring).toContainText("quarterly, until repaid");
+  await expect(monitoring).toContainText("until the loan is repaid");
+  // The vault does not enforce the frequency, and the request says so.
+  await expect(monitoring).toContainText("it does not count them");
   await checkPage(page);
   await actStep(page, "monitoring");
   const s3 = await readAs(page, "northwind", "northwind/policies/s3");

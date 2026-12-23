@@ -17,7 +17,7 @@ import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
-import { DEMO, PATHS } from "./facts.js";
+import { DEMO, LENDER_PATHS, PATHS } from "./facts.js";
 import { LOAN_GRANT_CODES, LOAN_GRANTS } from "./grants.js";
 import { SMALL_BUSINESS_LOAN_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
@@ -80,8 +80,8 @@ export function smallBusinessLoanLens(): SmallBusinessLoanLensOptions {
 const END: TourEnd = tourEnd(
   "small-business-loan",
   "wallet",
-  "A business loan, decided on signed records",
-  "Brackenridge decided from a cash flow record its applicant's bank signed and a tax clearance the state signed. It tested its covenant from the same record, until the loan was repaid.",
+  "A business loan, decided on records from the source",
+  "Brackenridge decided from cash flow written by the borrower's own bank, and records the register and the state signed. One covenant test read the same cash flow. Once the loan was repaid, its access ended.",
 );
 
 /** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
@@ -109,8 +109,19 @@ export interface LoanComplianceItem {
 export const LOAN_COMPLIANCE: readonly LoanComplianceItem[] = Object.freeze([
   {
     evidence: [
-      { kind: "write", path: `/${PATHS.decision}`, pod: "northwind" },
-      { kind: "write", path: `/${PATHS.notice}`, pod: "northwind" },
+      // By the lender: Northwind's wallet creates both empty when it grants the write.
+      {
+        actor: { org: "business-lender" },
+        kind: "write",
+        path: `/${PATHS.decision}`,
+        pod: "northwind",
+      },
+      {
+        actor: { org: "business-lender" },
+        kind: "write",
+        path: `/${PATHS.notice}`,
+        pod: "northwind",
+      },
     ],
     id: "notice-of-action",
     obligation: "Notify the applicant of the action taken on a completed application",
@@ -119,8 +130,8 @@ export const LOAN_COMPLIANCE: readonly LoanComplianceItem[] = Object.freeze([
   },
   {
     evidence: [
-      { kind: "write", path: "/credit/northwind/assessment", pod: "business-lender" },
-      { kind: "write", path: `/${PATHS.terms}`, pod: "northwind" },
+      { kind: "write", path: `/${LENDER_PATHS.assessment}`, pod: "business-lender" },
+      { kind: "write", path: `/${LENDER_PATHS.notice}`, pod: "business-lender" },
     ],
     id: "retain-records",
     obligation: "Retain the application records and the notice for at least 12 months",
@@ -133,7 +144,7 @@ export const LOAN_COMPLIANCE: readonly LoanComplianceItem[] = Object.freeze([
       { kind: "write", path: "/credit/northwind/covenant-test-q1", pod: "business-lender" },
     ],
     id: "covenant-monitoring",
-    obligation: "Test the loan's financial covenants each quarter",
+    obligation: "Test the loan's financial covenants (first quarter shown)",
     rule: "Loan agreement, covenants",
   },
   {

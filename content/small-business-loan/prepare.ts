@@ -11,13 +11,21 @@
  * - the Department of Revenue's key and status list (State Online Services' issuer, shared with
  *   the moving-house demo).
  *
- * Demo 3's grants, due diligence record and later steps are not replayed: the loan reuses the
+ * - the sale of demo 3's step 9, recorded and the ownership credential re-issued, so the owners
+ *   and the date Brackenridge sees are the ones demo 3 ends with.
+ *
+ * Demo 3's grants, due diligence record and account closure are not replayed: the loan reuses the
  * credentials, not the earlier banks' access. A visitor who played demo 3 first keeps its state;
  * each part checks the pod first, so running this twice changes nothing.
  */
 
-import { issueIdentity, issueOfficers, issueOwnership } from "../business-kyb/journey.js";
-import { prepareBusinessKyb } from "../business-kyb/register.js";
+import {
+  issueIdentity,
+  issueOfficers,
+  issueOwnership,
+  recordSale,
+} from "../business-kyb/journey.js";
+import { issuedVersions, prepareBusinessKyb } from "../business-kyb/register.js";
 import { statusListUrl } from "../mortgage/issuers.js";
 import { podUrl, statusOf, type World } from "../mortgage/world.js";
 import { DAY, HOLDER, PATHS } from "./facts.js";
@@ -28,15 +36,16 @@ const on = (world: World, day: number): World => ({ ...world, day });
 
 /** Is the story's starting point in the pods? */
 export async function isPrepared(world: World): Promise<boolean> {
-  const [ownership, state] = await Promise.all([
+  const [ownership, state, versions] = await Promise.all([
     statusOf(world.fetchAs(HOLDER), podUrl(world, HOLDER, PATHS.ownership)),
     statusOf(world.fetchAs("state"), statusListUrl(world, "state")),
+    issuedVersions(world, "beneficial-ownership"),
   ]);
-  return ownership === 200 && state === 200;
+  return ownership === 200 && state === 200 && versions.length >= 2;
 }
 
 /**
- * Bring the pods to demo 3's end of due diligence. Returns `false` when they were already there.
+ * Bring the pods to demo 3's register records as the sale left them. Returns `false` when they were already there.
  * Runs as the visitor's own browser (every owner's fetch), never by an organisation agent.
  */
 export async function prepareSmallBusinessLoan(world: World): Promise<boolean> {
@@ -46,13 +55,14 @@ export async function prepareSmallBusinessLoan(world: World): Promise<boolean> {
   await issueIdentity(register);
   await issueOfficers(register);
   await issueOwnership(register);
+  await recordSale(on(world, DAY.sale));
   await ensureInbox(world);
   await ensureStateIssuer(on(world, DAY.cashFlow));
   world.note({
     kind: "org-to-org",
     org: "wallet",
     refs: [podUrl(world, HOLDER, PATHS.identity), podUrl(world, HOLDER, PATHS.ownership)],
-    text: "Northwind's register credentials from the business onboarding demo are in its vault: identity, officers and ownership. The loan reuses them; nothing is collected again.",
+    text: "The business register has already signed who Northwind is, who may sign for it and who owns it, after December's sale. The loan reuses those records; nothing is collected again.",
   });
   return true;
 }

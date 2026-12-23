@@ -281,6 +281,15 @@ export function LoanRequests() {
                   <dt>For</dt>
                   <dd className="sbl-until">{spec.untilLabel}</dd>
                 </div>
+                {spec.interval === undefined ? null : (
+                  <div className="field">
+                    <dt>How often</dt>
+                    <dd>
+                      Once a quarter, by agreement. The vault logs every read; it does not count
+                      them.
+                    </dd>
+                  </div>
+                )}
               </dl>
               <ApproveButton
                 code={code}
@@ -305,12 +314,12 @@ export function LoanRequests() {
           <strong>
             {state.done === "S2"
               ? "Brackenridge Bank can read four records for 30 days"
-              : "Brackenridge Bank can read the cash flow record each quarter"}
+              : "Brackenridge Bank can read the cash flow record while the loan is open"}
           </strong>
           <p>
             {state.done === "S2"
               ? "Only to decide on this loan. It can also deliver three documents: its decision, the loan terms and the notice."
-              : "Only to test the loan's two conditions, and only until the loan is repaid. The vault logs every read, so an extra one would show."}{" "}
+              : "It has agreed to read it once a quarter, to test the loan's two conditions. The vault logs every read, so an extra one would show. You end the access when the loan is repaid."}{" "}
             Northwind's vault keeps the consent record.
           </p>
         </div>

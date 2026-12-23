@@ -30,5 +30,8 @@ export const SMALL_BUSINESS_LOAN_LABELS: Readonly<Record<string, string>> = Obje
   "business-lender:/credit/northwind/": "Credit file: Northwind",
   "business-lender:/credit/northwind/assessment": "Credit assessment: Northwind",
   "business-lender:/credit/northwind/covenant-test-q1": "First quarterly covenant test",
+  "business-lender:/credit/northwind/decision": "Decision, the lender's copy",
+  "business-lender:/credit/northwind/notice-of-action": "Notice, the lender's copy",
+  "business-lender:/credit/northwind/terms": "Loan terms, the lender's copy",
   "state:/issued/tax-compliance-northwind-v*": "State tax clearance, as issued",
 });

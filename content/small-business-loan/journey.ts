@@ -93,20 +93,33 @@ export async function approveMonitoring(world: World) {
 }
 
 /**
- * Step 7. One quarter on (the simulated calendar): Northwind's back office ends S2 (its 30 days
- * ran out), Alder's back office brings the cash flow record up to date, and Brackenridge reads it
- * under S3 for the covenant test.
+ * Step 7, before the click. One quarter on (the simulated calendar): Northwind's back office ends
+ * S2 (its 30 days ran out) and Alder's brings the cash flow record up to date. Doing it again
+ * changes nothing.
  */
-export async function quarterStep(world: World) {
+export async function quarterArrives(world: World) {
   const day = on(world, DAY.quarter);
   const expired = await expireLoanGrants(day, "00:05");
   const months = monthsUpTo(day, DAY.cashFlow, DAY.quarter, DAY.decision);
-  await publishCashFlow(day, months, "06:00");
-  const test = await testQuarter(day, 1, "09:30");
-  return { expired, months: months.length, test };
+  if ((await readCashFlow(day, HOLDER)).months.length < months.length) {
+    await publishCashFlow(day, months, "06:00");
+  }
+  return { expired, months: months.length };
 }
 
-/** Step 8. The loan is repaid; Northwind withdraws S3, and Brackenridge's next read is refused. */
+/** Is there a loan whose quarter can come round: S1 and S3 both in force? */
+export async function loanIsOpen(world: World): Promise<boolean> {
+  const grants = await Promise.all([loanGrant(world, "S1"), loanGrant(world, "S3")]);
+  return grants.every((grant) => grant?.state === "active");
+}
+
+/** Step 7. Brackenridge reads the record under S3 for the covenant test. */
+export async function quarterStep(world: World) {
+  const arrived = await quarterArrives(world);
+  return { ...arrived, test: await testQuarter(on(world, DAY.quarter), 1, "09:30") };
+}
+
+/** Step 8. Two years on the loan is repaid; Northwind withdraws S3, and Brackenridge's next read is refused. */
 export async function repaidStep(world: World) {
   const day = on(world, DAY.repaid);
   await expireLoanGrants(day, "00:05");

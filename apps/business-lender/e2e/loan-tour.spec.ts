@@ -74,7 +74,7 @@ test("the small business loan tour, all nine steps, with the pods read back", as
   await checkPage(page);
   await actStep(page, "assessment");
   await expect(page.getByTestId("lender-deal-sheet")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("lender-sheet-dscr")).toHaveText("1.75x");
+  await expect(page.getByTestId("lender-sheet-dscr")).toHaveText("1.76x");
   for (const label of ["org-identity", "beneficial-ownership", "tax-compliance"]) {
     await expect(page.getByTestId(`lender-check-${label}`)).toContainText("Verified");
   }
@@ -114,6 +114,15 @@ test("the small business loan tour, all nine steps, with the pods read back", as
 
   // 7. A quarter on: S2 has ended, the covenant test reads under S3.
   await openStep(page, "quarter");
+  // On arrival, before the button: the 30-day access has ended, and nothing is called met yet.
+  await expect(page.getByTestId("lender-covenant-table")).toContainText("Not tested yet", {
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId("lender-covenant-table").locator(".status-met")).toHaveCount(0);
+  expect((await own(page, "consents/s2-expired")).status).toBe(200);
+  expect((await own(page, "credentials/tax-compliance.acl")).body).not.toContain(
+    card("business-lender"),
+  );
   await checkPage(page);
   await actStep(page, "quarter");
   await expect(page.getByTestId("lender-quarter")).toContainText("Met", { timeout: 60_000 });

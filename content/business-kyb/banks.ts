@@ -182,7 +182,8 @@ export async function runDueDiligence(world: World, time = "10:30"): Promise<Due
   const allVerified = checks.every((check) => check.verified);
   const controlPerson =
     officers.find((officer) => officer.name === CONTROL_PERSON)?.name ?? officers[0]?.name ?? "";
-  const people = [...new Set([...owners, ...officers].map((person) => person.name))];
+  // The people the bank must identify, and no one else: smaller owners are neither kept nor screened.
+  const people = [...new Set([...beneficialOwners, controlPerson])].filter((name) => name !== "");
   const screened = screenParties([
     { kind: "company", lei: identity.lei.text, name: identity.legalName },
     ...people.map((name) => ({ kind: "person", name }) as const),

@@ -81,6 +81,9 @@
   cursor: pointer;
   text-decoration: none;
 }
+.kyb-card + .kyb-button {
+  margin-top: 1rem;
+}
 .kyb-button:hover {
   background: var(--ab-forest-deep);
 }
