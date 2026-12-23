@@ -18,7 +18,9 @@ import {
   DAY,
   isMedicineKey,
   NOT_CLINICAL,
+  PRESCRIBER_CALL,
   SUPPLY,
+  TOLD_ROSA,
 } from "@mortgage/content/medication-handover/facts";
 import type { MedicationDispense } from "@mortgage/content/medication-handover/fhir";
 import type { QueueLine, QueueView } from "@mortgage/content/medication-handover/journey";
@@ -219,6 +221,33 @@ function Checks({ result }: { result: CheckResult }) {
   );
 }
 
+/** The same-day call that settles the duplicate, before anything is supplied. */
+function PrescriberCall() {
+  const dateOf = useDateOf();
+  return (
+    <section aria-labelledby="call-title" className="call" data-testid="pharmacy-call">
+      <h3 id="call-title">Checked with the hospital prescriber today</h3>
+      <dl>
+        <dt>Phone call</dt>
+        <dd>
+          {PRESCRIBER_CALL.with}, {dateLabel(dateOf(DAY.discharge))}, {PRESCRIBER_CALL.time}
+        </dd>
+        <dt>Asked</dt>
+        <dd>{PRESCRIBER_CALL.question}</dd>
+        <dt>Answer</dt>
+        <dd>{PRESCRIBER_CALL.answer}</dd>
+        <dt>Tell Rosa</dt>
+        <dd>
+          <strong>{TOLD_ROSA}</strong>
+        </dd>
+      </dl>
+      <p className="small muted">
+        Our note of the call. Her own doctor takes simvastatin off the list at her follow-up.
+      </p>
+    </section>
+  );
+}
+
 function PatientHead() {
   const dateOf = useDateOf();
   return (
@@ -262,9 +291,8 @@ function Receipt({
         {held.map((s) => (
           <li key={s.value}>
             <span className="tag tag-stopped">Held</span> {s.medicine.product} refill:{" "}
-            {isDecided(s)
-              ? "her doctor has since stopped it"
-              : "two statins on her list, waiting for a prescriber's decision"}
+            {isDecided(s) ? "her doctor has since stopped it." : "atorvastatin replaces it."} Rosa
+            was told: “{s.dosage}”
           </li>
         ))}
       </ul>
@@ -327,7 +355,7 @@ function Decided({ lines }: { lines: readonly QueueLine[] }) {
             </strong>
           </p>
           <p>“{line.why?.text}”</p>
-          <p>The refill we held can be closed. Nobody had to call us.</p>
+          <p>The refill we held can be closed. The list now matches what we told Rosa.</p>
         </div>
       ))}
     </div>
@@ -389,6 +417,7 @@ function Queue() {
                 .join("; ") || "none on record"}
             </p>
             <Checks result={checked} />
+            {checked.hold.includes("simvastatin") ? <PrescriberCall /> : null}
             <Lines lines={live.lines} testid="pharmacy-lines" />
             <h3>Ready to supply</h3>
             <Labels lines={prescribed} date={dateOf(DAY.discharge)} />
@@ -408,8 +437,10 @@ function Queue() {
             </button>
             <p className="small">
               Records {prescribed.length} supplies
-              {checked.hold.length === 0 ? "" : ` and the hold on ${checked.hold.join(", ")}`} in
-              Rosa's data vault and in our own records.
+              {checked.hold.length === 0
+                ? ""
+                : ` and the hold on ${checked.hold.join(", ")}, with what Rosa was told,`}{" "}
+              in Rosa's data vault and in our own records.
             </p>
           </>
         ) : null}

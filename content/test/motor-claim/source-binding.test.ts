@@ -56,7 +56,7 @@ test("the desk refuses a genuinely signed licence that is not Alex's", async () 
   await put(alex, url, theirs.body, "text/turtle");
 
   await expect(checkClaim(world)).rejects.toThrow(
-    /Driving licence failed its check: SUBJECT_MISMATCH/,
+    /Driver's licence failed its check: SUBJECT_MISMATCH/,
   );
   const insurer = h.host.fetchAs("insurer");
   expect(await statusOf(insurer, podUrl(world, "insurer", ORG_PATHS.insurerLicenceCheck))).toBe(

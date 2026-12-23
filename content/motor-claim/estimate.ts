@@ -29,7 +29,7 @@ export function estimateLines(): { name: string; amountUsd: number }[] {
       : [
           {
             amountUsd: row.partUsd,
-            name: `Parts: ${row.op === "Replace" ? `${row.item}, new` : "Clips and fasteners"}`,
+            name: `Parts: ${row.op === "Replace" ? `${row.item}, new OEM` : "Clips and fasteners"}`,
           },
         ],
   );

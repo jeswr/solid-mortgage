@@ -2,7 +2,7 @@
 /**
  * What an app passes to `mountDemo()` on a motor-claim page, mirroring `../moving-house/mount.ts`:
  * Alex's drawers, the grant handles (P1, C1, C2), the bookkeeping drawers, the caveat under a
- * refusal after the claim closes, and the tour. `isMotorClaimPage` tells an app which demo a page
+ * refusal after a claim permission ends, and the tour. `isMotorClaimPage` tells an app which demo a page
  * belongs to.
  *
  *   const motor = isMotorClaimPage(location.pathname, "repairer", location.search);
@@ -82,8 +82,8 @@ export function motorClaimLens(): MotorClaimLensOptions {
 const END: TourEnd = tourEnd(
   "motor-claim",
   "wallet",
-  "The claim is paid and closed",
-  "Wrenfield worked from the policy and claim file in one place, and keeps its own claim record. Anvil saw only what the repair needed, and lost access when the job ended.",
+  "The repair is paid for",
+  "Wrenfield worked from Alex's claim file, and now recovers the money from Pellmore on its own record. Anvil saw only what the repair needed, and lost access when the job ended.",
 );
 
 /** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */

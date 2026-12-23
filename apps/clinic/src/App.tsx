@@ -3,9 +3,8 @@
  * Larch Lane Family Practice's consultation screen: a timeline of encounters down the side, the
  * problem list, and Rosa's medicines read live from her pod under grant M3, each change with the
  * reason recorded beside it. Dr Marsh sees the hospital's change and the pharmacy's hold, stops
- * the duplicate statin and saves; the practice keeps a
- * record of the consultation that points at Rosa's list instead of copying it. Everything is
- * fictional and none of it is clinical guidance.
+ * the duplicate statin and saves; the practice files the visit in its own records, with its
+ * decision and the list as it stood. Everything is fictional and none of it is clinical guidance.
  */
 import {
   ageOn,
@@ -108,7 +107,16 @@ async function loadConsultation(): Promise<ConsultationView> {
   return (await journey()).openConsultation(await appWorld());
 }
 
+const holdOn = (view: ConsultationView, statement: MedicationStatement) =>
+  view.dispenses.find((d) => d.isHeld && d.medicine.rxcui === statement.medicine.rxcui);
+
 function Medicines({ view }: { view: ConsultationView }) {
+  const now = (statement: MedicationStatement) =>
+    !statement.isActive
+      ? "Stopped"
+      : holdOn(view, statement) !== undefined
+        ? "Held by the pharmacy"
+        : "Taking";
   return (
     <table className="meds" data-testid="clinic-medicines">
       <caption className="sr-only">Rosa's medicines, read from her data vault</caption>
@@ -134,7 +142,7 @@ function Medicines({ view }: { view: ConsultationView }) {
                   {statement.dosage}. For: {purposeOf(statement.medicine)?.toLowerCase()}
                 </span>
               </td>
-              <td>{statement.isActive ? "Taking" : "Stopped"}</td>
+              <td>{now(statement)}</td>
               <td className="small">
                 {change === undefined
                   ? `No change since Rosa listed it, ${dateLabel(statement.dateAsserted)}`
@@ -202,8 +210,7 @@ function StatinTrail({ view }: { view: ConsultationView }) {
           <strong>
             {dateLabel(hold.whenHandedOver)}, {hold.performer.display}
           </strong>{" "}
-          held the simvastatin refill. A pharmacist can hold a refill, not take a medicine off the
-          list.
+          held the simvastatin refill, and told Rosa: “{hold.dosage}”
         </li>
       ) : null}
     </ul>
@@ -241,6 +248,45 @@ function Statins({ view, stopped }: { view: ConsultationView; stopped: boolean }
         </ul>
         <p className="small">{active - (stopped ? 0 : 1)} medicines, 1 statin</p>
       </div>
+    </div>
+  );
+}
+
+/** The visit in the practice's own records, read back from its own store. */
+function Filed() {
+  const { outcome } = usePodState(
+    async () => (await journey()).readVisitRecord(await appWorld()),
+    ["clinic"],
+  );
+  if (outcome.state === "error") {
+    return (
+      <p role="alert" className="alert">
+        {outcome.message}
+      </p>
+    );
+  }
+  if (outcome.state !== "ok") return null;
+  const { decision, list, start } = outcome.value;
+  return (
+    <div className="filed" data-testid="clinic-filed">
+      <h3>Filed in the practice's own chart</h3>
+      <p>
+        {dateLabel(start, true)}, {nameOnly(decision.author)}. {decision.targets[0]?.display}:
+        stopped. <q>{decision.why}</q>
+      </p>
+      <p>Rosa's list as it stood after the visit:</p>
+      <ul>
+        {list.map((item) => (
+          <li key={item.value}>
+            {item.isActive ? item.medicine.product : <s>{item.medicine.product}</s>}
+            {item.isActive ? `, ${item.dosage.toLowerCase()}` : ", stopped"}
+          </li>
+        ))}
+      </ul>
+      <p className="small">
+        The practice keeps this record, whatever Rosa shares later. Her own list stays the current
+        one.
+      </p>
     </div>
   );
 }
@@ -347,10 +393,10 @@ function Consultation() {
                 {saved ? (
                   <p role="status" className="ok" data-testid="clinic-saved">
                     Simvastatin is stopped on Rosa's own list, with your name and reason. Everyone
-                    she shares it with sees that on their next read. The visit is filed in the
-                    practice's own records, pointing to her list.
+                    she shares it with sees that on their next read.
                   </p>
                 ) : null}
+                {saved && save.outcome.state !== "running" ? <Filed /> : null}
                 {save.outcome.state === "refused" ? <Refused /> : null}
                 {save.outcome.state === "error" ? (
                   <p role="alert" className="alert">

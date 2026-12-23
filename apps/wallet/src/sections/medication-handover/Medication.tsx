@@ -114,9 +114,12 @@ interface Entry {
   medicine: MedicationStatement["medicine"];
   /** The latest change, when a clinician has made one. */
   change: ProvenanceRecord | undefined;
-  /** The pharmacy's hold on the refill, while the medicine is still on the list. */
+  /** The pharmacy's hold, with what Rosa was told, while the medicine is still on the list. */
   hold: MedicationDispense | undefined;
 }
+
+const holdOn = (dispenses: readonly MedicationDispense[], statement: MedicationStatement) =>
+  dispenses.find((d) => d.isHeld && d.medicine.rxcui === statement.medicine.rxcui);
 
 function entriesOf({ statements, history, dispenses }: ListData): Entry[] {
   return statements
@@ -125,7 +128,7 @@ function entriesOf({ statements, history, dispenses }: ListData): Entry[] {
         .filter((record) => record.targets.some((target) => target.iri === statement.value))
         .at(-1),
       dosage: statement.dosage,
-      hold: dispenses.find((d) => d.isHeld && d.medicine.rxcui === statement.medicine.rxcui),
+      hold: statement.isActive ? holdOn(dispenses, statement) : undefined,
       medicine: statement.medicine,
       statement,
     }))
@@ -154,17 +157,21 @@ function Why({ change }: { change: ProvenanceRecord }) {
 const sentenceOf = (times: readonly string[]) =>
   times.map((time, index) => (index === 0 ? time : time.toLowerCase())).join(" and ");
 
-/** The list in one line: how many to take, and what has stopped. */
-function countLine(statements: readonly MedicationStatement[]): string {
-  const taking = statements.filter((s) => s.isActive).length;
-  const stopped = statements.filter((s) => !s.isActive).map((s) => s.medicine.ingredient);
-  return `${taking} medicines to take.${
-    stopped.length === 0 ? "" : ` ${stopped.length} stopped: ${stopped.join(" and ")}.`
-  }`;
+/** The list in one line: how many to take, what is held and what has stopped. */
+function countLine(data: ListData): string {
+  const entries = entriesOf(data);
+  const held = entries.filter((entry) => entry.hold !== undefined);
+  const taking = entries.filter((entry) => entry.statement.isActive).length - held.length;
+  const stopped = entries.filter((entry) => !entry.statement.isActive);
+  const count = (label: string, some: readonly Entry[]) =>
+    some.length === 0
+      ? ""
+      : ` ${some.length} ${label}: ${some.map((entry) => entry.medicine.ingredient).join(" and ")}.`;
+  return `${taking} medicines to take.${count("on hold", held)}${count("stopped", stopped)}`;
 }
 
 function TakeItem({ entry }: { entry: Entry }) {
-  const { change, dosage, hold, medicine } = entry;
+  const { change, dosage, medicine } = entry;
   const badge = badgeOf(entry);
   const purpose = purposeOf(medicine);
   return (
@@ -181,12 +188,6 @@ function TakeItem({ entry }: { entry: Entry }) {
         {purpose === undefined ? null : <span className="muted"> · {purpose}</span>}
       </p>
       {change !== undefined ? <Why change={change} /> : null}
-      {hold !== undefined ? (
-        <p className="med-hold">
-          {hold.performer.display} held this refill on {dateLabel(hold.whenHandedOver)}: it does the
-          same job as another medicine here. Ask your doctor before taking both.
-        </p>
-      ) : null}
     </li>
   );
 }
@@ -194,7 +195,8 @@ function TakeItem({ entry }: { entry: Entry }) {
 /** The list a patient or carer uses: what to take, through the day; then what stopped, and why. */
 function TakeList({ data }: { data: ListData }) {
   const entries = entriesOf(data);
-  const current = entries.filter((entry) => entry.statement.isActive);
+  const current = entries.filter((entry) => entry.statement.isActive && entry.hold === undefined);
+  const held = entries.filter((entry) => entry.hold !== undefined);
   const stopped = entries.filter((entry) => !entry.statement.isActive);
   return (
     <>
@@ -204,6 +206,32 @@ function TakeList({ data }: { data: ListData }) {
           <TakeItem key={entry.statement.value} entry={entry} />
         ))}
       </ul>
+      {held.length > 0 ? (
+        <>
+          <h2 className="med-h2 stopped">On hold: do not take</h2>
+          <ul className="mh-list" data-testid="med-held">
+            {held.map(({ hold, medicine, statement }) => (
+              <li
+                key={statement.value}
+                className="card med-card stopped"
+                data-testid={`med-${medicine.ingredient}`}
+              >
+                <p className="med-name">
+                  <strong>{medicine.product}</strong>
+                </p>
+                <p className="med-why">
+                  {hold?.dosage}{" "}
+                  <span className="muted small">
+                    {hold?.performer.display},{" "}
+                    {hold === undefined ? "" : dateLabel(hold.whenHandedOver)}. Your doctor can take
+                    it off the list.
+                  </span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {stopped.length > 0 ? (
         <>
           <h2 className="med-h2 stopped">Stopped: do not take</h2>
@@ -645,11 +673,21 @@ export function MedSharedWithMe() {
         <Empty>Nothing is shared with you yet.</Empty>
       ) : null}
       {data !== undefined && data.sharedBy.length > 0 ? (
-        <section aria-labelledby="med-shared" className="med-shared" data-testid="med-shared">
+        <section
+          aria-labelledby="med-shared"
+          className="med-shared"
+          data-testid="med-shared"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: this page has no link or button, so without a focus stop a keyboard cannot scroll the list
+          tabIndex={0}
+        >
           <h2 id="med-shared">{HOLDERS.rosa.name}'s medicines</h2>
           <p className="small">Read just now from her data vault. {listChanged(data.provenance)}</p>
           <p className="med-count" data-testid="med-count">
-            {countLine(data.statements)}
+            {countLine({
+              dispenses: data.dispenses,
+              history: data.provenance,
+              statements: data.statements,
+            })}
           </p>
           <TakeList
             data={{

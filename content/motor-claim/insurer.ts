@@ -170,7 +170,7 @@ export interface DeskCheck {
   readonly verified: boolean;
   readonly errors: readonly string[];
   readonly pointer: string;
-  /** The credential as read from Alex's vault, for the screen and the cover check. Not kept. */
+  /** The credential as read from Alex's vault, for the screen and the coverage check. Not kept. */
   readonly body: string;
 }
 
@@ -228,7 +228,7 @@ export interface DeskFacts {
 /** What the claims desk read and wrote in step 3. */
 export interface DeskReview {
   readonly facts: DeskFacts;
-  /** The cover questions, answered from the policy and the incident report. */
+  /** The coverage questions, answered from the policy and the incident report. */
   readonly cover: readonly EstimateCheck[];
   readonly checks: readonly DeskCheck[];
   readonly incident: MotorIncidentReport;
@@ -294,7 +294,7 @@ async function deskFacts(
         label: "The damaged car is the insured car (same vehicle number)",
         ok: policy.vehicle.vin !== undefined && policy.vehicle.vin === incident.vehicle.vin,
       },
-      { label: "The policy has collision cover", ok: policy.coverages.includes("Collision") },
+      { label: "The policy has collision coverage", ok: policy.coverages.includes("Collision") },
     ],
     facts: {
       driver: {
@@ -323,7 +323,7 @@ export async function checkClaim(world: World): Promise<DeskReview> {
   const checks = [
     await checkAndKeep(
       world,
-      "Driving licence",
+      "Driver's licence",
       PATHS.licence,
       "identity-credential",
       "state",
@@ -332,7 +332,7 @@ export async function checkClaim(world: World): Promise<DeskReview> {
     ),
     await checkAndKeep(
       world,
-      "Motor policy",
+      "Auto policy",
       PATHS.policy,
       "motor-policy-credential",
       "insurer",
@@ -352,7 +352,9 @@ export async function checkClaim(world: World): Promise<DeskReview> {
   const { cover, facts } = await deskFacts(world, checks, incident);
   const uncovered = cover.filter((answer) => !answer.ok);
   if (uncovered.length > 0) {
-    throw new Error(`Cover not confirmed: ${uncovered.map((answer) => answer.label).join("; ")}`);
+    throw new Error(
+      `Coverage not confirmed: ${uncovered.map((answer) => answer.label).join("; ")}`,
+    );
   }
   const damageReport = await putResource(
     world.fetchAs("insurer"),
@@ -383,7 +385,7 @@ export async function checkClaim(world: World): Promise<DeskReview> {
         world,
         "10:01",
         "checked",
-        "Driving licence and motor policy checked. Both genuine and current.",
+        "Driver's licence and auto policy checked. Both genuine and current.",
       ),
       entry(
         world,

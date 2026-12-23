@@ -29,6 +29,7 @@ import {
   CLINICIANS,
   DAY,
   DISCHARGE_CHANGES,
+  HOLD_INSTRUCTION,
   HOLDER,
   isMedicineKey,
   type Medicine,
@@ -48,6 +49,7 @@ import {
   buildMedicationStatement,
   buildProvenanceRecord,
   DischargeSummary,
+  EncounterRecord,
   MedicationDispense,
   MedicationStatement,
   type MedicineCode,
@@ -87,6 +89,11 @@ export const pharmacyRecordUrl = (world: Pick<World, "podOrigin">, key: Medicine
 export const CONSULTATIONS = "consultations/";
 export const encounterUrl = (world: Pick<World, "podOrigin">) =>
   podUrl(world, "clinic", `${CONSULTATIONS}rosa-day-${DAY.consultation}`);
+
+/** The practice's own copy of its decision, and of Rosa's list as it stood after the visit. */
+export const visitDecisionUrl = (world: Pick<World, "podOrigin">) =>
+  `${encounterUrl(world)}-decision`;
+export const visitListUrl = (world: Pick<World, "podOrigin">) => `${encounterUrl(world)}-list/`;
 
 export function rosaRef(world: Pick<World, "podOrigin">): ReferenceValue {
   return { display: "Rosa Rivera", iri: webid(world, HOLDER) };
@@ -456,7 +463,7 @@ export const HELD: readonly MedicineKey[] = Object.freeze(["simvastatin"] as con
 
 /**
  * Dispense the discharge prescriptions, and hold back `held` (the duplicate the pharmacist's check
- * found; `checks.ts`). A hold is recorded in both places too, first: a record of each supply in Rosa's pod (where her other
+ * found; `checks.ts`) with what Rosa was told about it. A hold is recorded in both places too, first: a record of each supply in Rosa's pod (where her other
  * clinicians will see it), then the pharmacy's own record of each (which it must keep). The
  * step's last write is the pharmacy's own record of the last item.
  */
@@ -478,7 +485,7 @@ export async function dispense(
           pharmacy,
           buildMedicationDispense({
             iri,
-            medicine: medicineOf(key),
+            medicine: { ...medicineOf(key), dosage: HOLD_INSTRUCTION },
             performer: orgRef(world, "pharmacy"),
             subject: rosaRef(world),
             whenHandedOver: when,
@@ -542,17 +549,52 @@ export async function openConsultation(world: World): Promise<ConsultationView> 
 }
 
 /**
- * Save: stop the duplicate statin in Rosa's record, with its provenance, then the practice's own
- * record of the consultation, which points at Rosa rather than copying her list (the last write).
+ * Save: stop the duplicate statin in Rosa's record, with its provenance, then file the visit in
+ * the practice's own records: its decision, her list as read back after the change, and the
+ * encounter (the last write). The practice keeps these whatever Rosa shares later.
  */
 export async function stopDuplicate(world: World, time = "09:40"): Promise<string[]> {
+  const clinic = world.fetchAs("clinic");
   const { statement, provenance } = await writeChange(world, PRACTICE_CHANGE, {
     author: CLINICIANS.clinic,
     time,
     writer: "clinic",
   });
+  const list = await readMedicationList(world, "clinic");
+  const filed = [
+    await putResource(
+      clinic,
+      buildProvenanceRecord({
+        activity: "UPDATE",
+        author: CLINICIANS.clinic,
+        iri: visitDecisionUrl(world),
+        onBehalfOf: orgRef(world, "clinic"),
+        patient: rosaRef(world),
+        recorded: at(world, time),
+        target: { display: PRACTICE_CHANGE.medicine.product, iri: statement },
+        why: PRACTICE_CHANGE.why,
+      }),
+    ),
+  ];
+  for (const item of list) {
+    const key = keyOf(item.value);
+    if (!isMedicineKey(key)) continue;
+    filed.push(
+      await putResource(
+        clinic,
+        buildMedicationStatement({
+          adherence: item.adherence,
+          dateAsserted: item.dateAsserted,
+          iri: `${visitListUrl(world)}${key}`,
+          medicine: { ...item.medicine, dosage: item.dosage, key },
+          subject: rosaRef(world),
+          ...(item.stopReason === undefined ? {} : { stopReason: item.stopReason }),
+        }),
+      ),
+    );
+  }
   const encounter = await putResource(
-    world.fetchAs("clinic"),
+    clinic,
     buildEncounterRecord({
       iri: encounterUrl(world),
       serviceProvider: orgRef(world, "clinic"),
@@ -560,7 +602,31 @@ export async function stopDuplicate(world: World, time = "09:40"): Promise<strin
       subject: rosaRef(world),
     }),
   );
-  return [statement, provenance, encounter];
+  return [statement, provenance, ...filed, encounter];
+}
+
+/** The visit as the practice filed it, read from its own pod. */
+export interface VisitRecord {
+  readonly start: Date;
+  readonly decision: ProvenanceRecord;
+  readonly list: MedicationStatement[];
+}
+
+export async function readVisitRecord(world: World): Promise<VisitRecord> {
+  const clinic = world.fetchAs("clinic");
+  const url = encounterUrl(world);
+  const encounter = new EncounterRecord(url, await readDataset(clinic, url), DataFactory);
+  const decisionUrl = visitDecisionUrl(world);
+  const decision = new ProvenanceRecord(
+    decisionUrl,
+    await readDataset(clinic, decisionUrl),
+    DataFactory,
+  );
+  const list: MedicationStatement[] = [];
+  for (const item of (await membersOf(clinic, visitListUrl(world))).filter(isDocument)) {
+    list.push(new MedicationStatement(item, await readDataset(clinic, item), DataFactory));
+  }
+  return { decision, list, start: encounter.start };
 }
 
 // --- Step 8: the carer --------------------------------------------------------------------------

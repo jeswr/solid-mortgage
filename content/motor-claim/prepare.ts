@@ -1,13 +1,13 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * Where the motor claim starts: Alex lives at 14 Larch Lane, holds a driver licence from State
- * Online Services and a motor policy from Wrenfield Mutual. The site has one seed (the
+ * Online Services and a auto policy from Wrenfield Mutual. The site has one seed (the
  * mortgage's), so the first page of this demo brings the pods to that point, once:
  *
  * - State Online Services publishes its key and status list and, unless the moving-house demo
  *   already did, signs Alex's driver licence (in Alex's `identity/` drawer);
- * - the standing grant P1 lets Wrenfield keep the motor policy current;
- * - Wrenfield signs the motor policy credential, which Alex's wallet stores in `insurance/`.
+ * - the standing grant P1 lets Wrenfield keep the auto policy current;
+ * - Wrenfield signs the auto policy credential, which Alex's wallet stores in `insurance/`.
  *
  * Each part checks the pod first, so running it twice changes nothing.
  */
@@ -55,7 +55,7 @@ async function ensureLicence(world: World): Promise<void> {
   await issueLicence(world, NEW_ADDRESS, { time: "07:20", writer: "alex" });
 }
 
-/** The motor policy credential, signed by Wrenfield and stored by Alex's wallet. */
+/** The auto policy credential, signed by Wrenfield and stored by Alex's wallet. */
 async function ensurePolicyCredential(world: World): Promise<void> {
   if (await isPrepared(world)) return;
   const end = MOTOR_POLICY.startDay + MOTOR_POLICY.termDays;

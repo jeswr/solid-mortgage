@@ -7,7 +7,7 @@ steps: new-claim, report, claims-desk, repairer-consent, job-card, not-shared, a
 <!-- AUTHORED-BY Claude Fable 5.2 and Claude Opus 5.6 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
 <!-- Spoken words must stay equal to docs/rebuild/video-scripts.md: `record.ts --check` compares them. -->
 
-## A bump in a car park {#intro}
+## A bump in a parking lot {#intro}
 
 [do: card title]
 Someone has reversed into Alex's parked car. A claim like this involves a driver, an insurer and a body shop, and usually a lot of forwarded email.
@@ -20,7 +20,7 @@ Alex saves what happened, two photos and the other driver's details in a data va
 
 [do: step report]
 [do: act]
-Alex reports the claim. The insurer may now read three things, until the claim closes: the driving licence, the car policy, and this claim file.
+Alex reports the claim. The insurer may now read three things, until the claim closes: the driver's licence, the car policy, and this claim file.
 
 [do: step claims-desk]
 [do: act]
@@ -55,7 +55,7 @@ If someone there opens the photos again, the vault refuses.
 
 [do: step close]
 [do: act]
-Alex closes the claim. The insurer can no longer open the claim file, though it keeps its own record, as it must. It will ask the other driver's insurer for the money, including Alex's five hundred dollars.
+The repair is paid for, so Alex ends the insurer's access. It can no longer open the claim file. Its own claim stays open while it asks the other driver's insurer for the money, including Alex's five hundred dollars.
 
 [do: lens totals]
 Three parties, and two permissions, each for one job.

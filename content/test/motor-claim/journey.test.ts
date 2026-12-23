@@ -170,8 +170,8 @@ describe("motor claim, step by step", () => {
       review = await checkClaim(h.world());
     });
     expect(review?.checks.map((c) => [c.label, c.verified])).toEqual([
-      ["Driving licence", true],
-      ["Motor policy", true],
+      ["Driver's licence", true],
+      ["Auto policy", true],
     ]);
     expect(review?.photos).toHaveLength(2);
     expect(review?.otherParty?.policyNumber).toBe("PM-AU-30117");
@@ -263,8 +263,8 @@ describe("motor claim, step by step", () => {
     const totals = motorClaimTotals(h.log);
     expect(totals.repairerThings).toBe(2);
     expect(totals.notSeen).toEqual([
-      "Driving licence",
-      "Motor policy",
+      "Driver's licence",
+      "Auto policy",
       "Incident report",
       "Other driver's details",
     ]);
@@ -345,7 +345,7 @@ describe("motor claim, step by step", () => {
     expect(await probe("repairer", PATHS.damageReport)).toBe(403);
   }, 60_000);
 
-  test("10. closing the claim withdraws C1; P1 stays", async () => {
+  test("10. Alex ends Wrenfield's access: C1 is withdrawn, P1 and the open recovery stay", async () => {
     h.day = DAY.close;
     await step(["close"], async () => {
       await closeClaim(h.world());
@@ -357,6 +357,10 @@ describe("motor claim, step by step", () => {
     expect(await probe("insurer", PATHS.licence)).toBe(403);
     expect(await probePhoto("insurer")).toBe(403);
     expect(await closeClaim(h.world())).toEqual([]);
+    // Only Wrenfield can close its claim, and its recovery from the other insurer is still open.
+    const claim = await readInsurerCase(h.world());
+    expect(claim?.completed).toBe(false);
+    expect(entryOf(parseCaseLog(claim?.description), "recovery")).toBeDefined();
   }, 60_000);
 
   test("the totals come from the log: three parties, two grants, one refusal", () => {
@@ -371,7 +375,7 @@ describe("motor claim, step by step", () => {
     expect(rows.Photos?.repairer).toEqual({ read: true, refused: true, wrote: false });
     expect(rows["Repair estimate"]?.repairer).toEqual({ read: false, refused: false, wrote: true });
     expect(rows["Settlement letter"]?.insurer.wrote).toBe(true);
-    for (const label of ["Driving licence", "Motor policy", "Incident report"]) {
+    for (const label of ["Driver's licence", "Auto policy", "Incident report"]) {
       expect(rows[label]?.insurer.read, label).toBe(true);
       expect(rows[label]?.repairer, label).toEqual({ read: false, refused: false, wrote: false });
     }

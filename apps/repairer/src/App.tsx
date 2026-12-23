@@ -336,6 +336,7 @@ function JobCard() {
         <>
           <WorkSheet />
           <Bill bill={own.estimate} caption="What it costs" testId="job-estimate" />
+          <p data-testid="job-parts">{ESTIMATE.partsNote}</p>
           {approved ? null : (
             <p className="muted">
               Covers the damage we can see. If we find more with the bumper off, we send Wrenfield a

@@ -26,8 +26,8 @@ export { MotorClaimsDesk } from "./Desk.tsx";
 
 /** What the claim permission covers, one line per record, with the reason. */
 const ASKS = [
-  ["Your driving licence", "To confirm who you are"],
-  ["Your motor policy", "To confirm the car was covered that day"],
+  ["Your driver's licence", "To confirm who you are"],
+  ["Your auto policy", "To confirm the car was covered that day"],
   ["This claim file", "Your report and photos. We add our damage report and letter"],
 ] as const;
 
@@ -59,7 +59,7 @@ export function MotorClaims() {
             so there is no form to fill in again.
           </p>
           <ol className="mc-next">
-            <li>We check your licence and your cover, and assess the damage.</li>
+            <li>We check your licence and your coverage, and assess the damage.</li>
             <li>A repairer sends us an estimate. You decide what it may see.</li>
             <li>
               You pay the {usd(MOTOR_POLICY.deductibleUsd)} deductible. We pay the rest of an
@@ -73,7 +73,7 @@ export function MotorClaims() {
         </section>
       ) : (
         <>
-          <dl className="mc-cover" aria-label="Your cover">
+          <dl className="mc-cover" aria-label="Your coverage">
             <div>
               <dt>Car</dt>
               <dd>
@@ -85,7 +85,7 @@ export function MotorClaims() {
               <dd>{MOTOR_POLICY.policyNumber}</dd>
             </div>
             <div>
-              <dt>Cover you are using</dt>
+              <dt>Coverage you are using</dt>
               <dd>Collision, {usd(MOTOR_POLICY.deductibleUsd)} deductible</dd>
             </div>
           </dl>
@@ -100,8 +100,8 @@ export function MotorClaims() {
             ))}
           </ul>
           <p className="muted">
-            Shared {MOTOR_GRANTS.C1.endLabel.toLowerCase()}. When we pay, we file copies of the
-            claim documents we relied on. Reporting the claim agrees to this.
+            Shared {MOTOR_GRANTS.C1.endLabel.toLowerCase()}, or you end it sooner. When we pay, we
+            file copies of the claim documents we relied on. Reporting the claim agrees to this.
           </p>
         </>
       )}

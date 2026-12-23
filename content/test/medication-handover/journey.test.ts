@@ -38,6 +38,7 @@ import {
   readMedicationList,
   readPharmacyRecords,
   readProvenance,
+  readVisitRecord,
   refreshQueue,
   signDischarge,
   statementUrl,
@@ -217,6 +218,10 @@ describe("medication handover, step by step", () => {
       lisinopril: ["completed", 30],
       simvastatin: ["declined", 0],
     });
+    // The hold says which statin to take and who confirmed it, in Rosa's vault, for her and Alex.
+    const heldBack = recorded.find((d) => d.isHeld);
+    expect(heldBack?.dosage).toContain("Take atorvastatin only. Do not take simvastatin.");
+    expect(heldBack?.dosage).toContain("Dr Paul Adeyemi");
     const list = await probe(() => readMedicationList(h.world(), "rosa"));
     expect(list.find((s) => s.medicine.ingredient === "simvastatin")?.isActive).toBe(true);
     slices.set("dispense", [start, h.log.length]);
@@ -233,7 +238,7 @@ describe("medication handover, step by step", () => {
     slices.set("not-shared", [start, h.log.length]);
   });
 
-  test("6. a week later the practice stops the duplicate statin and keeps a pointer", async () => {
+  test("6. a week later the practice stops the duplicate statin and files the visit", async () => {
     h.day = DAY.consultation;
     const start = h.log.length;
     const view = await openConsultation(h.world());
@@ -254,13 +259,19 @@ describe("medication handover, step by step", () => {
     const last = historyOf({ value: statementUrl(h.world(), "simvastatin") }, history).at(-1);
     expect(last?.author).toBe("Dr Lena Marsh, family physician");
     expect(last?.onBehalfOf.display).toBe("Larch Lane Family Practice");
-    // The practice's own record points at Rosa; it holds no copy of her list.
+    // The practice's own chart holds the visit, its decision and the list as it then stood.
     const encounter = await probe(() =>
       h.host.fetchAs("clinic")(encounterUrl(h.world()), { headers: { accept: "text/turtle" } }),
     );
     const body = await encounter.text();
     expect(body).toContain(podUrl(h.world(), "rosa", "profile/card#me"));
-    expect(body).not.toContain("Simvastatin");
+    const visit = await probe(() => readVisitRecord(h.world()));
+    expect(visit.decision.author).toBe("Dr Lena Marsh, family physician");
+    expect(visit.decision.why).toBe(last?.why);
+    expect(visit.list.map((s) => [s.medicine.product, s.dosage, s.isActive])).toEqual(
+      list.map((s) => [s.medicine.product, s.dosage, s.isActive]),
+    );
+    expect(visit.list).toHaveLength(5);
     slices.set("consultation", [start, h.log.length]);
   });
 

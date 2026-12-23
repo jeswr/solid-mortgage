@@ -180,10 +180,10 @@ fictional and labelled "not clinical guidance". The demo is an idealised future:
 |---|---|---|---|---|---|
 | 1 | `health` | wallet (Rosa) | The list Rosa keeps: four medicines, one allergy | M1 (seeded): the hospital reads and writes during the stay | Rosa's medication list lives in her data vault |
 | 2 | `discharge` | hospital | Imani signs three changes: ibuprofen stops, lisinopril goes up, atorvastatin is new. Missed: the old statin, simvastatin, stays | – | The hospital writes the list once, with reasons, where everyone Rosa chooses will read it |
-| 3 | `grants` | wallet (Rosa) | One Approve; the hospital's access ends | M2: pharmacy reads medicines and allergy. M3: practice reads and updates the health record, discharge summary included. M4: Alex reads medicines | Three people may see the list, each with a different scope |
-| 4 | `dispense` | pharmacy | Grace finds two statins: two supplies, simvastatin held | – | The pharmacist sees what changed and why, before she dispenses. No fax, no retyping |
+| 3 | `grants` | wallet (Rosa) | One Approve; the hospital's access ends | M2: pharmacy reads medicines and allergy. M3: practice reads and updates the health record, discharge summary included. M4: Alex reads medicines | Two organisations and Alex may see the list, each with different access |
+| 4 | `dispense` | pharmacy | Grace finds two statins and calls the hospital prescriber, who confirms atorvastatin replaces simvastatin: two supplies, simvastatin held, Rosa told to take atorvastatin only | – | The pharmacist sees what changed and why, before she dispenses. No retyping |
 | 5 | `not-shared` | pharmacy | What was read, from the log | – | The pharmacy saw medicines and allergies. Not the discharge summary |
-| 6 | `consultation` | clinic | A week later Dr Marsh stops simvastatin, with a reason | – | The practice changes the same list. Its own visit record points to it instead of retyping it |
+| 6 | `consultation` | clinic | A week later Dr Marsh stops simvastatin on the list, with a reason; the practice files its decision and the list in its own chart | – | The practice changes the same list, and files the decision and the list in its own chart |
 | 7 | `pharmacy-refresh` | pharmacy | Reads the list again; the held refill can be closed | – | The pharmacy sees the practice's change on its next read |
 | 8 | `carer` | wallet (Alex) | Alex reads the list and cannot change it | – | A carer sees the current list, read-only |
 | 9 | `revoke` | wallet (Rosa) | Rosa changes pharmacy; the old one is refused | M2 withdrawn | Refused. The pharmacy keeps its own records; it no longer sees the live list |
@@ -238,15 +238,15 @@ Someone reverses into Alex's parked car.
 | # | Step id | App | What happens | Grant / credential | Lens headline |
 |---|---|---|---|---|---|
 | 1 | `new-claim` | wallet | Alex records what happened, two photos, the other driver's details | – | The claim file starts in Alex's data vault |
-| 2 | `report` | insurer | Alex reports the claim, which agrees to the access | C1: read licence and motor policy, read and write the claim file, until the claim closes | The insurer reads what it needs for this claim |
-| 3 | `claims-desk` | insurer | Nadia checks licence and policy; writes the damage report | – | Licence and cover confirmed without a phone call |
+| 2 | `report` | insurer | Alex reports the claim, which agrees to the access | C1: read licence and auto policy, read and write the claim file, until the claim closes | The insurer reads what it needs for this claim |
+| 3 | `claims-desk` | insurer | Nadia checks licence and policy; writes the damage report | – | Licence and coverage confirmed without a phone call |
 | 4 | `repairer-consent` | wallet | Alex approves Anvil | C2: read damage report and photos, add estimate and invoice, until the job is complete | The repairer gets the damage, not the driver |
 | 5 | `job-card` | repairer | Sam reads both and writes the estimate | – | The workshop read two things |
 | 6 | `not-shared` | wallet | Who opened what, from the log | – | Anvil did not see the licence, the policy or the other driver's details |
 | 7 | `approve-estimate` | insurer | Nadia reads, checks and approves the estimate | – | The insurer reads the estimate where the repairer wrote it |
 | 8 | `complete` | repairer | Invoice filed and approved; settlement letter delivered | C2 ends with the job | The repairer's access ended with the job |
 | 9 | `refused` | repairer | Someone opens the photos again and is refused | – | The vault refused the repairer |
-| 10 | `close` | wallet | Alex closes the claim | C1 withdrawn; the policy grant stays | Wrenfield's claim access ends. Its policy access stays |
+| 10 | `close` | wallet | Alex ends Wrenfield's access; Wrenfield's own claim stays open while it recovers the money from Pellmore | C1 withdrawn; the policy grant stays | Wrenfield's claim access ends. Its policy access stays |
 
 - **Revoke moment:** steps 8 to 10: an automatic end and a manual one. Both companies keep their own business records.
 

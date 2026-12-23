@@ -45,7 +45,7 @@ Her pharmacy may read her medicines and her allergy. Her doctor's practice may a
 Grace, the pharmacist, sees what has changed, and why. She also sees two statins that do the same job.
 
 [do: act]
-So she supplies the new one, and holds the refill of the old one until a doctor decides.
+So she calls the hospital doctor, who confirms that the new one replaces the old. She supplies the two prescriptions, holds the old refill, and tells Rosa to take only the new statin.
 
 [do: step not-shared]
 [do: lens not-shared]
@@ -61,7 +61,7 @@ She stops the old one, and gives her reason.
 
 [do: step pharmacy-refresh]
 [do: act]
-The pharmacy reads the list again, and the question is settled. The practice and the pharmacy never exchanged a message.
+The pharmacy reads the list again, and the old statin is stopped. The practice and the pharmacy never exchanged a message.
 
 [do: step carer]
 And Alex can see what his mother should take, and what has stopped. He cannot change it.

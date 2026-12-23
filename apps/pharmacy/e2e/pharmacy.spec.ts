@@ -59,6 +59,11 @@ test("steps 4 and 7 from their tour buttons, then the refusal after Rosa changes
   );
   await expect(checks.locator('[data-check="allergy"]')).toHaveAttribute("data-result", "clear");
   await expect(checks.locator('[data-result="action"]')).toHaveCount(1);
+  // The duplicate is settled with the hospital prescriber before anything is supplied.
+  await expect(page.getByTestId("pharmacy-call")).toContainText("Dr Paul Adeyemi");
+  await expect(page.getByTestId("pharmacy-call")).toContainText(
+    "Take atorvastatin only. Do not take simvastatin.",
+  );
   const labels = page.getByTestId("label-preview");
   await expect(labels).toContainText("ATORVASTATIN 40 MG TABLET");
   await expect(labels).toContainText("LISINOPRIL 20 MG TABLET");
@@ -79,6 +84,16 @@ test("steps 4 and 7 from their tour buttons, then the refusal after Rosa changes
   const own = await readAs(page, "pharmacy", "pharmacy/dispensing/rosa-atorvastatin-day-53");
   expect(own.status).toBe(200);
 
+  // Rosa's own list: the held statin is no longer among what to take.
+  await gotoStep(page, "health", "/wallet/health");
+  await expect(page.getByTestId("med-held")).toContainText("Do not take simvastatin", {
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId("med-take-now")).toContainText("Atorvastatin 40 mg");
+  await expect(page.getByTestId("med-take-now")).not.toContainText("Simvastatin");
+  await expectAccessible(page, OUTSIDE_LENS);
+  await expectNoSideScroll(page);
+
   // 5 and 6: what the pharmacy does not see, then the practice stops the duplicate statin.
   await gotoStep(page, "not-shared", "/pharmacy/queue");
   await gotoStep(page, "consultation", "/clinic/consultation");
@@ -92,6 +107,7 @@ test("steps 4 and 7 from their tour buttons, then the refusal after Rosa changes
   await expect(refreshed.getByTestId("line-simvastatin")).toHaveAttribute("data-status", "stopped");
   await expect(refreshed.getByTestId("line-simvastatin")).toContainText("Duplicate statin");
   await expect(page.getByTestId("pharmacy-decided")).toContainText("stopped by Dr Lena Marsh");
+  await expect(page.getByTestId("pharmacy-decided")).not.toContainText("had to call");
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
   const statin = await readAs(page, "rosa", "rosa/medications/simvastatin");

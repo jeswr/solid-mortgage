@@ -338,10 +338,14 @@ function Discharge() {
             10:40 AM.
           </p>
           <Reconciliation view={state.view} />
-          <p className="aside" data-testid="hospital-missed">
-            <strong>Spotted it?</strong> Simvastatin should have stopped when atorvastatin started:
-            they do the same job. The ward missed it. Watch what the pharmacy and the practice do.
-          </p>
+          <aside className="aside" data-testid="hospital-missed">
+            <p>
+              <strong>Demo note, not on the hospital's screen.</strong> Simvastatin should have
+              stopped when atorvastatin started: they do the same job. The ward missed it, and this
+              demo's ward system lets the list be signed with a line undecided. A real one may warn.
+              The pharmacy catches it the same day.
+            </p>
+          </aside>
           <button
             type="button"
             className="sign"

@@ -45,6 +45,9 @@ function build(): Record<string, string> {
     "/medications/provenance/": "Reasons for each change",
     "/medications/requests/": "Discharge prescriptions",
   };
+  const visit = `clinic:/consultations/rosa-day-${DAY.consultation}`;
+  labels[`${visit}-decision`] = "The practice's record of its decision";
+  labels[`${visit}-list/*`] = "Rosa's list, kept with the visit";
   for (const key of MEDICINE_KEYS) {
     labels[`/medications/${key}`] = upper(key);
     labels[`pharmacy:/dispensing/rosa-${key}-day-*`] = `Dispensing record: ${key}`;

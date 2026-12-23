@@ -167,7 +167,7 @@ export const sections: readonly AppSection[] = [
     Component: MotorClaimSharing,
     demo: "motor-claim",
     path: "claim/sharing",
-    title: "Close the claim",
+    title: "Access to your claim",
   },
   { Component: KycHome, demo: "reusable-kyc", path: "kyc", title: "Verified identity" },
   { Component: KycConsent, demo: "reusable-kyc", path: "kyc/consent", title: "One-time request" },
@@ -213,7 +213,7 @@ export const DEMO_TABS: Readonly<Record<string, readonly Tab[]>> = {
     { href: "/claim", icon: "car", label: "Claim" },
     { href: "/claim/requests", icon: "bell", label: "Requests" },
     { href: "/claim/seen", icon: "eye", label: "Who saw" },
-    { href: "/claim/sharing", icon: "check", label: "Close" },
+    { href: "/claim/sharing", icon: "check", label: "Access" },
   ],
   "moving-house": [
     { href: "/moving", icon: "pin", label: "Address" },

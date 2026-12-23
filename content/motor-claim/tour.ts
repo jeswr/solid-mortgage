@@ -68,7 +68,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Start claim", target: "wallet-mc-start" },
     app: "wallet",
-    body: "Someone reversed into Alex's parked car. Alex fills in a claim file in a data vault, a Solid pod only Alex controls: what happened, two photos, the other driver's details. Nobody else can read it yet. Check the draft, then press Start claim.",
+    body: "As Alex, whose parked car was hit, start a claim file in your own data vault. It is a Solid pod only you control: nobody else can read what happened, the two photos or the other driver's details. Check the draft, then press Start claim.",
     chapter: "1 The claim file",
     clock: { day: DAY.incident },
     done: { event: write("alex", `${CLAIM}incident`, "alex") },
@@ -96,7 +96,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Report claim", target: "insurer-mc-report" },
     app: "insurer",
-    body: "Still as Alex, on Wrenfield Mutual's claims page. Wrenfield asks to read three things, the driving licence, the motor policy and this claim file, until the claim closes. Pressing Report claim agrees to that and opens the claim.",
+    body: "Still as Alex, report the claim to your insurer, Wrenfield Mutual. It asks to read three things, your driver's licence, your auto policy and this claim file, until the claim closes. Pressing Report claim agrees to that and opens the claim.",
     chapter: "2 The insurer",
     clock: { day: DAY.incident },
     // The case record is reportClaim's last write: the step is done only once nothing is in flight.
@@ -115,7 +115,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "claims",
     realWorld: {
-      rule: "Motor policies generally ask the policyholder to report an accident promptly and to cooperate with the claim.",
+      rule: "Auto policies generally ask the policyholder to report an accident promptly and to cooperate with the claim.",
       stage: "First notice of loss",
     },
     title: "Alex reports it to the insurer",
@@ -123,7 +123,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Check and assess", target: "insurer-mc-check" },
     app: "insurer",
-    body: "You are now Nadia Ferris, claims handler at Wrenfield. Press Check and assess: the desk confirms the licence and policy are genuine, reads Alex's report and photos, confirms cover, sets a reserve and writes a damage report.",
+    body: "As Nadia Ferris, claims handler at Wrenfield, check the coverage and assess the damage. Press Check and assess: the desk confirms the licence and policy are genuine, reads Alex's report and photos, sets a reserve and writes a damage report.",
     chapter: "2 The insurer",
     clock: { day: DAY.desk },
     done: { event: write("insurer", "/claims/CLM-1", "insurer") },
@@ -143,20 +143,20 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "credential", label: "Licence and policy" },
         { kind: "pod write", label: "Damage report" },
       ],
-      headline: "Licence and cover confirmed without a phone call",
+      headline: "Licence and coverage confirmed without a phone call",
     },
     mode: "interactive",
     path: "claims/desk",
     realWorld: {
-      rule: "Insurers usually confirm the driver and the cover before they assess the damage.",
+      rule: "Insurers usually confirm the driver and the coverage before they assess the damage.",
       stage: "Claim assessment",
     },
-    title: "The insurer checks cover and damage",
+    title: "The insurer checks coverage and damage",
   },
   {
     action: { label: "Approve", target: "wallet-mc-approve-repairer" },
     app: "wallet",
-    body: "You are Alex again. Wrenfield referred the car to Anvil Collision Repair, and Anvil asks to read the damage report and the photos, and to add its estimate and invoice, until the job is complete. Press Approve.",
+    body: "As Alex, let the body shop, Anvil Collision Repair, see the damage and nothing else. Wrenfield referred the car there. Anvil asks to read the damage report and photos, and to add its estimate and invoice, until the job is complete. Press Approve.",
     chapter: "3 The repairer",
     clock: { day: DAY.desk },
     // Anvil's job record is the last write the approval leads to (the grant notice opens it).
@@ -183,7 +183,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Write estimate", target: "repairer-write-estimate" },
     app: "repairer",
-    body: "You are now Sam Okafor, workshop manager at Anvil. Press Write estimate: the job card opens the damage report and photos in Alex's vault, prices the work, and puts the estimate in the claim file for Wrenfield.",
+    body: "As Sam Okafor, workshop manager at Anvil, price the repair and send the estimate. Press Write estimate: the job card opens the damage report and photos in Alex's vault, and the estimate goes into the claim file, where Wrenfield will read it.",
     chapter: "3 The repairer",
     clock: { day: DAY.estimate },
     done: { event: write("alex", `${CLAIM}estimate`, "repairer") },
@@ -210,7 +210,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "Back to Alex. The vault's own log shows who opened each record so far. Anvil read the damage report and the photos. It has not seen the licence, the policy or the other driver's details, and has no permission to.",
+    body: "As Alex, you can see that Anvil opened the damage report and the photos, and nothing else. The vault's own log shows who opened each record. Anvil has no permission to see the licence, the policy or the other driver's details.",
     chapter: "3 The repairer",
     clock: { day: DAY.estimate },
     done: {},
@@ -230,7 +230,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve estimate", target: "insurer-mc-approve-estimate" },
     app: "insurer",
-    body: "Nadia at Wrenfield opens Anvil's estimate in Alex's claim file. Nothing is emailed or typed in again. The desk has checked its sums and rates, and split the bill between Wrenfield and Alex's deductible. Press Approve estimate.",
+    body: "As Nadia at Wrenfield, approve Anvil's estimate, read straight from Alex's claim file. Nothing is emailed or typed in again. The desk has checked its sums and rates, and split the bill between Wrenfield and Alex's deductible. Press Approve estimate.",
     chapter: "3 The repairer",
     clock: { day: DAY.estimate },
     done: { event: write("insurer", "/claims/CLM-1", "insurer") },
@@ -255,7 +255,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Complete job", target: "repairer-complete-job" },
     app: "repairer",
-    body: "Five days later the car is ready. As Sam, press Complete job. Anvil files its invoice, Wrenfield checks it against the estimate and approves payment, and Alex's wallet ends Anvil's access, which was for this job only.",
+    body: "As Sam, finish the job five days later, which also ends Anvil's access. Press Complete job. Anvil files its invoice, Wrenfield checks it against the estimate and approves payment, and Alex's wallet withdraws what was shared for this job only.",
     chapter: "4 When the job ends",
     clock: { day: DAY.complete },
     // The wallet removes Anvil's rules first and records the expiry once they are gone.
@@ -288,7 +288,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Open photos", target: "repairer-open-photos" },
     app: "repairer",
-    body: "Later, someone at the workshop opens the photos again. Press Open photos. The request reaches Alex's vault, and the vault refuses it. Anvil keeps its own estimate, invoice and job record.",
+    body: "Someone at the workshop later tries the photos again, and Alex's vault refuses. Press Open photos to see it. Anvil keeps its own estimate, invoice and job record.",
     chapter: "4 When the job ends",
     clock: { day: DAY.complete },
     done: { event: { actor: actedBy("repairer"), kind: "denied", path: PHOTO, pod: "alex" } },
@@ -306,9 +306,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "The shop tries the photos again",
   },
   {
-    action: { label: "Close claim", target: "wallet-mc-close" },
+    action: { label: "End Wrenfield's access", target: "wallet-mc-close" },
     app: "wallet",
-    body: "As Alex, press Close claim. Wrenfield loses access to the licence and the claim file. It keeps its own claim record, and can still read the policy it issued. The table shows who saw what, from the vault's log.",
+    body: "As Alex, your repair is paid for, so end Wrenfield's access to your licence and claim file. Press End Wrenfield's access. Wrenfield keeps its own claim open while it recovers the money from Pellmore, the other driver's insurer.",
     chapter: "4 When the job ends",
     clock: { day: DAY.close },
     // The wallet rewrites the rules first (the claim's revoke, then the policy's, where Wrenfield
@@ -328,9 +328,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     path: "claim/sharing",
     realWorld: {
       rule: "Insurers must be able to show regulators how they handled a claim, so Wrenfield keeps the documents it relied on.",
-      stage: "Claim closed",
+      stage: "Repair paid, recovery open",
     },
-    title: "Alex closes the claim",
+    title: "Alex ends the insurer's access",
   },
 ]);
 

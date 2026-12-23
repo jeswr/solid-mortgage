@@ -48,6 +48,7 @@ test("step 2 from its tour button, then the pod refuses the ward once the stay's
     "No decision recorded",
   );
   await expect(page.getByTestId("hospital-missed")).toContainText("Simvastatin");
+  await expect(page.getByTestId("hospital-missed")).toContainText("not on the hospital's screen");
   await expect(page.getByTestId("hospital-results")).toContainText("Creatinine");
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
