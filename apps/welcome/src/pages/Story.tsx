@@ -6,8 +6,8 @@
 import { useEffect } from "react";
 import { Link } from "wouter";
 import { ArrowIcon } from "../components/icons.tsx";
-import { demoById } from "../demos.ts";
-import { startTourFresh, tourUrl } from "../demos-links.ts";
+import { demoById, tourLength } from "../demos.ts";
+import { shortTourUrl, startTourFresh, tourUrl } from "../demos-links.ts";
 import { applyMeta } from "../site.ts";
 import { MORTGAGE_PERSPECTIVES, MORTGAGE_STAGES } from "../story-mortgage.ts";
 
@@ -85,20 +85,30 @@ export function Story() {
           </ul>
         </section>
 
-        <p className="watch__try">
-          {demo?.tour === undefined ? null : (
-            <a
-              href={tourUrl(demo.tour)}
-              onClick={startTourFresh}
-              className="button button--primary"
-            >
-              Start the guided tour <ArrowIcon />
-            </a>
-          )}{" "}
-          <Link href="/watch/mortgage" className="button button--secondary">
-            Watch the video
-          </Link>
-        </p>
+        {demo?.tour === undefined ? null : (
+          <>
+            <p className="watch__try">
+              <a
+                href={tourUrl(demo.tour)}
+                onClick={startTourFresh}
+                className="button button--primary"
+              >
+                Start the guided tour <ArrowIcon />
+              </a>{" "}
+              <a
+                href={shortTourUrl(demo.tour)}
+                onClick={startTourFresh}
+                className="button button--secondary"
+              >
+                Take the five-minute version
+              </a>
+            </p>
+            <p className="page__meta">
+              The full tour is {tourLength(demo)}. You can also{" "}
+              <Link href="/watch/mortgage">watch the video</Link>.
+            </p>
+          </>
+        )}
       </div>
     </div>
   );

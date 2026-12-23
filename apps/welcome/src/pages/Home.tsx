@@ -1,11 +1,18 @@
 // AUTHORED-BY Claude Opus 5.5
-/** The front door (design.md §e), sections in the specified order. */
+/**
+ * The front door (design.md §e). A visitor with a minute finds the demo about their work first; what
+ * Solid is, the adoption story, the apps and the honesty table follow the demos.
+ */
 
+import { ORGS } from "@mortgage/content/orgs";
+import { ORG_SLUGS } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { Link } from "wouter";
+import { useSearch } from "wouter/use-browser-location";
 import { DemoCard } from "../components/DemoCard.tsx";
+import { DEMOS_TITLE_ID, HeroFinder, ListFinder, showCard } from "../components/Finder.tsx";
 import {
   CheckIcon,
   ExternalIcon,
@@ -18,7 +25,7 @@ import {
 import { Launcher } from "../components/Launcher.tsx";
 import { PodDiagram } from "../components/PodDiagram.tsx";
 import { ADOPTION_LEAD, EXPLAINER, HEADLINE, OPENING, PRIMER, REAL, SIMULATED } from "../copy.ts";
-import { type Demo, demoById, demosOfScale } from "../demos.ts";
+import { DEMOS, type Demo, demoById, demosOfScale, tourLength } from "../demos.ts";
 import {
   guidedDemo,
   shortTourUrl,
@@ -26,6 +33,7 @@ import {
   startTourFresh,
   tourUrl,
 } from "../demos-links.ts";
+import { demosFor, type Role, roleFrom } from "../roles.ts";
 import { applyMeta, CONVENER, LINKS } from "../site.ts";
 
 /**
@@ -69,6 +77,9 @@ const ADOPTION_PATH: ReadonlyArray<{
   },
 ];
 
+/** Two apps may belong to one organisation (the lender's portal and its loan desk). */
+const ORGANISATIONS = new Set(ORG_SLUGS.map((slug) => ORGS[slug].organisation)).size;
+
 /** The short version of the mortgage tour: nine of its steps, the rest run for the visitor. */
 function FiveMinutes({ href }: { href: string }) {
   return (
@@ -78,11 +89,14 @@ function FiveMinutes({ href }: { href: string }) {
   );
 }
 
-export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
+export function Home() {
   useEffect(() => applyMeta(), []);
   const flagship = demoById("mortgage");
-  const guided = guidedDemo(window.location.search) !== undefined;
-  const short = new URLSearchParams(window.location.search).get("route") === "short";
+  // The finder changes the query in place, so the page reads it as state.
+  const search = useSearch();
+  const guided = guidedDemo(search) !== undefined;
+  const short = new URLSearchParams(search).get("route") === "short";
+  const role = roleFrom(search);
   return (
     <>
       <section className="hero" aria-labelledby="hero-title">
@@ -126,25 +140,63 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
                   {flagship?.tour === undefined ? null : (
                     <FiveMinutes href={shortTourUrl(flagship.tour)} />
                   )}
-                  <a href="#demos" className="button button--ghost-light">
-                    See the demos
-                  </a>
                 </>
               )}
             </div>
+            {guided || flagship === undefined ? null : (
+              <p className="hero__note">
+                Buying a home is the fullest demo: {tourLength(flagship)}.
+              </p>
+            )}
           </div>
-          <div className="hero__figure">
-            <PodDiagram />
-          </div>
+          <div className="hero__figure">{guided ? <PodDiagram /> : <HeroFinder />}</div>
         </div>
       </section>
 
-      <section className="section" id="solid" aria-labelledby="solid-title">
+      <section className="section" id="demos" aria-labelledby="demos-title">
         <div className="section__inner">
           <header className="section__header">
-            <p className="eyebrow">New to Solid?</p>
-            <h2 id="solid-title">Four ideas the demos rely on</h2>
-            <p className="section__lead">{EXPLAINER}</p>
+            <h2 id={DEMOS_TITLE_ID} tabIndex={-1}>
+              {role === undefined
+                ? "Start small, then see a whole journey"
+                : `Demos for ${role.plural}`}
+            </h2>
+            <p className="section__lead">
+              New to Solid? Take a short one first. Each tour tells you what to press, and you can
+              stop at any step.
+            </p>
+          </header>
+          <ListFinder current={role} />
+          <p role="status" className="visually-hidden">
+            {role === undefined
+              ? `Showing all ${DEMOS.length} demos`
+              : `Showing ${role.demos.length} of ${DEMOS.length} demos, for ${role.plural}`}
+          </p>
+          {role === undefined ? (
+            <>
+              <DemoGroup
+                id="single"
+                title="Single interactions"
+                lead="One person's records, one task, five to seven minutes each. Start here if Solid is new to you."
+                demos={demosOfScale("single")}
+              />
+              <DemoGroup
+                id="journeys"
+                title="Whole journeys"
+                lead="A loan or an account from first request to last, six minutes or more. The mortgage is the fullest."
+                demos={demosOfScale("journey")}
+              />
+            </>
+          ) : (
+            <RoleDemos role={role} />
+          )}
+        </div>
+      </section>
+
+      <section className="section section--tight" id="solid" aria-labelledby="solid-title">
+        <div className="section__inner">
+          <header className="section__header">
+            <h2 id="solid-title">New to Solid? Four words to know</h2>
           </header>
           <dl className="primer">
             {PRIMER.map((item) => (
@@ -154,33 +206,10 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
               </div>
             ))}
           </dl>
-        </div>
-      </section>
-
-      <section className="section" id="demos" aria-labelledby="demos-title">
-        <div className="section__inner">
-          <header className="section__header">
-            <p className="eyebrow">Demos</p>
-            <h2 id="demos-title">Start small, then see a whole journey</h2>
-            <p className="section__lead">
-              Each demo runs a real process with fictional organisations, against data vaults in
-              your browser. Watch the narrated video, or take the guided tour yourself.
-            </p>
-          </header>
-          <DemoGroup
-            id="single"
-            title="Single interactions"
-            lead="One customer, one or two organisations, a minute or two each. Start here if Solid is new to you."
-            demos={demosOfScale("single")}
-            probe={probe}
-          />
-          <DemoGroup
-            id="journeys"
-            title="Whole journeys"
-            lead="Many organisations, one data vault, from first request to last. The mortgage is the fullest of them."
-            demos={demosOfScale("journey")}
-            probe={probe}
-          />
+          <details className="explainer">
+            <summary>How this changes things for a data manager</summary>
+            <p>{EXPLAINER}</p>
+          </details>
         </div>
       </section>
 
@@ -194,7 +223,7 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
           <ol className="sector-strip">
             {ADOPTION_PATH.map((item) => (
               <li key={item.label} className="sector-strip__item">
-                <a href={`#demo-${item.demo}`} className="sector-strip__link">
+                <a href={`#demo-${item.demo}`} className="sector-strip__link" onClick={showCard}>
                   <span className="sector-strip__icon">{item.icon}</span>
                   <span className="sector-strip__label">{item.label}</span>
                   <span className="sector-strip__sector">{item.sector}</span>
@@ -212,8 +241,9 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
             <p className="eyebrow">Free play</p>
             <h2 id="apps-title">Explore the apps</h2>
             <p className="section__lead">
-              Thirteen applications from twelve fictional organisations, each with its own design.
-              Open any of them without the tour; the Solid Lens shows every request it makes.
+              {ORG_SLUGS.length} applications from {ORGANISATIONS} fictional organisations, each
+              with its own design. Open any of them without the tour; the Solid Lens shows every
+              request it makes.
             </p>
           </header>
           <Launcher />
@@ -291,18 +321,29 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
   );
 }
 
+/** The demos about one kind of visitor's work, best first. */
+function RoleDemos({ role }: { role: Role }) {
+  return (
+    <ul className="demo-list" aria-label={`Demos for ${role.plural}`}>
+      {demosFor(role).map(({ demo, part }, index) => (
+        <li key={demo.id}>
+          <DemoCard demo={demo} part={part} first={index === 0} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function DemoGroup({
   id,
   title,
   lead,
   demos,
-  probe,
 }: {
   id: string;
   title: string;
   lead: string;
   demos: readonly Demo[];
-  probe: ((url: string) => Promise<boolean>) | undefined;
 }) {
   return (
     <section className="demo-group" id={`demos-${id}`} aria-labelledby={`demos-${id}-title`}>
@@ -312,11 +353,8 @@ function DemoGroup({
       <p className="demo-group__lead">{lead}</p>
       <ul className="demo-list" aria-label={title}>
         {demos.map((demo) => (
-          <li
-            key={demo.id}
-            className={demo.status === "live" ? "demo-list__live" : "demo-list__coming"}
-          >
-            <DemoCard demo={demo} {...(probe === undefined ? {} : { probe })} />
+          <li key={demo.id}>
+            <DemoCard demo={demo} />
           </li>
         ))}
       </ul>

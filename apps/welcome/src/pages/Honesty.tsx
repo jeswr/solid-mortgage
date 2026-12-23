@@ -89,9 +89,10 @@ export function Honesty() {
               </li>
             ))}
             <li>
-              <strong>Simulated dates.</strong> A demo calendar places every step on a real past
-              date, so regulatory clocks such as the three business days for a Loan Estimate can be
-              shown without fake timestamps.
+              <strong>Simulated dates.</strong> A demo calendar gives every step its date, so
+              waiting periods such as the three business days for a Loan Estimate can be shown.
+              Demos move the calendar forward: the small-dollar loan jumps a year, to its last
+              payment.
             </li>
             <li>
               <strong>Simulated back offices.</strong> When one organisation reacts while you look

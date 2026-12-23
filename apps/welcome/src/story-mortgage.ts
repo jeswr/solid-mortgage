@@ -53,14 +53,13 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
     role: "Borrower, using the Cairn wallet",
     did: "Approved each request after seeing what it asked for, why and until when. Withdrew the original lender's access at the end.",
     saw: "Every read, write and grant on their own data, as it happened.",
-    neverSaw:
-      "A document to upload or a form to re-type. The records Alex was asked for were already in the vault.",
+    neverSaw: "A document to upload. The records Alex was asked for were already in the vault.",
   },
   {
     name: "Juniper Home Loans",
     role: "Lender: loan officer, processor, underwriter and closer",
     did: "Took the application, ordered the appraisal and title work, and issued the Loan Estimate and Closing Disclosure.",
-    saw: "The records Alex granted, for this loan, until the loan was sold. It checked each credential's signature.",
+    saw: "The records Alex granted, for this loan, until Alex ended its access. It checked each credential's signature.",
     neverSaw:
       "Anything after Alex withdrew access. It keeps the loan file the law requires, with the signed records it relied on.",
   },
@@ -96,7 +95,7 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
     name: "Wrenfield Mutual",
     role: "Homeowner's insurer",
     did: "Quoted, then wrote evidence of insurance once for the lender to read.",
-    saw: "Property facts already in the vault.",
+    saw: "The property record and the appraisal, already in the vault.",
     neverSaw: "Alex's income or credit.",
   },
   {
