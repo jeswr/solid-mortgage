@@ -275,13 +275,6 @@ button {
   align-items: center;
 }
 
-.ok {
-  background: var(--hy-ok-soft);
-  color: var(--hy-ok);
-  border-left: 4px solid var(--hy-ok);
-  padding: 0.6rem 0.8rem;
-}
-
 .alert {
   background: var(--hy-alert-soft);
   color: var(--hy-alert);

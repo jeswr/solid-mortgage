@@ -91,6 +91,9 @@ export function businessKybTour(): {
 
 const CDD_RULE =
   "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1010/subpart-B/section-1010.230";
+/** Who the customer is: a bank's customer identification program. (1010.230 is about its owners.) */
+const CIP_RULE =
+  "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1020/subpart-B/section-1020.220";
 const BSA_RULE =
   "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1020/subpart-B/section-1020.210";
 
@@ -122,8 +125,8 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
     ],
     id: "identify-customer",
     obligation: "Identify and verify the legal entity customer",
-    rule: "31 CFR 1010.230(a)",
-    source: CDD_RULE,
+    rule: "31 CFR 1020.220(a)(2)",
+    source: CIP_RULE,
   },
   {
     evidence: [

@@ -216,26 +216,6 @@ function Borrower({ view }: { view: DealView }) {
       ) : null}
       {sheet !== undefined ? (
         <>
-          <dl className="terms">
-            <dt>Legal name</dt>
-            <dd data-testid="lender-legal-name">{sheet.legalName}</dd>
-            <dt>LEI</dt>
-            <dd>
-              <span className="mono">{sheet.lei}</span> (illustrative)
-            </dd>
-            <dt>Checked</dt>
-            <dd>
-              {sheet.verified
-                ? "Signatures, dates and status checked with the register"
-                : "Did not check out with the register"}
-            </dd>
-            <dt>May sign</dt>
-            <dd data-testid="lender-signatory">
-              {sheet.officers
-                .map((officer) => `${officer.name}, ${officer.jobTitle.toLowerCase()}`)
-                .join("; ")}
-            </dd>
-          </dl>
           <h3>Ownership</h3>
           <div className="table-wrap">
             <table className="table" data-testid="lender-owners">
@@ -271,6 +251,27 @@ function Borrower({ view }: { view: DealView }) {
               </tbody>
             </table>
           </div>
+          <h3>The company</h3>
+          <dl className="terms">
+            <dt>Legal name</dt>
+            <dd data-testid="lender-legal-name">{sheet.legalName}</dd>
+            <dt>LEI</dt>
+            <dd>
+              <span className="mono">{sheet.lei}</span> (illustrative)
+            </dd>
+            <dt>Checked</dt>
+            <dd>
+              {sheet.verified
+                ? "Signatures, dates and status checked with the register"
+                : "Did not check out with the register"}
+            </dd>
+            <dt>May sign</dt>
+            <dd data-testid="lender-signatory">
+              {sheet.officers
+                .map((officer) => `${officer.name}, ${officer.jobTitle.toLowerCase()}`)
+                .join("; ")}
+            </dd>
+          </dl>
         </>
       ) : null}
     </section>
@@ -296,37 +297,38 @@ function Deal() {
       ) : null}
       {view !== undefined ? (
         <div className="deal">
+          <Borrower view={view} />
           <div>
-            <Borrower view={view} />
+            {/* Beside the owners, so both banks' files are in view at once. */}
             {view.desk?.alderReview !== undefined ? (
               <MeanwhileAtAlder review={view.desk.alderReview} />
             ) : null}
+            <section className="pane" aria-labelledby="facility-heading">
+              <h2 id="facility-heading">The facility</h2>
+              <dl className="terms">
+                <dt>Product</dt>
+                <dd>Revolving credit line</dd>
+                <dt>Limit</dt>
+                <dd>$100,000</dd>
+                <dt>Term</dt>
+                <dd>3 years</dd>
+              </dl>
+              <h3>First answer, before we saw the ownership</h3>
+              {view.pre === undefined ? (
+                <p className="muted">
+                  We have asked Northwind whether anyone it has not named owns 25% or more. No
+                  answer yet.
+                </p>
+              ) : (
+                <p className="note" data-testid="lender-pre-decision">
+                  {view.pre.description}{" "}
+                  <span className="muted small">({dateOnly(view.pre.issued)})</span>
+                </p>
+              )}
+              <h3>Conditions before we lend</h3>
+              <Covenants view={view} />
+            </section>
           </div>
-          <section className="pane" aria-labelledby="facility-heading">
-            <h2 id="facility-heading">The facility</h2>
-            <dl className="terms">
-              <dt>Product</dt>
-              <dd>Revolving credit line</dd>
-              <dt>Limit</dt>
-              <dd>$100,000</dd>
-              <dt>Term</dt>
-              <dd>3 years</dd>
-            </dl>
-            <h3>First answer, before we saw the ownership</h3>
-            {view.pre === undefined ? (
-              <p className="muted">
-                We have asked Northwind whether anyone it has not named owns 25% or more. No answer
-                yet.
-              </p>
-            ) : (
-              <p className="note" data-testid="lender-pre-decision">
-                {view.pre.description}{" "}
-                <span className="muted small">({dateOnly(view.pre.issued)})</span>
-              </p>
-            )}
-            <h3>Conditions before we lend</h3>
-            <Covenants view={view} />
-          </section>
         </div>
       ) : null}
     </Page>

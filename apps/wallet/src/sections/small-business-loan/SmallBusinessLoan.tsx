@@ -9,7 +9,7 @@
  */
 import "./small-business-loan.css";
 import { ORGS } from "@mortgage/content/orgs";
-import { usd } from "@mortgage/content/small-business-loan/facts";
+import { DAY, LOAN, usd } from "@mortgage/content/small-business-loan/facts";
 import { LOAN_GRANTS, type LoanGrantCode } from "@mortgage/content/small-business-loan/grants";
 import { loanTotals } from "@mortgage/content/small-business-loan/ledger";
 import {
@@ -57,6 +57,15 @@ function useRun<T>() {
   };
   return { go, state };
 }
+
+/** The day the application's access would end: it is approved on the day Northwind applies. */
+const endsOn = (days: number) =>
+  new Date(`${createDemoCalendar().date(DAY.apply + days)}T00:00:00Z`).toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+    year: "numeric",
+  });
 
 const READ_LABELS: Record<string, string> = {
   "credentials/beneficial-ownership": "Ownership record",
@@ -267,19 +276,23 @@ export function LoanRequests() {
                   <p>
                     <strong>{ORGS[spec.to].organisation}</strong>
                   </p>
-                  <p className="muted small">{spec.name}</p>
                 </div>
               </div>
-              <p className="small">{spec.description}</p>
               <dl className="fields">
                 <Covers code={code} />
                 <div className="field">
                   <dt>Purpose</dt>
-                  <dd>{spec.purposeText}</dd>
+                  <dd>
+                    {spec.name}
+                    {code === "S2" ? `, ${usd(LOAN.principalUsd)}` : ""}
+                  </dd>
                 </div>
                 <div className="field">
                   <dt>For</dt>
-                  <dd className="sbl-until">{spec.untilLabel}</dd>
+                  <dd className="sbl-until">
+                    {spec.untilLabel}
+                    {spec.validDays === undefined ? "" : `, to ${endsOn(spec.validDays)}`}
+                  </dd>
                 </div>
                 {spec.interval === undefined ? null : (
                   <div className="field">
@@ -352,7 +365,12 @@ const STATE_WORDS: Record<string, string> = {
 export function LoanSharing() {
   const grants = usePodData(async (world) => (await journey()).loanGrantRows(world));
   const { go, state } = useRun<{ status: number }>();
-  const shown = grants.data?.filter((row) => row.record !== undefined) ?? [];
+  // What is in force comes before what has ended; the loan's own check stays first once withdrawn.
+  const rank = (row: { code: LoanGrantCode; record?: { state: string } | undefined }) =>
+    row.code === "S3" ? 0 : row.record?.state === "active" ? 1 : 2;
+  const shown = (grants.data?.filter((row) => row.record !== undefined) ?? []).sort(
+    (a, b) => rank(a) - rank(b),
+  );
   return (
     <Screen title="Who has access" page="Who can use Northwind's records" back={BACK}>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
@@ -402,22 +420,23 @@ export function LoanSharing() {
                 Loan repaid: withdraw
               </button>
             ) : null}
+            {/* Where the button was, so the visitor sees what pressing it did. */}
+            {code === "S3" && state.done !== undefined ? (
+              <div className="notice success" role="status" data-testid="wallet-loan-withdrawn">
+                <strong>Brackenridge Bank can no longer read Northwind's cash flow</strong>
+                <p>
+                  {state.done.status === 200
+                    ? "Its next read was still allowed."
+                    : "Its next read, just now, was refused by the vault."}{" "}
+                  It keeps its own credit file. Alder Bank still updates the record, and Northwind
+                  decides who reads it next.
+                </p>
+              </div>
+            ) : null}
           </li>
         ))}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done !== undefined ? (
-        <div className="notice success" role="status" data-testid="wallet-loan-withdrawn">
-          <strong>Brackenridge Bank can no longer read Northwind's cash flow</strong>
-          <p>
-            {state.done.status === 200
-              ? "Its next read was still allowed."
-              : "Its next read, just now, was refused by the vault."}{" "}
-            It keeps its own credit file. Alder Bank still updates the record, and Northwind decides
-            who reads it next.
-          </p>
-        </div>
-      ) : null}
     </Screen>
   );
 }

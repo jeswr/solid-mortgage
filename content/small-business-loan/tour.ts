@@ -50,7 +50,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Keep my data vault up to date", target: "bank-business-publish-cash-flow" },
     app: "bank",
-    body: "You are Jordan Blake at your bank: press Keep my data vault up to date. Alder writes twelve months of cash flow into Northwind's data vault, a Solid pod acting as a vault. This demo stands alone: here, Northwind has banked with Alder since 2016.",
+    body: "Northwind wants to borrow for two trucks; press Keep my data vault up to date. You are Jordan Blake, at the company's bank. Alder writes twelve months of cash flow into Northwind's data vault, a Solid pod acting as a vault.",
     chapter: "1 Data from the source",
     clock: { day: DAY.cashFlow },
     done: { event: write("northwind", "/finance/cash-flow", "bank") },

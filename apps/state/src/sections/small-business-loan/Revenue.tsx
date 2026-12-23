@@ -126,11 +126,7 @@ export function Revenue() {
                 ? "Request tax clearance"
                 : `Signed ${dateOnly(credential.validFrom)}`}
           </button>
-          {issue.outcome.state === "ok" ? (
-            <p role="status" className="ok">
-              Signed. The clearance is in Northwind's data vault.
-            </p>
-          ) : issue.outcome.state === "refused" ? (
+          {issue.outcome.state === "refused" ? (
             <p role="alert" className="alert">
               <strong>Refused by the vault.</strong> Northwind's wallet did not store the clearance.
             </p>
@@ -159,9 +155,9 @@ export function Revenue() {
             </dl>
           )}
           {view !== undefined && view.versions.length > 0 ? (
-            <p className="provenance">
-              This is what the signed clearance in Northwind's data vault says. We keep a note that
-              we issued it, so we can withdraw it if a return is missed.
+            <p className="provenance" role="status">
+              Read back from the signed clearance in Northwind's vault. We keep a note that we
+              issued it, so we can withdraw it if a return is missed.
             </p>
           ) : null}
         </li>

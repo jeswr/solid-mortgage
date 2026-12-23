@@ -171,7 +171,7 @@ function Issued({ versions, label }: { versions: number[]; label: string }) {
     return <p className="muted">Not signed yet. Northwind has nothing to show a bank.</p>;
   }
   return (
-    <p data-testid={`registry-issued-${label}`}>
+    <p role="status" data-testid={`registry-issued-${label}`}>
       {latest > 1
         ? "The new record is in Northwind's vault. The old record is withdrawn: anyone who checks it with us is told so."
         : `The signed record is in Northwind's vault. ${org.short} cannot read it back; Northwind decides who can.`}
@@ -207,13 +207,7 @@ function IssueButton({
           {action.outcome.state === "running" ? "Signing…" : (done ?? label)}
         </button>
       </div>
-      {action.outcome.state === "ok" ? (
-        <p role="status" className="ok">
-          Signed just now and put in Northwind's vault.
-        </p>
-      ) : (
-        <Problem outcome={action.outcome as Outcome<unknown>} />
-      )}
+      <Problem outcome={action.outcome as Outcome<unknown>} />
     </>
   );
 }
@@ -291,7 +285,7 @@ function Officers() {
           </dl>
         ))}
         <div className="issue">
-          <h2>Signed signing authority</h2>
+          <h2>Signing authority record</h2>
           <p className="muted small">
             Says who may act for the company, so a bank knows whose approval counts.
           </p>
@@ -385,7 +379,7 @@ function Ownership() {
           <h2 id="transfer-heading">
             {latest > 1 ? "Sale recorded" : "Sale waiting to be recorded"}
           </h2>
-          <p>Marcus Webb sells his whole share to Jordan Blake.</p>
+          <p>Marcus Webb sold his whole share to Jordan Blake.</p>
           <table className="table" data-testid="registry-sale">
             <thead>
               <tr>
@@ -408,10 +402,17 @@ function Ownership() {
             </tbody>
           </table>
           <div className="issue">
-            <p className="muted small">
-              Recording the sale signs a new ownership record into Northwind's vault and withdraws
-              the old one. A bank that may read the record gets the new one.
-            </p>
+            {latest > 1 ? (
+              <p role="status" data-testid="registry-sale-recorded">
+                The new record is in Northwind's vault and the old one is withdrawn. A bank that may
+                read the record now gets the new one.
+              </p>
+            ) : (
+              <p className="muted small">
+                Recording the sale signs a new ownership record into Northwind's vault and withdraws
+                the old one.
+              </p>
+            )}
             <IssueButton
               target="registry-record-sale"
               label="Record the sale"

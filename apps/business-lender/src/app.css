@@ -285,7 +285,7 @@ footer.foot {
 
 /* A note to the demo's visitor, set apart from the bank's own screen. */
 .meanwhile {
-  margin-top: 1.25rem;
+  margin-bottom: 1.25rem;
   padding: 1rem 1.1rem;
   border: 2px dashed var(--bb-muted);
   border-radius: 4px;

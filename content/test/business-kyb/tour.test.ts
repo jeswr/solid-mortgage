@@ -116,6 +116,12 @@ describe("the mountDemo options", () => {
       expect(item.rule).toMatch(/^31 CFR 10[12]0\./);
       expect(item.evidence.length).toBeGreaterThan(0);
     }
+    // Who the company is comes under the identification programme rule, not the owners' rule.
+    const rules = new Map(KYB_COMPLIANCE.map((item) => [item.id, item]));
+    expect(rules.get("identify-customer")?.rule).toMatch(/^31 CFR 1020\.220/);
+    for (const item of KYB_COMPLIANCE) {
+      expect(item.source).toContain(/CFR (\d+\.\d+)/.exec(item.rule)?.[1]);
+    }
   });
 
   test("tells business KYB pages from other demos' pages", () => {

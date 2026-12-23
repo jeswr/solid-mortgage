@@ -55,6 +55,12 @@ test("steps 4, 5 and 7 from their tour buttons, with the refusals after S2 and S
   await actStep(page, "assessment");
   await expect(page.getByTestId("lender-deal-sheet")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("lender-sheet-dscr")).toHaveText("1.76x");
+  // The answer comes before the sum that makes it.
+  const [answer, sum] = await Promise.all([
+    page.getByTestId("lender-sheet-dscr").boundingBox(),
+    page.getByTestId("lender-coverage").boundingBox(),
+  ]);
+  expect(answer?.y).toBeLessThan(sum?.y ?? 0);
   const assessment = await readAs(
     page,
     "business-lender",
@@ -89,8 +95,18 @@ test("steps 4, 5 and 7 from their tour buttons, with the refusals after S2 and S
   // 7. The quarter's covenant test, read under S3.
   await openStep(page, "quarter");
   await checkPage(page);
+  // The months read once showed for a moment beside "Not tested yet": watch every change.
+  await page.evaluate(() => {
+    const seen = window as unknown as { __halfDone?: boolean };
+    seen.__halfDone = false;
+    new MutationObserver(() => {
+      const months = document.querySelector('[data-testid="lender-quarter-months"]');
+      if (months && document.body.textContent?.includes("Not tested yet")) seen.__halfDone = true;
+    }).observe(document.body, { characterData: true, childList: true, subtree: true });
+  });
   await actStep(page, "quarter");
   await expect(page.getByTestId("lender-quarter")).toContainText("Met", { timeout: 60_000 });
+  expect(await page.evaluate(() => (window as { __halfDone?: boolean }).__halfDone)).toBe(false);
   const test1 = await readAs(
     page,
     "business-lender",
@@ -131,4 +147,12 @@ test("steps 4, 5 and 7 from their tour buttons, with the refusals after S2 and S
     timeout: 60_000,
   });
   await checkPage(page);
+});
+
+test("the quarterly page, opened before there is a loan, does not say a test is due", async ({
+  page,
+}) => {
+  await page.goto("/business-lender/loan/covenants?tour=small-business-loan&step=quarter");
+  await expect(page.getByText("There is no loan to test yet.")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Quarter 1 test is due")).toHaveCount(0);
 });

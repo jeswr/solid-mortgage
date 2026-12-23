@@ -60,6 +60,8 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   // 5. Alder Bank's request; Northwind approves K1.
   await gotoStep(page, "onboarding-consent", "/wallet/kyb/requests");
   await expect(page.getByTestId("kyb-request-k1")).toBeVisible({ timeout: 60_000 });
+  // The page promises "until the date shown", so the request must show a date.
+  await expect(page.getByTestId("kyb-request-k1")).toContainText("1 year, to Dec 3, 2027");
   await checkPage(page);
   await act(page, "onboarding-consent");
   expect((await readAs(page, "northwind", "northwind/policies/k1")).status).toBe(200);
@@ -123,6 +125,7 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   // 8. K2: Brackenridge reads the credentials for its deal sheet.
   await gotoStep(page, "disclosed-grant", "/wallet/kyb/requests");
   await expect(page.getByTestId("kyb-request-k2")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("kyb-request-k2")).toContainText("90 days, to Mar 7, 2027");
   await checkPage(page);
   await act(page, "disclosed-grant");
   expect((await readAs(page, "northwind", "northwind/policies/k2")).status).toBe(200);
@@ -154,6 +157,14 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   await expect(page.getByText(/replacing the record of/)).toBeVisible();
   // The same change at the other bank, read into its own file.
   await expect(page.getByTestId("alder-review")).toContainText("No one new to identify");
+  // Beside the owners, not under them: the step is about both banks, so both show without a scroll.
+  const [owners10, alder10] = await Promise.all([
+    page.getByTestId("lender-owners").boundingBox(),
+    page.getByTestId("alder-review").boundingBox(),
+  ]);
+  if ((page.viewportSize()?.width ?? 0) >= 1280) {
+    expect(alder10?.y).toBeLessThan(owners10?.y ?? 0);
+  }
   expect((await readAs(page, "bank", "bank/kyb/reviews/northwind-ownership")).status).toBe(200);
   await expect(page.getByTestId("lender-covenants")).toContainText("Met");
   await checkPage(page);
@@ -163,6 +174,8 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   await checkPage(page);
   await act(page, "revoke");
   await expect(page.getByTestId("kyb-withdrawn")).toContainText("refused by the vault");
+  // The dates the two requests promised are the ones the vault holds.
+  await expect(page.getByTestId("kyb-grant-k2")).toContainText("ends Mar 7, 2027");
   expect((await readAs(page, "bank", "northwind/credentials/beneficial-ownership")).status).toBe(
     403,
   );

@@ -170,16 +170,16 @@ export function BusinessBanking() {
       {published !== undefined ? (
         <section className="sbl-card" aria-labelledby="sbl-written" data-testid="bank-published">
           <h2 id="sbl-written">Written to Northwind's vault</h2>
-          <Months
-            caption={`${published.months.length} months, from our ledger`}
-            rows={published.months}
-          />
           {published.readBack === 200 ? null : (
             <p className="sbl-ok" data-testid="bank-read-back">
               <strong>We can write this record, not read it.</strong> We asked to read it back just
               now, and Northwind's vault refused.
             </p>
           )}
+          <Months
+            caption={`${published.months.length} months, from our ledger`}
+            rows={published.months}
+          />
         </section>
       ) : view !== undefined ? (
         <section className="sbl-card" aria-labelledby="sbl-ledger">
