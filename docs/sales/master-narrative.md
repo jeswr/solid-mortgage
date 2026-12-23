@@ -190,7 +190,7 @@ so builds credibility. Pre-qualification is an estimate, not a commitment to len
 
 **Talking points.**
 - "Note what 'granted access' means: named resources, a stated purpose and period,
-  revocable, recorded. Juniper keeps a pointer and a digest of each credential, not a copy.
+  revocable, recorded. Juniper files the signed record it relied on, as a lender must; the underwriting service keeps a pointer and a digest.
   Parties with legal retention duties still keep what regulation requires; own that if asked
   (§6)."
 - "Prefill from data on file is the experience the industry's digital leaders already sell:

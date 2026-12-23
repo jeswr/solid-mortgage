@@ -193,10 +193,7 @@ function Draft() {
   const parties = usePodState(readParties, ["alex"]);
   if (parties.outcome.state !== "ok") {
     return (
-      <OutcomeNote
-        outcome={parties.outcome}
-        why="Sextant's grant G6 does not cover this read now."
-      />
+      <OutcomeNote outcome={parties.outcome} why="Sextant's grant does not cover this read now." />
     );
   }
   const value = parties.outcome.value;
@@ -204,7 +201,7 @@ function Draft() {
     <>
       <p className="draft-mark">Draft. Not issued.</p>
       <p className="muted">
-        Buyer's name and the contract were read from Alex's vault under grant G6: nothing else.
+        Buyer's name and the contract were read from Alex's vault under Alex's grant: nothing else.
       </p>
       <Schedules
         commitment={{
@@ -367,7 +364,7 @@ function ReadBack() {
           status={status}
           method="GET"
           url={urls.settlement()}
-          why="G6 grants Write on mortgage/closing/, not Read."
+          why="Alex's grant lets Sextant write closing documents, not read them."
         />
       ) : (
         <p role="status">The vault answered {status}.</p>
@@ -502,8 +499,8 @@ export function Policy({ file }: { file: FileState }) {
           </dl>
           <p className="muted">
             The owner's policy is written into Alex's vault with the loan's post-closing delivery
-            (step 20). Writing it ends grant G6. Sextant may write that drawer but never read it, so
-            it does not read the policy back.
+            (step 20). Writing it ends Sextant's grant. Sextant may write that drawer but never read
+            it, so it does not read the policy back.
           </p>
         </>
       )}

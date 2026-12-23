@@ -89,7 +89,7 @@ const states = (model: LensModel): Record<string, GrantState> =>
 
 /**
  * How each organisation's grant changes over the journey (design.md section b.4): the beat after
- * which it is in that state. G4 makes Juniper (the lender), Castellan (onward: three credentials)
+ * which it is in that state. G4 makes Juniper (the lender), Castellan (onward: two credentials)
  * and Quillon (onward: the credit-report authorisation) grantees; Quillon's G3 ends after 7 days
  * but its G4 permission keeps it a grantee until Alex withdraws G4.
  */

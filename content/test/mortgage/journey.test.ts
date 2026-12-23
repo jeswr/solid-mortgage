@@ -13,7 +13,7 @@ import { Authorization } from "@solid/object";
 import { DataFactory, Parser, Store } from "n3";
 import { beforeAll, describe, expect, test } from "vitest";
 import { ACL } from "../../mortgage/acl.js";
-import { DAY } from "../../mortgage/facts.js";
+import { DAY, INSURANCE } from "../../mortgage/facts.js";
 import { checkAtSource } from "../../mortgage/issuers.js";
 import { CREDENTIALS, JOURNEY, readLedger } from "../../mortgage/journey.js";
 import { mortgageLens } from "../../mortgage/mount.js";
@@ -538,6 +538,34 @@ describe("grants are enforced by the pod", () => {
       "alex/credentials/assets 403 denied",
       "lender/loans/JHL-1001/application 200 read",
     ]);
+  });
+
+  test("Juniper's loan file holds the signed records it relied on after its access ends", async () => {
+    const lender = host.fetchAs("lender");
+    const file = (name: string) => podUrl(host.world, "lender", `loans/JHL-1001/records/${name}`);
+    for (const name of [
+      "employment-income",
+      "assets",
+      "appraisal",
+      "evidence-of-insurance",
+      "loan-estimate",
+      "closing-disclosure",
+    ]) {
+      expect(await readText(lender, file(name)), name).not.toBe("");
+    }
+    // As received, so the issuer's signature still checks: the same bytes Alex's vault holds.
+    const alex = host.fetchAs("alex");
+    expect(await readText(lender, file("assets"))).toBe(
+      await readText(alex, podUrl(host.world, "alex", CREDENTIALS.assets.path)),
+    );
+  });
+
+  test("after the sale the insurer names the new owner, in care of the new servicer", async () => {
+    const evidence = await readText(
+      host.fetchAs("alex"),
+      podUrl(host.world, "alex", CREDENTIALS["evidence-of-insurance"].path),
+    );
+    expect(evidence).toContain(INSURANCE.mortgageeClauseAfterSale);
   });
 
   test("the ledger shows each grant's final state", async () => {

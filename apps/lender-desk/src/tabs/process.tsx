@@ -22,7 +22,17 @@ import { runOn, worldOn } from "../demo.ts";
 import { useDesk, whoLabel } from "../desk.tsx";
 import { useLoanFile, useRead } from "../file.tsx";
 import { isOk, type Loaded, load, oks } from "../pod.ts";
-import { ActionBar, Chip, day, Facts, Mono, NotLoaded, Panel, stateChip } from "../ui.tsx";
+import {
+  ActionBar,
+  Chip,
+  day,
+  Facts,
+  Mono,
+  NotLoaded,
+  Panel,
+  stateChip,
+  TableScroll,
+} from "../ui.tsx";
 import {
   canDeliverLoan,
   canOrderServices,
@@ -72,13 +82,15 @@ export function CreditTab() {
                 ],
               ]}
             />
-            <div className="table-wrap">
+            <TableScroll label="Credit scores">
               <table className="grid">
                 <caption>Scores used (the lender uses the middle one)</caption>
                 <thead>
                   <tr>
                     <th scope="col">Repository</th>
-                    <th scope="col">Model</th>
+                    <th scope="col" className="wide-only">
+                      Model
+                    </th>
                     <th scope="col" className="num">
                       Score
                     </th>
@@ -88,7 +100,7 @@ export function CreditTab() {
                   {report.value.scores.map((score) => (
                     <tr key={score.source}>
                       <td>{score.source}</td>
-                      <td>{conceptName(score.scoreModel)}</td>
+                      <td className="wide-only">{conceptName(score.scoreModel)}</td>
                       <td className="num">
                         <Mono>{score.score}</Mono>
                       </td>
@@ -96,7 +108,7 @@ export function CreditTab() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </>
         )}
       </Panel>
@@ -139,7 +151,7 @@ function Pointers() {
     <Panel title="Records checked at source" aside={stateChip(file.pointerList)}>
       <NotLoaded loaded={file.pointerList} what="pointers" />
       {file.pointers.length > 0 && (
-        <div className="table-wrap">
+        <TableScroll label="Records checked at source">
           <table className="grid">
             <thead>
               <tr>
@@ -197,7 +209,7 @@ function Pointers() {
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </Panel>
   );
@@ -216,7 +228,7 @@ function Orders() {
   const file = useLoanFile();
   return (
     <Panel title="Orders">
-      <div className="table-wrap">
+      <TableScroll label="Orders">
         <table className="grid">
           <thead>
             <tr>
@@ -254,8 +266,8 @@ function Orders() {
                     {service === "credit-report"
                       ? "Alex's authorisation only"
                       : service === "appraisal"
-                        ? "Asks Alex: property, contract (G5)"
-                        : "Asks Alex: name, contract (G6)"}
+                        ? "Asks Alex: property, contract"
+                        : "Asks Alex: name, contract"}
                   </td>
                 </tr>
               );
@@ -289,7 +301,7 @@ function Orders() {
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </Panel>
   );
 }
@@ -298,6 +310,9 @@ const CAVEAT =
   "Juniper still holds the loan file it is required to keep. What has ended is its access to Alex's data at source.";
 
 type Outcome = { kind: "denied"; read: DeniedRead } | { kind: "allowed"; status: number };
+
+/** The refusal is what the step is about: on a small screen it lands below the button. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest" });
 
 /** Step 23. The same read as on application day, now against a withdrawn grant. */
 function ReadAgain() {
@@ -328,20 +343,20 @@ function ReadAgain() {
           } catch (error) {
             if (error instanceof PodRequestError && error.status < 400) {
               setOutcome({ kind: "allowed", status: error.status });
-              return `The vault allowed the read (${error.status}): Alex's grant G4 is still in force.`;
+              return `The vault allowed the read (${error.status}): Alex's grant is still in force.`;
             }
             throw error;
           }
         }}
       />
       {outcome?.kind === "denied" && (
-        <div className="denied" data-testid="denied-result">
+        <div className="denied" data-testid="denied-result" ref={intoView}>
           <p className="denied-line">
             <Chip tone="bad">{outcome.read.assets} Forbidden</Chip> <Mono>GET {assetsPath}</Mono> ·
-            Alex's vault refused Juniper. Grant G4 was withdrawn.
+            Alex's vault refused Juniper. Alex withdrew this grant.
           </p>
           <p className="caveat">{CAVEAT}</p>
-          <div className="table-wrap">
+          <TableScroll label="Records Juniper keeps">
             <table className="grid">
               <caption>Records Juniper keeps in its own vault (read just now)</caption>
               <thead>
@@ -398,13 +413,13 @@ function ReadAgain() {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       )}
       {outcome?.kind === "allowed" && (
         <p className="action-ok" role="status">
-          <Chip tone="ok">{outcome.status}</Chip> Allowed by grant G4. Withdraw it in Alex's wallet
-          to see the refusal.
+          <Chip tone="ok">{outcome.status}</Chip> Allowed by Alex's grant. Withdraw it in Alex's
+          wallet to see the refusal.
         </p>
       )}
     </Panel>
@@ -583,7 +598,7 @@ export function PostClosingTab() {
         )}
       </Panel>
       <Panel title="Notices in Alex's vault">
-        <div className="table-wrap">
+        <TableScroll label="Notices in Alex's vault">
           <table className="grid">
             <tbody>
               <NoticeRow
@@ -593,7 +608,7 @@ export function PostClosingTab() {
               <NoticeRow label="Notice of servicing transfer" notice={transferNotice} />
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className="dim">
           The sale is between Juniper and Castellan. No consent from Alex is needed.
         </p>

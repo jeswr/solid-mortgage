@@ -18,6 +18,7 @@ import {
   type SolidLens,
 } from "@mortgage/lens";
 import { parseTourParams, TourEngine, type TourParams } from "./engine.js";
+import { type TargetHint, targetHint } from "./hint.js";
 import { demoHolder } from "./holder.js";
 import { validateTour } from "./schema.js";
 import { idbStore, type TourState, type TourStore } from "./store.js";
@@ -179,10 +180,14 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   const lens = doc.createElement("solid-lens");
   if (windowMode) lens.setAttribute("layout", "window");
   else lens.setAttribute("popout", "");
+  let bottomInset = 0;
+  let hint: TargetHint | undefined;
   const onInset = (ev: Event) => {
     const { right, bottom } = (ev as CustomEvent<{ right: number; bottom: number }>).detail;
     doc.documentElement.style.setProperty("--solid-lens-inset-right", `${right}px`);
     doc.documentElement.style.setProperty("--solid-lens-inset-bottom", `${bottom}px`);
+    bottomInset = bottom;
+    hint?.inset(bottom);
   };
   lens.addEventListener("lens-inset", onInset);
   (opts.container ?? doc.body).append(lens);
@@ -233,6 +238,10 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     tour.watchTargets();
   }
 
+  if (tour && !windowMode) {
+    hint = targetHint(doc);
+    hint.inset(bottomInset);
+  }
   const show = () => {
     if (!tour) {
       lens.setMode("free");
@@ -243,6 +252,11 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     const step = tour.current;
     lens.setStep(
       tour.mode === "free" || !step ? null : toLensStep(tour, step, opts.tour?.sourceLinks),
+    );
+    hint?.show(
+      tour.mode !== "free" && step && !tour.isDone(step.id) && !tour.runningStep
+        ? step.action?.target
+        : undefined,
     );
     const tagged = tour.runningStep ?? step;
     opts.runtime.setTourContext?.(
@@ -341,6 +355,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       for (const off of offs) off();
       lens.removeEventListener("lens-inset", onInset);
       tour?.dispose();
+      hint?.remove();
       channel?.close();
       lens.remove();
       if (window.__demo === api) delete window.__demo;

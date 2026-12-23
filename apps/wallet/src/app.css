@@ -745,3 +745,14 @@ code {
     transition: background-color 120ms ease;
   }
 }
+
+/* What just ended, at the top of Sharing. */
+.withdrawn {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 12px;
+  font-weight: 600;
+}

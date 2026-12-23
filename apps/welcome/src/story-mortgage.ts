@@ -54,14 +54,15 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
     did: "Approved each request after seeing what it asked for, why and until when. Withdrew the original lender's access at the end.",
     saw: "Every read, write and grant on their own data, as it happened.",
     neverSaw:
-      "A document to upload or a form to re-type. Every record stayed in Alex's vault as the single copy.",
+      "A document to upload or a form to re-type. The records Alex was asked for were already in the vault.",
   },
   {
     name: "Juniper Home Loans",
     role: "Lender: loan officer, processor, underwriter and closer",
     did: "Took the application, ordered the appraisal and title work, and issued the Loan Estimate and Closing Disclosure.",
     saw: "The records Alex granted, for this loan, until the loan was sold. It checked each credential's signature.",
-    neverSaw: "Anything after Alex withdrew access. It keeps only the loan file the law requires.",
+    neverSaw:
+      "Anything after Alex withdrew access. It keeps the loan file the law requires, with the signed records it relied on.",
   },
   {
     name: "Copperfield Mortgage",
@@ -74,7 +75,7 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
     name: "Castellan Housing Finance",
     role: "Investor: automated underwriting and loan purchase",
     did: "Ran automated underwriting, then bought the loan.",
-    saw: "Three credentials, read at source, each signature checked.",
+    saw: "Income and assets, read at source with each signature checked, and the lender's credit report.",
     neverSaw: "Copies passed along by the lender.",
   },
   {

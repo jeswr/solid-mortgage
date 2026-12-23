@@ -106,6 +106,11 @@ function chipsOf(rec: Received): ChipKind[] {
   return all.filter((k) => chipSeen(k, rec));
 }
 
+/** The collapsed sheet's height on a phone with a step in it; styles.ts gives it the same. */
+const GUIDED_BAR_PX = 158;
+
+const firstSentence = (text: string): string => text.match(/^.*?[.?!](?=\s|$)/s)?.[0] ?? text;
+
 export class SolidLens extends HTMLElement {
   private root: ShadowRoot;
   private _model: LensModel | undefined;
@@ -577,7 +582,7 @@ export class SolidLens extends HTMLElement {
   private emitInset(): void {
     const layout = this.layout;
     const right = layout === "dock" ? (this.collapsed ? 52 : 376) : 0;
-    const bottom = layout === "sheet" ? (this.guidedBar ? 118 : 64) : 0;
+    const bottom = layout === "sheet" ? (this.guidedBar ? GUIDED_BAR_PX : 64) : 0;
     this.dispatchEvent(
       new CustomEvent("lens-inset", { detail: { right, bottom }, bubbles: true, composed: true }),
     );
@@ -707,7 +712,7 @@ export class SolidLens extends HTMLElement {
     replace(this.els.toggle, icon(sheet ? (c ? "up" : "down") : "collapse"));
     this.els.toggle.setAttribute(
       "aria-label",
-      c ? "Expand the Solid Lens" : "Collapse the Solid Lens (Escape)",
+      c ? "Expand the Solid Lens: what is happening" : "Collapse the Solid Lens (Escape)",
     );
     this.els.popout.hidden = this.layout !== "dock" || !this.hasAttribute("popout");
     this.els.toggle.hidden = this.layout === "window";
@@ -734,6 +739,7 @@ export class SolidLens extends HTMLElement {
             " ",
             st.title,
           ),
+          st.body ? h("div", { class: "peek-why" }, firstSentence(st.body)) : null,
           h(
             "div",
             { class: "peek-actions" },
@@ -989,6 +995,8 @@ export class SolidLens extends HTMLElement {
         g && g.state !== "active" && g.removed.length > 0
           ? [`Removed: ${describeRules(m, p.org, g.removed)}`]
           : p.sentence.meta.filter((x) => x.startsWith("Removed:"));
+      // Every rule that went is worth having, but not worth pushing the step off the screen.
+      const long = removed.join(" ").length > 120;
       return h(
         "div",
         {
@@ -999,7 +1007,16 @@ export class SolidLens extends HTMLElement {
         },
         dismiss,
         h("h3", {}, `Access withdrawn${p.rec.replayed ? "" : " just now"}`),
-        ...removed.map((r) => h("p", {}, r)),
+        ...(long
+          ? [
+              h(
+                "details",
+                {},
+                h("summary", {}, "What was removed"),
+                ...removed.map((r) => h("p", {}, r)),
+              ),
+            ]
+          : removed.map((r) => h("p", {}, r))),
         h("p", {}, `Next: see what ${name} gets now.`),
       );
     }

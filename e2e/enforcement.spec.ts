@@ -34,7 +34,7 @@ const OUTSIDE_GRANT: Readonly<Partial<Record<Exclude<OrgSlug, "wallet">, string[
   lender: ["/banking/", "/mortgage/closing/", "/inbox/"], // G4 never covers banking
   "lender-desk": ["/banking/", "/mortgage/closing/", "/inbox/"], // same organisation as lender
   "lender-b": ["/credentials/", "/inbox/"], // a proof, no grant
-  aus: ["/banking/", "/property/", "/inbox/"], // onward: three credentials only
+  aus: ["/banking/", "/property/", "/inbox/"], // onward: income and assets only
   appraisal: ["/credentials/", "/inbox/"], // G5: two property resources
   title: ["/credentials/", "/inbox/"], // G6: profile card, purchase agreement
   insurer: ["/credentials/", "/inbox/"], // G7: property facts

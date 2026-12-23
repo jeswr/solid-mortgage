@@ -8,7 +8,12 @@
  */
 import { createBrowserWorld, mortgageSeed } from "@mortgage/content/mortgage/browser";
 import { DAY } from "@mortgage/content/mortgage/facts";
-import { CREDENTIALS, JOURNEY } from "@mortgage/content/mortgage/journey";
+import {
+  CREDENTIALS,
+  JOURNEY,
+  orderCreditReport,
+  UNDERWRITTEN,
+} from "@mortgage/content/mortgage/journey";
 import { deliver, shareInOwnPod } from "@mortgage/content/mortgage/messages";
 import { ORGS } from "@mortgage/content/orgs";
 import { MORT } from "@mortgage/data-model";
@@ -34,15 +39,15 @@ async function main(): Promise<void> {
       await setDay(day);
       const at = world(day);
       const loan = "loans/JHL-1001/application";
+      const reportUrl = await orderCreditReport(at);
       await shareInOwnPod(at, "lender", loan, ["aus"]);
       return deliver(at, {
         from: "lender",
         kind: MORT.MessageKind_CasefileSubmission,
         objects: [
           `${location.origin}/pods/lender/${loan}`,
-          ...(["employment-income", "assets", "credit-summary"] as const).map(
-            (name) => `${location.origin}/pods/alex/${CREDENTIALS[name].path}`,
-          ),
+          ...UNDERWRITTEN.map((name) => `${location.origin}/pods/alex/${CREDENTIALS[name].path}`),
+          reportUrl,
         ],
         summary: "Casefile JHL-1001 submitted for automated underwriting (agent-only e2e check)",
         time: "11:15",

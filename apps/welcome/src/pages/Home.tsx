@@ -17,7 +17,7 @@ import {
 } from "../components/icons.tsx";
 import { Launcher } from "../components/Launcher.tsx";
 import { PodDiagram } from "../components/PodDiagram.tsx";
-import { ADOPTION_LEAD, EXPLAINER, HEADLINE, PRIMER, REAL, SIMULATED } from "../copy.ts";
+import { ADOPTION_LEAD, EXPLAINER, HEADLINE, OPENING, PRIMER, REAL, SIMULATED } from "../copy.ts";
 import { type Demo, demoById, demosOfScale } from "../demos.ts";
 import {
   guidedDemo,
@@ -92,7 +92,7 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
             <h1 id="hero-title" className="hero__title">
               {HEADLINE}
             </h1>
-            <p className="hero__explainer">{EXPLAINER}</p>
+            <p className="hero__explainer">{OPENING}</p>
             <div className="hero__actions">
               {guided ? (
                 // Step 1 of the guided tour: Start opens Alex's wallet, which reads Alex's pod.
@@ -144,6 +144,7 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
           <header className="section__header">
             <p className="eyebrow">New to Solid?</p>
             <h2 id="solid-title">Four ideas the demos rely on</h2>
+            <p className="section__lead">{EXPLAINER}</p>
           </header>
           <dl className="primer">
             {PRIMER.map((item) => (

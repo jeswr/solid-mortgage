@@ -438,7 +438,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Order services", target: "desk-order-services" },
     app: "lender-desk",
-    body: "The processor orders an appraisal, title work, a flood determination and tax transcripts. The appraiser and the title agent each need a little of Alex's data, so each asks Alex for that part only, and Alex approves. Press Order services.",
+    body: "The processor orders an appraisal, title work, a flood determination and tax transcripts. The appraiser and the title agent each ask Alex for the part they need. Here the demo approves both for Alex. Press Order services.",
     chapter: "4 Processing",
     clock: { day: DAY.orders },
     done: { event: put("alex", "/consents/g6-given") },

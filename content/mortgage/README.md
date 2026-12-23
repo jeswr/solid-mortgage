@@ -147,7 +147,7 @@ Alex's pod:
 
 Organisation pods: every organisation has `profile/card` (public, carries its signing key) and
 `inbox/` (any signed-in agent may append). Issuers have `status/list` (public) and `issued/*`
-(a pointer per credential issued). Juniper has `loans/JHL-1001/` (`application`, `pointers/*`,
+(a pointer per credential issued). Juniper has `loans/JHL-1001/` (`application`, `pointers/*`, `records/*`: the signed records it relied on, which a lender must keep,
 `orders/*`, `decision`, `closing-record`), `quotes/prequalification` and the public
 `prequalification/challenge`. Copperfield has the last two. Quillon has `orders/JHL-1001/report`.
 Castellan has `casefiles/JHL-1001/` (`source-checks/*`, `findings`) and `deliveries/JHL-1001`.
@@ -195,7 +195,7 @@ permission is opened only by its first approval, so a failed first approval of o
 | G1 | Ledgerly | write `credentials/employment-income` and its anchor | at closing |
 | G2 | Alder Bank | write `credentials/assets` | after 7 days |
 | G3 | Quillon | write `credentials/credit-summary` and its anchor | after 7 days |
-| G4 | Juniper | read `profile/`, `identity/`, `credentials/`, `property/`, `insurance/`; read and write `mortgage/juniper/`. Castellan may read the three credentials. Quillon may read the credit-report authorisation | 60 days after closing, or on revoke (step 22) |
+| G4 | Juniper | read `profile/`, `identity/`, `credentials/`, `property/`, `insurance/`; read and write `mortgage/juniper/`. Castellan may read income and assets. Quillon may read the credit-report authorisation | 60 days after closing, or on revoke (step 22) |
 | G5 | Plumbline | read `property/subject-property`, `property/purchase-agreement` | when the report is delivered |
 | G6 | Sextant | read `profile/card`, `property/purchase-agreement`; write `mortgage/closing/` | when the owner's policy is issued |
 | G7 | Wrenfield | read `property/subject-property`, `mortgage/juniper/appraisal`; write `insurance/` | when the policy lapses |

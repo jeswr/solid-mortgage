@@ -22,7 +22,7 @@ import {
   UrlaTab,
 } from "./tabs/file.tsx";
 import { ConditionsTab, CreditTab, PostClosingTab, VerificationsTab } from "./tabs/process.tsx";
-import { Chip, Mono, stateChip } from "./ui.tsx";
+import { Chip, Mono, stateChip, TableScroll } from "./ui.tsx";
 import {
   LOAN_NUMBER,
   milestones,
@@ -65,7 +65,7 @@ function Pipeline() {
           1 loan · {file.loading ? "reading…" : "read from Juniper's vault"}
         </span>
       </header>
-      <div className="table-wrap">
+      <TableScroll label="Pipeline">
         <table className="grid pipeline">
           <thead>
             <tr>
@@ -110,7 +110,7 @@ function Pipeline() {
             </tr>
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className="dim">
         Amounts are illustrative figures, not an offer. Juniper files the signed records it relied
         on, as a lender must.

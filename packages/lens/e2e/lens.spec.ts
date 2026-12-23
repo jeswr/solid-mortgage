@@ -240,7 +240,7 @@ test.describe("accessibility", () => {
     await expect(lens).toHaveAttribute("layout", "sheet");
     await expect(lens).toHaveAttribute("collapsed", "");
     // Room for the step's whole title and its buttons.
-    expect((await lens.boundingBox())?.height).toBe(118);
+    expect((await lens.boundingBox())?.height).toBe(158);
     await expect(page.locator("solid-lens .peek-title")).toContainText("Step 7 of 7");
     await axe(page);
     await page.locator("solid-lens .bar button[aria-expanded=false]").click();

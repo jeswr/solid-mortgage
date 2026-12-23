@@ -30,7 +30,7 @@ the existing grant and the AUS re-runs — re-issue, not re-collection.
 
 ![Castellan Housing Finance, step 10](img/freddie-mac-source-checks.png)
 
-*Castellan Housing Finance, step 10: the underwriting service's source checks, three credentials read in the vault by reference and verified with their issuers.*
+*Castellan Housing Finance, step 10: the underwriting service's source checks, income and assets read in the vault by reference and verified with their issuers.*
 
 ## The proposition
 

@@ -172,8 +172,10 @@ describe("the collapsed sheet on a phone", () => {
     const onInset = (ev: Event) =>
       insets.push((ev as CustomEvent<{ bottom: number }>).detail.bottom);
     document.addEventListener("lens-inset", onInset);
-    const { lens, root } = mount();
+    const { lens, root } = mount({ ...STEP, body: "Press Send. Fernhollow then checks it." });
     expect(root.querySelector(".peek-title")?.textContent).toContain("Apply for a permit");
+    // What to do, without opening the sheet: it used to be hidden behind a chevron.
+    expect(root.querySelector(".peek-why")?.textContent).toBe("Press Send.");
     const acted: string[] = [];
     lens.addEventListener("lens-act", () => acted.push("act"));
     root.querySelector<HTMLElement>('[data-bar="act"]')?.click();

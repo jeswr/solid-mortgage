@@ -71,8 +71,8 @@ export function Story() {
           <h2 id="story-takeaways">What to look for</h2>
           <ul className="story-takeaways">
             <li>
-              <strong>One copy.</strong> Alex's data stays in the vault. Organisations read it there
-              instead of keeping their own copies.
+              <strong>One source.</strong> Alex's data stays in the vault, and organisations read it
+              there instead of collecting uploads. What a lender must keep by law, it keeps.
             </li>
             <li>
               <strong>Granular access.</strong> Each grant names the records, the purpose and the

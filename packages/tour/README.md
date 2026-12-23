@@ -78,6 +78,19 @@ enabled, scrolls it into view, moves a visible cursor to it (no travel under red
 and calls the element's own `click()`. On another page it navigates there with `act=1`, and
 mount acts on arrival.
 
+## The short route
+
+`tour.short` in `mountDemo` lists the step ids of a shorter version, opened with `?route=short`.
+Between two of them the engine runs the skipped steps with `tour.runStep(id)`, tagging what they do
+with their own step, and lists them on the next card ("Done for you"). A kept step has no Skip,
+because later ones rely on the visitor's own choice. Restart and `goto` wait for a run to stop
+first, and a Web Lock stops two windows running the same step.
+
+## Where the button is
+
+When the current step's `data-tour` target is off the screen, a pill at the foot of the page says
+so and goes there (`hint.ts`). The page is never scrolled for the visitor.
+
 ## URL parameters and state
 
 `?tour=<demo>&step=<id>` deep-links; `?present=1` turns on present mode (no step card, larger

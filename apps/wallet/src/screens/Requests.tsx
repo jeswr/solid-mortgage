@@ -233,9 +233,7 @@ function ConsentCard({
         <OrgBadge webid={request.assigneeIri} />
         <div>
           <h2 id={headingId}>{words.who}</h2>
-          <p className="muted">
-            asks for “{request.name}” · {request.grantCode}
-          </p>
+          <p className="muted">asks for “{request.name}”</p>
         </div>
       </div>
       <dl className="consent-facts">
@@ -441,8 +439,7 @@ export function Requests() {
           <ul>
             {answered.map((item) => (
               <li key={item.url}>
-                {nameOfWebid(item.request.assigneeIri)}: {item.request.name} (
-                {item.request.grantCode})
+                {nameOfWebid(item.request.assigneeIri)}: {item.request.name}
               </li>
             ))}
           </ul>

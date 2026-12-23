@@ -21,12 +21,20 @@ import { appUrl } from "@mortgage/demo-kit/urls";
 import { podUrl } from "@mortgage/pod-runtime";
 import { loanUrl, SHARED, useLoanFile, useRead } from "../file.tsx";
 import { isOk, type Loaded, list, load, loadOrFiled, oks } from "../pod.ts";
-import { Chip, day, Facts, Mono, NotLoaded, Panel, stateChip } from "../ui.tsx";
+import { Chip, day, Facts, Mono, NotLoaded, Panel, stateChip, TableScroll } from "../ui.tsx";
 import { milestones, podPath, usd } from "../view.ts";
 import { issuerName } from "./names.ts";
 
-const term = (iri: string | undefined) =>
-  iri === undefined ? "—" : (iri.split(/[#/]/).pop() ?? iri).replace(/_/g, " ");
+/** "MortgageLoanPurpose-RealPropertyPurchase" as a person would say it: "Real property purchase". */
+const term = (iri: string | undefined) => {
+  if (iri === undefined) return "—";
+  const name = iri.split(/[#/]/).pop() ?? iri;
+  const words = (name.split("-").pop() ?? name)
+    .replace(/_/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 /** Says that a panel shows Juniper's own record, after the borrower ended its access. */
 function FiledNote({ show }: { show: boolean | undefined }) {
@@ -81,7 +89,7 @@ export function SummaryTab() {
               ["Amount", `${usd(application.value.requestedAmount.amountValue)} (illustrative)`],
               [
                 "Term",
-                `${application.value.loanTermMonths} months, ${term(application.value.amortizationType)}`,
+                `${application.value.loanTermMonths} months, ${term(application.value.amortizationType).toLowerCase()}`,
               ],
               ["Application date", <Mono key="d">{day(application.value.created)}</Mono>],
             ]}
@@ -91,7 +99,7 @@ export function SummaryTab() {
       <Panel title="Inbox (organisation to organisation)" aside={stateChip(inbox?.members)}>
         <NotLoaded loaded={inbox?.members} what="inbox" />
         {inbox !== undefined && inbox.messages.length > 0 && (
-          <div className="table-wrap">
+          <TableScroll label="Inbox messages">
             <table className="grid">
               <thead>
                 <tr>
@@ -109,14 +117,14 @@ export function SummaryTab() {
                     </td>
                     <td>{issuerName(message.value.actorIri)}</td>
                     <td>
-                      <Mono>{term(message.value.messageKind).replace("MessageKind-", "")}</Mono>
+                      <Mono>{term(message.value.messageKind)}</Mono>
                     </td>
                     <td>{message.value.summary}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         {inbox !== undefined && isOk(inbox.members) && inbox.messages.length === 0 && (
           <p className="dim">Nothing received yet.</p>
@@ -468,14 +476,14 @@ export function ClosingTab() {
       </Panel>
       <Panel title="County record (public register)">
         <p className="dim">The land register is public by law: no grant is needed to read it.</p>
-        <div className="table-wrap">
+        <TableScroll label="County records">
           <table className="grid">
             <tbody>
               <RecordRow label="Warranty deed" record={deed} />
               <RecordRow label="Mortgage" record={file.mortgageRecord} />
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
     </>
   );

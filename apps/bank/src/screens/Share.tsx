@@ -91,8 +91,8 @@ export function Share() {
       <section className="panel send" aria-labelledby="send-heading">
         <h2 id="send-heading">Send it to your data vault</h2>
         <p>
-          We ask your wallet for one slot, credentials/assets (grant G2). When you approve, we can
-          write that one slot and nothing else.
+          We ask your wallet for one place to write in your vault: your account balances. When you
+          approve, we can write there and nowhere else.
         </p>
         <button
           type="button"

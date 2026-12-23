@@ -90,11 +90,15 @@ export function Prove() {
         Two lenders ask the same two questions. Cairn answers each with a proof made on this device.
         A lender learns yes or no, and who vouches for it. Not the figure.
       </p>
+      <p className="small muted">
+        A limit of this version: it is research-grade, and a lender willing to test every possible
+        score could work out which one fits. A production version would close that gap.
+      </p>
       <section className="card" aria-labelledby="questions-heading">
         <h2 id="questions-heading">The questions</h2>
         {sources.error !== undefined ? <Problem error={sources.error} /> : null}
         {sources.data === undefined && sources.error === undefined ? (
-          <Loading what="your proof anchors" />
+          <Loading what="what you can prove" />
         ) : null}
         <ul className="questions">
           {sources.data?.map(({ statement, source, issuer, ready: has }) => {
@@ -106,8 +110,8 @@ export function Prove() {
                   {words?.format(statement.bound) ?? statement.bound}?
                 </span>
                 <span className="muted small">
-                  Proved from {labelOfPath(source.credential)}, against the anchor{" "}
-                  {ORGS[issuer].organisation} signed.{" "}
+                  Proved from {labelOfPath(source.credential)}, signed by{" "}
+                  {ORGS[issuer].organisation}.{" "}
                   {has ? "" : "Not in your data vault yet: ask the issuer to share it first."}
                 </span>
               </li>
@@ -143,7 +147,7 @@ export function Prove() {
           {state === "proving"
             ? `Proving with ${isolated ? "several threads" : "one thread"}. This can take a little while.`
             : state === "done"
-              ? `Done in ${seconds ?? 0} s. Each lender got two proofs and two issuer anchors. Neither got your income, your score, or access to your data vault.`
+              ? `Done in ${seconds ?? 0} s. Each lender got two proofs, and the issuers' signatures to check them against. Neither got your income, your score, or access to your data vault.`
               : isolated
                 ? "This page can prove with several threads."
                 : "This page proves with one thread."}
