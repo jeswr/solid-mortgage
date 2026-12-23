@@ -3,8 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every app is framed role-first ("modelled on X",
-never "by X"); no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1).*
 
 ## Where you sit in the ecosystem
@@ -19,14 +18,14 @@ Operator (role-map sheet).
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Cairn (`apps/wallet`, [`/wallet/`](https://solid-mortgage.vercel.app/wallet/)), Alex's pod provider and personal data app. Every organisation in the demo is fictional and no real name appears in it. The description below was written for the earlier five-scene build and is due a refresh against `docs/rebuild/design.md` §a before use.
+> **Current demo (static rebuild, decision 0017):** this role is played by Cairn (`apps/wallet`, [`/wallet/`](https://solid-mortgage.vercel.app/wallet/)), Alex's pod provider and personal data app. Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
-The "Data Vault", modelled on Verizon: the borrower's profile, credential
-wallet, access grants, consent-receipt ledger, and revocation controls (decisions 0002/0003).
-It is the only app on screen in **every** scene, and the demo's closing payoff is its ledger
-view: every grant and every revocation, receipted (scene 5). Honesty note the presenter owns:
-the ledger is an application feature built by the wallet, not something the Solid protocol
-provides for free (decision 0006).
+Cairn is the borrower's vault: records, requests, sharing, withdrawal and the activity log. Every
+approval happens there, and each request says which records, for what purpose, until when and who
+else will see them (step 7). Withdrawal takes effect at once (step 22). The journey ends on a
+ledger built from the vault's own request log (step 24). Honesty note the presenter owns: the
+ledger is an application feature, not something the Solid protocol provides for free
+(decision 0006).
 
 ![Cairn, step 1](img/verizon-vault-home.png)
 
@@ -71,7 +70,7 @@ conformant consumer pod host is a category-defining claim inside EDMA's own fram
 ## The ask + next step
 
 Take the pod-host anchor seat in the partner phase (SPEC §12). **Next step:** a Data Vault
-walkthrough with your consumer data/identity product team — scene 1 and scene 5 show the
+walkthrough with your consumer data/identity product team — steps 1 to 7 and 21 to 24 show the
 wallet end-to-end — then scope a managed-hosting pilot and co-draft the hosting-conformance
 criteria. Re-verify current EDMA engagement before outreach (decision 0003).
 

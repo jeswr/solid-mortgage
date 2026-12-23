@@ -312,7 +312,9 @@ describe("createCatchUp", () => {
       },
       reset: async () => order.push("reset"),
     });
-    render(<CatchUp control={control} count={2} label="Nothing yet." needed step="s3" />);
+    render(
+      <CatchUp control={control} before={["s1", "s2"]} label="Nothing yet." needed step="s3" />,
+    );
     expect(screen.getByRole("heading").textContent).toBe("Nothing to work on yet");
     expect(screen.getByText(/runs the 2 earlier steps/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button"));
@@ -328,6 +330,23 @@ describe("createCatchUp", () => {
     expect(order).toEqual(["reset", "plan s3", "first", "second"]);
   });
 
+  it("offers nothing to a visitor whose tour has done the earlier steps", async () => {
+    // It used to say "Nothing to work on yet" in the middle of the tour.
+    const control = createCatchUp({ beatsBefore: async () => [], reset: async () => undefined });
+    const done = ["s1"];
+    vi.stubGlobal("__demo", { state: () => ({ done }) });
+    try {
+      const { container } = render(
+        <CatchUp control={control} before={["s1", "s2"]} label="l" needed step="s3" />,
+      );
+      expect(screen.getByRole("heading").textContent).toBe("Nothing to work on yet");
+      done.push("s2");
+      await waitFor(() => expect(container.textContent).toBe(""));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("shows where a run stopped, even when no longer needed", async () => {
     const control = createCatchUp({
       beatsBefore: async () => [
@@ -341,7 +360,7 @@ describe("createCatchUp", () => {
       reset: async () => undefined,
     });
     const { container } = render(
-      <CatchUp control={control} count={1} label="l" needed={false} step="s" />,
+      <CatchUp control={control} before={["s1"]} label="l" needed={false} step="s" />,
     );
     expect(container.textContent).toBe("");
     await act(() => control.catchUpTo("s"));

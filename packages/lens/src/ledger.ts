@@ -146,7 +146,7 @@ export function computeLedger(model: LensModel, steps: TimelineStep[] = []): Led
           reads: 0,
           writes: 0,
           denied: 0,
-          state: model.drawerState(c.key, dp),
+          state: model.resourceState(c.key, path),
         })),
       };
       rows.set(path, row);

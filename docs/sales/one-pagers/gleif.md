@@ -3,8 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every app is framed role-first ("modelled on X",
-never "by X"); no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1).*
 
 ## Where you sit in the ecosystem
@@ -18,13 +17,13 @@ non-commercial and neutral, and the role-map already lists you as the identifier
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Halyard LEI Services (`apps/registry`, [`/registry/`](https://solid-mortgage.vercel.app/registry/)), a business register and illustrative LEI issuer in the business-onboarding demo. Every organisation in the demo is fictional and no real name appears in it. The description below was written for the earlier five-scene build and is due a refresh against `docs/rebuild/design.md` §a before use.
+> **Current demo (static rebuild, decision 0017):** this role is played by Halyard LEI Services (`apps/registry`, [`/registry/`](https://solid-mortgage.vercel.app/registry/)), a business register and illustrative LEI issuer in the business-onboarding demo. Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the business-onboarding tour.
 
-Not an app — the layer under all of them. Every stakeholder organisation in the demo is
-referenced by its GLEIF LEI in the RDF data model (SPEC §3). Honestly scoped: the demo uses
-LEI-as-identifier only; vLEI (KERI/ACDC) role credentials are partner-phase narrative, not in
-the build (SPEC §3; research-gaps C5). Your seat becomes visible wherever an org identity is
-resolved — the tour app's ecosystem map and each org's WebID profile.
+Halyard is a business register in the business-onboarding demo, a separate short journey. It
+signs a company's registration, ownership and authority credentials into the company's vault
+with an illustrative LEI, and a bank and a lender then rely on them without asking for papers.
+Honestly scoped: the demo uses the LEI as an identifier only; vLEI (KERI/ACDC) role credentials
+are partner-phase narrative, not in the build (research-gaps C5).
 
 ![Halyard LEI Services (business-onboarding demo, step 2)](img/gleif-registry-identity.png)
 

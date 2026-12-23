@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * Castellan's back office (design.md §d.2): a casefile submission is underwritten by reading the
- * three credentials at source (`agents.ausRunCasefile`); a loan delivery is purchased
+ * income and assets at source (`agents.ausRunCasefile`); a loan delivery is purchased
  * (`agents.ausPurchaseLoan`). Acts only as Castellan; content's agents skip a message the
  * journey already answered in line.
  *

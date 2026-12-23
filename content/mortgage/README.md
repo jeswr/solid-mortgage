@@ -106,18 +106,19 @@ Day 1 is always a Monday (`createDemoCalendar`). `DAY` in `facts.ts`:
 | 4 | Loan Estimate delivered; intent to proceed |
 | 5 | Appraisal and title ordered; G5 and G6 approved |
 | 12 | Appraisal delivered (G2, G3 and G5 have ended) |
-| 14 | Title commitment |
+| 15 | Title commitment |
 | 16 | Insurance bound |
 | 31 | Employment re-verified; clear to close |
 | 32 | Closing Disclosure delivered and received |
 | 38 | Closing; recording (G1 ends) |
 | 45 | Loan sold; owner's title policy (G6 ends) |
 | 52 | Juniper's notice of servicing transfer |
-| 70 | Servicing transfers; G8 |
+| 71 | Servicing transfers; G8 |
 | 72 | Alex revokes G4 |
 
 `content/test/mortgage/tour.test.ts` checks the TRID and employment clocks for every Monday over
-three years, because public holidays move against day 1.
+three years, because public holidays move against day 1. `demoDayOne()` also skips a start that would
+put one of these days on a federal holiday.
 
 ## Pod layout
 
@@ -146,7 +147,7 @@ Alex's pod:
 
 Organisation pods: every organisation has `profile/card` (public, carries its signing key) and
 `inbox/` (any signed-in agent may append). Issuers have `status/list` (public) and `issued/*`
-(a pointer per credential issued). Juniper has `loans/JHL-1001/` (`application`, `pointers/*`,
+(a pointer per credential issued). Juniper has `loans/JHL-1001/` (`application`, `pointers/*`, `records/*`: the signed records it relied on, which a lender must keep,
 `orders/*`, `decision`, `closing-record`), `quotes/prequalification` and the public
 `prequalification/challenge`. Copperfield has the last two. Quillon has `orders/JHL-1001/report`.
 Castellan has `casefiles/JHL-1001/` (`source-checks/*`, `findings`) and `deliveries/JHL-1001`.
@@ -194,7 +195,7 @@ permission is opened only by its first approval, so a failed first approval of o
 | G1 | Ledgerly | write `credentials/employment-income` and its anchor | at closing |
 | G2 | Alder Bank | write `credentials/assets` | after 7 days |
 | G3 | Quillon | write `credentials/credit-summary` and its anchor | after 7 days |
-| G4 | Juniper | read `profile/`, `identity/`, `credentials/`, `property/`, `insurance/`; read and write `mortgage/juniper/`. Castellan may read the three credentials. Quillon may read the credit-report authorisation | 60 days after closing, or on revoke (step 22) |
+| G4 | Juniper | read `profile/`, `identity/`, `credentials/`, `property/`, `insurance/`; read and write `mortgage/juniper/`. Castellan may read income and assets. Quillon may read the credit-report authorisation | 60 days after closing, or on revoke (step 22) |
 | G5 | Plumbline | read `property/subject-property`, `property/purchase-agreement` | when the report is delivered |
 | G6 | Sextant | read `profile/card`, `property/purchase-agreement`; write `mortgage/closing/` | when the owner's policy is issued |
 | G7 | Wrenfield | read `property/subject-property`, `mortgage/juniper/appraisal`; write `insurance/` | when the policy lapses |
@@ -257,7 +258,7 @@ with the recipient in its own pod before it sends. Each delivery also emits an `
 | `FindingsDelivery` | aus → lender | the findings document | 9 |
 | `ServiceOrder` | lender → appraisal, lender → title | the service order | 12 |
 | `AppraisalDelivery` | appraisal → lender | the signed appraisal | 13 |
-| `CommitmentDelivery` | title → lender | the signed commitment | 14 |
+| `CommitmentDelivery` | title → lender | the signed commitment | 15 |
 | `RefreshRequest` | lender → payroll | the credential to re-issue | 16 |
 | `RefreshDelivery` | payroll → lender | the re-issued credential | 16 |
 | `ClosingInstructions` | lender → title | the underwriting decision | 18 |
@@ -301,7 +302,7 @@ were re-checked by web search, which returns passages of those pages:
 |---|---|---|
 | 4 | Six items make an application, 12 CFR 1026.2(a)(3)(ii) | Confirmed from the regulation text and its commentary |
 | 9 | A Loan Estimate may be revised if the consumer does not indicate intent to proceed within 10 business days, 1026.19(e)(3)(iv)(E) | Confirmed from secondary sources quoting the rule. The tour copy does not state this rule; the Loan Estimate's `expires` date uses it |
-| 14 | Appraisal copy promptly on completion or three business days before consummation, whichever is earlier, 12 CFR 1002.14(a)(1) | Confirmed from the regulation text |
+| 15 | Appraisal copy promptly on completion or three business days before consummation, whichever is earlier, 12 CFR 1002.14(a)(1) | Confirmed from the regulation text |
 | 21 | No right of rescission for a residential mortgage transaction, 1026.23(f)(1) | Confirmed from the regulation text |
 | 27 | Initial escrow statement at settlement or within 45 calendar days, 1024.17(g) | Confirmed from a Federal Reserve compliance article quoting the rule |
 | 3 | Purchase agreement, state contract law | Not checked: no single source |
@@ -324,7 +325,7 @@ Statements in `tour.ts` with no source id, to be reviewed by a person before the
 - G5 and G6 have no step of their own: step 12 covers the two orders, the two requests and Alex's
   two approvals.
 - Step 20 has a second beat on day 52: Juniper's notice that servicing will move, at least 15 days
-  before day 70.
+  before day 71.
 - The notice of sale (step 20) is from Castellan, the new owner, and is written into Juniper's
   drawer by Juniper, which still services the loan and holds the grant.
 - Re-verifying employment (step 16) is a fresh credential from Ledgerly's payroll record in the

@@ -43,8 +43,8 @@ export function Verifications() {
       <section className="tile wide" aria-labelledby="refresh-heading">
         <h2 id="refresh-heading">Refresh requests</h2>
         <p className="small">
-          A lender may ask for the verification to be re-issued close to closing (your grant G1
-          allows it). Ledgerly's back office answers from the payroll record, writes a new
+          A lender may ask for the verification to be re-issued close to closing (the access you
+          gave allows it). Ledgerly's back office answers from the payroll record, writes a new
           credential into the same slot and revokes the old one in the status list.
         </p>
         {requests.state === "failed" ? <ErrorNote error={requests.error} /> : null}

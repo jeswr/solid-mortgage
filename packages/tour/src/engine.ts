@@ -10,7 +10,7 @@ import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ActOptions, TourCursor, waitForTarget } from "./cursor.js";
-import { completesByEntry, completesStep } from "./match.js";
+import { completesByEntry, completesStep, matchesExpectation } from "./match.js";
 import { memoryStore, type TourMode, type TourState, type TourStore } from "./store.js";
 
 export interface TourOptions {
@@ -26,6 +26,19 @@ export interface TourOptions {
   /** The current page URL (default `location.href`). */
   href?: () => string;
   doc?: Document;
+  /** The steps of the short version, in tour order: the first and the last step included. */
+  short?: readonly string[];
+  /**
+   * How to do for real what a step does, without its page: the way the short version gets past the
+   * steps it leaves out. No function for a step that nothing later depends on, which is then left
+   * undone rather than claimed. Without `runStep` the short version stops at each of them, as the full one does.
+   */
+  runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
+  /**
+   * How long after its done signal a step may show as still finishing while entries it expects
+   * have not arrived (default 8 seconds).
+   */
+  settleMs?: number;
 }
 
 export interface TourChange {
@@ -42,6 +55,7 @@ export interface TourParams {
   present?: boolean;
   act?: boolean;
   free?: boolean;
+  route?: "short" | "full";
 }
 
 export function parseTourParams(search: string): TourParams {
@@ -54,6 +68,8 @@ export function parseTourParams(search: string): TourParams {
   if (step) out.step = step;
   if (q.get("present") === "1") out.present = true;
   if (q.get("act") === "1") out.act = true;
+  const route = q.get("route");
+  if (route === "short" || route === "full") out.route = route;
   return out;
 }
 
@@ -70,6 +86,15 @@ export class TourEngine extends EventTarget {
   private readonly doc: Document;
   private readonly cursor = new TourCursor();
   private state: TourState;
+  private readonly settleMs: number;
+  private readonly short: readonly string[];
+  private readonly runStep: TourOptions["runStep"];
+  /** The step the short version is running on the visitor's behalf right now. */
+  private running: TourStep | undefined;
+  private flight: { done: Promise<TourStep | undefined>; run: { stopped: boolean } } | undefined;
+  /** What the current step expects, by index, that has arrived on this page. */
+  private seen: { step: string; items: Set<number> } = { step: "", items: new Set() };
+  private settle: { step: string; timer: ReturnType<typeof setTimeout> } | undefined;
   private clickListener: ((ev: Event) => void) | undefined;
 
   private constructor(opts: TourOptions, state: TourState) {
@@ -82,12 +107,18 @@ export class TourEngine extends EventTarget {
     this.urlFor = opts.urlFor ?? ((step, params) => appUrl(step.app, step.path, params));
     this.href = opts.href ?? (() => window.location.href);
     this.doc = opts.doc ?? document;
+    this.settleMs = opts.settleMs ?? 8000;
+    this.short = opts.short ?? [];
+    this.runStep = opts.runStep;
     this.state = state;
   }
 
   /** Load saved state, then apply a deep link (`?tour=<demo>&step=<id>`, `?present=1`). */
   static async create(opts: TourOptions, params: TourParams = {}): Promise<TourEngine> {
     if (opts.steps.length === 0) throw new Error("a tour needs at least one step");
+    const order = (opts.short ?? []).map((id) => opts.steps.findIndex((s) => s.id === id));
+    if (order.some((at, i) => at < 0 || at <= (order[i - 1] ?? -1)))
+      throw new Error("the short version names an unknown step, or steps out of order");
     const store = opts.store ?? memoryStore();
     const first = opts.steps[0]?.id ?? "";
     const saved = await store.load(opts.demo);
@@ -99,6 +130,8 @@ export class TourEngine extends EventTarget {
       state.stepId = params.step;
       if (state.mode === "free") state.mode = "guided";
     }
+    if (params.route === "short" && order.length > 0) state.route = "short";
+    if (params.route === "full") delete state.route;
     if (params.free) state.mode = "free";
     if (params.present) state.mode = "present";
     const engine = new TourEngine({ ...opts, store }, state);
@@ -116,6 +149,35 @@ export class TourEngine extends EventTarget {
     return this.steps.findIndex((s) => s.id === this.state.stepId);
   }
 
+  /**
+   * The steps the visitor goes through: all of them, or the short version's. Someone who opens a
+   * step the short version leaves out sees the full tour from there.
+   */
+  get path(): readonly TourStep[] {
+    if (this.state.route !== "short" || !this.short.includes(this.state.stepId)) return this.steps;
+    return this.steps.filter((s) => this.short.includes(s.id));
+  }
+
+  /** The step being run for the visitor on the way to the next one of the short version. */
+  get runningStep(): TourStep | undefined {
+    return this.running;
+  }
+
+  /** The short version could not run this step, so the visitor is asked to do it. */
+  couldNotRun(stepId: string): boolean {
+    return this.state.failed === stepId;
+  }
+
+  /** Steps left out between this one and the one before it on the short version, now done. */
+  doneForVisitor(step: TourStep): TourStep[] {
+    const path = this.path;
+    const before = path[path.indexOf(step) - 1];
+    if (path === this.steps || before === undefined) return [];
+    return this.steps
+      .slice(this.steps.indexOf(before) + 1, this.steps.indexOf(step))
+      .filter((s) => this.isDone(s.id));
+  }
+
   get mode(): TourMode {
     return this.state.mode;
   }
@@ -124,12 +186,32 @@ export class TourEngine extends EventTarget {
     return this.state.done.includes(stepId);
   }
 
+  /**
+   * The step is done, and more that it expects is still arriving: an app working through several
+   * writes reports the one that completes the step before the last of them. Only shown, never
+   * saved: the step is done from its signal, and this ends by itself.
+   */
+  isSettling(stepId: string): boolean {
+    return this.settle?.step === stepId;
+  }
+
+  private endSettling(): void {
+    if (!this.settle) return;
+    clearTimeout(this.settle.timer);
+    this.settle = undefined;
+    this.announceChange();
+  }
+
   snapshot(): TourState {
     return structuredClone(this.state);
   }
 
   private async commit(): Promise<void> {
     await this.store.save(this.state);
+    this.announceChange();
+  }
+
+  private announceChange(): void {
     const step = this.current;
     this.dispatchEvent(
       new CustomEvent<TourChange>("change", {
@@ -151,13 +233,26 @@ export class TourEngine extends EventTarget {
    */
   ingest(entry: LensEntry, opts: { replayed?: boolean } = {}): boolean {
     const step = this.current;
-    if (!step || this.isDone(step.id) || this.state.mode === "free") return false;
+    if (!step || this.state.mode === "free") return false;
     if (opts.replayed) {
       const tagged =
         entry.source === "pod" && entry.tour?.demo === this.demo && entry.tour.step === step.id;
       if (!tagged) return false;
     }
-    if (!completesStep(step, entry)) return false;
+    if (this.seen.step !== step.id) this.seen = { step: step.id, items: new Set() };
+    step.expect.forEach((pattern, i) => {
+      if (matchesExpectation(entry, pattern)) this.seen.items.add(i);
+    });
+    const complete = this.seen.items.size === step.expect.length;
+    if (complete && this.isSettling(step.id)) this.endSettling();
+    if (this.isDone(step.id) || !completesStep(step, entry)) return false;
+    if (!complete && !opts.replayed) {
+      if (this.settle) clearTimeout(this.settle.timer);
+      this.settle = {
+        step: step.id,
+        timer: setTimeout(() => this.endSettling(), this.settleMs),
+      };
+    }
     void this.markDone(step.id);
     return true;
   }
@@ -196,22 +291,15 @@ export class TourEngine extends EventTarget {
   adopt(state: TourState): void {
     if (state.demo !== this.demo || !this.steps.some((s) => s.id === state.stepId)) return;
     if (JSON.stringify(state) === JSON.stringify(this.state)) return;
+    // The other window has moved on (or restarted): what this one was running is not wanted now.
+    if (this.flight && state.stepId !== this.state.stepId) this.flight.run.stopped = true;
     this.state = structuredClone(state);
-    const step = this.current;
-    this.dispatchEvent(
-      new CustomEvent<TourChange>("change", {
-        detail: {
-          step,
-          index: this.index,
-          done: step ? this.isDone(step.id) : false,
-          mode: this.state.mode,
-        },
-      }),
-    );
+    this.announceChange();
   }
 
   async markDone(stepId: string): Promise<void> {
     if (this.isDone(stepId)) return;
+    if (this.state.failed === stepId) delete this.state.failed;
     this.state.done = [...this.state.done, stepId];
     await this.commit();
   }
@@ -233,6 +321,8 @@ export class TourEngine extends EventTarget {
   async goto(stepId: string): Promise<void> {
     const step = this.steps.find((s) => s.id === stepId);
     if (!step) throw new Error(`unknown step: ${stepId}`);
+    await this.stopRun();
+    if (this.state.failed !== stepId) delete this.state.failed;
     this.state.stepId = stepId;
     if (this.state.mode === "free") this.state.mode = "guided";
     await this.commit();
@@ -241,16 +331,113 @@ export class TourEngine extends EventTarget {
     if (!this.onStepPage(step)) this.navigateTo(this.stepUrl(step));
   }
 
+  /** Go to the next step of the route. While the short version is running steps, a press does nothing. */
   async next(): Promise<void> {
-    const i = this.index;
-    const step = this.steps[i + 1];
-    if (step) await this.goto(step.id);
-    else this.dispatchEvent(new CustomEvent("finish"));
+    if (this.flight || this.mustDo) return;
+    const { path, current } = this;
+    const step = path[current ? path.indexOf(current) + 1 : 0];
+    if (!step) {
+      this.dispatchEvent(new CustomEvent("finish"));
+      return;
+    }
+    const toRun = path === this.steps ? [] : this.leftOut(step);
+    if (toRun.length === 0) {
+      await this.goto(step.id);
+      return;
+    }
+    const run = { stopped: false };
+    // Named at once, so the press is answered while the page finishes the step before.
+    this.running = toRun[0]?.step;
+    const flight = this.fillIn(toRun, run).catch(() => toRun[0]?.step);
+    this.flight = { done: flight, run };
+    this.announceChange();
+    const failed = await flight;
+    this.flight = undefined;
+    this.running = undefined;
+    if (run.stopped) {
+      this.announceChange();
+      return;
+    }
+    if (failed) this.state.failed = failed.id;
+    await this.goto((failed ?? step).id);
   }
 
   async back(): Promise<void> {
-    const step = this.steps[this.index - 1];
+    if (this.flight) return;
+    const { path, current } = this;
+    const step = current ? path[path.indexOf(current) - 1] : undefined;
     if (step) await this.goto(step.id);
+  }
+
+  /**
+   * On the short version, a step later ones depend on is the visitor's to do (or to have done by
+   * "Do it for me", in view): it cannot be skipped, because running it out of sight would, say,
+   * approve something in their name.
+   */
+  get mustDo(): boolean {
+    const step = this.current;
+    return (
+      step !== undefined &&
+      this.path !== this.steps &&
+      !this.isDone(step.id) &&
+      this.runStep?.(step) !== undefined
+    );
+  }
+
+  /** The steps between here and `to` that later ones depend on and that are not done yet. */
+  private leftOut(to: TourStep): { step: TourStep; run: () => Promise<void> }[] {
+    return this.steps.slice(this.index + 1, this.steps.indexOf(to)).flatMap((step) => {
+      const run = this.isDone(step.id) ? undefined : this.runStep?.(step);
+      return run ? [{ step, run }] : [];
+    });
+  }
+
+  /** Run `steps` in order. Returns the one that could not be run, for the visitor to do. */
+  private async fillIn(
+    steps: { step: TourStep; run: () => Promise<void> }[],
+    run: { stopped: boolean },
+  ): Promise<TourStep | undefined> {
+    // The page may still be finishing the step just done: its writes come first.
+    while (this.settle && !run.stopped) await new Promise((r) => setTimeout(r, 100));
+    return this.alone(async () => {
+      for (const { step, run: doStep } of steps) {
+        // Another window of this demo may have run it while this one waited.
+        const saved = await this.store.load(this.demo);
+        if (run.stopped) return undefined;
+        if (saved?.done.includes(step.id) && !this.isDone(step.id))
+          this.state.done = [...this.state.done, step.id];
+        if (this.isDone(step.id)) continue;
+        this.running = step;
+        this.announceChange();
+        try {
+          await doStep();
+        } catch (error) {
+          console.warn("[tour] could not run a step of the short version:", error);
+          return step;
+        }
+        if (run.stopped) return undefined;
+        this.state.done = [...this.state.done, step.id];
+        await this.store.save(this.state);
+      }
+      return undefined;
+    });
+  }
+
+  /** One window of the demo at a time, where the browser has locks. */
+  private alone<T>(fn: () => Promise<T>): Promise<T> {
+    const locks = globalThis.navigator?.locks;
+    return locks ? (locks.request(`solid-demo-tour:${this.demo}`, fn) as Promise<T>) : fn();
+  }
+
+  /**
+   * Stop the steps being run for the visitor, and wait for the one in progress: its writes must
+   * not land after what comes next (a reset of the demo, another step's page).
+   */
+  async stopRun(): Promise<void> {
+    const { flight } = this;
+    if (!flight) return;
+    flight.run.stopped = true;
+    await flight.done;
   }
 
   async setMode(mode: TourMode): Promise<void> {
@@ -260,9 +447,17 @@ export class TourEngine extends EventTarget {
 
   /** Forget progress and return to the first step. */
   async restart(): Promise<void> {
+    await this.stopRun();
     await this.store.clear(this.demo);
     const first = this.steps[0];
-    this.state = { demo: this.demo, stepId: first?.id ?? "", done: [], mode: "guided" };
+    const { route } = this.state;
+    this.state = {
+      demo: this.demo,
+      stepId: first?.id ?? "",
+      done: [],
+      mode: "guided",
+      ...(route ? { route } : {}),
+    };
     await this.commit();
     if (first) this.navigateTo(this.stepUrl(first));
   }
@@ -284,6 +479,9 @@ export class TourEngine extends EventTarget {
   }
 
   dispose(): void {
+    if (this.flight) this.flight.run.stopped = true;
+    if (this.settle) clearTimeout(this.settle.timer);
+    this.settle = undefined;
     if (this.clickListener) {
       this.doc.removeEventListener("click", this.clickListener, true);
       this.doc.removeEventListener("focusin", this.clickListener, true);

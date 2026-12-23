@@ -225,8 +225,22 @@ a {
   margin: 6px 0;
 }
 
+/* Words stay whole: a wide table scrolls inside its panel. Identifiers may still break. */
 .table-wrap {
   overflow-x: auto;
+  overflow-wrap: normal;
+  /* A shadow at the right edge while there is more of the table to scroll to. */
+  background:
+    linear-gradient(to left, var(--desk-surface), transparent) right / 40px 100% no-repeat local,
+    linear-gradient(to left, rgb(0 0 0 / 0.22), transparent) right / 14px 100% no-repeat scroll;
+}
+.table-wrap code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .table-wrap table.grid {
+    min-width: 34rem;
+  }
 }
 
 table.grid,
@@ -433,5 +447,11 @@ table.grid.pipeline td {
   }
   .work {
     padding: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .wide-only {
+    display: none;
   }
 }

@@ -2,5 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "buildCommand": "pnpm --dir ../.. exec turbo run build --filter=@mortgage/vocab",
-  "ignoreCommand": "npx turbo-ignore --fallback=HEAD^1"
+  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ../../vocab ../../packages/data-model/shapes ../../package.json ../../pnpm-lock.yaml || exit 1"
 }

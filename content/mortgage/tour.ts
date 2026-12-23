@@ -109,7 +109,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Sign and send", target: "payroll-sign-send" },
     app: "payroll",
-    body: "Ledgerly runs payroll for Alex's employer. Alex asks it for a signed statement of job and income. Ledgerly asks for one slot in the vault, Alex approves, and Ledgerly writes the credential into it. Press Sign and send.",
+    body: "Ledgerly runs payroll for Alex's employer. Alex asks it for a signed statement of job and income. Ledgerly asks for one slot in the vault, Alex approves, and Ledgerly writes the credential into it. Here the demo approves for you; from step 7 you decide.",
     chapter: "1 Get ready",
     clock: { day: DAY.credentials },
     done: { event: put("alex", "/credentials/employment-income") },
@@ -123,7 +123,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "payroll-share",
     lens: {
       chips: [
-        { kind: "grant", label: "G1" },
+        { kind: "grant", label: "Payroll may deliver" },
         { kind: "credential", label: "Employment and income" },
         { kind: "pod write" },
       ],
@@ -159,7 +159,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "bank-share",
     lens: {
       chips: [
-        { kind: "grant", label: "G2" },
+        { kind: "grant", label: "Bank may deliver" },
         { kind: "credential", label: "Assets" },
         { kind: "pod write" },
       ],
@@ -192,7 +192,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "bureau-share",
     lens: {
       chips: [
-        { kind: "grant", label: "G3" },
+        { kind: "grant", label: "Credit bureau may deliver" },
         { kind: "credential", label: "Credit summary" },
         { kind: "pod write" },
       ],
@@ -268,7 +268,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-approve-g4" },
     app: "wallet",
-    body: "Alex chooses Juniper Home Loans. Juniper asks to read identity, income, assets, credit summary and property details, and names its underwriting service. Alex also authorises a credit report. Read the request, then press Approve.",
+    body: "Alex chooses Juniper Home Loans, the cheaper of two quotes. Juniper asks to read identity, income, assets, credit summary and property, and names its underwriting service. Alex also authorises a credit report. Read the request, then press Approve.",
     chapter: "3 Apply",
     clock: { day: DAY.application },
     done: { event: put("alex", "/consents/g4-given") },
@@ -285,7 +285,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "apply-consent",
     lens: {
       chips: [
-        { kind: "grant", label: "G4" },
+        { kind: "grant", label: "Juniper may read" },
         { kind: "pod write", label: "Policy and consent record" },
       ],
       headline:
@@ -323,13 +323,16 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "apply-submit",
     lens: {
       chips: [
-        { kind: "pod read", label: "Under G4" },
+        { kind: "pod read", label: "Juniper" },
         { kind: "credential", label: "Four checked at source" },
         { kind: "pod write", label: "Alex's copy of the application" },
       ],
       headline:
         "The form is filled from the vault; each field shows its issuer. Six items complete: the clock starts",
-      notShared: ["Juniper keeps a pointer and a digest of each credential, not a copy"],
+      notShared: [
+        "Payslips and bank statements",
+        "The full Social Security number is stored in no vault",
+      ],
     },
     mode: "interactive",
     path: "/application",
@@ -366,7 +369,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "pod read", label: "Underwriting service, by reference" },
       ],
       headline: "The lender's own report does not use the vault. The score notice is written to it",
-      notShared: ["The three-bureau report goes from Quillon to Juniper. It is never in the vault"],
+      notShared: [
+        "The three-bureau report goes from Quillon to Juniper and its underwriting service. It is never in the vault",
+      ],
     },
     mode: "interactive",
     path: "/loans/JHL-1001/credit",
@@ -379,7 +384,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "aus",
-    body: "Castellan did not take Juniper's word for the figures. It read three credentials in Alex's vault, as the grant allows, and checked each signature with its issuer. Its findings are a recommendation; a person at Juniper decides. Look at the checks.",
+    body: "Castellan did not take Juniper's word for the figures. It read income and assets in Alex's vault, as the grant allows, checked each signature, and took credit from the bureau's report. Its findings are a recommendation; a person at Juniper decides. Look at the checks.",
     chapter: "3 Apply",
     clock: { day: DAY.application },
     done: { target: "aus-source-checks" },
@@ -389,10 +394,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     ],
     id: "aus-source-checks",
     lens: {
-      chips: [{ kind: "credential", label: "Three checked at source" }],
-      headline: "The underwriting service read three credentials at source, by reference",
+      chips: [{ kind: "credential", label: "Two checked at source" }],
+      headline: "The underwriting service read income and assets at source, by reference",
       notShared: [
-        "Identity, property and contact details: the grant gives Castellan three credentials only",
+        "Identity, property and contact details: the grant gives Castellan two credentials only",
       ],
     },
     mode: "summary",
@@ -433,7 +438,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Order services", target: "desk-order-services" },
     app: "lender-desk",
-    body: "The processor orders an appraisal, title work, a flood determination and tax transcripts. The appraiser and the title agent each need a little of Alex's data, so each asks Alex for that part only, and Alex approves. Press Order services.",
+    body: "The processor orders an appraisal, title work, a flood determination and tax transcripts. The appraiser and the title agent each ask Alex for the part they need. Here the demo approves both for Alex. Press Order services.",
     chapter: "4 Processing",
     clock: { day: DAY.orders },
     done: { event: put("alex", "/consents/g6-given") },
@@ -451,8 +456,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "order-services",
     lens: {
       chips: [
-        { kind: "grant", label: "G5" },
-        { kind: "grant", label: "G6" },
+        { kind: "grant", label: "Appraiser may read" },
+        { kind: "grant", label: "Title agent may read" },
         { kind: "no Solid in this step", label: "Flood determination and tax transcripts" },
       ],
       headline: "Four orders. Two need borrower data, and each asks for only its part",
@@ -490,12 +495,17 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "appraisal-report",
     lens: {
       chips: [
-        { kind: "pod read", label: "Under G5" },
+        { kind: "pod read", label: "Appraiser" },
         { kind: "credential", label: "Appraisal" },
         { kind: "pod write", label: "Alex's copy" },
       ],
       headline: "The appraiser read the property and the contract. Not income, assets or credit",
-      notShared: ["Income", "Assets", "Credit", "G5 ended when the report was delivered"],
+      notShared: [
+        "Income",
+        "Assets",
+        "Credit",
+        "The appraiser's access ended when the report was delivered",
+      ],
     },
     mode: "interactive",
     path: "/orders/PV-7731/field",
@@ -524,7 +534,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "title-commitment",
     lens: {
       chips: [
-        { kind: "pod read", label: "Under G6" },
+        { kind: "pod read", label: "Title agent" },
         { kind: "credential", label: "Title commitment" },
         { kind: "pod write" },
       ],
@@ -559,7 +569,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "insurance-bind",
     lens: {
       chips: [
-        { kind: "grant", label: "G7" },
+        { kind: "grant", label: "Insurer may deliver" },
         { kind: "pod read", label: "Property facts" },
         { kind: "credential", label: "Evidence of insurance" },
         { kind: "pod write" },
@@ -597,8 +607,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     lens: {
       chips: [
         { kind: "credential", label: "Employment, re-issued" },
-        { kind: "pod write", label: "By Ledgerly, under G1" },
-        { kind: "pod read", label: "By Juniper, under G4" },
+        { kind: "pod write", label: "Ledgerly" },
+        { kind: "pod read", label: "Juniper" },
       ],
       headline: "Re-verification is a re-issue, not a phone call. The old credential is revoked",
     },
@@ -640,7 +650,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Sign", target: "title-sign" },
     app: "title",
-    body: "Closing day. Sextant, the settlement agent, runs the signing: the note, the mortgage and the deed. Alex's copies and the settlement statement go into the vault. The signing here is simulated. A purchase loan has no three-day right to cancel. Press Sign.",
+    body: "Closing day. Alex signs the note electronically with Sextant, the settlement agent, then the mortgage and the deed. Alex's copies and the settlement statement go into the vault. The signing here is simulated. A purchase loan has no three-day right to cancel. Press Sign.",
     chapter: "5 Closing",
     clock: { day: DAY.closing },
     done: { event: put("alex", "/mortgage/closing/settlement-statement") },
@@ -662,9 +672,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       ],
       headline: "Signed copies go to the vault. The originals follow their own rules",
       notShared: [
-        "The original note is held for the lender",
+        "The registered original of the note is held for the lender",
         "The deed and the mortgage go to the county",
-        "G1 ended at closing",
+        "Ledgerly's access ended at closing",
       ],
     },
     mode: "interactive",
@@ -709,7 +719,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Deliver the loan", target: "desk-deliver-loan" },
     app: "lender-desk",
-    body: "A week after closing, Juniper sells the loan to Castellan. That is between the two companies and needs no consent from Alex. The new owner's notice lands in the vault. A week later, Juniper gives notice that servicing will move.",
+    body: "A week after closing, Juniper sells the loan to Castellan, with control of the electronic note. No consent is needed. The owner's notice lands in the vault. A week later comes notice that servicing will move, and the insurer names the new owner.",
     chapter: "6 After closing",
     clock: { day: DAY.sale },
     done: { event: put("alex", "/mortgage/juniper/servicing-transfer-notice") },
@@ -733,7 +743,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       headline: "The sale is between organisations. The notice to Alex lands in the vault",
       notShared: [
         "Castellan gets the closed loan from Juniper, not from the vault",
-        "G6 ended when the title policy was issued",
+        "The title agent's access ended when the title policy was issued",
       ],
     },
     mode: "interactive",
@@ -767,7 +777,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "servicer-connect",
     lens: {
       chips: [
-        { kind: "grant", label: "G8" },
+        { kind: "grant", label: "Marigold may read" },
         { kind: "pod read", label: "Three resources" },
         { kind: "pod write", label: "Transfer notice and escrow statement" },
       ],
@@ -800,7 +810,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "revoke-juniper",
     lens: {
       chips: [
-        { kind: "grant", label: "G4 withdrawn" },
+        { kind: "grant", label: "Juniper's access withdrawn" },
         { kind: "pod write", label: "Access rules rewritten" },
       ],
       headline: "The grant is withdrawn; the access rule is removed",
@@ -836,7 +846,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     ],
     id: "denied-read",
     lens: {
-      chips: [{ kind: "denied", label: "403" }],
+      chips: [{ kind: "denied", label: "403, refused" }],
       headline: "403. The vault refused. Records Juniper must keep by law are unaffected",
     },
     mode: "interactive",
@@ -868,6 +878,22 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "Who read what, and under which grant",
   },
 ] satisfies TourStep[]);
+
+/**
+ * The five-minute version: get a record signed, prove without showing, approve, apply, re-verify,
+ * withdraw, be refused, look back. The steps between are run for the visitor.
+ */
+export const SHORT_TOUR: readonly string[] = Object.freeze([
+  "welcome",
+  "payroll-share",
+  "wallet-prove",
+  "apply-consent",
+  "apply-submit",
+  "refresh-clear",
+  "revoke-juniper",
+  "denied-read",
+  "ledger",
+]);
 
 /** The source ids of design.md section a. A step may cite only these. */
 export const SOURCE_IDS: readonly string[] = Object.freeze(

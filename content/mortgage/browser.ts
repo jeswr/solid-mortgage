@@ -45,6 +45,7 @@ import { createDemoCalendar, type DemoCalendar } from "@mortgage/demo-kit/calend
 import type { AppNote } from "@mortgage/demo-kit/contracts";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import type { KeyPair } from "@mortgage/vc-kit";
+import { SKIPPED_IN_CATCH_UP } from "./catch-up.js";
 import { keyId } from "./issuers.js";
 import { firstRun, seedRequests } from "./seed.js";
 import { podUrl, type World } from "./world.js";
@@ -376,4 +377,37 @@ export function mortgageSeed(
     await firstRun(recorder.world);
     return [...requests, ...recorder.requests];
   };
+}
+
+// --- Steps run for the visitor ------------------------------------------------------------------
+
+/** The page's runtime, as {@link stepRunner} needs it. */
+export interface StepRunnerRuntime {
+  readonly actsAs: PodOwner;
+  readonly note: Parameters<typeof createBrowserWorld>[0]["note"];
+  readonly podFetch: Parameters<typeof createBrowserWorld>[0]["podFetch"];
+  ready(): Promise<{ dayOne: string }>;
+  setDay(day: number): Promise<unknown>;
+}
+
+/**
+ * How the five-minute version runs a step it leaves out: the step's journey beats, against the
+ * same pods and under the same access rules as when a visitor does them. The pre-qualification
+ * steps have nothing to run: nothing later depends on them, so they are left undone.
+ */
+export function stepRunner(
+  runtime: StepRunnerRuntime,
+): (step: { readonly id: string }) => (() => Promise<void>) | undefined {
+  return (step) => (SKIPPED_IN_CATCH_UP.has(step.id) ? undefined : () => run(step.id));
+
+  async function run(step: string): Promise<void> {
+    const { JOURNEY } = await import("./journey.js");
+    const { dayOne } = await runtime.ready();
+    for (const beat of JOURNEY) {
+      if (beat.step !== step) continue;
+      await runtime.setDay(beat.day);
+      const { actsAs, note, podFetch } = runtime;
+      await beat.run(createBrowserWorld({ actsAs, day: beat.day, dayOne, note, podFetch }));
+    }
+  }
 }

@@ -220,7 +220,7 @@ Solid storage in the demo, standing in for its existing systems). Grants are lis
   employment refresh; clear to close; issue CD; fund; deliver the loan; transfer servicing; "Read bank data again"
   (the revoke test).
 - **Pod:** R per G4. `own:/loans/JHL-1001/` holds the application snapshot, the credit report, AUS findings and
-  *pointers* (URL, digest, issuer, as-of) to pod credentials, not document copies.
+  *pointers* (URL, digest, issuer, as-of) to pod credentials, and files the signed records it relied on (`records/*`): a lender must keep its loan file after its access ends (review of 23 Dec 2026).
 - **Grants needed:** G4.
 
 #### `lender-b` — Copperfield Mortgage
@@ -240,7 +240,7 @@ Solid storage in the demo, standing in for its existing systems). Grants are lis
   purchase confirmation).
 - **Does:** receive a casefile from the lender; fetch the named credentials from the pod; return findings; later accept
   delivery of the closed loan.
-- **Pod:** R three credentials per G4's onward clause; R/W `own:/casefiles/`; A `juniper:/inbox/`.
+- **Pod:** R income and assets per G4's onward clause; R/W `own:/casefiles/`; A `juniper:/inbox/`.
 - **Grants needed:** G4 (onward recipient). The findings are a recommendation; the underwriter decides.
 
 #### `appraisal` — Plumbline Valuation
@@ -319,7 +319,7 @@ alex:/
 | G1 | Ledgerly | Append `credentials/`; may re-issue on Juniper's request | Deliver employment verification | Closing | Expired |
 | G2 | Alder Bank | Append `credentials/` | Deliver asset verification | 7 days | Expired |
 | G3 | Quillon | Append `credentials/` | Deliver credit summary | 7 days | Expired |
-| G4 | Juniper; onward: Castellan (three credentials only); Quillon (the credit-report authorisation only) | Read `profile/`, `identity/`, `credentials/`, `property/`, `insurance/`; read and write `mortgage/juniper/` | Mortgage origination and underwriting | 60 days after closing (quality control) | **Revoked by Alex** |
+| G4 | Juniper; onward: Castellan (income and assets only); Quillon (the credit-report authorisation only) | Read `profile/`, `identity/`, `credentials/`, `property/`, `insurance/`; read and write `mortgage/juniper/` | Mortgage origination and underwriting | 60 days after closing (quality control) | **Revoked by Alex** |
 | G5 | Plumbline | Read two `property/` resources | Appraisal | Report delivered | Expired |
 | G6 | Sextant | Read `profile/card`, purchase agreement; write `mortgage/closing/` | Title and settlement | Policy issued | Expired |
 | G7 | Wrenfield | Read property facts; write `insurance/` | Insurance quote and policy | While the policy is in force | Active |
@@ -348,7 +348,7 @@ statement) are plain RDF resources with a `schema:DigitalDocument` description a
 | 7 | 3 Apply | lender / Start → wallet / Requests | Approve the request | A grant: which resources, why, until when, and who else (the underwriting service) |
 | 8 | | lender / Application review | Submit | The form is filled from the pod; each field shows its issuer. Six items complete: the clock starts |
 | 9 | | lender-desk / Credit, AUS | Pull credit, run AUS | The lender's own report does not use the pod. The score notice is written to it |
-| 10 | | aus / Source checks | Look | The underwriting service read three credentials at source, by reference |
+| 10 | | aus / Source checks | Look | The underwriting service read income and assets at source, by reference |
 | 11 | | lender / Disclosures | I intend to proceed | The Loan Estimate is delivered to the pod, inside the three-business-day limit |
 | 12 | 4 Processing | lender-desk / Verifications | Order services | Four orders. Two need borrower data, and each asks for only its part |
 | 13 | | appraisal / Field | Submit the report | The appraiser read the property and the contract. Not income, assets or credit |
@@ -645,12 +645,12 @@ export interface TourStep {
 ### d.7 Demo calendar
 
 A simulated calendar makes the regulatory clocks visible without fake timestamps. Day 1 is the latest Monday at least
-75 days before today; every date in the demo is therefore a real past date. Issuers stamp credentials with the
+75 days before today that puts none of the days an office works (`OFFICE_DAYS`) on a federal holiday; every date in the demo is therefore a real past date. Issuers stamp credentials with the
 calendar's time; verifiers compare against it. `demo-kit/calendar.ts` implements both TRID business-day definitions
 with the federal holiday table. The Lens shows "Day 12 · Fri (simulated calendar)". Days: 1 credentials and
-pre-qualification; 3 application; 4 Loan Estimate and intent to proceed; 5 orders; 12 appraisal; 14 title commitment;
+pre-qualification; 3 application; 4 Loan Estimate and intent to proceed; 5 orders; 12 appraisal; 15 title commitment;
 16 insurance; 31 employment refresh and clear to close; 32 Closing Disclosure; 38 closing and recording; 45 sale;
-52 transfer notice; 70 servicing transfer; 72 revoke.
+52 transfer notice; 71 servicing transfer; 72 revoke.
 
 ### d.8 Deployment
 
@@ -701,7 +701,7 @@ Own branding ("Solid demos for EDMA members", EDMA Solid Community of Practice a
 1. **Headline and one paragraph.** "See what changes when the customer holds the data." Then the explainer:
 
    > Solid is an open standard, now being standardised at the W3C, for keeping data in a pod: a web-addressable store
-   > that belongs to the person or business the data is about. Applications do not import copies. They ask for access
+   > that belongs to the person or business the data is about. Applications read at the source instead of collecting uploads. They ask for access
    > to named resources, and the owner grants it for a stated purpose and period, and can withdraw it. For a data
    > manager that turns the usual model around: one authoritative copy at the source, access policy attached to the data
    > instead of rebuilt in every system, shared vocabularies such as FIBO so a field means the same to every reader, and

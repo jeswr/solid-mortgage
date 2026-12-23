@@ -6,10 +6,12 @@
  */
 import type { TourEngine } from "@mortgage/tour";
 import { useSyncExternalStore } from "react";
+import { forgetDeclined } from "./declined.ts";
 
 let engine: TourEngine | undefined;
 const listeners = new Set<() => void>();
 const notify = () => {
+  if (engine?.index === 0) forgetDeclined();
   for (const listener of listeners) listener();
 };
 
@@ -24,6 +26,29 @@ export function linkTour(tour: TourEngine): void {
 export function currentStepId(): string | undefined {
   if (engine === undefined || engine.mode === "free") return undefined;
   return engine.current?.id;
+}
+
+/**
+ * The page was opened by the tour. Every page starts with the tour's first step on offer, so an
+ * address with no tour in it, on that first step, is someone looking around by themselves.
+ */
+const openedByTour = new URLSearchParams(window.location.search).has("tour");
+
+/** The demo whose guided tour the visitor is taking, or undefined when they are not taking one. */
+function currentDemo(): string | undefined {
+  if (engine === undefined || engine.mode === "free") return undefined;
+  return openedByTour || engine.index > 0 ? engine.demo : undefined;
+}
+
+export function useTourDemo(): string | undefined {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    currentDemo,
+    () => undefined,
+  );
 }
 
 /** Click the current step's target again with the tour's cursor ("Do it for me", continued). */

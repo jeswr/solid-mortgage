@@ -24,7 +24,7 @@ One page for EDMA engagement conversations. Every figure is cited to `docs/resea
 | Freddie Mac LPA automation, per loan | **$165–$388 saved, 2.2–12.36 hrs, up to 8 days cycle time** | mortgage-process [34] |
 | Digital-tool users vs non-users (Freddie study) | **~$1,500 (14%) cheaper (~$10,800 vs ~$12,300), ~5 days faster (~34 vs ~39 days)** | mortgage-process [34] |
 | eNote loans vs paper | **fund up to 5 days faster, save >$200/loan** | mortgage-process [31][32] |
-| eNote share of MERS registrations (Oct 2025) | **12.86%; 3M+ eNotes total** | mortgage-process [31] |
+| eNote share of MERS registrations (Jan 2026) | **15.19%; 3,235,712 eNotes registered by 1 Jul 2026** | mortgage-process [31] |
 
 The showcase extends this proven arithmetic beyond the GSE programmes to every party in the
 chain — and gives the borrower the controls.

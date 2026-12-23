@@ -3,7 +3,7 @@ import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/tr
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ComponentType, useEffect } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
-import { OutcomeNote } from "./components.tsx";
+import { OutcomeNote, TableScroll } from "./components.tsx";
 import { FILE_NUMBER, type FileState, readFile } from "./data.ts";
 import { org } from "./org.ts";
 import {
@@ -125,24 +125,26 @@ function FileList() {
       <h1>Open files</h1>
       <OutcomeNote outcome={file.outcome} />
       {file.outcome.state === "ok" ? (
-        <table className="ledger">
-          <thead>
-            <tr>
-              <th scope="col">File</th>
-              <th scope="col">Lender</th>
-              <th scope="col">Loan</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                <Link href={FILE_PATH}>{FILE_NUMBER}</Link>
-              </td>
-              <td>{file.outcome.value.order?.customer ?? "Awaiting the lender's order"}</td>
-              <td>{file.outcome.value.order?.loanNumber ?? "—"}</td>
-            </tr>
-          </tbody>
-        </table>
+        <TableScroll label="Open files">
+          <table className="ledger">
+            <thead>
+              <tr>
+                <th scope="col">File</th>
+                <th scope="col">Lender</th>
+                <th scope="col">Loan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <Link href={FILE_PATH}>{FILE_NUMBER}</Link>
+                </td>
+                <td>{file.outcome.value.order?.customer ?? "Awaiting the lender's order"}</td>
+                <td>{file.outcome.value.order?.loanNumber ?? "—"}</td>
+              </tr>
+            </tbody>
+          </table>
+        </TableScroll>
       ) : null}
     </article>
   );

@@ -3,8 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every app is framed role-first ("modelled on X",
-never "by X"); no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1). The demo uses no GSE product identifiers (R3) —
 sanctioned naming is a partner-phase gate.*
 
@@ -20,17 +19,18 @@ cycle time [34].
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Castellan Housing Finance (`apps/aus`, [`/aus/`](https://solid-mortgage.vercel.app/aus/)). Every organisation in the demo is fictional and no real name appears in it. The description below was written for the earlier five-scene build and is due a refresh against `docs/rebuild/design.md` §a before use.
+> **Current demo (static rebuild, decision 0017):** this role is played by Castellan Housing Finance (`apps/aus`, [`/aus/`](https://solid-mortgage.vercel.app/aus/)). Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
-Presented as "automated underwriting service (AUS) — the Freddie Mac role".
-Scene 3: instant findings over a loan file the borrower granted, prefilled from pod-held
-credentials. Scene 4: the pre-close freshness check finds the employment credential lapsed
-(verbal VOE ≤ 10 business days before note, B3-3.1-04 [10]); one click re-issues it through
-the existing grant and the AUS re-runs — re-issue, not re-collection.
+Castellan has two roles. As the automated underwriting service it reads income and assets in the
+borrower's vault by reference, checks each signature with its issuer, takes credit from the
+lender's own report, and returns findings that are a recommendation (steps 9 and 10). As the
+investor it buys the loan after closing, and its notice of sale lands in the borrower's vault
+(step 20). When the borrower withdraws the lender's grant, Castellan's access at source ends
+with it (step 22).
 
 ![Castellan Housing Finance, step 10](img/freddie-mac-source-checks.png)
 
-*Castellan Housing Finance, step 10: the underwriting service's source checks, three credentials read in the vault by reference and verified with their issuers.*
+*Castellan Housing Finance, step 10: the underwriting service's source checks, income and assets read in the vault by reference and verified with their issuers.*
 
 ## The proposition
 
@@ -62,7 +62,7 @@ held to CDMC-grade governance" is the sentence for the risk committee (master na
 ## The ask + next step
 
 Co-lead the partner phase — DEP founders are the first conversations (SPEC §12). **Next
-step:** a working session with the CoP conveners to walk scenes 3–4 and scope a pilot in which
+step:** a working session with the CoP conveners to walk steps 7 to 10, 16 and 20 and scope a pilot in which
 one loan file's income and asset verifications arrive as pod-held credentials.
 
 ---

@@ -54,12 +54,9 @@ test("source checks, the purchase, and the same checks refused after the revoke"
     const table = page.locator('[data-tour="aus-source-checks"]');
     await expect(table).toHaveCount(1);
     const rows = table.locator("tbody tr");
-    await expect(rows).toHaveCount(3);
-    for (const path of [
-      "/credentials/employment-income",
-      "/credentials/assets",
-      "/credentials/credit-summary",
-    ]) {
+    await expect(rows).toHaveCount(2);
+    // Credit is not among them: it comes from the lender's own report, not the consumer's summary.
+    for (const path of ["/credentials/employment-income", "/credentials/assets"]) {
       const row = rows.filter({ hasText: path });
       await expect(row).toContainText("valid, key from the issuer's WebID");
       await expect(row).toContainText("not revoked (status list read)");

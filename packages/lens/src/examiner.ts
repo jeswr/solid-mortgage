@@ -153,7 +153,7 @@ export function examine(model: LensModel, compliance: ComplianceItem[] = []): Ex
       path: podRelative(e.path),
       pod,
       rec,
-      resource: e.resource?.label ?? model.labelOf(e.path, e.pod),
+      resource: model.labelOfEntry(e),
       status: e.status,
       viaAgent: e.actor.viaAgent,
       ...underWords(model, rec),

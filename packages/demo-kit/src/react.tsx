@@ -327,31 +327,54 @@ export function createCatchUp(options: CatchUpOptions): CatchUpControl {
 }
 
 /**
+ * The tour steps done so far, from the tour the host page mounts (`window.__demo`). It mounts after
+ * the page, so this looks again until it is there, and while `watch` holds.
+ */
+function useTourDone(watch: boolean): readonly string[] {
+  const [done, setDone] = useState<readonly string[]>([]);
+  useEffect(() => {
+    if (!watch) return;
+    const look = () => {
+      const tour = (window as { __demo?: { state?(): { done: string[] } | undefined } }).__demo;
+      const next = tour?.state?.()?.done ?? [];
+      setDone((now) => (now.length === next.length ? now : [...next]));
+    };
+    look();
+    const timer = setInterval(look, 500);
+    return () => clearInterval(timer);
+  }, [watch]);
+  return done;
+}
+
+/**
  * Free play: when a screen's step needs earlier steps, offer to restart the demo and run them.
- * The tour never needs this; it runs the steps in order. `count` is how many steps that is.
+ * `before` names those steps. Nothing is offered to a visitor of the tour who has done them all.
  */
 export function CatchUp({
   control,
   step,
   label,
   needed,
-  count,
+  before,
 }: {
   control: CatchUpControl;
   step: string;
   label: string;
   needed: boolean;
-  count: number;
+  before: readonly string[];
 }) {
   const state = control.useCatchUp();
-  if (!needed && !state.running && state.error === undefined) return null;
+  const done = useTourDone(needed && !state.running);
+  const reached = before.length > 0 && before.every((id) => done.includes(id));
+  if ((!needed || reached) && !state.running && state.error === undefined) return null;
   return (
     <section className="catch-up" aria-labelledby="catch-up-heading">
       <h2 id="catch-up-heading">{state.running ? "Catching up" : "Nothing to work on yet"}</h2>
       {state.running ? null : <p>{label}</p>}
       <p className="muted">
-        Exploring on your own? This restarts the demo from its starting data and runs the {count}{" "}
-        earlier steps of the journey, in order, against the data vaults in your browser.
+        Exploring on your own? This restarts the demo from its starting data and runs the{" "}
+        {before.length} earlier steps of the journey, in order, against the data vaults in your
+        browser.
       </p>
       <button
         type="button"

@@ -6,6 +6,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
+import { isSiteUrl, recordNetwork } from "./support/network.ts";
 import {
   APP_SLUGS,
   appPath,
@@ -22,9 +23,11 @@ const ROUTES = ["", "no-such-page-e2e/at-all"];
 
 for (const slug of APP_SLUGS) {
   test(`10 Trust: banner, fictional line and noindex on every route of ${slug}`, async ({
+    context,
     page,
   }) => {
     requireApps([slug]);
+    const network = await recordNetwork(context);
     for (const route of ROUTES) {
       const url = appPath(slug, route);
       const response = await page.goto(url);
@@ -44,6 +47,12 @@ for (const slug of APP_SLUGS) {
         /noindex/,
       );
     }
+    // "Nothing is sent to a server": no app's home or not-found page asks another
+    // host for anything. The walks in guided-path and demos check the toured pages.
+    expect(
+      network.requests.map((request) => request.url).filter((url) => !isSiteUrl(url)),
+      `requests ${slug} sent to other hosts`,
+    ).toEqual([]);
   });
 }
 

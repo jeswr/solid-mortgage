@@ -2,7 +2,7 @@
 import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/ibm-plex-sans/latin-600.css";
 import "./app.css";
-import { trackTourContext } from "@mortgage/content/mortgage/browser";
+import { stepRunner, trackTourContext } from "@mortgage/content/mortgage/browser";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
 import {
   isMovingHousePage,
@@ -17,7 +17,15 @@ import {
   smallDollarLens,
   smallDollarTour,
 } from "@mortgage/content/small-dollar-lending/mount";
-import { onEvent, resetDemo, setTourContext } from "@mortgage/pod-runtime";
+import {
+  note,
+  onEvent,
+  podFetch,
+  ready,
+  resetDemo,
+  setDay,
+  setTourContext,
+} from "@mortgage/pod-runtime";
 import { mountDemo } from "@mortgage/tour/mount";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -53,7 +61,11 @@ startPods(APP).then(
       lens: lending ? smallDollarLens() : movingHouse ? movingHouseLens() : mortgageLens(),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-      tour: lending ? smallDollarTour() : movingHouse ? movingHouseTour() : mortgageTour(),
+      tour: lending
+        ? smallDollarTour()
+        : movingHouse
+          ? movingHouseTour()
+          : mortgageTour(stepRunner({ actsAs: "payroll", note, podFetch, ready, setDay })),
     });
   },
   (error: unknown) => console.error("payroll: the pods did not start", error),

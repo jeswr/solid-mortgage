@@ -5,7 +5,7 @@ import { checkColumns, findingMessages, podPath, recommendationOf } from "../src
 
 const FINDINGS = [
   "Recommendation: Approve/Eligible. This is a recommendation; the lender's underwriter decides.",
-  "Income, assets and credit summary were each read at source and their signatures checked.",
+  "Income and assets were read at source and their signatures checked. Credit is from the lender's own three-bureau report.",
   "Conditions: appraisal supporting the value; title commitment; evidence of homeowner's insurance;",
   "verification of employment no more than 10 business days before the note date.",
 ].join(" ");
@@ -17,12 +17,13 @@ describe("findings report", () => {
       ["0001", "recommendation"],
       ["0002", "note"],
       ["0003", "verification"],
-      ["0004", "condition"],
+      ["0004", "note"],
       ["0005", "condition"],
       ["0006", "condition"],
       ["0007", "condition"],
+      ["0008", "condition"],
     ]);
-    expect(messages[6]?.text).toBe(
+    expect(messages[7]?.text).toBe(
       "verification of employment no more than 10 business days before the note date",
     );
   });

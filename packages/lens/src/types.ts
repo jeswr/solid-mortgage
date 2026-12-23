@@ -43,6 +43,8 @@ export interface LensConfig {
   holder?: { id?: string; name?: string };
   /** The app hosting this Lens; its organisation is drawn larger on the map. */
   app?: AppSlug;
+  /** Plain-word names of the holder's resources, by pod-relative path. */
+  labels?: Record<string, string>;
   /** Cabinet layout: drawers in display order. Drawers seen in events are added after these. */
   drawers?: DrawerSpec[];
   /**
@@ -87,6 +89,20 @@ export interface LensStep {
   actionLabel?: string;
   /** Simulated day of the step. */
   day?: number;
+  /** How this stage works in practice, with the rule and its source. */
+  realWorld?: { stage: string; rule?: string; source?: { label: string; href: string } };
+  /** The step's done signal arrived and what follows from it is still arriving. */
+  settling?: boolean;
+  /** The title of a step being run for the visitor on the way to the next one. */
+  running?: string;
+  /** The step cannot be skipped: later ones on this route depend on it. */
+  mustDo?: boolean;
+  /** The step was to be run for the visitor and could not be. */
+  couldNotRun?: boolean;
+  /** Titles of the steps run for the visitor just before this one. */
+  doneForYou?: string[];
+  /** A step to look at: its chips describe what earlier steps already showed. */
+  summary?: boolean;
   headline: string;
   chips: Chip[];
   canGoBack: boolean;

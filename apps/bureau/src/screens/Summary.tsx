@@ -56,15 +56,15 @@ export function Summary() {
       <fieldset>
         <legend>Send to your data vault</legend>
         <p>
-          The signed summary contains the two figures above and nothing else. Quillon also signs an
-          anchor for the score, so you can later prove it is above a lender's threshold without
-          showing it. Accounts, payment history and inquiries stay in your file at Quillon.
+          The signed summary contains the two figures above and nothing else. Quillon also signs a
+          second statement about the score, so you can later prove it is above a lender's threshold
+          without showing it. Accounts, payment history and inquiries stay in your file at Quillon.
         </p>
         <p>
           A lender does not accept this summary for underwriting. It orders its own report from
           Quillon.
         </p>
-        <p>Quillon asks your wallet for one slot, credentials/credit-summary (grant G3).</p>
+        <p>Quillon asks your wallet for one place to write in your vault: your credit summary.</p>
         <button
           type="button"
           data-tour="bureau-send"

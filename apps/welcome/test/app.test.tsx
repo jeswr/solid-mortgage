@@ -4,7 +4,7 @@ import { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
 import { App } from "../src/App.tsx";
-import { EXPLAINER, FOOTER_LINE, HEADLINE, HONESTY_STATEMENT } from "../src/copy.ts";
+import { EXPLAINER, FOOTER_LINE, HEADLINE, HONESTY_STATEMENT, OPENING } from "../src/copy.ts";
 import { DEMOS, JOURNEY_ORDER, SINGLE_ORDER } from "../src/demos.ts";
 import { LINKS } from "../src/site.ts";
 
@@ -51,6 +51,7 @@ describe("home", () => {
   it("leads with the headline and the explainer for data managers", () => {
     render(<App hook={at("/")} probe={missing} />);
     expect(screen.getByRole("heading", { level: 1, name: HEADLINE })).toBeTruthy();
+    expect(screen.getByText(OPENING)).toBeTruthy();
     expect(screen.getByText(EXPLAINER)).toBeTruthy();
     expect(screen.getAllByText(/EDMA Solid Community of Practice/).length).toBeGreaterThan(0);
   });
@@ -323,8 +324,8 @@ describe("honesty and ledger", () => {
     expect(screen.getByRole("heading", { name: "Grants on record in Alex's vault" })).toBeTruthy();
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
-      "G4JuniperApplyWithdrawnDay 40",
-      "G8MarigoldServiceActiveDay 39",
+      "JuniperApplyWithdrawnDay 40",
+      "MarigoldServiceActiveDay 39",
     ]);
   });
 

@@ -226,6 +226,9 @@ export async function verifyAtLender(
   const kit = await vcKit();
   if (live !== undefined) {
     const challenge = live;
+    // Only an answer quoting the live nonce spends it, and before the proofs are read: junk
+    // cannot use up the company's try, and a malformed answer cannot leave it open.
+    if (presentation.nonce === challenge.nonce) await remove(lender, challengeUrl(world));
     const trusted = [webid(world, "registry")];
     const now = at(world, time);
     // Bind every proof to Northwind's WebID, never to the presentation's self-written holder.
@@ -281,7 +284,6 @@ export async function verifyAtLender(
       });
       for (const error of outcome.errors) errors.push(`${share.owner}: ${error.code}`);
     }
-    await remove(lender, challengeUrl(world));
   }
   const passed = errors.length === 0;
   const names = presentation.disclosed.join(" and ");

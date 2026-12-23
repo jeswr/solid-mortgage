@@ -15,6 +15,16 @@ export function Mono({ children }: { children: ReactNode }) {
   return <code className="mono">{children}</code>;
 }
 
+/** A table that scrolls sideways inside its panel on a phone, reachable by keyboard. */
+export function TableScroll({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region has to be reachable by keyboard.
+    <section className="table-wrap" aria-label={label} tabIndex={0}>
+      {children}
+    </section>
+  );
+}
+
 /** What a screen shows when a read did not return the resource. */
 export function NotLoaded({ loaded, what }: { loaded: Loaded<unknown> | undefined; what: string }) {
   if (loaded === undefined) return <p className="dim">Loading {what}…</p>;

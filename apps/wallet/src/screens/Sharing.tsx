@@ -80,7 +80,7 @@ function AccessRules({ grant }: { grant: GrantItem }) {
   );
 }
 
-function GrantCard({ grant }: { grant: GrantItem }) {
+function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(who: string): void }) {
   const { run, world } = useWallet();
   const w = world();
   const { record, history } = grant;
@@ -114,6 +114,7 @@ function GrantCard({ grant }: { grant: GrantItem }) {
     setError(undefined);
     try {
       await run((current) => revokeGrant(current, code));
+      onRevoked(who);
     } catch (caught) {
       setError(caught);
     } finally {
@@ -127,9 +128,7 @@ function GrantCard({ grant }: { grant: GrantItem }) {
         <OrgBadge webid={agreement.assigneeIri} />
         <div>
           <h2 id={headingId}>{who}</h2>
-          <p className="muted">
-            {agreement.name} · {record.code}
-          </p>
+          <p className="muted">{agreement.name}</p>
         </div>
         <span className={`state state-${record.state}`}>{explainGrantState(record.state)}</span>
       </div>
@@ -154,7 +153,7 @@ function GrantCard({ grant }: { grant: GrantItem }) {
           <dd>{end}</dd>
         </div>
       </dl>
-      <ol className="history" aria-label={`Consent history for ${record.code}`}>
+      <ol className="history" aria-label={`Consent history for ${who}: ${agreement.name}`}>
         {history.map((item) => {
           const state = consentState(item.receipt.consentStatus);
           return (
@@ -192,9 +191,13 @@ function GrantCard({ grant }: { grant: GrantItem }) {
   );
 }
 
+/** Revoke is at the foot of a long card, which then moves to "Ended": say what happened up here. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "center" });
+
 /** Sharing: every grant by organisation, with scope, end and state; Revoke for active ones. */
 export function Sharing() {
   const grants = usePodData(readGrants);
+  const [withdrawn, setWithdrawn] = useState<string>();
   const active = grants.data?.filter((grant) => grant.record.state === "active") ?? [];
   const ended = grants.data?.filter((grant) => grant.record.state !== "active") ?? [];
   return (
@@ -203,6 +206,12 @@ export function Sharing() {
         Who can use what in your data vault, and until when. Each line comes from the agreement and
         consent records stored in your data vault.
       </p>
+      {withdrawn === undefined ? null : (
+        <p className="withdrawn" role="status" ref={intoView}>
+          <Icon name="shield" /> Access withdrawn. The next request {withdrawn} makes under this
+          grant is refused.
+        </p>
+      )}
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
         <Loading what="your sharing" />
@@ -210,11 +219,11 @@ export function Sharing() {
       {grants.data?.length === 0 ? <Empty>You are not sharing anything yet.</Empty> : null}
       {active.length > 0 ? <h2 className="section-title">Sharing now</h2> : null}
       {active.map((grant) => (
-        <GrantCard key={grant.record.policy} grant={grant} />
+        <GrantCard key={grant.record.policy} grant={grant} onRevoked={setWithdrawn} />
       ))}
       {ended.length > 0 ? <h2 className="section-title">Ended</h2> : null}
       {ended.map((grant) => (
-        <GrantCard key={grant.record.policy} grant={grant} />
+        <GrantCard key={grant.record.policy} grant={grant} onRevoked={setWithdrawn} />
       ))}
       <p className="more-links">
         <Link href="/activity">

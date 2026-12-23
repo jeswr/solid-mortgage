@@ -61,8 +61,12 @@ export function createSiteServer(distDir) {
   };
   return createServer((request, response) => {
     let pathname;
+    // Vercel passes the query on when it redirects, so a shared `/?guided=1` keeps its meaning.
+    let query = "";
     try {
-      pathname = decodeURIComponent(new URL(request.url ?? "/", "http://localhost").pathname);
+      const url = new URL(request.url ?? "/", "http://localhost");
+      query = url.search;
+      pathname = decodeURIComponent(url.pathname);
     } catch {
       response.writeHead(400).end();
       return;
@@ -74,7 +78,7 @@ export function createSiteServer(distDir) {
     const headers = headersFor(pathname);
     const route = resolveRequest(pathname, exists);
     if (route.redirect) {
-      response.writeHead(307, { ...headers, Location: route.redirect }).end();
+      response.writeHead(307, { ...headers, Location: `${route.redirect}${query}` }).end();
       return;
     }
     if (route.file === null) {

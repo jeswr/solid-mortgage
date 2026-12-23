@@ -8,8 +8,7 @@
 > (research-gaps C4). Re-verify with EDMA before this page goes out or any member-based claim
 > is made in conversation.
 
-*Concept demonstration — all data simulated; every app is framed role-first ("modelled on X",
-never "by X"); no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1).*
 
 ## Where you sit in the ecosystem
@@ -23,12 +22,13 @@ dual-GSE acceptance (org-map role 5).
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Alder Bank (`apps/bank`, [`/bank/`](https://solid-mortgage.vercel.app/bank/)), Alex's bank, which supplies the account and asset data; the demo has no separate aggregator. Every organisation in the demo is fictional and no real name appears in it. The description below was written for the earlier five-scene build and is due a refresh against `docs/rebuild/design.md` §a before use.
+> **Current demo (static rebuild, decision 0017):** this role is played by Alder Bank (`apps/bank`, [`/bank/`](https://solid-mortgage.vercel.app/bank/)), Alex's bank, which supplies the account and asset data; the demo has no separate aggregator. Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
-The Finicity-modelled flow is one of three distinctly branded issuer
-flows in scene 1: it issues the **asset credential** into the borrower's pod, alongside the
-employment/income and credit-score issuers. Bank-sourced open banking and employer-sourced
-payroll verification are deliberately distinct issuers in the demo (org-map role 4).
+Alder Bank signs the **asset credential**: balances and the last four digits of each account, not
+transactions (step 3). It asks for one place to write and can read nothing back. The lender and
+its underwriting service later check that signature at source instead of collecting statements
+(steps 8 and 10). In this build the bank signs directly; an open-banking provider would hold
+the same seat for banks that do not issue themselves.
 
 ![Alder Bank, step 3](img/mastercard-bank-share.png)
 
@@ -65,7 +65,7 @@ member base.
 ## The ask + next step
 
 **Step zero: confirm the membership status with EDMA (research-gaps C4).** Then: a demo
-walkthrough with the open-banking product team — scene 1 (issuance) plus scene 4 (re-issue
+walkthrough with the open-banking product team — step 3 (issuance) plus step 16 (re-issue
 freshness) — and scope an asset-credential issuance pilot beside the existing GSE report
 rails.
 

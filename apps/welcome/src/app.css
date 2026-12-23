@@ -1005,12 +1005,20 @@ button.poster:hover .poster__play {
   border: 2px dashed var(--line);
   border-radius: var(--radius);
   background: var(--surface);
+  /* One column no wider than the page: the ledger's wide tables scroll inside themselves. */
   display: grid;
-  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
   padding: 2rem 1.25rem;
 }
 
+.ledger-mount:has(journey-ledger) {
+  border: 0;
+  padding: 0;
+}
+
 .ledger-mount__placeholder {
+  margin: 0 auto;
   max-width: 34rem;
   text-align: center;
   color: var(--muted);

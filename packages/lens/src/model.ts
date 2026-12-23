@@ -80,8 +80,12 @@ export interface GrantRecord {
   grantedSeq: number;
   endedSeq?: number;
   endedAt?: number;
-  /** Rules removed by the event that ended the grant. */
+  /** Rules removed since the grant began, by whichever events removed them. */
   removed: AccessRule[];
+  /** Every rule this organisation was ever given, across grants. */
+  everRules: AccessRule[];
+  /** How each rule that no longer holds ended: by expiry, or withdrawn by the holder. */
+  endedRules: Array<{ rule: AccessRule; state: "expired" | "revoked" }>;
   /**
    * Modes an inherited rule no longer gives on one resource below it: the resource got an ACL
    * document of its own without them (the runtime reports that as a removal scoped to it).
@@ -156,6 +160,8 @@ export class LensModel {
   readonly received: Received[] = [];
   private readonly seen = new Set<string>();
   private readonly orgMap = new Map<string, OrgNode>();
+  /** Drawers the host configured. */
+  private readonly laidOut = new Set<string>();
   private readonly drawerMap = new Map<string, Drawer>();
   private readonly grantMap = new Map<string, GrantRecord>();
   private readonly labels = new Map<string, string>();
@@ -179,7 +185,10 @@ export class LensModel {
     this.holder = id;
     this.holderName = config.holder?.name ?? HOLDERS[id].short;
     this.recordDrawers = (config.recordDrawers ?? ["/inbox/"]).map(drawerPathOf);
-    for (const spec of config.drawers ?? []) this.addDrawer(spec, 0);
+    for (const spec of config.drawers ?? []) {
+      this.addDrawer(spec, 0);
+      this.laidOut.add(drawerPathOf(spec.path));
+    }
   }
 
   /** The step that untagged live entries are attributed to. */
@@ -278,6 +287,7 @@ export class LensModel {
       g.active = withoutModes(g.active, rule);
       if (JSON.stringify(g.active) !== before) {
         g.removed.push(rule);
+        g.endedRules.push({ rule, state: e.actor.viaAgent ? "expired" : "revoked" });
         touched.add(org);
       } else if (g.active.some((r) => coversBelow(r, rule.resource))) {
         // A resource below an inherited rule got its own ACL document without it: the pod uses
@@ -295,6 +305,8 @@ export class LensModel {
           org,
           active: [],
           everCovered: g?.everCovered ?? new Set(),
+          everRules: g?.everRules ?? [],
+          endedRules: g?.endedRules ?? [],
           state: "active",
           grantedSeq: rec.seq,
           removed: [],
@@ -303,6 +315,7 @@ export class LensModel {
         this.grantMap.set(org, g);
       }
       g.active = withModes(g.active, rule);
+      g.everRules = withModes(g.everRules, rule);
       if (g.cutOff !== undefined) g.cutOff = withoutModes(g.cutOff, rule);
       for (const d of this.coverage(rule, rec.seq)) g.everCovered.add(d);
       touched.delete(org);
@@ -431,9 +444,18 @@ export class LensModel {
     return undefined;
   }
 
-  /** A resource's label as events described it, or its humanised last segment. */
+  /** What to call the resource an entry touched: the host's name for it first, as everywhere. */
+  labelOfEntry(e: PodEvent): string {
+    const path = e.path.replace(/\.acl$/, "");
+    const given = e.pod === this.holder ? this.config.labels?.[podRelative(path)] : undefined;
+    return given ?? e.resource?.label ?? this.labelOf(path, e.pod);
+  }
+
+  /** A resource's label: the host's name for it, else as events described it, else its path. */
   labelOf(path: string, pod: string = this.holder): string {
     const rel = podRelative(path);
+    const given = pod === this.holder ? this.config.labels?.[rel] : undefined;
+    if (given !== undefined) return given;
     const known = this.labels.get(`${pod} ${rel}`);
     if (known !== undefined) return known;
     if (pod === this.holder && rel.endsWith("/")) {
@@ -466,9 +488,14 @@ export class LensModel {
 
   /** Drawers: configured ones in their order, then others in the order seen. */
   drawers(): Drawer[] {
-    return [...this.drawerMap.values()]
-      .filter((d) => d.path !== "/" || d.resources.size > 0)
-      .sort((a, b) => a.firstSeq - b.firstSeq);
+    return (
+      [...this.drawerMap.values()]
+        .filter((d) => d.path !== "/" || d.resources.size > 0)
+        // With a cabinet laid out by the host, an unlisted drawer shows once something is in it: a
+        // request for a path that does not exist must not add an empty drawer.
+        .filter((d) => d.resources.size > 0 || this.laidOut.size === 0 || this.laidOut.has(d.path))
+        .sort((a, b) => a.firstSeq - b.firstSeq)
+    );
   }
 
   drawer(path: string): Drawer | undefined {
@@ -498,6 +525,24 @@ export class LensModel {
     if (!g?.everCovered.has(drawerPath)) return "never";
     if (g.state === "active") return this.activeDrawers(org).has(drawerPath) ? "active" : "never";
     return g.state;
+  }
+
+  /**
+   * Grant state of an organisation for one resource: a rule on it (or inherited from a container
+   * above it) in force, ended, or never given. A drawer can hold records an organisation was
+   * never given: one slot in it is not the whole drawer.
+   */
+  resourceState(org: string, path: string): GrantState | "never" {
+    const g = this.grant(org);
+    if (!g) return "never";
+    const rel = podRelative(path);
+    const covers = (r: AccessRule) => {
+      const res = podRelative(r.resource);
+      return res === rel || (r.inherited && within(rel, res));
+    };
+    if (g.active.some(covers)) return "active";
+    if (!g.everRules.some(covers)) return "never";
+    return g.endedRules.findLast((x) => covers(x.rule))?.state ?? g.state;
   }
 
   /** Organisations whose rules in force let them read `path` now. */
@@ -530,8 +575,12 @@ export class LensModel {
   grantInfo(iri: string | undefined): GrantInfo | undefined {
     if (iri === undefined) return undefined;
     const table = this.config.grants ?? {};
-    if (table[iri]) return table[iri];
-    for (const [key, info] of Object.entries(table)) if (iri.endsWith(key)) return info;
+    // An event may name one rule of a policy (`…/policies/g2#rule-1`): the policy is the grant.
+    const policy = iri.split("#")[0] ?? iri;
+    const exact = table[iri] ?? table[policy];
+    if (exact) return exact;
+    for (const [key, info] of Object.entries(table))
+      if (iri.endsWith(key) || policy.endsWith(key)) return info;
     return undefined;
   }
 

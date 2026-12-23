@@ -35,8 +35,8 @@ export interface Recorder {
   flush(): Promise<void>;
   /**
    * Every pod request (`/pods/**` on the site origin), in the order sent, answered or not: one
-   * with no response has no `status`, so it can never stand for a logged response, but a report
-   * can still say it was seen.
+   * with no response has no `status`. It never stands for a logged write, grant or refusal, and for
+   * a logged read only as honesty.ts describes.
    */
   podRequests(): ObservedRequest[];
   /**
@@ -106,6 +106,21 @@ export async function recordNetwork(context: BrowserContext): Promise<Recorder> 
       inFlight.add(request);
       lastPodActivity = Date.now();
     }
+  });
+
+  /**
+   * The status, as soon as the browser has it. A page that needs only the status (a 404 while the
+   * wallet looks for a folder's access rules) may never read the body, and then the browser can
+   * report the request neither finished nor failed: waiting for that lost the answer, and left the
+   * request in flight for the rest of the walk.
+   */
+  context.on("response", (response) => {
+    const entry = byRequest.get(response.request());
+    if (entry === undefined) return;
+    entry.status = response.status();
+    entry.fromServiceWorker = response.fromServiceWorker();
+    entry.location = response.headers().location;
+    podDone(response.request());
   });
 
   /**

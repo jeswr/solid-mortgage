@@ -24,9 +24,10 @@ test("a person's click: the wallet's Requests screen sends Y1 to the one-time sc
   await expect(page.locator('[data-tour="wallet-kyc-approve"]')).toBeEnabled({ timeout: 60_000 });
   expect((await readAs(page, "alex", "alex/policies/y1")).status).toBe(404);
 
-  // The general Requests screen lists Y1 but offers no Approve for it.
+  // The general Requests screen lists Y1 but offers no Approve for it. The borrower's screens
+  // show no grant codes, so the card is found by who is asking.
   await page.goto("/wallet/requests?tour=off");
-  const card = page.locator("article.consent").filter({ hasText: "Y1" });
+  const card = page.locator("article.consent").filter({ hasText: "Pennant" });
   await expect(card).toBeVisible({ timeout: 60_000 });
   await expect(card.getByRole("button", { name: "Approve" })).toHaveCount(0);
   const link = card.getByTestId("request-one-time");

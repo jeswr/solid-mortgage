@@ -3,8 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every app is framed role-first ("modelled on X",
-never "by X"); no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit; all quoted rates in the demo are illustrative figures (decision
 0002, R1/R5).*
 
@@ -18,13 +17,13 @@ removes.
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Copperfield Mortgage (`apps/lender-b`, [`/lender-b/`](https://solid-mortgage.vercel.app/lender-b/)). Every organisation in the demo is fictional and no real name appears in it. The description below was written for the earlier five-scene build and is due a refresh against `docs/rebuild/design.md` §a before use.
+> **Current demo (static rebuild, decision 0017):** this role is played by Copperfield Mortgage (`apps/lender-b`, [`/lender-b/`](https://solid-mortgage.vercel.app/lender-b/)). Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
-The thin competing pre-qualification surface in scene 2. The borrower
-proves **income ≥ $7,000/month AND credit score ≥ 620** with a zero-knowledge proof; the app
-modelled on Fifth Third verifies the proof and returns an illustrative rate quote without ever
-seeing the underlying numbers. No credit pull; if the borrower walks away, there is no income
-or credit data for the lender to retain (master narrative, scene 2).
+Copperfield is the competing lender. The borrower proves **income of at least $7,000 a month and
+a credit score of at least 620** with zero-knowledge proofs (step 5). Copperfield's screen
+(step 6) shows all it received: two answers, who vouches for them, and an illustrative quote.
+There is no credit pull, no grant, and no income or score to retain. The cryptography is
+research-grade, and the screen states its limits.
 
 ![Copperfield Mortgage, step 6](img/fifth-third-received.png)
 
@@ -48,7 +47,7 @@ phase from both sides of the AUS relationship.
 - Compliance review of no-pull pre-qualification against your existing pre-qual/pre-approval
   policies [1].
 - Optional phase 2: grow the thin surface into a full origination portal — the pattern the
-  BofA-modelled app demonstrates.
+  Juniper app demonstrates.
 
 ## The CDMC hook
 

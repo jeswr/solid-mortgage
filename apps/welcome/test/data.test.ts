@@ -171,6 +171,9 @@ describe("the demo list", () => {
 
   it("knows when a page is opened by the tour", () => {
     expect(guidedDemo("?tour=mortgage&step=welcome")).toBe("mortgage");
+    // The short link that is shared with people outside the group.
+    expect(guidedDemo("?guided=1")).toBe("mortgage");
+    expect(guidedDemo("?tour=off&guided=1")).toBeUndefined();
     expect(guidedDemo("?tour=off")).toBeUndefined();
     expect(guidedDemo("?tour=")).toBeUndefined();
     expect(guidedDemo("")).toBeUndefined();

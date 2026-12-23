@@ -175,8 +175,8 @@ export function OrderDetail() {
           </li>
         </ul>
         <p className="muted">
-          Under Alex's grant G5, until the report is delivered. Nothing about Alex's income, assets
-          or credit.
+          Under Alex's grant, until the report is delivered. Nothing about Alex's income, assets or
+          credit.
         </p>
         <button
           type="button"
@@ -195,7 +195,7 @@ export function OrderDetail() {
             status={probeStatus}
             method="GET"
             url={urls.credit()}
-            why="G5 covers the property record and the purchase agreement only."
+            why="Alex's grant covers the property record and the purchase agreement only."
           />
         ) : (
           <p role="status">The vault answered {probeStatus}.</p>
@@ -282,7 +282,7 @@ export function Field() {
           {report !== undefined ? (
             <div className="done-card" role="status">
               <strong>Report delivered.</strong> {usd(report.valueUsd)} for {report.address}. Grant
-              G5 ends with delivery: Alex's wallet removes your access when it next applies
+              The grant ends with delivery: Alex's wallet removes your access when it next applies
               expiries.
               <Link href={`${ORDER_PATH}/review`}>See the signed report</Link>
             </div>
@@ -321,7 +321,7 @@ export function Field() {
                     <dd>{factsValue.agreement.sellerName}</dd>
                   </dl>
                 )}
-                <p className="phone-source">Read from Alex's vault under G5.</p>
+                <p className="phone-source">Read from Alex's vault under Alex's grant.</p>
               </section>
               <section aria-labelledby="checklist">
                 <h2 id="checklist">Inspection</h2>
@@ -433,8 +433,8 @@ export function Review() {
                 : "Sent to the lender's inbox; the lender has not yet marked the order delivered."}
             </p>
             <p className="muted">
-              Plumbline's grant G5 ends with delivery. The copy in Alex's vault is the evidence;
-              Alex's wallet sees it and removes the access rule when it next applies expiries.
+              Plumbline's grant ends with delivery. The copy in Alex's vault is the evidence; Alex's
+              wallet sees it and removes the access rule when it next applies expiries.
             </p>
           </section>
         </>

@@ -68,7 +68,8 @@ export function chipSeen(kind: ChipKind, rec: Received): boolean {
   if (!isPod(e)) {
     if (kind === "proof") return e.kind === "proof-verified";
     if (kind === "credential") return e.kind === "verified";
-    if (kind === "no Solid in this step") return e.kind === "no-solid";
+    // Work between organisations that never touches a vault is reported either way.
+    if (kind === "no Solid in this step") return e.kind === "no-solid" || e.kind === "org-to-org";
     return false;
   }
   if (kind === "denied") return isDenied(e);
@@ -87,6 +88,11 @@ export function chipSeen(kind: ChipKind, rec: Received): boolean {
   }
 }
 
+/** An entry's sentence as one line, to fold repeats of the same thing together. */
+function sentenceKey(s: Sentence): string {
+  return `${s.kind}|${s.source}|${s.text}|${s.meta.join("|")}`;
+}
+
 function chipsOf(rec: Received): ChipKind[] {
   const all: ChipKind[] = [
     "pod read",
@@ -99,6 +105,11 @@ function chipsOf(rec: Received): ChipKind[] {
   ];
   return all.filter((k) => chipSeen(k, rec));
 }
+
+/** The collapsed sheet's height on a phone with a step in it; styles.ts gives it the same. */
+const GUIDED_BAR_PX = 158;
+
+const firstSentence = (text: string): string => text.match(/^.*?[.?!](?=\s|$)/s)?.[0] ?? text;
 
 export class SolidLens extends HTMLElement {
   private root: ShadowRoot;
@@ -118,6 +129,8 @@ export class SolidLens extends HTMLElement {
   private livePending: { rec: Received; sentence: Sentence }[] = [];
   private mql: MediaQueryList | undefined;
   private reducedMql: MediaQueryList | undefined;
+  /** The visitor opened the holder's own reads: keep them open as entries arrive. */
+  private ownOpen = false;
   private readonly n = ++uid;
   ledgerOptions: LedgerViewOptions = {};
 
@@ -281,6 +294,7 @@ export class SolidLens extends HTMLElement {
     this.els.railToggle.setAttribute("aria-expanded", String(!value));
     this.renderToggle();
     this.emitInset();
+    if (this._model) this.invalidate();
     this.dispatchEvent(
       new CustomEvent("lens-toggle", {
         detail: { collapsed: value },
@@ -450,17 +464,22 @@ export class SolidLens extends HTMLElement {
       mapWrap,
       mapCaption,
       h(
-        "ul",
-        { class: "legend", "aria-hidden": "true" },
-        h("li", {}, legendLine("var(--grant)", ""), "access granted"),
-        h("li", {}, legendLine("var(--expired)", "5 5"), "expired"),
-        h("li", {}, legendLine("var(--denied)", "1 5"), "withdrawn"),
-        h("li", {}, legendDot("var(--read)"), "read"),
-        h("li", {}, legendDot("var(--write)"), "write"),
-        h("li", {}, legendArc(), "not through the vault"),
-        h("li", {}, legendKey(), "shared now"),
-        h("li", {}, legendDot("var(--seal)"), "signed credential"),
-        h("li", {}, legendBar(), "drawers the highlighted organisation reaches (in its colour)"),
+        "details",
+        { class: "legend-box" },
+        h("summary", {}, "What the lines and colours mean"),
+        h(
+          "ul",
+          { class: "legend" },
+          h("li", {}, legendLine("var(--grant)", ""), "access granted"),
+          h("li", {}, legendLine("var(--expired)", "5 5"), "expired"),
+          h("li", {}, legendLine("var(--denied)", "1 5"), "withdrawn"),
+          h("li", {}, legendDot("var(--read)"), "read"),
+          h("li", {}, legendDot("var(--write)"), "write"),
+          h("li", {}, legendArc(), "not through the vault"),
+          h("li", {}, legendKey(), "shared now"),
+          h("li", {}, legendDot("var(--seal)"), "signed credential"),
+          h("li", {}, legendBar(), "drawers the highlighted organisation reaches (in its colour)"),
+        ),
       ),
       (() => {
         const b = h(
@@ -563,10 +582,18 @@ export class SolidLens extends HTMLElement {
   private emitInset(): void {
     const layout = this.layout;
     const right = layout === "dock" ? (this.collapsed ? 52 : 376) : 0;
-    const bottom = layout === "sheet" ? 64 : 0;
+    const bottom = layout === "sheet" ? (this.guidedBar ? GUIDED_BAR_PX : 64) : 0;
     this.dispatchEvent(
       new CustomEvent("lens-inset", { detail: { right, bottom }, bubbles: true, composed: true }),
     );
+  }
+
+  /**
+   * A phone's collapsed sheet carries the step's title and its buttons, so the guided path can be
+   * followed without opening the sheet over the app.
+   */
+  private get guidedBar(): boolean {
+    return this.layout === "sheet" && this.step !== null && this.mode !== "free";
   }
 
   private get reducedMotion(): boolean {
@@ -685,9 +712,9 @@ export class SolidLens extends HTMLElement {
     replace(this.els.toggle, icon(sheet ? (c ? "up" : "down") : "collapse"));
     this.els.toggle.setAttribute(
       "aria-label",
-      c ? "Expand the Solid Lens" : "Collapse the Solid Lens (Escape)",
+      c ? "Expand the Solid Lens: what is happening" : "Collapse the Solid Lens (Escape)",
     );
-    this.els.popout.hidden = this.layout === "window" || !this.hasAttribute("popout");
+    this.els.popout.hidden = this.layout !== "dock" || !this.hasAttribute("popout");
     this.els.toggle.hidden = this.layout === "window";
   }
 
@@ -695,14 +722,99 @@ export class SolidLens extends HTMLElement {
     const n = this.model.orgs().length;
     replace(this.els.railCount, h("strong", {}, n), n === 1 ? "org" : "orgs");
     this.els.railCount.setAttribute("aria-label", `${n} organisation${n === 1 ? "" : "s"} so far`);
+    const bar = this.guidedBar;
+    if (bar !== this.hasAttribute("guided-bar")) {
+      this.toggleAttribute("guided-bar", bar);
+      this.emitInset();
+    }
+    const st = this.step;
+    if (bar && st) {
+      this.keepFocus(this.els.peek, () =>
+        replace(
+          this.els.peek,
+          h(
+            "div",
+            { class: "peek-title" },
+            h("span", { class: "peek-count" }, `Step ${st.index} of ${st.total}`),
+            " ",
+            st.title,
+          ),
+          st.body ? h("div", { class: "peek-why" }, firstSentence(st.body)) : null,
+          h(
+            "div",
+            { class: "peek-actions" },
+            this.collapsed && st.running !== undefined
+              ? h("span", { role: "status" }, `Running: ${st.running}…`)
+              : null,
+            ...(this.collapsed ? this.stepButtons(st, "data-bar") : []),
+          ),
+        ),
+      );
+      return;
+    }
     const latest = this.model.received.at(-1);
-    const peekText =
-      this.step && this.mode === "guided"
-        ? `Step ${this.step.index} of ${this.step.total}: ${this.step.title}`
-        : latest
-          ? describe(this.model, latest).text
-          : "Waiting for the first request";
+    const peekText = latest ? describe(this.model, latest).text : "Waiting for the first request";
     replace(this.els.peek, h("div", { class: "peek-title" }, peekText));
+  }
+
+  /**
+   * Every arriving request re-renders the zone `z`; a keyboard user on one of its buttons keeps
+   * focus on that button's replacement, or their Enter would land on the page body.
+   */
+  private keepFocus(z: HTMLElement, render: () => void): void {
+    const active = this.root.activeElement;
+    const name =
+      active instanceof HTMLElement && z.contains(active)
+        ? (active.dataset.lens ?? active.dataset.bar)
+        : undefined;
+    render();
+    if (name === undefined) return;
+    const at = (n: string) =>
+      z.querySelector<HTMLElement>(
+        `[data-lens="${n}"]:not([disabled]), [data-bar="${n}"]:not([disabled])`,
+      );
+    // "Do it for me" goes once the step is done: Next takes its place.
+    (at(name) ?? at("next"))?.focus();
+  }
+
+  /**
+   * The step's buttons. While a step is open "Do it for me" leads; once it is done, Next does and
+   * "Do it for me" goes, so the way on is the one filled button.
+   */
+  private stepButtons(st: LensStep, attr: "data-lens" | "data-bar"): HTMLButtonElement[] {
+    const button = (name: string, label: string, primary: boolean, props = {}) => {
+      const b = h(
+        "button",
+        { class: primary ? "btn primary" : "btn", type: "button", [attr]: name, ...props },
+        label,
+      );
+      b.addEventListener("click", () => {
+        if (b.getAttribute("aria-disabled") !== "true") this.emit(`lens-${name}`);
+      });
+      return b;
+    };
+    // Waiting, not gone: a button that is removed takes the keyboard's place on the page with it.
+    const wait = st.running !== undefined || st.settling === true;
+    const over = st.done || st.settling === true;
+    const last = st.index === st.total;
+    const next = button(
+      "next",
+      !over ? "Skip ›" : last ? "Finish ›" : "Next ›",
+      st.done && !wait,
+      wait ? { "aria-disabled": "true" } : {},
+    );
+    const back = button("back", "‹ Back", false, {
+      disabled: !st.canGoBack,
+      ...(st.running === undefined ? {} : { "aria-disabled": "true" }),
+    });
+    if (st.done) return [next, back];
+    return st.actionLabel
+      ? [
+          button("act", "Do it for me", true, { title: st.actionLabel }),
+          back,
+          ...(st.mustDo ? [] : [next]),
+        ]
+      : [back, next];
   }
 
   private renderStep(): void {
@@ -718,51 +830,77 @@ export class SolidLens extends HTMLElement {
       st.day === undefined
         ? null
         : h("span", {}, `${cal ? cal.label(st.day) : `Day ${st.day}`} (simulated)`);
-    const act = st.actionLabel
-      ? h(
-          "button",
-          { class: "btn primary", type: "button", "data-lens": "act", title: st.actionLabel },
-          "Do it for me",
-        )
-      : null;
-    const back = h(
-      "button",
-      { class: "btn", type: "button", "data-lens": "back", disabled: !st.canGoBack },
-      "‹ Back",
-    );
-    const next = h(
-      "button",
-      { class: "btn", type: "button", "data-lens": "next" },
-      st.done ? (st.index === st.total ? "Finish ›" : "Next ›") : "Skip ›",
-    );
     const restart = h(
       "button",
       { class: "restart", type: "button", "data-lens": "restart" },
       "Restart the demo",
     );
-    act?.addEventListener("click", () => this.emit("lens-act"));
-    back.addEventListener("click", () => this.emit("lens-back"));
-    next.addEventListener("click", () => this.emit("lens-next"));
     restart.addEventListener("click", () => this.emit("lens-restart"));
-    // Every arriving request re-renders this zone; a keyboard user on one of its buttons keeps
-    // focus on that button's replacement, or their Enter would land on the page body.
-    const active = this.root.activeElement;
-    const focused = active instanceof HTMLElement && z.contains(active) ? active.dataset.lens : "";
-    replace(
-      z,
-      h(
-        "h2",
-        { class: "step-meta" },
-        h("strong", {}, `Step ${st.index} of ${st.total}`),
-        h("span", {}, st.chapter),
-        day,
+    const world = st.realWorld;
+    this.keepFocus(z, () =>
+      replace(
+        z,
+        h(
+          "h2",
+          { class: "step-meta" },
+          h("strong", {}, `Step ${st.index} of ${st.total}`),
+          h("span", {}, st.chapter),
+          day,
+        ),
+        h("h3", {}, st.title),
+        st.body ? h("p", {}, st.body) : null,
+        st.doneForYou?.length
+          ? h(
+              "p",
+              { class: "for-you" },
+              h("b", {}, "Done for you: "),
+              st.doneForYou.join("; "),
+              ".",
+            )
+          : null,
+        st.couldNotRun && !st.done
+          ? h(
+              "p",
+              { class: "for-you" },
+              "This step could not be run for you. Do it here, then carry on.",
+            )
+          : null,
+        st.running !== undefined
+          ? h("p", { class: "step-settling", role: "status" }, `Running: ${st.running}…`)
+          : st.settling
+            ? h("p", { class: "step-settling", role: "status" }, "Finishing this step…")
+            : st.done
+              ? h("p", { class: "step-done", role: "status" }, "✓ Step done")
+              : null,
+        h(
+          "div",
+          { class: "step-actions" },
+          ...this.stepButtons(st, "data-lens"),
+          h("span", { class: "spacer" }),
+          restart,
+        ),
+        world?.rule
+          ? h(
+              "aside",
+              { class: "practice", "aria-label": "In practice" },
+              h("p", { class: "practice-title" }, `In practice: ${world.stage}`),
+              h(
+                "p",
+                {},
+                world.rule,
+                " ",
+                world.source
+                  ? h(
+                      "a",
+                      { href: world.source.href, target: "_blank", rel: "noopener" },
+                      world.source.label,
+                    )
+                  : "",
+              ),
+            )
+          : null,
       ),
-      h("h3", {}, st.title),
-      st.body ? h("p", {}, st.body) : null,
-      st.done ? h("p", { class: "step-done", role: "status" }, "✓ Step done") : null,
-      h("div", { class: "step-actions" }, act, back, next, h("span", { class: "spacer" }), restart),
     );
-    if (focused) z.querySelector<HTMLElement>(`[data-lens="${focused}"]`)?.focus();
   }
 
   private emit(name: string): void {
@@ -778,14 +916,15 @@ export class SolidLens extends HTMLElement {
     const stepEntries = this.step ? m.entriesForStep(this.step.id) : [];
     let headline: string;
     let chips: Array<{ kind: ChipKind; label?: string; seen: boolean }>;
-    let note: string | null = null;
     if (this.step && this.mode !== "free") {
       headline = this.step.headline;
       chips = this.step.chips.map((c) => ({
         ...c,
-        seen: stepEntries.some((r) => chipSeen(c.kind, r)),
+        // A step that looks back describes what earlier steps showed; nothing new will arrive.
+        seen:
+          stepEntries.some((r) => chipSeen(c.kind, r)) ||
+          (this.step?.summary === true && m.received.some((r) => chipSeen(c.kind, r))),
       }));
-      note = chips.length > 0 ? "Solid outline: seen in this step. Dashed: not seen yet." : null;
     } else {
       const latest = m.received.at(-1);
       headline = latest
@@ -809,13 +948,12 @@ export class SolidLens extends HTMLElement {
                 { class: "chip", "data-kind": c.kind, "data-seen": String(c.seen) },
                 chipIcon(c.kind),
                 CHIP_TEXT[c.kind] ?? c.kind,
-                c.label ? ` ${c.label}` : "",
+                c.label ? `: ${c.label}` : "",
                 h("span", { class: "chip-state" }, c.seen ? "" : " (not yet)"),
               ),
             ),
           )
         : null,
-      note ? h("p", { class: "chips-note" }, note) : null,
       this.renderPinned(),
     );
   }
@@ -851,7 +989,14 @@ export class SolidLens extends HTMLElement {
       this.invalidate();
     });
     if (p.type === "revoked") {
-      const removed = p.sentence.meta.filter((x) => x.startsWith("Removed:"));
+      // One withdrawal rewrites several access documents: say everything that ended, not the last.
+      const g = m.grant(p.org);
+      const removed =
+        g && g.state !== "active" && g.removed.length > 0
+          ? [`Removed: ${describeRules(m, p.org, g.removed)}`]
+          : p.sentence.meta.filter((x) => x.startsWith("Removed:"));
+      // Every rule that went is worth having, but not worth pushing the step off the screen.
+      const long = removed.join(" ").length > 120;
       return h(
         "div",
         {
@@ -862,7 +1007,16 @@ export class SolidLens extends HTMLElement {
         },
         dismiss,
         h("h3", {}, `Access withdrawn${p.rec.replayed ? "" : " just now"}`),
-        ...removed.map((r) => h("p", {}, r)),
+        ...(long
+          ? [
+              h(
+                "details",
+                {},
+                h("summary", {}, "What was removed"),
+                ...removed.map((r) => h("p", {}, r)),
+              ),
+            ]
+          : removed.map((r) => h("p", {}, r))),
         h("p", {}, `Next: see what ${name} gets now.`),
       );
     }
@@ -1002,7 +1156,7 @@ export class SolidLens extends HTMLElement {
         "div",
         { class: "card", tabindex: -1, role: "region", "aria-label": "Resource details" },
         close,
-        h("h3", {}, e.resource?.label ?? m.labelOf(e.path, e.pod)),
+        h("h3", {}, m.labelOf(e.path, e.pod)),
         h(
           "dl",
           {},
@@ -1093,8 +1247,20 @@ export class SolidLens extends HTMLElement {
   private renderPanel(id: Exclude<LensView, "ledger" | "examiner">, panel: HTMLElement): void {
     const m = this.model;
     if (id === "step") {
-      const recs =
+      const all =
         this.step && this.mode !== "free" ? m.entriesForStep(this.step.id) : m.received.slice(-30);
+      // The holder's own app reading the holder's own vault to draw its pages is not the story:
+      // it is counted and kept one click away, after what the organisations did.
+      const isOwn = (r: Received) =>
+        isPod(r.entry) &&
+        // A read that found nothing (a page looking for what is not there yet) is still a read.
+        r.entry.kind === "read" &&
+        r.entry.status !== 403 &&
+        r.entry.pod === m.holder &&
+        r.entry.actor.org === m.holder;
+      const own = all.filter(isOwn);
+      const recs = own.length === all.length ? all : all.filter((r) => !isOwn(r));
+      if (recs === all) own.length = 0;
       replace(
         panel,
         h(
@@ -1110,8 +1276,23 @@ export class SolidLens extends HTMLElement {
         ),
         recs.length === 0
           ? h("p", { class: "empty" }, this.step ? "Nothing yet in this step." : "Nothing yet.")
-          : h("ol", { class: "entries" }, ...recs.map((r) => h("li", {}, this.entryButton(r)))),
+          : this.entryList(recs),
+        own.length > 0
+          ? h(
+              "details",
+              { class: "own", open: this.ownOpen },
+              h(
+                "summary",
+                {},
+                `${possessive(m.holderName)} own app: ${own.length} read${own.length === 1 ? "" : "s"}`,
+              ),
+              this.entryList(own),
+            )
+          : null,
       );
+      panel.querySelector("details.own")?.addEventListener("toggle", (ev) => {
+        this.ownOpen = (ev.target as HTMLDetailsElement).open;
+      });
       return;
     }
     if (id === "grants") {
@@ -1319,8 +1500,25 @@ export class SolidLens extends HTMLElement {
     );
   }
 
-  private entryButton(r: Received): HTMLButtonElement {
-    const sentence = describe(this.model, r);
+  /** Entries as a list; the same thing said again right after itself is one line with a count. */
+  private entryList(recs: Received[]): HTMLElement {
+    const lines: Array<{ rec: Received; sentence: Sentence; times: number }> = [];
+    for (const rec of recs) {
+      const sentence = describe(this.model, rec);
+      const last = lines.at(-1);
+      if (last && sentenceKey(last.sentence) === sentenceKey(sentence)) {
+        last.rec = rec;
+        last.times++;
+      } else lines.push({ rec, sentence, times: 1 });
+    }
+    return h(
+      "ol",
+      { class: "entries" },
+      ...lines.map((l) => h("li", {}, this.entryButton(l.rec, l.sentence, l.times))),
+    );
+  }
+
+  private entryButton(r: Received, sentence: Sentence, times = 1): HTMLButtonElement {
     const b = h(
       "button",
       {
@@ -1344,6 +1542,7 @@ export class SolidLens extends HTMLElement {
               : "App said",
         ),
         ...sentence.parts.map((p) => (typeof p === "string" ? p : h("b", {}, p.b))),
+        times > 1 ? h("span", { class: "times" }, ` ×${times}`) : "",
       ),
       sentence.meta.length
         ? h("span", { class: "meta" }, sentence.meta.join(" · "))

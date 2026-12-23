@@ -17,9 +17,15 @@ import {
 } from "../components/icons.tsx";
 import { Launcher } from "../components/Launcher.tsx";
 import { PodDiagram } from "../components/PodDiagram.tsx";
-import { ADOPTION_LEAD, EXPLAINER, HEADLINE, PRIMER, REAL, SIMULATED } from "../copy.ts";
+import { ADOPTION_LEAD, EXPLAINER, HEADLINE, OPENING, PRIMER, REAL, SIMULATED } from "../copy.ts";
 import { type Demo, demoById, demosOfScale } from "../demos.ts";
-import { guidedDemo, startTourFresh, tourUrl } from "../demos-links.ts";
+import {
+  guidedDemo,
+  shortTourUrl,
+  startFromFrontDoor,
+  startTourFresh,
+  tourUrl,
+} from "../demos-links.ts";
 import { applyMeta, CONVENER, LINKS } from "../site.ts";
 
 /**
@@ -63,10 +69,20 @@ const ADOPTION_PATH: ReadonlyArray<{
   },
 ];
 
+/** The short version of the mortgage tour: nine of its steps, the rest run for the visitor. */
+function FiveMinutes({ href }: { href: string }) {
+  return (
+    <a href={href} onClick={startTourFresh} className="button button--ghost-light">
+      Take the five-minute version
+    </a>
+  );
+}
+
 export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
   useEffect(() => applyMeta(), []);
   const flagship = demoById("mortgage");
   const guided = guidedDemo(window.location.search) !== undefined;
+  const short = new URLSearchParams(window.location.search).get("route") === "short";
   return (
     <>
       <section className="hero" aria-labelledby="hero-title">
@@ -76,7 +92,7 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
             <h1 id="hero-title" className="hero__title">
               {HEADLINE}
             </h1>
-            <p className="hero__explainer">{EXPLAINER}</p>
+            <p className="hero__explainer">{OPENING}</p>
             <div className="hero__actions">
               {guided ? (
                 // Step 1 of the guided tour: Start opens Alex's wallet, which reads Alex's pod.
@@ -84,27 +100,36 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
                   <a
                     href={appUrl("wallet")}
                     data-tour="tour-start"
+                    onClick={startFromFrontDoor}
                     className="button button--light"
                   >
                     Start
                   </a>
+                  {short || flagship?.tour === undefined ? null : (
+                    <FiveMinutes href={shortTourUrl(flagship.tour)} />
+                  )}
                   <Link href="/story/mortgage" className="button button--ghost-light">
                     Read the story first
                   </Link>
                 </>
               ) : (
-                <a href="#demos" className="button button--light">
-                  See the demos
-                </a>
-              )}
-              {guided || flagship?.tour === undefined ? null : (
-                <a
-                  href={tourUrl(flagship.tour)}
-                  onClick={startTourFresh}
-                  className="button button--ghost-light"
-                >
-                  Try the mortgage demo
-                </a>
+                <>
+                  {flagship?.tour === undefined ? null : (
+                    <a
+                      href={tourUrl(flagship.tour)}
+                      onClick={startTourFresh}
+                      className="button button--light"
+                    >
+                      Try the mortgage demo
+                    </a>
+                  )}
+                  {flagship?.tour === undefined ? null : (
+                    <FiveMinutes href={shortTourUrl(flagship.tour)} />
+                  )}
+                  <a href="#demos" className="button button--ghost-light">
+                    See the demos
+                  </a>
+                </>
               )}
             </div>
           </div>
@@ -119,6 +144,7 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
           <header className="section__header">
             <p className="eyebrow">New to Solid?</p>
             <h2 id="solid-title">Four ideas the demos rely on</h2>
+            <p className="section__lead">{EXPLAINER}</p>
           </header>
           <dl className="primer">
             {PRIMER.map((item) => (

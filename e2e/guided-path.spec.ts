@@ -189,6 +189,8 @@ test("9 Lens honesty: every 'pod saw' entry matches a request the test observed"
     report.unmatched,
     `Lens entries with no matching request (pod requests observed: ${report.observed})`,
   ).toEqual([]);
+  // One page's worth at most: the browser loses the answers in flight when a page navigates away.
+  expect(report.cutOff.length, `answers cut off: ${report.cutOff.join("; ")}`).toBeLessThan(10);
   expect(report.notInBrowser, "pod requests not answered in the browser").toEqual([]);
   requireWholeRun();
 });
@@ -449,7 +451,7 @@ test("13 Ledger: the journey ledger page at the end agrees with the log, the Len
 
   // Content. The ledger counts grants the Lens way: one per grantee organisation, by its final
   // state (packages/lens/README.md). Content's eight agreements name nine organisations, since
-  // G4 passes three credentials on to Castellan and the credit-report authorisation to Quillon.
+  // G4 passes two credentials on to Castellan and the credit-report authorisation to Quillon.
   const { GRANT_CODES, GRANTS } = (await import(
     pathToFileURL(join(REPO_ROOT, "content", "dist", "mortgage", "grants.js")).href
   )) as {

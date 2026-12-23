@@ -18,6 +18,7 @@ import {
   type SolidLens,
 } from "@mortgage/lens";
 import { parseTourParams, TourEngine, type TourParams } from "./engine.js";
+import { type TargetHint, targetHint } from "./hint.js";
 import { demoHolder } from "./holder.js";
 import { validateTour } from "./schema.js";
 import { idbStore, type TourState, type TourStore } from "./store.js";
@@ -40,7 +41,17 @@ export interface MountOptions {
    */
   holder?: { id?: HolderId; name?: string };
   /** The demo's tour. `holder` names the registered holder the demo is about (default Alex). */
-  tour?: { demo: string; holder?: HolderId; steps: TourStep[]; sources?: Iterable<string> };
+  tour?: {
+    demo: string;
+    holder?: HolderId;
+    steps: TourStep[];
+    sources?: Iterable<string>;
+    /** The short version: which steps it keeps, and how to run the ones it leaves out. */
+    short?: readonly string[];
+    runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
+    /** Where each `realWorld.source` id leads: the step card links it. */
+    sourceLinks?: Readonly<Record<string, { label: string; href: string }>>;
+  };
   /** Lens layout and copy: drawers, grant handles, caveat, record drawers, links. */
   lens?: Omit<LensConfig, "registry" | "app" | "holder" | "calendar">;
   ledger?: LedgerViewOptions;
@@ -83,6 +94,22 @@ const HOST_CSS = `
 @view-transition { navigation: auto; }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
 `;
+/**
+ * A page that is left in a hurry aborts its view transition, and the browser then rejects the
+ * transition's promises. Nobody waits for them: an aborted animation is not an error to report.
+ */
+function ignoreAbortedTransitions(): void {
+  type Swap = Event & { viewTransition?: { ready: Promise<void>; finished: Promise<void> } | null };
+  const quiet = (ev: Event) => {
+    const t = (ev as Swap).viewTransition;
+    t?.ready.catch(() => undefined);
+    t?.finished.catch(() => undefined);
+  };
+  window.addEventListener("pagereveal", quiet);
+  window.addEventListener("pageswap", quiet);
+}
+if (typeof window !== "undefined") ignoreAbortedTransitions();
+
 const SEEN_KEY = "solid-lens:last-seen";
 
 type Seen = { pod: number; app: number };
@@ -106,16 +133,27 @@ function writeSeen(seen: Seen | null): void {
   }
 }
 
-function toLensStep(tour: TourEngine, step: TourStep): LensStep {
-  const index = tour.steps.indexOf(step);
+type SourceLinks = NonNullable<NonNullable<MountOptions["tour"]>["sourceLinks"]>;
+
+function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): LensStep {
+  const { stage, rule, source: sourceId } = step.realWorld;
+  const source = sourceId === undefined ? undefined : links[sourceId];
+  const index = tour.path.indexOf(step);
   return {
     id: step.id,
     chapter: step.chapter,
     title: step.title,
     body: step.body,
     index: index + 1,
-    total: tour.steps.length,
+    total: tour.path.length,
+    ...(tour.runningStep ? { running: tour.runningStep.title } : {}),
+    doneForYou: tour.doneForVisitor(step).map((s) => s.title),
+    ...(tour.mustDo ? { mustDo: true } : {}),
+    ...(tour.couldNotRun(step.id) ? { couldNotRun: true } : {}),
     done: tour.isDone(step.id),
+    settling: tour.isSettling(step.id),
+    summary: step.mode === "summary",
+    realWorld: { stage, ...(rule ? { rule } : {}), ...(source ? { source } : {}) },
     ...(step.action ? { actionLabel: step.action.label } : {}),
     ...(step.clock ? { day: step.clock.day } : {}),
     headline: step.lens.headline,
@@ -142,10 +180,14 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   const lens = doc.createElement("solid-lens");
   if (windowMode) lens.setAttribute("layout", "window");
   else lens.setAttribute("popout", "");
+  let bottomInset = 0;
+  let hint: TargetHint | undefined;
   const onInset = (ev: Event) => {
     const { right, bottom } = (ev as CustomEvent<{ right: number; bottom: number }>).detail;
     doc.documentElement.style.setProperty("--solid-lens-inset-right", `${right}px`);
     doc.documentElement.style.setProperty("--solid-lens-inset-bottom", `${bottom}px`);
+    bottomInset = bottom;
+    hint?.inset(bottom);
   };
   lens.addEventListener("lens-inset", onInset);
   (opts.container ?? doc.body).append(lens);
@@ -177,6 +219,8 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         steps,
         app: opts.app,
         store: opts.store ?? idbStore(),
+        ...(opts.tour.short ? { short: opts.tour.short } : {}),
+        ...(opts.tour.runStep ? { runStep: opts.tour.runStep } : {}),
         ...(opts.navigate ? { navigate: opts.navigate } : {}),
         href: () => opts.href ?? window.location.href,
         doc,
@@ -194,6 +238,14 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     tour.watchTargets();
   }
 
+  if (tour && !windowMode) {
+    hint = targetHint(
+      doc,
+      () => lens.getAttribute("layout") === "sheet" && !lens.hasAttribute("collapsed"),
+    );
+    lens.addEventListener("lens-toggle", () => hint?.refresh());
+    hint.inset(bottomInset);
+  }
   const show = () => {
     if (!tour) {
       lens.setMode("free");
@@ -202,13 +254,23 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     }
     lens.setMode(windowMode && tour.mode === "guided" ? "guided" : tour.mode);
     const step = tour.current;
-    lens.setStep(tour.mode === "free" || !step ? null : toLensStep(tour, step));
+    lens.setStep(
+      tour.mode === "free" || !step ? null : toLensStep(tour, step, opts.tour?.sourceLinks),
+    );
+    hint?.show(
+      tour.mode !== "free" && step && !tour.isDone(step.id) && !tour.runningStep
+        ? step.action?.target
+        : undefined,
+    );
+    const tagged = tour.runningStep ?? step;
     opts.runtime.setTourContext?.(
-      step && tour.mode !== "free" ? { demo: tour.demo, step: step.id } : null,
+      tagged && tour.mode !== "free" ? { demo: tour.demo, step: tagged.id } : null,
     );
   };
   show();
   tour?.addEventListener("change", show);
+  // Past the last step the visitor is on their own: the Lens stays, the step card goes.
+  tour?.addEventListener("finish", () => void tour?.setMode("free"));
 
   // A second window (the popped-out Lens) follows the tour through a broadcast channel.
   const channel =
@@ -250,6 +312,8 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     on("lens-next", () => tour?.next()),
     on("lens-back", () => tour?.back()),
     on("lens-restart", async () => {
+      // Before the pods are cleared: a step still being run would write into the fresh ones.
+      await tour?.stopRun();
       await opts.runtime.resetDemo?.();
       writeSeen(null);
       await tour?.restart();
@@ -295,6 +359,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       for (const off of offs) off();
       lens.removeEventListener("lens-inset", onInset);
       tour?.dispose();
+      hint?.remove();
       channel?.close();
       lens.remove();
       if (window.__demo === api) delete window.__demo;

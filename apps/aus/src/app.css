@@ -194,6 +194,10 @@ a {
 
 .table-wrap {
   overflow-x: auto;
+  /* A shadow at the right edge while there is more of the table to scroll to. */
+  background:
+    linear-gradient(to left, var(--cas-paper), transparent) right / 40px 100% no-repeat local,
+    linear-gradient(to left, rgb(0 0 0 / 0.22), transparent) right / 14px 100% no-repeat scroll;
 }
 table.checks {
   border-collapse: collapse;

@@ -188,7 +188,6 @@ a {
   border-bottom: 1px solid var(--st-rule);
   padding: 0.4rem 0.3rem;
   vertical-align: top;
-  overflow-wrap: anywhere;
 }
 
 .ledger .num {
@@ -345,4 +344,19 @@ button:disabled {
   border: 1px dashed var(--st-navy-2);
   padding: 1rem;
   margin: 1rem 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  overflow-wrap: normal;
+  /* A shadow at the right edge while there is more of the table to scroll to. */
+  background:
+    linear-gradient(to left, var(--st-paper), transparent) right / 40px 100% no-repeat local,
+    linear-gradient(to left, rgb(0 0 0 / 0.22), transparent) right / 14px 100% no-repeat scroll;
+}
+
+@media (max-width: 640px) {
+  .table-scroll table {
+    min-width: 34rem;
+  }
 }

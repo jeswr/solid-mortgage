@@ -2,9 +2,11 @@
 import { describe, expect, it } from "vitest";
 import {
   addBusinessDays,
+  addDays,
   businessDaysBetween,
   closingDisclosureDeadline,
   createDemoCalendar,
+  daysBetween,
   demoDayOne,
   earliestConsummationAfterClosingDisclosure,
   earliestConsummationAfterLoanEstimate,
@@ -12,6 +14,7 @@ import {
   federalHolidays,
   isBusinessDay,
   loanEstimateDeadline,
+  OFFICE_DAYS,
   presumedReceipt,
   weekday,
   withinBusinessDays,
@@ -135,12 +138,27 @@ describe("TRID clocks", () => {
 });
 
 describe("demo calendar (design.md §d.7)", () => {
-  it("day 1 is the latest Monday at least 75 days before today", () => {
+  it("day 1 is the latest Monday at least 75 days back that keeps every office day open", () => {
     expect(demoDayOne("2026-11-19")).toBe("2026-08-31");
     // 75 days before 2026-11-14 is Monday 2026-08-31 itself.
     expect(demoDayOne("2026-11-14")).toBe("2026-08-31");
-    expect(demoDayOne("2026-11-13")).toBe("2026-08-24");
+    // The week before, day 15 would be Labor Day: one week further back.
+    expect(demoDayOne("2026-11-13")).toBe("2026-08-17");
     expect(demoDayOne(new Date("2026-11-19T23:59:00Z"))).toBe("2026-08-31");
+  });
+
+  it("never puts an office day on a weekend or a federal holiday, over ten years", () => {
+    // It used to: started on 23 December 2026, the closing and the recording fell on Veterans Day.
+    let today = "2026-01-01";
+    for (let day = 0; day < 3653; day += 1) {
+      const calendar = createDemoCalendar(demoDayOne(today));
+      for (const office of OFFICE_DAYS) {
+        const date = calendar.date(office);
+        if (!isBusinessDay(date, "general")) throw new Error(`${today}: day ${office} is ${date}`);
+      }
+      expect(daysBetween(calendar.dayOne, today)).toBeLessThanOrEqual(150);
+      today = addDays(today, 1);
+    }
   });
 
   it("maps days to dates, labels and instants", () => {

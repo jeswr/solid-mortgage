@@ -24,7 +24,7 @@ Research input for the EDMA Solid Community of Practice mortgage showcase. Maps 
 | 16 | Closing | Wet (all ink), hybrid (eSign package + ink notarized docs), or full eClosing with RON. Permanent RON laws in 45 states + DC (Feb 2025); MISMO publishes RON standards [26][27]. eNote = transferable record under ESIGN §201(c)/UETA §16; **MERS eRegistry** is the system of record for Controller + Location of the Authoritative Copy [28][29] | — |
 | 17 | Post-close | Loan sold to GSE (eNote via Transfer of Control on eRegistry); servicing transfers: goodbye letter ≥ 15 days before effective date, hello letter ≤ 15 days after, 60-day payment grace period (RESPA §1024.33) [30] | See per-item rules |
 
-eNote adoption: 12.86% of MERS System registrations (Oct 2025), 3M+ eNotes total; eNote loans fund up to 5 days faster and save >$200/loan [31][32].
+eNote adoption: 15.19% of MERS System registrations (Jan 2026; 12.86% in Oct 2025), 3,235,712 eNotes by 1 Jul 2026; eNote loans fund up to 5 days faster and save >$200/loan [31][32].
 
 ## 2. Actors
 
@@ -128,7 +128,7 @@ Product-phase extensions (not in the 10 min): appraisal VC on UAD 3.6 data, ALTA
 28. MERS — eRegistry FAQ (transferable records, Authoritative Copy, ESIGN §201(c)/UETA §16): https://www.mersinc.org/products-services/mers-esuite/eregistry/faq
 29. ICE — eNotes and the MERS eRegistry whitepaper: https://mortgagetech.ice.com/publicdocs/mortgage/whitepaper-enote.pdf
 30. CFPB — Regulation X §1024.33 servicing transfers (15-day notices, 60-day grace): https://www.consumerfinance.gov/rules-policy/regulations/1024/33/
-31. ICE — MERS eRegistry surpasses 3M eNotes; record 12.86% eNote share (Oct 2025): https://ir.theice.com/press/news-details/2026/ICE-Announces-MERS-eRegistry-Surpasses-3-Million-eNotes/default.aspx and https://mortgagetech.ice.com/blog/a-digital-milestone-mers-system-hits-record-enote-share
+31. ICE — MERS eRegistry surpasses 3M eNotes; record 12.86% eNote share (Oct 2025): https://ir.theice.com/press/news-details/2026/ICE-Announces-MERS-eRegistry-Surpasses-3-Million-eNotes/default.aspx and https://mortgagetech.ice.com/blog/a-digital-milestone-mers-system-hits-record-enote-share. Update: 15.19% in January 2026, and 3,235,712 eNotes registered as of 1 July 2026: https://nationalmortgageprofessional.com/news/mismo-updates-enote-standard-digital-mortgage-adoption-tops-32m-registered-loans
 32. Docutech — eNote growth, ~5 days faster funding, >$200/loan savings: https://blog.docutech.com/enotes-at-scale-what-mers-eregistry-growth-means-for-digital-mortgage-execution
 33. Akoya — bank-owned open-finance network (Fidelity, The Clearing House + 11 banks; FDX APIs; lending/verification use cases): https://akoya.com/ and https://akoya.com/use-cases/lending-and-credit-enhancement
 34. Freddie Mac — 2024 Cost to Originate Study (avg ~$11,600 Q3 2023; $6,900 vs $16,500 quartiles; digital users ~$10,800 vs ~$12,300 and ~34 vs ~39 days; LPA saves 2.2–12.36 hrs, $165–$388/loan, up to 8 days): https://sf.freddiemac.com/docs/pdf/cost-to-originate-full-study-2024.pdf

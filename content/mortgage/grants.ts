@@ -150,11 +150,7 @@ export const GRANTS: Readonly<Record<GrantCode, GrantSpec>> = Object.freeze({
       { modes: ["Read", "Write"], paths: ["mortgage/juniper/"] },
       {
         modes: ["Read"],
-        paths: [
-          "credentials/employment-income",
-          "credentials/assets",
-          "credentials/credit-summary",
-        ],
+        paths: ["credentials/employment-income", "credentials/assets"],
         to: "aus",
       },
       { modes: ["Read"], paths: ["consents/g4-credit-report-authorisation"], to: "bureau" },

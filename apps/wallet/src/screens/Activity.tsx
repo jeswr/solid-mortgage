@@ -54,9 +54,7 @@ export function Activity() {
                   {nameOfWebid(receipt.dataControllerIri)}
                 </p>
                 <p>
-                  {agreement === undefined
-                    ? explainPurpose(receipt.purposeIri)
-                    : `${agreement.name} (${agreement.grantCode})`}
+                  {agreement === undefined ? explainPurpose(receipt.purposeIri) : agreement.name}
                 </p>
                 <p className="muted small">
                   {dayLabel(receipt.issued)} · covers {listOf(targets)}

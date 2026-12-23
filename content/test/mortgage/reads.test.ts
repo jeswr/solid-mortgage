@@ -128,9 +128,9 @@ describe("catch-up order", () => {
   });
 
   it("counts the tour steps a catch-up runs", () => {
-    expect(stepsBefore("welcome")).toBe(0);
-    expect(stepsBefore("bank-share")).toBe(2);
+    expect(stepsBefore("welcome")).toHaveLength(0);
+    expect(stepsBefore("bank-share")).toHaveLength(2);
     expect(SKIPPED_IN_CATCH_UP.has("wallet-prove")).toBe(true);
-    expect(stepsBefore("apply-consent")).toBe(4);
+    expect(stepsBefore("apply-consent")).toHaveLength(4);
   });
 });

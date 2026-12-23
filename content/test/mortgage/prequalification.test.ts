@@ -140,6 +140,37 @@ describe("the lender never trusts the presentation's holder field", () => {
     await readDataset(host.fetchAs("lender-b"), outcome.result);
   });
 
+  test("a stranger's junk does not use up the applicant's challenge", async () => {
+    await openPrequalification(host.world, "lender-b");
+    const live = challengeUrl(host.world, "lender-b");
+    const url = await present("lender", "lender-b", {
+      challenge: live,
+      holder: webid(host.world, "alex"),
+      nonce: "guessed",
+      statements: [],
+      type: "ThresholdPresentation",
+    });
+    const outcome = await verifyPresentation(host.world, "lender-b", url);
+    expect(outcome.qualified).toBe(false);
+    expect(await statusOf(host.fetchAs("lender-b"), live)).toBe(200);
+  });
+
+  test("a malformed answer that quotes the nonce still spends the challenge", async () => {
+    const nonce = await openPrequalification(host.world, "lender-b").then(async () => {
+      const response = await host.fetchAs("lender-b")(challengeUrl(host.world, "lender-b"));
+      return ((await response.json()) as { nonce: string }).nonce;
+    });
+    const live = challengeUrl(host.world, "lender-b");
+    const url = await present("lender", "lender-b", {
+      challenge: live,
+      holder: webid(host.world, "alex"),
+      nonce,
+      type: "ThresholdPresentation",
+    });
+    await expect(verifyPresentation(host.world, "lender-b", url)).rejects.toThrow();
+    expect(await statusOf(host.fetchAs("lender-b"), live)).toBe(404);
+  });
+
   test("claiming to be the applicant without proofs proves nothing", async () => {
     const challenge = await openPrequalification(host.world, "lender");
     const url = await present("bank", "lender", {

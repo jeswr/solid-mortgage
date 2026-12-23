@@ -131,15 +131,42 @@ test("the desk's five steps write to the pods, and the revoke ends in a 403 on s
     const denied = page.getByTestId("denied-result");
     await expect(denied).toContainText("403 Forbidden");
     await expect(denied).toContainText("GET /credentials/assets");
-    await expect(denied).toContainText("Grant G4 was withdrawn.");
+    await expect(denied).toContainText("Alex withdrew this grant.");
     await expect(denied).toContainText(
       "Juniper still holds the loan file it is required to keep. What has ended is its access to Alex's data at source.",
     );
     const kept = denied.getByRole("table");
     await expect(kept.getByRole("row", { name: /Loan application/ })).toContainText("200");
+    // Listed from the container itself.
+    for (const record of ["assets", "employment income reverified", "appraisal"]) {
+      await expect(kept.getByRole("row", { name: `Filed record: ${record}` })).toBeVisible();
+    }
     await expect(kept.getByRole("row", { name: /Underwriting decision/ })).toBeVisible();
     await expect(kept.getByRole("row", { name: /Closing record/ })).toBeVisible();
     await expectAccessible(page, WCAG_21);
+  });
+
+  await test.step("the loan file still holds what Juniper relied on, from its own records", async () => {
+    // These tabs used to go blank with the grant, though a lender has to keep the file.
+    for (const record of ["appraisal", "evidence-of-insurance", "loan-estimate", "assets"]) {
+      await expectStatus(harness, "lender", `${LOAN}/records/${record}`, 200);
+    }
+    for (const [tab, fact, copies] of [
+      ["appraisal", "$428,000", 1],
+      ["insurance", "WM-HO-558120", 1],
+      ["disclosures", "Rate / APR", 2],
+    ] as const) {
+      await open(page, `${LOAN}/${tab}`);
+      await expect(page.getByTestId("filed-record")).toHaveCount(copies);
+      await expect(page.locator("main")).toContainText(fact);
+      await expect(page.getByText(/refused to show/)).toHaveCount(0);
+    }
+    // The application tab: who employs Alex, what is in the accounts, what is owed, from whom.
+    await open(page, `${LOAN}/1003`);
+    const figures = page.locator("main");
+    await expect(figures).toContainText("signed by Ledgerly Payroll");
+    await expect(figures).toContainText("signed by Alder Bank");
+    await expect(figures).toContainText("from the three-bureau report");
   });
 
   await test.step("every route, with the whole file on record: axe and 390 px", async () => {

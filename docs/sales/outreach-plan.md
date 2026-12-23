@@ -81,18 +81,18 @@ marked *(generic)* are the functional office to locate at send time. No named in
 
 | # | Org | Office / role to approach | EDMA-internal route | The specific ask (from the one-pager) |
 |---|---|---|---|---|
-| 1 | **Freddie Mac** | **Single-Family Chief Data Office** [verified — [SF leadership page](https://sf.freddiemac.com/about/single-family/our-leadership); the office is quoted in the [DEP launch](https://edmcouncil.org/announcement/edm-council-launches-data-excellence-program/)]; secondarily the Single-Family digital/AUS product organisation *(generic)* | **DEP-founder relationship** — the strongest channel on the map; CoP convener convenes directly through the DEP programme contact | Co-lead the partner phase (DEP-founders-first, SPEC §12). Working session with CoP conveners walking scenes 3–4, then scope a pilot: one loan file's income + asset verifications arriving as pod-held credentials (`one-pagers/freddie-mac.md`) |
+| 1 | **Freddie Mac** | **Single-Family Chief Data Office** [verified — [SF leadership page](https://sf.freddiemac.com/about/single-family/our-leadership); the office is quoted in the [DEP launch](https://edmcouncil.org/announcement/edm-council-launches-data-excellence-program/)]; secondarily the Single-Family digital/AUS product organisation *(generic)* | **DEP-founder relationship** — the strongest channel on the map; CoP convener convenes directly through the DEP programme contact | Co-lead the partner phase (DEP-founders-first, SPEC §12). Working session with CoP conveners walking steps 7 to 10, 16 and 20, then scope a pilot: one loan file's income + asset verifications arriving as pod-held credentials (`one-pagers/freddie-mac.md`) |
 | 2 | **Fifth Third Bank** | **Chief Data Office** [verified to exist — public CDO-office media appearances, e.g. [CDO Magazine](https://www.cdomagazine.tech/digital-transformation/article_86fad278-039a-11ee-a2fb-cfcca73b8e30.html)]; digital-mortgage / consumer-lending innovation leads *(generic)* | **DEP-founder relationship**, same channel as Freddie Mac — approach the two as co-leads in the same fortnight | Co-lead the partner phase with Freddie Mac. 10-minute walkthrough with digital-mortgage / innovation leads, then scope the pre-qual pilot: one verified-threshold quote surface, no borrower PII retained (`one-pagers/fifth-third.md`) |
-| 3 | **Bank of America** | Consumer-lending digital-mortgage leadership *(generic — the [Digital Mortgage Experience](https://www.bankofamerica.com/mortgage/digital-mortgage-experience/) is the public product surface)* + Chief Data Office *(generic)* | Member rep via EDMA directory; CoP convener intro | Take the flagship-lender seat (sequenced immediately after the founders, SPEC §12). Demo walkthrough — scenes 2–4 in under seven minutes — then scope a prefill-portability pilot on one loan product (`one-pagers/bank-of-america.md`) |
-| 4 | **Mastercard** ¹ | **Open Banking product organisation** [verified — open-banking solutions are provided by [Finicity, a Mastercard company](https://www.finicity.com/)] | **Step zero: EDMA membership team confirms membership (C4).** Then member rep via EDMA; no outreach on member framing until confirmed | Demo walkthrough with the open-banking product team — scene 1 (issuance) + scene 4 (re-issue freshness) — then scope an asset-credential issuance pilot beside the existing GSE report rails (`one-pagers/mastercard.md`) |
-| 5 | **Wolters Kluwer** | **Financial & Corporate Compliance division — eOriginal product team** [verified — [WK organisation page](https://www.wolterskluwer.com/en/about-us/organization/financial-and-corporate-compliance) lists eOriginal in FCC] | Member rep via EDMA (role-map sheet tags WK Tier-1 supply-side); CoP convener intro | Take the eClosing seat. Scene-5 walkthrough with the eOriginal product team — CD-to-pod delivery, eSign, servicing handoff — then scope a pilot adding pod delivery of the borrower package to an existing eClose flow (`one-pagers/wolters-kluwer.md`) |
-| 6 | **Verizon** ² | Consumer data/identity product organisation, Verizon Consumer Group *(generic — verify at send time)* | Member since Mar 2021 (spot-checked); **re-verify current engagement first (decision 0003)**; member rep via EDMA | Take the pod-host anchor seat. Data Vault walkthrough with the consumer data/identity product team (scenes 1 + 5), then scope a managed-hosting pilot and co-draft the hosting-conformance criteria (`one-pagers/verizon.md`) |
-| 7 | **USAA** | Homeowners-insurance product organisation + enterprise data office *(generic)* | Member rep via EDMA; CoP convener intro | Join the partner phase to add the insurance seat — the first-listed product-phase extension (SPEC §2). Walkthrough focused on scenes 4–5, then scope the insurance-binder credential pilot with insurance product + data teams (`one-pagers/usaa.md`) |
+| 3 | **Bank of America** | Consumer-lending digital-mortgage leadership *(generic — the [Digital Mortgage Experience](https://www.bankofamerica.com/mortgage/digital-mortgage-experience/) is the public product surface)* + Chief Data Office *(generic)* | Member rep via EDMA directory; CoP convener intro | Take the flagship-lender seat (sequenced immediately after the founders, SPEC §12). Demo walkthrough — steps 5 to 11 and 16 — then scope a prefill-portability pilot on one loan product (`one-pagers/bank-of-america.md`) |
+| 4 | **Mastercard** ¹ | **Open Banking product organisation** [verified — open-banking solutions are provided by [Finicity, a Mastercard company](https://www.finicity.com/)] | **Step zero: EDMA membership team confirms membership (C4).** Then member rep via EDMA; no outreach on member framing until confirmed | Demo walkthrough with the open-banking product team — step 3 (issuance) + step 16 (re-issue freshness) — then scope an asset-credential issuance pilot beside the existing GSE report rails (`one-pagers/mastercard.md`) |
+| 5 | **Wolters Kluwer** | **Financial & Corporate Compliance division — eOriginal product team** [verified — [WK organisation page](https://www.wolterskluwer.com/en/about-us/organization/financial-and-corporate-compliance) lists eOriginal in FCC] | Member rep via EDMA (role-map sheet tags WK Tier-1 supply-side); CoP convener intro | Take the eClosing seat. Walkthrough of steps 17 to 20 with the eOriginal product team — CD-to-pod delivery, eSign, servicing handoff — then scope a pilot adding pod delivery of the borrower package to an existing eClose flow (`one-pagers/wolters-kluwer.md`) |
+| 6 | **Verizon** ² | Consumer data/identity product organisation, Verizon Consumer Group *(generic — verify at send time)* | Member since Mar 2021 (spot-checked); **re-verify current engagement first (decision 0003)**; member rep via EDMA | Take the pod-host anchor seat. Data Vault walkthrough with the consumer data/identity product team (steps 1 to 7 and 21 to 24), then scope a managed-hosting pilot and co-draft the hosting-conformance criteria (`one-pagers/verizon.md`) |
+| 7 | **USAA** | Homeowners-insurance product organisation + enterprise data office *(generic)* | Member rep via EDMA; CoP convener intro | Join the partner phase to add the insurance seat — the first-listed product-phase extension (SPEC §2). Walkthrough focused on steps 15, 20 and 21, then scope the insurance-binder credential pilot with insurance product + data teams (`one-pagers/usaa.md`) |
 | 8 | **GLEIF** | **GLEIF Americas** (the member entity, org-map role 10) — vLEI programme team [public programme: [gleif.org vLEI](https://www.gleif.org/en/vlei/introducing-the-verifiable-lei-vlei)] | Member rep via EDMA; this is a **standards working session with the CoP conveners**, not a sales call | Co-define the LEI/vLEI ↔ WebID binding as a CoP standards deliverable; review how the demo references LEIs today and scope the vLEI role-credential extension. No app build — the lightest seat on the map (`one-pagers/gleif.md`) |
-| 9 | **Truist** | Mortgage-servicing leadership + enterprise data office *(generic)* | Member rep via EDMA; CoP convener intro | Take the servicer seat. Scene-5 walkthrough with servicing + digital teams — transfer request, grant, revocation, ledger — then scope a pilot modelling one servicing transfer as a grant handoff (`one-pagers/truist.md`) |
-| 10 | **Equifax** (external) | **Equifax Workforce Solutions (The Work Number) mortgage vertical** [verified — [theworknumber.com](https://theworknumber.com/) mortgage products] + the bureau's mortgage business *(generic)* — one approach covers both seats | No membership. CoP convener direct approach, carrying member traction + the binding table; CDMC conformance framed as the door into EDMA's community (`one-pagers/equifax.md`, CDMC hook) | Join the partner phase as the double issuer — first name on the external list (SPEC §12). Walkthrough of scenes 1 + 4 with the mortgage-verticals product teams, then scope an issuance pilot for one credential type (employment+income is the showpiece) |
-| 11 | **Cotality** (external) | Property-data / mortgage-solutions team *(generic)* | No membership. CoP convener direct approach; CDMC + the property-identifier (CLIP) seat in the binding table as the draw. **Alternate if stalled: Clear Capital** (org-map role 6) | Take the open appraisal seat. Walkthrough with the property-data / mortgage-solutions team — the property app plus scene 3's underwriting file — then scope an appraisal-value credential pilot on UAD 3.6 data (`one-pagers/cotality.md`) |
-| 12 | **First American** (external) | **First American Data & Analytics** + **Endpoint** (both public business units, org-map role 7) | No membership. CoP convener direct approach; the breach-history angle is handled with care — the one-pager frames standing-copy risk as an industry problem, never an accusation | Take the open title seat. Walkthrough with the Data & Analytics and Endpoint teams — the property flow plus scene 5's closing choreography — then scope a title-clear credential pilot on one settlement workflow (`one-pagers/first-american.md`) |
+| 9 | **Truist** | Mortgage-servicing leadership + enterprise data office *(generic)* | Member rep via EDMA; CoP convener intro | Take the servicer seat. Walkthrough of steps 20 to 24 with servicing + digital teams — transfer request, grant, revocation, ledger — then scope a pilot modelling one servicing transfer as a grant handoff (`one-pagers/truist.md`) |
+| 10 | **Equifax** (external) | **Equifax Workforce Solutions (The Work Number) mortgage vertical** [verified — [theworknumber.com](https://theworknumber.com/) mortgage products] + the bureau's mortgage business *(generic)* — one approach covers both seats | No membership. CoP convener direct approach, carrying member traction + the binding table; CDMC conformance framed as the door into EDMA's community (`one-pagers/equifax.md`, CDMC hook) | Join the partner phase as the double issuer — first name on the external list (SPEC §12). Walkthrough of steps 2, 4, 9 and 16 with the mortgage-verticals product teams, then scope an issuance pilot for one credential type (employment+income is the showpiece) |
+| 11 | **Cotality** (external) | Property-data / mortgage-solutions team *(generic)* | No membership. CoP convener direct approach; CDMC + the property-identifier (CLIP) seat in the binding table as the draw. **Alternate if stalled: Clear Capital** (org-map role 6) | Take the open appraisal seat. Walkthrough with the property-data / mortgage-solutions team — steps 12 and 13 — then scope an appraisal-value credential pilot on UAD 3.6 data (`one-pagers/cotality.md`) |
+| 12 | **First American** (external) | **First American Data & Analytics** + **Endpoint** (both public business units, org-map role 7) | No membership. CoP convener direct approach; the breach-history angle is handled with care — the one-pager frames standing-copy risk as an industry problem, never an accusation | Take the open title seat. Walkthrough with the Data & Analytics and Endpoint teams — steps 14, 18 and 19 — then scope a title-clear credential pilot on one settlement workflow (`one-pagers/first-american.md`) |
 
 ---
 
@@ -143,7 +143,7 @@ Each replaces `[PER-ORG OPENING PARAGRAPH]`. Claims cite the org's one-pager.
 **Freddie Mac** — As one of two Data Excellence Program founders in our member base, you have
 the deepest EDMA engagement of any organisation on the showcase's map — and your own
 programmes supplied its strongest evidence: automation saving $165–$388 and up to 8 days of
-cycle time per loan. The demo's automated-underwriting seat is modelled on your role, and we
+cycle time per loan. The demo has an automated-underwriting seat, played by a fictional organisation, and we
 would like you to co-lead the partner phase that follows.
 
 **Fifth Third Bank** — As a Data Excellence Program founder, you have the deepest EDMA
@@ -155,28 +155,28 @@ the other founder, to co-lead the partner phase.
 
 **Bank of America** — 81% of your mortgage applications are already initiated digitally,
 prefilled from data on file — the industry's best telling of the story our showcase completes:
-prefill from verified data the borrower brings. The demo's full origination portal is modelled
-on your seat; the founders' conversations are under way, and the flagship-lender seat is
+prefill from verified data the borrower brings. The demo has a full origination portal, played by a
+fictional lender; the founders' conversations are under way, and the flagship-lender seat is
 sequenced next.
 
 **Mastercard** *(only after membership is confirmed — C4)* — Your open-banking arm was the
 first service provider for Freddie Mac's borrower-capacity assessment programmes and is a
 report supplier in Fannie Mae's validation programme — the closest thing in production to the
-consent-first rails our showcase demonstrates. The asset-credential issuer in the demo is
-modelled on that seat: the same verification, delivered additionally as a borrower-held,
+consent-first rails our showcase demonstrates. The demo's asset-credential issuer shows
+that seat: the same verification, delivered additionally as a borrower-held,
 reusable credential.
 
 **Wolters Kluwer** — Through eOriginal you already operate the industry's digital-original
 custody layer — historically managing the overwhelming majority of eNotes on the MERS
 eRegistry (~92% through January 2022). The showcase adds the borrower's side of that story:
 the closing package lands in a pod the borrower controls, with a consent receipt for every
-access grant. The eClosing seat in the demo is modelled on eOriginal.
+access grant. The demo's settlement step shows where eClosing sits.
 
 **Verizon** *(after engagement re-verification — decision 0003)* — The borrower's pod needs a
 custodian with no counterparty stake in the loan, and you are the only candidate on our map
 that fits: a household consumer brand, no role in the mortgage value chain, and existing
-consumer data/identity products. The demo's "Data Vault" — the one app on screen in every
-scene — is modelled on that seat, and the custodian seat is the recurring-revenue seat.
+consumer data/identity products. The demo's "Data Vault" — where every approval and
+withdrawal happens — shows that seat, and the custodian seat is the recurring-revenue seat.
 
 **USAA** — You are the one member that lives both sides of the closing table: the #3 US
 homeowners insurer and a top-20 bank mortgage originator. The insurance-binder credential is
@@ -190,12 +190,12 @@ lightest seat on the map, and the organisational-identity column of the bindings
 hold.
 
 **Truist** — The servicing file is the worst copy-sprawl artifact in the whole process — "a
-full copy of most of the above", passed to every successive servicer. In the demo's closing
-scene the transfer becomes a grant handoff: the servicer seat, modelled on your role, receives
+full copy of most of the above", passed to every successive servicer. At the end of the
+demo the transfer becomes a grant handoff: the servicer receives
 scoped, receipted access while the borrower watches the ledger update.
 
-**Equifax** *(external)* — One approach covers two seats: the demo's employment+income issuer
-is modelled on The Work Number and its credit-score issuer on the bureau — both issuing into
+**Equifax** *(external)* — One approach covers two seats: the demo has an employment and income issuer and a
+credit bureau — both issuing into
 a pod the borrower holds, with freshness handled as issuer re-issue through an existing grant
 rather than re-collection. Your verification businesses already sell instant digital
 attestation; the pod makes each attestation borrower-held and chain-wide.

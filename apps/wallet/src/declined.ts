@@ -1,0 +1,34 @@
+// AUTHORED-BY Claude Opus 5.6
+/**
+ * Requests this visitor declined during the tour, by grant code. The wallet has the organisation
+ * ask as the visitor arrives at a consent step; after a no it must not ask again by itself.
+ * Kept for the tab, and forgotten when the tour starts over (tour-link.ts).
+ */
+const KEY = "wallet:declined";
+
+const read = (): string[] => {
+  try {
+    const stored: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? "[]");
+    return Array.isArray(stored) ? stored.filter((code) => typeof code === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+export const wasDeclined = (code: string): boolean => read().includes(code);
+
+export function rememberDeclined(code: string): void {
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify([...new Set([...read(), code])]));
+  } catch {
+    // No storage (private mode): the answer is remembered on this page only.
+  }
+}
+
+export function forgetDeclined(): void {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // Nothing was stored.
+  }
+}

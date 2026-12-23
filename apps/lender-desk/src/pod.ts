@@ -23,6 +23,29 @@ export function load<T>(url: string, ctor: Wrapper<T>, iri = url): Promise<Loade
   return loadWrapped(podFetch, url, ctor, iri);
 }
 
+export interface FiledOrLive<T> {
+  readonly loaded: Loaded<T>;
+  /** The vault refused, and this is the record Juniper filed while it could still read. */
+  readonly filed: boolean;
+}
+
+/**
+ * Read a record in the borrower's vault; when the vault refuses, read the one in Juniper's own
+ * loan file instead. `iri` is the root node of the filed record: a filed credential keeps the
+ * issuer's own IRI, a disclosure Juniper wrote has the IRI of the file it is in.
+ */
+export async function loadOrFiled<T>(
+  source: string,
+  record: string,
+  ctor: Wrapper<T>,
+  { iri = source, filedIri = iri }: { iri?: string; filedIri?: string } = {},
+): Promise<FiledOrLive<T>> {
+  const live = await load(source, ctor, iri);
+  if (live.state !== "refused") return { filed: false, loaded: live };
+  const kept = await load(record, ctor, filedIri);
+  return kept.state === "ok" ? { filed: true, loaded: kept } : { filed: false, loaded: live };
+}
+
 /** The members of a container (`ldp:contains`), sorted. */
 export function list(container: string): Promise<Loaded<string[]>> {
   return listMembers(podFetch, container);

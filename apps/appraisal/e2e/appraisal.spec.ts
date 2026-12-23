@@ -36,10 +36,10 @@ test("step 13: the appraiser reads two documents, then submits the signed report
   await open(page, "./orders/PV-7731/field");
   await catchUp(page);
 
-  // Assigned on the board; the order detail shows the engagement and refuses a read outside G5.
+  // Inspected on the board (the visit is over); the order detail shows the engagement and refuses a read outside G5.
   await page.getByRole("link", { exact: true, name: "Board" }).click();
   await expect(page.getByRole("link", { name: /PV-7731/ }).first()).toBeVisible();
-  await expect(page.locator(".column", { hasText: "Assigned" }).locator(".ticket")).toBeVisible();
+  await expect(page.locator(".column", { hasText: "Inspected" }).locator(".ticket")).toBeVisible();
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
 

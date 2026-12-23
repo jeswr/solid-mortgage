@@ -65,12 +65,12 @@ export function Share() {
           <h2 id="where-heading">Where it goes</h2>
           <ol className="steps">
             <li>
-              Ledgerly asks your wallet for one slot: credentials/employment-income (grant G1).
+              Ledgerly asks your wallet for one place to write: your employment and income record.
             </li>
-            <li>You approve. The slot lets Ledgerly write there and nowhere else.</li>
+            <li>You approve. Ledgerly can write there and nowhere else.</li>
             <li>
-              Ledgerly signs the statement and an anchor for proofs about your income, and writes
-              both.
+              Ledgerly signs the statement, and a second one that lets you prove facts about your
+              income without showing it, and writes both.
             </li>
           </ol>
           <button

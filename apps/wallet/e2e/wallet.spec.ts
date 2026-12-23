@@ -297,21 +297,19 @@ test("step 7: Juniper's request explained, approved, enforced, and the visitor s
   expect(await harness.status("aus", "alex", "property/purchase-agreement")).toBe(403);
 });
 
-test("step 7 by Do it for me: the wallet points to Juniper, has it ask, then approves", async ({
+test("step 7 by Do it for me: the request is there on arrival, then the tour approves it", async ({
   context,
   page,
 }) => {
   const harness = await openHarness(context);
   await harness.beats(ISSUED);
   await page.goto("requests?tour=mortgage&step=apply-consent");
-  const handoff = page.locator("section.handoff");
-  await expect(handoff).toContainText("Waiting for Juniper Home Loans");
-  await expect(handoff.getByRole("link", { name: "Go to Juniper Home Loans" })).toHaveAttribute(
-    "href",
-    "/lender/",
-  );
+  // Juniper asks as the page opens: the visitor lands on the request, with Approve in view.
+  const card = page.locator("article.consent").first();
+  await expect(card).toContainText("Juniper Home Loans", { timeout: 30_000 });
+  await expect(page.locator('[data-tour="wallet-approve-g4"]')).toBeInViewport();
   await expectAxeClean(page);
-  // The tour's own "Do it for me": the cursor presses the stand-in, then the request's Approve.
+  // The tour's own "Do it for me": the cursor waits while the request is read, then approves.
   await page.evaluate(() =>
     (window as unknown as { __demo: { act(): Promise<string> } }).__demo.act(),
   );
@@ -319,6 +317,36 @@ test("step 7 by Do it for me: the wallet points to Juniper, has it ask, then app
   expect(await harness.status("alex", "alex", "policies/g4")).toBe(200);
   expect(await harness.status("alex", "alex", "consents/g4-given")).toBe(200);
   expect(await harness.status("lender", "alex", "credentials/assets")).toBe(200);
+});
+
+// The wallet used to have Juniper ask again on every visit, whatever the visitor had answered.
+test("step 7 declined: Juniper does not ask again by itself", async ({ context, page }) => {
+  const harness = await openHarness(context);
+  await harness.beats(ISSUED);
+  const url = "requests?tour=mortgage&step=apply-consent";
+  await page.goto(url);
+  const card = page.locator("article.consent").first();
+  await card.getByRole("button", { name: "Decline" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Declined" })).toBeVisible();
+  const askAgain = page.getByRole("button", { name: "Have Juniper Home Loans ask now" });
+  await expect(askAgain).toBeVisible();
+  await page.goto(url);
+  await expect(askAgain).toBeVisible();
+  await expect(card).toHaveCount(0);
+  expect(await harness.status("alex", "alex", "policies/g4")).toBe(404);
+  // A change of mind is one press.
+  await askAgain.click();
+  await expect(card).toContainText("Juniper Home Loans");
+});
+
+test("step 7 opened before there is anything to share: nobody asks by themselves", async ({
+  context,
+  page,
+}) => {
+  await openHarness(context);
+  await page.goto("requests?tour=mortgage&step=apply-consent");
+  await expect(page.locator("section.handoff")).toContainText("Waiting for Juniper Home Loans");
+  await expect(page.locator("article.consent")).toHaveCount(0);
 });
 
 test("a return URL outside the site is never followed", async ({ context, page }) => {
@@ -365,9 +393,9 @@ test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Jun
   const harness = await openHarness(context);
   await harness.beats(UP_TO_SERVICING);
   expect(await harness.status("lender", "alex", "credentials/assets")).toBe(200);
-  const request = await harness.request("G8", 70);
+  const request = await harness.request("G8", 71);
 
-  // Step 21, in the guided tour (day 70).
+  // Step 21, in the guided tour (day 71).
   await page.goto(
     `requests?tour=mortgage&step=servicer-connect&request=${encodeURIComponent(request)}`,
   );

@@ -8,7 +8,7 @@ Real in-browser ZK proving of **single threshold statements** (integer FILTER ov
 
 ## Q1 — Proof system, provable statements, signature suites
 
-**Proof system.** Noir circuits (pinned `nargo 1.0.0-beta.21`) proved with Barretenberg **UltraHonk** (`bb 5.0.0-nightly.20260324`, BN254). Stage 1 (`crates/sparq-zk`): each VC named graph is RDFC-1.0-canonicalized and committed to a **Poseidon2-BN254** commitment; issuer attests the commitment with **Schnorr-over-Baby-JubJub** (`Poseidon2SchnorrV1` — circuit-friendly, deliberately non-interoperable). Stage 2 (`crates/sparq-zk-compose`): builds per-statement circuit inputs, drives `nargo`/`bb`, bundles sub-proofs into a serializable `ProofManifest` verified against external trust anchors (issuer key-set, status list, single-use nonce). No trusted setup (UltraHonk is transparent).
+**Proof system.** Noir circuits (pinned `nargo 1.0.0-beta.21`) proved with Barretenberg **UltraHonk** (`bb 5.0.0-nightly.20260324`, BN254). Stage 1 (`crates/sparq-zk`): each VC named graph is RDFC-1.0-canonicalized and committed to a **Poseidon2-BN254** commitment; issuer attests the commitment with **Schnorr-over-Baby-JubJub** (`Poseidon2SchnorrV1` — circuit-friendly, deliberately non-interoperable). Stage 2 (`crates/sparq-zk-compose`): builds per-statement circuit inputs, drives `nargo`/`bb`, bundles sub-proofs into a serializable `ProofManifest` verified against external trust anchors (issuer key-set, status list, single-use nonce). No per-circuit trusted setup: UltraHonk uses one universal setup (the public BN254 reference string).
 
 **Statements provable today** (compiled members in `zk/compose/`, gate counts from `crates/sparq-zk-compose/tests/gate_count_snapshot.json`):
 

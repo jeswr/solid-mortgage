@@ -6,11 +6,12 @@ import { ORGS } from "@mortgage/content/orgs";
 import type { AccessRequest } from "@mortgage/data-model";
 import { isAppSlug, type OrgSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { Screen } from "../App.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../components/ui.tsx";
+import { rememberDeclined, wasDeclined } from "../declined.ts";
 import {
   endOfPermissions,
   explainEnd,
@@ -68,12 +69,15 @@ interface Handoff {
   /** Where the other app finishes the step once the grant is in force. */
   readonly back: string;
   readonly ask: (world: World) => Promise<string>;
+  /** In the holder's vault once the journey has come this far: before it, nobody would ask. */
+  readonly after: string;
 }
 
 const HANDOFFS: Readonly<Record<string, Handoff>> = {
   "apply-consent": {
     ask: async (world) =>
       (await import("@mortgage/content/mortgage/journey")).requestApplicationAccess(world),
+    after: "credentials/employment-income",
     back: "/application",
     code: "G4",
     org: "lender",
@@ -83,6 +87,7 @@ const HANDOFFS: Readonly<Record<string, Handoff>> = {
   "servicer-connect": {
     ask: async (world) =>
       (await import("@mortgage/content/mortgage/journey")).requestServicerAccess(world),
+    after: "mortgage/juniper/sale-notice",
     back: "/connect",
     code: "G8",
     org: "servicer",
@@ -99,14 +104,27 @@ interface Asked {
   readonly byTour: boolean;
 }
 
-function HandoffCard({ handoff, onAsked }: { handoff: Handoff; onAsked: (asked: Asked) => void }) {
+/**
+ * The organisation whose request the visitor is waiting for. On arriving at the step the request
+ * is sent straight away (`auto`), so the consent screen the step is about is what they see. The
+ * button is there instead if they declined it, if it could not be sent, or if the journey has not
+ * come this far (a link straight to the step).
+ */
+function HandoffCard({
+  handoff,
+  auto,
+  onAsked,
+}: {
+  handoff: Handoff;
+  auto: boolean;
+  onAsked: (asked: Asked) => void;
+}) {
   const { run } = useWallet();
-  const [busy, setBusy] = useState(false);
+  const { world } = useWallet();
+  const [busy, setBusy] = useState(auto);
   const [error, setError] = useState<unknown>();
   const name = ORGS[handoff.org].organisation;
-  const ask = async (event: MouseEvent<HTMLButtonElement>) => {
-    // The tour's cursor clicks with a synthetic event; a person's click is trusted.
-    const byTour = !event.nativeEvent.isTrusted;
+  const ask = async (byTour: boolean) => {
     setBusy(true);
     setError(undefined);
     try {
@@ -118,6 +136,25 @@ function HandoffCard({ handoff, onAsked }: { handoff: Handoff; onAsked: (asked: 
       setBusy(false);
     }
   };
+  const sent = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, on arriving at the step.
+  useEffect(() => {
+    if (!auto || sent.current) return;
+    sent.current = true;
+    const w = world();
+    const url = `${holderRoot(w)}${handoff.after}`;
+    w.fetchAs(w.holder)(url, { method: "HEAD" })
+      .then((response) => (response.ok ? ask(false) : setBusy(false)))
+      .catch(() => setBusy(false));
+  }, []);
+  if (busy) {
+    return (
+      <section className="card handoff" aria-labelledby="handoff-heading">
+        <h2 id="handoff-heading">{name} is sending its request</h2>
+        <Loading what="the request" />
+      </section>
+    );
+  }
   return (
     <section className="card handoff" aria-labelledby="handoff-heading">
       <h2 id="handoff-heading">Waiting for {name}</h2>
@@ -135,17 +172,20 @@ function HandoffCard({ handoff, onAsked }: { handoff: Handoff; onAsked: (asked: 
           type="button"
           className="button primary"
           data-tour={TOUR_TARGETS[handoff.code]}
-          disabled={busy}
-          onClick={ask}
+          // The tour's cursor clicks with a synthetic event; a person's click is trusted.
+          onClick={(event) => ask(!event.nativeEvent.isTrusted)}
         >
-          {busy ? "Asking…" : `Have ${name} ask now`}
+          {`Have ${name} ask now`}
         </button>
       </div>
     </section>
   );
 }
 
-type Outcome = { kind: "approved" | "declined"; who: string };
+/** How long the consent screen stays up when the tour, not a person, presses Approve. */
+const READING_MS = 2500;
+
+type Outcome = { kind: "approved" | "declined"; who: string; code: string };
 
 function ConsentCard({
   item,
@@ -166,14 +206,20 @@ function ConsentCard({
   // one-time grant; the generic approval refuses it (content/mortgage/grants.ts).
   const limited = isLimitedUse(request);
 
-  const act = async (kind: "approve" | "decline") => {
+  const act = async (kind: "approve" | "decline", byTour = false) => {
     setBusy(kind);
     setError(undefined);
+    // "Do it for me" is there to be watched: leave the request readable before it is answered.
+    if (byTour) await new Promise((resolve) => setTimeout(resolve, READING_MS));
     try {
       if (kind === "approve") await run((world) => approveRequest(world, item.url));
       // Declining shares nothing: the request leaves the inbox and no grant is written.
       else await run((world) => remove(world.fetchAs(world.holder), item.url));
-      onOutcome({ kind: kind === "approve" ? "approved" : "declined", who: words.who });
+      onOutcome({
+        code: request.grantCode,
+        kind: kind === "approve" ? "approved" : "declined",
+        who: words.who,
+      });
     } catch (caught) {
       setError(caught);
     } finally {
@@ -187,9 +233,7 @@ function ConsentCard({
         <OrgBadge webid={request.assigneeIri} />
         <div>
           <h2 id={headingId}>{words.who}</h2>
-          <p className="muted">
-            asks for “{request.name}” · {request.grantCode}
-          </p>
+          <p className="muted">asks for “{request.name}”</p>
         </div>
       </div>
       <dl className="consent-facts">
@@ -242,7 +286,7 @@ function ConsentCard({
           <Icon name="check" /> Already answered. See <Link href="/sharing">Sharing</Link>.
         </p>
       ) : (
-        <div className="actions">
+        <div className="actions answer">
           <button
             type="button"
             className="button ghost"
@@ -266,7 +310,7 @@ function ConsentCard({
               className="button primary"
               data-tour={tourTarget}
               disabled={busy !== undefined}
-              onClick={() => act("approve")}
+              onClick={(event) => act("approve", !event.nativeEvent.isTrusted)}
             >
               {busy === "approve" ? "Approving…" : "Approve"}
             </button>
@@ -293,6 +337,14 @@ export function Requests() {
 
   const onOutcome = (next: Outcome) => {
     setOutcome(next);
+    if (next.kind === "declined") {
+      rememberDeclined(next.code);
+      // Nobody sent the visitor here from another page: they stay, and can have it asked again.
+      if (search.get("return") === null) {
+        setAsked(undefined);
+        return;
+      }
+    }
     // Back to the organisation that asked: only to an app of this site (safeReturnUrl).
     if (returnTo !== undefined) window.location.assign(returnTo);
   };
@@ -358,7 +410,20 @@ export function Requests() {
       {focused !== undefined ? (
         <ConsentCard item={focused} tourTarget={targetOf(focused)} onOutcome={onOutcome} />
       ) : null}
-      {awaiting !== undefined ? <HandoffCard handoff={awaiting} onAsked={setAsked} /> : null}
+      {awaiting !== undefined ? (
+        <HandoffCard
+          key={awaiting.code}
+          handoff={awaiting}
+          auto={
+            outcome === undefined &&
+            focus === null &&
+            !wasDeclined(awaiting.code) &&
+            // The popped-out Lens shows this page too: only the visitor's own window asks.
+            search.get("solidLens") !== "window"
+          }
+          onAsked={setAsked}
+        />
+      ) : null}
       {requests.data !== undefined &&
       waiting.length === 0 &&
       focused === undefined &&
@@ -374,8 +439,7 @@ export function Requests() {
           <ul>
             {answered.map((item) => (
               <li key={item.url}>
-                {nameOfWebid(item.request.assigneeIri)}: {item.request.name} (
-                {item.request.grantCode})
+                {nameOfWebid(item.request.assigneeIri)}: {item.request.name}
               </li>
             ))}
           </ul>

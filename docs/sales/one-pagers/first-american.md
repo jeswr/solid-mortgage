@@ -3,8 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every app is framed role-first ("modelled on X",
-never "by X"); no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1). First American is not an EDMA member — this is
 an external approach (org-map).*
 
@@ -19,13 +18,12 @@ Endpoint digital-closing business (org-map role 7). Title work produces the ALTA
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Sextant Title & Escrow (`apps/title`, [`/title/`](https://solid-mortgage.vercel.app/title/)). Every organisation in the demo is fictional and no real name appears in it. The description below was written for the earlier five-scene build and is due a refresh against `docs/rebuild/design.md` §a before use.
+> **Current demo (static rebuild, decision 0017):** this role is played by Sextant Title & Escrow (`apps/title`, [`/title/`](https://solid-mortgage.vercel.app/title/)). Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
-The First American-modelled flow issues the **title-clear credential** into
-the loan file (decision 0002). Honestly scoped: ALTA commitment internals are a product-phase
-extension, not one of the five scripted scenes — in the 10-minute cut the title-clear
-credential is a checklist beat in the journey rather than a played scene (SPEC §2). Your
-Endpoint adjacency also touches the closing app's territory (org-map role 7).
+Sextant is title and settlement in one. It asks for the borrower's name and the contract only,
+searches title and signs the **title commitment** (step 14), runs the closing and delivers the
+borrower's copies to a drawer it can write to but not read (step 18), and sends the deed and
+the mortgage to the county (step 19). Its access ends when the owner's policy is issued.
 
 ![Sextant Title & Escrow, step 14](img/first-american-commitment.png)
 
@@ -62,8 +60,7 @@ frame the partner phase applies to every issuer seat.
 ## The ask + next step
 
 Take the open title seat in the partner phase (SPEC §12, external approaches). **Next step:**
-a demo walkthrough with the Data & Analytics and Endpoint teams — the property flow plus scene
-5's closing choreography — then scope a title-clear credential pilot on one settlement
+a demo walkthrough with the Data & Analytics and Endpoint teams — steps 14, 18 and 19 — then scope a title-clear credential pilot on one settlement
 workflow.
 
 ---

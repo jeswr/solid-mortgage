@@ -190,7 +190,7 @@ so builds credibility. Pre-qualification is an estimate, not a commitment to len
 
 **Talking points.**
 - "Note what 'granted access' means: named resources, a stated purpose and period,
-  revocable, recorded. Juniper keeps a pointer and a digest of each credential, not a copy.
+  revocable, recorded. Juniper files the signed record it relied on, as a lender must; the underwriting service keeps a pointer and a digest.
   Parties with legal retention duties still keep what regulation requires; own that if asked
   (§6)."
 - "Prefill from data on file is the experience the industry's digital leaders already sell:
@@ -240,8 +240,8 @@ public record.
 **Talking points.**
 - "TRID again: the borrower must receive the Closing Disclosure at least three business days
   before closing [5][25]. The date it reached the vault is the date that counts."
-- "eClosing is real industry plumbing: eNotes are 12.86% of MERS registrations, and eNote
-  loans fund up to 5 days faster, saving over $200 per loan [31][32]."
+- "eClosing is real industry plumbing: eNotes were 15% of MERS registrations in January
+  2026, and eNote loans fund up to 5 days faster, saving over $200 per loan [31][32]."
 - Step 19 is the second "no Solid here" beat: public records stay public.
 
 ### Chapter 6 — After closing (steps 20–23, ~2 min)

@@ -6,9 +6,13 @@ import { demoPack } from "@mortgage/demo-kit/trust";
 
 export const HEADLINE = "See what changes when the customer holds the data.";
 
+/** The opening: two sentences, then the buttons. The rest of the explainer is under "New to Solid?". */
+export const OPENING =
+  "Watch a home loan go from payslip to closing with the borrower's records in the borrower's own data vault. Lenders, insurers and the county ask for what they need, and every read, write and refusal is on screen.";
+
 /** design.md §e item 1, with the data-vault wording agreed on 9 Dec 2026 (docs/glossary.md). */
 export const EXPLAINER =
-  "Solid is an open standard, now being standardised at the W3C, for keeping data in a pod: a web-addressable store that belongs to the person or business the data is about. In these demos a Solid pod acts as a data vault, and we call it that. Applications do not import copies. They ask for access to named resources, and the owner grants it for a stated purpose and period, and can withdraw it. For a data manager that turns the usual model around: one authoritative copy at the source, access policy attached to the data instead of rebuilt in every system, shared vocabularies such as FIBO so a field means the same to every reader, and a record of who read what. These demos show that model inside processes you already run.";
+  "Solid is an open standard, now being standardised at the W3C, for keeping data in a pod: a web-addressable store that belongs to the person or business the data is about. In these demos a Solid pod acts as a data vault, and we call it that. Applications read at the source instead of collecting uploads. They ask for access to named resources, and the owner grants it for a stated purpose and period, and can withdraw it. What the law requires a lender to keep, it keeps. For a data manager that turns the usual model around: one authoritative copy at the source, access policy attached to the data instead of rebuilt in every system, shared vocabularies such as FIBO so a field means the same to every reader, and a record of who read what. These demos show that model inside processes you already run.";
 
 /** The primer for visitors new to Solid: four ideas the demos rely on. */
 export const PRIMER = [
@@ -18,7 +22,7 @@ export const PRIMER = [
   },
   {
     term: "Grant",
-    body: "Apps do not take copies. They ask for named records, for a stated purpose and period. The owner approves, and can withdraw at any time.",
+    body: "Apps read at the source instead of collecting uploads. They ask for named records, for a stated purpose and period. The owner approves, and can withdraw at any time.",
   },
   {
     term: "Credential",

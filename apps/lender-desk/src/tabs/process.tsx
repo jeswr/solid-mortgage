@@ -4,7 +4,7 @@
  * Conditions (step 16) and Post-closing (step 20). Each button calls the journey function the
  * content README names; each panel shows what the pods returned.
  */
-import { DAY } from "@mortgage/content/mortgage/facts";
+import { DAY, FLOOD, TRANSCRIPTS } from "@mortgage/content/mortgage/facts";
 import {
   announceServicingTransfer,
   type DeniedRead,
@@ -20,15 +20,26 @@ import { podUrl } from "@mortgage/pod-runtime";
 import { useState } from "react";
 import { runOn, worldOn } from "../demo.ts";
 import { useDesk, whoLabel } from "../desk.tsx";
-import { useLoanFile, useRead } from "../file.tsx";
-import { isOk, type Loaded, load, oks } from "../pod.ts";
-import { ActionBar, Chip, day, Facts, Mono, NotLoaded, Panel, stateChip } from "../ui.tsx";
+import { loanUrl, useLoanFile, useRead } from "../file.tsx";
+import { isOk, type Loaded, list, load } from "../pod.ts";
+import {
+  ActionBar,
+  Chip,
+  day,
+  Facts,
+  Mono,
+  NotLoaded,
+  Panel,
+  stateChip,
+  TableScroll,
+} from "../ui.tsx";
 import {
   canDeliverLoan,
   canOrderServices,
   canPullCredit,
   canReadAgain,
   canRefreshAndClear,
+  conceptName,
   employmentFreshness,
   lastSegment,
   podPath,
@@ -71,13 +82,15 @@ export function CreditTab() {
                 ],
               ]}
             />
-            <div className="table-wrap">
+            <TableScroll label="Credit scores">
               <table className="grid">
                 <caption>Scores used (the lender uses the middle one)</caption>
                 <thead>
                   <tr>
                     <th scope="col">Repository</th>
-                    <th scope="col">Model</th>
+                    <th scope="col" className="wide-only">
+                      Model
+                    </th>
                     <th scope="col" className="num">
                       Score
                     </th>
@@ -87,9 +100,7 @@ export function CreditTab() {
                   {report.value.scores.map((score) => (
                     <tr key={score.source}>
                       <td>{score.source}</td>
-                      <td>
-                        <Mono>{lastSegment(score.scoreModel).split("#").pop()}</Mono>
-                      </td>
+                      <td className="wide-only">{conceptName(score.scoreModel)}</td>
                       <td className="num">
                         <Mono>{score.score}</Mono>
                       </td>
@@ -97,7 +108,7 @@ export function CreditTab() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </>
         )}
       </Panel>
@@ -131,16 +142,16 @@ const ORDER_LABEL = {
   title: "Title search, commitment and settlement",
 } as const;
 
-/** The pointers Juniper keeps: URL, digest, issuer, as-of. Not copies of the credentials. */
+/** What Juniper noted for each check: where the record is, its digest, issuer and as-of date. */
 function Pointers() {
   const file = useLoanFile();
   const { calendar } = useDesk();
   const noteDate = calendar.date(DAY.closing);
   return (
-    <Panel title="Credential pointers (Juniper's own records)" aside={stateChip(file.pointerList)}>
+    <Panel title="Records checked at source" aside={stateChip(file.pointerList)}>
       <NotLoaded loaded={file.pointerList} what="pointers" />
       {file.pointers.length > 0 && (
-        <div className="table-wrap">
+        <TableScroll label="Records checked at source">
           <table className="grid">
             <thead>
               <tr>
@@ -198,17 +209,26 @@ function Pointers() {
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </Panel>
   );
 }
 
+const OUTSIDE_THE_VAULT = [
+  { ...FLOOD, label: "Flood zone determination", needs: "Address only: no vault request" },
+  {
+    ...TRANSCRIPTS,
+    label: "IRS tax transcripts (Form 4506-C)",
+    needs: "IRS answers Juniper: no vault request",
+  },
+] as const;
+
 function Orders() {
   const file = useLoanFile();
   return (
     <Panel title="Orders">
-      <div className="table-wrap">
+      <TableScroll label="Orders">
         <table className="grid">
           <thead>
             <tr>
@@ -246,37 +266,42 @@ function Orders() {
                     {service === "credit-report"
                       ? "Alex's authorisation only"
                       : service === "appraisal"
-                        ? "Asks Alex: property, contract (G5)"
-                        : "Asks Alex: name, contract (G6)"}
+                        ? "Asks Alex: property, contract"
+                        : "Asks Alex: name, contract"}
                   </td>
                 </tr>
               );
             })}
-            <tr>
-              <td>Flood zone determination</td>
-              <td>—</td>
-              <td>—</td>
-              <td>
-                <Chip tone="idle">
-                  {file.state.appraisalOrder === "none" ? "not ordered" : "ordered"}
-                </Chip>
-              </td>
-              <td className="dim">Address only: no vault request</td>
-            </tr>
-            <tr>
-              <td>IRS tax transcripts (Form 4506-C)</td>
-              <td>—</td>
-              <td>—</td>
-              <td>
-                <Chip tone="idle">
-                  {file.state.appraisalOrder === "none" ? "not ordered" : "ordered"}
-                </Chip>
-              </td>
-              <td className="dim">IRS answers Juniper: no vault request</td>
-            </tr>
+            {OUTSIDE_THE_VAULT.map((service) => {
+              // Placed with the appraisal and back before it: neither needs anything from Alex.
+              const placed = isOk(file.orders.appraisal) ? file.orders.appraisal.value : undefined;
+              const back = file.state.appraisalOrder === "delivered";
+              return (
+                <tr key={service.orderNumber}>
+                  <td>{service.label}</td>
+                  <td>
+                    <Mono>{placed === undefined ? "—" : service.orderNumber}</Mono>
+                  </td>
+                  <td>
+                    <Mono>{placed === undefined ? "—" : day(placed.orderDate)}</Mono>
+                  </td>
+                  <td>
+                    {placed === undefined ? (
+                      <Chip tone="idle">not ordered</Chip>
+                    ) : back ? (
+                      <Chip tone="ok">delivered</Chip>
+                    ) : (
+                      <Chip tone="warn">processing</Chip>
+                    )}
+                    {back && <div className="dim">{service.result}</div>}
+                  </td>
+                  <td className="dim">{service.needs}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </Panel>
   );
 }
@@ -284,7 +309,12 @@ function Orders() {
 const CAVEAT =
   "Juniper still holds the loan file it is required to keep. What has ended is its access to Alex's data at source.";
 
-type Outcome = { kind: "denied"; read: DeniedRead } | { kind: "allowed"; status: number };
+type Outcome =
+  | { kind: "denied"; read: DeniedRead; records: readonly string[] }
+  | { kind: "allowed"; status: number };
+
+/** The refusal is what the step is about: on a small screen it lands below the button. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest" });
 
 /** Step 23. The same read as on application day, now against a withdrawn grant. */
 function ReadAgain() {
@@ -310,25 +340,26 @@ function ReadAgain() {
           try {
             // A read only: it does not move the demo clock.
             const read = await readBankDataAgain(worldOn(DAY.revoke));
-            setOutcome({ kind: "denied", read });
+            const records = await list(loanUrl("records/"));
+            setOutcome({ kind: "denied", read, records: isOk(records) ? records.value : [] });
             return "The vault refused the read.";
           } catch (error) {
             if (error instanceof PodRequestError && error.status < 400) {
               setOutcome({ kind: "allowed", status: error.status });
-              return `The vault allowed the read (${error.status}): Alex's grant G4 is still in force.`;
+              return `The vault allowed the read (${error.status}): Alex's grant is still in force.`;
             }
             throw error;
           }
         }}
       />
       {outcome?.kind === "denied" && (
-        <div className="denied" data-testid="denied-result">
+        <div className="denied" data-testid="denied-result" ref={intoView}>
           <p className="denied-line">
             <Chip tone="bad">{outcome.read.assets} Forbidden</Chip> <Mono>GET {assetsPath}</Mono> ·
-            Alex's vault refused Juniper. Grant G4 was withdrawn.
+            Alex's vault refused Juniper. Alex withdrew this grant.
           </p>
           <p className="caveat">{CAVEAT}</p>
-          <div className="table-wrap">
+          <TableScroll label="Records Juniper keeps">
             <table className="grid">
               <caption>Records Juniper keeps in its own vault (read just now)</caption>
               <thead>
@@ -350,11 +381,11 @@ function ReadAgain() {
                     </Chip>
                   </td>
                 </tr>
-                {oks(file.pointers).map((pointer) => (
-                  <tr key={pointer.url}>
-                    <td>Pointer: {lastSegment(pointer.url)}</td>
+                {outcome.records.map((url) => (
+                  <tr key={url}>
+                    <td>Filed record: {lastSegment(url).replaceAll("-", " ")}</td>
                     <td>
-                      <Mono>{podPath(pointer.url)}</Mono>
+                      <Mono>{podPath(url)}</Mono>
                     </td>
                     <td>
                       <Chip tone="ok">kept</Chip>
@@ -385,13 +416,13 @@ function ReadAgain() {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       )}
       {outcome?.kind === "allowed" && (
         <p className="action-ok" role="status">
-          <Chip tone="ok">{outcome.status}</Chip> Allowed by grant G4. Withdraw it in Alex's wallet
-          to see the refusal.
+          <Chip tone="ok">{outcome.status}</Chip> Allowed by Alex's grant. Withdraw it in Alex's
+          wallet to see the refusal.
         </p>
       )}
     </Panel>
@@ -413,7 +444,7 @@ export function VerificationsTab() {
         gate={canOrderServices(file.state)}
         run={async () => {
           await runOn(DAY.orders, orderServices);
-          return "Appraisal and title ordered; each provider asked Alex for its part and Alex approved. Flood and transcripts ordered outside the vault.";
+          return "Appraisal and title ordered; each provider asked Alex for its part. Alex's two approvals were given for you here. Flood and transcripts ordered outside the vault.";
         }}
         onDone={file.reload}
       />
@@ -438,6 +469,10 @@ export function ConditionsTab() {
     {
       done: file.state.appraisalOrder === "delivered",
       label: "Appraisal supports the value",
+    },
+    {
+      done: file.state.appraisalOrder === "delivered",
+      label: "Flood zone determined, and tax transcripts match the application",
     },
     { done: file.state.titleOrder === "delivered", label: "Title commitment received" },
     {
@@ -479,7 +514,7 @@ export function ConditionsTab() {
               [
                 "Status",
                 <Chip key="s" tone="ok">
-                  {lastSegment(decision.value.decisionStatus).split("-").pop()}
+                  {conceptName(decision.value.decisionStatus)}
                 </Chip>,
               ],
               [
@@ -566,15 +601,17 @@ export function PostClosingTab() {
         )}
       </Panel>
       <Panel title="Notices in Alex's vault">
-        <table className="grid">
-          <tbody>
-            <NoticeRow
-              label="Notice of sale (from Castellan, via Juniper's drawer)"
-              notice={saleNotice}
-            />
-            <NoticeRow label="Notice of servicing transfer" notice={transferNotice} />
-          </tbody>
-        </table>
+        <TableScroll label="Notices in Alex's vault">
+          <table className="grid">
+            <tbody>
+              <NoticeRow
+                label="Notice of sale (from Castellan, via Juniper's drawer)"
+                notice={saleNotice}
+              />
+              <NoticeRow label="Notice of servicing transfer" notice={transferNotice} />
+            </tbody>
+          </table>
+        </TableScroll>
         <p className="dim">
           The sale is between Juniper and Castellan. No consent from Alex is needed.
         </p>

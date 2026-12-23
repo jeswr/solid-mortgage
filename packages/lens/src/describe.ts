@@ -208,7 +208,7 @@ export function describe(model: LensModel, rec: Received): Sentence {
   const actorNode = nodeOf(model.registry, e.actor.org);
   const onHolder = e.pod === model.holder;
   const owner = model.nameOf(e.pod);
-  const label = e.resource?.label ?? model.labelOf(e.path, e.pod);
+  const label = model.labelOf(e.path, e.pod);
   const drawer = onHolder && !isAclPath(e.path) ? model.drawer(e.path)?.label : undefined;
   const where = onHolder ? drawer : `${possessive(owner)} store`;
   const via = e.actor.viaAgent ? ["by its back-office agent"] : [];
@@ -397,7 +397,7 @@ function describeShare(
   if (!isPod(e)) throw new Error("not a pod event");
   const actor = model.nameOf(e.actor.org);
   const owner = model.nameOf(e.pod);
-  const what = e.resource?.label ?? model.labelOf(e.path.replace(/\.acl$/, ""), e.pod);
+  const what = model.labelOfEntry(e);
   const vault = `in ${actor === owner ? "its own" : possessive(owner)} data vault`;
   const notGrant = `not one of ${possessive(model.holderName)} grants`;
   // An organisation making one of its own files readable by the holder (a pre-qualification

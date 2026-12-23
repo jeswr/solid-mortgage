@@ -3,8 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every app is framed role-first ("modelled on X",
-never "by X"); no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1).*
 
 ## Where you sit in the ecosystem
@@ -13,19 +12,19 @@ E-closing, eNote and eVault: through the eOriginal acquisition (2020) you power 
 Solutions and historically managed the overwhelming majority of eNotes on the MERS eRegistry —
 ~92% through January 2022 (the share today is unverified; org-map role 8, research-gaps §3) —
 plus the Ginnie Mae digital-collateral eVault. The digital-closing rails are already paying:
-eNotes are 12.86% of MERS registrations (Oct 2025, 3M+ total) and eNote loans fund up to
+eNotes are 15.19% of MERS registrations (Jan 2026; 3.2M+ in total by July 2026) and eNote loans fund up to
 5 days faster, saving over $200/loan [31][32].
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Sextant Title & Escrow (`apps/title`, [`/title/`](https://solid-mortgage.vercel.app/title/)): the settlement agent runs the closing, with eClosing as its tool. Every organisation in the demo is fictional and no real name appears in it. The description below was written for the earlier five-scene build and is due a refresh against `docs/rebuild/design.md` §a before use.
+> **Current demo (static rebuild, decision 0017):** this role is played by Sextant Title & Escrow (`apps/title`, [`/title/`](https://solid-mortgage.vercel.app/title/)): the settlement agent runs the closing, with eClosing as its tool. Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
-The eClose flow modelled on eOriginal, scene 5: the Closing Disclosure
-arrives in the borrower's pod at least 3 business days before closing (TRID [5][25]), the
-borrower eSigns, and the eNote beat references "the eNote registry" generically (the demo
-carries no registry-operator branding — org-map, gaps). The notarisation session itself is a
-partner slot: the org-map pairs you with a RON platform such as Proof or a MISMO-certified
-notary product (org-map role 8).
+eClosing is Sextant's tool in this build. The Closing Disclosure reaches the borrower's vault at
+least three business days before closing (TRID [5][25], step 17). At step 18 the note is signed
+electronically, the registered original is held for the lender, and the borrower's copies go into
+the vault; control of the note passes with the sale (step 20). The signing is simulated and says
+so, "the eNote registry" is generic (org-map, gaps), and the notarisation session is a partner
+slot (org-map role 8).
 
 ![Sextant Title & Escrow, step 18](img/wolters-kluwer-closing.png)
 
@@ -60,7 +59,7 @@ checkbox: help define what certified pod custody of closing artifacts looks like
 
 ## The ask + next step
 
-Take the eClosing seat in the partner phase (SPEC §12). **Next step:** a scene-5 walkthrough
+Take the eClosing seat in the partner phase (SPEC §12). **Next step:** a walkthrough of steps 17 to 20
 with the eOriginal product team — CD-to-pod delivery, eSign, and the servicing-transfer
 handoff — then scope a pilot adding pod delivery of the borrower package to an existing eClose
 flow.

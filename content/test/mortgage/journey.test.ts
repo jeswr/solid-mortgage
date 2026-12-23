@@ -13,7 +13,7 @@ import { Authorization } from "@solid/object";
 import { DataFactory, Parser, Store } from "n3";
 import { beforeAll, describe, expect, test } from "vitest";
 import { ACL } from "../../mortgage/acl.js";
-import { DAY } from "../../mortgage/facts.js";
+import { DAY, INSURANCE } from "../../mortgage/facts.js";
 import { checkAtSource } from "../../mortgage/issuers.js";
 import { CREDENTIALS, JOURNEY, readLedger } from "../../mortgage/journey.js";
 import { mortgageLens } from "../../mortgage/mount.js";
@@ -480,7 +480,7 @@ describe("grants are enforced by the pod", () => {
     "bureau reads another consent record": 403,
     "bureau reads assets": 403,
     "alex reads the bureau's report": 403,
-    "aus reads the bureau's report": 403,
+    "aus reads the bureau's report": 200,
     "lender-b reads Juniper's application": 403,
     "appraisal reads the property under G5": 200,
     "appraisal reads income": 403,
@@ -540,6 +540,37 @@ describe("grants are enforced by the pod", () => {
     ]);
   });
 
+  test("Juniper's loan file holds the signed records it relied on after its access ends", async () => {
+    const lender = host.fetchAs("lender");
+    const file = (name: string) => podUrl(host.world, "lender", `loans/JHL-1001/records/${name}`);
+    for (const name of [
+      "employment-income",
+      "employment-income-reverified",
+      "assets",
+      "appraisal",
+      "evidence-of-insurance",
+      "loan-estimate",
+      "closing-disclosure",
+    ]) {
+      expect(await readText(lender, file(name)), name).not.toBe("");
+    }
+    // The check before closing is filed beside the statement underwriting relied on, not over it.
+    expect(await readText(lender, file("employment-income"))).toBe(firstEmploymentCredential);
+    // As received, so the issuer's signature still checks: the same bytes Alex's vault holds.
+    const alex = host.fetchAs("alex");
+    expect(await readText(lender, file("assets"))).toBe(
+      await readText(alex, podUrl(host.world, "alex", CREDENTIALS.assets.path)),
+    );
+  });
+
+  test("after the sale the insurer names the new owner, in care of the new servicer", async () => {
+    const evidence = await readText(
+      host.fetchAs("alex"),
+      podUrl(host.world, "alex", CREDENTIALS["evidence-of-insurance"].path),
+    );
+    expect(evidence).toContain(INSURANCE.mortgageeClauseAfterSale);
+  });
+
   test("the ledger shows each grant's final state", async () => {
     host.step = "probe";
     expect(await readLedger(host.world)).toEqual([
@@ -568,7 +599,7 @@ describe("grants are enforced by the pod", () => {
       Object.fromEntries([...reads].map(([actor, paths]) => [actor, [...paths].sort()])),
     ).toEqual({
       appraisal: ["/property/purchase-agreement", "/property/subject-property"],
-      aus: ["/credentials/assets", "/credentials/credit-summary", "/credentials/employment-income"],
+      aus: ["/credentials/assets", "/credentials/employment-income"],
       bureau: ["/consents/g4-credit-report-authorisation"],
       insurer: ["/mortgage/juniper/appraisal", "/property/subject-property"],
       lender: [

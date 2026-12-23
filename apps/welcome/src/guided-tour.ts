@@ -14,6 +14,7 @@ import {
 } from "@mortgage/content/mortgage/browser";
 import { GRANTS, type GrantCode, grantRecords } from "@mortgage/content/mortgage/grants";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
+import { mortgageLedger } from "@mortgage/content/mortgage/outcomes";
 import { TOUR } from "@mortgage/content/mortgage/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
@@ -26,7 +27,10 @@ import {
   resetDemo,
   setTourContext,
 } from "@mortgage/pod-runtime";
+import { idbStore } from "@mortgage/tour";
 import { mountDemo } from "@mortgage/tour/mount";
+import { DEMOS } from "./demos.ts";
+import { guidedDemo } from "./demos-links.ts";
 
 const APP = "welcome" as const;
 
@@ -49,7 +53,7 @@ async function calendar() {
 
 /** Mount the tour's step card and the Solid Lens on this page. */
 export async function mountGuidedTour(): Promise<void> {
-  await mountDemo({
+  const { lens, tour } = await mountDemo({
     app: APP,
     calendar: await calendar(),
     holder: MORTGAGE_HOLDER,
@@ -58,12 +62,26 @@ export async function mountGuidedTour(): Promise<void> {
     runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
     tour: mortgageTour(),
   });
+  if (tour === undefined) return;
+  const guided = guidedDemo(window.location.search) !== undefined;
+  if (guided) {
+    if (tour.mode === "free") await tour.setMode("guided");
+  } else if (tour.current?.id === tour.steps[0]?.id && !tour.isDone(tour.steps[0]?.id ?? "")) {
+    // Nobody has asked for the tour yet, and this page has its Start button only once they do:
+    // the Lens describes the data vault instead of a step whose button is not on the page.
+    lens.setMode("free");
+    lens.setStep(null);
+  }
 }
 
 /** Restart the demo from its seed (fresh data), then open the tour at `href`. */
 export async function startFresh(href: string): Promise<void> {
   await startPods();
   await resetDemo();
+  // Each tour keeps its own record of finished steps; left behind when the data goes back to its
+  // seed, every step would open as already done.
+  const progress = idbStore();
+  for (const { tour } of DEMOS) if (tour !== undefined) await progress.clear(tour.demo);
   window.location.assign(href);
 }
 
@@ -86,6 +104,7 @@ export async function mountJourneyLedger(
     registry: ORGS,
   };
   const options = {
+    ...mortgageLedger(),
     headingLevel: 2 as const,
     steps: TOUR.map((step) => ({
       chapter: step.chapter,

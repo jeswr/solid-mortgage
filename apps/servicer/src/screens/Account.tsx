@@ -101,7 +101,8 @@ function ContactCard({ contact }: { contact: ContactDetails }) {
         ))}
       </dl>
       <p className="source">
-        Read from your data vault · profile/contact. Change it there, not here.
+        Read from your data vault · profile/contact. When you update it there after the move, this
+        page shows the new address. There is no form to send us.
       </p>
     </section>
   );

@@ -1,6 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 /** Result: Copperfield's own record of the outcome, and an illustrative quote. */
-import { FIGURE_TAG } from "@mortgage/content/mortgage/facts";
+import { COPPERFIELD_QUOTE, FIGURE_TAG, LOAN } from "@mortgage/content/mortgage/facts";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { useEffect } from "react";
@@ -11,8 +11,8 @@ import { world } from "../runtime.ts";
 import { usePod } from "../usePod.ts";
 import { isQualified, monthlyPayment, usd } from "../view.ts";
 
-/** Copperfield's illustrative example. It knows no price or loan amount: it was never told one. */
-const EXAMPLE = { amount: 300_000, months: 360, ratePercent: 6.375 } as const;
+/** Copperfield's illustrative example, on the loan Alex is looking for, so it can be compared. */
+const EXAMPLE = { amount: LOAN.principalUsd, ...COPPERFIELD_QUOTE } as const;
 
 export function ResultPage() {
   useEffect(() => applyDocumentMeta(org, "Your result"), []);

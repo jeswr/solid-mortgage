@@ -4,7 +4,7 @@ import { DAY, FIGURE_TAG, LOAN, TITLE_FILE } from "@mortgage/content/mortgage/fa
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useState } from "react";
 import { Link } from "wouter";
-import { CatchUp, OutcomeNote, Refusal } from "./components.tsx";
+import { CatchUp, OutcomeNote, Refusal, TableScroll } from "./components.tsx";
 import {
   type CommitmentView,
   FILE_NUMBER,
@@ -68,24 +68,26 @@ export function Overview({ file }: { file: FileState }) {
             {longDate(file.order.ordered)}.
           </p>
           <h2>Correspondence</h2>
-          <table className="ledger">
-            <thead>
-              <tr>
-                <th scope="col">Date</th>
-                <th scope="col">From</th>
-                <th scope="col">Subject</th>
-              </tr>
-            </thead>
-            <tbody>
-              {file.messages.map((message) => (
-                <tr key={message.url}>
-                  <td>{longDate(message.published)}</td>
-                  <td>{message.from}</td>
-                  <td>{message.summary}</td>
+          <TableScroll label="Correspondence">
+            <table className="ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">From</th>
+                  <th scope="col">Subject</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {file.messages.map((message) => (
+                  <tr key={message.url}>
+                    <td>{longDate(message.published)}</td>
+                    <td>{message.from}</td>
+                    <td>{message.summary}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
           <p>
             <Link href={`${FILE_PATH}/commitment`}>Go to the commitment</Link>
           </p>
@@ -191,10 +193,7 @@ function Draft() {
   const parties = usePodState(readParties, ["alex"]);
   if (parties.outcome.state !== "ok") {
     return (
-      <OutcomeNote
-        outcome={parties.outcome}
-        why="Sextant's grant G6 does not cover this read now."
-      />
+      <OutcomeNote outcome={parties.outcome} why="Sextant's grant does not cover this read now." />
     );
   }
   const value = parties.outcome.value;
@@ -202,7 +201,7 @@ function Draft() {
     <>
       <p className="draft-mark">Draft. Not issued.</p>
       <p className="muted">
-        Buyer's name and the contract were read from Alex's vault under grant G6: nothing else.
+        Buyer's name and the contract were read from Alex's vault under Alex's grant: nothing else.
       </p>
       <Schedules
         commitment={{
@@ -289,28 +288,30 @@ export function ClosingRoom({ file }: { file: FileState }) {
         <span className="muted">(simulated)</span>.
       </p>
       <h2>Documents</h2>
-      <table className="ledger">
-        <thead>
-          <tr>
-            <th scope="col">Document</th>
-            <th scope="col">Signs</th>
-            <th scope="col">Signature</th>
-          </tr>
-        </thead>
-        <tbody>
-          {CLOSING_DOCUMENTS.map((document) => (
-            <tr key={document.name}>
-              <td>{document.name}</td>
-              <td>{document.signer}</td>
-              <td>
-                <span className={`sig-field ${file.closed ? "signed" : ""}`}>
-                  {file.closed ? "Signed (simulated)" : "Awaiting signature"}
-                </span>
-              </td>
+      <TableScroll label="Documents">
+        <table className="ledger">
+          <thead>
+            <tr>
+              <th scope="col">Document</th>
+              <th scope="col">Signs</th>
+              <th scope="col">Signature</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {CLOSING_DOCUMENTS.map((document) => (
+              <tr key={document.name}>
+                <td>{document.name}</td>
+                <td>{document.signer}</td>
+                <td>
+                  <span className={`sig-field ${file.closed ? "signed" : ""}`}>
+                    {file.closed ? "Signed (simulated)" : "Awaiting signature"}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
       <p className="muted">
         The borrower's copies and the settlement statement are delivered to Alex's vault. The
         original note is held for the lender; the deed and the mortgage go to the county. A loan to
@@ -363,7 +364,7 @@ function ReadBack() {
           status={status}
           method="GET"
           url={urls.settlement()}
-          why="G6 grants Write on mortgage/closing/, not Read."
+          why="Alex's grant lets Sextant write closing documents, not read them."
         />
       ) : (
         <p role="status">The vault answered {status}.</p>
@@ -387,30 +388,32 @@ export function Ledger({ file }: { file: FileState }) {
         Sextant's escrow ledger for the file. Money moves between bank accounts: no vault is
         involved.
       </p>
-      <table className="ledger">
-        <thead>
-          <tr>
-            <th scope="col">Line</th>
-            <th scope="col" className="num">
-              Amount
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {LEDGER.map((line) => (
-            <tr key={line.name}>
-              <td>{line.name}</td>
-              <td className="num">{usd(line.amountUsd)}</td>
+      <TableScroll label="Escrow ledger">
+        <table className="ledger">
+          <thead>
+            <tr>
+              <th scope="col">Line</th>
+              <th scope="col" className="num">
+                Amount
+              </th>
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row">Cash to close from the borrower</th>
-            <td className="num">{usd(LOAN.cashToCloseUsd)}</td>
-          </tr>
-        </tfoot>
-      </table>
+          </thead>
+          <tbody>
+            {LEDGER.map((line) => (
+              <tr key={line.name}>
+                <td>{line.name}</td>
+                <td className="num">{usd(line.amountUsd)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Cash to close from the borrower</th>
+              <td className="num">{usd(LOAN.cashToCloseUsd)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </TableScroll>
       <p className="muted">
         {FIGURE_TAG}. Status: {file.closed ? "disbursed at closing" : "not yet funded"}.
       </p>
@@ -437,28 +440,30 @@ export function Recording({ file }: { file: FileState }) {
       )}
       <OutcomeNote outcome={recorded.outcome} />
       {recorded.outcome.state === "ok" && recorded.outcome.value.length > 0 ? (
-        <table className="ledger">
-          <thead>
-            <tr>
-              <th scope="col">Instrument</th>
-              <th scope="col">Number</th>
-              <th scope="col">Recorded</th>
-            </tr>
-          </thead>
-          <tbody>
-            {recorded.outcome.value.map((instrument) => (
-              <tr key={instrument.reference}>
-                <td>{instrument.name}</td>
-                <td>
-                  <a href={appUrl("county", `records/${instrument.reference}`)}>
-                    {instrument.reference}
-                  </a>
-                </td>
-                <td>{longDate(instrument.recordedAt)}</td>
+        <TableScroll label="Recorded documents">
+          <table className="ledger">
+            <thead>
+              <tr>
+                <th scope="col">Instrument</th>
+                <th scope="col">Number</th>
+                <th scope="col">Recorded</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {recorded.outcome.value.map((instrument) => (
+                <tr key={instrument.reference}>
+                  <td>{instrument.name}</td>
+                  <td>
+                    <a href={appUrl("county", `records/${instrument.reference}`)}>
+                      {instrument.reference}
+                    </a>
+                  </td>
+                  <td>{longDate(instrument.recordedAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       ) : (
         <p className="muted">Nothing recorded for this file yet.</p>
       )}
@@ -494,8 +499,8 @@ export function Policy({ file }: { file: FileState }) {
           </dl>
           <p className="muted">
             The owner's policy is written into Alex's vault with the loan's post-closing delivery
-            (step 20). Writing it ends grant G6. Sextant may write that drawer but never read it, so
-            it does not read the policy back.
+            (step 20). Writing it ends Sextant's grant. Sextant may write that drawer but never read
+            it, so it does not read the policy back.
           </p>
         </>
       )}

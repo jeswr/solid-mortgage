@@ -39,6 +39,7 @@
   "globalPassThroughEnv": [
     "APP_E2E_PORT",
     "CI",
+    "CRS_PATH",
     "PLAYWRIGHT_BROWSERS_PATH",
     "SITE_E2E_PORT",
     "SITE_PORT"

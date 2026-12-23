@@ -4,11 +4,15 @@
  * Maya's, Rosa's and Northwind's pods). Pressing one shows that holder's pod and acts as that
  * holder from then on; the pod server checks every request against that holder's access rules.
  */
-import { HOLDER_IDS, HOLDERS } from "@mortgage/demo-kit/registry";
+import { DEFAULT_HOLDER, HOLDER_IDS, HOLDERS } from "@mortgage/demo-kit/registry";
 import { useWallet } from "../runtime.tsx";
+import { useTourDemo } from "../tour-link.ts";
 
 export function HolderSwitcher() {
   const { holder, switchHolder } = useWallet();
+  // The mortgage tour is about one person: the other demos' people would only raise questions.
+  const hidden = useTourDemo() === "mortgage" && holder === DEFAULT_HOLDER;
+  if (hidden) return null;
   return (
     <nav className="holders" aria-label="Data vaults in this wallet">
       <ul>
