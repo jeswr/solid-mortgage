@@ -517,8 +517,8 @@ export function LendingLedger() {
   return (
     <Screen title="Access log" page="Access log" back={BACK}>
       <p className="muted small">
-        Counted from your vault's own log: who added to your data vault, who read from it, and the
-        permission that allowed each read.
+        Counted from the log this demo keeps of every request to the vault: who added to your data
+        vault, who read from it, and the permission that allowed each read.
       </p>
       <Totals totals={totals} />
       <div ref={mount} className="sd-ledger" data-tour="sd-journey-ledger" />

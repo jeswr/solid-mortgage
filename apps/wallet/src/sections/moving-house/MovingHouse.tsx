@@ -509,7 +509,8 @@ export function MovingReaders() {
   return (
     <Screen title="Who has read it" page="Who has read your address" back={BACK}>
       <p className="muted small">
-        Counted from your vault's own log. The vault checked your permission before each read.
+        Counted from the log this demo keeps of every request to the vault. The vault checked your
+        permission before each read.
       </p>
       <Totals totals={totals} />
       <ul className="mh-list">
@@ -631,7 +632,9 @@ export function MovingLedger() {
   }, [entries]);
   return (
     <Screen title="Access log" page="Access log" back={BACK}>
-      <p className="muted small">Counted from your vault's own log, not typed in.</p>
+      <p className="muted small">
+        Counted from the log this demo keeps of every request to the vault, not typed in.
+      </p>
       <Totals totals={totals} />
       {Object.values(changeReach(entries)).includes("refused") ? (
         <Reach entries={entries} title="Your last change" />

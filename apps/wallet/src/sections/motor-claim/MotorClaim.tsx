@@ -542,8 +542,9 @@ export function MotorClaimSeen() {
       </section>
       <Matrix rows={claimMatrix(log)} />
       <p className="muted small">
-        Counted from your data vault's own log. "Added" means that party put the record there. Your
-        wallet added the licence and the policy when they were issued to you.
+        Counted from the log this demo keeps of every request to the vault. "Added" means that party
+        put the record there. Your wallet added the licence and the policy when they were issued to
+        you.
       </p>
     </Screen>
   );
@@ -646,8 +647,8 @@ export function MotorClaimSharing() {
       <Matrix rows={claimMatrix(entries)} />
       <Totals totals={totals} />
       <p className="muted small">
-        Counted from your data vault's own log. Your wallet added the licence and the policy when
-        they were issued to you.
+        Counted from the log this demo keeps of every request to the vault. Your wallet added the
+        licence and the policy when they were issued to you.
       </p>
     </>
   );

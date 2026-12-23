@@ -210,7 +210,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "As Alex, you can see that Anvil opened the damage report and the photos, and nothing else. The vault's own log shows who opened each record. Anvil has no permission to see the licence, the policy or the other driver's details.",
+    body: "As Alex, you can see that Anvil opened the damage report and the photos, and nothing else. The access log shows who opened each record. Anvil has no permission to see the licence, the policy or the other driver's details.",
     chapter: "3 The repairer",
     clock: { day: DAY.estimate },
     done: {},

@@ -313,7 +313,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "One list, three organisations writing to it, and every change signed with a reason. All of it is counted from the vault's own log, with who read the list and the one read the vault refused.",
+    body: "One list, three organisations writing to it, and every change signed with a reason. The demo's log of every request shows who read the list and the one read the vault refused.",
     chapter: "Summary",
     clock: { day: DAY.changePharmacy },
     done: {},
