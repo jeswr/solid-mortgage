@@ -58,24 +58,6 @@ function useRun<T>() {
   return { go, state };
 }
 
-function Nav() {
-  const links: [string, string][] = [
-    ["/loan", "Loan documents"],
-    ["/loan/requests", "Requests"],
-    ["/loan/sharing", "Grants"],
-    ["/loan/ledger", "Journey ledger"],
-  ];
-  return (
-    <nav aria-label="Equipment loan" className="sbl-nav">
-      {links.map(([href, label]) => (
-        <Link key={href} href={href}>
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 const READ_LABELS: Record<string, string> = {
   "credentials/beneficial-ownership": "Ownership record",
   "credentials/org-identity": "Company identity",
@@ -187,7 +169,6 @@ export function LoanHome() {
           </dl>
         </section>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -346,7 +327,6 @@ export function LoanRequests() {
           . <Link href="/loan/sharing">See who can read</Link>
         </p>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -365,7 +345,7 @@ export function LoanSharing() {
   const { go, state } = useRun<{ status: number }>();
   const shown = grants.data?.filter((row) => row.record !== undefined) ?? [];
   return (
-    <Screen title="Who can read" page="Who can use Northwind's records" back={BACK}>
+    <Screen title="Who has access" page="Who can use Northwind's records" back={BACK}>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
         <Loading what="Northwind's sharing" />
@@ -429,7 +409,6 @@ export function LoanSharing() {
           </p>
         </div>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -530,7 +509,6 @@ export function LoanLedger() {
         </div>
       </dl>
       <div ref={mount} className="sbl-ledger" />
-      <Nav />
     </Screen>
   );
 }

@@ -78,25 +78,6 @@ function AddressLines({ address }: { address: AddressValue }) {
   );
 }
 
-function Nav() {
-  const links: [string, string][] = [
-    ["/moving/address", "Change address"],
-    ["/moving/who", "Who should know"],
-    ["/moving/readers", "Who has read it"],
-    ["/moving/sharing", "Standing grants"],
-    ["/moving/ledger", "Journey ledger"],
-  ];
-  return (
-    <nav aria-label="Moving house" className="mh-nav">
-      {links.map(([href, label]) => (
-        <Link key={href} href={href}>
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 /** The organisations named in the address's data product description: who may read it now. */
 function readersOf(product: DataProduct): string[] {
   const policies = [...product.policies];
@@ -210,9 +191,11 @@ export function MovingHome() {
             </p>
           )}
           <RecordCard record={data.record} product={data.product} />
+          <Link href="/moving/address" className="button primary wide">
+            {samePremises(data.record.address, NEW_ADDRESS) ? "Update address" : "Change address"}
+          </Link>
         </>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -350,7 +333,6 @@ export function MovingAddress() {
       {data !== undefined && moved ? (
         <RecordCard record={data.record} product={data.product} />
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -461,7 +443,6 @@ export function MovingWho() {
         </fieldset>
       ) : null}
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      <Nav />
     </Screen>
   );
 }
@@ -539,7 +520,6 @@ export function MovingReaders() {
           );
         })}
       </ul>
-      <Nav />
     </Screen>
   );
 }
@@ -593,7 +573,6 @@ export function MovingSharing() {
         ))}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      <Nav />
     </Screen>
   );
 }
@@ -642,14 +621,13 @@ export function MovingLedger() {
     pushed.current = entries.length;
   }, [entries]);
   return (
-    <Screen title="Journey ledger" page="Journey ledger" back={BACK}>
+    <Screen title="Access log" page="Access log" back={BACK}>
       <p className="muted small">Counted from your vault's own log, not typed in.</p>
       <Totals totals={totals} />
       {Object.values(changeReach(entries)).includes("refused") ? (
         <Reach entries={entries} title="Your last change" />
       ) : null}
       <div ref={mount} className="mh-ledger" data-tour="mh-journey-ledger" />
-      <Nav />
     </Screen>
   );
 }

@@ -41,7 +41,6 @@ import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet, type WalletWorld } from "../../runtime.tsx";
@@ -67,24 +66,6 @@ function useRun() {
     );
   };
   return { go, state };
-}
-
-function Nav() {
-  const links: [string, string][] = [
-    ["/claim", "Claim file"],
-    ["/claim/requests", "Requests"],
-    ["/claim/seen", "Who saw what"],
-    ["/claim/sharing", "Close the claim"],
-  ];
-  return (
-    <nav aria-label="Motor claim" className="mc-nav">
-      {links.map(([href, label]) => (
-        <Link key={href} href={href}>
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
 }
 
 const photoSrc = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -351,7 +332,6 @@ export function MotorClaimFile() {
         </section>
       ) : null}
       {file !== undefined ? <AddedByOthers file={file} /> : null}
-      <Nav />
     </Screen>
   );
 }
@@ -442,7 +422,6 @@ export function MotorClaimRequests() {
           );
         })}
       </ul>
-      <Nav />
     </Screen>
   );
 }
@@ -566,7 +545,6 @@ export function MotorClaimSeen() {
         Counted from your data vault's own log. "Added" means that party put the record there. Your
         wallet added the licence and the policy when they were issued to you.
       </p>
-      <Nav />
     </Screen>
   );
 }
@@ -728,7 +706,6 @@ export function MotorClaimSharing() {
       {closed ? null : whoSaw}
       <h2 className="mc-heading">Every request, day by day</h2>
       <div ref={mount} className="mc-ledger" data-tour="mc-journey-ledger" />
-      <Nav />
     </Screen>
   );
 }

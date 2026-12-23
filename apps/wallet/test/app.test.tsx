@@ -43,13 +43,13 @@ describe("the small business loan screens", () => {
   it.each([
     ["/loan", "Northwind's loan"],
     ["/loan/requests", "Requests"],
-    ["/loan/sharing", "Who can read"],
+    ["/loan/sharing", "Who has access"],
     ["/loan/ledger", "Access log"],
   ])("%s renders its frame and the trust banner", (path, title) => {
     render(<App hook={at(path)} started={never} holder="northwind" demoHolder="northwind" />);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByRole("navigation", { name: "Equipment loan" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Wallet" })).toBeTruthy();
   });
 
   it("starts the ledger's totals at zero, from the log and nothing else", () => {

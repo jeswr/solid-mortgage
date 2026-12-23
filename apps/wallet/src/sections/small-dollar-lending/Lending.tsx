@@ -11,7 +11,6 @@ import {
   APPLICATION,
   CREDIT,
   CREDIT_AFTER,
-  DAY,
   LOAN,
   POLICY,
   usd,
@@ -31,11 +30,9 @@ import { TOUR } from "@mortgage/content/small-dollar-lending/tour";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { isOrgSlug, type OrgSlug } from "@mortgage/demo-kit/registry";
-import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet } from "../../runtime.tsx";
@@ -46,25 +43,6 @@ const prequalification = () => import("@mortgage/content/small-dollar-lending/pr
 const BACK = { href: "/lending", label: "Your data vault" };
 
 const orgName = (slug: string) => (isOrgSlug(slug) ? ORGS[slug].organisation : slug);
-
-function Nav() {
-  const links: [string, string][] = [
-    ["/lending", "Your data vault"],
-    ["/lending/sharing", "Who has access"],
-    ["/lending/ledger", "Journey ledger"],
-  ];
-  return (
-    <nav aria-label="Small-dollar lending" className="sd-nav">
-      {links.map(([href, label]) => (
-        <Link key={href} href={href}>
-          {label}
-        </Link>
-      ))}
-      {/* The prove screen is served cross-origin isolated: reach it with a full navigation. */}
-      <a href={appUrl("wallet", "lending/prove")}>Prove to lenders</a>
-    </nav>
-  );
-}
 
 const RECORD_NAMES: Readonly<Record<string, string>> = {
   [CREDENTIAL_PATHS.cashFlow]: "Bank account summary",
@@ -151,7 +129,6 @@ export function LendingHome() {
           </section>
         </>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -257,7 +234,6 @@ export function LendingProve() {
           ? "Neither lender saw your income, your score or a transaction. Each does know which data vault answered. You also let Quillon answer Alder's credit check, and Alder deliver its decision to your vault."
           : "Making the proofs takes a few seconds."}
       </p>
-      <Nav />
     </Screen>
   );
 }
@@ -340,21 +316,11 @@ function useFinchlyRefused(): boolean {
 
 /** Steps 7 to 12 from Maya's side: every permission, and the withdrawal of Finchly's. */
 export function LendingSharing() {
-  const { run, day } = useWallet();
+  const { run } = useWallet();
   const grants = usePodData(async (world) => (await journey()).readGrants(world));
   const updated = usePodData(async (world) => (await journey()).readUpdatedFile(world));
   const refused = useFinchlyRefused();
   const [state, setState] = useState<{ running: boolean; error?: unknown }>({ running: false });
-  // Web Access Control has no expiry: the wallet ends what has run out, when the day has moved on.
-  useEffect(() => {
-    if (day <= DAY.apply) return;
-    run(async (world) =>
-      (await import("@mortgage/content/small-dollar-lending/grants")).applyLendingExpiries(
-        world,
-        "09:00",
-      ),
-    ).catch((error: unknown) => console.warn("ending expired permissions failed", error));
-  }, [day, run]);
   const rows: GrantRow[] = grants.data ?? [];
   const finchly = rows.find((row) => row.code === "L1");
   const withdrawn = finchly?.state === "revoked";
@@ -425,7 +391,6 @@ export function LendingSharing() {
           </ul>
         </>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -522,14 +487,13 @@ export function LendingLedger() {
     pushed.current = entries.length;
   }, [entries]);
   return (
-    <Screen title="Journey ledger" page="Lending journey ledger" back={BACK}>
+    <Screen title="Access log" page="Access log" back={BACK}>
       <p className="muted small">
         Counted from your vault's own log: who added to your data vault, who read from it, and the
         permission that allowed each read.
       </p>
       <Totals totals={totals} />
       <div ref={mount} className="sd-ledger" data-tour="sd-journey-ledger" />
-      <Nav />
     </Screen>
   );
 }

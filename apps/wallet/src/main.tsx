@@ -124,7 +124,7 @@ const started = ready().then((info) => {
   return info;
 });
 
-void mountDemo({
+const mounted = mountDemo({
   app: "wallet",
   holder: lending
     ? SMALL_DOLLAR_HOLDER
@@ -164,22 +164,26 @@ void mountDemo({
   registry: ORGS,
   runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
   tour: demo,
-}).then(({ tour }) => {
+}).then(async ({ tour }) => {
   if (tour === undefined) return;
   linkTour(tour);
   // In the guided tour the wallet acts on the day of the step the visitor is on.
-  const follow = () => {
+  const follow = async () => {
     const day = tour.mode === "free" ? undefined : tour.current?.clock?.day;
-    if (day !== undefined) void started.then(() => setWalletDay(day, true));
+    if (day === undefined) return;
+    await started;
+    setWalletDay(day, true);
   };
-  follow();
-  tour.addEventListener("change", follow);
+  tour.addEventListener("change", () => void follow().catch(() => undefined));
+  await follow();
 });
+// If the guide cannot open, the day is the runtime's own.
+const settled = mounted.catch((error: unknown) => console.error("the guide did not open", error));
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html is missing #root");
 createRoot(root).render(
   <StrictMode>
-    <App started={started} holder={holder} demoHolder={demo.holder} />
+    <App started={started} settled={settled} holder={holder} demoHolder={demo.holder} />
   </StrictMode>,
 );

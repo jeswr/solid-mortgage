@@ -7,18 +7,6 @@
   font-weight: 700;
 }
 
-.mh-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 18px 4px 8px;
-}
-
-.mh-nav a {
-  color: var(--teal);
-  font-weight: 700;
-}
-
 .mh-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
@@ -79,7 +67,6 @@
   min-width: 0;
 }
 
-.mh-code,
 .mh-state,
 .mh-count {
   flex: none;

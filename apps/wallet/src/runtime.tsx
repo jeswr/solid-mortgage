@@ -6,13 +6,13 @@
  * runs the wallet's writes one at a time, and a refresh signal raised by every pod event.
  *
  * The day is the current tour step's day in the guided tour, otherwise the runtime's day. When
- * it moves, the wallet applies expiry (`agents.walletApplyExpiries`), because WAC has no expiry
- * of its own (design.md section b.4).
+ * it moves, the wallet applies expiry (src/expiry.ts) for Alex and for the holder it shows,
+ * because WAC has no expiry of its own (design.md section b.4).
  */
 import { createBrowserWorld, crossOwnerFetch } from "@mortgage/content/mortgage/browser";
 import type { World } from "@mortgage/content/mortgage/world";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { DEFAULT_HOLDER, type HolderId } from "@mortgage/demo-kit/registry";
+import { DEFAULT_HOLDER, HOLDER_IDS, type HolderId } from "@mortgage/demo-kit/registry";
 import {
   note,
   onEvent,
@@ -32,6 +32,7 @@ import {
   useState,
 } from "react";
 import { withGrantLock } from "./acl-lock.ts";
+import { applyHolderExpiries } from "./expiry.ts";
 
 /** A world acting as one holder, which it names. */
 export interface WalletWorld extends World {
@@ -115,46 +116,45 @@ export function worldOn(day: number): WalletWorld {
 }
 
 /**
- * A world acting as Alex's wallet back office: the same WebID, but its requests are marked as
- * made by an agent, so the Lens labels an ending "expiry applied by Alex's wallet" rather than
- * a withdrawal (packages/lens/README.md, "Grants"). Expiry is the mortgage demo's own rule for
- * Alex's grants (content/mortgage/grants.ts), so it acts as Alex whichever holder is shown.
+ * A world acting as a holder's wallet back office: the same WebID, but its requests are marked
+ * as made by an agent, so the Lens labels an ending "expiry applied by Alex's wallet" rather
+ * than a withdrawal (packages/lens/README.md, "Grants").
  */
-function backOfficeWorld(day: number): WalletWorld {
+function backOfficeWorld(holder: HolderId, day: number): WalletWorld {
   const world = createBrowserWorld({
-    actsAs: "alex",
+    actsAs: holder,
     day,
     note,
-    podFetch: crossOwnerFetch("alex"),
+    podFetch: crossOwnerFetch(holder),
     ...(dayOne === undefined ? {} : { dayOne }),
   });
-  return { ...world, holder: "alex" };
+  return { ...world, holder };
 }
 
 // --- Expiry ------------------------------------------------------------------------------------
 
-const EXPIRY_KEY = "cairn:expiry-applied-on-day";
+const expiryKey = (holder: HolderId) => `cairn:expiry-applied-on-day:${holder}`;
 
-function lastExpiryDay(): number | undefined {
+function lastExpiryDay(holder: HolderId): number | undefined {
   try {
-    const value = localStorage.getItem(EXPIRY_KEY);
+    const value = localStorage.getItem(expiryKey(holder));
     return value === null ? undefined : Number(value);
   } catch {
     return undefined;
   }
 }
 
-function rememberExpiryDay(day: number): void {
+function rememberExpiryDay(holder: HolderId, day: number): void {
   try {
-    localStorage.setItem(EXPIRY_KEY, String(day));
+    localStorage.setItem(expiryKey(holder), String(day));
   } catch {
     // Storage refused: expiry is simply checked again next time, which changes nothing.
   }
 }
 
-function forgetExpiryDay(): void {
+function forgetExpiryDays(): void {
   try {
-    localStorage.removeItem(EXPIRY_KEY);
+    for (const holder of HOLDER_IDS) localStorage.removeItem(expiryKey(holder));
   } catch {
     // Nothing stored.
   }
@@ -170,12 +170,18 @@ function touchesHolder(entry: LensEntry): boolean {
 export function WalletProvider({
   children,
   started,
+  settled = started,
   holder: initial = DEFAULT_HOLDER,
   onHolder,
 }: {
   children: ReactNode;
   /** Resolves once the pods are seeded; screens wait for it before reading. */
   started: Promise<unknown>;
+  /**
+   * Resolves once the day is the one the demo is on (a guided tour sets its step's day after the
+   * pods start). Expiry waits for it: a later day left over from another demo ends nothing.
+   */
+  settled?: Promise<unknown>;
   /** The holder shown first (src/holder.ts); the runtime must be configured for it. */
   holder?: HolderId;
   /** Called after the visitor switches holder. */
@@ -188,6 +194,7 @@ export function WalletProvider({
   const [day, setDayState] = useState(currentDay);
   const [version, setVersion] = useState(0);
   const [ready, setReady] = useState(false);
+  const [dayIsSet, setDayIsSet] = useState(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   const bump = useCallback(() => setVersion((v) => v + 1), []);
@@ -228,6 +235,11 @@ export function WalletProvider({
       () => live && setReady(true),
       (error: unknown) => console.error("pod runtime did not start", error),
     );
+    // A pod runtime that did not start is reported above.
+    Promise.all([started, settled]).then(
+      () => live && setDayIsSet(true),
+      () => undefined,
+    );
     const onDay: DayListener = (next) => setDayState(next);
     dayListeners.add(onDay);
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -237,7 +249,7 @@ export function WalletProvider({
       timer = setTimeout(bump, 150);
     });
     const stopReset = onReset(() => {
-      forgetExpiryDay();
+      forgetExpiryDays();
       bump();
     });
     return () => {
@@ -247,21 +259,23 @@ export function WalletProvider({
       stopEvents();
       stopReset();
     };
-  }, [started, bump]);
+  }, [started, settled, bump]);
 
-  // Apply expiry whenever the day the wallet runs on differs from the last day it did so.
+  // Apply expiry whenever the day the wallet runs on differs from the last day it did so: for
+  // Alex always (his grants are in several demos), and for the holder shown.
   useEffect(() => {
-    if (!ready || lastExpiryDay() === day) return;
-    enqueue(
-      async (world) =>
-        // Loaded at the point of use: the journey module brings the signing library.
-        (await import("@mortgage/content/mortgage/journey")).agents.walletApplyExpiries(world),
-      backOfficeWorld,
-    ).then(
-      () => rememberExpiryDay(day),
-      (error: unknown) => console.warn("applying expiry failed", error),
-    );
-  }, [ready, day, enqueue]);
+    if (!dayIsSet) return;
+    for (const whose of new Set<HolderId>([DEFAULT_HOLDER, holder])) {
+      if (lastExpiryDay(whose) === day) continue;
+      enqueue(
+        async (world) => {
+          await applyHolderExpiries(whose, world);
+          rememberExpiryDay(whose, world.day);
+        },
+        (today) => backOfficeWorld(whose, today),
+      ).catch((error: unknown) => console.warn("applying expiry failed", error));
+    }
+  }, [dayIsSet, day, holder, enqueue]);
 
   const value = useMemo<WalletRuntime>(
     () => ({

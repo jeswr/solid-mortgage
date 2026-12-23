@@ -88,29 +88,16 @@ function useRun() {
 }
 
 /** Rosa's screens act for Rosa; the carer's screen for Alex. */
-function NotThisHolder({ who, where }: { who: string; where: string }) {
+function NotThisHolder({ who }: { who: "alex" | "rosa" }) {
+  const { switchHolder } = useWallet();
+  const { short } = HOLDERS[who];
   return (
-    <Empty>
-      This screen is {who}'s. <Link href={where}>Open it as {who}</Link>.
-    </Empty>
-  );
-}
-
-function Nav() {
-  const links: [string, string][] = [
-    ["/health", "Medicines"],
-    ["/health/requests", "Requests"],
-    ["/health/sharing", "Who can see it"],
-    ["/health/ledger", "Journey ledger"],
-  ];
-  return (
-    <nav aria-label="Health" className="mh-nav">
-      {links.map(([href, label]) => (
-        <Link key={href} href={href}>
-          {label}
-        </Link>
-      ))}
-    </nav>
+    <>
+      <Empty>This screen is {short}'s.</Empty>
+      <button type="button" className="button primary wide" onClick={() => switchHolder(who)}>
+        Open it as {short}
+      </button>
+    </>
   );
 }
 
@@ -291,7 +278,7 @@ export function MedHealth() {
   if (holder !== MEDICATION_HOLDER.id) {
     return (
       <Screen title="Health" page="Health">
-        <NotThisHolder who="Rosa" where="/health?holder=rosa" />
+        <NotThisHolder who="rosa" />
       </Screen>
     );
   }
@@ -315,7 +302,6 @@ export function MedHealth() {
           </ul>
         </>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -413,7 +399,7 @@ export function MedRequests() {
   if (holder !== MEDICATION_HOLDER.id) {
     return (
       <Screen title="Requests" page="Health requests" back={BACK}>
-        <NotThisHolder who="Rosa" where="/health/requests?holder=rosa" />
+        <NotThisHolder who="rosa" />
       </Screen>
     );
   }
@@ -489,7 +475,6 @@ export function MedRequests() {
         </section>
       ) : null}
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      <Nav />
     </Screen>
   );
 }
@@ -565,7 +550,7 @@ export function MedSharing() {
   if (holder !== MEDICATION_HOLDER.id) {
     return (
       <Screen title="Who can see it" page="Who can see your health record" back={BACK}>
-        <NotThisHolder who="Rosa" where="/health/sharing?holder=rosa" />
+        <NotThisHolder who="rosa" />
       </Screen>
     );
   }
@@ -622,7 +607,6 @@ export function MedSharing() {
           <p>They have been told. What they recorded themselves stays with them.</p>
         </div>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -643,7 +627,7 @@ export function MedSharedWithMe() {
   if (holder !== "alex") {
     return (
       <Screen title="Shared with me" page="Shared with me">
-        <NotThisHolder who="Alex" where="/health/shared?holder=alex" />
+        <NotThisHolder who="alex" />
       </Screen>
     );
   }
@@ -777,14 +761,13 @@ export function MedLedger() {
     pushed.current = entries.length;
   }, [entries]);
   return (
-    <Screen title="Journey ledger" page="Medication journey ledger" back={BACK}>
+    <Screen title="Access log" page="Access log" back={BACK}>
       <p className="muted small">
         Counted from the log of every request to your vault: who wrote to your list, who read it,
         each change with its name and reason, and the read your vault refused.
       </p>
       <Totals totals={totals} />
       <div ref={mount} className="mh-ledger" data-tour="med-journey-ledger" />
-      <Nav />
     </Screen>
   );
 }

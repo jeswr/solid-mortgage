@@ -1,17 +1,5 @@
 /* AUTHORED-BY Claude Opus 5.5
  * Cairn's small-dollar lending screens: the wallet's own tokens (tokens.css), a few layouts. */
-.sd-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 18px 4px 8px;
-}
-
-.sd-nav a {
-  color: var(--teal);
-  font-weight: 700;
-}
-
 .sd-drawers,
 .sd-cards,
 .sd-questions,
