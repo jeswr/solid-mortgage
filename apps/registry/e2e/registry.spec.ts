@@ -91,6 +91,11 @@ test("steps 2, 3, 4 and 9 from their tour buttons, read back from the pods", asy
   await expect(page.getByTestId("registry-issued-beneficial-ownership")).toContainText(
     "The old record is withdrawn",
   );
+  // The outcome is said once beside the button that caused it, in the past tense.
+  await expect(page.getByTestId("registry-sale-recorded")).toContainText(
+    "the old one is withdrawn",
+  );
+  await expect(page.getByText("Signed just now")).toHaveCount(0);
   await expect(page.locator('[data-tour="registry-record-sale"]')).toBeDisabled();
   const v2 = await readAs(page, "northwind", "northwind/credentials/beneficial-ownership");
   expect(v2.body).toContain("6000");

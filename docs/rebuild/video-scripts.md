@@ -310,81 +310,75 @@ Come and build the next one with us, in the EDMA Solid Community of Practice.
 
 ```
 title: Know your business, once
-target: 2:40 · about 420 words
+target: 2:00 · about 310 words
 steps: vault, org-identity, officer, ownership, onboarding-consent, due-diligence, proof, disclosed-grant,
        ownership-change, both-banks, revoke, examiner
 ```
 
-## A business has a data vault too {#intro}
+## Who really owns it {#intro}
 
 [do: card title]
-Northwind Logistics is a small freight company. It wants a bank account, and a credit line from a second bank. Each bank must find out who the company is, who can sign for it, and who owns it.
+Before you open an account for a company, you need to know who really owns it. So you send a form, and you chase the paperwork.
 
 [do: card pack]
-Today that means sending each bank the same pack of documents, and sending it again when anything changes.
+The next bank does it all again. If an owner sells up, you might not hear until the next review.
 
 [do: step vault]
-Here, Northwind has a data vault: a Solid pod, acting as a vault, that the company controls. It holds no answers yet.
+Northwind, a small freight company, has its own data vault, which is a Solid pod.
 
-## Issued once {#issue}
+## Signed by the register {#issue}
 
 [do: step org-identity]
 [do: act]
-The business register signs a record of who the company is, and puts it in Northwind's vault. The identifier on this page is made up for the demo.
-
 [do: step officer]
 [do: act]
-It signs a second: Jordan Blake may act for the company.
+The business register signs a record of who the company is, and another of who can sign for it.
 
 [do: step ownership]
-Four people own Northwind. Two of them, Jordan and Priya, hold more than a quarter.
-
 [do: act]
-The register signs that table too. So far, no bank has seen any of it.
+It signs the ownership too, which registers don't usually do, so that's our assumption. Two of these four people hold more than a quarter.
 
-## Onboarding from the vault {#onboard}
+## Opening the account {#onboard}
 
 [do: step onboarding-consent]
 [do: act]
-Alder Bank asks to read the three records. Jordan says yes, for one year.
+Alder Bank asks to read the records, and Jordan, who runs Northwind, agrees.
 
 [do: step due-diligence]
 [do: act]
-At the bank, Ruth runs the check. Nothing was uploaded. The bank reads the records from the vault, asks the register whether they still stand, finds the two owners it must identify, and opens the account.
+At the bank, Ruth checks each record with the register, and the account's open. Nobody at Northwind has uploaded a thing.
 
-## Proving without disclosing {#prove}
+## One question from a lender {#prove}
 
 [do: step proof]
-The second bank, Brackenridge, starts with one question. Apart from the owners you have named, does anyone hold a quarter or more?
+Next, Northwind wants a credit line from a second bank, Brackenridge. Its first question is whether there's a big owner nobody's mentioned.
 
 [do: act]
-Northwind answers with a mathematical proof, worked out live on this page. The bank learns that Jordan and Priya each hold at least a quarter, and that nobody else does. It does not see a single percentage.
+Northwind answers with a mathematical proof. The bank learns that Jordan and Priya each hold at least a quarter, and nobody else does. It isn't told the percentages.
+
+## An owner sells up {#fresh}
 
 [do: step disclosed-grant]
 [do: act]
-To lend, the bank must see who the owners are. So Jordan lets it read the same three records, for ninety days.
-
-## Nothing goes stale {#fresh}
-
 [do: step ownership-change]
 [do: act]
-Three weeks later, one owner sells his share to Jordan, who goes from forty-two per cent to sixty. The register signs a new ownership record, and withdraws the old one.
+Brackenridge gets to read the records as well. Then one of the owners sells his share to Jordan, and the register signs a new record.
 
 [do: step both-banks]
-Here at Brackenridge, the new record has already replaced the old one in the file. Alder Bank has read it too. Each used the permission it already had. Nobody sent a form.
+Now look at Brackenridge's file. Jordan's gone from forty-two per cent to sixty. Alder Bank has the change too, and neither bank had to ask Northwind for it.
 
-## Control and audit {#control}
+## Leaving the bank {#control}
 
 [do: step revoke]
 [do: act]
-Northwind closes its account at Alder Bank, and withdraws its access. The bank tries to read again, and the vault refuses. It keeps the record the law says it must keep, and sees nothing new.
+When Northwind leaves Alder Bank, the bank's next read is refused. It keeps the due diligence record the law asks for, and sees nothing new.
 
 [do: step examiner]
 [do: lens examiner]
-For a bank's supervisor, the log puts each duty beside the reads that show it was met.
+Northwind looks after one set of records. Your team hears about a new owner when it happens, and can show an examiner how it knew.
 
 [do: card join]
-One set of signed records, two banks, and no document packs. If your organisation issues or relies on business identity, we would like you in the Community of Practice.
+If your organisation issues this sort of record, or relies on it, come and join the Community of Practice.
 
 [pause: 2.5]
 
@@ -573,66 +567,68 @@ If your organisation works with health data, help us shape this one. Join the ED
 
 ```
 title: A business loan from live data
-target: 2:10 · about 340 words
+target: 1:55 · about 300 words
 steps: publish-cash-flow, tax-compliance, apply, assessment, decision, monitoring, quarter, revoke, ledger
 ```
 
-## Borrowing to grow {#intro}
+## A year of statements {#intro}
 
 [do: card title]
-Northwind Logistics moves refrigerated freight. It wants to borrow a hundred and fifty thousand dollars for two trucks. A lender will ask for a year of bank statements, tax records, and proof of who owns the company.
+If you lend to small businesses, you know how this goes. The borrower exports a year of bank statements, and somebody on your side types them into a spreadsheet.
 
 [do: card reuse]
-Northwind keeps its records in a data vault: a Solid pod, acting as a vault, that the company controls. The business register has already signed who it is, and who owns it. That work does not need doing twice.
+Northwind Logistics wants a hundred and fifty thousand dollars for two trucks. Its data vault, which is a Solid pod, already holds the business register's signed record of who owns it.
 
-## Data from the source {#source}
+## Figures from the bank {#source}
 
 [do: step publish-cash-flow]
 [do: act]
-Jordan, who runs the company, starts at its own bank. The bank writes a monthly summary of the account into Northwind's vault, and will keep it up to date. It cannot read it back.
+Now its bank adds the cash flow, and will keep it up to date every month. The bank can write that one record. When it tries to read it back, the vault says no.
 
 [do: step tax-compliance]
 [do: act]
-The state confirms that Northwind's tax returns are filed. It gives a band for turnover, and not the figure.
+The state adds a tax clearance, with a turnover band you can check the deposits against.
 
-## The application {#apply}
+## Asking for access {#apply}
 
 [do: step apply]
 [do: act]
-The lender, Brackenridge Bank, asks for four things: identity, ownership, tax and cash flow. Jordan says yes, for thirty days, and for this one decision.
+Brackenridge Bank asks for four records. Jordan, who runs Northwind, says yes, for this decision and for thirty days.
+
+## The credit decision {#decide}
 
 [do: step assessment]
 [do: act]
-Tomas, the credit officer, reads all four straight from the vault. Nothing is exported, and nothing is retyped. The company's cash would cover its debt payments one and three-quarter times. The loan needs one and a quarter.
+Tomas, the credit officer, hasn't typed in a single figure. The system has checked the signatures and done the sum. Cash covers the payments about one and three-quarter times, and the loan needs one and a quarter.
 
 [do: step decision]
 [do: act]
-He approves it. The decision, the terms and the reasons go back into Northwind's vault.
+So he approves it, and the decision goes back into Northwind's vault with the reasons.
 
-## A check every quarter {#monitor}
+## Every quarter after that {#monitor}
 
 [do: step monitoring]
-The loan has two conditions: enough cash coming in, and enough in the bank. Usually the borrower certifies that every three months.
+Then there's the bit nobody enjoys. The loan has two conditions, and normally the borrower puts together a certificate every quarter to show it's meeting them.
 
 [do: act]
-Instead, Jordan lets the lender read one record, the cash flow, each quarter until the loan is repaid.
+Instead, Jordan lets the bank read the cash flow for as long as the loan is open.
 
 [do: step quarter]
 [do: act]
-Three months on, the bank has added the new figures, and the lender runs its test. Both conditions are met. Nobody at Northwind prepared anything.
+Three months later, the new figures are already there. The bank runs its test, and both conditions are met.
 
-## Repaid {#revoke}
+## Paid off {#revoke}
 
 [do: step revoke]
 [do: act]
-Two years on, the loan is repaid early. Jordan ends the lender's access, and its next read is refused. The lender keeps its own credit file.
+Two years on, the loan's paid off early and Jordan ends the access. The bank tries once more and it's refused.
 
 [do: step ledger]
 [do: lens totals]
-Two organisations put data in, one lender read it, and one decision came back. The borrower could see all of it, and end it.
+You get figures straight from the borrower's bank. Northwind has no certificate to prepare, and it can see the one lender that read its records.
 
 [do: card join]
-If you lend to small businesses, or supply data to those who do, join the EDMA Solid Community of Practice.
+If you'd like to work on this with us, come and join the Community of Practice.
 
 [pause: 2.5]
 

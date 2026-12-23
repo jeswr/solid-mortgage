@@ -39,3 +39,8 @@
 .sbl-until::first-letter {
   text-transform: uppercase;
 }
+
+/* The outcome of a withdrawal, inside the card whose button was pressed. */
+.sbl-list .notice {
+  margin-top: 12px;
+}

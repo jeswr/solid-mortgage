@@ -30,7 +30,8 @@ test("steps 3, 6, 8 and 9: Northwind's grants from their tour buttons", async ({
   const request = page.getByTestId("wallet-loan-request-s2");
   await expect(request).toBeVisible({ timeout: 90_000 });
   await expect(request).toContainText("Credit decision");
-  await expect(request).toContainText("30 days");
+  await expect(request).toContainText("30 days, to Feb 5, 2027");
+  await expect(request).toContainText("$150,000");
   await checkPage(page);
   expect(
     (await readAs(page, "business-lender", "northwind/credentials/tax-compliance")).status,
@@ -78,7 +79,11 @@ test("steps 3, 6, 8 and 9: Northwind's grants from their tour buttons", async ({
   });
   await checkPage(page);
   await actStep(page, "revoke");
-  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText("refused by the vault");
+  // The refusal shows where the button was; it used to land below the phone frame's fold.
+  await expect(
+    page.getByTestId("wallet-loan-grant-s3").getByTestId("wallet-loan-withdrawn"),
+  ).toContainText("refused by the vault");
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toBeInViewport({ ratio: 1 });
   expect((await readAs(page, "northwind", "northwind/consents/s3-withdrawn")).status).toBe(200);
   expect((await readAs(page, "business-lender", "northwind/finance/cash-flow")).status).toBe(403);
   await expect(page.getByTestId("wallet-loan-grant-s3")).toContainText("Withdrawn");

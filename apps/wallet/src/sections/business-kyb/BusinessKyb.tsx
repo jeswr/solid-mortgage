@@ -60,6 +60,13 @@ function useRun<T>() {
   return { go, state };
 }
 
+/** The day a request's access would end, were it approved on the day the bank asks. */
+const endsOn = (code: KybGrantCode) => {
+  const from = code === "K1" ? DAY.onboarding : DAY.credit;
+  const day = createDemoCalendar().date(from + KYB_GRANTS[code].validDays);
+  return dateOnly(new Date(`${day}T00:00:00Z`));
+};
+
 const SHARED = ["Company identity", "Who may sign", "Ownership record"] as const;
 
 const dateOnly = (date: Date | undefined) =>
@@ -245,7 +252,6 @@ export function KybRequests() {
                   <p>
                     <strong>{ORGS[spec.to].organisation}</strong>
                   </p>
-                  <p className="muted small">{spec.name}</p>
                 </div>
               </div>
               <dl className="fields">
@@ -261,11 +267,13 @@ export function KybRequests() {
                 </div>
                 <div className="field">
                   <dt>Purpose</dt>
-                  <dd>{spec.purposeText}</dd>
+                  <dd>{spec.name}</dd>
                 </div>
                 <div className="field">
                   <dt>For</dt>
-                  <dd>{spec.untilLabel}</dd>
+                  <dd>
+                    {spec.untilLabel}, to {endsOn(code)}
+                  </dd>
                 </div>
               </dl>
               <button
@@ -293,9 +301,9 @@ export function KybRequests() {
         <div className="notice success" role="status">
           <strong>{ORGS[KYB_GRANTS[state.done].to].organisation} can now read three records</strong>
           <p>
-            For {KYB_GRANTS[state.done].purposeText.toLowerCase()}, for{" "}
-            {KYB_GRANTS[state.done].untilLabel}. Northwind's vault keeps the consent record.
-            {state.done === "K2" ? " Its credit desk has read them for the deal sheet." : ""}
+            {state.done === "K1" ? "To do its due diligence" : "To decide on the credit line"},
+            until {endsOn(state.done)}. Northwind's vault keeps the consent record.
+            {state.done === "K2" ? " Its credit desk has already read them." : ""}
           </p>
         </div>
       ) : null}
@@ -376,14 +384,14 @@ export function KybProve() {
   return (
     <Screen title="Prove ownership" page="Prove ownership to Brackenridge" back={BACK}>
       <p className="lede">
-        Brackenridge Bank asks one question before it goes further: does anyone Northwind has not
-        named own 25% or more? You can answer it without showing the ownership table.
+        Brackenridge Bank has one question before it goes further. You can answer it without showing
+        the ownership table.
       </p>
       <section className="card" aria-labelledby="kyb-question">
         <h2 id="kyb-question">The question</h2>
         {view.error !== undefined ? <Problem error={view.error} /> : null}
         {view.data === undefined && view.error === undefined ? (
-          <Loading what="Brackenridge's challenge" />
+          <Loading what="Brackenridge's question" />
         ) : null}
         <p>"Name everyone who owns 25% or more. Is there anyone else?"</p>
         {/* The answer takes the explanation's place, so it is in view where the visitor pressed. */}

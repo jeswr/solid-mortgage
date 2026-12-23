@@ -80,7 +80,7 @@ function LoanPage({ title, children }: { title: string; children: ReactNode }) {
   const [location] = useLocation();
   return (
     <main>
-      <p className="muted small">Commercial Credit · Northwind Logistics LLC</p>
+      <p className="muted small">Northwind Logistics LLC</p>
       <h1>{title}</h1>
       <p className="lede">
         {LOAN.name} · {usd(LOAN.principalUsd)} · {LOAN.termMonths} months at {LOAN.interestRate}% ·{" "}
@@ -336,6 +336,10 @@ function DealSheet({ sheet }: { sheet: Assessment }) {
       <div className="deal">
         <section className="pane" aria-labelledby="coverage-heading">
           <h2 id="coverage-heading">Can the business carry the payment?</h2>
+          <p className="loan-figure">
+            <span data-testid="lender-sheet-dscr">{flow.dscr.toFixed(2)}x</span>{" "}
+            <span className="loan-figure-note">coverage; the loan needs {MIN_COVERAGE}x</span>
+          </p>
           <p className="muted small">Monthly averages over the {flow.months} months read.</p>
           <dl className="loan-sum" data-testid="lender-coverage">
             <dt>Money in</dt>
@@ -351,10 +355,6 @@ function DealSheet({ sheet }: { sheet: Assessment }) {
             <dt className="total">Debt payments with this loan</dt>
             <dd className="total">{monthly(flow.debtServiceUsd)}</dd>
           </dl>
-          <p className="loan-figure">
-            <span data-testid="lender-sheet-dscr">{flow.dscr.toFixed(2)}x</span>{" "}
-            <span className="loan-figure-note">coverage; the loan needs {MIN_COVERAGE}x</span>
-          </p>
           <p className="muted small">
             Cash flow could fall by {usd(headroom)} a month before coverage reaches the minimum.
             Before income tax and owners' withdrawals.
@@ -426,8 +426,7 @@ function DealSheet({ sheet }: { sheet: Assessment }) {
                 <th scope="row">Cash flow</th>
                 <td>Not signed</td>
                 <td>
-                  <Result met words="Read" /> kept by Alder Bank, the only one Northwind lets write
-                  it
+                  <Result met words="Read" /> only Alder Bank may write it
                 </td>
               </tr>
             </tbody>
@@ -486,7 +485,7 @@ export function LoanApplication() {
         />
         <ActionResult
           outcome={assess.outcome}
-          ok="Done. The result is in our credit file."
+          ok="The assessment is in our own credit file."
           refused="Northwind has not let us read its application records."
         />
       </div>
@@ -545,7 +544,7 @@ function Memo({ assessment }: { assessment: CashFlowAssessment }) {
 }
 
 function DeliveredDocuments({ delivered }: { delivered: Delivered }) {
-  const { terms, notice, decision } = delivered;
+  const { terms, notice } = delivered;
   return (
     <div className="deal" data-testid="lender-delivered">
       <section className="pane" aria-labelledby="terms-heading">
@@ -569,9 +568,6 @@ function DeliveredDocuments({ delivered }: { delivered: Delivered }) {
             ))}
           </dl>
         )}
-        {decision === undefined ? null : (
-          <p className="muted small">Decision recorded {dateOnly(decision.issued)}.</p>
-        )}
       </section>
       <section className="pane" aria-labelledby="notice-heading">
         <h2 id="notice-heading">Notice to Northwind</h2>
@@ -584,8 +580,8 @@ function DeliveredDocuments({ delivered }: { delivered: Delivered }) {
             </p>
             <p className="loan-notice">{notice.description}</p>
             <p className="muted small">
-              Sent to Northwind's data vault, where it stays when our access ends. This page shows
-              the copy in our own credit file.
+              Northwind's copy stays in its vault when our access ends. This one is from our own
+              credit file.
             </p>
           </>
         )}
@@ -641,7 +637,7 @@ export function LoanDecision() {
         />
         <ActionResult
           outcome={decide.outcome}
-          ok="Approved. The decision, the terms and the notice are in Northwind's data vault."
+          ok="The decision, the terms and the notice are in Northwind's data vault."
           refused="We may write there only while Northwind's 30-day permission lasts."
         />
       </div>
@@ -726,15 +722,21 @@ export function LoanCovenants() {
   const { outcome, reload } = usePodState(loadCovenants, [LENDER]);
   const run = useAction();
   const again = useAction();
-  const [result, setResult] = useState<CovenantTest | undefined>();
+  const [result, setResult] = useState<
+    { months: CovenantTest["months"]; saved: CashFlowAssessment | undefined } | undefined
+  >();
   const [reread, setReread] = useState<number | undefined>();
   const view = outcome.state === "ok" ? outcome.value : undefined;
-  const test = view?.test;
+  // The result just filed, until the page has read its file again: the months and the verdict
+  // appear together, never months read beside "Not tested yet".
+  const test = view?.test ?? result?.saved;
   const column = (label: string, record: CashFlowAssessment) => ({
     balance: record.averageBalanceUsd,
     coverage: record.debtServiceCoverageRatio,
     label,
   });
+  // Opened before there is a loan (a link into the middle of the tour): nothing is due.
+  const noLoan = view !== undefined && view.origin === undefined && test === undefined;
   const columns = [
     ...(view?.origin === undefined ? [] : [column("When approved", view.origin)]),
     ...(test === undefined ? [] : [column("Quarter 1", test)]),
@@ -748,7 +750,11 @@ export function LoanCovenants() {
         data-testid={test === undefined ? undefined : "lender-quarter"}
       >
         <h2 id="quarter-heading">
-          {test === undefined ? "Quarter 1 test is due" : "Quarter 1 test"}
+          {noLoan
+            ? "Quarterly test"
+            : test === undefined
+              ? "Quarter 1 test is due"
+              : "Quarter 1 test"}
         </h2>
         {columns.length === 0 ? (
           view === undefined ? null : (
@@ -761,11 +767,12 @@ export function LoanCovenants() {
             {...(test === undefined ? { due: "Quarter 1" } : {})}
           />
         )}
-        <p className="muted small">
-          {test === undefined
-            ? "We read the last three months of the cash flow record, which Alder Bank keeps up to date. Northwind prepares no certificate."
-            : `Tested ${dateOnly(test.checkedAt)}.`}
-        </p>
+        {test === undefined && !noLoan ? (
+          <p className="muted small">
+            We read the last three months of the cash flow record, which Alder Bank keeps up to
+            date. Northwind prepares no certificate.
+          </p>
+        ) : null}
         {result === undefined ? null : <MonthsTested rows={result.months} />}
       </section>
       <div className="loan-action">
@@ -777,8 +784,10 @@ export function LoanCovenants() {
           disabled={outcome.state === "loading"}
           onClick={() =>
             void run.run(async () => {
-              const done = await (await journey()).quarterStep(await world(DAY.quarter));
-              setResult(done.test);
+              const here = await world(DAY.quarter);
+              const done = await (await journey()).quarterStep(here);
+              const saved = await (await lender()).readCovenantTest(here, 1);
+              setResult({ months: done.test.months, saved });
               reload();
             })
           }

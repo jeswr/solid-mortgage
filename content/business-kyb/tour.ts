@@ -52,7 +52,7 @@ const STAGE = "Business onboarding";
 export const TOUR: readonly TourStep[] = Object.freeze([
   {
     app: "wallet",
-    body: "You are Jordan Blake: two banks are about to ask who your company is. Both will ask who Northwind Logistics is, who may sign and who owns it. Northwind will keep the answers in its own data vault, a Solid pod acting as a vault.",
+    body: "You are Jordan Blake, and two banks are about to check your company. One will open Northwind's account, the other may give it a credit line. The answers will sit in the company's own data vault, a Solid pod acting as a vault.",
     chapter: "1 The register",
     clock: { day: DAY.register },
     done: { event: read("northwind", "/credentials/") },
@@ -118,7 +118,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Issue ownership record", target: "registry-issue-ownership" },
     app: "registry",
-    body: "Four people own Northwind; press Issue ownership record to sign the table. Jordan holds 42%, Priya 28%, Marcus 18% and Dana 12%. The signed table goes into Northwind's vault. Two of the four cross the 25% line banks care about.",
+    body: "Four people own Northwind; press Issue ownership record to sign the table. The signed table goes into Northwind's vault. Two of the four hold 25% or more, the line banks must check.",
     chapter: "1 The register",
     clock: { day: DAY.register },
     done: { event: write("northwind", "/credentials/anchors/owner-2") },
@@ -147,7 +147,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-kyb-approve-k1" },
     app: "wallet",
-    body: "As Jordan again, press Approve to let Alder Bank read the three records. It needs them to open a business account, and may read them for one year. Alder gets that access and no more, and Northwind keeps the consent record.",
+    body: "As Jordan again, press Approve to let Alder Bank read the three records. It needs them to open a business account. The access covers nothing else, ends after a year, and Northwind can end it sooner.",
     chapter: "2 Opening the account",
     clock: { day: DAY.onboarding },
     done: { event: grant("/credentials/org-identity") },
@@ -204,7 +204,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Prove", target: "wallet-kyb-prove" },
     app: "wallet",
-    body: "As Jordan, press Prove to answer Brackenridge Bank's one question. Asked for a credit line, it first wants to know: does anyone you have not named own 25% or more? This browser answers with a mathematical proof, and no percentages.",
+    body: "As Jordan, press Prove to answer Brackenridge Bank's one question. You want a credit line, and it first asks whether anyone you have not named owns 25% or more. This browser answers with a mathematical proof that gives away no percentages.",
     chapter: "3 The credit line",
     clock: { day: DAY.credit },
     done: { event: write("business-lender", "/kyb/pre-decisions/northwind") },
@@ -231,7 +231,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-kyb-approve-k2" },
     app: "wallet",
-    body: "Brackenridge will proceed; press Approve to let it read the records. To lend, it must see the owners themselves. It asks for the same three records, for 90 days, and its credit desk reads them straight away.",
+    body: "Brackenridge will proceed; press Approve to let it read the records. To lend, it must see who the owners are. It asks for the same three records for 90 days, and its credit desk reads them straight away.",
     chapter: "3 The credit line",
     clock: { day: DAY.credit },
     done: { event: read("northwind", "/credentials/beneficial-ownership", "business-lender") },
@@ -261,7 +261,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Record the sale", target: "registry-record-sale" },
     app: "registry",
-    body: "Marcus Webb sells his 18% to Jordan; at the register, press Record the sale. Three weeks have passed. Halyard signs a new ownership record into Northwind's vault and withdraws the old one.",
+    body: "Marcus Webb has sold his 18% to Jordan: press Record the sale. It is three weeks after the account opened, and you are Imani at the register. Halyard signs a new ownership record into Northwind's vault and withdraws the old one.",
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
     done: { event: write("registry", "/status/list", "registry") },
@@ -289,7 +289,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "business-lender",
-    body: "The deal sheet at Brackenridge now shows Jordan's 42% become 60%. You are Tomas Whitfield, its credit officer. Alder Bank, a separate bank, read the same change into its own file; see under the owners. Nobody sent a form.",
+    body: "You are Tomas Whitfield, Brackenridge's credit officer, and your file is already current. Jordan's 42% is now 60%. Alder Bank, which shares nothing with you, read the same new record into its own file. Nobody sent either bank a form.",
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
     done: { event: read("northwind", "/credentials/beneficial-ownership", "business-lender") },
@@ -314,7 +314,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Close account and withdraw", target: "wallet-kyb-close-alder" },
     app: "wallet",
-    body: "As Jordan, press Close account and withdraw to leave Alder Bank. Alder Bank's access ends, and its next read is refused by the vault. Alder still keeps the due diligence record it must keep.",
+    body: "As Jordan, press Close account and withdraw to leave Alder Bank. Northwind is moving its banking. Alder's access ends, and the vault refuses its next read. Alder still keeps the due diligence record the rules make it keep.",
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
     done: {
