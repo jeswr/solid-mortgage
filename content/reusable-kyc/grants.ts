@@ -84,7 +84,7 @@ export function requestVerifiedIdentity(world: World, time: string): Promise<str
         assignee: webid(world, CARD),
         assigner: webid(world, "alex"),
         description:
-          "Read your KYC attestation from Alder Bank once, to verify your identity for a card application",
+          "Read your identity statement from Alder Bank once, to verify your identity for a card application",
         grantCode: GRANT_CODE,
         iri,
         issued: at(world, time),
@@ -105,12 +105,13 @@ export async function readOneTimeRequest(
   const permissions = request.permissions;
   const only = permissions[0];
   let reason: string | undefined;
-  if (request.grantCode !== GRANT_CODE) reason = `not a ${GRANT_CODE} request`;
+  if (request.grantCode !== GRANT_CODE)
+    reason = "not a request for one read of the identity statement";
   else if (permissions.length !== 1 || only === undefined) reason = "more than one permission";
   else if (only.maxUses !== 1) reason = "not limited to one use";
   else if (only.modes.join(",") !== "Read") reason = "asks for more than reading";
   else if ([...only.targetIris].join(" ") !== attestationUrl(world)) {
-    reason = "names something other than the KYC attestation";
+    reason = "names something other than the identity statement";
   } else if (only.assigneeIri !== webid(world, CARD)) reason = "not for Pennant";
   return { agreement: request, ...(reason === undefined ? {} : { reason }) };
 }
@@ -130,8 +131,11 @@ export async function approveVerifiedIdentity(
   const { reason } = await readOneTimeRequest(world, requestUrl);
   if (reason !== undefined) throw new Error(`the wallet will not approve this request: ${reason}`);
   if ((await statusOf(world.fetchAs("alex"), attestationUrl(world))) !== 200) {
-    throw new Error("there is no KYC attestation in the vault to share");
+    throw new Error("there is no identity statement in the vault to share");
   }
+  // An earlier one-time grant that was used up is closed on record first; otherwise it would still
+  // count as given, and this approval would open nothing.
+  await recordOneTimeUsed(world, time);
   return approveRequest(world, requestUrl, time, { registerOneTime: grantOneTime });
 }
 

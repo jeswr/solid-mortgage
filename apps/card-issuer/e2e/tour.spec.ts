@@ -28,6 +28,8 @@ test("the reusable-KYC tour, all seven steps, with the pods read back", async ({
   await startTour(page);
   await expect(page.getByRole("heading", { level: 1, name: "Your identity" })).toBeVisible();
   await checkPage(page);
+  // Nothing is signed yet, so there is nothing to withdraw: one button.
+  await expect(page.locator('[data-tour="bank-kyc-report-lost"]')).toHaveCount(0);
   await act(page, "attestation");
   await expect(page.getByTestId("bank-kyc-statement")).toBeVisible({ timeout: 60_000 });
   const v1 = await readAs(page, "alex", STATEMENT);
@@ -48,7 +50,7 @@ test("the reusable-KYC tour, all seven steps, with the pods read back", async ({
   // 3. Pennant reads once and checks signature, status and the scheme's list.
   await gotoStep(page, "card-verify", "/card-issuer/apply");
   await act(page, "card-verify");
-  await expect(page.locator(".gates li.pass")).toHaveCount(3, { timeout: 60_000 });
+  await expect(page.locator(".gates li.pass")).toHaveCount(4, { timeout: 60_000 });
   await checkPage(page);
   expect(
     (await readAs(page, "card-issuer", "card-issuer/applications/alex-identity-check")).status,
@@ -61,14 +63,16 @@ test("the reusable-KYC tour, all seven steps, with the pods read back", async ({
   // 5. Asking again is refused.
   await gotoStep(page, "used-up", "/card-issuer/apply");
   await act(page, "used-up");
-  await expect(page.getByTestId("card-refresh-refused")).toContainText("(403)");
+  await expect(page.getByTestId("card-refresh-refused")).toContainText(
+    "Alex's data vault refused.",
+  );
   await checkPage(page);
 
   // 6. The next day: the bank withdraws version 1 and re-issues.
   await gotoStep(page, "reissue", "/bank/kyc");
   await checkPage(page);
   await act(page, "reissue");
-  await expect(page.getByTestId("bank-kyc-withdrawn")).toContainText("Version 1 is withdrawn", {
+  await expect(page.getByTestId("bank-kyc-withdrawn")).toContainText("Withdrawn.", {
     timeout: 60_000,
   });
   await checkPage(page);

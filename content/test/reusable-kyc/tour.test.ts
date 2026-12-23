@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { describe, expect, test } from "vitest";
 import { validateTour } from "../../../packages/tour/src/schema.js";
-import { DAY } from "../../reusable-kyc/facts.js";
+import { DAY, SCREENING_LIST, screenName } from "../../reusable-kyc/facts.js";
 import { reusableKycTotals } from "../../reusable-kyc/ledger.js";
 import {
   dayOfStep,
@@ -71,11 +71,32 @@ describe("the reusable-KYC tour", () => {
   });
 });
 
+describe("words a visitor sees", () => {
+  test("no grant codes, status codes or web jargon in the tour or the Lens", () => {
+    const lens = reusableKycLens();
+    const shown = JSON.stringify([
+      TOUR.map((s) => [s.title, s.body, s.lens, s.realWorld, s.action?.label]),
+      Object.values(lens.labels),
+      Object.values(lens.grants),
+      lens.revokeCaveat,
+    ]);
+    expect(shown).not.toMatch(/\bY1\b|\b40[13]\b|\bresource\b|at source|status list|attestation/i);
+  });
+});
+
+describe("Pennant's simulated screening", () => {
+  test("compares the name with the made-up list, and would report a match", () => {
+    expect(screenName("Alex Rivera")).toEqual({ compared: SCREENING_LIST.length, matches: [] });
+    expect(screenName("Imelda Strand").matches).toEqual(["Imelda Strand-Kovary"]);
+  });
+});
+
 describe("the mountDemo options", () => {
   test("one Lens handle, for the one-time grant", () => {
     const lens = reusableKycLens();
     expect(Object.keys(lens.grants)).toEqual(["/policies/y1"]);
     expect(lens.grants["/policies/y1"]?.until).toMatch(/^Once/);
+    expect(lens.grants["/policies/y1"]?.label).toBe("the one-time permission for Pennant");
     expect(lens.revokeCaveat).toBe(REUSABLE_KYC_REVOKE_CAVEAT);
     expect(lens.ledgerHref).toBe("/wallet/kyc/ledger");
     expect(reusableKycTour().demo).toBe("reusable-kyc");

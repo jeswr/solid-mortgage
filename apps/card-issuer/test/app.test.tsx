@@ -1,9 +1,11 @@
 // AUTHORED-BY Claude Opus 5.5
+import { screenName } from "@mortgage/content/reusable-kyc/facts";
 import { ACTION_TARGETS, TOUR } from "@mortgage/content/reusable-kyc/tour";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
 import { App } from "../src/App.tsx";
+import { IdentityFile } from "../src/IdentityFile.tsx";
 import { org } from "../src/org.ts";
 
 const at = (path: string) => memoryLocation({ path }).hook;
@@ -26,16 +28,60 @@ describe("Pennant Card", () => {
     expect(screen.getByText(/Pennant Card is a fictional organisation\./)).toBeTruthy();
   });
 
-  it("shows the long form open, with the two identity buttons the tour presses", () => {
+  it("offers one main way, keeps the long form folded, and has the buttons the tour presses", () => {
     const { container } = render(<App hook={at("/apply")} />);
     expect(screen.getByRole("heading", { level: 1, name: /Apply for/ })).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Or fill in the form" })).toBeTruthy();
+    const form = screen.getByText("Or fill in the form and send photos of your ID");
+    expect(form.closest("details")?.open).toBe(false);
+    expect(container.querySelectorAll(".button.primary")).toHaveLength(1);
     const use = container.querySelector('[data-tour="card-use-verified-identity"]');
     const check = container.querySelector('[data-tour="card-check-identity"]');
     expect(use?.textContent).toBe("Use verified identity");
     expect(check?.textContent).toBe("Check identity");
-    // Refresh appears only once Pennant has a record of a check, which needs the pods.
+    // "Ask again" appears only once Pennant has a record of a check, which needs the pods.
     expect(container.querySelector('[data-tour="card-refresh-identity"]')).toBeNull();
+  });
+
+  describe("Pennant's identity file", () => {
+    const file = (withdrawnAt?: Date) =>
+      render(
+        <IdentityFile
+          claims={{
+            address: "14 Larch Lane, Marlow, OH 43004",
+            birthDate: "1991-04-12",
+            checks: [
+              { date: "2019-03-14", description: "Photo ID inspected", method: "Documentary" },
+            ],
+            name: "Alex Rivera",
+          }}
+          checkedAt={new Date("2026-09-17T10:22:00Z")}
+          certifiedOn="2026-08-14"
+          screening={screenName("Alex Rivera")}
+          {...(withdrawnAt === undefined ? {} : { withdrawnAt })}
+        >
+          <p>Ask</p>
+        </IdentityFile>,
+      ).container;
+
+    it("answers a compliance head: how fresh, who screens, what is kept, who is liable", () => {
+      const container = file();
+      expect(container.querySelectorAll(".gates .pass")).toHaveLength(4);
+      expect(screen.getByText(/Photo ID, Mar 14, 2019/)).toBeTruthy();
+      expect(screen.getByTestId("card-screening").textContent).toContain("simulated list");
+      expect(screen.getByText(/5 years after the account closes or goes dormant/)).toBeTruthy();
+      const liability = screen.getByTestId("card-liability").textContent;
+      expect(liability).toContain("KRS-RA-0042");
+      expect(liability).toContain("31 CFR 1020.220(a)(6)");
+    });
+
+    it("shows a withdrawn statement as failed, with when Pennant found out", () => {
+      const container = file(new Date("2026-09-18T09:35:00Z"));
+      expect(container.querySelector('[data-gate="status"]')?.className).toBe("fail");
+      expect(container.querySelector('[data-gate="status"]')?.textContent).toContain(
+        "Sep 18, 2026, 9:35 AM",
+      );
+      expect(container.querySelectorAll(".gates .pass")).toHaveLength(3);
+    });
   });
 
   it("owns the tour's card-issuer steps, all on the apply page", () => {

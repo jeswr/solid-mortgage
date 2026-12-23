@@ -110,6 +110,10 @@
 }
 
 @media (max-width: 40rem) {
+  .mh-held {
+    padding-top: 0;
+  }
+
   .mh-held-history li {
     grid-template-columns: 1fr;
   }

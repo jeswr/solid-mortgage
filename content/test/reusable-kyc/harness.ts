@@ -17,6 +17,7 @@ import {
   listOneTimeGrants,
   makeGrantOneTime,
   runAgentsOnHost,
+  watchResource,
 } from "../../../packages/pod-runtime/dist/agents/index.js";
 import { createNodePodHost, type PodHost } from "../../../packages/pod-runtime/dist/node.js";
 import {
@@ -30,6 +31,7 @@ import {
 import { agents as mortgageAgents } from "../../mortgage/journey.js";
 import type { World } from "../../mortgage/world.js";
 import { ORGS } from "../../orgs.js";
+import { reusableKycChanged } from "../../reusable-kyc/agents.js";
 import { DAY } from "../../reusable-kyc/facts.js";
 import type { GrantOneTime } from "../../reusable-kyc/grants.js";
 
@@ -48,6 +50,8 @@ export interface Harness {
   world(day?: number): World;
   /** The runtime's one-time-grant service, called as Alex (the pod owner). */
   grantOneTime: GrantOneTime;
+  /** Pennant's page subscribing to a resource, as `watch` of the pod runtime does. */
+  watch(topic: string): Promise<unknown>;
   pendingOneTime(): Promise<{ path: string; agent: string }[]>;
   stop(): void;
 }
@@ -95,6 +99,12 @@ export async function createHarness(): Promise<Harness> {
   // Cairn's back office, as apps/wallet/src/agent.ts runs it: expiry first, on every inbox write.
   const runner = runAgentsOnHost({
     agents: {
+      // Pennant's, as apps/card-issuer/src/agent.ts runs it.
+      "card-issuer": {
+        changed: async (message, ctx) => {
+          await reusableKycChanged(message, ctx, () => worldFor(ctx));
+        },
+      },
       wallet: {
         inbox: async (_message, ctx) => {
           await mortgageAgents.walletApplyExpiries(worldFor(ctx));
@@ -122,6 +132,7 @@ export async function createHarness(): Promise<Harness> {
     log,
     pendingOneTime: () => listOneTimeGrants(alex, ORIGIN),
     runner,
+    watch: (topic) => watchResource(host.fetchAs("card-issuer"), topic, { app: "card-issuer" }),
     stop: () => runner.stop(),
     world: (day = state.day) => ({
       calendar,

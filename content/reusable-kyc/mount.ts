@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * What an app passes to `mountDemo()` on a reusable-KYC page, mirroring `../moving-house/mount.ts`:
- * Alex's drawers, the Y1 grant handle, the bookkeeping drawers, the caveat under a refusal, and the
+ * Alex's drawers, the one-time grant handle, plain names, the bookkeeping drawers, the caveat under a refusal, and the
  * tour. `isReusableKycPage` tells an app which demo a page belongs to.
  *
  *   const kyc = isReusableKycPage(location.pathname, "bank", location.search);
@@ -12,8 +12,9 @@
 import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
-import { DEMO, GRANT_CODE } from "./facts.js";
+import { DEMO } from "./facts.js";
 import { POLICY_PATH, PURPOSE_TEXT, UNTIL_LABEL } from "./grants.js";
+import { ONE_TIME_LABEL, REUSABLE_KYC_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
 
 /** The demo's holder, from the holder registry: Alex. */
@@ -27,16 +28,17 @@ export const REUSABLE_KYC_DRAWERS: readonly { path: string; label: string }[] = 
   { label: "Identity", path: "/identity/" },
   { label: "Profile", path: "/profile/" },
   { label: "Inbox", path: "/inbox/" },
-  { label: "Policies", path: "/policies/" },
+  { label: "Sharing agreements", path: "/policies/" },
   { label: "Consent records", path: "/consents/" },
 ]);
 
 /** The caveat under the refused read (`{org}` and `{holder}` are filled in). */
 export const REUSABLE_KYC_REVOKE_CAVEAT =
-  "{org} keeps its record of the check it made, as it must. What has ended is its access to {holder}'s statement.";
+  "{org} keeps the statement it checked, as a bank must. What has ended is its access to {holder}'s vault.";
 
 export interface ReusableKycLensOptions {
   drawers: { path: string; label: string }[];
+  labels: Record<string, string>;
   grants: Record<string, { label: string; purpose?: string; until?: string }>;
   recordDrawers: string[];
   revokeCaveat: string;
@@ -48,8 +50,9 @@ export function reusableKycLens(): ReusableKycLensOptions {
   return {
     drawers: REUSABLE_KYC_DRAWERS.map((drawer) => ({ ...drawer })),
     grants: {
-      [`/${POLICY_PATH}`]: { label: GRANT_CODE, purpose: PURPOSE_TEXT, until: UNTIL_LABEL },
+      [`/${POLICY_PATH}`]: { label: ONE_TIME_LABEL, purpose: PURPOSE_TEXT, until: UNTIL_LABEL },
     },
+    labels: { ...REUSABLE_KYC_LABELS },
     grantsHref: appUrl("wallet", "kyc"),
     ledgerHref: appUrl("wallet", "kyc/ledger"),
     recordDrawers: ["/inbox/", "/policies/", "/consents/"],

@@ -82,7 +82,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Save address", target: "wallet-mh-save-address" },
     app: "wallet",
-    body: "Alex changes it once. Cairn checks it against the deed receipt from closing, already in the vault. Look at Unit: Apt 3 is left over from the old flat, and Alex has not noticed. Press Save address.",
+    body: "Alex changes the address once, and misses that Apt 3 is left over from the old flat. Cairn checks the street against the deed receipt from closing, already in the vault. Press Save address.",
     chapter: "1 One address",
     clock: { day: DAY.moved },
     done: { event: write("alex", "/profile/address", "alex") },
@@ -109,7 +109,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-mh-approve" },
     app: "wallet",
-    body: "Alex ticks the six organisations that should know. Each may read this one record, for one purpose, until Alex says stop. Alder Bank, Ledgerly and Marigold read it as soon as they are told. Press Approve.",
+    body: "Alex tells six organisations with one Approve. Each may read this one record, for one purpose, until Alex says stop. Alder Bank, Ledgerly and Marigold read it as soon as they are told. Press Approve.",
     chapter: "2 Who should know",
     clock: { day: DAY.moved },
     done: { event: write("alex", "/profile/address.dprod", "alex") },
@@ -144,7 +144,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Update licence", target: "state-update-licence" },
     app: "state",
-    body: "You are now on the state's website, signed in as Alex. The state read the new address and checked it against the recorded deed. Press Update licence: it signs a new licence and withdraws the old one.",
+    body: "You are now on the state's website, which has read Alex's new address and checked it against the recorded deed. Press Update licence: the state signs a new licence and withdraws the old one.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
     done: { event: write("alex", "/identity/driver-licence", "state") },
@@ -172,7 +172,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "county",
-    body: "You are now at the county treasurer's office. Opening Alex's record read the new address, so the next tax bill goes to Larch Lane. The system queries the unit: this parcel is a house.",
+    body: "You are now at the county treasurer, whose next tax bill will go to Larch Lane. Opening this page read the address from Alex's vault. The treasurer's system queries the unit, because this parcel is a house.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
     done: {},
@@ -195,7 +195,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "insurer",
-    body: "You are now on the insurer's site, in Alex's car policy. It read the new address and rated the car where it is now kept. The ZIP code is the same, so the illustrative premium does not change.",
+    body: "You are now in Alex's car policy, which has the new address and the same illustrative premium, because the ZIP code has not changed. The insurer read the address when you opened this page.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
     done: {},
@@ -218,7 +218,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "You are back in Alex's wallet. The vault's log shows six readers. Alder Bank, Ledgerly and Marigold read when Alex approved them; the state, county and insurer when you opened their pages. Each updated its own file.",
+    body: "Back in Alex's wallet, the vault's log shows that six organisations have read the one record. Alder Bank, Ledgerly and Marigold read it when Alex approved them; the others when you opened their pages.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
     done: {},
@@ -260,7 +260,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Save correction", target: "wallet-mh-correct-unit" },
     app: "wallet",
-    body: "A week later Alex spots Apt 3: a house has no flat number. Press Save correction and watch the list. Five organisations read the address again and update their files. Alder Bank asks too, and the vault refuses.",
+    body: "A week later Alex spots Apt 3 and corrects it once. Press Save correction and watch the list. Five organisations read the address again and update their files. Alder Bank asks too, and the vault refuses.",
     chapter: "4 Taking one away",
     clock: { day: DAY.correction },
     done: {

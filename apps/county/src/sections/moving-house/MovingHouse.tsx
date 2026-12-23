@@ -117,7 +117,7 @@ export function MovingTreasurer() {
   const opened = outcome.state === "ok" ? outcome.value : undefined;
   return (
     <div className="mh-held">
-      <h1>County treasurer: tax bill address</h1>
+      <h1>Treasurer: tax bill address</h1>
       <p>Parcel 010-204417-00. Owner: Alex Rivera.</p>
       {outcome.state === "loading" ? <p role="status">Opening the record…</p> : null}
       {outcome.state === "error" ? <p role="alert">{outcome.message}</p> : null}
