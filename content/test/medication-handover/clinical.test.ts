@@ -65,6 +65,7 @@ describe("the dispensing check", () => {
     ]);
     expect(hold).toEqual(["simvastatin"]);
     expect(checks[0]?.action).toContain("due Nov 4");
+    expect(checks[0]?.action).toContain("Ask the hospital prescriber today");
     expect(checks[1]?.finding).toContain("Ibuprofen 400 mg, which we last supplied, is stopped");
   });
 
@@ -88,6 +89,18 @@ describe("the dispensing check", () => {
       action: "Do not supply. Contact the prescriber.",
       result: "action",
     });
+  });
+
+  test("the allergy finding names what is to be supplied, however many items there are", () => {
+    expect(checkOf(discharge, "allergy")?.finding).toMatch(
+      /Not related to (lisinopril and atorvastatin|atorvastatin and lisinopril)\./,
+    );
+    expect(checkOf({ ...discharge, prescriptions: ["lisinopril"] }, "allergy")?.finding).toMatch(
+      /Not related to lisinopril\.$/,
+    );
+    expect(checkOf({ ...discharge, prescriptions: [] }, "allergy")?.finding).toMatch(
+      /Nothing to supply yet\.$/,
+    );
   });
 
   test("a dose above the usual range needs a query", () => {

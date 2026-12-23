@@ -108,7 +108,8 @@ export interface MedicineChange {
  * The ward misses one thing: atorvastatin was started in place of Rosa's old statin, and nobody
  * recorded a decision on simvastatin, so both stay on the list. Duplications of this kind at
  * discharge are documented where a ward drug stands in for a home one (Maxwell et al. 2021,
- * doi:10.1093/ajhp/zxab219). The pharmacy holds the refill; the practice stops it.
+ * doi:10.1093/ajhp/zxab219). The pharmacist holds the refill, settles it with the hospital
+ * prescriber the same day and tells Rosa which one to take; the practice stops the old one.
  */
 export const DISCHARGE_CHANGES: readonly MedicineChange[] = Object.freeze([
   {
@@ -134,6 +135,25 @@ export const DISCHARGE_CHANGES: readonly MedicineChange[] = Object.freeze([
   },
 ]);
 
+/**
+ * The pharmacist's call to the hospital prescriber on the discharge day, before she supplies
+ * anything (step 4). What she then tells Rosa goes with the hold, into Rosa's vault, so nobody
+ * takes both statins in the week before the practice takes the old one off the list.
+ */
+export const PRESCRIBER_CALL = Object.freeze({
+  answer:
+    "Atorvastatin replaces simvastatin. She should not take both. Leaving simvastatin on the list was an oversight.",
+  question: "Two statins are on Rosa's list. Should she take both?",
+  time: "3:40 PM",
+  with: "Dr Paul Adeyemi, hospital physician",
+});
+
+/** What Rosa is told, in the pharmacist's words. */
+export const TOLD_ROSA = "Take atorvastatin only. Do not take simvastatin.";
+
+/** The instruction recorded with a held refill: what to take, and who confirmed it. */
+export const HOLD_INSTRUCTION = `${TOLD_ROSA} Confirmed by phone with ${PRESCRIBER_CALL.with}.`;
+
 /** What the practice changes a week later (step 6): the duplicate statin. */
 export const PRACTICE_CHANGE: MedicineChange = Object.freeze({
   kind: "stopped",
@@ -155,9 +175,9 @@ export const ALLERGY = Object.freeze({
 
 /**
  * The clinicians behind each change (all fictional). In a US hospital a prescriber orders a
- * change; the ward pharmacist reconciles the list against those orders and records it. A
- * community pharmacist may hold a refill but not take a medicine off the list: that is the
- * practice's decision.
+ * change; the ward pharmacist reconciles the list against those orders and records it. In this
+ * demo the community pharmacist may hold a refill, but only a prescriber takes a medicine off
+ * the list.
  */
 export const CLINICIANS = Object.freeze({
   hospitalPrescriber: "Dr Paul Adeyemi, hospital physician",

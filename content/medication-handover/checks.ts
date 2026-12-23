@@ -31,7 +31,7 @@ const INTERACTIONS: readonly { pair: [DrugClass, DrugClass]; risk: string }[] = 
   { pair: ["ACE inhibitor", "NSAID"], risk: "together they can harm the kidneys" },
 ];
 
-/** Usual adult daily dose, in mg (US labels), for the items this pharmacy may be asked for. */
+/** The daily doses, in mg, this demo's check accepts without a query. Not clinical guidance. */
 const DAILY_RANGE: Readonly<Record<string, [number, number]>> = {
   "29046": [10, 40],
   "83367": [10, 80],
@@ -104,7 +104,11 @@ function allergyCheck({ allergies, lines, prescriptions }: CheckInput): Check {
     finding:
       allergies.length === 0
         ? "No allergy on record."
-        : `${known}. Neither item to supply is related.`,
+        : `${known}. ${
+            toSupply.length === 0
+              ? "Nothing to supply yet."
+              : `Not related to ${words(toSupply.map((line) => line.now.ingredient))}.`
+          }`,
     id: "allergy",
     result: "clear",
     title: "Allergy",
@@ -166,7 +170,7 @@ function duplicateCheck(input: CheckInput): { check: Check; hold: MedicineKey[] 
           ? "Query with the prescriber before supply."
           : `Hold the ${words(older.map((line) => line.now.ingredient))} refill${
               due === undefined ? "" : ` (due ${dateLabel(due)})`
-            }. Ask Rosa not to take both, and to raise it at her follow-up. Only a prescriber can take it off the list.`,
+            }. Ask the hospital prescriber today which one she should take, and tell her.`,
       finding: `Two ${drugClass}s are active: ${words(both.map((line) => nameOf(line.now)))}. No reason on the list for both.`,
       id: "duplicates",
       result: "action",
@@ -185,9 +189,7 @@ function doseCheck({ lines, prescriptions }: CheckInput): Check {
     const strength = Number(/([\d.]+) mg/.exec(line.now.product)?.[1]);
     // Both prescriptions are one tablet a day, so the strength is the daily dose.
     const inRange = range !== undefined && strength >= range[0] && strength <= range[1];
-    const usual =
-      range === undefined ? "no range held" : `usual ${range[0]} to ${range[1]} mg a day`;
-    (inRange ? within : outside).push(`${nameOf(line.now)} (${usual})`);
+    (inRange ? within : outside).push(nameOf(line.now));
   }
   if (outside.length > 0) {
     return {

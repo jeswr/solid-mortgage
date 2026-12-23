@@ -220,6 +220,10 @@ h2 {
   background: var(--rb-amber-soft);
 }
 
+.aside p {
+  margin: 0;
+}
+
 .code {
   font-variant-numeric: tabular-nums;
 }

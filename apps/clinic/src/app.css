@@ -247,6 +247,18 @@ h2 {
   border-radius: 6px;
 }
 
+.filed {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  background: var(--ll-paper);
+  border: 1px solid var(--ll-line);
+  border-radius: 6px;
+}
+
+.filed h3 {
+  margin-top: 0;
+}
+
 .before-after .after {
   border-color: var(--ll-green);
 }

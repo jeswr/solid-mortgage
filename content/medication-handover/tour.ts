@@ -68,7 +68,7 @@ const STAGE_WEEK = "A week later";
 export const TOUR: readonly TourStep[] = Object.freeze([
   {
     app: "wallet",
-    body: "You are Rosa Rivera, 68, leaving hospital with the list you keep yourself: four medicines and one allergy, in your data vault. The Solid Lens, this panel, shows each read and write. An idealised future; every clinical detail is fictional.",
+    body: "You are Rosa Rivera, 68, leaving hospital with the medication list you keep yourself. It holds four medicines and one allergy, in your data vault. The Solid Lens, this panel, shows each read and write. An idealised future; every clinical detail is fictional.",
     chapter: "1 Leaving hospital",
     clock: { day: DAY.discharge },
     // Completes when the page has read the allergy, its last read.
@@ -93,7 +93,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Sign", target: "hospital-sign-discharge" },
     app: "hospital",
-    body: "Now you are Imani Brooks, ward pharmacist, checking Rosa's list against the doctor's discharge orders. Ibuprofen stops, lisinopril goes up, atorvastatin is new. One thing is missed: Rosa's old statin stays on the list. Press Sign to write the changes to her vault.",
+    body: "As Imani Brooks, ward pharmacist, sign the doctor's three changes to Rosa's list. Ibuprofen stops, lisinopril goes up, atorvastatin is new. One thing is missed: Rosa's old statin, simvastatin, stays on the list. Press Sign to write the changes to her vault.",
     chapter: "1 Leaving hospital",
     clock: { day: DAY.discharge },
     done: { event: write("rosa", "/discharge/summary", "hospital") },
@@ -125,7 +125,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-med-approve" },
     app: "wallet",
-    body: "You are Rosa again, at home, deciding who may see your list. Corner Dispensary and Larch Lane Family Practice have asked, and your son Alex helps with your care. Each gets a different scope. The hospital's access, for the stay only, ends. Press Approve.",
+    body: "As Rosa, decide who may see your list. You are asked about the pharmacy, Corner Dispensary, your doctor's practice, Larch Lane, and your son Alex. Each may see or do something different. The hospital's access, for the stay only, ends. Press Approve.",
     chapter: "1 Leaving hospital",
     clock: { day: DAY.discharge },
     done: { event: grant("/medications/dispenses/") },
@@ -144,7 +144,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "grant", label: "Pharmacy, practice and Alex" },
         { kind: "grant", label: "The hospital's access ends" },
       ],
-      headline: "Three people may see the list, each with a different scope",
+      headline: "Two organisations and Alex may see the list, each with different access",
     },
     mode: "interactive",
     path: "health/requests",
@@ -157,7 +157,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Dispense", target: "pharmacy-dispense" },
     app: "pharmacy",
-    body: "Now you are Grace Liu, pharmacist, checking Rosa's list before you supply anything. It is compared with your last supply and her allergy. The check finds two statins, so the simvastatin refill is held. Press Dispense.",
+    body: "As pharmacist Grace Liu, you find two statins on Rosa's list, so you call the hospital doctor. He confirms atorvastatin replaces simvastatin. You hold the old refill and tell Rosa to take atorvastatin only. Press Dispense.",
     chapter: "2 The pharmacy",
     clock: { day: DAY.discharge },
     done: { event: write("pharmacy", "/dispensing/rosa-atorvastatin-day-53", "pharmacy") },
@@ -172,10 +172,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     lens: {
       chips: [
         { kind: "pod read", label: "Medicines and allergies" },
-        { kind: "pod write", label: "Two supplies, one hold" },
+        { kind: "pod write", label: "Two supplies, one hold, what Rosa was told" },
       ],
-      headline:
-        "The pharmacist sees what changed and why, before she dispenses. No fax, no retyping",
+      headline: "The pharmacist sees what changed and why, before she dispenses. No retyping",
     },
     mode: "interactive",
     path: "queue",
@@ -187,7 +186,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "pharmacy",
-    body: "Corner Dispensary read Rosa's medicines, the reason for each change and her allergy. It did not read the discharge summary, because Rosa did not share it. Open Not shared in this panel: it is worked out from what was really read.",
+    body: "Corner Dispensary read Rosa's medicines and allergy, but not the discharge summary. Rosa did not share it with them. Open Not shared in this panel: it is worked out from what was really read.",
     chapter: "2 The pharmacy",
     clock: { day: DAY.discharge },
     done: {},
@@ -208,7 +207,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Save", target: "clinic-save-consultation" },
     app: "clinic",
-    body: "A week later you are Dr Lena Marsh, Rosa's family doctor, and her list shows two statins. You see the hospital's reasons and the pharmacy's hold. As prescriber, you decide: press Save to stop simvastatin, with your name and your reason.",
+    body: "As Dr Lena Marsh, Rosa's family doctor, take the old statin off her list at the follow-up visit. You see the hospital's reasons and the pharmacy's hold. Press Save to stop simvastatin, and to file the visit in the practice's own chart.",
     chapter: "3 The practice",
     clock: { day: DAY.consultation },
     done: { event: write("clinic", "/consultations/rosa-day-60", "clinic") },
@@ -227,7 +226,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "pod write", label: "The practice's own visit record" },
       ],
       headline:
-        "The practice changes the same list. Its own visit record points to it instead of retyping it",
+        "The practice changes the same list, and files the decision and the list in its own chart",
     },
     mode: "interactive",
     path: "consultation",
@@ -240,7 +239,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Refresh", target: "pharmacy-refresh" },
     app: "pharmacy",
-    body: "You are Grace Liu again: press Refresh to read Rosa's list. Simvastatin now shows as stopped by Dr Marsh, with her reason, so the held refill can be closed. The practice and the pharmacy never exchanged a message.",
+    body: "As pharmacist Grace Liu, press Refresh to see what the practice changed. Simvastatin now shows as stopped by Dr Marsh, with her reason, so the held refill can be closed. The practice did not have to send the pharmacy a message.",
     chapter: "3 The practice",
     clock: { day: DAY.consultation },
     done: { event: read("rosa", "/medications/simvastatin", "pharmacy") },
@@ -262,7 +261,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "You are Alex, Rosa's son, reading her list in your own wallet. It is the one the doctor and the pharmacy use: what to take and when, what changed, what stopped, and why. You can read it. You cannot change it.",
+    body: "As Alex, Rosa's son, you see in your own wallet what she should take now, and what has stopped. It is the list the doctor and the pharmacy use, with the reason for each change. You can read it. You cannot change it.",
     chapter: "3 The practice",
     clock: { day: DAY.consultation },
     done: { event: read("rosa", "/medications/simvastatin", "alex") },
@@ -287,7 +286,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Withdraw", target: "wallet-med-revoke-pharmacy" },
     app: "wallet",
-    body: "You are Rosa, moving to a pharmacy nearer home. Press Withdraw. Corner Dispensary is told, tries your list once more, and is refused. It keeps its own dispensing records, as the law requires.",
+    body: "As Rosa, you change pharmacy, so end Corner Dispensary's access to your list. Press Withdraw. It is told, tries your list once more, and is refused. It keeps its own dispensing records, as the law requires.",
     chapter: "4 Changing pharmacy",
     clock: { day: DAY.changePharmacy },
     done: { event: denied("/medications/", "pharmacy") },
@@ -314,7 +313,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "Counted from the vault's own log: one list, three organisations writing to it, who read it, every change with a name and a reason, and the one read the vault refused.",
+    body: "One list, three organisations writing to it, and every change signed with a reason. All of it is counted from the vault's own log, with who read the list and the one read the vault refused.",
     chapter: "Summary",
     clock: { day: DAY.changePharmacy },
     done: {},

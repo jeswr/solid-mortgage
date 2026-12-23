@@ -276,6 +276,37 @@ a {
   margin: 0.5rem 0 0;
 }
 
+.call {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--rx-line);
+  border-left: 8px solid var(--rx-green);
+  background: var(--rx-paper);
+}
+
+.call h3 {
+  margin-top: 0;
+}
+
+.call dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.call dt {
+  font-weight: 700;
+}
+
+.call dd {
+  margin: 0;
+}
+
+.call p {
+  margin: 0;
+}
+
 .scope {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
