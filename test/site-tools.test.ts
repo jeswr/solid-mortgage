@@ -28,7 +28,7 @@ import {
   VERCEL_JSON,
   vercelConfig,
 } from "../tools/site-routes.mjs";
-import { expectedDocuments, staleDocuments } from "../tools/vocab-deploy.mjs";
+import { expectedDocuments, reasonToWait, staleDocuments } from "../tools/vocab-deploy.mjs";
 
 describe("site routes", () => {
   it("vercel.json is generated from tools/site-routes.mjs", () => {
@@ -233,9 +233,23 @@ describe("Vercel deployments", () => {
     expect(await staleDocuments(expected, serving(old))).toEqual(["/mort", "/mort/shapes"]);
   });
 
-  it("an outage is not taken for an old version", async () => {
+  it("an outage or a refusal is not taken for an old version", async () => {
     const expected = { "/mort": "x" };
-    await expect(staleDocuments(expected, serving(expected, 503))).rejects.toThrow(/503/);
+    for (const status of [403, 429, 503])
+      await expect(staleDocuments(expected, serving(expected, status))).rejects.toThrow(
+        new RegExp(String(status)),
+      );
+  });
+
+  it("a commit is deployed once, and never beside a deployment in progress", () => {
+    const deployed = (state: string, commit: string) => ({
+      state,
+      meta: { vocabCommitSha: commit },
+    });
+    expect(reasonToWait([], "new")).toBeNull();
+    expect(reasonToWait([deployed("READY", "old"), deployed("ERROR", "new")], "new")).toBeNull();
+    expect(reasonToWait([deployed("READY", "new")], "new")).toMatch(/already deployed/);
+    expect(reasonToWait([{ readyState: "BUILDING" }], "new")).toMatch(/in progress/);
   });
 });
 

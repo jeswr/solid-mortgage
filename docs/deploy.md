@@ -36,11 +36,11 @@ that commit.
   still counts, so other branches must not create one.
 
 `apps/vocab/vercel.json` deploys only `main`. The vocabulary site also has a workflow,
-`.github/workflows/vocab-deploy.yml`: every two hours it compares what the site serves with
-`main` and deploys if they differ, so a deployment that Vercel refused or never started is made
+`.github/workflows/vocab-deploy.yml`: every two hours it compares the Turtle the site serves at
+`/mort`, `/mort/shapes` and `/shapes` with `main` and deploys if they differ, so a deployment that Vercel refused or never started is made
 later without anyone redeploying by hand. It needs a repository secret, `VERCEL_TOKEN` (the same
-token `solid-sdk` uses); without it, it only warns. `node tools/vocab-deploy.mjs` shows what is
-out of date.
+token `solid-sdk` uses); without it, it only warns. After a change to the pages alone,
+run it by hand with `force`. `node tools/vocab-deploy.mjs --check` shows what is out of date.
 
 To check a build locally before it ships: `pnpm run build`, then `pnpm run preview` serves
 `dist/` with the same routing rules, and `pnpm run test:e2e:site` runs the acceptance suite
