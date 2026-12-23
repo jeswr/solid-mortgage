@@ -62,7 +62,13 @@ test("home: title, order, demos, launcher and join-in links", async ({ page }) =
   await expect(
     page.getByRole("list", { name: "Single interactions" }).getByRole("article").first(),
   ).toHaveAttribute("id", "demo-moving-house");
-  const mortgage = page.locator("#demo-mortgage");
+  // The mortgage opens the list, with its two routes.
+  const mortgage = page.locator("#demos").getByRole("article").first();
+  await expect(mortgage).toHaveAttribute("id", "demo-mortgage");
+  await expect(mortgage.getByRole("link", { name: /^Five-minute version/ })).toHaveAttribute(
+    "href",
+    "/welcome/?tour=mortgage&step=welcome&route=short",
+  );
   await expect(mortgage.getByRole("heading", { level: 3 })).toHaveText("Buying a home");
   await expect(mortgage.getByRole("link", { name: /^Read the story first/ })).toHaveAttribute(
     "href",
@@ -262,6 +268,20 @@ test("the finder: a visitor finds the demos about their work, by keyboard, and B
   await expect(page.locator("#demos").getByRole("article")).toHaveCount(1);
   await page.getByRole("link", { name: /^Reuse it for a claim/ }).click();
   await expect(page.locator("#demo-motor-claim")).toBeInViewport();
+});
+
+// It took a quarter of the front page to say that nothing had happened yet.
+test("the Lens is folded away until the visitor is on the tour", async ({ page }) => {
+  test.setTimeout(120_000);
+  const lens = page.locator("solid-lens");
+  await page.goto("./");
+  await expect(lens).toHaveAttribute("collapsed", "", { timeout: 60_000 });
+  await expect(
+    lens.getByRole("button", { name: "Expand the Solid Lens", exact: true }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await page.goto("./?tour=mortgage&step=welcome");
+  await expect(lens.getByRole("button", { name: "Do it for me" })).toBeVisible({ timeout: 60_000 });
+  await expect(lens).not.toHaveAttribute("collapsed", "");
 });
 
 test("the finder starts a role's first demo at its first step", async ({ page }) => {
