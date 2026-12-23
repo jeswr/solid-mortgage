@@ -326,7 +326,9 @@ function JobCard() {
           </ul>
           <PhotoGrid photos={opened.photos} />
         </>
-      ) : sent ? null : (
+      ) : sent ? null : job === undefined ? (
+        <p className="muted">Opens once Alex shares the damage report and photos.</p>
+      ) : (
         <p>
           Alex has shared Wrenfield's damage report and two photos. Writing the estimate opens them
           and prices the work.
@@ -375,7 +377,7 @@ function JobCard() {
         <>
           <p className="ok" role="status" data-testid="job-invoice">
             Invoice filed in Alex's claim file. Wrenfield matched it to the estimate and approved
-            its share. Our access to Alex's records has ended.
+            its share.
           </p>
           <div className="two">
             <div>

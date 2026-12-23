@@ -27,7 +27,7 @@ export { MotorClaimsDesk } from "./Desk.tsx";
 /** What the claim permission covers, one line per record, with the reason. */
 const ASKS = [
   ["Your driver's licence", "To confirm who you are"],
-  ["Your auto policy", "To confirm the car was covered that day"],
+  ["Your auto policy", "The one we issued you, to confirm the car was covered that day"],
   ["This claim file", "Your report and photos. We add our damage report and letter"],
 ] as const;
 
