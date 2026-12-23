@@ -31,9 +31,16 @@ that commit.
   assembles `dist/<slug>/`, `dist/pods-sw.js`, `dist/agents/` and `dist/video/`.
 - A single-page fallback per slug, `noindex` headers on every response, a year's caching for
   hashed assets, and cross-origin isolation only on `/wallet/prove` and `/wallet/lending/prove`.
-- `ignoreCommand` `node tools/vercel-ignore.mjs`: production (merges to `main`) always builds; a
-  preview builds only for a pull request labelled `preview` or a `preview/…` branch, which
-  keeps the project under Hobby's daily deployment limit.
+- `git.deploymentEnabled`: only `main` and branches named `preview/…` are deployed. Vercel's Hobby
+  plan allows 100 deployments a day across all projects, and one that an `ignoreCommand` skips
+  still counts, so other branches must not create one.
+
+`apps/vocab/vercel.json` deploys only `main`. The vocabulary site also has a workflow,
+`.github/workflows/vocab-deploy.yml`: every two hours it compares the Turtle the site serves at
+`/mort`, `/mort/shapes` and `/shapes` with `main` and deploys if they differ, so a deployment that Vercel refused or never started is made
+later without anyone redeploying by hand. It needs a repository secret, `VERCEL_TOKEN` (the same
+token `solid-sdk` uses); without it, it only warns. After a change to the pages alone,
+run it by hand with `force`. `node tools/vocab-deploy.mjs --check` shows what is out of date.
 
 To check a build locally before it ships: `pnpm run build`, then `pnpm run preview` serves
 `dist/` with the same routing rules, and `pnpm run test:e2e:site` runs the acceptance suite
