@@ -1,65 +1,65 @@
 ---
 title: A business loan from live data
 script: Small business loan
-target: 3:00 · about 390 words
+target: 2:10 · about 340 words
 steps: publish-cash-flow, tax-compliance, apply, assessment, decision, monitoring, quarter, revoke, ledger
 ---
-<!-- AUTHORED-BY Claude Fable 5.2 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
+<!-- AUTHORED-BY Claude Fable 5.2 and Claude Opus 5.6 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
 <!-- Spoken words must stay equal to docs/rebuild/video-scripts.md: `record.ts --check` compares them. -->
 
 ## Borrowing to grow {#intro}
 
 [do: card title]
-Northwind Logistics wants a loan for new equipment. A lender will ask for a year of bank statements, tax records, and the company's ownership.
+Northwind Logistics moves refrigerated freight. It wants to borrow a hundred and fifty thousand dollars for two trucks. A lender will ask for a year of bank statements, tax records, and proof of who owns the company.
 
 [do: card reuse]
-Northwind keeps its data in a data vault: a Solid pod the company controls, acting as a vault. It already proved who it is and who owns it, when it opened its bank account. That work does not need doing twice.
+Northwind keeps its records in a data vault: a Solid pod, acting as a vault, that the company controls. It showed who it is, and who owns it, when it opened its bank account. That work does not need doing twice.
 
 ## Data from the source {#source}
 
 [do: step publish-cash-flow]
 [do: act]
-Northwind asks its bank to keep a record of its cash flow up to date in the company's data vault. The bank publishes the business's own data to the business.
+Jordan, who runs the company, starts at its own bank. The bank writes a monthly summary of the account into Northwind's vault, and will keep it up to date. It cannot read it back.
 
 [do: step tax-compliance]
 [do: act]
-The state revenue department confirms that Northwind's tax filings are up to date.
+The state confirms that Northwind's tax returns are filed. It gives a band for turnover, and not the figure.
 
 ## The application {#apply}
 
 [do: step apply]
 [do: act]
-The lender asks for four things: identity, ownership, tax status and cash flow. Northwind approves, for thirty days, for one purpose: a credit decision.
+The lender, Brackenridge Bank, asks for four things: identity, ownership, tax and cash flow. Jordan says yes, for thirty days, and for this one decision.
 
 [do: step assessment]
 [do: act]
-The lender reads twelve months of cash flow at source. No statements are exported, and nothing is retyped. Each signature is checked.
+Tomas, the credit officer, reads all four straight from the vault. Nothing is exported, and nothing is retyped. The company's cash would cover its debt payments one and three-quarter times. The loan needs one and a quarter.
 
 [do: step decision]
 [do: act]
-The decision, and the reasons for it, are written back to Northwind's vault.
+He approves it. The decision, the terms and the reasons go back into Northwind's vault.
 
-## A standing grant {#monitor}
+## A check every quarter {#monitor}
 
 [do: step monitoring]
-Loans like this come with conditions, checked every quarter.
+The loan has two conditions: enough cash coming in, and enough in the bank. Usually the borrower certifies that every three months.
 
 [do: act]
-Northwind grants the lender a quarterly read of its cash flow, for as long as the loan is open. The frequency and the end date are part of the grant.
+Instead, Jordan lets the lender read one record, the cash flow, each quarter until the loan is repaid.
 
 [do: step quarter]
 [do: act]
-Three months on, the check is a read. Nobody prepares a certificate.
+Three months on, the bank has added the new figures, and the lender runs its test. Both conditions are met. Nobody at Northwind prepared anything.
 
 ## Repaid {#revoke}
 
 [do: step revoke]
 [do: act]
-When the loan is repaid, Northwind withdraws the grant, and the lender's next read is refused.
+The loan is repaid early. Jordan ends the lender's access, and its next read is refused. The lender keeps its own credit file.
 
 [do: step ledger]
 [do: lens totals]
-Two issuers, one lender, one decision written back, and a monitoring arrangement the borrower could read and end.
+Two organisations put data in, one lender read it, and one decision came back. The borrower could see all of it, and end it.
 
 [do: card join]
 If you lend to small businesses, or supply data to those who do, join the EDMA Solid Community of Practice.
