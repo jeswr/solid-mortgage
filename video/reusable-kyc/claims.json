@@ -3,7 +3,7 @@
   { "says": "two institutions", "metric": "organisations.involved", "value": 2 },
   { "says": "one read", "metric": "reusable-kyc.reads", "value": 1 },
   {
-    "says": "And two ways to take something back: the owner withdraws access, and the issuer withdraws its word.",
+    "says": "And two ways to take something back: Alex's wallet closes the access, and the bank withdraws its word.",
     "metric": "reusable-kyc.withdrawals",
     "value": 2
   }
