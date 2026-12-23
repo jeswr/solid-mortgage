@@ -88,7 +88,7 @@ On the lender's side, the loan officer pulls a credit report and runs automated 
 The lender's own credit report does not come from the vault, and the Lens says so.
 
 [do: step aus-source-checks]
-The underwriting service reads three credentials at source, and checks each signature.
+The underwriting service reads two credentials at source, income and assets, and checks each signature.
 
 [do: step intent-to-proceed]
 [do: act]

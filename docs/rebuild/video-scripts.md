@@ -10,7 +10,7 @@ One script per demo, in the format the existing recorder already parses
 - Split it into `video/<demo>/narration.md`, one per `# ` heading below, each with its `title:` front matter.
 - `## Title {#id}` starts a scene and a chapter marker. Each paragraph is one narration clip. `[do: …]` runs as the
   paragraph starts, `[then: …]` after it, `[pause: s]` holds.
-- Voice: ElevenLabs "George", as before. British English spelling and phrasing; US mortgage terms keep their US names
+- Voice: the one in `video/voice.json`. British English spelling and phrasing; US mortgage terms keep their US names
   (Loan Estimate, Closing Disclosure, escrow). Reason: the earlier videos set the voice, and the audience is
   international.
 - Pace: the suite video ran about 130 words a minute including pauses. Word counts and target lengths are given per
@@ -131,7 +131,7 @@ On the lender's side, the loan officer pulls a credit report and runs automated 
 The lender's own credit report does not come from the vault, and the Lens says so.
 
 [do: step aus-sources]
-The underwriting service reads three credentials at source, and checks each signature.
+The underwriting service reads two credentials at source, income and assets, and checks each signature.
 
 [do: step loan-estimate]
 [do: act]

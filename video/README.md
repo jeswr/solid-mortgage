@@ -102,13 +102,20 @@ chapters. `tools/build-site.mjs` copies `video/published/` to the site's `/video
 
 ## Voice
 
-ElevenLabs "George" (`JBFqnCBsd6RMkjVDRZzb`), `eleven_multilingual_v2`, one take per scene with
-the paragraphs separated by `<break time="1.8s" />`; `lexicon.json` respells initialisms.
+The voice is the one named in `voice.json` (name, ElevenLabs voice id and model), one take per
+scene with the paragraphs separated by `<break time="1.8s" />`; `lexicon.json` respells
+initialisms.
 
 ```sh
-node --experimental-transform-types video/voice.ts text  --demo mortgage   # take texts, what is cached
-node --experimental-transform-types video/voice.ts split --demo mortgage   # takes -> clips
+node --experimental-transform-types video/voice.ts text   --demo mortgage   # take texts, what is cached
+node --experimental-transform-types video/voice.ts voices                   # the account's own voices
+node --experimental-transform-types video/voice.ts take   --demo mortgage   # voice what is not cached
+node --experimental-transform-types video/voice.ts split  --demo mortgage   # takes -> clips
 ```
+
+`voices` and `take` call the ElevenLabs API with the key in `ELEVENLABS_API_KEY`. In a cloud session
+whose proxy adds the key, leave that unset and set `NODE_USE_ENV_PROXY=1`. A narrator's cloned
+voice is used only with that person's agreement.
 
 A take is saved as `<voice>/raw/<scene>-<hash>.mp3`, the hash covering voice, model and text, so a
 scene whose words are unchanged is never voiced again. `<voice>` defaults to `video/<demo>/voice/`
