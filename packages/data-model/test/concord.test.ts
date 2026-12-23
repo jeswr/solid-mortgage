@@ -61,7 +61,12 @@ describe("building shapes", () => {
       shacl: `${PREFIXES} [] a sh:NodeShape ; sh:targetClass mort:ServiceOrder ;
         sh:property [ sh:path schema:name ; ${rules} ] . ${extraShapes}`,
       records: {
-        ServiceOrder: { shape: "OrderShape", document: "order", target: "https://schema.org/Order", role },
+        ServiceOrder: {
+          shape: "OrderShape",
+          document: "order",
+          target: "https://schema.org/Order",
+          role,
+        },
       },
       additions: additions ? { order: `${PREFIXES} ${additions}` } : {},
     }).order;
