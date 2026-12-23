@@ -8,7 +8,7 @@ import {
   open,
   readAs,
 } from "../../../test-support/e2e.ts";
-import { act, gotoStep, startTour } from "./demo.ts";
+import { act, gotoStep, onStep, startTour } from "./demo.ts";
 
 test("the register's search renders with the trust banner and its own metadata", async ({
   page,
@@ -43,7 +43,9 @@ test("steps 2, 3, 4 and 9 from their tour buttons, read back from the pods", asy
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
   await act(page, "org-identity");
-  await expect(page.getByTestId("registry-issued-org-identity")).toContainText("Version 1");
+  await expect(page.getByTestId("registry-issued-org-identity")).toContainText(
+    "The signed record is in Northwind's vault",
+  );
   await expect(page.locator('[data-tour="registry-issue-identity"]')).toBeDisabled();
   const identity = await readAs(page, "northwind", "northwind/credentials/org-identity");
   expect(identity.status).toBe(200);
@@ -77,10 +79,17 @@ test("steps 2, 3, 4 and 9 from their tour buttons, read back from the pods", asy
     );
   }
 
-  await gotoStep(page, "ownership-change", "/registry/ownership");
+  // Arrive as a visitor does, from another page: the sale is not shown on the ownership step.
+  await expect(page.getByTestId("registry-sale")).toHaveCount(0);
+  await page.goto("/registry/ownership?tour=business-kyb&step=ownership-change");
+  await onStep(page, "ownership-change");
+  // The sale is on the page before it is recorded: whose share changes, and to what.
+  const jordan = page.getByTestId("registry-sale").getByRole("row", { name: /Jordan Blake/ });
+  await expect(jordan).toContainText("42%");
+  await expect(jordan).toContainText("60%");
   await act(page, "ownership-change");
   await expect(page.getByTestId("registry-issued-beneficial-ownership")).toContainText(
-    "Version 1 withdrawn",
+    "The old record is withdrawn",
   );
   await expect(page.locator('[data-tour="registry-record-sale"]')).toBeDisabled();
   const v2 = await readAs(page, "northwind", "northwind/credentials/beneficial-ownership");

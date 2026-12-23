@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * What an app passes to `mountDemo()` on a small business loan page, mirroring
- * `../business-kyb/mount.ts`: Northwind's drawers, the S grant handles, the bookkeeping drawers,
+ * `../business-kyb/mount.ts`: Northwind's drawers, the grant labels, the bookkeeping drawers,
  * the caveat under a refusal after the withdrawal, the tour, and the obligations the examiner view
  * checks against the log.
  *
@@ -18,6 +18,7 @@ import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { DEMO, PATHS } from "./facts.js";
 import { LOAN_GRANT_CODES, LOAN_GRANTS } from "./grants.js";
+import { SMALL_BUSINESS_LOAN_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
 
 /** The demo's holder, from the holder registry: Northwind Logistics LLC. */
@@ -33,16 +34,17 @@ export const SMALL_BUSINESS_LOAN_DRAWERS: readonly { path: string; label: string
     { label: "Finance", path: `/${PATHS.finance}` },
     { label: "Loans", path: `/${PATHS.loans}` },
     { label: "Inbox", path: `/${PATHS.inbox}` },
-    { label: "Policies", path: "/policies/" },
+    { label: "Sharing agreements", path: "/policies/" },
     { label: "Consent records", path: "/consents/" },
   ]);
 
 /** The caveat under a refused read after a withdrawal (`{org}` and `{holder}` are filled in). */
 export const SMALL_BUSINESS_LOAN_REVOKE_CAVEAT =
-  "{org} keeps its own credit file, as lenders must. What has ended is its access to {holder}'s cash flow at source.";
+  "{org} keeps its own credit file, as lenders must. What has ended is its access to {holder}'s cash flow record.";
 
 export interface SmallBusinessLoanLensOptions {
   drawers: { path: string; label: string }[];
+  labels: Record<string, string>;
   grants: Record<string, { label: string; purpose?: string; until?: string }>;
   recordDrawers: string[];
   revokeCaveat: string;
@@ -55,7 +57,7 @@ export function smallBusinessLoanLens(): SmallBusinessLoanLensOptions {
   for (const code of LOAN_GRANT_CODES) {
     const spec = LOAN_GRANTS[code];
     grants[`/policies/${code.toLowerCase()}`] = {
-      label: code,
+      label: spec.handle,
       purpose: spec.purposeText,
       until: spec.untilLabel,
     };
@@ -64,6 +66,7 @@ export function smallBusinessLoanLens(): SmallBusinessLoanLensOptions {
     drawers: SMALL_BUSINESS_LOAN_DRAWERS.map((drawer) => ({ ...drawer })),
     grants,
     grantsHref: appUrl("wallet", "loan/sharing"),
+    labels: { ...SMALL_BUSINESS_LOAN_LABELS },
     ledgerHref: appUrl("wallet", "loan/ledger"),
     recordDrawers: [`/${PATHS.inbox}`, "/policies/", "/consents/"],
     revokeCaveat: SMALL_BUSINESS_LOAN_REVOKE_CAVEAT,
@@ -104,7 +107,7 @@ export const LOAN_COMPLIANCE: readonly LoanComplianceItem[] = Object.freeze([
       { kind: "write", path: `/${PATHS.terms}`, pod: "northwind" },
     ],
     id: "retain-records",
-    obligation: "Retain the application records and the notice",
+    obligation: "Retain the application records and the notice for at least 12 months",
     rule: "12 CFR 1002.12(b)",
     source: REG_B_RECORDS,
   },
@@ -124,7 +127,7 @@ export const LOAN_COMPLIANCE: readonly LoanComplianceItem[] = Object.freeze([
     ],
     id: "access-ends",
     obligation: "Stop reading the borrower's data once the loan is repaid",
-    rule: "Grant S3, ends on repayment",
+    rule: "Sharing agreement, ends on repayment",
   },
 ]);
 

@@ -7,7 +7,7 @@
  * Northwind's zero-knowledge proofs, and the pod refuses its read.
  */
 import type { DealDesk } from "@mortgage/content/business-kyb/banks";
-import { ENTITY, percent } from "@mortgage/content/business-kyb/facts";
+import { ENTITY, percent, THRESHOLD_BPS } from "@mortgage/content/business-kyb/facts";
 import { PodRequestError } from "@mortgage/content/mortgage/world";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
@@ -52,7 +52,7 @@ function Pipeline() {
       <ul className="pipeline" aria-label="Deals">
         <li>
           <Link href="/deal">{ENTITY.legalName}</Link>
-          <p>Revolving credit line · $750,000 · 3 years · freight and logistics</p>
+          <p>Revolving credit line · $100,000 · 3 years · refrigerated freight</p>
         </li>
         <li>
           <Link href="/loan">{ENTITY.legalName}: equipment term loan</Link>
@@ -86,15 +86,17 @@ async function loadDeal(): Promise<DealView> {
   }
 }
 
-const dateOnly = (date: Date) =>
-  date.toLocaleDateString("en-US", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-    year: "numeric",
-  });
+const dateOnly = (date: Date | undefined) =>
+  date === undefined
+    ? "–"
+    : date.toLocaleDateString("en-US", {
+        day: "numeric",
+        month: "short",
+        timeZone: "UTC",
+        year: "numeric",
+      });
 
-type Status = "met" | "pending" | "illustrative";
+type Status = "met" | "pending";
 
 function Badge({ status, children }: { status: Status; children: ReactNode }) {
   return <span className={`status status-${status}`}>{children}</span>;
@@ -102,45 +104,47 @@ function Badge({ status, children }: { status: Status; children: ReactNode }) {
 
 function Covenants({ view }: { view: DealView }) {
   const proved = view.pre?.description.startsWith("Pre-decision: proceed") === true;
-  const owners = view.desk?.sheet.ownership;
+  const sheet = view.desk?.sheet;
+  const checked = sheet?.verified === true;
+  /** A row that rests on the records: waiting for access, failed its checks, or met. */
+  const fromRecords = (words: string): { status: Status; words: string } => ({
+    status: checked ? "met" : "pending",
+    words: sheet === undefined ? "Awaiting access" : checked ? words : "Did not check out",
+  });
   const rows: { covenant: string; basis: string; status: Status; words: string }[] = [
     {
-      basis: "Zero-knowledge proof against Halyard's anchors",
-      covenant: "No undisclosed owner holds 25% or more",
+      basis: "Northwind's answer, checked against the register's signature before we saw the table",
+      covenant: "No unnamed owner at 25% or more",
       status: proved ? "met" : "pending",
-      words: proved ? "Met" : "Awaiting proof",
+      words: proved ? "Met" : "Awaiting answer",
     },
     {
-      basis: "Ownership credential read under K2",
-      covenant: "Identify each owner holding 25% or more",
-      status: owners === undefined ? "pending" : "met",
-      words: owners === undefined ? "Awaiting grant" : `Met: ${owners.beneficialOwners.join(", ")}`,
+      basis: "Ownership record, checked with the register",
+      covenant: "Owners at 25% or more named",
+      ...fromRecords(`Met: ${sheet?.ownership.beneficialOwners.join(", ")}`),
     },
     {
-      basis: "Halyard's status list, at every read",
-      covenant: "Notify a change of ownership",
-      status: owners === undefined ? "pending" : "met",
-      words:
-        view.desk?.changed === true
-          ? "Met: re-issued at the register, read today"
-          : owners === undefined
-            ? "Awaiting grant"
-            : "Met: credential current",
+      basis: "Signing authority, checked with the register",
+      covenant: "Someone with authority to sign",
+      ...fromRecords(`Met: ${sheet?.officers.map((officer) => officer.name).join(", ")}`),
     },
     {
-      basis: "Quarterly accounts (simulated)",
-      covenant: "Debt service coverage at least 1.25x",
-      status: "illustrative",
-      words: "Illustrative",
+      basis: "The register is asked at every read",
+      covenant: "Ownership record up to date",
+      ...fromRecords(
+        view.desk?.before === undefined
+          ? "Met: not withdrawn"
+          : "Met: replaced by the register, new one read",
+      ),
     },
   ];
   return (
     <div className="table-wrap">
       <table className="table" data-testid="lender-covenants">
-        <caption>Covenants and how each is evidenced</caption>
+        <caption>Company and ownership checks only; credit analysis is separate</caption>
         <thead>
           <tr>
-            <th scope="col">Covenant</th>
+            <th scope="col">Condition</th>
             <th scope="col">Evidence</th>
             <th scope="col">Status</th>
           </tr>
@@ -161,15 +165,50 @@ function Covenants({ view }: { view: DealView }) {
   );
 }
 
+const shareOf = (owners: readonly { name: string; bps: number }[], name: string) =>
+  owners.find((owner) => owner.name === name)?.bps ?? 0;
+
+/**
+ * Step 10: the same change at the other bank. This is a note for the demo's visitor, set apart from
+ * Brackenridge's screen: neither bank can see the other's file.
+ */
+function MeanwhileAtAlder({ review }: { review: NonNullable<DealDesk["alderReview"]> }) {
+  return (
+    <aside className="meanwhile" aria-labelledby="meanwhile-heading" data-testid="alder-review">
+      <p className="meanwhile-tag">Demo note: not on Brackenridge's screen</p>
+      <h2 id="meanwhile-heading">Meanwhile, at Alder Bank</h2>
+      <p>
+        <strong>
+          {review.name}, {dateOnly(review.issued)}.
+        </strong>{" "}
+        {review.description}
+      </p>
+      <p className="small">
+        Alder Bank's monitoring read the same new record, with its own permission, and wrote this in
+        its own file. The two banks share nothing with each other.
+      </p>
+    </aside>
+  );
+}
+
 function Borrower({ view }: { view: DealView }) {
   const sheet = view.desk?.sheet;
+  const before = view.desk?.before;
+  const names = [
+    ...new Set(
+      [...(before?.owners ?? []), ...(sheet?.ownership.owners ?? [])].map((owner) => owner.name),
+    ),
+  ];
   return (
     <section className="pane" aria-labelledby="borrower-heading">
       <h2 id="borrower-heading">The borrower</h2>
       {view.refused !== undefined ? (
         <p role="alert" className="alert" data-testid="lender-refused">
-          <strong>Refused by the vault ({view.refused}).</strong> Northwind has not granted
-          Brackenridge access to its credentials. The desk holds only its ownership pre-decision.
+          <strong>Refused by the vault.</strong> Northwind has not let Brackenridge read its
+          records.{" "}
+          {view.pre === undefined
+            ? "We hold nothing about its owners yet."
+            : "We hold only its answer to our ownership question."}
         </p>
       ) : null}
       {sheet !== undefined ? (
@@ -178,35 +217,54 @@ function Borrower({ view }: { view: DealView }) {
             <dt>Legal name</dt>
             <dd data-testid="lender-legal-name">{sheet.legalName}</dd>
             <dt>LEI</dt>
-            <dd className="mono">{sheet.lei} (illustrative)</dd>
+            <dd>
+              <span className="mono">{sheet.lei}</span> (illustrative)
+            </dd>
             <dt>Checked</dt>
             <dd>
               {sheet.verified
-                ? "Read from Northwind's data vault under K2, verified at Halyard"
-                : "Did not verify at Halyard"}
+                ? "Signatures, dates and status checked with the register"
+                : "Did not check out with the register"}
+            </dd>
+            <dt>May sign</dt>
+            <dd data-testid="lender-signatory">
+              {sheet.officers
+                .map((officer) => `${officer.name}, ${officer.jobTitle.toLowerCase()}`)
+                .join("; ")}
             </dd>
           </dl>
           <h3>Ownership</h3>
           <div className="table-wrap">
             <table className="table" data-testid="lender-owners">
               <caption>
-                {view.desk?.changed
-                  ? "Re-issued at the register: read today"
-                  : "As signed by Halyard"}
+                Signed by Halyard {dateOnly(sheet.signed)}
+                {before === undefined
+                  ? ""
+                  : `, replacing the record of ${dateOnly(before.signed)} we first relied on`}
               </caption>
               <thead>
                 <tr>
                   <th scope="col">Owner</th>
-                  <th scope="col">Share</th>
+                  {before === undefined ? null : <th scope="col">Before</th>}
+                  <th scope="col">{before === undefined ? "Share" : "Now"}</th>
+                  <th scope="col">25% or more</th>
                 </tr>
               </thead>
               <tbody>
-                {sheet.ownership.owners.map((owner) => (
-                  <tr key={owner.name}>
-                    <th scope="row">{owner.name}</th>
-                    <td className="num">{percent(owner.bps)}</td>
-                  </tr>
-                ))}
+                {names.map((name) => {
+                  const now = shareOf(sheet.ownership.owners, name);
+                  const was = before === undefined ? now : shareOf(before.owners, name);
+                  return (
+                    <tr key={name} className={was === now ? undefined : "changed"}>
+                      <th scope="row">{name}</th>
+                      {before === undefined ? null : (
+                        <td className="num">{was === 0 ? "None" : percent(was)}</td>
+                      )}
+                      <td className="num">{now === 0 ? "None" : percent(now)}</td>
+                      <td>{now >= THRESHOLD_BPS ? "Yes" : "No"}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -221,7 +279,7 @@ function Deal() {
   const view = outcome.state === "ok" ? outcome.value : undefined;
   return (
     <Page title={ENTITY.legalName}>
-      <p className="lede">Revolving credit line, $750,000, three years.</p>
+      <p className="lede">Deal sheet: revolving credit line, $100,000, three years.</p>
       {outcome.state === "loading" ? <p role="status">Reading the deal file…</p> : null}
       {outcome.state === "error" ? (
         <p role="alert" className="alert">
@@ -230,26 +288,32 @@ function Deal() {
       ) : null}
       {outcome.state === "refused" ? (
         <p role="alert" className="alert">
-          <strong>Refused by the vault ({outcome.status}).</strong>
+          <strong>Refused by the vault.</strong>
         </p>
       ) : null}
       {view !== undefined ? (
         <div className="deal">
-          <Borrower view={view} />
+          <div>
+            <Borrower view={view} />
+            {view.desk?.alderReview !== undefined ? (
+              <MeanwhileAtAlder review={view.desk.alderReview} />
+            ) : null}
+          </div>
           <section className="pane" aria-labelledby="facility-heading">
             <h2 id="facility-heading">The facility</h2>
             <dl className="terms">
               <dt>Product</dt>
               <dd>Revolving credit line</dd>
               <dt>Limit</dt>
-              <dd>$750,000</dd>
+              <dd>$100,000</dd>
               <dt>Term</dt>
               <dd>3 years</dd>
             </dl>
-            <h3>Ownership pre-decision</h3>
+            <h3>First answer, before we saw the ownership</h3>
             {view.pre === undefined ? (
               <p className="muted">
-                No pre-decision yet. Northwind answers our ownership question with a proof.
+                We have asked Northwind whether anyone it has not named owns 25% or more. No answer
+                yet.
               </p>
             ) : (
               <p className="note" data-testid="lender-pre-decision">
@@ -257,7 +321,7 @@ function Deal() {
                 <span className="muted small">({dateOnly(view.pre.issued)})</span>
               </p>
             )}
-            <h3>Covenants</h3>
+            <h3>Conditions before we lend</h3>
             <Covenants view={view} />
           </section>
         </div>

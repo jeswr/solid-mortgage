@@ -33,3 +33,8 @@
     margin-bottom: 0.5rem;
   }
 }
+
+.primary.revenue-done:disabled {
+  opacity: 1;
+  cursor: default;
+}

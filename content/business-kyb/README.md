@@ -10,7 +10,9 @@ the twelve steps of `docs/rebuild/flows.md` section 3; step ids match `video/bus
 | `facts.ts` | The story: days, the entity, its illustrative LEI (prefix `9999`), the owners before and after the sale, pod paths |
 | `register.ts` | Halyard LEI Services (the `registry` app): pod preparation, the three credentials, the ownership anchors, re-issue and revocation |
 | `grants.ts` | K1 (Alder Bank, due diligence, 1 year) and K2 (Brackenridge Bank, credit decision, 90 days): requests, agreements, consent records, ACLs |
-| `banks.ts` | Alder's due diligence (checks at source, the CDD decision record in its own pod), back-office re-reads, Brackenridge's deal sheet |
+| `banks.ts` | Alder's due diligence (signature, date and status checks, the CDD decision and risk rating in its own pod), back-office re-reads and the review a changed ownership table triggers, Brackenridge's deal sheet |
+| `screening.ts` | Alder's simulated name screening (a fictional list) and risk rating |
+| `labels.ts` | What the Lens calls each record |
 | `proof.ts` | Step 7: Brackenridge's challenge, Northwind's in-browser Tier B and Tier A proofs, Brackenridge's verification and pre-decision |
 | `journey.ts` | One function per step, called by the pages and by the headless test |
 | `tour.ts`, `mount.ts`, `browser.ts` | Tour copy, `mountDemo` options (Lens, examiner obligations), the browser world |

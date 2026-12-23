@@ -25,6 +25,7 @@ import {
   CashFlowAssessment,
   DeliveredDocument,
   MORT,
+  type MonthlyCashFlowInit,
   type MortgageResourceKind,
   OrganisationalIdentityCredential,
   TaxComplianceCredential,
@@ -47,6 +48,7 @@ import {
 } from "../mortgage/world.js";
 import {
   cashFlowUrl,
+  inBand,
   isEmptyRecord,
   type Measures,
   measure,
@@ -100,6 +102,8 @@ export interface Assessment {
   readonly beneficialOwners: readonly string[];
   readonly turnoverBand?: string;
   readonly filingsCurrentThrough?: Date;
+  /** Twelve months of deposits fall in the turnover band the state signed. */
+  readonly bandAgrees: boolean;
   readonly cashFlow: Measures;
   /** Who wrote the cash flow record, as the record says. */
   readonly cashFlowWriter: string;
@@ -164,10 +168,15 @@ export async function assess(world: World, time = "11:00"): Promise<Assessment> 
   const measures = measure(record, 12, LOAN_PAYMENT);
   const covenants = testCovenants(measures);
   const allVerified = checks.every((check) => check.verified);
+  const bandAgrees = inBand(measures.annualisedInflowUsd, tax.turnoverBand);
   const fromBank =
     cashFlowWriter === webid(world, "bank") && record.holder === webid(world, HOLDER);
   const approve =
-    allVerified && fromBank && tax.status === "compliant" && covenants.every((c) => c.met);
+    allVerified &&
+    fromBank &&
+    tax.status === "compliant" &&
+    bandAgrees &&
+    covenants.every((c) => c.met);
 
   await ensureContainers(world, [LENDER_PATHS.credit, LENDER_PATHS.file]);
   const saved = await putResource(
@@ -189,11 +198,12 @@ export async function assess(world: World, time = "11:00"): Promise<Assessment> 
     org: LENDER,
     refs: [saved, ...checks.map((check) => check.url)],
     text: allVerified
-      ? `Three signatures checked at source (register twice, Department of Revenue once). Twelve months of cash flow from Alder Bank: coverage ${measures.dscr.toFixed(2)}x with the new payment, average balance ${usd(measures.averageBalanceUsd)}.`
-      : "A credential did not pass its check at source; the application cannot proceed.",
+      ? `Three signatures checked with their issuers (the register twice, the Department of Revenue once). Twelve months of cash flow from Alder Bank: coverage ${measures.dscr.toFixed(2)}x with the new payment, average balance ${usd(measures.averageBalanceUsd)}.`
+      : "A credential did not pass its check with its issuer; the application cannot proceed.",
   });
   return {
     approve,
+    bandAgrees,
     beneficialOwners: owners
       .filter((ownership) => ownership.bps >= THRESHOLD_BPS)
       .map((ownership) => ownership.owner.personName),
@@ -269,7 +279,7 @@ export async function decide(world: World, time = "15:00"): Promise<Decision> {
     buildDeliveredDocument({
       about: decision,
       creator: webid(world, LENDER),
-      description: `Brackenridge Bank approved your application for a ${usd(LOAN.principalUsd)} ${LOAN.name.toLowerCase()} on the terms delivered with this notice, subject to two financial covenants tested quarterly. Reasons: identity, ownership and tax compliance were verified at source, and twelve months of cash flow show debt service coverage of ${assessment.debtServiceCoverageRatio.toFixed(2)}x with the new payment. Under the Equal Credit Opportunity Act, creditors may not discriminate against applicants on a prohibited basis.`,
+      description: `Brackenridge Bank approved your application for a ${usd(LOAN.principalUsd)} ${LOAN.name.toLowerCase()} on the terms delivered with this notice, subject to two financial covenants tested quarterly. Reasons: identity, ownership and tax compliance were checked with the organisations that signed them, and twelve months of cash flow show debt service coverage of ${assessment.debtServiceCoverageRatio.toFixed(2)}x with the new payment.`,
       identifier: "Notice of action taken (12 CFR 1002.9)",
       iri: holderUrl(world, PATHS.notice),
       issued,
@@ -322,6 +332,8 @@ export async function readDelivered(world: World, reader: PodOwner = HOLDER): Pr
 export interface CovenantTest {
   readonly quarter: number;
   readonly measures: Measures;
+  /** The months tested, as read. */
+  readonly months: readonly MonthlyCashFlowInit[];
   readonly covenants: ReturnType<typeof testCovenants>;
   readonly record: string;
 }
@@ -360,7 +372,14 @@ export async function testQuarter(
     refs: [saved, cashFlowUrl(world)],
     text: `Quarter ${quarter} covenant test: coverage ${measures.dscr.toFixed(2)}x, average balance ${usd(measures.averageBalanceUsd)}. ${covenants.every((c) => c.met) ? "Both covenants met." : "A covenant was missed."}`,
   });
-  return { covenants, measures, quarter, record: saved };
+  const months = record.months.slice(-3).map((month) => ({
+    closingBalanceUsd: month.closingBalanceUsd,
+    debtServiceUsd: month.debtServiceUsd,
+    inflowUsd: month.inflowUsd,
+    outflowUsd: month.outflowUsd,
+    periodStart: month.periodStart,
+  }));
+  return { covenants, measures, months, quarter, record: saved };
 }
 
 /** Brackenridge's record of a quarter's covenant test, if it made one. */

@@ -21,7 +21,7 @@ test("step 2 from its tour button: the credential lands in Northwind's pod", asy
   await playLoanUpTo(page, "tax-compliance");
   await expectTrustSurfaces(page);
   await expect(page.locator("[data-demo-signed-in]")).toContainText("Jordan Blake");
-  await expect(page.getByText("No tax compliance credential yet.")).toBeVisible({
+  await expect(page.getByText("No tax clearance yet.")).toBeVisible({
     timeout: 60_000,
   });
   await expectAccessible(page, OUTSIDE_LENS);

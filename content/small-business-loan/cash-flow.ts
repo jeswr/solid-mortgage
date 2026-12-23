@@ -166,6 +166,30 @@ export interface CovenantResult {
   readonly met: boolean;
 }
 
+/**
+ * How much monthly cash flow could fall before coverage reaches the covenant's minimum, in whole
+ * dollars (negative when it is already below).
+ */
+export function monthlyHeadroomUsd(measures: Measures, minimum: number): number {
+  return Math.floor(
+    (measures.netOperatingUsd - minimum * measures.debtServiceUsd) / measures.months,
+  );
+}
+
+/** The state's turnover bands, in dollars: from (inclusive) to (exclusive). */
+const BAND_USD: Readonly<Record<string, readonly [number, number]>> = {
+  "1m-5m": [1_000_000, 5_000_000],
+  "500k-1m": [500_000, 1_000_000],
+  "over-5m": [5_000_000, Number.POSITIVE_INFINITY],
+  "under-500k": [0, 500_000],
+};
+
+/** Do a year's deposits at the bank fall in the turnover band the state signed? */
+export function inBand(annualUsd: number, band: string | undefined): boolean {
+  const range = BAND_USD[band ?? ""];
+  return range !== undefined && annualUsd >= range[0] && annualUsd < range[1];
+}
+
 /** Each covenant against the measures. */
 export function testCovenants(
   measures: Measures,

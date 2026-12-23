@@ -68,6 +68,9 @@ export const TAX = Object.freeze({
   validDays: 180,
 });
 
+/** The (simulated) security for the loan, as the credit memo states it. */
+export const COLLATERAL = "First lien on the two trucks";
+
 /** The loan Northwind applies for. */
 export const LOAN = Object.freeze({
   loanNumber: "BRK-EQ-0417",

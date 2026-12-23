@@ -42,7 +42,7 @@ const acl = (kind: "grant" | "revoke", path: string): Partial<PodEvent> => ({
 export const CHAPTERS = Object.freeze([
   "1 Data from the source",
   "2 The application",
-  "3 A standing grant",
+  "3 While the loan runs",
   "Summary",
 ] as const);
 
@@ -50,7 +50,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Keep my data vault up to date", target: "bank-business-publish-cash-flow" },
     app: "bank",
-    body: "Northwind's data lives in a data vault, a Solid pod acting as a vault. The Solid Lens shows every read, write and permission. Press Keep my data vault up to date: under grant S1, Alder Bank writes twelve months of cash flow, never reading it.",
+    body: "You are Jordan Blake at your bank: press Keep my data vault up to date. You run Northwind Logistics. Alder Bank writes twelve months of cash flow into Northwind's data vault, a Solid pod acting as a vault.",
     chapter: "1 Data from the source",
     clock: { day: DAY.cashFlow },
     done: { event: write("northwind", "/finance/cash-flow", "bank") },
@@ -62,10 +62,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "publish-cash-flow",
     lens: {
       chips: [
-        { kind: "grant", label: "S1: write one resource" },
+        { kind: "grant", label: "Alder Bank: may write one record" },
         { kind: "pod write", label: "Cash flow, 12 months" },
       ],
-      headline: "The bank publishes the business's own data to the business",
+      headline: "The bank gives the company its own figures",
     },
     mode: "interactive",
     path: "business",
@@ -73,12 +73,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "Today a lender asks for twelve months of bank statements, exported as PDFs and retyped.",
       stage: "Preparing to borrow",
     },
-    title: "Alder keeps Northwind's cash flow current",
+    title: "The bank fills in Northwind's cash flow",
   },
   {
-    action: { label: "Issue tax compliance", target: "state-revenue-issue-tax" },
+    action: { label: "Request tax clearance", target: "state-revenue-issue-tax" },
     app: "state",
-    body: "The Department of Revenue sees Northwind's returns filed through last quarter. Press Issue tax compliance: it signs a credential saying so, with the turnover band (never the figure), and Northwind's wallet stores it.",
+    body: "As Jordan, at the state's revenue department, press Request tax clearance. The department signs that Northwind's returns are filed, with a turnover band and no exact figure, and the signed clearance goes into Northwind's vault.",
     chapter: "1 Data from the source",
     clock: { day: DAY.tax },
     done: { event: write("northwind", "/credentials/tax-compliance") },
@@ -88,8 +88,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     ],
     id: "tax-compliance",
     lens: {
-      chips: [{ kind: "credential", label: "Tax compliance" }],
-      headline: "Filings up to date, signed by the revenue department",
+      chips: [{ kind: "credential", label: "Tax clearance" }],
+      headline: "Returns filed, signed by the revenue department",
     },
     mode: "interactive",
     path: "revenue",
@@ -100,9 +100,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "The state confirms tax filings",
   },
   {
-    action: { label: "Approve for 30 days", target: "wallet-loan-approve-s2" },
+    action: { label: "Approve", target: "wallet-loan-approve-s2" },
     app: "wallet",
-    body: "Brackenridge Bank asks for four things: identity, ownership, tax compliance and cash flow, to decide on a $150,000 equipment loan. Press Approve for 30 days: grant S2, one purpose, credit decision.",
+    body: "Northwind wants $150,000 for two trucks; press Approve to let the lender read. Brackenridge Bank asks for four records: identity, ownership, tax clearance and cash flow. It may read them for 30 days, for this credit decision only.",
     chapter: "2 The application",
     clock: { day: DAY.apply },
     // S2's documents are written in path order: the loan terms come last.
@@ -117,11 +117,11 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "apply",
     lens: {
       chips: [
-        { kind: "grant", label: "S2: four reads, 30 days" },
+        { kind: "grant", label: "Brackenridge: four records, 30 days" },
         { kind: "grant", label: "Credit decision" },
       ],
-      headline: "Four resources, one purpose, thirty days",
-      notShared: ["Officer authorisation", "Bank statements"],
+      headline: "Four records, one purpose, thirty days",
+      notShared: ["Signing authority", "Bank statements and transactions"],
     },
     mode: "interactive",
     path: "loan/requests",
@@ -134,7 +134,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Run the assessment", target: "lender-loan-assess" },
     app: "business-lender",
-    body: "Tomas Whitfield, credit officer, presses Run the assessment. Brackenridge reads the four resources in Northwind's vault under S2, checks each signature at source and measures twelve months of cash flow.",
+    body: "As Tomas Whitfield, the lender's credit officer, press Run the assessment. Brackenridge reads the four records, checks each signature with its issuer, and works out whether twelve months of cash flow cover the new payment.",
     chapter: "2 The application",
     clock: { day: DAY.apply },
     done: { event: write("business-lender", "/credit/northwind/assessment", "business-lender") },
@@ -148,10 +148,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "assessment",
     lens: {
       chips: [
-        { kind: "pod read", label: "Four reads under S2" },
+        { kind: "pod read", label: "Four records read" },
         { kind: "credential", label: "Three signatures checked" },
       ],
-      headline: "Read at source: nothing exported, nothing retyped",
+      headline: "Read from the vault: nothing exported, nothing retyped",
     },
     mode: "interactive",
     path: "loan",
@@ -159,12 +159,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "Lenders usually spread statements by hand into a cash flow model before deciding.",
       stage: "Underwriting",
     },
-    title: "Brackenridge assesses at source",
+    title: "Brackenridge assesses the loan",
   },
   {
     action: { label: "Approve and send", target: "lender-loan-decide" },
     app: "business-lender",
-    body: "Coverage and balances clear both covenants. Press Approve and send: Brackenridge writes its decision, the loan terms with two quarterly covenants, and the notice of action taken into Northwind's vault.",
+    body: "Cash covers the payments 1.75 times and the loan needs 1.25: press Approve and send. Brackenridge writes its decision, the loan terms and the notice of the decision into Northwind's vault.",
     chapter: "2 The application",
     clock: { day: DAY.decision },
     done: { event: write("northwind", "/loans/brackenridge/notice-of-action", "business-lender") },
@@ -177,7 +177,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     lens: {
       chips: [
         { kind: "pod write", label: "Decision and terms" },
-        { kind: "pod write", label: "Notice of action taken" },
+        { kind: "pod write", label: "Notice of the decision" },
       ],
       headline: "The decision and its reasons, written back to the borrower",
     },
@@ -190,10 +190,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "The decision, written back",
   },
   {
-    action: { label: "Approve monitoring", target: "wallet-loan-approve-s3" },
+    action: { label: "Approve", target: "wallet-loan-approve-s3" },
     app: "wallet",
-    body: "The loan carries two covenants, tested each quarter. Brackenridge asks to read the cash flow record once a quarter while the loan is open. Press Approve monitoring: grant S3 states the frequency and the end.",
-    chapter: "3 A standing grant",
+    body: "As Jordan, press Approve to let the lender check the cash flow each quarter. The loan has two conditions: enough coverage, enough balance. Brackenridge reads the cash flow record to test them. The access ends when the loan is repaid.",
+    chapter: "3 While the loan runs",
     clock: { day: DAY.decision },
     done: { event: write("northwind", "/policies/s3") },
     expect: [
@@ -203,8 +203,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     ],
     id: "monitoring",
     lens: {
-      chips: [{ kind: "grant", label: "S3: quarterly, until repaid" }],
-      headline: "A standing grant with its frequency and its end",
+      chips: [{ kind: "grant", label: "Brackenridge: quarterly, until repaid" }],
+      headline: "Access with a purpose, a frequency and an end",
     },
     mode: "interactive",
     path: "loan/requests",
@@ -212,13 +212,13 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "Covenants are usually reported each quarter on a compliance certificate the borrower prepares.",
       stage: "Loan servicing",
     },
-    title: "A quarterly read, while the loan is open",
+    title: "A quarterly check, while the loan runs",
   },
   {
-    action: { label: "Advance one quarter", target: "lender-loan-quarter" },
+    action: { label: "Run the quarter's test", target: "lender-loan-quarter" },
     app: "business-lender",
-    body: "Press Advance one quarter: the simulated calendar moves three months on. S2's thirty days have ended, Alder's back office updates the record, and Brackenridge reads it under S3 for the covenant test.",
-    chapter: "3 A standing grant",
+    body: "Three months later, as Tomas, press Run the quarter's test. The 30-day access has ended and Alder has added the new months. Brackenridge reads the cash flow record and tests both conditions.",
+    chapter: "3 While the loan runs",
     clock: { day: DAY.quarter },
     done: {
       event: write("business-lender", "/credit/northwind/covenant-test-q1", "business-lender"),
@@ -232,10 +232,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "quarter",
     lens: {
       chips: [
-        { kind: "pod read", label: "Quarterly read under S3" },
-        { kind: "grant", label: "S2 expired" },
+        { kind: "pod read", label: "Quarterly read" },
+        { kind: "grant", label: "30-day access ended" },
       ],
-      headline: "The covenant check is a read, not a certificate",
+      headline: "The covenant test is a read, not a certificate",
     },
     mode: "interactive",
     path: "loan/covenants",
@@ -248,8 +248,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Loan repaid: withdraw", target: "wallet-loan-withdraw-s3" },
     app: "wallet",
-    body: "Northwind repays the loan early. Press Loan repaid: withdraw. Cairn withdraws S3, and Brackenridge's next read of the cash flow record is refused by the vault.",
-    chapter: "3 A standing grant",
+    body: "The loan is repaid early: as Jordan, press Loan repaid: withdraw. Brackenridge's access ends, and its next read of the cash flow record is refused by the vault. It keeps its own credit file.",
+    chapter: "3 While the loan runs",
     clock: { day: DAY.repaid },
     done: {
       event: {
@@ -273,10 +273,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "revoke",
     lens: {
       chips: [
-        { kind: "grant", label: "S3 withdrawn" },
+        { kind: "grant", label: "Brackenridge: withdrawn" },
         { kind: "denied", label: "Brackenridge Bank" },
       ],
-      headline: "Repaid, withdrawn, refused at source",
+      headline: "Repaid, withdrawn, refused",
     },
     mode: "interactive",
     path: "loan/sharing",
@@ -284,18 +284,18 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "Today a lender's copies of statements stay in its files after the loan is repaid.",
       stage: "Repayment",
     },
-    title: "Repaid: the grant ends",
+    title: "Repaid: the access ends",
   },
   {
     app: "wallet",
-    body: "The journey ledger counts what the log shows: who put data into Northwind's vault, who read it under which grant, and what was written back.",
+    body: "The log shows who put data in, who read it and what was written back. Each lending duty sits beside the entries that show it was met.",
     chapter: "Summary",
     clock: { day: DAY.repaid },
     done: {},
     expect: [],
     id: "ledger",
     lens: {
-      chips: [{ kind: "pod read", label: "Journey ledger" }],
+      chips: [{ kind: "pod read", label: "The access log" }],
       headline: "Two issuers, one lender, one decision written back",
     },
     mode: "summary",
@@ -304,7 +304,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "A borrower rarely sees who holds copies of its financial records.",
       stage: "Summary",
     },
-    title: "The journey ledger",
+    title: "Who used Northwind's data",
   },
 ]);
 

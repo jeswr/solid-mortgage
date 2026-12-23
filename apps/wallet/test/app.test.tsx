@@ -43,8 +43,8 @@ describe("the small business loan screens", () => {
   it.each([
     ["/loan", "Northwind's loan"],
     ["/loan/requests", "Requests"],
-    ["/loan/sharing", "Grants"],
-    ["/loan/ledger", "Journey ledger"],
+    ["/loan/sharing", "Who can read"],
+    ["/loan/ledger", "Access log"],
   ])("%s renders its frame and the trust banner", (path, title) => {
     render(<App hook={at(path)} started={never} holder="northwind" demoHolder="northwind" />);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();

@@ -77,38 +77,41 @@ function Nav() {
 }
 
 const READ_LABELS: Record<string, string> = {
-  "credentials/beneficial-ownership": "Ownership credential",
-  "credentials/org-identity": "Identity credential",
-  "credentials/tax-compliance": "Tax compliance credential",
+  "credentials/beneficial-ownership": "Ownership record",
+  "credentials/org-identity": "Company identity",
+  "credentials/tax-compliance": "Tax clearance",
   "finance/cash-flow": "Cash flow record",
-  "loans/brackenridge/decision": "Decision",
-  "loans/brackenridge/notice-of-action": "Notice of action taken",
+  "loans/brackenridge/decision": "Credit decision",
+  "loans/brackenridge/notice-of-action": "Notice of the decision",
   "loans/brackenridge/terms": "Loan terms",
 };
 
-const MODE_WORDS: Record<string, string> = {
-  Read: "Reads",
-  Write: "Writes",
-};
+const MODE_WORDS: Record<string, string> = { Read: "May read", Write: "May write" };
+const PAST_MODE_WORDS: Record<string, string> = { Read: "Could read", Write: "Could write" };
 
 /** What a grant covers, in words: "Reads: …", "Writes: …". */
-function Covers({ code }: { code: LoanGrantCode }) {
+function Covers({ code, ended = false }: { code: LoanGrantCode; ended?: boolean }) {
+  const words = ended ? PAST_MODE_WORDS : MODE_WORDS;
   const rows = new Map<string, string[]>();
   for (const permission of LOAN_GRANTS[code].permissions) {
     for (const mode of permission.modes) {
       const list = rows.get(mode) ?? [];
-      for (const path of permission.paths) list.push(READ_LABELS[path] ?? path);
+      // What a lender delivers it can also read back: say it once, under what it may write.
+      const delivers = mode === "Read" && permission.modes.includes("Write");
+      if (!delivers) for (const path of permission.paths) list.push(READ_LABELS[path] ?? path);
       rows.set(mode, list);
     }
   }
   return (
     <>
-      {[...rows].map(([mode, list]) => (
-        <div className="field" key={mode}>
-          <dt>{MODE_WORDS[mode] ?? mode}</dt>
-          <dd>{list.join(", ")}</dd>
-        </div>
-      ))}
+      {[...rows]
+        .filter(([, list]) => list.length > 0)
+        .map(([mode, list]) => (
+          <div className="field" key={mode}>
+            <dt>{words[mode] ?? mode}</dt>
+            <dd>{list.join(", ")}</dd>
+          </div>
+        ))}
     </>
   );
 }
@@ -135,9 +138,9 @@ export function LoanHome() {
   return (
     <Screen title="Northwind's loan" page="Northwind's equipment loan">
       <p className="muted small">
-        Northwind Logistics LLC's data vault, operated by Jordan Blake, managing member. The bank
-        keeps its cash flow record here; the lender reads what Northwind grants and writes its
-        decision back.
+        Northwind Logistics LLC's data vault, run by Jordan Blake, managing member. Its bank keeps
+        the cash flow record here; the lender reads what Northwind allows and writes its decision
+        back.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="Northwind's loan" /> : null}
@@ -259,8 +262,8 @@ export function LoanRequests() {
   return (
     <Screen title="Requests" page="Requests to use Northwind's data" back={BACK}>
       <p className="muted small">
-        A lender asks; Jordan approves for Northwind. A grant names what may be read, for what
-        purpose, and until when. Nothing is uploaded.
+        A lender asks; you decide for Northwind. Saying yes covers only the records named, for this
+        purpose, until the end shown. You send nothing.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="Northwind's inbox" /> : null}
@@ -285,7 +288,6 @@ export function LoanRequests() {
                   </p>
                   <p className="muted small">{spec.name}</p>
                 </div>
-                <span className="sbl-code">{code}</span>
               </div>
               <p className="small">{spec.description}</p>
               <dl className="fields">
@@ -296,7 +298,7 @@ export function LoanRequests() {
                 </div>
                 <div className="field">
                   <dt>For</dt>
-                  <dd>{spec.untilLabel}</dd>
+                  <dd className="sbl-until">{spec.untilLabel}</dd>
                 </div>
               </dl>
               <ApproveButton
@@ -319,17 +321,29 @@ export function LoanRequests() {
       {state.error !== undefined ? <Problem error={state.error} /> : null}
       {state.done !== undefined ? (
         <div className="notice success" role="status" data-testid="wallet-loan-approved">
-          <strong>Grant {state.done} given</strong>
+          <strong>
+            {state.done === "S2"
+              ? "Brackenridge Bank can read four records for 30 days"
+              : "Brackenridge Bank can read the cash flow record each quarter"}
+          </strong>
           <p>
-            {ORGS[LOAN_GRANTS[state.done].to].organisation} may now use what the grant names. The
-            consent record is in Northwind's vault.
+            {state.done === "S2"
+              ? "Only to decide on this loan. It can also deliver three documents: its decision, the loan terms and the notice."
+              : "Only to test the loan's two conditions, and only until the loan is repaid. The vault logs every read, so an extra one would show."}{" "}
+            Northwind's vault keeps the consent record.
           </p>
         </div>
       ) : null}
       {data !== undefined && data.decided.length > 0 ? (
         <p className="muted small">
-          Decided: {data.decided.map((row) => `${row.code} (${row.state})`).join(", ")}.{" "}
-          <Link href="/loan/sharing">See the grants</Link>
+          Already decided:{" "}
+          {data.decided
+            .map(
+              (row) =>
+                `${ORGS[LOAN_GRANTS[row.code].to].short}, ${LOAN_GRANTS[row.code].purposeText.toLowerCase()} (${row.state === "active" ? "active" : "ended"})`,
+            )
+            .join("; ")}
+          . <Link href="/loan/sharing">See who can read</Link>
         </p>
       ) : null}
       <Nav />
@@ -341,7 +355,7 @@ export function LoanRequests() {
 
 const STATE_WORDS: Record<string, string> = {
   active: "Active",
-  expired: "Ended: its term ran out",
+  expired: "Ended after 30 days",
   revoked: "Withdrawn",
 };
 
@@ -351,13 +365,13 @@ export function LoanSharing() {
   const { go, state } = useRun<{ status: number }>();
   const shown = grants.data?.filter((row) => row.record !== undefined) ?? [];
   return (
-    <Screen title="Grants" page="Northwind's loan grants" back={BACK}>
+    <Screen title="Who can read" page="Who can use Northwind's records" back={BACK}>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
-        <Loading what="Northwind's grants" />
+        <Loading what="Northwind's sharing" />
       ) : null}
       {grants.data !== undefined && shown.length === 0 ? (
-        <Empty>No organisation holds a loan grant yet.</Empty>
+        <Empty>No one can use Northwind's loan records yet.</Empty>
       ) : null}
       <ul className="sbl-list">
         {shown.map(({ code, record, spec }) => (
@@ -379,10 +393,9 @@ export function LoanSharing() {
                     : (STATE_WORDS[record?.state ?? ""] ?? record?.state)}
                 </p>
               </div>
-              <span className="sbl-code">{code}</span>
             </div>
             <dl className="fields">
-              <Covers code={code} />
+              <Covers code={code} ended={record !== undefined && record.state !== "active"} />
             </dl>
             {code === "S3" && record?.state === "active" ? (
               <button
@@ -406,11 +419,13 @@ export function LoanSharing() {
       {state.error !== undefined ? <Problem error={state.error} /> : null}
       {state.done !== undefined ? (
         <div className="notice success" role="status" data-testid="wallet-loan-withdrawn">
-          <strong>Grant S3 withdrawn</strong>
+          <strong>Brackenridge Bank can no longer read Northwind's cash flow</strong>
           <p>
-            The loan is repaid. Brackenridge Bank can no longer read Northwind's cash flow; the
-            withdrawal is in Northwind's consent records. Brackenridge's next read: refused by the
-            vault ({state.done.status}).
+            {state.done.status === 200
+              ? "Its next read was still allowed."
+              : "Its next read, just now, was refused by the vault."}{" "}
+            It keeps its own credit file. Alder Bank still updates the record, and Northwind decides
+            who reads it next.
           </p>
         </div>
       ) : null}
@@ -495,18 +510,18 @@ export function LoanLedger() {
     pushed.current = entries.length;
   }, [entries]);
   return (
-    <Screen title="Journey ledger" page="Journey ledger" back={BACK}>
+    <Screen title="Access log" page="Access log and examiner view" back={BACK}>
       <p className="muted small">
-        From the data vaults' request log, not typed in: who wrote into Northwind's vault, who read
-        it under which grant, and each lending obligation beside the entries that meet it.
+        Counted from the vaults' own log: who put data in, who read it and with what permission.
+        Each lending duty sits beside the entries that show it was met.
       </p>
       <dl className="sbl-totals" data-testid="wallet-loan-totals">
         <div>
-          <dt>Issuers</dt>
+          <dt>Put data in</dt>
           <dd data-testid="wallet-loan-issuers">{totals.issuers}</dd>
         </div>
         <div>
-          <dt>Lenders</dt>
+          <dt>Lenders that read it</dt>
           <dd data-testid="wallet-loan-lenders">{totals.lenders}</dd>
         </div>
         <div>

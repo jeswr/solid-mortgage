@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * What an app passes to `mountDemo()` on a business KYB page, mirroring `../moving-house/mount.ts`:
- * Northwind's drawers, the K grant handles, the bookkeeping drawers, the caveat under a refusal
+ * Northwind's drawers, the grant labels, the bookkeeping drawers, the caveat under a refusal
  * after the withdrawal, the tour, and the obligations the examiner view checks against the log.
  *
  *   const kyb = isBusinessKybPage(location.pathname, "registry", location.search);
@@ -13,8 +13,10 @@
 import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { ORGS } from "../orgs.js";
 import { DEMO, PATHS } from "./facts.js";
 import { KYB_GRANT_CODES, KYB_GRANTS } from "./grants.js";
+import { BUSINESS_KYB_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
 
 /** The business KYB demo's holder, from the holder registry: Northwind Logistics LLC. */
@@ -27,16 +29,17 @@ export const BUSINESS_KYB_DRAWERS: readonly { path: string; label: string }[] = 
   { label: "Profile", path: "/profile/" },
   { label: "Credentials", path: `/${PATHS.credentials}` },
   { label: "Inbox", path: `/${PATHS.inbox}` },
-  { label: "Policies", path: "/policies/" },
+  { label: "Sharing agreements", path: "/policies/" },
   { label: "Consent records", path: "/consents/" },
 ]);
 
 /** The caveat under a refused read after a withdrawal (`{org}` and `{holder}` are filled in). */
 export const BUSINESS_KYB_REVOKE_CAVEAT =
-  "{org} keeps the due diligence records it is required to keep for five years. What has ended is its access to {holder}'s credentials at source.";
+  "{org} keeps its own due diligence record, as the rules require. What has ended is its access to {holder}'s records.";
 
 export interface BusinessKybLensOptions {
   drawers: { path: string; label: string }[];
+  labels: Record<string, string>;
   grants: Record<string, { label: string; purpose?: string; until?: string }>;
   recordDrawers: string[];
   revokeCaveat: string;
@@ -49,7 +52,7 @@ export function businessKybLens(): BusinessKybLensOptions {
   for (const code of KYB_GRANT_CODES) {
     const spec = KYB_GRANTS[code];
     grants[`/policies/${code.toLowerCase()}`] = {
-      label: code,
+      label: `the grant to ${ORGS[spec.to].short}`,
       purpose: spec.purposeText,
       until: spec.untilLabel,
     };
@@ -58,6 +61,7 @@ export function businessKybLens(): BusinessKybLensOptions {
     drawers: BUSINESS_KYB_DRAWERS.map((drawer) => ({ ...drawer })),
     grants,
     grantsHref: appUrl("wallet", "kyb/sharing"),
+    labels: { ...BUSINESS_KYB_LABELS },
     ledgerHref: appUrl("wallet", "kyb/ledger"),
     recordDrawers: [`/${PATHS.inbox}`, "/policies/", "/consents/"],
     revokeCaveat: BUSINESS_KYB_REVOKE_CAVEAT,
@@ -138,7 +142,7 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
   },
   {
     evidence: [
-      { kind: "write", path: "/status/list", pod: "registry" },
+      { kind: "write", path: "/kyb/reviews/northwind-ownership", pod: "bank" },
       {
         actor: { org: "business-lender" },
         kind: "read",

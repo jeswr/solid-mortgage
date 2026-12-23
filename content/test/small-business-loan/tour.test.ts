@@ -30,6 +30,9 @@ const narration = readFileSync(
   "utf8",
 );
 
+/** Internal grant codes and protocol words that a visitor should never meet. */
+const CODES = /\b(K1|K2|S1|S2|S3|403)\b|at source|basis points|anchor\b|digest|status list/;
+
 describe("the small business loan tour", () => {
   test("passes the tour engine's own validator (shape, editorial limits)", () => {
     expect(validateTour([...TOUR])).toHaveLength(9);
@@ -69,6 +72,16 @@ describe("the small business loan tour", () => {
     expect(dayOfStep("nope")).toBeUndefined();
   });
 
+  test("each step opens with what to press, in plain words, for the phone's two-line card", () => {
+    for (const step of TOUR) {
+      const first = step.body.split(/(?<=[.?]) /)[0] ?? "";
+      expect(first.length, step.id).toBeLessThanOrEqual(90);
+      if (step.action?.label !== undefined) expect(step.body, step.id).toContain(step.action.label);
+      const copy = JSON.stringify([step.title, step.body, step.lens, step.realWorld, step.action]);
+      expect(copy, step.id).not.toMatch(CODES);
+    }
+  });
+
   test("action targets are unique and never a POST in a done event", () => {
     expect(new Set(ACTION_TARGETS).size).toBe(ACTION_TARGETS.length);
     for (const step of TOUR) expect(step.done.event?.method).not.toBe("POST");
@@ -78,7 +91,14 @@ describe("the small business loan tour", () => {
     expect(smallBusinessLoanTour().holder).toBe(SMALL_BUSINESS_LOAN_HOLDER.id);
     expect(SMALL_BUSINESS_LOAN_HOLDER.id).toBe("northwind");
     const lens = smallBusinessLoanLens();
-    expect(Object.values(lens.grants).map((g) => g.label)).toEqual([...LOAN_GRANT_CODES]);
+    expect(Object.keys(lens.grants)).toEqual(
+      LOAN_GRANT_CODES.map((code) => `/policies/${code.toLowerCase()}`),
+    );
+    expect(Object.values(lens.grants).map((g) => g.label)).toEqual([
+      "the grant to Alder",
+      "the application grant to Brackenridge",
+      "the quarterly grant to Brackenridge",
+    ]);
     expect(lens.revokeCaveat).toContain("{org}");
     expect(LOAN_COMPLIANCE.length).toBeGreaterThan(2);
   });

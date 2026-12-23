@@ -41,7 +41,7 @@ describe("the equipment loan pages (small business loan)", () => {
   it.each([
     ["/loan", "Equipment loan application", "lender-loan-assess"],
     ["/loan/decision", "Credit decision", "lender-loan-decide"],
-    ["/loan/covenants", "Covenant monitoring", "lender-loan-quarter"],
+    ["/loan/covenants", "Quarterly conditions", "lender-loan-quarter"],
   ])(
     "%s renders its heading, the trust banner and a disabled tour button",
     (path, title, target) => {
