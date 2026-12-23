@@ -50,6 +50,8 @@ export const LEDGER_CSS = `
 .ledger .tile[data-total="uploads"] .n { color: var(--write); }
 .ledger .matrix-wrap { position: relative; overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: 10px; }
 .ledger table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.9em; }
+.ledger { container: ledger / inline-size; }
+.ledger caption .cap { display: block; position: sticky; left: 10px; max-width: calc(100cqw - 24px); }
 .ledger caption { text-align: left; padding: 8px 10px; color: var(--ink-2); caption-side: top; }
 .ledger th, .ledger td { padding: 6px 9px; border-bottom: 1px solid var(--line-2); text-align: left; vertical-align: top; background: var(--paper); }
 .ledger thead th { position: sticky; top: 0; z-index: 2; background: var(--paper-2); font-size: 0.86em; white-space: nowrap; }
@@ -106,13 +108,14 @@ export const LEDGER_CSS = `
 .ledger .rule { font-family: var(--mono); font-size: 0.84em; color: var(--ink-2); }
 .ledger ul.evidence { margin: 6px 0 0; padding-left: 18px; font-size: 0.9em; }
 .ledger .register .refused { color: var(--denied); font-weight: 700; }
-@media (max-width: 640px) {
-  .ledger { font-size: 14.5px; }
+/* The ledger answers to its own width, not the window's: some pages show it in a phone frame. */
+@container ledger (max-width: 640px) {
+  .ledger table { font-size: 14.5px; }
   .ledger .totals { grid-template-columns: 1fr 1fr; }
   .ledger .tile { padding: 8px 10px; }
   .ledger .tile .n { font-size: 1.6em; }
   .ledger th, .ledger td { padding: 7px 8px; }
-  .ledger table.matrix tbody th[scope="row"] { min-width: 0; width: 126px; max-width: 126px; overflow-wrap: anywhere; box-shadow: 1px 0 0 var(--line); }
+  .ledger table.matrix tbody th[scope="row"] { min-width: 118px; width: 126px; max-width: 126px; overflow-wrap: break-word; box-shadow: 1px 0 0 var(--line); }
   .ledger table.matrix thead th:first-child { box-shadow: 1px 0 0 var(--line); }
   .ledger table.matrix .grp th { white-space: nowrap; }
   /* Six columns do not fit: each request becomes a card, its headings beside its values. */
@@ -293,7 +296,11 @@ export function renderLedger(
             h(
               "caption",
               {},
-              "What each organisation did with each record. Organisations are in the order they appeared.",
+              h(
+                "span",
+                { class: "cap" },
+                "What each organisation did with each record. Organisations are in the order they appeared.",
+              ),
             ),
             thead,
             tbody,

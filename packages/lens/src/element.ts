@@ -61,6 +61,7 @@ const NOTE_SOURCE: Record<string, string> = {
 const CHIP_TEXT: Partial<Record<ChipKind, string>> = {
   "pod read": "vault read",
   "pod write": "vault write",
+  denied: "refused",
 };
 
 /** Does an entry show the involvement a chip names? */
@@ -1077,9 +1078,10 @@ export class SolidLens extends HTMLElement {
   /**
    * Pinned cards belong to the guided path: the withdrawal card shows in its step and the next
    * one ("Next: see what … gets"), the before/after card only in the step of the refusal.
-   * Without a step (free play) they show until dismissed.
+   * Without a step (free play) they show until dismissed, but not beside the ending.
    */
   private pinnedVisible(p: Pinned): boolean {
+    if (this.end) return false;
     const current = this.step?.id;
     if (current === undefined || this.mode === "free") return true;
     const at = p.rec.step;
@@ -1133,7 +1135,9 @@ export class SolidLens extends HTMLElement {
               ),
             ]
           : removed.map((r) => h("p", {}, r))),
-        h("p", {}, `Next: see what ${name} gets now.`),
+        p.rec.step !== undefined && p.rec.step === this.steps.at(-1)?.id
+          ? null
+          : h("p", {}, `Next: see what ${name} gets now.`),
       );
     }
     const e = p.rec.entry;
@@ -1245,7 +1249,10 @@ export class SolidLens extends HTMLElement {
           h(
             "dl",
             {},
-            ...row(RUNTIME_NOTES.has(e.kind) ? "Addressed to" : "Reported by", m.nameOf(e.org)),
+            ...row(
+              RUNTIME_NOTES.has(e.kind) ? "Addressed to" : "Reported by",
+              m.nameOf(m.speaker(e)),
+            ),
             ...row(
               "Kind",
               (RUNTIME_NOTES.has(e.kind) ? sentence.meta[0] : sentence.meta.at(-1)) ?? e.kind,

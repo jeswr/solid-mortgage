@@ -112,8 +112,8 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
 
   await through(page, 17);
   await expect(svg).toHaveAttribute("data-last", "denied");
-  await expect(svg.locator(".wall-403")).toHaveText("403");
-  await expect(thisStep(page).locator('[data-kind="denied"]')).toContainText("refused (403)");
+  await expect(svg.locator(".wall-refused")).toHaveText("refused");
+  await expect(thisStep(page).locator('[data-kind="denied"]')).toContainText("· refused");
   await expect(thisStep(page).locator('[data-kind="denied"]')).toContainText(
     "no rule in force covers it",
   );
@@ -152,15 +152,18 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
   await step(page, "retry", 7);
   await through(page, 21);
   const compare = page.locator('solid-lens [data-pinned="compare"]');
-  await expect(compare.locator(".ok")).toContainText("200");
-  await expect(compare.locator(".ok")).toContainText("Allowed by T2");
-  await expect(compare.locator(".no")).toContainText("403");
+  await expect(compare.locator(".ok")).toContainText("Allowed");
+  await expect(compare.locator(".ok")).toContainText("by T2");
+  await expect(compare.locator('.ok[data-status="200"]')).toHaveCount(1);
+  await expect(compare.locator(".no")).toContainText("Refused");
+  await expect(compare.locator('.no[data-status="403"]')).toHaveCount(1);
+  await expect(compare).not.toContainText(/\b(200|403)\b/);
   await expect(compare.locator(".no")).toContainText(/grant withdrawn (just now|\d+ seconds? ago)/);
   await expect(compare.locator("[data-caveat]")).toHaveText(
-    "Fernhollow still holds the copies it was given and any records it must keep. What has ended is its access to Alex's data at source.",
+    "Fernhollow still holds the copies it was given and any records it must keep. What has ended is its access to Alex's data vault.",
   );
   await expect(thisStep(page).locator('[data-kind="denied"]')).toContainText(
-    "Fernhollow tried to read Route plan · refused (403)",
+    "Fernhollow tried to read Route plan · refused",
   );
   await shot(page, info, "revoke beat: before and after");
 });
@@ -178,19 +181,19 @@ test("a host-supplied caveat replaces the default", async ({ page }) => {
   );
 });
 
-test("a refusal shows 403 in text as well as the animation", async ({ page }) => {
+test("a refusal is said in words as well as the animation", async ({ page }) => {
   await open(page);
   await through(page, 16, true);
   await step(page, "cover", 4);
   const before = Number(await map(page).getAttribute("data-travels"));
   await through(page, 17);
-  await expect(thisStep(page).locator('[data-kind="denied"]')).toContainText("403");
-  await expect(page.locator("solid-lens .map-caption")).toHaveText("refused: 403");
+  await expect(thisStep(page).locator('[data-kind="denied"]')).toContainText("refused");
+  await expect(page.locator("solid-lens .map-caption")).toHaveText("refused");
   await expect
     .poll(async () => Number(await map(page).getAttribute("data-travels")))
     .toBeGreaterThan(before);
   await expect(page.locator("solid-lens [aria-live=polite]")).toContainText(
-    "Ridgeline tried to read Wilderness first-aid certificate · refused (403)",
+    "Ridgeline tried to read Wilderness first-aid certificate · refused",
   );
 });
 
@@ -585,4 +588,42 @@ test("a burst of live entries, one per task, is drawn once per frame and loses n
   // ...drawn in far fewer passes than there were entries (once per frame, not once per entry).
   expect(result.rebuilds).toBeGreaterThan(0);
   expect(result.rebuilds).toBeLessThan(burst / 4);
+});
+
+test("the ledger reads comfortably at 390 px: names for records, a card for each request", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "?replay=1");
+  await page.locator("solid-lens .bar button[aria-expanded=false]").click();
+  await page.locator("solid-lens .ledger-link").click();
+  const dialog = page.locator("solid-lens dialog.ledger-dialog");
+  const matrix = dialog.locator("table.matrix");
+  await expect(matrix.locator('tbody th[scope="row"]').first()).toBeVisible();
+  // Paths are for the CSV: the table names records, and only a hover tells the path.
+  await expect(matrix).not.toContainText("/certificates/");
+  await expect(matrix.locator('th[title="/certificates/first-aid"]')).toHaveText(
+    "Wilderness first-aid certificate",
+  );
+  const label = await matrix.locator('th[title="/certificates/first-aid"]').boundingBox();
+  expect(label?.width).toBeGreaterThan(110);
+  // The caption stays in view while the columns scroll sideways.
+  const cap = await matrix.locator("caption .cap").boundingBox();
+  expect((cap?.x ?? 0) + (cap?.width ?? 999)).toBeLessThanOrEqual(390);
+
+  await dialog.locator('[data-tab="examiner"]').click();
+  const register = dialog.locator("table.register");
+  const wrap = await register.evaluate((el) => {
+    const box = el.parentElement as HTMLElement;
+    return box.scrollWidth - box.clientWidth;
+  });
+  expect(wrap).toBeLessThanOrEqual(1);
+  await expect(register).toContainText("refused");
+  await expect(register).not.toContainText("/certificates/");
+  await expect(register.getByRole("row").nth(1).getByRole("cell").first()).toBeVisible();
+  await info.attach("examiner view at 390 px", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  await axe(page);
 });

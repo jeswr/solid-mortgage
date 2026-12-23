@@ -200,7 +200,7 @@ suite("sentences", () => {
     const m = loaded();
     const d = describe(m, byId(m, 21));
     expect(d.kind).toBe("denied");
-    expect(d.text).toBe("Fernhollow tried to read Route plan · refused (403)");
+    expect(d.text).toBe("Fernhollow tried to read Route plan · refused");
     expect(d.meta).toContain("grant withdrawn");
     expect(refusalReason(m, byId(m, 17))).toBe("no rule in force covers it");
     const early = new LensModel(CONFIG);

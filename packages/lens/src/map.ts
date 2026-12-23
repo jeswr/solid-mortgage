@@ -538,7 +538,7 @@ export class LensMap {
     const dur = Math.round(600 * speed);
 
     if (!isPod(e)) {
-      const from = this.nodePoint(e.org);
+      const from = this.nodePoint(this.model.speaker(e));
       if (kind === "proof") {
         this.opts.onCaption("answer only: the vault was not opened", "proof");
         // The answer leaves by the organisation's own port: nothing comes out of a drawer.
@@ -548,7 +548,7 @@ export class LensMap {
         const peer = this.model.peerOf(e);
         this.opts.onCaption("between organisations, not through the vault", "org-to-org");
         if (peer !== undefined) await this.arc(from, this.nodePoint(peer), false, reduced);
-        else await this.flash(nodeOf(this.model.registry, e.org), reduced);
+        else await this.flash(this.model.speaker(e), reduced);
       } else if (kind === "no-solid") {
         this.dim(e.text);
         this.opts.onCaption("no Solid in this step", "no-solid");
@@ -560,10 +560,10 @@ export class LensMap {
               ? "change notice from the demo runtime, not the vault"
               : e.kind === "grant-used"
                 ? "one-time grant used"
-                : `checked by ${this.model.nameOf(e.org)}`,
+                : `checked by ${this.model.nameOf(this.model.speaker(e))}`,
           "verified",
         );
-        await this.flash(nodeOf(this.model.registry, e.org), reduced);
+        await this.flash(this.model.speaker(e), reduced);
       }
       return;
     }

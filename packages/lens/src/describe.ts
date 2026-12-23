@@ -151,7 +151,7 @@ export function refusalReason(model: LensModel, rec: Received): string {
 export function describe(model: LensModel, rec: Received): Sentence {
   const e = rec.entry;
   if (!isPod(e)) {
-    const who = model.nameOf(e.org);
+    const who = model.nameOf(model.speaker(e));
     switch (e.kind) {
       case "verified":
         return sentence(
@@ -494,6 +494,6 @@ function groupByOrg(model: LensModel, rules: AccessRule[]): Map<string, AccessRu
 export function revokeCaveat(model: LensModel, org: string): string {
   const template =
     model.config.revokeCaveat ??
-    "{org} still holds the copies it was given and any records it must keep. What has ended is its access to {holder}'s data at source.";
+    "{org} still holds the copies it was given and any records it must keep. What has ended is its access to {holder}'s data vault.";
   return template.replaceAll("{org}", model.nameOf(org)).replaceAll("{holder}", model.holderName);
 }

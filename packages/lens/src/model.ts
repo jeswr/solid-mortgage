@@ -221,6 +221,15 @@ export class LensModel {
   }
 
   /**
+   * Map node a note comes from. A person's app speaks for whoever is using it: in this holder's
+   * Lens that is this holder, whichever person the registry names for the app.
+   */
+  speaker(note: { org: string }): string {
+    const key = nodeOf(this.registry, note.org);
+    return isHolderId(key) ? this.holder : key;
+  }
+
+  /**
    * Ingest one entry. Returns undefined for one it does not take: a duplicate (same source and
    * id), or another holder's business with their own vault.
    */
@@ -278,7 +287,7 @@ export class LensModel {
       const otherHolder = e.pod !== this.holder && isHolderId(e.pod);
       if (e.acl && isOk(e.status) && !otherHolder) this.foldAcl(e, rec);
     } else {
-      this.meet(e.org, rec.seq);
+      this.meet(this.speaker(e), rec.seq);
       if (e.kind === "grant-used") {
         const org = this.orgOfAgent(e.refs?.[1] ?? "");
         if (org !== undefined) {

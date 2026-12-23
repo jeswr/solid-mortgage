@@ -77,7 +77,7 @@ describe("words a visitor sees", () => {
     const shown = JSON.stringify([
       TOUR.map((s) => [s.title, s.body, s.lens, s.realWorld, s.action?.label]),
       Object.values(lens.labels),
-      Object.values(lens.grants),
+      Object.values(lens.grants).map((g) => [g.label, g.purpose, g.until]),
       lens.revokeCaveat,
     ]);
     expect(shown).not.toMatch(/\bY1\b|\b40[13]\b|\bresource\b|at source|status list|attestation/i);
