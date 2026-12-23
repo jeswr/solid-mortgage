@@ -129,6 +129,20 @@ describe("TourEngine", () => {
     expect(t.isDone("certify")).toBe(false);
   });
 
+  it("the short version lets a step with nothing to press be passed", async () => {
+    const [first, second, ...rest] = TRAIL_TOUR;
+    if (!first || !second) throw new Error("fixture too short");
+    const { action: _, ...look } = first;
+    const steps = [{ ...look, mode: "summary" as const }, second, ...rest];
+    const t = await TourEngine.create(
+      options({ steps, short: ["certify", "finish"], runStep: () => async () => {} }),
+      { route: "short" },
+    );
+    expect(t.mustDo).toBe(false);
+    await t.next();
+    expect(t.current?.id).toBe("finish");
+  });
+
   it("the short version hands the visitor a step it could not run", async () => {
     const runStep = () => async () => {
       throw new Error("refused");

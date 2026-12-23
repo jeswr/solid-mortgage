@@ -63,6 +63,9 @@ export const ACTION_ARITY: Record<string, [number, number]> = {
   open: [1, 2],
 };
 
+/** Steps no runner covers (`SKIPPED_IN_CATCH_UP`, content/mortgage/catch-up.ts). */
+const UNSEEN_NEVER = new Set(["wallet-prove", "lender-b-received"]);
+
 export const LENS_VIEWS = [
   "map",
   "step",
@@ -227,7 +230,12 @@ export async function checkDemo(
             // Done for real, but not shown: these count as visited, in their place in the tour.
             for (const id of a.args) {
               if (!stepIds.includes(id)) add("error", at, `no tour step "${id}"`);
-              else visited.push(id);
+              else if (tour && UNSEEN_NEVER.has(id))
+                add("error", at, `"${id}" cannot run off stage: show it, or leave it out`);
+              else {
+                if (visited.includes(id)) add("warning", at, "step shown or run twice");
+                visited.push(id);
+              }
               acted.add(id);
             }
             break;

@@ -45,7 +45,7 @@ export function useRequestWords(request: AccessRequest) {
     holderRoot(w),
   );
   return {
-    end: explainEnd(endOfPermissions(permissions.map((permission) => permission.end))),
+    end: explainEnd(endOfPermissions(permissions.map((permission) => permission.end)), true),
     main: sentences.filter((sentence) => !sentence.onward),
     onward: sentences.filter((sentence) => sentence.onward),
     purpose: explainPurpose(permissions[0]?.purposeIri),
@@ -329,6 +329,8 @@ export function Requests() {
   const [asked, setAsked] = useState<Asked>();
   const focus = search.get("request") ?? asked?.url ?? null;
   const requests = usePodData(readRequests);
+  const inbox = useRef(requests.data);
+  inbox.current = requests.data;
   const [outcome, setOutcome] = useState<Outcome | undefined>();
   const returnTo = safeReturnUrl(
     search.get("return") ?? asked?.back ?? null,
@@ -428,7 +430,7 @@ export function Requests() {
             // The popped-out Lens shows this page too: only the visitor's own window asks.
             search.get("solidLens") !== "window"
           }
-          onAsked={(sent) => setAsked({ ...sent, before: requests.data })}
+          onAsked={(sent) => setAsked({ ...sent, before: inbox.current })}
         />
       ) : null}
       {requests.data !== undefined &&

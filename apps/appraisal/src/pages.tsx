@@ -282,7 +282,7 @@ export function Field() {
           {report !== undefined ? (
             <div className="done-card" role="status">
               <strong>Report delivered.</strong> {usd(report.valueUsd)} for {report.address}. Your
-              access to Alex's records ended with delivery.
+              access to Alex's records ends with delivery.
               <Link href={`${ORDER_PATH}/review`}>See the signed report</Link>
             </div>
           ) : null}
@@ -432,8 +432,8 @@ export function Review() {
                 : "Sent to the lender's inbox; the lender has not yet marked the order delivered."}
             </p>
             <p className="muted">
-              Plumbline's grant ends with delivery. The copy in Alex's vault is the evidence; Alex's
-              wallet sees it and removes the access rule when it next applies expiries.
+              Plumbline's access ends with delivery. Alex's wallet sees the copy in the vault and
+              removes the access rule.
             </p>
           </section>
         </>

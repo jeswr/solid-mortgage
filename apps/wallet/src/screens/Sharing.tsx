@@ -97,6 +97,7 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }
   );
   const end = explainEnd(
     endOfPermissions(agreement.permissions.map((permission) => permission.end)),
+    record.state === "active",
   );
   const dayLabel = (date: Date) => w.calendar.label(w.calendar.dayOf(isoDay(date)));
   const [busy, setBusy] = useState(false);
@@ -196,11 +197,14 @@ const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "cent
 /** Sharing: every grant by organisation, with scope, end and state; Revoke for active ones. */
 export function Sharing() {
   const grants = usePodData(readGrants);
-  const [withdrawn, setWithdrawn] = useState<{ policy: string; who: string }>();
+  const [withdrawn, setWithdrawn] = useState<string>();
+  /** The consent each withdrawal ended, by policy: approving again gives a newer one. */
+  const [withdrawals, setWithdrawals] = useState<ReadonlyMap<string, number>>(new Map());
   // The grant just withdrawn is shown as withdrawn at once: the list is read again from the vault
   // a moment later, and must not say "Active" under "Access withdrawn" until then.
   const items = (grants.data ?? []).map((grant) =>
-    grant.record.policy === withdrawn?.policy && grant.record.state === "active"
+    grant.record.state === "active" &&
+    withdrawals.get(grant.record.policy) === grant.record.since.getTime()
       ? { ...grant, record: { ...grant.record, state: "revoked" as const } }
       : grant,
   );
@@ -210,12 +214,12 @@ export function Sharing() {
     <GrantCard
       key={grant.record.policy}
       grant={grant}
-      onRevoked={() =>
-        setWithdrawn({
-          policy: grant.record.policy,
-          who: nameOfWebid(grant.record.agreement.assigneeIri),
-        })
-      }
+      onRevoked={() => {
+        setWithdrawn(nameOfWebid(grant.record.agreement.assigneeIri));
+        setWithdrawals((map) =>
+          new Map(map).set(grant.record.policy, grant.record.since.getTime()),
+        );
+      }}
     />
   );
   return (
@@ -226,7 +230,7 @@ export function Sharing() {
       </p>
       {withdrawn === undefined ? null : (
         <p className="withdrawn" role="status" ref={intoView}>
-          <Icon name="shield" /> Access withdrawn. The next request {withdrawn.who} makes under this
+          <Icon name="shield" /> Access withdrawn. The next request {withdrawn} makes under this
           permission is refused.
         </p>
       )}

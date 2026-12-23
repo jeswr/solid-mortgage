@@ -372,12 +372,12 @@ export class TourEngine extends EventTarget {
   /**
    * On the short version, a step later ones depend on is the visitor's to do (or to have done by
    * "Do it for me", in view): it cannot be skipped, because running it out of sight would, say,
-   * approve something in their name.
+   * approve something in their name. A step with nothing to press asks nothing of them.
    */
   get mustDo(): boolean {
     const step = this.current;
     return (
-      step !== undefined &&
+      step?.action !== undefined &&
       this.path !== this.steps &&
       !this.isDone(step.id) &&
       this.runStep?.(step) !== undefined
@@ -398,13 +398,15 @@ export class TourEngine extends EventTarget {
     });
     const run = { stopped: false };
     const flight = this.fillIn(toRun, run);
-    this.flight = { done: flight, run };
+    // Whoever stops the run only waits for it to end; a failure is this caller's to hear about.
+    this.flight = { done: flight.catch(() => undefined), run };
     const failed = await flight.finally(() => {
       this.flight = undefined;
       this.running = undefined;
       this.announceChange();
     });
     if (failed) throw new Error(`could not run step: ${failed.id}`);
+    if (run.stopped) throw new Error("stopped before every step was run");
   }
 
   /** The steps between here and `to` that later ones depend on and that are not done yet. */

@@ -164,11 +164,13 @@ export type EndView = { until: Date } | { event: string } | undefined;
 
 const longDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
-/** "Until March 1, 2027, or when you end it", "Until closing", or "No end date given". */
-export function explainEnd(end: EndView): string {
+/** "Until March 1, 2027", "Until closing", or "No end date given". While the access can still be
+ * ended by the holder (`open`), it adds "or when you end it". */
+export function explainEnd(end: EndView, open = false): string {
   if (end === undefined) return "No end date given";
-  if ("until" in end) return `Until ${longDate.format(end.until)}, or when you end it`;
-  return END_EVENTS[end.event] ?? `Until ${end.event}`;
+  const orEnded = open ? ", or when you end it" : "";
+  if ("until" in end) return `Until ${longDate.format(end.until)}${orEnded}`;
+  return `${END_EVENTS[end.event] ?? `Until ${end.event}`}${orEnded}`;
 }
 
 /** The earliest end among a policy's permissions (they normally share one). */
