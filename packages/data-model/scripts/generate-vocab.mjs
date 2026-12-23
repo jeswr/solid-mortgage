@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Generates src/vocab/mort.ts (committed) from vocab/mort.ttl, the single
- * source of truth for the mort residue vocabulary.
+ * source of truth for the mort vocabulary. Left out are the terms no data names, so apps
+ * neither carry nor write them: datatypes, and the roles that shapes/records.json marks.
  *
  *   node scripts/generate-vocab.mjs          # (re)write the constants module
  *   node scripts/generate-vocab.mjs --check  # exit 1 if the committed module drifted
@@ -12,17 +13,24 @@ import { Parser } from "n3";
 
 const PACKAGE_ROOT = path.resolve(import.meta.dirname, "..");
 const VOCAB_TTL = path.resolve(PACKAGE_ROOT, "..", "..", "vocab", "mort.ttl");
+const RECORDS = path.join(PACKAGE_ROOT, "shapes", "records.json");
 const OUTPUT = path.join(PACKAGE_ROOT, "src", "vocab", "mort.ts");
 const MORT_NAMESPACE = "https://solid-mortgage-vocab.vercel.app/mort#";
 const MORT_ONTOLOGY_IRI = "https://solid-mortgage-vocab.vercel.app/mort";
+const RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+const DATATYPE = "http://www.w3.org/2000/01/rdf-schema#Datatype";
 
-function termLocalNames(quads) {
+function termLocalNames(quads, records) {
   const locals = new Set();
   for (const quad of quads) {
     if (quad.subject.termType === "NamedNode" && quad.subject.value.startsWith(MORT_NAMESPACE)) {
       locals.add(quad.subject.value.slice(MORT_NAMESPACE.length));
     }
   }
+  for (const quad of quads)
+    if (quad.predicate.value === RDF_TYPE && quad.object.value === DATATYPE)
+      locals.delete(quad.subject.value.slice(MORT_NAMESPACE.length));
+  for (const [name, record] of Object.entries(records)) if (record.role) locals.delete(name);
   return [...locals].sort((a, b) => a.localeCompare(b));
 }
 
@@ -37,7 +45,8 @@ function constantKey(localName) {
 export async function generateModule() {
   const turtle = await readFile(VOCAB_TTL, "utf8");
   const quads = new Parser({ format: "text/turtle" }).parse(turtle);
-  const locals = termLocalNames(quads);
+  const records = JSON.parse(await readFile(RECORDS, "utf8"));
+  const locals = termLocalNames(quads, records);
   if (locals.length === 0) throw new Error(`no mort: terms found in ${VOCAB_TTL}`);
 
   const entries = locals
@@ -55,11 +64,11 @@ export async function generateModule() {
 /** IRI of the mort ontology (the hash-namespace document). */
 export const MORT_ONTOLOGY_IRI = "${MORT_ONTOLOGY_IRI}";
 
-/** Namespace of the mort residue vocabulary. */
+/** Namespace of the mort vocabulary. */
 export const MORT_NAMESPACE = "${MORT_NAMESPACE}";
 
 /**
- * IRI constants for every term defined in vocab/mort.ttl
+ * IRI constants for every term of vocab/mort.ttl that data can name
  * (hyphens in SKOS concept local names become underscores).
  */
 export const MORT = {

@@ -2,7 +2,7 @@
   "ontology": "https://solid-mortgage-vocab.vercel.app/mort",
   "version": "1.0.0",
   "sha256": {
-    "mort.ttl": "c65b60393d1831bb3dce26a8a4be9fd430ea0ddfcf44b57f12fcd2307cd9ff76",
+    "mort.ttl": "3021661915a03669dc322eb96d8ff9ff96c305c66d34d39b383700d859c646ec",
     "mort.shacl.ttl": "d211b4d981b52ac05dd83fd92d440ed41b1b9f1d04779148bb322b075b4aa539"
   }
 }

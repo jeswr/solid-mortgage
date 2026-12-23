@@ -11,6 +11,7 @@ import {
   RECORD_MAX_AGE_DAYS,
   recordFallback,
   trackedIris,
+  withPrefixedTerms,
 } from "../tools/lint-iris.mjs";
 
 const IRI = "https://www.omg.org/spec/Commons/Identifiers/";
@@ -40,6 +41,22 @@ describe("extractIris", () => {
       ].join("\n"),
     );
     expect([...iris]).toEqual(["https://solid-mortgage-vocab.vercel.app/mort"]);
+  });
+
+  it("leaves the release's own documents to the vocab site's tests, and nothing like them", () => {
+    const vocab = "https://solid-mortgage-vocab.vercel.app/mort";
+    const iris = extractIris(
+      `<${vocab}/1.2.0> <${vocab}/shapes> <${vocab}/shapes/x> <${vocab}/latest> .`,
+    );
+    expect([...iris]).toEqual([`${vocab}/shapes/x`, `${vocab}/latest`]);
+  });
+
+  it("checks a release's spelled-out term by its namespace only if a file declares that", () => {
+    const text = withPrefixedTerms(
+      "<https://a.org/ns/term> <https://b.org/ns/term>",
+      new Set(["https://a.org/ns/"]),
+    );
+    expect(text).toBe("<https://a.org/ns/> <https://b.org/ns/term>");
   });
 
   it("checks the VC 2.0 context for status-list terms, which have no namespace document", () => {

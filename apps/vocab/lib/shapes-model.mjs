@@ -16,6 +16,9 @@ import { DataFactory, Parser, Writer } from "n3";
 
 export const SHAPES_NAMESPACE = "https://solid-mortgage-vocab.vercel.app/shapes#";
 export const SHAPES_DOCUMENT_IRI = "https://solid-mortgage-vocab.vercel.app/shapes";
+/** The SHACL a Concord release carries, from which the shapes above are built. */
+export const RELEASE_SHAPES_NAMESPACE = "https://solid-mortgage-vocab.vercel.app/mort/shapes#";
+export const RELEASE_SHAPES_DOCUMENT_IRI = "https://solid-mortgage-vocab.vercel.app/mort/shapes";
 
 const RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 const SH = "http://www.w3.org/ns/shacl#";
@@ -39,7 +42,7 @@ export async function readShapeSources(directory) {
  * and independent of n3's process-wide blank-node counter, so the served
  * document is byte-stable whatever else the process parsed first.
  */
-export function bundleShapes(sources) {
+export function bundleShapes(sources, namespace = SHAPES_NAMESPACE) {
   const quads = [];
   const prefixes = {};
   const shapeFiles = new Map();
@@ -62,7 +65,7 @@ export function bundleShapes(sources) {
     for (const quad of parsed) {
       if (
         quad.subject.termType === "NamedNode" &&
-        quad.subject.value.startsWith(SHAPES_NAMESPACE) &&
+        quad.subject.value.startsWith(namespace) &&
         quad.predicate.value === RDF_TYPE &&
         quad.object.value === `${SH}NodeShape`
       ) {
@@ -91,8 +94,8 @@ export function toTurtle(quads, prefixes) {
   });
 }
 
-/** Every `mshape:` node shape the bundle declares, in IRI order, for the HTML page. */
-export function buildShapeModel(quads, shapeFiles) {
+/** Every node shape the bundle declares, in IRI order, for the HTML page. */
+export function buildShapeModel(quads, shapeFiles, namespace = SHAPES_NAMESPACE) {
   const objectsOf = (subject, predicate) =>
     quads
       .filter((quad) => quad.subject.value === subject && quad.predicate.value === predicate)
@@ -101,7 +104,7 @@ export function buildShapeModel(quads, shapeFiles) {
     .sort((a, b) => a.localeCompare(b))
     .map((iri) => ({
       iri,
-      localName: iri.slice(SHAPES_NAMESPACE.length),
+      localName: iri.slice(namespace.length),
       file: shapeFiles.get(iri),
       targetClasses: objectsOf(iri, `${SH}targetClass`),
       closed: objectsOf(iri, `${SH}closed`).includes("true"),

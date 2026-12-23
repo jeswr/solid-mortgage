@@ -64,6 +64,7 @@ const PREFIXES = {
   dcat: "http://www.w3.org/ns/dcat#",
   dprod: "https://ekgf.github.io/dprod/",
   locn: "http://www.w3.org/ns/locn#",
+  "cmns-id": "https://www.omg.org/spec/Commons/Identifiers/",
   "cmns-txt": "https://www.omg.org/spec/Commons/TextDatatype/",
   "fibo-be-le-lei": "https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LEIEntities/",
   "fibo-be-le-lp": "https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LegalPersons/",
@@ -365,7 +366,8 @@ function write(blocks) {
         if (type === `${XSD}integer` && /^-?\d+$/.test(node.value)) return node.value;
         if (type === `${XSD}decimal` && /^-?\d+\.\d+$/.test(node.value)) return node.value;
         if (type === `${XSD}boolean`) return node.value;
-        const text = `"${escapeText(node.value)}"`;
+        const isBlock = /\n/.test(node.value) && !/["\\\r\t]/.test(node.value);
+        const text = isBlock ? `"""${node.value}"""` : `"${escapeText(node.value)}"`;
         if (node.language) return `${text}@${node.language}`;
         return type === `${XSD}string` ? text : `${text}^^${compact(type)}`;
       }

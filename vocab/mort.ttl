@@ -25,7 +25,7 @@
     dcterms:bibliographicCitation "Solid Mortgage Showcase residue vocabulary (mort). https://solid-mortgage-vocab.vercel.app/mort"@en ;
     dcterms:creator <https://github.com/jeswr> ;
     dcterms:issued "2026-12-23"^^xsd:date ;
-    dcterms:license <http://rightsstatements.org/vocab/InC/1.0/> ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:modified "2026-12-23"^^xsd:date ;
     vann:preferredNamespacePrefix "mort" ;
     vann:preferredNamespaceUri "https://solid-mortgage-vocab.vercel.app/mort#"^^xsd:anyURI .

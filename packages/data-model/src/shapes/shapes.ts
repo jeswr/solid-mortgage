@@ -2854,6 +2854,7 @@ mshape:OfficerAuthorisationSubjectShape sh:property _:n3-555.
 @prefix schema: <https://schema.org/>.
 @prefix cred: <https://www.w3.org/2018/credentials#>.
 @prefix sec: <https://w3id.org/security#>.
+@prefix cmns-id: <https://www.omg.org/spec/Commons/Identifiers/>.
 @prefix fibo-be-le-lei: <https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LEIEntities/>.
 @prefix fibo-be-le-lp: <https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LegalPersons/>.
 
@@ -2934,7 +2935,7 @@ _:n3-573 rdf:first mort:EntityLegalForm-LLP;
     rdf:rest rdf:nil.
 _:n3-570 sh:in _:n3-571.
 mshape:OrganisationalIdentitySubjectShape sh:property _:n3-570.
-_:n3-574 sh:path <https://www.omg.org/spec/Commons/Identifiers/isIdentifiedBy>;
+_:n3-574 sh:path cmns-id:isIdentifiedBy;
     sh:minCount 1;
     sh:maxCount 1;
     sh:nodeKind sh:BlankNodeOrIRI;

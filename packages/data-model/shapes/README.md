@@ -1,8 +1,33 @@
 # SHACL shapes — pod resource contracts
 
 One closed shape per SPEC §5 resource plus the ZK operand anchor (decision
-0012). Source of truth is `shapes/*.ttl`; `scripts/generate-shapes.mjs` bundles
-them into `src/shapes/shapes.ts` (committed codegen, freshness-tested) so
+0012). The rules are declared in Concord (decision 0018) and built in two steps:
+
+```
+vocab/mort.shacl.ttl + vocab/mort.ttl   the pinned Concord release, never edited
+  + records.json                        which shape, document and target class each record gets
+  + additions/*.ttl                     what the ontology can't say (messages, date order, SPARQL)
+  -> scripts/build-shapes.mjs    ->  *.ttl in this directory
+  -> scripts/generate-shapes.mjs ->  src/shapes/shapes.ts
+```
+
+The FHIR documents (`fhir-support`, `medication-*`, `allergy-intolerance`, `provenance-record`,
+`discharge-summary`, `encounter-record`) are the exception: edit those here.
+
+## Changing a record
+
+1. Start [Concord](https://github.com/standards-concord/standards-concord) (`pnpm dev`) and create
+   an ontology from the file `vocab/mort.ttl`, with prefix `mort`, its namespace and the
+   Solo maintainer policy.
+2. Make the change there and publish a release.
+3. In `packages/data-model`: `node scripts/release.mjs pull <address>`, the release's
+   address without `.ttl`. This copies both files into `vocab/` and pins them.
+4. A new record needs an entry in `records.json`: `role` is true when data states only its
+   borrowed types. Then `pnpm run generate`, and add fixtures and a test case.
+
+`pnpm run check:shapes` fails if a copy was edited, a document is stale or a fixture misbehaves.
+
+Everything is committed codegen, freshness-tested, so
 `validate()` works everywhere, filesystem or browser. `pnpm run check:shapes`
 (root gate) revalidates every shape and fixture; the vitest suite additionally
 pins WHICH constraint each violating fixture trips and that the digit budgets

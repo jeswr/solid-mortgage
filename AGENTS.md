@@ -23,9 +23,11 @@ Research grounding lives in `docs/research/`; autonomous decisions in `decisions
 2. **RDF discipline (STRICT)**: all RDF through `@solid/object` + `@rdfjs/wrapper` typed
    accessors; fetch+parse via `@jeswr/fetch-rdf`; serialise with `n3.Writer`. Never hand-parse
    or string-concat `.acl` documents: use the access-control wrappers. SHACL shapes validate
-   all written data.
+   all written data. Records and terms are declared in Concord: `vocab/mort*.ttl` is a pinned
+   release and most of `packages/data-model/shapes/` is built from it, so never edit either by
+   hand (decision 0018; steps in `packages/data-model/shapes/README.md`).
 3. **No minted IRIs**: only real, dereferenceable namespaces (FIBO, schema.org, W3C VC, DPV,
-   ODRL, …) or blank nodes; project terms go in `vocab/mort.ttl`, published at
+   ODRL, …) or blank nodes; project terms go in the `mort` ontology (`vocab/mort.ttl`), published at
    `https://solid-mortgage-vocab.vercel.app/mort#`. `pnpm run lint:iris` checks that every IRI
    dereferences, or was verified within 120 days per `tools/iri-verified.json`.
 4. **Pod server**: `@sparq-org/solid-server@0.1.8` from npm (its `./wasm` export), never the
@@ -74,6 +76,7 @@ content/orgs.ts       the organisation registry; content/<demo>/ holds seed, tou
 e2e/                  acceptance suite (lane T1), run against dist/ by playwright.config.ts
 tools/                build-site, serve-dist, site-routes (generates vercel.json),
                       vercel-ignore, vendor-sdk, lint-iris, check-insignia, check-mort-terms
+vocab/                the pinned Concord release: mort.ttl, mort.shacl.ttl, concord.json
 vendor/               packed @jeswr tarballs not on npm (showcase-kit, app-shell)
 video/                recorder and narration (lane V1)
 ```
