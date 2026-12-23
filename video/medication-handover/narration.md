@@ -23,7 +23,10 @@ Here, Rosa keeps the list herself: four medicines and one allergy, in a data vau
 ## Written once {#discharge}
 
 [do: step discharge]
-On the ward, Imani checks Rosa's list against the doctor's orders. Look at the bottom row. Rosa has a new statin, so her old one should have stopped. The ward has missed it.
+On the ward, Imani checks Rosa's list against the doctor's orders.
+
+[do: ring hospital-sign-discharge]
+Look at the last line. Rosa has a new statin, so her old one should have stopped. The ward has missed it.
 
 [do: act]
 Imani signs. The three changes go into Rosa's vault, each with a name and a reason.

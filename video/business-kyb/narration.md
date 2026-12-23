@@ -1,7 +1,7 @@
 ---
 title: Know your business, once
 script: Business KYB with LEI
-target: 2:35 · about 410 words
+target: 2:40 · about 420 words
 steps: vault, org-identity, officer, ownership, onboarding-consent, due-diligence, proof, disclosed-grant, ownership-change, both-banks, revoke, examiner
 ---
 <!-- AUTHORED-BY Claude Fable 5.2 and Claude Opus 5.6 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
@@ -60,10 +60,10 @@ To lend, the bank must see who the owners are. So Jordan lets it read the same t
 
 [do: step ownership-change]
 [do: act]
-Three weeks later, one owner sells his share to Jordan. The register signs a new ownership record, and withdraws the old one.
+Three weeks later, one owner sells his share to Jordan, who goes from forty-two per cent to sixty. The register signs a new ownership record, and withdraws the old one.
 
 [do: step both-banks]
-Both banks have read the new record, each with the permission it already had. Here at Brackenridge, Jordan goes from forty-two per cent to sixty. Nobody sent a form, and nobody started again.
+Here at Brackenridge, the new record has already replaced the old one in the file. Alder Bank has read it too. Each used the permission it already had. Nobody sent a form.
 
 ## Control and audit {#control}
 

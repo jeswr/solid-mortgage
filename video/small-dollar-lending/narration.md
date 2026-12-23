@@ -30,8 +30,10 @@ Her payroll provider adds her income, from a warehouse job and weekend deliverie
 Her bank adds what a credit score misses. Every payday arrived, no payment was returned, and there was a little left over.
 
 [do: step credit-summary]
+And the credit bureau adds its view: a score of six hundred and twelve.
+
 [do: act]
-And the credit bureau adds its view: a score of six hundred and twelve. Nothing on the file is bad. It is only fourteen months long.
+Nothing on the file is bad. It is only fourteen months long.
 
 ## Two quotes, nothing handed over {#shop}
 
@@ -72,7 +74,9 @@ A year goes by. She makes twenty-six payments of ninety dollars seventy-five, ev
 The loan is paid off, so Maya ends the lender's access.
 
 [do: act]
-It asks for her bank summary again, and the vault refuses. In this example, her score has risen to six hundred and sixty-eight.
+It asks for her bank summary again, and the vault refuses.
+
+In this example, her score has risen to six hundred and sixty-eight.
 
 [do: lens totals]
 Five organisations signed records for Maya. Next time she borrows, she can prove every payment herself.

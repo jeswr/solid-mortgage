@@ -10,16 +10,15 @@ One script per demo, in the format the existing recorder already parses
 - Split it into `video/<demo>/narration.md`, one per `# ` heading below, each with its `title:` front matter.
 - `## Title {#id}` starts a scene and a chapter marker. Each paragraph is one narration clip. `[do: …]` runs as the
   paragraph starts, `[then: …]` after it, `[pause: s]` holds.
-- Voice: ElevenLabs "George", as before. British English spelling and phrasing; US mortgage terms keep their US names
-  (Loan Estimate, Closing Disclosure, escrow). Reason: the earlier videos set the voice, and the audience is
-  international.
-- Pace: the suite video ran about 130 words a minute including pauses. Word counts and target lengths are given per
-  script.
+- Voice: one narrator for every demo, the project owner's own (ElevenLabs voice). British English spelling and phrasing;
+  US mortgage terms keep their US names (Loan Estimate, Closing Disclosure, escrow).
+- Pace: targets for the seven demos after the mortgage assume 158 words a minute including pauses, the pace of the
+  published videos. Remeasure once the new voice has recorded one.
 - Record against `pnpm preview` of the static site with `?present=1` (no step card, larger Lens type), 1280×720 at
   1.5× scale, fresh demo data per recording.
 - Numbers spoken aloud (organisations, grants, reads) must equal the journey ledger's totals. `record.ts --strict`
   reads them from `window.__demo.totals()` and fails on a mismatch.
-- Scripts for demos 5 to 8 are written against `flows.md` and will need a pass once those apps exist.
+- Every sentence must be true of the screen it is spoken over. After an app changes, rehearse and look at the frames again.
 
 ### One `scenes.ts` for every demo
 
@@ -309,7 +308,7 @@ This is the same data vault that carried Alex's mortgage. To build the next sect
 
 ```
 title: Know your business, once
-target: 2:35 · about 410 words
+target: 2:40 · about 420 words
 steps: vault, org-identity, officer, ownership, onboarding-consent, due-diligence, proof, disclosed-grant,
        ownership-change, both-banks, revoke, examiner
 ```
@@ -367,10 +366,10 @@ To lend, the bank must see who the owners are. So Jordan lets it read the same t
 
 [do: step ownership-change]
 [do: act]
-Three weeks later, one owner sells his share to Jordan. The register signs a new ownership record, and withdraws the old one.
+Three weeks later, one owner sells his share to Jordan, who goes from forty-two per cent to sixty. The register signs a new ownership record, and withdraws the old one.
 
 [do: step both-banks]
-Both banks have read the new record, each with the permission it already had. Here at Brackenridge, Jordan goes from forty-two per cent to sixty. Nobody sent a form, and nobody started again.
+Here at Brackenridge, the new record has already replaced the old one in the file. Alder Bank has read it too. Each used the permission it already had. Nobody sent a form.
 
 ## Control and audit {#control}
 
@@ -421,8 +420,10 @@ Her payroll provider adds her income, from a warehouse job and weekend deliverie
 Her bank adds what a credit score misses. Every payday arrived, no payment was returned, and there was a little left over.
 
 [do: step credit-summary]
+And the credit bureau adds its view: a score of six hundred and twelve.
+
 [do: act]
-And the credit bureau adds its view: a score of six hundred and twelve. Nothing on the file is bad. It is only fourteen months long.
+Nothing on the file is bad. It is only fourteen months long.
 
 ## Two quotes, nothing handed over {#shop}
 
@@ -463,7 +464,9 @@ A year goes by. She makes twenty-six payments of ninety dollars seventy-five, ev
 The loan is paid off, so Maya ends the lender's access.
 
 [do: act]
-It asks for her bank summary again, and the vault refuses. In this example, her score has risen to six hundred and sixty-eight.
+It asks for her bank summary again, and the vault refuses.
+
+In this example, her score has risen to six hundred and sixty-eight.
 
 [do: lens totals]
 Five organisations signed records for Maya. Next time she borrows, she can prove every payment herself.
@@ -500,7 +503,10 @@ Here, Rosa keeps the list herself: four medicines and one allergy, in a data vau
 ## Written once {#discharge}
 
 [do: step discharge]
-On the ward, Imani checks Rosa's list against the doctor's orders. Look at the bottom row. Rosa has a new statin, so her old one should have stopped. The ward has missed it.
+On the ward, Imani checks Rosa's list against the doctor's orders.
+
+[do: ring hospital-sign-discharge]
+Look at the last line. Rosa has a new statin, so her old one should have stopped. The ward has missed it.
 
 [do: act]
 Imani signs. The three changes go into Rosa's vault, each with a name and a reason.
