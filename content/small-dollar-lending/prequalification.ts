@@ -263,6 +263,9 @@ export async function verifyQuote(
   }
   if (live !== undefined) {
     const challenge = live;
+    // Only an answer quoting the live nonce spends it, and before the proofs are read: junk
+    // cannot use up the applicant's try, and a malformed answer cannot leave it open.
+    if (presentation.nonce === challenge.nonce) await remove(fetcher, challengeUrl(world, lender));
     // The holder the lender expects, never the one the presentation names.
     const applicant = typeof challenge.applicant === "string" ? challenge.applicant : "";
     if (applicant === "") errors.push("the challenge names no applicant");
@@ -305,7 +308,6 @@ export async function verifyQuote(
       for (const error of outcome.errors) errors.push(`${statementLabel(asked)}: ${error.code}`);
       proved.push({ label: statementLabel(asked), proved: outcome.errors.length === 0 });
     }
-    await remove(fetcher, challengeUrl(world, lender));
   }
   const qualified = errors.length === 0;
   const received = `Received: ${proved.length} proofs and ${proved.length} issuer anchors. Not received: a name, the income, the score, any transaction.`;

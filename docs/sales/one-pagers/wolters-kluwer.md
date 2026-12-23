@@ -12,7 +12,7 @@ E-closing, eNote and eVault: through the eOriginal acquisition (2020) you power 
 Solutions and historically managed the overwhelming majority of eNotes on the MERS eRegistry —
 ~92% through January 2022 (the share today is unverified; org-map role 8, research-gaps §3) —
 plus the Ginnie Mae digital-collateral eVault. The digital-closing rails are already paying:
-eNotes are 12.86% of MERS registrations (Oct 2025, 3M+ total) and eNote loans fund up to
+eNotes are 15.19% of MERS registrations (Jan 2026; 3.2M+ in total by July 2026) and eNote loans fund up to
 5 days faster, saving over $200/loan [31][32].
 
 ## Your seat in the demo

@@ -254,6 +254,10 @@ export async function verifyPresentation(
   }
   if (live !== undefined) {
     const challenge = live;
+    // Spent before the proofs are read, so a malformed one cannot leave it open.
+    if (presentation.nonce === challenge.nonce) {
+      await remove(fetcher, challengeUrl(world, lender));
+    }
     // The holder the lender expects, never the one the presentation names (module comment).
     const applicant = typeof challenge.applicant === "string" ? challenge.applicant : "";
     if (applicant === "") errors.push("the challenge names no applicant");
@@ -278,7 +282,7 @@ export async function verifyPresentation(
         anchorVc: offered.anchor,
         nonce: presentation.nonce,
         nonces: {
-          // One use per statement of the one live nonce; the challenge itself is deleted below.
+          // One use per statement of the one live nonce; the challenge itself is already deleted.
           consume: (_session, nonce) => {
             if (used || nonce !== challenge.nonce) return false;
             used = true;
@@ -294,9 +298,6 @@ export async function verifyPresentation(
         webid: applicant,
       });
       for (const error of outcome.errors) errors.push(`${asked.field}: ${error.code}`);
-    }
-    if (presentation.nonce === challenge.nonce) {
-      await remove(fetcher, challengeUrl(world, lender));
     }
   }
   const qualified = errors.length === 0;

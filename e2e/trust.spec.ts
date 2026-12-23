@@ -47,7 +47,8 @@ for (const slug of APP_SLUGS) {
         /noindex/,
       );
     }
-    // "Nothing is sent to a server": no page, toured or not, asks another host for anything.
+    // "Nothing is sent to a server": no app's home or not-found page asks another
+    // host for anything. The walks in guided-path and demos check the toured pages.
     expect(
       network.requests.map((request) => request.url).filter((url) => !isSiteUrl(url)),
       `requests ${slug} sent to other hosts`,

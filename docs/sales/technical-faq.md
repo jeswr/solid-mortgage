@@ -91,7 +91,7 @@ with zero-knowledge proofs so the underlying values never leave the pod (decisio
 
 ### Zero-knowledge layer (engineers will probe — lead with the honesty panel)
 
-- **Stack:** Noir circuits proved with Barretenberg UltraHonk (BN254, no trusted setup);
+- **Stack:** Noir circuits proved with Barretenberg UltraHonk (BN254, no per-circuit setup);
   credential graphs canonicalized (RDFC-1.0) and committed via Poseidon2; issuers attest
   commitments with Schnorr-over-Baby-JubJub (zkp-fit Q1).
 - **Tier A — live in the browser:** integer threshold proofs (income ≥ T via `filter_int_d4`,
@@ -193,7 +193,7 @@ showcase is that story with a data store, ZK, and receipts already built.
 
 **Who hosts the borrower's pod?**
 Whoever the borrower chooses — that is the point of an open protocol. In the demo the pod
-runs in the visitor's own browser (default) or on the hosted community server (live mode);
+runs in the visitor's own browser, with nothing hosted;
 the wallet app shows a consumer-scale host (Cairn, decision 0003).
 Precedents for both postures exist: NatWest piloted bank-hosted pods with Inrupt; Flanders'
 Athumi runs a government-scale pod platform in production (prior-art §8).

@@ -24,7 +24,7 @@ Research input for the EDMA Solid Community of Practice mortgage showcase. Maps 
 | 16 | Closing | Wet (all ink), hybrid (eSign package + ink notarized docs), or full eClosing with RON. Permanent RON laws in 45 states + DC (Feb 2025); MISMO publishes RON standards [26][27]. eNote = transferable record under ESIGN §201(c)/UETA §16; **MERS eRegistry** is the system of record for Controller + Location of the Authoritative Copy [28][29] | — |
 | 17 | Post-close | Loan sold to GSE (eNote via Transfer of Control on eRegistry); servicing transfers: goodbye letter ≥ 15 days before effective date, hello letter ≤ 15 days after, 60-day payment grace period (RESPA §1024.33) [30] | See per-item rules |
 
-eNote adoption: 12.86% of MERS System registrations (Oct 2025), 3M+ eNotes total; eNote loans fund up to 5 days faster and save >$200/loan [31][32].
+eNote adoption: 15.19% of MERS System registrations (Jan 2026; 12.86% in Oct 2025), 3,235,712 eNotes by 1 Jul 2026; eNote loans fund up to 5 days faster and save >$200/loan [31][32].
 
 ## 2. Actors
 

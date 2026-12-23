@@ -17,7 +17,7 @@ non-commercial and neutral, and the role-map already lists you as the identifier
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Halyard LEI Services (`apps/registry`, [`/registry/`](https://solid-mortgage.vercel.app/registry/)), a business register and illustrative LEI issuer in the business-onboarding demo. Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
+> **Current demo (static rebuild, decision 0017):** this role is played by Halyard LEI Services (`apps/registry`, [`/registry/`](https://solid-mortgage.vercel.app/registry/)), a business register and illustrative LEI issuer in the business-onboarding demo. Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the business-onboarding tour.
 
 Halyard is a business register in the business-onboarding demo, a separate short journey. It
 signs a company's registration, ownership and authority credentials into the company's vault
