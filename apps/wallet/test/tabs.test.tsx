@@ -4,10 +4,11 @@
  * every page, which took a visitor out of Maya's, Rosa's or Northwind's demo.
  */
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
 import { App } from "../src/App.tsx";
 import { currentTab, DEMO_TABS, MORTGAGE_TABS, sections, tabsFor } from "../src/sections/index.ts";
+import { openSections } from "./open-sections.tsx";
 
 const never = new Promise<never>(() => undefined);
 const HOLDERS = {
@@ -18,6 +19,7 @@ const HOLDERS = {
 } as const;
 const holderOf = (demo: string) => HOLDERS[demo as keyof typeof HOLDERS] ?? "alex";
 
+beforeAll(() => openSections(), 30_000);
 afterEach(cleanup);
 
 describe("the bottom menu", () => {

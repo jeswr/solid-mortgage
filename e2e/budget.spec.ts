@@ -17,7 +17,7 @@
  */
 import { gzipSync } from "node:zlib";
 import { type BrowserContext, expect, type Page, type Response, test } from "@playwright/test";
-import { MEDICATION_PAGES } from "../content/medication-handover/mount.ts";
+import { MEDICATION_PAGES } from "../content/medication-handover/pages.ts";
 import { isOk, isPodEntry, podLogSoon, podRelative, waitForSeed } from "./support/pod.ts";
 import {
   APP_SLUGS,

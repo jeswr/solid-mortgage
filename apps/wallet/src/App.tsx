@@ -2,7 +2,7 @@
 import { DEFAULT_HOLDER, HOLDERS, type HolderId } from "@mortgage/demo-kit/registry";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { type ReactNode, type RefObject, Suspense, useEffect, useRef } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
 import { Icon } from "./components/Icon.tsx";
 import { recordHolder } from "./holder.ts";
@@ -182,26 +182,28 @@ export function App({
           <div className="device">
             <div className="device-screen" ref={device}>
               <ScrollToTop device={device} />
-              <Switch>
-                <Route path="/" component={Home} />
-                <Route path="/documents" component={Documents} />
-                <Route path="/documents/:name">
-                  {(params) => <DocumentDetail name={params.name} />}
-                </Route>
-                <Route path="/requests" component={Requests} />
-                <Route path="/sharing" component={Sharing} />
-                <Route path="/activity" component={Activity} />
-                <Route path="/inbox" component={Inbox} />
-                <Route path="/prove" component={Prove} />
-                {sections.map((section) => (
-                  <Route
-                    key={section.path}
-                    path={`/${section.path}`}
-                    component={section.Component}
-                  />
-                ))}
-                <Route component={NotFound} />
-              </Switch>
+              <Suspense fallback={null}>
+                <Switch>
+                  <Route path="/" component={Home} />
+                  <Route path="/documents" component={Documents} />
+                  <Route path="/documents/:name">
+                    {(params) => <DocumentDetail name={params.name} />}
+                  </Route>
+                  <Route path="/requests" component={Requests} />
+                  <Route path="/sharing" component={Sharing} />
+                  <Route path="/activity" component={Activity} />
+                  <Route path="/inbox" component={Inbox} />
+                  <Route path="/prove" component={Prove} />
+                  {sections.map((section) => (
+                    <Route
+                      key={section.path}
+                      path={`/${section.path}`}
+                      component={section.Component}
+                    />
+                  ))}
+                  <Route component={NotFound} />
+                </Switch>
+              </Suspense>
               <TabBar />
             </div>
           </div>

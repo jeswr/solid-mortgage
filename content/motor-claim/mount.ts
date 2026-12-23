@@ -12,7 +12,6 @@
 
 import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
-import type { AppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
 import { DEMO } from "./facts.js";
@@ -97,28 +96,8 @@ export function motorClaimTour(): {
   return { demo: DEMO, holder: MOTOR_CLAIM_HOLDER.id, steps: [...TOUR], end: END };
 }
 
-/** The apps with pages in this demo, and the path prefix those pages live under. */
-export const MOTOR_CLAIM_PAGES: Readonly<Partial<Record<AppSlug, string>>> = Object.freeze({
-  insurer: "claims",
-  repairer: "",
-  wallet: "claim",
-});
-
-/**
- * Does this page belong to the motor-claim demo? `pathname` is the full path (`/insurer/claims/…`).
- * Every page of the repairer app does; in the wallet and the insurer, the pages under their
- * prefix. A `?tour=` parameter naming this demo also counts.
- */
-export function isMotorClaimPage(pathname: string, app: AppSlug, search = ""): boolean {
-  const tour = new URLSearchParams(search).get("tour");
-  if (tour === DEMO) return true;
-  if (tour !== null && tour !== "off") return false;
-  const prefix = MOTOR_CLAIM_PAGES[app];
-  if (prefix === undefined) return false;
-  if (prefix === "") return true;
-  const inApp = pathname.replace(/^\/[^/]+\/?/, "");
-  return inApp === prefix || inApp.startsWith(`${prefix}/`);
-}
+// Which pages belong to this demo lives in pages.ts, which an app can import without the tour.
+export { isMotorClaimPage, MOTOR_CLAIM_PAGES } from "./pages.js";
 
 /** The simulated day of a tour step (pages follow it in the guided tour). */
 export function dayOfStep(stepId: string | undefined): number | undefined {

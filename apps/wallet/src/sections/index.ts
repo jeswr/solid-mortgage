@@ -4,49 +4,57 @@
  * src/sections/<demo>/ and registers them here (build-plan.md §2).
  */
 import type { HolderId } from "@mortgage/demo-kit/registry";
-import type { ComponentType } from "react";
+import { type ComponentType, lazy } from "react";
 import type { IconName } from "../components/Icon.tsx";
-import {
-  KybHome,
-  KybLedger,
-  KybProve,
-  KybRequests,
-  KybSharing,
-} from "./business-kyb/BusinessKyb.tsx";
-import {
-  MedHealth,
-  MedLedger,
-  MedRequests,
-  MedSharedWithMe,
-  MedSharing,
-} from "./medication-handover/Medication.tsx";
-import {
-  MotorClaimFile,
-  MotorClaimRequests,
-  MotorClaimSeen,
-  MotorClaimSharing,
-} from "./motor-claim/MotorClaim.tsx";
-import {
-  MovingAddress,
-  MovingHome,
-  MovingLedger,
-  MovingReaders,
-  MovingSharing,
-  MovingWho,
-} from "./moving-house/MovingHouse.tsx";
-import { KycConsent, KycHome, KycLedger } from "./reusable-kyc/ReusableKyc.tsx";
-import {
-  LoanHome,
-  LoanLedger,
-  LoanRequests,
-  LoanSharing,
-} from "./small-business-loan/SmallBusinessLoan.tsx";
-import {
-  LendingHome,
-  LendingLedger,
-  LendingProve,
-  LendingSharing,
-} from "./small-dollar-lending/Lending.tsx";
+
+// Each demo's screens load on that demo's pages only, so none adds to the first load of the
+// wallet's other screens (acceptance test 15).
+const kyb = () => import("./business-kyb/BusinessKyb.tsx");
+const KybHome = lazy(() => kyb().then((m) => ({ default: m.KybHome })));
+const KybLedger = lazy(() => kyb().then((m) => ({ default: m.KybLedger })));
+const KybProve = lazy(() => kyb().then((m) => ({ default: m.KybProve })));
+const KybRequests = lazy(() => kyb().then((m) => ({ default: m.KybRequests })));
+const KybSharing = lazy(() => kyb().then((m) => ({ default: m.KybSharing })));
+
+const medication = () => import("./medication-handover/Medication.tsx");
+const MedHealth = lazy(() => medication().then((m) => ({ default: m.MedHealth })));
+const MedLedger = lazy(() => medication().then((m) => ({ default: m.MedLedger })));
+const MedRequests = lazy(() => medication().then((m) => ({ default: m.MedRequests })));
+const MedSharedWithMe = lazy(() => medication().then((m) => ({ default: m.MedSharedWithMe })));
+const MedSharing = lazy(() => medication().then((m) => ({ default: m.MedSharing })));
+
+const motorClaim = () => import("./motor-claim/MotorClaim.tsx");
+const MotorClaimFile = lazy(() => motorClaim().then((m) => ({ default: m.MotorClaimFile })));
+const MotorClaimRequests = lazy(() =>
+  motorClaim().then((m) => ({ default: m.MotorClaimRequests })),
+);
+const MotorClaimSeen = lazy(() => motorClaim().then((m) => ({ default: m.MotorClaimSeen })));
+const MotorClaimSharing = lazy(() => motorClaim().then((m) => ({ default: m.MotorClaimSharing })));
+
+const movingHouse = () => import("./moving-house/MovingHouse.tsx");
+const MovingAddress = lazy(() => movingHouse().then((m) => ({ default: m.MovingAddress })));
+const MovingHome = lazy(() => movingHouse().then((m) => ({ default: m.MovingHome })));
+const MovingLedger = lazy(() => movingHouse().then((m) => ({ default: m.MovingLedger })));
+const MovingReaders = lazy(() => movingHouse().then((m) => ({ default: m.MovingReaders })));
+const MovingSharing = lazy(() => movingHouse().then((m) => ({ default: m.MovingSharing })));
+const MovingWho = lazy(() => movingHouse().then((m) => ({ default: m.MovingWho })));
+
+const reusableKyc = () => import("./reusable-kyc/ReusableKyc.tsx");
+const KycConsent = lazy(() => reusableKyc().then((m) => ({ default: m.KycConsent })));
+const KycHome = lazy(() => reusableKyc().then((m) => ({ default: m.KycHome })));
+const KycLedger = lazy(() => reusableKyc().then((m) => ({ default: m.KycLedger })));
+
+const loan = () => import("./small-business-loan/SmallBusinessLoan.tsx");
+const LoanHome = lazy(() => loan().then((m) => ({ default: m.LoanHome })));
+const LoanLedger = lazy(() => loan().then((m) => ({ default: m.LoanLedger })));
+const LoanRequests = lazy(() => loan().then((m) => ({ default: m.LoanRequests })));
+const LoanSharing = lazy(() => loan().then((m) => ({ default: m.LoanSharing })));
+
+const lending = () => import("./small-dollar-lending/Lending.tsx");
+const LendingHome = lazy(() => lending().then((m) => ({ default: m.LendingHome })));
+const LendingLedger = lazy(() => lending().then((m) => ({ default: m.LendingLedger })));
+const LendingProve = lazy(() => lending().then((m) => ({ default: m.LendingProve })));
+const LendingSharing = lazy(() => lending().then((m) => ({ default: m.LendingSharing })));
 
 export interface AppSection {
   /** The demo that owns this section, e.g. "moving-house". */

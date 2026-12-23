@@ -1,14 +1,16 @@
 // AUTHORED-BY Claude Opus 5.5
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
 import { App } from "../src/App.tsx";
 import { sections } from "../src/sections/index.ts";
+import { openSections } from "./open-sections.tsx";
 
 const at = (path: string) => memoryLocation({ path }).hook;
 /** The pods never start in jsdom: screens render their frame and wait, reading nothing. */
 const never = new Promise<never>(() => undefined);
 
+beforeAll(() => openSections("motor-claim"), 30_000);
 afterEach(cleanup);
 
 describe("Cairn's motor-claim screens", () => {
