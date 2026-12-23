@@ -20,8 +20,8 @@ import { podUrl } from "@mortgage/pod-runtime";
 import { useState } from "react";
 import { runOn, worldOn } from "../demo.ts";
 import { useDesk, whoLabel } from "../desk.tsx";
-import { useLoanFile, useRead } from "../file.tsx";
-import { isOk, type Loaded, load, oks } from "../pod.ts";
+import { loanUrl, useLoanFile, useRead } from "../file.tsx";
+import { isOk, type Loaded, list, load } from "../pod.ts";
 import {
   ActionBar,
   Chip,
@@ -309,7 +309,9 @@ function Orders() {
 const CAVEAT =
   "Juniper still holds the loan file it is required to keep. What has ended is its access to Alex's data at source.";
 
-type Outcome = { kind: "denied"; read: DeniedRead } | { kind: "allowed"; status: number };
+type Outcome =
+  | { kind: "denied"; read: DeniedRead; records: readonly string[] }
+  | { kind: "allowed"; status: number };
 
 /** The refusal is what the step is about: on a small screen it lands below the button. */
 const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest" });
@@ -338,7 +340,8 @@ function ReadAgain() {
           try {
             // A read only: it does not move the demo clock.
             const read = await readBankDataAgain(worldOn(DAY.revoke));
-            setOutcome({ kind: "denied", read });
+            const records = await list(loanUrl("records/"));
+            setOutcome({ kind: "denied", read, records: isOk(records) ? records.value : [] });
             return "The vault refused the read.";
           } catch (error) {
             if (error instanceof PodRequestError && error.status < 400) {
@@ -378,11 +381,11 @@ function ReadAgain() {
                     </Chip>
                   </td>
                 </tr>
-                {oks(file.pointers).map((pointer) => (
-                  <tr key={pointer.url}>
-                    <td>Signed record: {lastSegment(pointer.url).replaceAll("-", " ")}</td>
+                {outcome.records.map((url) => (
+                  <tr key={url}>
+                    <td>Filed record: {lastSegment(url).replaceAll("-", " ")}</td>
                     <td>
-                      <Mono>{podPath(pointer.url).replace("/pointers/", "/records/")}</Mono>
+                      <Mono>{podPath(url)}</Mono>
                     </td>
                     <td>
                       <Chip tone="ok">kept</Chip>

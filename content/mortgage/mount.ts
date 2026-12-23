@@ -60,7 +60,7 @@ export function mortgageLens(): MortgageLensOptions {
   for (const code of GRANT_CODES) {
     const spec = GRANTS[code];
     grants[`/policies/${code.toLowerCase()}`] = {
-      label: `the grant to ${ORGS[spec.to as OrgSlug].short} (${code})`,
+      label: `the grant to ${ORGS[spec.to as OrgSlug].short}`,
       purpose: spec.description,
       until: spec.endLabel,
     };

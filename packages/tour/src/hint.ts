@@ -10,6 +10,8 @@ export interface TargetHint {
   show(target: string | undefined): void;
   /** Room taken at the bottom of the page (the Lens's sheet on a phone). */
   inset(bottom: number): void;
+  /** Look again now, not at the next tick. */
+  refresh(): void;
   remove(): void;
 }
 
@@ -24,7 +26,11 @@ export function whereIs(
   return middle < 0 ? "above" : undefined;
 }
 
-export function targetHint(doc: Document = document): TargetHint {
+export function targetHint(
+  doc: Document = document,
+  /** Something is over the page (the Lens's open sheet on a phone): there is nothing to go to. */
+  covered: () => boolean = () => false,
+): TargetHint {
   const view = doc.defaultView ?? window;
   const host = doc.createElement("div");
   host.setAttribute(HOST, "");
@@ -55,7 +61,7 @@ export function targetHint(doc: Document = document): TargetHint {
       : doc.querySelector<HTMLElement>(`[data-tour="${CSS.escape(target)}"]`);
 
   const update = () => {
-    const el = find();
+    const el = covered() ? null : find();
     const where = el ? whereIs(el.getBoundingClientRect(), view.innerHeight - bottom) : undefined;
     pill.hidden = where === undefined;
     if (where !== undefined) {
@@ -81,6 +87,7 @@ export function targetHint(doc: Document = document): TargetHint {
       bottom = value;
       update();
     },
+    refresh: update,
     remove() {
       view.clearInterval(timer);
       view.removeEventListener("scroll", update);

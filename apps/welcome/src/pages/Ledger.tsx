@@ -94,7 +94,6 @@ export function Ledger() {
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Grant</th>
                   <th scope="col">Given to</th>
                   <th scope="col">For</th>
                   <th scope="col">State</th>
@@ -104,8 +103,7 @@ export function Ledger() {
               <tbody>
                 {grants.map((grant) => (
                   <tr key={grant.code} data-grant={grant.code} data-state={grant.state}>
-                    <th scope="row">{grant.code}</th>
-                    <td>{grant.to}</td>
+                    <th scope="row">{grant.to}</th>
                     <td>{grant.name}</td>
                     <td>{STATE_WORDS[grant.state]}</td>
                     <td>{grant.when}</td>

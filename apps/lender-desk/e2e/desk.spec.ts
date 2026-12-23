@@ -137,6 +137,10 @@ test("the desk's five steps write to the pods, and the revoke ends in a 403 on s
     );
     const kept = denied.getByRole("table");
     await expect(kept.getByRole("row", { name: /Loan application/ })).toContainText("200");
+    // Listed from the container itself.
+    for (const record of ["assets", "employment income reverified", "appraisal"]) {
+      await expect(kept.getByRole("row", { name: `Filed record: ${record}` })).toBeVisible();
+    }
     await expect(kept.getByRole("row", { name: /Underwriting decision/ })).toBeVisible();
     await expect(kept.getByRole("row", { name: /Closing record/ })).toBeVisible();
     await expectAccessible(page, WCAG_21);

@@ -239,7 +239,11 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   }
 
   if (tour && !windowMode) {
-    hint = targetHint(doc);
+    hint = targetHint(
+      doc,
+      () => lens.getAttribute("layout") === "sheet" && !lens.hasAttribute("collapsed"),
+    );
+    lens.addEventListener("lens-toggle", () => hint?.refresh());
     hint.inset(bottomInset);
   }
   const show = () => {

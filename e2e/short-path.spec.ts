@@ -49,7 +49,11 @@ test("the five-minute version goes from the front door to the ledger", async ({ 
     // Approving ends on another app's page: a press while that page loads is lost, so press again.
     await expect(async () => {
       const now = (await stateOf(page))?.step;
-      if (now === step) await lens.locator('[data-lens="next"]').click({ timeout: 2000 });
+      // "Next", never "Skip": the click waits while the step finishes, and by the time it lands the
+      // next step may be on screen, where the same button skips it.
+      if (now === step) {
+        await lens.locator('[data-lens="next"]', { hasText: "Next" }).click({ timeout: 2000 });
+      }
       expect((await stateOf(page))?.step).toBe(SHORT_TOUR[i + 1]);
     }).toPass({ timeout: 60_000 });
   }

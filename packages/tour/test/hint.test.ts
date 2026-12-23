@@ -32,7 +32,8 @@ describe("targetHint", () => {
     // In a 768 px window, 700 is on screen until the sheet covers the bottom of the page.
     button.getBoundingClientRect = () => ({ bottom: 720, height: 40, top: 680 }) as DOMRect;
     document.body.append(button);
-    const hint = targetHint(document);
+    let sheetOpen = false;
+    const hint = targetHint(document, () => sheetOpen);
     const pill = document
       .querySelector("[data-tour-hint]")
       ?.shadowRoot?.querySelector("button") as HTMLButtonElement;
@@ -41,6 +42,12 @@ describe("targetHint", () => {
     hint.inset(158);
     expect(pill.hidden).toBe(false);
     expect(pill.textContent).toContain("below");
+    // An open sheet hides the page, so it used to sit on the Lens and lead under it.
+    sheetOpen = true;
+    hint.refresh();
+    expect(pill.hidden).toBe(true);
+    sheetOpen = false;
+    hint.refresh();
     pill.click();
     expect(scrolled).toBe(true);
     expect(document.activeElement).toBe(button);

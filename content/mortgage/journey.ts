@@ -177,6 +177,7 @@ async function keepPointer(
   iri: string,
   name: CredentialName,
   time: string,
+  record: string = name,
 ): Promise<void> {
   const entry = CREDENTIALS[name];
   const url = alexUrl(world, entry.path);
@@ -189,7 +190,7 @@ async function keepPointer(
   // The lender has to be able to show what it relied on, whatever happens to its access later:
   // it files the signed record itself. Everyone else keeps the pointer and the digest.
   const filed = reader === "lender";
-  if (filed) await fileRecord(world, name, check.body);
+  if (filed) await fileRecord(world, record, check.body);
   await putResource(
     world.fetchAs(reader),
     buildCredentialPointer({
@@ -1134,6 +1135,8 @@ export const refreshEmploymentAndClear = async (world: World): Promise<void> => 
     loanFile(world, "pointers/employment-income"),
     "employment-income",
     "09:45",
+    // Beside the first statement, not over it: underwriting relied on that one.
+    "employment-income-reverified",
   );
   const url = alexUrl(world, CREDENTIALS["employment-income"].path);
   const refreshed = new EmploymentIncomeCredential(

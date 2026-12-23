@@ -545,6 +545,7 @@ describe("grants are enforced by the pod", () => {
     const file = (name: string) => podUrl(host.world, "lender", `loans/JHL-1001/records/${name}`);
     for (const name of [
       "employment-income",
+      "employment-income-reverified",
       "assets",
       "appraisal",
       "evidence-of-insurance",
@@ -553,6 +554,8 @@ describe("grants are enforced by the pod", () => {
     ]) {
       expect(await readText(lender, file(name)), name).not.toBe("");
     }
+    // The check before closing is filed beside the statement underwriting relied on, not over it.
+    expect(await readText(lender, file("employment-income"))).toBe(firstEmploymentCredential);
     // As received, so the issuer's signature still checks: the same bytes Alex's vault holds.
     const alex = host.fetchAs("alex");
     expect(await readText(lender, file("assets"))).toBe(

@@ -324,8 +324,8 @@ describe("honesty and ledger", () => {
     expect(screen.getByRole("heading", { name: "Grants on record in Alex's vault" })).toBeTruthy();
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
-      "G4JuniperApplyWithdrawnDay 40",
-      "G8MarigoldServiceActiveDay 39",
+      "JuniperApplyWithdrawnDay 40",
+      "MarigoldServiceActiveDay 39",
     ]);
   });
 
