@@ -31,6 +31,7 @@ import {
   proveToTwoLenders,
   readCredentials,
   readDisclosure,
+  readUpdatedFile,
   shareCashFlow,
   shareCreditSummary,
   shareIncome,
@@ -172,12 +173,14 @@ describe("small-dollar lending, step by step", () => {
       const decision = await finchlyDecides(h.world());
       expect(decision.bureauOnly.approved).toBe(false);
       expect(decision.withCashFlow.approved).toBe(true);
+      expect(decision.affordability.approved).toBe(true);
+      expect(decision.scoreFactors).toHaveLength(2);
       await acceptLoan(h.world());
     });
     const disclosure = await readDisclosure(h.world());
     expect(disclosure?.annualPercentageRate).toBe(LOAN.annualPercentageRate);
     expect(disclosure?.totalOfPaymentsUsd).toBe(LOAN.totalOfPaymentsUsd);
-    expect(disclosure?.numberOfPayments).toBe(2);
+    expect(disclosure?.numberOfPayments).toBe(26);
   }, 60_000);
 
   test("9. Alder's bureau-only model declines, and its notice lands in the pod", async () => {
@@ -225,6 +228,35 @@ describe("small-dollar lending, step by step", () => {
       ),
     ).toBe(true);
   }, 60_000);
+
+  test("11. the permissions whose last day passed have ended; Finchly's lasts with the loan", async () => {
+    const states = (await lendingGrantRecords(h.world())).map((g) => [g.code, g.state]);
+    expect(states).toEqual([
+      ["A1", "expired"],
+      ["L1", "active"],
+      ["L2", "expired"],
+      ["S1", "expired"],
+      ["S2", "expired"],
+      ["S3", "expired"],
+      ["S4", "expired"],
+    ]);
+    // The ended permission is gone from the access rules, not only from the records.
+    const rules = await readText(
+      h.host.fetchAs("maya"),
+      `${mayaUrl(h.world(), CREDENTIAL_PATHS.identity)}.acl`,
+    );
+    expect(rules).not.toContain(podUrl(h.world(), "idv", "profile/card"));
+    expect(rules).toContain(podUrl(h.world(), "fintech-lender", "profile/card"));
+  });
+
+  test("11. Quillon's updated file is Maya's to read, and no lender's", async () => {
+    const before = h.log.length;
+    expect(await readUpdatedFile(h.world())).toContain("Illustrative credit score: 668.");
+    const url = podUrl(h.world(), "bureau", "reports/maya-after-fl-2048");
+    expect(await statusOf(h.host.fetchAs("fintech-lender"), url)).toBe(403);
+    expect(await statusOf(h.host.fetchAs("bank"), url)).toBe(403);
+    h.log.splice(before);
+  });
 
   test("a withdrawal whose ACL write fails leaves L1 active, to be withdrawn again", async () => {
     const before = h.log.length;

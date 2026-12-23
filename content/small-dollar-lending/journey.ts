@@ -39,13 +39,17 @@ import {
 } from "../mortgage/world.js";
 import { inquireScore, send } from "./exchange.js";
 import {
+  APPLICATION,
   CASH_FLOW,
   CREDIT,
+  CREDIT_AFTER,
   DAY,
   EMPLOYMENT,
   INCOME_STREAMS,
   LOAN,
+  loanTerms,
   MAYA,
+  PAYMENT_DAYS,
   PAYOUT,
   PERSON,
   POLICY,
@@ -53,6 +57,7 @@ import {
   VALID_DAYS,
 } from "./facts.js";
 import {
+  applyLendingExpiries,
   askAndApprove,
   CREDENTIAL_PATHS,
   DOCUMENT_PATHS,
@@ -173,7 +178,7 @@ export function shareCashFlow(world: World): Promise<boolean> {
         balanceUsd: CASH_FLOW.balanceUsd,
         bankName: CASH_FLOW.bankName,
         cashFlowScoreValue: CASH_FLOW.cashFlowScoreValue,
-        depositStreams: INCOME_STREAMS.map((stream) => ({ ...stream })),
+        depositStreams: CASH_FLOW.depositStreams.map((stream) => ({ ...stream })),
         kind: "cash-flow-credential",
         nsf90Count: CASH_FLOW.nsf90Count,
         observationMonths: CASH_FLOW.observationMonths,
@@ -275,17 +280,46 @@ export async function applyToFinchly(world: World): Promise<boolean> {
 
 // --- Step 8 --------------------------------------------------------------------------------------
 
+/** One rule of a model: what Finchly read, what it asks for, and whether the value passes. */
+export interface ModelCheck {
+  readonly label: string;
+  readonly value: string;
+  readonly needs: string;
+  readonly passed: boolean;
+  /** Who vouches for the value. */
+  readonly source: string;
+}
+
 export interface ModelOutcome {
   readonly approved: boolean;
-  /** The inputs the model used, as shown on the decision screen. */
-  readonly inputs: readonly { label: string; value: string }[];
+  readonly checks: readonly ModelCheck[];
+}
+
+export interface DecisionInput {
+  readonly score: number;
+  /** Before tax, from the payroll record. */
+  readonly income: number;
+  readonly cashFlowScore: number;
+  readonly returnedPayments: number;
+  /** After tax, as it reaches the account each month. */
+  readonly takeHome: number;
+  /** Monthly payments on the accounts the credit file shows. */
+  readonly monthlyDebt: number;
 }
 
 export interface FinchlyDecision {
-  /** The bureau score alone, against the 640 cut-off. */
+  /** The credit score alone, against the 640 cut-off. */
   readonly bureauOnly: ModelOutcome;
   /** The score with income and cash flow. */
   readonly withCashFlow: ModelOutcome;
+  /** Can she repay it: the payment against take-home pay, and what is left to live on. */
+  readonly affordability: ModelOutcome;
+  /** The same loan over six months, and why Finchly does not offer it. */
+  readonly shorterTerm: { readonly paymentAmountUsd: number; readonly affordable: boolean };
+  /** Why the score is low, as Quillon's report gives it. */
+  readonly scoreFactors: readonly string[];
+  /** The bank's figures Finchly read, for the credit desk. */
+  readonly read: DecisionInput & { readonly averageBalance: number };
   /** Finchly's own record of the decision. */
   readonly record: string;
 }
@@ -293,41 +327,94 @@ export interface FinchlyDecision {
 const decisionUrl = (world: Pick<World, "podOrigin">) =>
   podUrl(world, "fintech-lender", "loans/fl-2048-decision");
 
-/** The two models, as plain rules over the values Finchly read. */
-export function decide(input: {
-  score: number;
-  income: number;
-  cashFlowScore: number;
-  returnedPayments: number;
-}): { bureauOnly: ModelOutcome; withCashFlow: ModelOutcome } {
-  const bureauOnly = input.score >= POLICY.bureauMinimumScore;
-  const withCashFlow =
-    input.income >= POLICY.minimumMonthlyIncomeUsd &&
-    input.cashFlowScore >= POLICY.minimumCashFlowScore &&
-    input.returnedPayments <= POLICY.maximumReturnedPayments;
+const percent = (share: number) => `${Math.round(share * 1000) / 10}%`;
+const outcomeOf = (checks: readonly ModelCheck[]): ModelOutcome => ({
+  approved: checks.every((check) => check.passed),
+  checks,
+});
+
+/** Can the applicant afford a loan with this payment each month? */
+export function affordable(
+  input: Pick<DecisionInput, "takeHome" | "monthlyDebt">,
+  monthlyPayment: number,
+): ModelOutcome {
+  const share = monthlyPayment / input.takeHome;
+  const left = input.takeHome - APPLICATION.monthlyRentUsd - input.monthlyDebt - monthlyPayment;
+  return outcomeOf([
+    {
+      label: "Payment as a share of take-home pay",
+      needs: `${percent(POLICY.maximumPaymentShare)} or less`,
+      passed: share <= POLICY.maximumPaymentShare,
+      source: "Alder Bank",
+      value: percent(share),
+    },
+    {
+      label: "Left each month after rent, debts and this loan",
+      needs: `${usd(POLICY.minimumLeftToLiveOnUsd)} or more`,
+      passed: left >= POLICY.minimumLeftToLiveOnUsd,
+      source: "Alder Bank, Quillon; rent as Maya states it",
+      value: usd(Math.round(left)),
+    },
+  ]);
+}
+
+/** The two models and the affordability check, as plain rules over the values Finchly read. */
+export function decide(
+  input: DecisionInput,
+): Pick<FinchlyDecision, "bureauOnly" | "withCashFlow" | "affordability" | "shorterTerm"> {
+  const shorter = loanTerms(LOAN.numberOfPayments / 2);
   return {
-    bureauOnly: {
-      approved: bureauOnly,
-      inputs: [
-        { label: "Credit score (FICO 8)", value: String(input.score) },
-        { label: "Cut-off", value: String(POLICY.bureauMinimumScore) },
-      ],
+    affordability: affordable(input, LOAN.monthlyEquivalentUsd),
+    bureauOnly: outcomeOf([
+      {
+        label: "Credit score",
+        needs: `${POLICY.bureauMinimumScore} or more`,
+        passed: input.score >= POLICY.bureauMinimumScore,
+        source: "Quillon",
+        value: String(input.score),
+      },
+    ]),
+    shorterTerm: {
+      affordable: affordable(input, shorter.monthlyEquivalentUsd).approved,
+      paymentAmountUsd: shorter.paymentAmountUsd,
     },
-    withCashFlow: {
-      approved: withCashFlow,
-      inputs: [
-        { label: "Credit score (FICO 8)", value: String(input.score) },
-        { label: "Monthly income", value: usd(input.income) },
-        { label: "Cash-flow score", value: String(input.cashFlowScore) },
-        { label: "Returned payments, 90 days", value: String(input.returnedPayments) },
-      ],
-    },
+    withCashFlow: outcomeOf([
+      {
+        label: "Credit score",
+        needs: `${POLICY.minimumBureauScoreWithCashFlow} or more`,
+        passed: input.score >= POLICY.minimumBureauScoreWithCashFlow,
+        source: "Quillon",
+        value: String(input.score),
+      },
+      {
+        label: "Income a month, before tax",
+        needs: `${usd(POLICY.minimumMonthlyIncomeUsd)} or more`,
+        passed: input.income >= POLICY.minimumMonthlyIncomeUsd,
+        source: "Ledgerly",
+        value: usd(input.income),
+      },
+      {
+        label: "Cash-flow score",
+        needs: `${POLICY.minimumCashFlowScore} or more`,
+        passed: input.cashFlowScore >= POLICY.minimumCashFlowScore,
+        source: "Alder Bank",
+        value: String(input.cashFlowScore),
+      },
+      {
+        label: "Returned payments, 90 days",
+        needs: "None",
+        passed: input.returnedPayments <= POLICY.maximumReturnedPayments,
+        source: "Alder Bank",
+        value: input.returnedPayments === 0 ? "None" : String(input.returnedPayments),
+      },
+    ]),
   };
 }
 
 /**
  * Step 8, when Finchly's decision screen opens: Finchly checks the three credentials at source
- * (it reads them under L1), asks Quillon for the score, and runs both models. Finchly keeps the
+ * (it reads them under L1), asks Quillon for the score, and runs both models and the affordability
+ * check. Finchly keeps the
  * outcome in its own pod. Without L1 the pod refuses the first read, and the refusal is thrown.
  */
 export async function finchlyDecides(world: World): Promise<FinchlyDecision> {
@@ -363,19 +450,27 @@ export async function finchlyDecides(world: World): Promise<FinchlyDecision> {
     DataFactory,
   ).credentialSubject;
   const report = await inquireScore(world, "fintech-lender", ["11:02", "11:03"]);
-  const score = report.scores[0]?.score;
-  if (score === undefined) throw new Error("Quillon's report holds no score");
-  const models = decide({
+  const scored = report.scores[0];
+  if (scored === undefined) throw new Error("Quillon's report holds no score");
+  if (report.totalMonthlyDebtUsd === undefined) {
+    throw new Error("Quillon's report gives no monthly debt payments");
+  }
+  const score = scored.score;
+  const input: DecisionInput = {
     cashFlowScore: cashFlow.cashFlowScoreValue,
     income,
+    monthlyDebt: report.totalMonthlyDebtUsd,
     returnedPayments: cashFlow.nsf90Count,
     score,
-  });
+    takeHome: cashFlow.depositStreams.reduce((sum, stream) => sum + stream.monthlyAmountUsd, 0),
+  };
+  const models = decide(input);
+  const say = (outcome: ModelOutcome, yes: string, no: string) => (outcome.approved ? yes : no);
   const record = await putResource(
     fetcher,
     buildDeliveredDocument({
       creator: webid(world, "fintech-lender"),
-      description: `Bureau only: ${models.bureauOnly.approved ? "approved" : "declined"} (score ${score}, cut-off ${POLICY.bureauMinimumScore}). Bureau and cash flow: ${models.withCashFlow.approved ? "approved" : "declined"} (income ${usd(income)}, cash-flow score ${cashFlow.cashFlowScoreValue}, ${cashFlow.nsf90Count} returned payments in 90 days).`,
+      description: `Score alone: ${say(models.bureauOnly, "approved", "declined")} (score ${score}, cut-off ${POLICY.bureauMinimumScore}). Score and cash flow: ${say(models.withCashFlow, "approved", "declined")} (income ${usd(income)}, cash-flow score ${input.cashFlowScore}, returned payments in 90 days: ${input.returnedPayments}). Affordability: ${say(models.affordability, "passed", "failed")} (${models.affordability.checks.map((check) => `${check.label.toLowerCase()} ${check.value}`).join("; ")}; stated rent ${usd(APPLICATION.monthlyRentUsd)}).`,
       identifier: LOAN.loanNumber,
       iri: decisionUrl(world),
       issued: at(world, "11:04"),
@@ -383,7 +478,12 @@ export async function finchlyDecides(world: World): Promise<FinchlyDecision> {
       name: "Credit decision",
     }),
   );
-  return { ...models, record };
+  return {
+    ...models,
+    read: { ...input, averageBalance: cashFlow.averageDailyBalanceUsd },
+    record,
+    scoreFactors: [...scored.keyFactors],
+  };
 }
 
 /** Step 8, "Accept": Finchly writes the closed-end credit disclosure into Maya's pod (Reg Z). */
@@ -402,7 +502,7 @@ export async function acceptLoan(world: World): Promise<string> {
       borrower: webid(world, MAYA),
       creator: webid(world, "fintech-lender"),
       description:
-        "Truth in Lending disclosure. You are not required to complete this agreement merely because you have received these disclosures. Late payment: none charged in this demonstration.",
+        "Truth in Lending disclosure. You are not required to complete this agreement merely because you have received these disclosures. You may pay early without a penalty. Late payment: none charged in this demonstration.",
       financeChargeUsd: LOAN.financeChargeUsd,
       iri: url,
       issued: at(world, "11:10"),
@@ -480,7 +580,7 @@ export async function alderDecides(world: World): Promise<string | undefined> {
     fetcher,
     buildDeliveredDocument({
       creator: webid(world, "bank"),
-      description: `${approved ? "Approved" : "Declined"}: bureau score ${score.score}, cut-off ${POLICY.bureauMinimumScore}. The cash-flow summary is not part of this model.`,
+      description: `${approved ? "Approved" : "Declined"}: bureau score ${score.score}, cut-off ${POLICY.bureauMinimumScore}. Alder's loan policy does not use cash flow.`,
       iri: alderDecisionUrl(world),
       issued: at(world, "11:22"),
       loanNumber: LOAN.loanNumber,
@@ -544,7 +644,7 @@ export async function swiftlinePays(world: World): Promise<PayoutOutcome> {
     buildDeliveredDocument({
       about: instruction,
       creator: webid(world, "payout"),
-      description: `Paid ${usd(read.amountUsd)} by push to card to the ${read.cardIssuer} card ending ${read.accountLast4}. Swiftline read one record, once: the payout instruction.`,
+      description: `Paid ${usd(read.amountUsd)} by push to card to the ${read.cardIssuer} card ending ${read.accountLast4}. Swiftline opened one record, once: the payout instruction.`,
       identifier: read.loanNumber,
       iri: receiptUrl(world),
       issued: at(world, "11:45"),
@@ -588,19 +688,56 @@ export async function readPayoutReceipt(world: World): Promise<DeliveredDocument
 const furnishingUrl = (world: Pick<World, "podOrigin">) =>
   podUrl(world, "fintech-lender", "loans/fl-2048-furnishing");
 
-/** The two scheduled payments, on the days they were made. */
-export const PAYMENTS = Object.freeze([
-  { amountUsd: LOAN.paymentAmountUsd, day: DAY.firstPayment },
-  { amountUsd: LOAN.paymentAmountUsd, day: DAY.payoff },
-]);
+const updatedFileUrl = (world: Pick<World, "podOrigin">) =>
+  podUrl(world, "bureau", "reports/maya-after-fl-2048");
+
+/** The scheduled payments, on the days they were made. */
+export const PAYMENTS = Object.freeze(
+  PAYMENT_DAYS.map((day) => Object.freeze({ amountUsd: LOAN.paymentAmountUsd, day })),
+);
 
 /**
- * Step 11, "Make the payments": both payments are made on time. Finchly furnishes the history to
- * Quillon, then writes a repayment history credential into Maya's pod (under L1) and keeps its
- * pointer.
+ * Quillon opens the history Finchly reported, adds the loan to Maya's file and lets Maya, and
+ * nobody else, read the updated summary in Quillon's own store.
+ */
+async function quillonFiles(world: World, furnishing: string): Promise<void> {
+  const fetcher = world.fetchAs("bureau");
+  const reported = new DeliveredDocument(
+    furnishing,
+    await readDataset(fetcher, furnishing),
+    DataFactory,
+  );
+  await putResource(
+    fetcher,
+    buildDeliveredDocument({
+      about: furnishing,
+      creator: webid(world, "bureau"),
+      description: `Credit file updated. ${reported.description} Accounts on file: ${CREDIT_AFTER.tradeLines}. Length of history: ${CREDIT_AFTER.historyMonths} months. Illustrative credit score: ${CREDIT_AFTER.creditScoreValue}.`,
+      iri: updatedFileUrl(world),
+      issued: at(world, "09:08"),
+      loanNumber: reported.loanNumber,
+      name: "Credit file summary",
+    }),
+  );
+  await shareInOwnPod(world, "bureau", "reports/maya-after-fl-2048", [MAYA]);
+}
+
+/** Quillon's updated summary, as Maya reads it from Quillon (undefined before step 11). */
+export async function readUpdatedFile(world: World): Promise<string | undefined> {
+  const url = updatedFileUrl(world);
+  if ((await statusOf(maya(world), url)) !== 200) return undefined;
+  return new DeliveredDocument(url, await readDataset(maya(world), url), DataFactory).description;
+}
+
+/**
+ * Step 11, "Make the payments": a year of payments, every one on time. The permissions whose last
+ * day passed in that year end first (Maya's wallet ends them). Finchly then furnishes the history
+ * to Quillon, which updates her file, writes a repayment history credential into Maya's pod (under
+ * L1) and keeps its pointer.
  */
 export async function makePayments(world: World): Promise<boolean> {
   if (await has(world, MAYA, mayaUrl(world, CREDENTIAL_PATHS.repayment))) return false;
+  await applyLendingExpiries(world, "09:00");
   const start = dateOf(world, DAY.apply);
   const end = dateOf(world, DAY.payoff);
   const iso = (date: Date) => date.toISOString().slice(0, 10);
@@ -626,6 +763,7 @@ export async function makePayments(world: World): Promise<boolean> {
     time: "09:07",
     to: "bureau",
   });
+  await quillonFiles(world, furnishing);
   // The credential is written last: its issuance record ends the step.
   await issueToMaya(world, {
     claims: {
@@ -675,7 +813,7 @@ export async function finchlyReadsAgain(world: World, time = "16:05"): Promise<n
       buildDeliveredDocument({
         creator: webid(world, "fintech-lender"),
         description:
-          "Maya withdrew grant L1. Her vault refused our read of her cash-flow summary (403). We keep the loan records the law requires; we no longer read anything in her vault.",
+          "Maya withdrew Finchly's access. Her vault refused our request for her bank summary. We keep the loan records the law requires; we can no longer open anything in her vault.",
         identifier: LOAN.loanNumber,
         iri: accessEndedUrl(world),
         issued: at(world, time),
@@ -705,7 +843,7 @@ export async function readCredentials(world: World): Promise<CredentialCard[]> {
     await read(CREDENTIAL_PATHS.identity);
     cards.push({
       issuer: "idv",
-      lines: [PERSON.name, `Born ${PERSON.birthDate}`, `Tax id ending ${PERSON.taxIdLast4}`],
+      lines: [PERSON.name, `Born ${PERSON.birthDate}`, `Tax ID ending ${PERSON.taxIdLast4}`],
       path: CREDENTIAL_PATHS.identity,
     });
   }
@@ -718,7 +856,7 @@ export async function readCredentials(world: World): Promise<CredentialCard[]> {
     cards.push({
       issuer: "payroll",
       lines: [
-        `${usd(income.monthlyGrossIncomeUsd)} a month, two income streams`,
+        `${usd(income.monthlyGrossIncomeUsd)} a month before tax`,
         ...INCOME_STREAMS.map((stream) => `${stream.name}: ${usd(stream.monthlyAmountUsd)}`),
       ],
       path: CREDENTIAL_PATHS.income,
@@ -733,9 +871,11 @@ export async function readCredentials(world: World): Promise<CredentialCard[]> {
     cards.push({
       issuer: "bank",
       lines: [
-        `Cash-flow score ${subject.cashFlowScoreValue}`,
-        `${subject.nsf90Count} returned payments in 90 days`,
-        `Average daily balance ${usd(subject.averageDailyBalanceUsd)} over ${subject.observationMonths} months`,
+        `Cash-flow score ${subject.cashFlowScoreValue} (illustrative)`,
+        subject.nsf90Count === 0
+          ? "No returned payments in 90 days"
+          : `${subject.nsf90Count} returned payments in 90 days`,
+        `Average balance ${usd(subject.averageDailyBalanceUsd)} over ${subject.observationMonths} months`,
       ],
       path: CREDENTIAL_PATHS.cashFlow,
     });
@@ -745,8 +885,8 @@ export async function readCredentials(world: World): Promise<CredentialCard[]> {
     cards.push({
       issuer: "bureau",
       lines: [
-        `Credit score ${CREDIT.creditScoreValue} (FICO 8)`,
-        `Thin file: ${CREDIT.tradeLines} accounts`,
+        `Credit score ${CREDIT.creditScoreValue}`,
+        `Short history: ${CREDIT.tradeLines} accounts, the older ${CREDIT.historyMonths} months old`,
       ],
       path: CREDENTIAL_PATHS.creditSummary,
     });
@@ -768,9 +908,15 @@ export async function readCredentials(world: World): Promise<CredentialCard[]> {
 /** The grants on Maya's record, with their states, for the sharing screen and the ledger. */
 export async function readGrants(
   world: World,
-): Promise<{ code: string; state: string; to: string }[]> {
+): Promise<{ code: string; state: string; to: string; reads: boolean }[]> {
   return (await lendingGrantRecords(world)).map((record) => ({
     code: record.code,
+    /** Does it let the organisation it was given to open anything? */
+    reads: [...record.agreement.permissions].some(
+      (permission) =>
+        permission.assigneeIri === record.agreement.assigneeIri &&
+        permission.modes.includes("Read"),
+    ),
     state: record.state,
     to: record.agreement.assigneeIri,
   }));

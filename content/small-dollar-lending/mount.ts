@@ -15,6 +15,7 @@ import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { DEMO } from "./facts.js";
 import { LENDING_GRANT_CODES, LENDING_GRANTS } from "./grants.js";
+import { GRANT_LABELS, SMALL_DOLLAR_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
 
 /** The lending demo's holder, from the holder registry: Maya Torres. */
@@ -39,6 +40,7 @@ export const SMALL_DOLLAR_REVOKE_CAVEAT =
 
 export interface SmallDollarLensOptions {
   drawers: { path: string; label: string }[];
+  labels: Record<string, string>;
   grants: Record<string, { label: string; purpose?: string; until?: string }>;
   recordDrawers: string[];
   revokeCaveat: string;
@@ -51,7 +53,7 @@ export function smallDollarLens(): SmallDollarLensOptions {
   for (const code of LENDING_GRANT_CODES) {
     const spec = LENDING_GRANTS[code];
     grants[`/policies/${code.toLowerCase()}`] = {
-      label: code,
+      label: GRANT_LABELS[code],
       purpose: spec.description,
       until: spec.endLabel,
     };
@@ -60,6 +62,7 @@ export function smallDollarLens(): SmallDollarLensOptions {
     drawers: SMALL_DOLLAR_DRAWERS.map((drawer) => ({ ...drawer })),
     grants,
     grantsHref: appUrl("wallet", "lending/sharing"),
+    labels: { ...SMALL_DOLLAR_LABELS },
     ledgerHref: appUrl("wallet", "lending/ledger"),
     recordDrawers: ["/inbox/", "/policies/", "/consents/", "/banking/"],
     revokeCaveat: SMALL_DOLLAR_REVOKE_CAVEAT,

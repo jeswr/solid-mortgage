@@ -6,7 +6,10 @@ import { App } from "../src/App.tsx";
 
 const at = (path: string) => memoryLocation({ path }).hook;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+});
 
 describe("Ledgerly before the pods connect", () => {
   it("renders the trust banner and the fictional-organisation line", () => {
@@ -19,6 +22,17 @@ describe("Ledgerly before the pods connect", () => {
     const { container } = render(<App hook={at("/share")} />);
     const button = container.querySelector<HTMLButtonElement>('[data-tour="payroll-sign-send"]');
     expect(button?.disabled).toBe(true);
+  });
+
+  it.each([
+    ["/lending", "Brightline Staffing", "Northfield"],
+    ["/share", "Northfield", "Brightline Staffing"],
+  ])("names the employer the page is about on %s", (path, employer, other) => {
+    window.history.replaceState(null, "", `/payroll${path}`);
+    const { container } = render(<App hook={at(path)} />);
+    // The employer line used to name Alex's employer on Maya's pages too.
+    expect(container.querySelector("header")?.textContent).toContain(employer);
+    expect(container.querySelector("header")?.textContent).not.toContain(other);
   });
 
   it("keeps the banner on a not-found route", () => {

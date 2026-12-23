@@ -105,10 +105,11 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
   // 7. Apply: grant L1, its consent record written first.
   await gotoStep(page, "apply", "/fintech-lender/apply");
   await expect(page.getByTestId("fintech-quote")).toContainText("Pre-qualified");
-  await expect(page.getByTestId("fintech-access")).toContainText("403");
+  await expect(page.getByTestId("fintech-access")).toContainText("Not shared");
   await checkPage(page);
   await act(page, "apply");
-  await expect(page.getByTestId("fintech-access")).toContainText("200", { timeout: 60_000 });
+  const shared = page.getByTestId("fintech-access").getByText("Shared", { exact: true });
+  await expect(shared).toHaveCount(3, { timeout: 60_000 });
   expect((await readAs(page, "maya", "maya/policies/l1")).status).toBe(200);
   expect((await readAs(page, "maya", "maya/consents/l1-given")).status).toBe(200);
   expect((await readAs(page, "fintech-lender", "maya/credentials/cash-flow")).status).toBe(200);
@@ -118,7 +119,13 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
   await expect(page.getByTestId("fintech-bureau-only")).toContainText("Declined", {
     timeout: 120_000,
   });
+  await expect(page.getByTestId("fintech-bureau-only")).toContainText(
+    "612, 28 points under the 640",
+  );
   await expect(page.getByTestId("fintech-with-cash-flow")).toContainText("Approved");
+  await expect(page.getByTestId("fintech-with-cash-flow")).toContainText("cash-flow score of 720");
+  await expect(page.getByTestId("fintech-affordability")).toContainText("$90.75 every two weeks");
+  await expect(page.getByTestId("fintech-reasons").getByRole("listitem")).toHaveCount(2);
   await checkPage(page);
   await act(page, "decision");
   await expect(page.getByTestId("fintech-disclosed")).toBeVisible();
@@ -147,14 +154,15 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
   await expect(page.getByTestId("payout-receipt")).toBeVisible();
   expect((await readAs(page, "payout", "payout/payouts/fl-2048")).status).toBe(200);
   expect((await readAs(page, "maya", "maya/consents/l2-used")).status).toBe(200);
-  await page.getByRole("button", { name: "Read again" }).click();
-  await expect(page.getByTestId("payout-second-read")).toContainText("Refused by the vault (403)");
+  await page.getByRole("button", { name: "Try to open it again" }).click();
+  await expect(page.getByTestId("payout-second-read")).toContainText("Refused by your data vault");
 
   // 11. The payments become a credential.
   await gotoStep(page, "repayments", "/fintech-lender/servicing");
   await checkPage(page);
   await act(page, "repayments");
-  await expect(page.getByTestId("fintech-repayment")).toBeVisible();
+  await expect(page.getByTestId("fintech-repayment")).toContainText("26 of 26 payments on time");
+  await expect(page.locator(".schedule > .met")).toHaveCount(26);
   const repayment = await readAs(page, "maya", "maya/credentials/repayment-history");
   expect(repayment.status).toBe(200);
   expect(repayment.body).toContain("FL-2048");
@@ -173,10 +181,22 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
     "fintech-lender/loans/fl-2048-access-ended",
     200,
   );
-  expect(ended.body).toContain("403");
+  expect(ended.body).toContain("Her vault refused our request");
   expect([401, 403]).toContain(
     (await readAs(page, "fintech-lender", "maya/credentials/cash-flow")).status,
   );
+
+  // Maya's side: Finchly's second request was refused, nobody can read, and the year compared.
+  await expect(page.getByTestId("sd-withdrawn")).toContainText("Your data vault refused.", {
+    timeout: 60_000,
+  });
+  const position = page.getByTestId("sd-position");
+  await expect(position.getByRole("row", { name: /Credit score/ })).toContainText("668");
+  await expect(position.getByRole("row", { name: /can open her vault/ })).toContainText("NoneNone");
+  await expect(page.getByRole("main").or(page.locator("body")).first()).not.toContainText(
+    /\b(?:S[1-4]|A1|L[12])\b/,
+  );
+  await checkPage(page);
 
   // The journey ledger, counted from the log.
   await page.goto("/wallet/lending/ledger");

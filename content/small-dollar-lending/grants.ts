@@ -11,7 +11,8 @@
  *   gets Append on `credentials/` and Write on the exact resources it issues, and reads nothing.
  * - A1: Alder Bank's pre-qualification includes a credit check. Quillon may read the one
  *   authorisation record; Alder may deliver its decision into `loans/alder/`.
- * - L1: Finchly's application. It reads identity, income and cash flow for 30 days, keeps the
+ * - L1: Finchly's application. For the life of the loan (12 months, or until Maya withdraws it) it
+ *   reads identity, income and cash flow, keeps the
  *   loan documents in `loans/finchly/`, writes the repayment history credential, and Quillon may
  *   read the credit-check authorisation.
  * - L2: Swiftline reads `banking/payout-instruction` once. WAC cannot say "once", so the wallet
@@ -127,8 +128,7 @@ export const LENDING_GRANTS: Readonly<Record<LendingGrantCode, LendingGrantSpec>
   A1: {
     code: "A1",
     days: 30,
-    description:
-      "Pre-qualify for a personal loan with a credit check by Quillon, and deliver the decision",
+    description: "Deliver Alder's loan decision, and let Quillon answer Alder's credit check",
     endLabel: "Ends after 30 days",
     name: "Personal loan pre-qualification",
     permissions: [
@@ -140,10 +140,10 @@ export const LENDING_GRANTS: Readonly<Record<LendingGrantCode, LendingGrantSpec>
   },
   L1: {
     code: "L1",
-    days: 30,
+    days: 365,
     description:
-      "Decide and service a $2,000 loan: read identity, income and cash flow, keep the loan documents, report repayments, and a credit check by Quillon",
-    endLabel: "Ends after 30 days",
+      "Decide and look after a $2,000 loan: read identity, income and bank summary, keep the loan documents, record the repayments, and let Quillon answer a credit check",
+    endLabel: "Ends with the loan, after 12 months",
     name: "Loan application",
     permissions: [
       {
@@ -161,29 +161,29 @@ export const LENDING_GRANTS: Readonly<Record<LendingGrantCode, LendingGrantSpec>
   L2: {
     code: "L2",
     days: 1,
-    description: "Pay out loan FL-2048 to my debit card: read the payout instruction, once",
-    endLabel: "One read, then closed",
+    description: "Pay loan FL-2048 to my debit card: open the payout instruction, once",
+    endLabel: "Closes after one use",
     name: "Payout",
     oneTime: true,
     permissions: [{ modes: ["Read"], paths: [DOCUMENT_PATHS.payoutInstruction] }],
     purpose: DPV.ServiceProvision,
     to: "payout",
   },
-  S1: slot("S1", "idv", "Deliver identity credential", "Deliver a verified identity credential", [
+  S1: slot("S1", "idv", "Deliver identity credential", "Add one identity record; read nothing", [
     CREDENTIAL_PATHS.identity,
   ]),
   S2: slot(
     "S2",
     "payroll",
     "Deliver employment verification",
-    "Deliver a signed statement of employment and income",
+    "Add one signed statement of employment and income; read nothing",
     [CREDENTIAL_PATHS.income, CREDENTIAL_PATHS.incomeAnchor],
   ),
   S3: slot(
     "S3",
     "bank",
     "Deliver cash-flow summary",
-    "Deliver a signed summary of deposits, balances and returned payments",
+    "Add one signed summary of the checking account; read nothing",
     [
       CREDENTIAL_PATHS.cashFlow,
       CREDENTIAL_PATHS.cashFlowAnchor,
@@ -194,7 +194,7 @@ export const LENDING_GRANTS: Readonly<Record<LendingGrantCode, LendingGrantSpec>
     "S4",
     "bureau",
     "Deliver credit summary",
-    "Deliver a signed summary of the credit file",
+    "Add one signed summary of the credit file; read nothing",
     [CREDENTIAL_PATHS.creditSummary],
   ),
 });
@@ -623,6 +623,33 @@ export const endLendingGrant = locked(async function endLendingGrant(
     () => lendingGrantRecords(world),
   );
 });
+
+/** Has the last day of this agreement passed? */
+function hasEnded(record: LendingGrantRecord, now: Date): boolean {
+  return [...record.agreement.permissions].some((permission) => {
+    const end = permission.end;
+    return end !== undefined && "until" in end && end.until.getTime() <= now.getTime();
+  });
+}
+
+/**
+ * Maya's wallet ends every grant whose last day has passed: access rules first, then an "expired"
+ * consent record (Web Access Control has no expiry of its own). Returns the codes that ended.
+ */
+export async function applyLendingExpiries(
+  world: World,
+  time: string,
+): Promise<LendingGrantCode[]> {
+  const ended: LendingGrantCode[] = [];
+  for (const record of await lendingGrantRecords(world)) {
+    const { code } = record;
+    if (record.state !== "active" || !isLendingGrantCode(code)) continue;
+    if (!hasEnded(record, at(world, time))) continue;
+    await endLendingGrant(world, code, DPV.ConsentExpired, "expired", time);
+    ended.push(code);
+  }
+  return ended;
+}
 
 /** The inbox slug of the wallet's withdrawal notice to an organisation. */
 export const WITHDRAWAL_SLUG_PREFIX = "grant-withdrawn-";

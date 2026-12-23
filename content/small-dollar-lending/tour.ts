@@ -69,7 +69,7 @@ export const CHAPTERS = Object.freeze([
 export const TOUR: readonly TourStep[] = Object.freeze([
   {
     app: "wallet",
-    body: "Maya Torres needs $2,000 now for a car repair. Her credit file is thin. Cairn opens her data vault, a Solid pod acting as a vault: empty drawers for credentials, loans and banking. The Solid Lens on the right shows every read, write and permission.",
+    body: "Maya Torres, a warehouse team lead, needs $2,000 this week to repair her car. She has only 14 months of credit history. Her wallet, Cairn, opens her data vault: empty drawers for credentials, loans and banking. The Lens shows every read, write and permission.",
     chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     // Done when the page has listed the pod (a summary step opened by a deep link is never
@@ -84,7 +84,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "summary",
     path: "lending",
     realWorld: {
-      rule: "Small-dollar loans are often priced on a credit score alone, which a thin file does not support.",
+      rule: "A credit score needs a history to work from. People with short files often score low however well they manage their money.",
       stage: "Before applying",
     },
     title: "Maya's data vault, empty",
@@ -92,7 +92,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Verify identity", target: "idv-verify" },
     app: "idv",
-    body: "Trueline Identity checks Maya once. It asks Cairn for one slot in her vault, Maya approves, and Trueline writes a signed identity credential there. Press Verify identity.",
+    body: "Trueline checks Maya's ID once and adds the result to her vault, for any lender she chooses to use later. Trueline cannot open anything there. Press Verify identity.",
     chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     done: { event: write("idv", "/issued/maya-identity", "idv") },
@@ -106,7 +106,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "identity",
     lens: {
       chips: [
-        { kind: "grant", label: "S1" },
+        { kind: "grant", label: "Trueline: add one record" },
         { kind: "credential", label: "Identity" },
       ],
       headline: "Verified once, strongly, and reusable",
@@ -114,15 +114,15 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "check",
     realWorld: {
-      rule: "US lenders must verify a customer's identity before opening an account (31 CFR 1020.220).",
+      rule: "US banks must have a procedure for verifying who a new customer is (31 CFR 1020.220). The bank stays answerable for the check.",
       stage: "Before applying",
     },
     title: "Verify identity, once",
   },
   {
-    action: { label: "Send", target: "payroll-lending-send" },
+    action: { label: "Send to my data vault", target: "payroll-lending-send" },
     app: "payroll",
-    body: "Ledgerly runs payroll for Maya's employer and pays her weekend delivery shifts. It states $2,860 a month across both streams, and signs the anchor a later proof needs. Press Send.",
+    body: "Ledgerly runs payroll for Brightline Staffing and pays Maya's weekend delivery work. It signs a statement of both: $2,860 a month before tax. Press Send to my data vault.",
     chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     done: { event: write("payroll", "/issued/maya-employment-income-anchor", "payroll") },
@@ -134,22 +134,23 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "income",
     lens: {
       chips: [
-        { kind: "grant", label: "S2" },
+        { kind: "grant", label: "Ledgerly: add one record" },
         { kind: "credential", label: "Income" },
       ],
-      headline: "Same issuer app as the mortgage, different person",
+      headline: "Payroll signs her income once; she reuses it",
     },
     mode: "interactive",
     path: "lending",
     realWorld: {
+      rule: "A lender may not discount income because it comes from part-time work, though it may ask how likely it is to continue (Regulation B, 12 CFR 1002.6(b)(5)).",
       stage: "Before applying",
     },
     title: "Ledgerly states her income",
   },
   {
-    action: { label: "Send", target: "bank-lending-send" },
+    action: { label: "Send to my data vault", target: "bank-lending-send" },
     app: "bank",
-    body: "Alder Bank summarises six months of Maya's checking account: two regular deposit streams, an average balance, no returned payments in 90 days, and a cash-flow score of 720. Press Send.",
+    body: "Alder Bank holds the evidence a credit score misses: 13 of 13 paydays on time, no returned payments, and money left over. Its illustrative cash-flow score is 720, with the parts shown. Press Send to my data vault.",
     chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     done: { event: write("bank", "/issued/maya-returned-payments-anchor", "bank") },
@@ -162,7 +163,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "cash-flow",
     lens: {
       chips: [
-        { kind: "grant", label: "S3" },
+        { kind: "grant", label: "Alder: add one record" },
         { kind: "credential", label: "Cash flow" },
       ],
       headline: "The bank's data, in Maya's hands",
@@ -176,9 +177,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "Alder Bank summarises cash flow",
   },
   {
-    action: { label: "Send", target: "bureau-lending-send" },
+    action: { label: "Send to my data vault", target: "bureau-lending-send" },
     app: "bureau",
-    body: "Quillon adds its view of Maya: a FICO 8 score of 612, from two accounts opened recently. Press Send to sign the summary into her vault.",
+    body: "Quillon, the credit bureau, sees only 14 months of history and two accounts, both paid as agreed. That scores 612. Many lenders would stop there. Press Send to my data vault.",
     chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     done: { event: write("bureau", "/issued/maya-credit-summary", "bureau") },
@@ -189,7 +190,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "credit-summary",
     lens: {
       chips: [
-        { kind: "grant", label: "S4" },
+        { kind: "grant", label: "Quillon: add one record" },
         { kind: "credential", label: "Credit summary" },
       ],
       headline: "Both views of Maya now sit side by side",
@@ -197,6 +198,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "lending",
     realWorld: {
+      rule: "Nothing on this file is negative. The score is low because the file is short.",
       stage: "Before applying",
     },
     title: "Quillon adds the credit summary",
@@ -204,7 +206,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Prove to two lenders", target: "wallet-lending-prove" },
     app: "wallet",
-    body: "Finchly asks for income of at least $2,200, a cash-flow score of at least 660 and no returned payments. Alder Bank asks for the income and returned payments, plus a credit check. Press Prove to two lenders.",
+    body: "Two lenders ask whether Maya meets their minimums. Her wallet answers yes with proofs that carry no figures. Finchly quotes at once. Alder Bank also wants a credit check, and she agrees. Press Prove to two lenders.",
     chapter: "2 Two quotes",
     clock: { day: DAY.apply },
     done: { event: grant("/loans/alder/") },
@@ -220,11 +222,11 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "prove",
     lens: {
       chips: [
-        { kind: "proof", label: "Five threshold proofs" },
-        { kind: "grant", label: "A1" },
+        { kind: "proof", label: "Five yes answers" },
+        { kind: "grant", label: "Alder: credit check, deliver a decision" },
       ],
-      headline: "Two quotes. Neither lender holds anything about her",
-      notShared: ["Name", "Income", "Cash-flow score", "Transactions"],
+      headline: "Two quotes, and neither lender has seen a figure",
+      notShared: ["Income", "Cash-flow score", "Credit summary", "Transactions"],
     },
     mode: "interactive",
     path: "lending/prove",
@@ -235,9 +237,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "Two quotes, nothing handed over",
   },
   {
-    action: { label: "Apply", target: "fintech-apply" },
+    action: { label: "Apply and share", target: "fintech-apply" },
     app: "fintech-lender",
-    body: "Maya picks Finchly. Finchly asks to read her identity, income and cash flow for 30 days, keep the loan documents in her vault, and run a credit check. Press Apply, then approve in Cairn.",
+    body: "Maya picks Finchly, which asks to read three records for the life of the loan: identity, income and bank summary. It also asks to run a credit check. She can end that at any time. Press Apply and share.",
     chapter: "3 One decision",
     clock: { day: DAY.apply },
     done: { event: grant("/loans/finchly/") },
@@ -252,10 +254,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "apply",
     lens: {
       chips: [
-        { kind: "grant", label: "L1" },
-        { kind: "pod write", label: "Policy and consent record" },
+        { kind: "grant", label: "Finchly: read three records" },
+        { kind: "pod write", label: "Agreement and consent record" },
       ],
-      headline: "A grant, with a consent record written before the first read",
+      headline: "Consent is on record before Finchly reads anything",
       notShared: ["Credit summary", "Transactions"],
     },
     mode: "interactive",
@@ -267,9 +269,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "Apply to Finchly",
   },
   {
-    action: { label: "Accept", target: "fintech-accept" },
+    action: { label: "Accept the loan", target: "fintech-accept" },
     app: "fintech-lender",
-    body: "Finchly checks the three credentials at source and asks Quillon for the score. Its screen shows both ways of deciding: the score alone, and the score with cash flow. Press Accept.",
+    body: "At Finchly's credit desk, on the score alone Maya is declined; with her income and bank record she is approved. The screen shows why. Then, as Maya, press Accept the loan.",
     chapter: "3 One decision",
     clock: { day: DAY.apply },
     done: { event: write("maya", "/loans/finchly/disclosure", "fintech-lender") },
@@ -284,11 +286,11 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "decision",
     lens: {
       chips: [
-        { kind: "pod read", label: "Three credentials" },
+        { kind: "pod read", label: "Three records" },
         { kind: "pod write", label: "Loan disclosure" },
       ],
       headline:
-        "Bureau only: declined. Bureau and cash flow: approved. The disclosure is Maya's to keep",
+        "Score alone: declined. With cash flow: approved. The loan disclosure is Maya's to keep",
     },
     mode: "interactive",
     path: "decision",
@@ -296,11 +298,11 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "Before a closed-end loan is made, the lender discloses the APR, finance charge, amount financed and total of payments (Regulation Z, 12 CFR 1026.18).",
       stage: "Decision",
     },
-    title: "One decision, two models",
+    title: "Score alone declines. With cash flow, approved",
   },
   {
     app: "bank",
-    body: "Alder Bank's model looks at the credit score alone. It asked Quillon under Maya's authorisation, and 612 is below its cut-off. Its notice of the decline, with the reasons and the score, is in her vault.",
+    body: "Alder Bank holds Maya's account, but its loan policy looks only at the credit score. 612 is under its 640 cut-off. The notice it owes her, with the reasons and the score, is in her vault.",
     chapter: "3 One decision",
     clock: { day: DAY.apply },
     done: {},
@@ -310,7 +312,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     ],
     id: "decline-notice",
     lens: {
-      chips: [{ kind: "pod write", label: "Adverse action notice" }],
+      chips: [{ kind: "pod write", label: "Decline notice" }],
       headline: "The decline arrives with its reasons, in the vault",
     },
     mode: "summary",
@@ -322,9 +324,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "Alder Bank's decline, with reasons",
   },
   {
-    action: { label: "Authorise in Cairn", target: "payout-authorise" },
+    action: { label: "Approve in my wallet", target: "payout-authorise" },
     app: "payout",
-    body: "Swiftline Payouts sends the $2,000 to Maya's debit card. Maya's wallet writes where to pay and grants Swiftline one read of that one record. Press Authorise in Cairn.",
+    body: "Swiftline Payouts sends the $2,000 to Maya's debit card. She lets it open one record, once: how much, and which card. Afterwards, try to open it again. Press Approve in my wallet.",
     chapter: "4 Paid out",
     clock: { day: DAY.apply },
     done: { event: write("maya", "/consents/l2-used", "maya") },
@@ -341,10 +343,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "payout",
     lens: {
       chips: [
-        { kind: "grant", label: "L2, one read" },
+        { kind: "grant", label: "Swiftline: look once" },
         { kind: "pod read", label: "Payout instruction" },
       ],
-      headline: "The payment rail saw the instruction and nothing else",
+      headline: "The payment service saw the instruction and nothing else",
       notShared: ["Identity", "Income", "Cash flow", "Credit summary"],
     },
     mode: "interactive",
@@ -357,19 +359,20 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Make the payments", target: "fintech-pay" },
     app: "fintech-lender",
-    body: "Four weeks on, Maya has made both payments on time. Press Make the payments: Finchly writes a repayment history credential into her vault and reports the loan to Quillon.",
+    body: "Move forward a year, through 26 payments of $90.75, one every second Monday. Press Make the payments to run them: Finchly reports the loan to Quillon and gives Maya a signed repayment record of her own.",
     chapter: "5 Repaying, and leaving",
     clock: { day: DAY.payoff },
     done: { event: write("fintech-lender", "/issued/maya-repayment-history", "fintech-lender") },
     expect: [
       write("maya", "/credentials/repayment-history", "fintech-lender"),
       post("bureau", "fintech-lender"),
+      write("bureau", "/reports/maya-after-fl-2048", "bureau"),
       note("org-to-org", "fintech-lender"),
     ],
     id: "repayments",
     lens: {
       chips: [{ kind: "credential", label: "Repayment history" }],
-      headline: "On-time payments become a credential that builds her file",
+      headline: "On-time payments build her file, and she holds the proof",
     },
     mode: "interactive",
     path: "servicing",
@@ -380,9 +383,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "Repayments build her file",
   },
   {
-    action: { label: "Withdraw", target: "wallet-lending-revoke-finchly" },
+    action: { label: "Withdraw Finchly's access", target: "wallet-lending-revoke-finchly" },
     app: "wallet",
-    body: "The loan is paid off. Maya withdraws Finchly's grant in Cairn, and Cairn tells Finchly. Press Withdraw, then watch Finchly ask for her bank data again.",
+    body: "The loan is paid off, so Maya ends Finchly's access. Its system asks for her bank summary once more, and the vault refuses. Then compare where she stood a year ago with today. Press Withdraw Finchly's access.",
     chapter: "5 Repaying, and leaving",
     clock: { day: DAY.payoff },
     done: {
@@ -408,14 +411,15 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "revoke",
     lens: {
       chips: [
-        { kind: "grant", label: "L1 withdrawn" },
-        { kind: "denied", label: "Finchly" },
+        { kind: "grant", label: "Finchly's access withdrawn" },
+        { kind: "denied", label: "Finchly's next request" },
       ],
-      headline: "403. Paid off, access ended",
+      headline: "Paid off, access ended: Finchly is refused",
     },
     mode: "interactive",
     path: "lending/sharing",
     realWorld: {
+      rule: "Finchly keeps its own records of the loan, as the law requires. What ends is its view into Maya's vault.",
       stage: "After repayment",
     },
     title: "Paid off; access ended",

@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { LOAN } from "@mortgage/content/small-dollar-lending/facts";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
@@ -25,21 +26,35 @@ describe("Finchly Loans", () => {
     expect(screen.getByText(/Finchly Loans is a fictional organisation\./)).toBeTruthy();
   });
 
-  it("asks for grant L1 on the apply page, with the tour's action target", () => {
+  it("lists what Finchly asks to read, in plain words, with the tour's action target", () => {
     const { container } = render(<App hook={at("/apply")} />);
     expect(
-      screen.getByRole("heading", { level: 2, name: "The grant we ask for: L1" }),
+      screen.getByRole("heading", { level: 2, name: "What Finchly asks to read" }),
     ).toBeTruthy();
+    expect(container.querySelectorAll('[data-testid="fintech-access"] > li')).toHaveLength(4);
+    expect(container.textContent).not.toMatch(/\bL1\b|\b40[13]\b|anchor/);
     const button = container.querySelector<HTMLButtonElement>('[data-tour="fintech-apply"]');
-    expect(button?.textContent).toBe("Apply");
+    expect(button?.textContent).toBe("Apply and share");
   });
 
   it("shows the servicing page's payments and the pay target", () => {
     const { container } = render(<App hook={at("/servicing")} />);
-    expect(container.querySelectorAll(".schedule > li")).toHaveLength(2);
+    expect(container.querySelectorAll(".schedule > li")).toHaveLength(LOAN.numberOfPayments);
     expect(container.querySelector('[data-tour="fintech-pay"]')?.textContent).toBe(
       "Make the payments",
     );
+  });
+
+  it("says who is using each page: Maya on her account, a named credit officer at the desk", () => {
+    const signedIn = (path: string) => {
+      const { container } = render(<App hook={at(path)} />);
+      const text = container.querySelector("[data-demo-signed-in]")?.textContent ?? "";
+      cleanup();
+      return text;
+    };
+    expect(signedIn("/apply")).toContain("Maya Torres");
+    expect(signedIn("/servicing")).toContain("Maya Torres");
+    expect(signedIn("/decision")).toContain("Renata Osei, credit risk at Finchly");
   });
 
   it("keeps the banner on a not-found route", () => {
