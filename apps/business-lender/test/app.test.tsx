@@ -59,3 +59,16 @@ describe("the equipment loan pages (small business loan)", () => {
     expect(screen.getByRole("link", { name: /equipment term loan/ })).toBeTruthy();
   });
 });
+
+describe("two deals, two demos", () => {
+  it("the loan's pages lead back to the loan, the credit line's to the pipeline", () => {
+    const home = (path: string) => {
+      const { container } = render(<App hook={at(path)} />);
+      const href = container.querySelector(".masthead-name a")?.getAttribute("href");
+      cleanup();
+      return href;
+    };
+    expect(home("/loan/covenants")).toBe("/loan");
+    expect(home("/deal")).toBe("/");
+  });
+});

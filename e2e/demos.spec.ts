@@ -25,12 +25,13 @@ import { podRelative, podRequest } from "./support/pod.ts";
 import {
   type AppSlug,
   appPath,
+  openApp,
   type PodOwner,
   requireApps,
   waitForRuntime,
 } from "./support/site.ts";
 import { loadDemoTour } from "./support/tour-content.ts";
-import { walkTour } from "./support/walk.ts";
+import { tourState, walkTour } from "./support/walk.ts";
 
 type Demo = Exclude<keyof typeof DEMO_APPS, "mortgage">;
 
@@ -196,3 +197,54 @@ for (const [demo, spec] of Object.entries(CASES) as Array<[Demo, DemoCase]>) {
     ).toEqual([]);
   });
 }
+
+// The wallet's bottom menu. It used to be Alex's mortgage menu in every demo.
+for (const demo of Object.keys(CASES) as Demo[]) {
+  test(`${demo}: the wallet's menu stays in the demo and keeps the guide on its step`, async ({
+    page,
+  }) => {
+    const tour = await loadDemoTour(demo);
+    const step = tour.steps.find((candidate) => candidate.app === "wallet");
+    if (step === undefined) throw new Error(`${demo} has no wallet step`);
+    await openApp(page, "wallet", step.path, {
+      params: { step: step.id, tour: tour.demo },
+      tour: true,
+    });
+    const menu = page.getByRole("navigation", { name: "Wallet" });
+    const signedIn = await page.locator("[data-demo-signed-in]").first().textContent();
+    const labels = await menu.getByRole("link").allTextContents();
+    expect(labels.length).toBeGreaterThan(1);
+    expect(labels).not.toContain("Documents");
+    // "Prove" is a page load of its own (cross-origin isolated): it has its demo's tests.
+    for (const label of labels.filter((name) => name !== "Prove")) {
+      await menu.getByRole("link", { exact: true, name: label }).click();
+      await expect(menu.locator('[aria-current="page"]')).toHaveText(label);
+      await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Nothing here");
+      await expect(menu.getByRole("link")).toHaveText(labels);
+      expect(await page.locator("[data-demo-signed-in]").first().textContent()).toBe(signedIn);
+      expect((await tourState(page))?.step).toBe(step.id);
+    }
+  });
+}
+
+test("medication-handover: the hospital's access ends by itself once Rosa has gone home", async ({
+  page,
+}) => {
+  test.setTimeout(3 * 60_000);
+  const tour = await loadDemoTour("medication-handover");
+  // The ward has signed the discharge summary; Rosa has approved nothing.
+  const walked = await walkTour(page, tour, { to: 2 });
+  expect(walked.error).toBeUndefined();
+  const list = "/medications/lisinopril";
+  expect((await podRequest(page, "hospital", "rosa", list)).status).toBe(200);
+  // Days later, her wallet opens: its end date has passed, so the wallet removes the access.
+  await openApp(page, "wallet", "health/sharing", {
+    params: { step: "revoke", tour: tour.demo },
+    tour: true,
+  });
+  await expect
+    .poll(async () => (await podRequest(page, "hospital", "rosa", list)).status, {
+      timeout: 30_000,
+    })
+    .toBe(403);
+});

@@ -17,19 +17,22 @@ import { podRelative } from "./pod.ts";
 
 export type Expectation = Partial<PodEvent> | Partial<AppNote>;
 
-const NOTE_KINDS = new Set<string>([
-  "verified",
-  "proof-verified",
-  "org-to-org",
-  "no-solid",
-  "clock",
-]);
+/** Every kind of app note. A record keyed by the contract's type, so a new kind cannot be missed. */
+const NOTE_KINDS: Readonly<Record<AppNote["kind"], true>> = {
+  clock: true,
+  "grant-used": true,
+  "no-solid": true,
+  notified: true,
+  "org-to-org": true,
+  "proof-verified": true,
+  verified: true,
+};
 const NOTE_ONLY_KEYS = new Set(["text", "refs", "org"]);
 
 /** Is this expectation about an app note ("app said") rather than a pod event ("pod saw")? */
 export function isNoteExpectation(item: Expectation): boolean {
   const kind = (item as { kind?: string }).kind;
-  if (kind !== undefined) return NOTE_KINDS.has(kind);
+  if (kind !== undefined) return Object.hasOwn(NOTE_KINDS, kind);
   return Object.keys(item).some((key) => NOTE_ONLY_KEYS.has(key));
 }
 

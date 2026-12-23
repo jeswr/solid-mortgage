@@ -1,9 +1,10 @@
 // AUTHORED-BY Claude Opus 5.5
 import { DEFAULT_HOLDER, HOLDERS, type HolderId } from "@mortgage/demo-kit/registry";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
-import { type ReactNode, useEffect } from "react";
+import { appUrl } from "@mortgage/demo-kit/urls";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
-import { Icon, type IconName } from "./components/Icon.tsx";
+import { Icon } from "./components/Icon.tsx";
 import { recordHolder } from "./holder.ts";
 import { org } from "./org.ts";
 import { useWallet, WalletProvider } from "./runtime.tsx";
@@ -14,38 +15,58 @@ import { Inbox } from "./screens/Inbox.tsx";
 import { Prove } from "./screens/Prove.tsx";
 import { Requests } from "./screens/Requests.tsx";
 import { Sharing } from "./screens/Sharing.tsx";
-import { sections } from "./sections/index.ts";
+import { currentTab, sections, tabsFor } from "./sections/index.ts";
 
 /** The router base: Vite's `base` without its trailing slash ("/wallet"). */
 export const ROUTER_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-const TABS: readonly { href: string; label: string; icon: IconName }[] = [
-  { href: "/", icon: "home", label: "Home" },
-  { href: "/documents", icon: "cards", label: "Documents" },
-  { href: "/requests", icon: "bell", label: "Requests" },
-  { href: "/sharing", icon: "key", label: "Sharing" },
-  { href: "/inbox", icon: "tray", label: "Inbox" },
-];
-
+/** The bottom menu: the screens of the demo the page belongs to (sections/index.ts). */
 function TabBar() {
   const [location] = useLocation();
-  const active = (href: string) =>
-    href === "/" ? location === "/" : location === href || location.startsWith(`${href}/`);
+  const { holder } = useWallet();
+  const tabs = tabsFor(location, holder);
+  if (tabs.length === 0) return null;
+  const current = currentTab(tabs, location);
   return (
     <nav className="tabbar" aria-label="Wallet">
-      {TABS.map((tab) => (
-        <Link
-          key={tab.href}
-          href={tab.href}
-          className="tab"
-          aria-current={active(tab.href) ? "page" : undefined}
-        >
-          <Icon name={tab.icon} />
-          <span>{tab.label}</span>
-        </Link>
-      ))}
+      {tabs.map((tab) => {
+        const inside = (
+          <>
+            <Icon name={tab.icon} />
+            <span>{tab.label}</span>
+          </>
+        );
+        const here = tab === current ? "page" : undefined;
+        return tab.load ? (
+          <a
+            key={tab.href}
+            href={appUrl("wallet", tab.href.slice(1))}
+            className="tab"
+            aria-current={here}
+          >
+            {inside}
+          </a>
+        ) : (
+          <Link key={tab.href} href={tab.href} className="tab" aria-current={here}>
+            {inside}
+          </Link>
+        );
+      })}
     </nav>
   );
+}
+
+/** A new screen starts at its top: the device (the page, on a phone) keeps its scroll otherwise. */
+function ScrollToTop({ device }: { device: RefObject<HTMLDivElement | null> }) {
+  const [location] = useLocation();
+  const shown = useRef(location);
+  useEffect(() => {
+    if (shown.current === location) return;
+    shown.current = location;
+    if (device.current !== null) device.current.scrollTop = 0;
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+  }, [device, location]);
+  return null;
 }
 
 /** A screen inside the device: its title bar, content and the tab bar. */
@@ -87,11 +108,14 @@ export function Screen({
 }
 
 function NotFound() {
+  const [location] = useLocation();
+  const { holder } = useWallet();
+  const start = tabsFor(location, holder)[0]?.href ?? "/";
   return (
     <Screen title="Nothing here" page="Not found">
       <section className="card">
         <p>This screen is not part of Cairn.</p>
-        <Link href="/" className="button primary">
+        <Link href={start} className="button primary">
           Go to your data vault
         </Link>
       </section>
@@ -134,22 +158,30 @@ function HolderInUrl({ demoHolder }: { demoHolder: HolderId }) {
 export function App({
   hook,
   started,
+  settled,
   holder = DEFAULT_HOLDER,
   demoHolder = DEFAULT_HOLDER,
 }: {
   hook?: BaseLocationHook;
   started: Promise<unknown>;
+  settled?: Promise<unknown>;
   holder?: HolderId;
   demoHolder?: HolderId;
 }) {
+  const device = useRef<HTMLDivElement>(null);
   return (
     <DemoTrust org={org}>
-      <WalletProvider started={started} holder={holder}>
+      <WalletProvider
+        started={started}
+        holder={holder}
+        {...(settled === undefined ? {} : { settled })}
+      >
         <HolderTrustBanner />
         <Router {...(hook === undefined ? { base: ROUTER_BASE } : { hook })}>
           {hook === undefined ? <HolderInUrl demoHolder={demoHolder} /> : null}
           <div className="device">
-            <div className="device-screen">
+            <div className="device-screen" ref={device}>
+              <ScrollToTop device={device} />
               <Switch>
                 <Route path="/" component={Home} />
                 <Route path="/documents" component={Documents} />

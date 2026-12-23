@@ -1,5 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
-import { cleanup, render, screen } from "@testing-library/react";
+import { ORGS } from "@mortgage/content/orgs";
+import { configure } from "@mortgage/pod-runtime";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
 import { App } from "../src/App.tsx";
@@ -8,6 +10,8 @@ import { sections } from "../src/sections/index.ts";
 const at = (path: string) => memoryLocation({ path }).hook;
 /** The pods never start in jsdom: screens render their frame and wait, reading nothing. */
 const never = new Promise<never>(() => undefined);
+
+configure({ app: "wallet", holder: "rosa", registry: ORGS });
 
 afterEach(cleanup);
 
@@ -27,12 +31,16 @@ describe("Cairn's medication-handover screens", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Health" })).toBeTruthy();
     expect(screen.getByText(/Not clinical guidance\./)).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByRole("navigation", { name: "Health" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Wallet" })).toBeTruthy();
   });
 
   it("sends another holder to Rosa's own view", () => {
     render(<App hook={at("/health/requests")} started={never} holder="alex" demoHolder="rosa" />);
-    expect(screen.getByRole("link", { name: "Open it as Rosa" })).toBeTruthy();
+    // Rosa's menu is not Alex's, so he is shown none.
+    expect(screen.queryByRole("navigation", { name: "Wallet" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open it as Rosa" }));
+    expect(screen.getByText(/Signed in as Rosa/)).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Wallet" })).toBeTruthy();
   });
 
   it("shows Alex's Shared with me only to Alex", () => {
@@ -41,7 +49,7 @@ describe("Cairn's medication-handover screens", () => {
     expect(screen.getByText(/you cannot change them/)).toBeTruthy();
     cleanup();
     render(<App hook={at("/health/shared")} started={never} holder="rosa" demoHolder="rosa" />);
-    expect(screen.getByRole("link", { name: "Open it as Alex" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open it as Alex" })).toBeTruthy();
   });
 
   it("renders the ledger's totals, counted from an empty log", () => {

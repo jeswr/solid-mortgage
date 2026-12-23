@@ -41,3 +41,16 @@ describe("Ledgerly before the pods connect", () => {
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
   });
 });
+
+describe("the rail", () => {
+  it.each([
+    ["/", ["/", "/pay", "/share", "/verifications"]],
+    ["/lending", ["/lending"]],
+    ["/moving/address", ["/moving/address"]],
+  ])("on %s shows only that demo's screens", (path, links) => {
+    const { container } = render(<App hook={at(path)} />);
+    const rail = container.querySelectorAll(".rail a");
+    expect([...rail].map((a) => a.getAttribute("href"))).toEqual(links);
+    expect(container.querySelector('.rail [aria-current="page"]')).not.toBeNull();
+  });
+});

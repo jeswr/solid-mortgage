@@ -21,7 +21,7 @@ export const sections: readonly AppSection[] = [
     Component: MovingPolicies,
     demo: "moving-house",
     path: "moving/policies",
-    title: "Car policy: garaging address",
+    title: "Car policy: where the car is kept",
   },
   { Component: MotorClaims, demo: "motor-claim", path: "claims", title: "Report a car claim" },
   { Component: MotorClaimsDesk, demo: "motor-claim", path: "claims/desk", title: "Claims desk" },

@@ -2,7 +2,7 @@
 /**
  * Cairn's moving-house screens (flows.md section 2): Alex's one address record and its data
  * product description, changing it once, choosing who should know (the standing grants H1 to H6),
- * who has read it, withdrawing a grant, and the journey ledger with totals counted from the log.
+ * who has read it, withdrawing a grant, and the access log with totals counted from the log.
  */
 import "./moving-house.css";
 import type { AddressRecord, DataProduct } from "@mortgage/content/moving-house/address";
@@ -75,25 +75,6 @@ function AddressLines({ address }: { address: AddressValue }) {
       <br />
       {address.locality}, {address.region} {address.postalCode}
     </address>
-  );
-}
-
-function Nav() {
-  const links: [string, string][] = [
-    ["/moving/address", "Change address"],
-    ["/moving/who", "Who should know"],
-    ["/moving/readers", "Who has read it"],
-    ["/moving/sharing", "Standing grants"],
-    ["/moving/ledger", "Journey ledger"],
-  ];
-  return (
-    <nav aria-label="Moving house" className="mh-nav">
-      {links.map(([href, label]) => (
-        <Link key={href} href={href}>
-          {label}
-        </Link>
-      ))}
-    </nav>
   );
 }
 
@@ -210,9 +191,11 @@ export function MovingHome() {
             </p>
           )}
           <RecordCard record={data.record} product={data.product} />
+          <Link href="/moving/address" className="button primary wide">
+            {samePremises(data.record.address, NEW_ADDRESS) ? "Update address" : "Change address"}
+          </Link>
         </>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -350,7 +333,6 @@ export function MovingAddress() {
       {data !== undefined && moved ? (
         <RecordCard record={data.record} product={data.product} />
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -461,7 +443,6 @@ export function MovingWho() {
         </fieldset>
       ) : null}
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      <Nav />
     </Screen>
   );
 }
@@ -539,7 +520,6 @@ export function MovingReaders() {
           );
         })}
       </ul>
-      <Nav />
     </Screen>
   );
 }
@@ -593,12 +573,11 @@ export function MovingSharing() {
         ))}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      <Nav />
     </Screen>
   );
 }
 
-/** Step 10: the journey ledger, with totals counted from the same log. */
+/** Step 10: the access log, with totals counted from the same log. */
 export function MovingLedger() {
   const entries = useLog();
   const totals = movingHouseTotals(entries);
@@ -642,14 +621,13 @@ export function MovingLedger() {
     pushed.current = entries.length;
   }, [entries]);
   return (
-    <Screen title="Journey ledger" page="Journey ledger" back={BACK}>
+    <Screen title="Access log" page="Access log" back={BACK}>
       <p className="muted small">Counted from your vault's own log, not typed in.</p>
       <Totals totals={totals} />
       {Object.values(changeReach(entries)).includes("refused") ? (
         <Reach entries={entries} title="Your last change" />
       ) : null}
       <div ref={mount} className="mh-ledger" data-tour="mh-journey-ledger" />
-      <Nav />
     </Screen>
   );
 }

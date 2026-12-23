@@ -389,9 +389,11 @@ export const approveKybRequest = locked(async function approveKybRequest(
     }),
   );
   const agreement = new AccessAgreement(policy, await readDataset(holder, policy), DataFactory);
+  // Dated after the grant's last record, or a grant ended earlier today would still read as ended.
+  const last = before.find((record) => record.policy === policy)?.since;
   const consent = await writeConsent(
     world,
-    { agreement, code, policy },
+    { agreement, code, policy, ...(last === undefined ? {} : { since: last }) },
     DPV.ConsentGiven,
     "given",
     time,
@@ -419,6 +421,39 @@ export const withdrawKybGrant = locked(async function withdrawKybGrant(
     () => writeConsent(world, record, DPV.ConsentWithdrawn, "withdrawn", time),
     () => kybGrantRecords(world),
   );
+});
+
+/**
+ * Northwind's wallet ends each bank's grant once its last day has passed: access rules first, then
+ * an "expired" consent record (Web Access Control has no expiry of its own). Returns the codes
+ * that ended.
+ */
+export const expireKybGrants = locked(async function expireKybGrants(
+  world: World,
+  time: string = "00:05",
+): Promise<KybGrantCode[]> {
+  const now = at(world, time).getTime();
+  const ended: KybGrantCode[] = [];
+  for (const code of KYB_GRANT_CODES) {
+    // Read again each time: the last ending changed the rules the next is computed from.
+    const before = await kybGrantRecords(world);
+    const record = before.find((candidate) => candidate.policy === kybPolicyUrl(world, code));
+    if (record === undefined || record.state !== "active") continue;
+    const due = record.agreement.permissions.some(
+      ({ end }) => end !== undefined && "until" in end && end.until.getTime() <= now,
+    );
+    if (!due) continue;
+    await endGrantInOrder(
+      before,
+      record,
+      "expired",
+      (from, to, reload) => syncAcls(world, from, to, reload),
+      () => writeConsent(world, record, DPV.ConsentExpired, "expired", time),
+      () => kybGrantRecords(world),
+    );
+    ended.push(code);
+  }
+  return ended;
 });
 
 /** The organisation a grant goes to. */

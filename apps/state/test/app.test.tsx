@@ -62,3 +62,20 @@ describe("the Department of Revenue's business page", () => {
     expect(signedIn(container)).not.toContain("Jordan Blake");
   });
 });
+
+describe("the band's links", () => {
+  it.each([
+    ["/", ["/", "/driver-services"]],
+    ["/driver-services", ["/", "/driver-services"]],
+    ["/revenue", ["/revenue"]],
+  ])("on %s lead only to pages for whoever is signed in", (path, links) => {
+    const { container } = render(<App hook={at(path)} />);
+    const nav = container.querySelectorAll(".band-nav a");
+    expect([...nav].map((a) => a.getAttribute("href"))).toEqual(links);
+  });
+
+  it("does not send Alex to Northwind's page from the list of services", () => {
+    const { container } = render(<App hook={at("/")} />);
+    expect(container.querySelector('a[href="/revenue"]')).toBeNull();
+  });
+});

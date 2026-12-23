@@ -278,7 +278,7 @@ export const ORGS: OrgRegistry = Object.freeze({
     organisation: "Pennant Card",
     persona: alex("card applicant"),
     product: "Card application",
-    role: "Credit card issuer: relies on another institution's identity checks (reusable KYC)",
+    role: "Card-issuing bank: relies on another bank's identity checks (reusable KYC)",
     short: "Pennant",
     slug: "card-issuer",
     themeColor: "#B3122B",

@@ -27,7 +27,7 @@ describe("Cairn's motor-claim screens", () => {
     render(<App hook={at(path)} started={never} />);
     expect(screen.getByRole("heading", { level: 1, name: heading })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByRole("navigation", { name: "Motor claim" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Wallet" })).toBeTruthy();
   });
 
   it("shows what Alex entered before anything is saved, and lets Alex change it", () => {

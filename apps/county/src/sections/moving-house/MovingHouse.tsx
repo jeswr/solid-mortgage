@@ -6,11 +6,11 @@
 import "./moving-house.css";
 import { refusalOf } from "@mortgage/content/mortgage/reads";
 import { type OrgFile, openFile } from "@mortgage/content/moving-house/org-file";
-import { ORGS } from "@mortgage/content/orgs";
 import { createPodHooks } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { note, onEvent, onReset, podFetch, ready, setDay } from "@mortgage/pod-runtime";
 import { useEffect } from "react";
+import { treasurer } from "../../org.ts";
 
 const HOLDER = "county" as const;
 const { usePodState } = createPodHooks({ events: { onEvent, onReset }, refusalOf });
@@ -112,12 +112,12 @@ function File({ file }: { file: OrgFile }) {
 }
 
 export function MovingTreasurer() {
-  useEffect(() => applyDocumentMeta(ORGS[HOLDER], "Treasurer: tax bill address"), []);
+  useEffect(() => applyDocumentMeta(treasurer, "Tax bill address"), []);
   const { outcome } = usePodState(load, [HOLDER]);
   const opened = outcome.state === "ok" ? outcome.value : undefined;
   return (
     <div className="mh-held">
-      <h1>Treasurer: tax bill address</h1>
+      <h1>Tax bill address</h1>
       <p>Parcel 010-204417-00. Owner: Alex Rivera.</p>
       {outcome.state === "loading" ? <p role="status">Opening the record…</p> : null}
       {outcome.state === "error" ? <p role="alert">{outcome.message}</p> : null}

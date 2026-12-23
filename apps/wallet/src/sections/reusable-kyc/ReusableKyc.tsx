@@ -2,7 +2,7 @@
 /**
  * Cairn's reusable-KYC screens (flows.md section 8): Alex's verified identity (the statement Alder
  * Bank signed, and who may read it), the consent screen for Pennant's one-time request, and
- * the journey ledger with totals counted from the log.
+ * the access log with totals counted from the log.
  *
  * Approving it registers a one-time grant with the pod runtime before the grant itself: after
  * Pennant's first read the runtime closes it, as Alex's wallet. The wallet then writes the consent
@@ -26,7 +26,7 @@ import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, oneTimeGrant, onReset } from "@mortgage/pod-runtime";
 import { TourCursor, waitForTarget } from "@mortgage/tour";
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearch } from "wouter";
+import { useSearch } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { safeReturnUrl } from "../../explain.ts";
@@ -45,15 +45,6 @@ const STATE_TEXT: Readonly<Record<OneTimeState, string>> = {
   open: "May read it once, within the hour. Your wallet closes it after the first read.",
   used: "Has read it once. Your wallet then closed its access.",
 };
-
-function Nav() {
-  return (
-    <nav className="kyc-nav" aria-label="Verified identity">
-      <Link href="/kyc">Verified identity</Link>
-      <Link href="/kyc/ledger">Journey ledger</Link>
-    </nav>
-  );
-}
 
 interface IdentityView {
   version?: number;
@@ -163,7 +154,6 @@ export function KycHome() {
           </div>
         </section>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -330,7 +320,6 @@ export function KycConsent() {
           ) : null}
         </article>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -384,7 +373,7 @@ function Totals({ totals }: { totals: ReusableKycTotals }) {
   );
 }
 
-/** Step 7: the journey ledger, with totals counted from the same log. */
+/** Step 7: the access log, with totals counted from the same log. */
 export function KycLedger() {
   const entries = useLog();
   const totals = reusableKycTotals(entries);
@@ -430,7 +419,7 @@ export function KycLedger() {
     pushed.current = entries.length;
   }, [entries]);
   return (
-    <Screen title="Journey ledger" page="Journey ledger" back={BACK}>
+    <Screen title="Access log" page="Access log" back={BACK}>
       <p className="muted small">Counted from the vaults' own log, not typed in.</p>
       <Totals totals={totals} />
       <section className="card" aria-labelledby="kyc-two-ways">
@@ -452,7 +441,6 @@ export function KycLedger() {
         </a>
       </section>
       <div ref={mount} className="kyc-ledger" data-tour="kyc-journey-ledger" />
-      <Nav />
     </Screen>
   );
 }

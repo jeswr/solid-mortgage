@@ -3,7 +3,7 @@
  * Cairn's motor-claim screens (flows.md section 7): Alex's claim file, as a draft and then saved
  * (step 1), the requests for the claim's grants (step 4), who saw which record (step 6), and the
  * end of the claim: the settlement, who can still open what, the closing revoke, the matrix of
- * who saw what and the journey ledger (step 10).
+ * who saw what and the access log (step 10).
  *
  * The motor-claim functions take the grant lock themselves (content/mortgage/grant-lock.ts), so
  * they run through `runApart`, outside the wallet's own queue: each grant change waits for the
@@ -41,7 +41,6 @@ import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet, type WalletWorld } from "../../runtime.tsx";
@@ -67,24 +66,6 @@ function useRun() {
     );
   };
   return { go, state };
-}
-
-function Nav() {
-  const links: [string, string][] = [
-    ["/claim", "Claim file"],
-    ["/claim/requests", "Requests"],
-    ["/claim/seen", "Who saw what"],
-    ["/claim/sharing", "Close the claim"],
-  ];
-  return (
-    <nav aria-label="Motor claim" className="mc-nav">
-      {links.map(([href, label]) => (
-        <Link key={href} href={href}>
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
 }
 
 const photoSrc = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -351,7 +332,6 @@ export function MotorClaimFile() {
         </section>
       ) : null}
       {file !== undefined ? <AddedByOthers file={file} /> : null}
-      <Nav />
     </Screen>
   );
 }
@@ -442,7 +422,6 @@ export function MotorClaimRequests() {
           );
         })}
       </ul>
-      <Nav />
     </Screen>
   );
 }
@@ -566,7 +545,6 @@ export function MotorClaimSeen() {
         Counted from your data vault's own log. "Added" means that party put the record there. Your
         wallet added the licence and the policy when they were issued to you.
       </p>
-      <Nav />
     </Screen>
   );
 }
@@ -612,7 +590,7 @@ const SHARING: Readonly<Record<(typeof MOTOR_CODES)[number], { what: string; end
   P1: { ended: "", what: "Keeps your motor policy up to date, while you are insured with it." },
 };
 
-/** Step 10: the grants, the claim's closing revoke, and the journey ledger. */
+/** Step 10: the grants, the claim's closing revoke, and the access log. */
 export function MotorClaimSharing() {
   const grants = usePodData(loadSharing);
   const { go, state } = useRun();
@@ -728,7 +706,6 @@ export function MotorClaimSharing() {
       {closed ? null : whoSaw}
       <h2 className="mc-heading">Every request, day by day</h2>
       <div ref={mount} className="mc-ledger" data-tour="mc-journey-ledger" />
-      <Nav />
     </Screen>
   );
 }

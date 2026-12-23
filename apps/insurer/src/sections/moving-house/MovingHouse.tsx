@@ -91,7 +91,7 @@ export function MovingPolicies() {
   const { outcome } = usePodState(load, [HOLDER]);
   const opened = outcome.state === "ok" ? outcome.value : undefined;
   return (
-    <Shell stage={undefined} page="Car policy: garaging address">
+    <Shell stage={undefined} page="Car policy: where the car is kept">
       <div className="mh-held">
         <h1>Your car policy</h1>
         <p>Larkspur Tern, blue. We rate the car by where it is kept overnight.</p>

@@ -448,9 +448,11 @@ export const approveLoanRequest = locked(async function approveLoanRequest(
     }),
   );
   const agreement = new AccessAgreement(policy, await readDataset(holder, policy), DataFactory);
+  // Dated after the grant's last record, or a grant ended earlier today would still read as ended.
+  const last = before.find((record) => record.policy === policy)?.since;
   const consent = await writeConsent(
     world,
-    { agreement, code, policy },
+    { agreement, code, policy, ...(last === undefined ? {} : { since: last }) },
     DPV.ConsentGiven,
     "given",
     time,

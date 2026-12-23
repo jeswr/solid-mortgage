@@ -3,7 +3,7 @@
  * Cairn's small business loan screens (flows.md section 6), operated by Jordan Blake for
  * Northwind Logistics LLC: what the loan put in Northwind's pod (`loan`), the requests from Alder
  * Bank and Brackenridge Bank with grants S2 and S3 (`loan/requests`), the grants with the
- * withdrawal on repayment (`loan/sharing`), and the journey ledger with its examiner view
+ * withdrawal on repayment (`loan/sharing`), and the access log with its examiner view
  * (`loan/ledger`). The credentials from the business onboarding demo are reused: nothing is
  * collected again.
  */
@@ -56,24 +56,6 @@ function useRun<T>() {
     );
   };
   return { go, state };
-}
-
-function Nav() {
-  const links: [string, string][] = [
-    ["/loan", "Loan documents"],
-    ["/loan/requests", "Requests"],
-    ["/loan/sharing", "Grants"],
-    ["/loan/ledger", "Journey ledger"],
-  ];
-  return (
-    <nav aria-label="Equipment loan" className="sbl-nav">
-      {links.map(([href, label]) => (
-        <Link key={href} href={href}>
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
 }
 
 const READ_LABELS: Record<string, string> = {
@@ -187,7 +169,6 @@ export function LoanHome() {
           </dl>
         </section>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -346,7 +327,6 @@ export function LoanRequests() {
           . <Link href="/loan/sharing">See who can read</Link>
         </p>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -365,7 +345,7 @@ export function LoanSharing() {
   const { go, state } = useRun<{ status: number }>();
   const shown = grants.data?.filter((row) => row.record !== undefined) ?? [];
   return (
-    <Screen title="Who can read" page="Who can use Northwind's records" back={BACK}>
+    <Screen title="Who has access" page="Who can use Northwind's records" back={BACK}>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
         <Loading what="Northwind's sharing" />
@@ -429,12 +409,11 @@ export function LoanSharing() {
           </p>
         </div>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
 
-// --- Step 9: the journey ledger and the examiner view ------------------------------------------
+// --- Step 9: the access log and the examiner view ------------------------------------------
 
 /** Every entry of the pods' request log, now and as it grows (a restart empties it). */
 function useLog(): LensEntry[] {
@@ -464,7 +443,7 @@ function useLog(): LensEntry[] {
   return entries;
 }
 
-/** Step 9: the journey ledger, opening on the examiner view (`loan/ledger`). */
+/** Step 9: the access log, opening on the examiner view (`loan/ledger`). */
 export function LoanLedger() {
   const entries = useLog();
   const totals = loanTotals(entries);
@@ -530,7 +509,6 @@ export function LoanLedger() {
         </div>
       </dl>
       <div ref={mount} className="sbl-ledger" />
-      <Nav />
     </Screen>
   );
 }

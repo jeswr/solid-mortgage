@@ -2,7 +2,7 @@
 /**
  * Cairn's business KYB screens (flows.md section 3): Northwind Logistics' credentials drawer,
  * the two banks' requests (K1, K2), the in-browser ownership proof for Brackenridge, the grants
- * with the closing withdrawal, and the journey ledger with its examiner view. Jordan Blake, the
+ * with the closing withdrawal, and the access log with its examiner view. Jordan Blake, the
  * managing member, operates Northwind's pod in the wallet.
  */
 import "./business-kyb.css";
@@ -22,7 +22,6 @@ import { TOUR } from "@mortgage/content/business-kyb/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ComplianceItem, defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
@@ -59,26 +58,6 @@ function useRun<T>() {
     );
   };
   return { go, state };
-}
-
-function Nav() {
-  const links: [string, string][] = [
-    ["/kyb", "Credentials"],
-    ["/kyb/requests", "Requests"],
-    ["/kyb/sharing", "Grants"],
-    ["/kyb/ledger", "Journey ledger"],
-  ];
-  return (
-    <nav aria-label="Business onboarding" className="kyb-nav">
-      {links.map(([href, label]) => (
-        <Link key={href} href={href}>
-          {label}
-        </Link>
-      ))}
-      {/* The proving page is cross-origin isolated: reach it with a full navigation. */}
-      <a href={appUrl("wallet", "prove/kyb")}>Prove ownership</a>
-    </nav>
-  );
 }
 
 const SHARED = ["Company identity", "Who may sign", "Ownership record"] as const;
@@ -210,7 +189,6 @@ export function KybHome() {
           </table>
         </section>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -333,7 +311,6 @@ export function KybRequests() {
           . <Link href="/kyb/sharing">See who can read</Link>
         </p>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -478,7 +455,6 @@ export function KybProve() {
         </section>
       ) : null}
       <p className="small muted">Proving gives Brackenridge no access to Northwind's vault.</p>
-      <Nav />
     </Screen>
   );
 }
@@ -497,7 +473,7 @@ export function KybSharing() {
   const { go, state } = useRun<{ code: KybGrantCode; status?: number }>();
   const shown = grants.data?.filter((row) => row.record !== undefined) ?? [];
   return (
-    <Screen title="Who can read" page="Who can read Northwind's records" back={BACK}>
+    <Screen title="Who has access" page="Who can read Northwind's records" back={BACK}>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
         <Loading what="Northwind's sharing" />
@@ -571,12 +547,11 @@ export function KybSharing() {
           </p>
         </div>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
 
-// --- Step 12: the journey ledger and the examiner view -----------------------------------------
+// --- Step 12: the access log and the examiner view -----------------------------------------
 
 /** Every entry of the pods' request log, now and as it grows (a restart empties it). */
 function useLog(): LensEntry[] {
@@ -606,7 +581,7 @@ function useLog(): LensEntry[] {
   return entries;
 }
 
-/** Step 12: the journey ledger, opening on the examiner view (`kyb/ledger`). */
+/** Step 12: the access log, opening on the examiner view (`kyb/ledger`). */
 export function KybLedger() {
   const entries = useLog();
   const mount = useRef<HTMLDivElement>(null);
@@ -657,7 +632,6 @@ export function KybLedger() {
         that show it was met. In practice the bank would hold this view for its examiner.
       </p>
       <div ref={mount} className="kyb-ledger" data-tour="kyb-journey-ledger" />
-      <Nav />
     </Screen>
   );
 }
