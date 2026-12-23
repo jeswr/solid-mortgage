@@ -125,7 +125,7 @@ describe("FHIR R5 RDF wrappers", () => {
     const allergy = await roundTrip(
       buildAllergyIntolerance({
         iri: `${POD}allergies/amoxicillin`,
-        note: ALLERGY.note,
+        notes: ALLERGY.notes,
         patient: ROSA,
         recordedDate: WHEN,
         substance: ALLERGY,
@@ -134,7 +134,7 @@ describe("FHIR R5 RDF wrappers", () => {
     );
     expect(allergy.substance.rxcui).toBe("723");
     expect(allergy.clinicalStatus).toBe("active");
-    expect(allergy.notes).toEqual([ALLERGY.note]);
+    expect(allergy.notes).toEqual(ALLERGY.notes);
   });
 
   it("round-trips provenance, the discharge summary and an encounter", async () => {

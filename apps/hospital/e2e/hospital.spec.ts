@@ -43,6 +43,12 @@ test("step 2 from its tour button, then the pod refuses the ward once the stay's
   await expect(changes.locator('tr[data-change="stopped"]')).toContainText("Ibuprofen");
   await expect(changes.locator('tr[data-change="dose-changed"]')).toContainText("20 mg");
   await expect(changes.locator('tr[data-change="new"]')).toContainText("Atorvastatin");
+  // The old statin is left on the list, and the page says so.
+  await expect(changes.locator('tr[data-change="none"]').last()).toContainText(
+    "No decision recorded",
+  );
+  await expect(page.getByTestId("hospital-missed")).toContainText("Simvastatin");
+  await expect(page.getByTestId("hospital-results")).toContainText("Creatinine");
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
   await act(page, "discharge");
@@ -56,6 +62,7 @@ test("step 2 from its tour button, then the pod refuses the ward once the stay's
   const why = await readAs(page, "rosa", "rosa/medications/provenance/ibuprofen-day-53");
   expect(why.status).toBe(200);
   expect(why.body).toContain("Kidney function fell");
+  expect(why.body).toContain("Paul Adeyemi");
   expect(why.body).toContain("Imani Brooks");
   expect((await readAs(page, "rosa", "rosa/medications/requests/atorvastatin")).status).toBe(200);
   expect((await readAs(page, "rosa", "rosa/discharge/summary")).status).toBe(200);
@@ -65,7 +72,7 @@ test("step 2 from its tour button, then the pod refuses the ward once the stay's
   await act(page, "grants");
   await open(page, "./discharge");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    "Refused by the vault (403)",
+    "Rosa's data vault refused",
     { timeout: 60_000 },
   );
   expect((await readAs(page, "hospital", "rosa/medications/lisinopril")).status).toBe(403);

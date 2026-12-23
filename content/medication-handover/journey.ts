@@ -30,12 +30,14 @@ import {
   DAY,
   DISCHARGE_CHANGES,
   HOLDER,
+  isMedicineKey,
   type Medicine,
   type MedicineChange,
   type MedicineKey,
+  medicineOf,
   NOT_CLINICAL,
   PRACTICE_CHANGE,
-  SUPPLY_QUANTITY,
+  SUPPLY,
 } from "./facts.js";
 import {
   AllergyIntolerance,
@@ -141,6 +143,20 @@ export async function readSummary(world: World, reader: PodOwner): Promise<Disch
   return new DischargeSummary(url, await readDataset(world.fetchAs(reader), url), DataFactory);
 }
 
+/**
+ * What the pharmacy recorded in Rosa's pod: each supply, and each refill it held back, oldest
+ * first. Throws on a refusal.
+ */
+export async function readDispenses(world: World, reader: PodOwner): Promise<MedicationDispense[]> {
+  const fetcher = world.fetchAs(reader);
+  const container = rosaUrl(world, PATHS.dispenses);
+  const records: MedicationDispense[] = [];
+  for (const url of (await membersOf(fetcher, container)).filter(isDocument)) {
+    records.push(new MedicationDispense(url, await readDataset(fetcher, url), DataFactory));
+  }
+  return records.sort((a, b) => a.whenHandedOver.getTime() - b.whenHandedOver.getTime());
+}
+
 /** The provenance records about one statement, oldest first. */
 export function historyOf(
   statement: { value: string },
@@ -170,7 +186,10 @@ export async function openHealth(world: World): Promise<HealthView> {
 
 interface ChangeContext {
   readonly writer: OrgSlug;
+  /** The prescriber who decided. */
   readonly author: string;
+  /** Who enters it for them, when that is someone else. */
+  readonly recordedBy?: string;
   readonly time: string;
 }
 
@@ -199,6 +218,7 @@ async function writeChange(
     buildProvenanceRecord({
       activity: change.kind === "new" ? "CREATE" : "UPDATE",
       author: context.author,
+      ...(context.recordedBy === undefined ? {} : { recordedBy: context.recordedBy }),
       iri: provenanceUrl(world, medicine.key, world.day),
       onBehalfOf: orgRef(world, context.writer),
       patient: rosaRef(world),
@@ -218,7 +238,7 @@ export interface DischargeView {
   readonly changes: readonly MedicineChange[];
 }
 
-/** The ward pharmacist opens Rosa's list under M1. */
+/** The ward pharmacist opens Rosa's list under M1 (the grant for the stay). */
 export async function openDischarge(world: World): Promise<DischargeView> {
   return {
     allergies: await readAllergies(world, "hospital"),
@@ -226,6 +246,13 @@ export async function openDischarge(world: World): Promise<DischargeView> {
     statements: await readMedicationList(world, "hospital"),
   };
 }
+
+/** What the hospital asks the practice to do, as the summary's follow-up sections. */
+export const FOLLOW_UP: readonly string[] = Object.freeze([
+  "See the family practice within a week",
+  "Blood test for creatinine and potassium 1 to 2 weeks after the lisinopril increase",
+  "Cholesterol test 4 to 12 weeks after the new statin",
+]);
 
 /** The keys the discharge prescribes (the dose change and the new medicine). */
 export const PRESCRIBED: readonly MedicineKey[] = Object.freeze(
@@ -249,7 +276,8 @@ export async function signDischarge(world: World, time = "11:00"): Promise<strin
   const written: string[] = [];
   for (const change of DISCHARGE_CHANGES) {
     const { statement, provenance } = await writeChange(world, change, {
-      author: CLINICIANS.hospital,
+      author: CLINICIANS.hospitalPrescriber,
+      recordedBy: CLINICIANS.hospital,
       time,
       writer: "hospital",
     });
@@ -263,7 +291,7 @@ export async function signDischarge(world: World, time = "11:00"): Promise<strin
           authoredOn: at(world, time),
           iri: requestUrl(world, key),
           medicine: prescribedMedicine(key),
-          requester: orgRef(world, "hospital"),
+          requester: { ...orgRef(world, "hospital"), display: CLINICIANS.hospitalPrescriber },
           subject: rosaRef(world),
         }),
       ),
@@ -273,11 +301,11 @@ export async function signDischarge(world: World, time = "11:00"): Promise<strin
     await putResource(
       hospital,
       buildDischargeSummary({
-        author: CLINICIANS.hospital,
+        author: CLINICIANS.hospitalPrescriber,
         date: at(world, time),
         iri: summaryUrl(world),
         notes: [
-          "Admitted with chest pain; cardiac causes assessed. Kidney function fell during the stay and recovered.",
+          "Admitted with chest pain. Heart attack ruled out; stress echocardiogram normal. Kidney function fell on day 2 and was back to usual at discharge. Blood pressure high throughout.",
           NOT_CLINICAL,
         ],
         sections: [
@@ -295,7 +323,7 @@ export async function signDischarge(world: World, time = "11:00"): Promise<strin
             })),
             title: "Discharge prescriptions",
           },
-          { entries: [], title: "Follow-up with the family practice within a week" },
+          ...FOLLOW_UP.map((title) => ({ entries: [], title })),
         ],
         subject: rosaRef(world),
         title: "Discharge summary",
@@ -337,9 +365,15 @@ export interface QueueLine {
   readonly dosage: string;
   /** What was last supplied, when it was. */
   readonly lastSupplied?: { product: string; day: Date };
-  /** The latest reason on record, and who gave it. */
-  readonly why?: { text: string; author: string; organisation: string };
+  /** When that supply runs out. */
+  readonly refillDue?: Date;
+  /** When the pharmacy held a refill back, if it did. */
+  readonly heldOn?: Date;
+  /** The latest reason on record, who gave it and when. */
+  readonly why?: { text: string; author: string; organisation: string; recorded: Date };
 }
+
+const DAY_MS = 86_400_000;
 
 const keyOf = (url: string) => url.slice(url.lastIndexOf("/") + 1);
 
@@ -351,7 +385,10 @@ export function compareWithLastSupply(
 ): QueueLine[] {
   return statements.map((statement) => {
     const medicine = statement.medicine;
-    const supplied = supplies.find((supply) => supply.medicine.rxcui === medicine.rxcui);
+    const same = supplies.filter((supply) => supply.medicine.rxcui === medicine.rxcui);
+    const supplied = same.find((supply) => !supply.isHeld);
+    const held = same.find((supply) => supply.isHeld);
+    const key = keyOf(statement.value);
     const latest = historyOf(statement, provenance).at(-1);
     const status: LineStatus = !statement.isActive
       ? "stopped"
@@ -362,18 +399,29 @@ export function compareWithLastSupply(
           : "unchanged";
     return {
       dosage: statement.dosage,
-      key: keyOf(statement.value),
+      key,
       now: medicine,
       status,
       ...(supplied === undefined
         ? {}
-        : { lastSupplied: { day: supplied.whenHandedOver, product: supplied.medicine.product } }),
+        : {
+            lastSupplied: { day: supplied.whenHandedOver, product: supplied.medicine.product },
+            ...(isMedicineKey(key)
+              ? {
+                  refillDue: new Date(
+                    supplied.whenHandedOver.getTime() + SUPPLY[key].days * DAY_MS,
+                  ),
+                }
+              : {}),
+          }),
+      ...(held === undefined ? {} : { heldOn: held.whenHandedOver }),
       ...(latest === undefined
         ? {}
         : {
             why: {
               author: latest.author,
               organisation: latest.onBehalfOf.display,
+              recorded: latest.recorded,
               text: latest.why,
             },
           }),
@@ -403,22 +451,49 @@ export async function openQueue(world: World): Promise<QueueView> {
   };
 }
 
+/** The refills the check holds back at discharge (step 4): the old statin. */
+export const HELD: readonly MedicineKey[] = Object.freeze(["simvastatin"] as const);
+
 /**
- * Dispense the discharge prescriptions: a record of each supply in Rosa's pod (where her other
+ * Dispense the discharge prescriptions, and hold back `held` (the duplicate the pharmacist's check
+ * found; `checks.ts`). A hold is recorded in both places too, first: a record of each supply in Rosa's pod (where her other
  * clinicians will see it), then the pharmacy's own record of each (which it must keep). The
  * step's last write is the pharmacy's own record of the last item.
  */
-export async function dispense(world: World, time = "16:00"): Promise<string[]> {
+export async function dispense(
+  world: World,
+  held: readonly MedicineKey[] = HELD,
+  time = "16:00",
+): Promise<string[]> {
   const pharmacy = world.fetchAs("pharmacy");
   const when = at(world, time);
   const written: string[] = [];
+  for (const key of held) {
+    for (const iri of [
+      dispenseUrl(world, key, world.day),
+      pharmacyRecordUrl(world, key, world.day),
+    ]) {
+      written.push(
+        await putResource(
+          pharmacy,
+          buildMedicationDispense({
+            iri,
+            medicine: medicineOf(key),
+            performer: orgRef(world, "pharmacy"),
+            subject: rosaRef(world),
+            whenHandedOver: when,
+          }),
+        ),
+      );
+    }
+  }
   const build = (key: MedicineKey, iri: string) =>
     buildMedicationDispense({
       iri,
       medicine: prescribedMedicine(key),
       performer: orgRef(world, "pharmacy"),
       prescriptions: [{ display: "Discharge prescription", iri: requestUrl(world, key) }],
-      quantity: SUPPLY_QUANTITY,
+      quantity: SUPPLY[key].quantity,
       subject: rosaRef(world),
       whenHandedOver: when,
     });
@@ -449,15 +524,21 @@ export interface ConsultationView {
   readonly provenance: ProvenanceRecord[];
   readonly allergies: AllergyIntolerance[];
   readonly summary: DischargeSummary;
+  /** What the pharmacy supplied, and what it held back. */
+  readonly dispenses: MedicationDispense[];
 }
 
-/** Dr Marsh opens Rosa's record under M3: the summary, the reasons, the list, the allergies. */
+/**
+ * Dr Marsh opens Rosa's record under M3: the summary, the reasons, what the pharmacy supplied and
+ * held, the list, the allergies.
+ */
 export async function openConsultation(world: World): Promise<ConsultationView> {
   const summary = await readSummary(world, "clinic");
   const provenance = await readProvenance(world, "clinic");
+  const dispenses = await readDispenses(world, "clinic");
   const statements = await readMedicationList(world, "clinic");
   const allergies = await readAllergies(world, "clinic");
-  return { allergies, provenance, statements, summary };
+  return { allergies, dispenses, provenance, statements, summary };
 }
 
 /**
@@ -488,10 +569,14 @@ export interface CarerView {
   /** Whose records are shared with Alex, from the notices in his inbox. */
   readonly sharedBy: string[];
   readonly statements: MedicationStatement[];
+  /** Who changed what, and why. */
+  readonly provenance: ProvenanceRecord[];
+  readonly dispenses: MedicationDispense[];
 }
 
 /**
- * Alex's "Shared with me": the grant notices in his own inbox, then Rosa's list under M4. The
+ * Alex's "Shared with me": the grant notices in his own inbox, then the reasons, what the
+ * pharmacy supplied and Rosa's list under M4 (all of it is in her medicines drawer). The
  * step completes on the last statement read.
  */
 export async function openSharedWithMe(world: World): Promise<CarerView> {
@@ -502,7 +587,14 @@ export async function openSharedWithMe(world: World): Promise<CarerView> {
     const notice = await readGrantNotice(world, CARER, url);
     sharedBy.push(notice.assignerIri);
   }
-  return { sharedBy: [...new Set(sharedBy)], statements: await readMedicationList(world, CARER) };
+  const provenance = await readProvenance(world, CARER);
+  const dispenses = await readDispenses(world, CARER);
+  return {
+    dispenses,
+    provenance,
+    sharedBy: [...new Set(sharedBy)],
+    statements: await readMedicationList(world, CARER),
+  };
 }
 
 // --- Step 9: changing pharmacy ------------------------------------------------------------------

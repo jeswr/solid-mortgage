@@ -179,10 +179,85 @@ h2 {
   font-weight: 600;
 }
 
-.flag {
-  padding: 0.6rem 0.8rem;
+/* Who the patient is, on one line above the record. */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+}
+
+.strip div {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.strip dt {
+  color: var(--ll-muted);
+}
+
+.strip dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.strip-allergy dt,
+.strip-allergy dd {
+  color: var(--ll-red);
+}
+
+/* The decision in front of the doctor: amber until it is made, green after. */
+.decision {
+  padding: 0.75rem 1rem 1rem;
   background: var(--ll-amber-soft);
   border-left: 4px solid var(--ll-amber);
+  border-radius: 6px;
+}
+
+.decision.decided {
+  background: var(--ll-green-soft);
+  border-left-color: var(--ll-green);
+}
+
+.decision h2 {
+  margin-top: 0;
+}
+
+.decision h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+}
+
+.trail {
+  margin: 0 0 0.75rem;
+  padding-left: 1.1rem;
+}
+
+.before-after {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.before-after > div {
+  padding: 0.6rem 0.8rem;
+  background: var(--ll-paper);
+  border: 1px solid var(--ll-line);
+  border-radius: 6px;
+}
+
+.before-after .after {
+  border-color: var(--ll-green);
+}
+
+.before-after ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.before-after p {
+  margin: 0.4rem 0 0;
 }
 
 .save {
@@ -225,7 +300,16 @@ h2 {
 
 @media (max-width: 760px) {
   .consult {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The follow-up first; the history and problems after it. */
+  .timeline {
+    order: 2;
+  }
+
+  .before-after {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .meds thead {

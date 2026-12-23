@@ -512,6 +512,10 @@ export class MedicationDispense extends FhirResource {
   get dosage(): string | undefined {
     return dosagesOf(this, FHIR.dosageInstruction)[0];
   }
+  /** Did the pharmacist hold this one back? Nothing was handed over (FHIR status `declined`). */
+  get isHeld(): boolean {
+    return this.status === "declined";
+  }
 }
 
 export interface MedicationDispenseInit {
@@ -519,14 +523,16 @@ export interface MedicationDispenseInit {
   readonly medicine: Medicine;
   readonly subject: ReferenceValue;
   readonly performer: ReferenceValue;
-  readonly quantity: number;
+  /** Tablets handed over. Leave out for a refill the pharmacist held back. */
+  readonly quantity?: number;
+  /** When it was handed over (or held back). */
   readonly whenHandedOver: Date;
   readonly prescriptions?: readonly ReferenceValue[];
 }
 
 export function buildMedicationDispense(init: MedicationDispenseInit): MedicationDispense {
   const dispense = root(MedicationDispense, init.iri, FHIR.MedicationDispense, idOf(init.iri));
-  setString(dispense, FHIR.status, "completed");
+  setString(dispense, FHIR.status, init.quantity === undefined ? "declined" : "completed");
   writeRxNormConcept(child(child(dispense, FHIR.medication), FHIR.concept), init.medicine);
   setReference(dispense, FHIR.subject, init.subject);
   const [performer] = list(dispense, FHIR.performer, 1);
@@ -538,7 +544,7 @@ export function buildMedicationDispense(init: MedicationDispenseInit): Medicatio
     });
   }
   const quantity = child(dispense, FHIR.quantity);
-  setDecimal(quantity, FHIR.value, init.quantity);
+  setDecimal(quantity, FHIR.value, init.quantity ?? 0);
   setString(quantity, FHIR.unit, "tablets");
   setDateTime(dispense, FHIR.whenHandedOver, init.whenHandedOver);
   writeDosages(dispense, FHIR.dosageInstruction, [init.medicine.dosage]);
@@ -574,7 +580,7 @@ export interface AllergyIntoleranceInit {
   readonly substance: MedicineCode;
   readonly patient: ReferenceValue;
   readonly recordedDate: Date;
-  readonly note?: string;
+  readonly notes?: readonly string[];
 }
 
 export function buildAllergyIntolerance(init: AllergyIntoleranceInit): AllergyIntolerance {
@@ -591,7 +597,7 @@ export function buildAllergyIntolerance(init: AllergyIntoleranceInit): AllergyIn
   writeRxNormConcept(child(allergy, FHIR.code), init.substance);
   setReference(allergy, FHIR.patient, init.patient);
   setDateTime(allergy, FHIR.recordedDate, init.recordedDate);
-  writeNotes(allergy, init.note === undefined ? [] : [init.note]);
+  writeNotes(allergy, init.notes ?? []);
   return allergy;
 }
 
@@ -623,11 +629,16 @@ export class ProvenanceRecord extends FhirResource {
     if (code !== "CREATE" && code !== "UPDATE") throw new Error(`unexpected activity ${code}`);
     return code;
   }
-  /** The person who made the change. */
+  /** The prescriber who decided the change. */
   get author(): string {
     const agent = listOf(this, FHIR.agent)[0];
     if (agent === undefined) throw new Error("the provenance record has no agent");
     return referenceOf(agent, FHIR.who).display;
+  }
+  /** Who entered it for the author, when that was someone else (the ward pharmacist). */
+  get recordedBy(): string | undefined {
+    const agent = listOf(this, FHIR.agent)[1];
+    return agent === undefined ? undefined : referenceOf(agent, FHIR.who).display;
   }
   /** The organisation the person acted for. */
   get onBehalfOf(): ReferenceValue {
@@ -646,6 +657,8 @@ export interface ProvenanceRecordInit {
   readonly patient: ReferenceValue;
   /** The clinician's name and role. */
   readonly author: string;
+  /** Who entered the change for the author, when that was someone else. */
+  readonly recordedBy?: string;
   readonly onBehalfOf: ReferenceValue;
 }
 
@@ -659,14 +672,18 @@ export function buildProvenanceRecord(init: ProvenanceRecordInit): ProvenanceRec
     { code: init.activity, system: CODE_SYSTEMS.dataOperation },
   ]);
   setReference(record, FHIR.patient, init.patient);
-  const [agent] = list(record, FHIR.agent, 1);
-  if (agent !== undefined) {
+  const people = [
+    { code: "author", name: init.author },
+    ...(init.recordedBy === undefined ? [] : [{ code: "enterer", name: init.recordedBy }]),
+  ];
+  list(record, FHIR.agent, people.length).forEach((agent, index) => {
+    const person = people[index] as (typeof people)[number];
     writeConcept(child(agent, FHIR.type), [
-      { code: "author", system: CODE_SYSTEMS.participantType },
+      { code: person.code, system: CODE_SYSTEMS.participantType },
     ]);
-    setReference(agent, FHIR.who, { display: init.author });
+    setReference(agent, FHIR.who, { display: person.name });
     setReference(agent, FHIR.onBehalfOf, init.onBehalfOf);
-  }
+  });
   return record;
 }
 

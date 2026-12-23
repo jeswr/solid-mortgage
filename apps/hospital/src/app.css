@@ -177,6 +177,49 @@ h2 {
   background: var(--rb-blue-soft);
 }
 
+.grid caption {
+  padding: 0.35rem 0;
+  font-weight: 600;
+  text-align: left;
+}
+
+.reconcile th:nth-child(1),
+.reconcile th:nth-child(2) {
+  width: 25%;
+}
+
+.reconcile th:nth-child(3) {
+  width: 7.5rem;
+}
+
+.undecided {
+  color: var(--rb-amber);
+}
+
+.results {
+  width: auto;
+  margin-top: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.results tbody th {
+  background: none;
+  font-weight: 400;
+}
+
+.unit {
+  color: var(--rb-muted);
+  font-size: 0.85rem;
+}
+
+/* A note from the demo to the visitor, set apart from the ward's own record. */
+.aside {
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--rb-amber);
+  background: var(--rb-amber-soft);
+}
+
 .code {
   font-variant-numeric: tabular-nums;
 }
@@ -225,9 +268,19 @@ h2 {
 }
 
 .ok {
+  margin-top: 0.75rem;
   padding: 0.5rem;
   background: var(--rb-green-soft);
   border-left: 4px solid var(--rb-green);
+}
+
+.ok p {
+  margin: 0;
+}
+
+.ok ul {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
 }
 
 .alert {
@@ -245,13 +298,19 @@ h2 {
   font-size: 0.85rem;
 }
 
-/* At phone width the tables become stacked rows. */
+/* At phone width the reconciliation becomes stacked rows, each value under its column's name. The
+ * results table is narrow enough to stay a table. */
 @media (max-width: 640px) {
   .masthead .masthead-user {
     margin-left: 0;
   }
 
-  .grid thead {
+  .results {
+    width: 100%;
+    font-size: 0.875rem;
+  }
+
+  .grid:not(.results) thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -259,21 +318,29 @@ h2 {
     clip: rect(0 0 0 0);
   }
 
-  .grid,
-  .grid tbody,
-  .grid tr,
-  .grid td {
+  .grid:not(.results),
+  .grid:not(.results) tbody,
+  .grid:not(.results) tr,
+  .grid:not(.results) td {
     display: block;
     width: 100%;
   }
 
-  .grid tr {
+  .grid:not(.results) tr {
     margin-bottom: 0.5rem;
     border: 1px solid var(--rb-line);
   }
 
-  .grid td {
+  .grid:not(.results) td {
     border: 0;
+  }
+
+  .grid td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--rb-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
   }
 }
 

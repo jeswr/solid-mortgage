@@ -17,6 +17,7 @@ import type { AppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { DEMO } from "./facts.js";
 import { M1_UNTIL_LABEL, MED_CODES, MED_GRANTS, UNTIL_WITHDRAWN } from "./grants.js";
+import { GRANT_LABELS, MEDICATION_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
 
 /** The demo's holder, from the holder registry: Rosa. */
@@ -40,6 +41,7 @@ export const MEDICATION_REVOKE_CAVEAT =
 
 export interface MedicationLensOptions {
   drawers: { path: string; label: string }[];
+  labels: Record<string, string>;
   grants: Record<string, { label: string; purpose?: string; until?: string }>;
   recordDrawers: string[];
   revokeCaveat: string;
@@ -51,7 +53,7 @@ export function medicationLens(): MedicationLensOptions {
   const grants: MedicationLensOptions["grants"] = {};
   for (const code of MED_CODES) {
     grants[`/policies/${code.toLowerCase()}`] = {
-      label: code,
+      label: GRANT_LABELS[code],
       purpose: MED_GRANTS[code].purpose,
       until: code === "M1" ? M1_UNTIL_LABEL : UNTIL_WITHDRAWN,
     };
@@ -60,6 +62,7 @@ export function medicationLens(): MedicationLensOptions {
     drawers: MEDICATION_DRAWERS.map((drawer) => ({ ...drawer })),
     grants,
     grantsHref: appUrl("wallet", "health/sharing"),
+    labels: { ...MEDICATION_LABELS },
     ledgerHref: appUrl("wallet", "health/ledger"),
     recordDrawers: ["/inbox/", "/policies/", "/consents/"],
     revokeCaveat: MEDICATION_REVOKE_CAVEAT,

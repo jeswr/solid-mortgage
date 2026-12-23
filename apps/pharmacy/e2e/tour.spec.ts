@@ -31,7 +31,7 @@ test("the medication-handover tour, all ten steps, with the pods read back", asy
   // 1. Rosa's own list and allergy, in her wallet.
   await startTour(page);
   await expect(page.getByTestId("allergy-amoxicillin")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("med-ibuprofen")).toContainText("Taking");
+  await expect(page.getByTestId("med-take-now")).toContainText("Ibuprofen 400 mg tablet");
   await checkPage(page);
 
   // 2. The ward signs: three changes, each with its reason.
@@ -52,6 +52,8 @@ test("the medication-handover tour, all ten steps, with the pods read back", asy
   await expect(page.locator('[data-tour="wallet-med-approve"]')).toBeEnabled({ timeout: 60_000 });
   await checkPage(page);
   await act(page, "grants");
+  await expect(page.getByTestId("med-approved")).toContainText("Corner Dispensary");
+  await expect(page.getByTestId("med-hospital-changes")).toContainText("Stopped: Ibuprofen");
   for (const code of ["m2", "m3", "m4"]) {
     expect((await rosa(page, `policies/${code}`)).status).toBe(200);
     expect((await rosa(page, `consents/${code}-given`)).status).toBe(200);
@@ -99,16 +101,22 @@ test("the medication-handover tour, all ten steps, with the pods read back", asy
 
   // 8. Alex's wallet, read-only.
   await gotoStep(page, "carer", "/wallet/health/shared");
-  await expect(page.getByTestId("med-shared-stopped")).toContainText("Simvastatin", {
-    timeout: 60_000,
-  });
-  await expect(page.getByTestId("med-shared-current")).toContainText("Atorvastatin");
+  await expect(page.getByTestId("med-stopped")).toContainText("Simvastatin", { timeout: 60_000 });
+  await expect(page.getByTestId("med-stopped")).toContainText("Duplicate statin");
+  await expect(page.getByTestId("med-take-now")).toContainText("Atorvastatin");
+  await expect(page.getByTestId("med-take-now")).not.toContainText("Simvastatin");
   await checkPage(page);
 
   // 9. Rosa changes pharmacy: M2 withdrawn, and the pharmacy's next read is refused.
   await gotoStep(page, "revoke", "/wallet/health/sharing");
   await checkPage(page);
   await act(page, "revoke");
+  // What the pharmacy keeps, and the refusal, from the vault's own log.
+  await expect(page.getByTestId("med-refused")).toContainText("refused", { timeout: 60_000 });
+  await expect(page.getByTestId("med-after")).toContainText(
+    "Atorvastatin 40 mg tablet, 30 tablets",
+  );
+  await checkPage(page);
   expect((await rosa(page, "consents/m2-withdrawn")).status).toBe(200);
   expect((await rosa(page, "medications/.acl")).body).not.toContain("/pods/pharmacy/");
 

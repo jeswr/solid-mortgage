@@ -19,7 +19,7 @@ test("before Rosa shares anything, the pod refuses the queue's read of her medic
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#006B3C");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    /Refused by the vault \(40[13]\)/,
+    "Rosa's data vault refused",
     { timeout: 60_000 },
   );
   await expect(page.getByTestId("pharmacy-lines")).toHaveCount(0);
@@ -52,6 +52,13 @@ test("steps 4 and 7 from their tour buttons, then the refusal after Rosa changes
   await expect(page.getByTestId("line-atorvastatin")).toHaveAttribute("data-status", "new");
   await expect(page.getByTestId("line-ibuprofen")).toContainText("Kidney function fell");
   await expect(page.getByTestId("pharmacy-allergies")).toContainText("Amoxicillin");
+  const checks = page.getByTestId("pharmacy-checks");
+  await expect(checks.locator('[data-check="duplicates"]')).toHaveAttribute(
+    "data-result",
+    "action",
+  );
+  await expect(checks.locator('[data-check="allergy"]')).toHaveAttribute("data-result", "clear");
+  await expect(checks.locator('[data-result="action"]')).toHaveCount(1);
   const labels = page.getByTestId("label-preview");
   await expect(labels).toContainText("ATORVASTATIN 40 MG TABLET");
   await expect(labels).toContainText("LISINOPRIL 20 MG TABLET");
@@ -59,7 +66,12 @@ test("steps 4 and 7 from their tour buttons, then the refusal after Rosa changes
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
   await act(page, "dispense");
-  await expect(page.getByTestId("pharmacy-supplied")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("pharmacy-supplied")).toContainText("Simvastatin 20 mg tablet", {
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId("pharmacy-scope")).toContainText("The discharge summary");
+  const held = await readAs(page, "rosa", "rosa/medications/dispenses/simvastatin-day-53");
+  expect(held.body).toContain("declined");
   // Read back: the supply is in Rosa's pod and in the pharmacy's own records.
   const dispensed = await readAs(page, "rosa", "rosa/medications/dispenses/atorvastatin-day-53");
   expect(dispensed.status).toBe(200);
@@ -79,6 +91,7 @@ test("steps 4 and 7 from their tour buttons, then the refusal after Rosa changes
   const refreshed = page.getByTestId("pharmacy-refreshed");
   await expect(refreshed.getByTestId("line-simvastatin")).toHaveAttribute("data-status", "stopped");
   await expect(refreshed.getByTestId("line-simvastatin")).toContainText("Duplicate statin");
+  await expect(page.getByTestId("pharmacy-decided")).toContainText("stopped by Dr Lena Marsh");
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
   const statin = await readAs(page, "rosa", "rosa/medications/simvastatin");
@@ -94,7 +107,7 @@ test("steps 4 and 7 from their tour buttons, then the refusal after Rosa changes
   await expect(page.getByTestId("pharmacy-supplied")).toBeVisible({ timeout: 60_000 });
   await page.locator('[data-tour="pharmacy-refresh"]').click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    "Refused by the vault (403)",
+    "Rosa's data vault refused",
     { timeout: 60_000 },
   );
   expect((await readAs(page, "pharmacy", "rosa/medications/simvastatin")).status).toBe(403);
