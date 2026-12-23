@@ -52,7 +52,7 @@ async function load(): Promise<boolean> {
 }
 
 const WEEKS = ACCOUNT_WEEKS.slice(-13);
-const TOP = 2000;
+const TOP = 2500;
 const share = (amount: number) => `${(amount / TOP) * 100}%`;
 const dayMonth = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
@@ -77,7 +77,7 @@ function AccountChart() {
         aria-label={`Thirteen weeks of deposits and week-end balances. Pay arrives every second week. The balance never falls below ${usd(Math.min(...WEEKS.map((week) => week.lowestBalance)))}.`}
       >
         <div className="sd-axis" aria-hidden="true">
-          {[0, 500, 1000, 1500, 2000].map((tick) => (
+          {[0, 500, 1000, 1500, 2000, 2500].map((tick) => (
             <span key={tick} style={{ bottom: share(tick) }}>
               {usd(tick)}
             </span>

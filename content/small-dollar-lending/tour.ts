@@ -92,7 +92,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Verify identity", target: "idv-verify" },
     app: "idv",
-    body: "Trueline checks Maya's ID once. She lets it add one record to her vault, and any lender she chooses can use that record later. Trueline cannot open anything there. Press Verify identity.",
+    body: "Trueline checks Maya's ID once and adds the result to her vault, for any lender she chooses to use later. Trueline cannot open anything there. Press Verify identity.",
     chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     done: { event: write("idv", "/issued/maya-identity", "idv") },
@@ -137,7 +137,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "grant", label: "Ledgerly: add one record" },
         { kind: "credential", label: "Income" },
       ],
-      headline: "Same issuer app as the mortgage, different person",
+      headline: "Payroll signs her income once; she reuses it",
     },
     mode: "interactive",
     path: "lending",
@@ -239,7 +239,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Apply and share", target: "fintech-apply" },
     app: "fintech-lender",
-    body: "Maya picks Finchly. It asks to read three records (identity, income, bank summary) for the life of the loan, and to run a credit check. She can end that at any time. Press Apply and share.",
+    body: "Maya picks Finchly, which asks to read three records for the life of the loan: identity, income and bank summary. It also asks to run a credit check. She can end that at any time. Press Apply and share.",
     chapter: "3 One decision",
     clock: { day: DAY.apply },
     done: { event: grant("/loans/finchly/") },
@@ -271,7 +271,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Accept the loan", target: "fintech-accept" },
     app: "fintech-lender",
-    body: "You are now at Finchly's credit desk. The same application, decided twice: on the score alone Maya is declined; with her income and bank record she is approved. The screen shows why. Then, as Maya, press Accept the loan.",
+    body: "At Finchly's credit desk, on the score alone Maya is declined; with her income and bank record she is approved. The screen shows why. Then, as Maya, press Accept the loan.",
     chapter: "3 One decision",
     clock: { day: DAY.apply },
     done: { event: write("maya", "/loans/finchly/disclosure", "fintech-lender") },
@@ -359,7 +359,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Make the payments", target: "fintech-pay" },
     app: "fintech-lender",
-    body: "Move forward a year. Maya has paid $90.75 every second Monday. Press Make the payments to run the schedule: Finchly reports the loan to Quillon and gives Maya a signed repayment record of her own.",
+    body: "Move forward a year, through 26 payments of $90.75, one every second Monday. Press Make the payments to run them: Finchly reports the loan to Quillon and gives Maya a signed repayment record of her own.",
     chapter: "5 Repaying, and leaving",
     clock: { day: DAY.payoff },
     done: { event: write("fintech-lender", "/issued/maya-repayment-history", "fintech-lender") },

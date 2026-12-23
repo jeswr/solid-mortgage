@@ -70,7 +70,7 @@
 
 .sd-table th,
 .sd-table td {
-  padding: 0.45rem 0.5rem 0.45rem 0;
+  padding: 0.45rem 0.6rem;
   border-bottom: 1px solid var(--qc-rule);
   text-align: left;
   vertical-align: top;
@@ -83,15 +83,12 @@
 }
 
 .sd-table .sd-num {
-  padding-right: 0;
-  padding-left: 0.5rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .sd-table tfoot th,
 .sd-table tfoot td {
-  border-bottom: 0;
   font-weight: 700;
 }
 

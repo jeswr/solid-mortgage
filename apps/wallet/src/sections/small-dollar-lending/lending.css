@@ -115,7 +115,12 @@
   font-size: 0.85rem;
 }
 
-.sd-position td strong {
+.sd-position td {
+  white-space: nowrap;
+}
+
+.sd-after {
+  white-space: normal;
   color: var(--ok);
 }
 

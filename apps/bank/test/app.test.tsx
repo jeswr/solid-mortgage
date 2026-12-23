@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { cashFlowScore } from "@mortgage/content/small-dollar-lending/account";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
@@ -57,5 +58,28 @@ describe("who the bank shows as signed in", () => {
     expect(signedIn(container)).toContain("Maya");
     expect(signedIn(container)).not.toContain("Jordan Blake");
     expect(container.querySelector(".masthead .signed-in")?.textContent).toContain("Maya");
+  });
+});
+
+describe("Maya's bank account summary", () => {
+  it("shows thirteen weeks, the parts that add up to the score, and says it is illustrative", async () => {
+    const { container } = render(<App hook={at("/lending/cash-flow")} />);
+    const score = await screen.findByTestId("bank-lending-score");
+    expect(container.querySelectorAll(".sd-plot > .sd-week")).toHaveLength(13);
+    expect(score.textContent).toContain(String(cashFlowScore()));
+    expect(screen.getByText(/^Illustrative: a simple scorecard/)).toBeTruthy();
+  });
+
+  it("keeps every bar and balance inside the chart", async () => {
+    const { container } = render(<App hook={at("/lending/cash-flow")} />);
+    await screen.findByTestId("bank-lending-score");
+    // The balance line once ran above the top of its own axis.
+    const points = container.querySelector(".sd-line polyline")?.getAttribute("points") ?? "";
+    const heights = points.split(" ").map((point) => Number(point.split(",")[1]));
+    expect(heights).toHaveLength(13);
+    for (const y of heights) {
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(100);
+    }
   });
 });

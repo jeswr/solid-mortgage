@@ -96,7 +96,7 @@ describe("the small-dollar lending tour", () => {
     expect(TOUR.map((s) => s.lens.headline)).toEqual([
       "An empty data vault",
       "Verified once, strongly, and reusable",
-      "Same issuer app as the mortgage, different person",
+      "Payroll signs her income once; she reuses it",
       "The bank's data, in Maya's hands",
       "Both views of Maya now sit side by side",
       "Two quotes, and neither lender has seen a figure",

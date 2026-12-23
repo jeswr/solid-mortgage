@@ -344,12 +344,15 @@ function CreditDesk({ decision }: { decision: Decision }) {
   return (
     <section className="desk" aria-label="Finchly's credit desk">
       <p className="role">
-        Staff view: {CREDIT_DESK.name}, {CREDIT_DESK.role}. Application {LOAN.loanNumber},{" "}
-        {PERSON.name}, {usd(LOAN.amountFinancedUsd)}.
+        Staff view: {CREDIT_DESK.name}
+        <span className="wide-only">
+          , {CREDIT_DESK.role}. Application {LOAN.loanNumber}, {PERSON.name},{" "}
+          {usd(LOAN.amountFinancedUsd)}
+        </span>
       </p>
       <div className="models">
         <Verdict
-          title="On the credit score alone"
+          title="Credit score alone"
           model={decision.bureauOnly}
           testid="fintech-bureau-only"
         >
@@ -357,7 +360,7 @@ function CreditDesk({ decision }: { decision: Decision }) {
           short, not bad.
         </Verdict>
         <Verdict
-          title="With income and cash flow"
+          title="With cash flow"
           model={decision.withCashFlow}
           testid="fintech-with-cash-flow"
         >

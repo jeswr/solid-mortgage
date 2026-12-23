@@ -95,7 +95,7 @@ export function LendingHome() {
   return (
     <Screen title="Your data vault" page="Your data vault">
       {vault.error !== undefined ? <Problem error={vault.error} /> : null}
-      {data === undefined && vault.error === undefined ? <Loading what="your data vault" /> : null}
+      {data === undefined && vault.error === undefined ? <Loading what="your records" /> : null}
       {data !== undefined ? (
         <>
           {data.cards.length === 0 ? (
@@ -311,7 +311,7 @@ function Position({ readers }: { readers: number }) {
               <th scope="row">{label}</th>
               <td>{before}</td>
               <td>
-                <strong>{after}</strong>
+                <strong className="sd-after">{after}</strong>
               </td>
             </tr>
           ))}
