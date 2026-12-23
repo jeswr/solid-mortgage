@@ -1,0 +1,49 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix cred: <https://www.w3.org/2018/credentials#> .
+@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
+@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+
+# Decision 0012: the issuer-signed operand-anchor VC that makes Tier A live filter proofs
+# forgery-resistant. A bare filter proof is fully forgeable (operand_enc is deterministic and
+# salt-free); verifiers MUST check anchor signature + issuer trust + status + subject WebID ==
+# authenticated presenter + anchor.operandEnc == proof public input + challenge freshness. Never
+# ship a Tier A surface without the anchor check. Anchors are revocable like any other credential:
+# cred:credentialStatus is a W3C Bitstring Status List entry on the issuer's list
+# (mshape:BitstringStatusListEntryShape).
+# cred:validUntil: Anchors are revoked via credentialStatus rather than expiring, but an explicit
+# window is permitted.
+mshape:ZkOperandAnchorShape
+  sh:property [
+    sh:path cred:validFrom ;
+    sh:lessThan cred:validUntil ;
+  ] ;
+  sh:property [
+    sh:path cred:credentialSubject ;
+    sh:message "credentialSubject must be the holder WebID the verifier matches against the DPoP-bound session" ;
+    sh:nodeKind sh:IRI ;
+  ] .
+
+mshape:ZkOperandAnchorSubjectShape
+  sh:property [
+    # Only decision 0005's ZK scaled-unit fields (and the small-dollar lending demo's two cash-flow
+    # fields) are anchorable. This list must stay equal to ZK_FIELD_BUDGETS in src/zk-budgets.ts
+    # (test-enforced).
+    sh:path mort:field ;
+    sh:message "field must be one of decision 0005's ZK scaled-unit field IRIs, or a business KYB ownership field" ;
+    sh:in (
+      mort:monthlyGrossIncomeUsd
+      mort:totalMonthlyDebtUsd
+      mort:creditScoreValue
+      mort:cashFlowScoreValue
+      mort:nsf90Count
+      mort:ownershipPercentageBps
+      mort:beneficialOwnershipArrayCommitment
+    ) ;
+  ] ;
+  sh:property [
+    # Deterministic salt-free sparq term encoding: 0x-prefixed lowercase hex field element, equal to
+    # the filter circuit's public operand_enc input.
+    sh:path mort:operandEnc ;
+    sh:message "operandEnc must be a 0x-prefixed lowercase hex field element" ;
+  ] .

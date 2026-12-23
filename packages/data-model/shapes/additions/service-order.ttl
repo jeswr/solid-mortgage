@@ -1,0 +1,4 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# ServiceOrderShape: An order in an organisation's own records (schema:customer orders from
+# schema:seller).

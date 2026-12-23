@@ -1,0 +1,45 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix schema: <https://schema.org/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix cred: <https://www.w3.org/2018/credentials#> .
+@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+
+# Small business loan (demo 6, flows.md section 6): the revenue department's tax compliance
+# credential, the bank's cash flow record written into the business's pod, the loan terms with their
+# covenants, and the lender's own cash flow assessment.
+mshape:TaxComplianceCredentialShape
+  sh:property [
+    sh:path cred:validFrom ;
+    sh:lessThan cred:validUntil ;
+  ] ;
+  sh:property [
+    sh:path cred:credentialSubject ;
+    sh:nodeKind sh:IRI ;
+  ] .
+
+mshape:CashFlowRecordShape
+  sh:property [
+    sh:path dcterms:subject ;
+    sh:message "the account holder's WebID" ;
+  ] ;
+  sh:property [
+    sh:path dcterms:creator ;
+    sh:message "the bank's WebID" ;
+  ] .
+
+mshape:BusinessLoanTermsShape
+  sh:property [
+    sh:path schema:interestRate ;
+    sh:message "interestRate is the note rate in percent (e.g. 8.25)" ;
+  ] .
+
+mshape:CashFlowAssessmentShape
+  sh:property [
+    sh:path dcterms:subject ;
+    sh:message "the borrower's WebID" ;
+  ] ;
+  sh:property [
+    sh:path dcterms:source ;
+    sh:message "the pod resources the measures were taken from" ;
+  ] .

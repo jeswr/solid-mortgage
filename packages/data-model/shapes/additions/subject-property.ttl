@@ -1,0 +1,4 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# SubjectPropertyShape: property/subject-property: facts about the home (seeded). Read by the lender
+# (G4), the appraiser (G5) and the insurer (G7). The node is also a fibo-fnd-plc-rp:RealEstate.

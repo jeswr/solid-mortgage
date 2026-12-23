@@ -1,0 +1,4 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# DocumentShape: A delivered document that is not an attestation and has no summary of its own: a
+# signed copy, a policy. The description is the embedded summary.

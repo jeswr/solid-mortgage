@@ -1,0 +1,20 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix schema: <https://schema.org/> .
+@prefix locn: <http://www.w3.org/ns/locn#> .
+@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+
+# profile/address (moving-house demo, flows.md section 2): the one authoritative postal address,
+# typed both schema:PostalAddress and the SEMIC Core Location locn:Address, with the date it takes
+# effect and the evidence it rests on (prov:wasDerivedFrom the recorded deed's receipt). An
+# organisation's own copy uses the same shape: prov:wasDerivedFrom is then the address it read,
+# prov:generatedAtTime when, odrl:hasPolicy the agreement that allowed it, and
+# prov:invalidatedAtTime when the organisation learned its copy was out of date. Targeting
+# locn:Address (not schema:PostalAddress) leaves the plain address nodes inside other resources to
+# mshape:PostalAddressShape.
+mshape:AddressRecordShape
+  sh:property [
+    sh:path rdf:type ;
+    sh:in ( schema:PostalAddress locn:Address ) ;
+  ] .

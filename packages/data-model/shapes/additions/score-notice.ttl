@@ -1,0 +1,4 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# CreditScoreNoticeShape: mortgage/juniper/score-notice: the scores the lender used, with the notice
+# to the home loan applicant (15 U.S.C. 1681g(g)).

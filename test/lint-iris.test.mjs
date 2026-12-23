@@ -7,10 +7,12 @@ import {
   fallbackBaseRef,
   isTransient,
   loadFallbackRecord,
+  outwardLinks,
   parseRecordDate,
   RECORD_MAX_AGE_DAYS,
   recordFallback,
   trackedIris,
+  withPrefixedTerms,
 } from "../tools/lint-iris.mjs";
 
 const IRI = "https://www.omg.org/spec/Commons/Identifiers/";
@@ -40,6 +42,31 @@ describe("extractIris", () => {
       ].join("\n"),
     );
     expect([...iris]).toEqual(["https://solid-mortgage-vocab.vercel.app/mort"]);
+  });
+
+  it("leaves the release's own documents to the vocab site's tests, and nothing like them", () => {
+    const vocab = "https://solid-mortgage-vocab.vercel.app/mort";
+    const { version } = JSON.parse(
+      readFileSync(new URL("../vocab/concord.json", import.meta.url), "utf8"),
+    );
+    const iris = extractIris(
+      `<${vocab}/${version}> <${vocab}/0.0.1> <${vocab}/shapes> <${vocab}/shapes/x> <${vocab}/latest> .`,
+    );
+    expect([...iris]).toEqual([`${vocab}/0.0.1`, `${vocab}/shapes/x`, `${vocab}/latest`]);
+  });
+
+  it("checks each page a release links or maps its codes to", () => {
+    const text = `@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+      <https://a.org/x> skos:closeMatch <https://a.org/y> ; skos:inScheme <https://a.org/z> .`;
+    expect(outwardLinks(text)).toBe("<https://a.org/y>");
+  });
+
+  it("checks a release's spelled-out term by its namespace only if a file declares that", () => {
+    const text = withPrefixedTerms(
+      "<https://a.org/ns/term> <https://b.org/ns/term>",
+      new Set(["https://a.org/ns/"]),
+    );
+    expect(text).toBe("<https://a.org/ns/> <https://b.org/ns/term>");
   });
 
   it("checks the VC 2.0 context for status-list terms, which have no namespace document", () => {

@@ -1,13 +1,13 @@
+# Generated from the Concord release in vocab/ by packages/data-model/scripts/build-shapes.mjs.
+# DO NOT EDIT: change the model in Concord, or shapes/additions/ for what Concord can't say.
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix schema: <https://schema.org/> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
 @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+@prefix schema: <https://schema.org/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
 
-# A delivered document that is not an attestation and has no summary of its own: a signed
-# copy, a policy. The description is the embedded summary.
 mshape:DocumentShape
   a sh:NodeShape ;
   sh:targetClass schema:DigitalDocument ;
@@ -15,20 +15,6 @@ mshape:DocumentShape
   sh:property [
     sh:path rdf:type ;
     sh:hasValue schema:DigitalDocument ;
-  ] ;
-  sh:property [
-    sh:path schema:name ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
-  ] ;
-  sh:property [
-    sh:path schema:description ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
   ] ;
   sh:property [
     sh:path dcterms:creator ;
@@ -43,22 +29,35 @@ mshape:DocumentShape
     sh:datatype xsd:dateTime ;
   ] ;
   sh:property [
+    sh:path schema:about ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+  ] ;
+  sh:property [
+    sh:path schema:description ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
+  ] ;
+  sh:property [
     sh:path schema:identifier ;
     sh:maxCount 1 ;
     sh:datatype xsd:string ;
     sh:minLength 1 ;
   ] ;
   sh:property [
-    sh:path schema:about ;
+    sh:path schema:name ;
+    sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
   ] ;
   sh:property [
     sh:path schema:sha256 ;
     sh:maxCount 1 ;
     sh:datatype xsd:string ;
-    sh:pattern "^[0-9a-f]{64}$" ;
-    sh:minLength 1 ;
+    sh:pattern "^([0-9a-f]{64})$" ;
   ] ;
   sh:property [
     sh:path mort:loanNumber ;

@@ -1,0 +1,4 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# PaymentMandateShape: banking/payment-mandate: the borrower's autopay instruction. Read by the
+# servicer (G8).

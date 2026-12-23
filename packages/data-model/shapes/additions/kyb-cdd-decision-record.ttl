@@ -1,0 +1,12 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# Business KYB: a bank's own customer due diligence decision record (ported from solid-kyb). Kept in
+# the bank's pod, never the customer's, as 31 CFR 1010.230(i) requires.
+mshape:CddDecisionRecordShape
+  sh:property [
+    sh:path dcterms:subject ;
+    sh:message "the customer entity's WebID" ;
+  ] .

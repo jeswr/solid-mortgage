@@ -1,13 +1,13 @@
+# Generated from the Concord release in vocab/ by packages/data-model/scripts/build-shapes.mjs.
+# DO NOT EDIT: change the model in Concord, or shapes/additions/ for what Concord can't say.
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix schema: <https://schema.org/> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
 @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+@prefix schema: <https://schema.org/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
 
-# mortgage/closing/recording-receipt: the settlement agent's receipt. mort:recordedInstrument
-# links to the county's public records; nothing from the pod is in the register.
 mshape:RecordingReceiptShape
   a sh:NodeShape ;
   sh:targetClass mort:RecordingReceipt ;
@@ -15,13 +15,6 @@ mshape:RecordingReceiptShape
   sh:property [
     sh:path rdf:type ;
     sh:hasValue mort:RecordingReceipt ;
-  ] ;
-  sh:property [
-    sh:path schema:name ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
   ] ;
   sh:property [
     sh:path dcterms:creator ;
@@ -34,6 +27,13 @@ mshape:RecordingReceiptShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:dateTime ;
+  ] ;
+  sh:property [
+    sh:path schema:name ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
   ] ;
   sh:property [
     sh:path mort:recordedInstrument ;

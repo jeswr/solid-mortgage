@@ -1,32 +1,59 @@
+# Generated from the Concord release in vocab/ by packages/data-model/scripts/build-shapes.mjs.
+# DO NOT EDIT: change the model in Concord, or shapes/additions/ for what Concord can't say.
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix schema: <https://schema.org/> .
 @prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
 @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+@prefix schema: <https://schema.org/> .
+@prefix fibo-fbc-dae-dbt: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/> .
 @prefix fibo-loan-ln-ln: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/> .
 @prefix fibo-loan-reln-mtg: <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/Mortgages/> .
-@prefix fibo-fbc-dae-dbt: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/> .
 
-# Resource 9 (vocab.md section 5): the executed-mortgage closing record the
-# eClose app writes (scene 5). mort:closingDate carries the consummation date
-# as a literal (FIBO's hasInitialFundingDate requires an OMG Commons
-# ExplicitDate node whose term IRIs do not dereference); schema:interestRate is
-# the display note rate (percent).
 mshape:ClosingRecordShape
   a sh:NodeShape ;
   sh:targetClass fibo-loan-reln-mtg:Mortgage ;
   sh:closed true ;
   sh:property [
-    # schema:MortgageLoan is welcome as a secondary display type.
     sh:path rdf:type ;
     sh:hasValue fibo-loan-reln-mtg:Mortgage ;
   ] ;
   sh:property [
-    sh:path fibo-fbc-dae-dbt:hasBorrower ;
+    sh:path schema:interestRate ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
+    sh:datatype xsd:decimal ;
+    sh:minInclusive 0.0 ;
+    sh:maxInclusive 25.0 ;
+    sh:message "interestRate is the note rate in percent (e.g. 6.125)" ;
+  ] ;
+  sh:property [
+    sh:path mort:closingDate ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:date ;
+  ] ;
+  sh:property [
+    sh:path mort:eNoteReference ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
+  ] ;
+  sh:property [
+    sh:path mort:loanTermMonths ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 12 ;
+    sh:maxInclusive 480 ;
+  ] ;
+  sh:property [
+    sh:path mort:recordingReference ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
   ] ;
   sh:property [
     sh:path mort:subjectProperty ;
@@ -34,6 +61,12 @@ mshape:ClosingRecordShape
     sh:maxCount 1 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:node mshape:PropertyShape ;
+  ] ;
+  sh:property [
+    sh:path fibo-fbc-dae-dbt:hasBorrower ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
   ] ;
   sh:property [
     sh:path fibo-loan-ln-ln:hasPrincipalAmount ;
@@ -49,45 +82,6 @@ mshape:ClosingRecordShape
     sh:node mshape:MonetaryAmountShape ;
   ] ;
   sh:property [
-    sh:path schema:interestRate ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:decimal ;
-    sh:minInclusive 0.0 ;
-    sh:maxInclusive 25.0 ;
-    sh:message "interestRate is the note rate in percent (e.g. 6.125)" ;
-  ] ;
-  sh:property [
-    sh:path mort:loanTermMonths ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:integer ;
-    sh:minInclusive 12 ;
-    sh:maxInclusive 480 ;
-  ] ;
-  sh:property [
-    sh:path mort:closingDate ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:date ;
-  ] ;
-  sh:property [
-    sh:path mort:recordingReference ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
-  ] ;
-  sh:property [
-    # Borrower-facing reference only; authoritative eNote custody stays in the eVault.
-    sh:path mort:eNoteReference ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
-  ] ;
-  sh:property [
-    # The servicer of record (Truist-modelled after the scene 5 transfer).
     sh:path fibo-loan-ln-ln:isServicedBy ;
     sh:minCount 1 ;
     sh:maxCount 1 ;

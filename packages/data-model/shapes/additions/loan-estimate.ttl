@@ -1,0 +1,20 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix schema: <https://schema.org/> .
+@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
+@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+
+# mortgage/juniper/loan-estimate: the Loan Estimate summary the creditor writes to the pod (12 CFR
+# 1026.19(e)). dcterms:issued is the delivery date, which must fall within three business days of
+# mort:applicationDate (checked against the demo calendar, not in SHACL). schema:expires is the date
+# the estimate lapses if the consumer has not said they intend to proceed (ten business days after
+# delivery).
+mshape:LoanEstimateShape
+  sh:property [
+    sh:path mort:applicationDate ;
+    sh:lessThan schema:expires ;
+  ] ;
+  sh:property [
+    sh:path schema:interestRate ;
+    sh:message "interestRate is the note rate in percent (e.g. 6.5)" ;
+  ] .

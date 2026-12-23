@@ -1,13 +1,13 @@
+# Generated from the Concord release in vocab/ by packages/data-model/scripts/build-shapes.mjs.
+# DO NOT EDIT: change the model in Concord, or shapes/additions/ for what Concord can't say.
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix as: <https://www.w3.org/ns/activitystreams#> .
 @prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
 @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix as: <https://www.w3.org/ns/activitystreams#> .
 
-# A message one organisation appends to another organisation's inbox/ (organisation to
-# organisation, never through the borrower's pod). as:object names the resources it is about.
 mshape:InboxMessageShape
   a sh:NodeShape ;
   sh:targetClass as:Announce ;
@@ -21,31 +21,32 @@ mshape:InboxMessageShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
-    sh:in ( mort:MessageKind-CreditReportOrder mort:MessageKind-CreditReportDelivery mort:MessageKind-CasefileSubmission mort:MessageKind-FindingsDelivery mort:MessageKind-ServiceOrder mort:MessageKind-AppraisalDelivery mort:MessageKind-CommitmentDelivery mort:MessageKind-RefreshRequest mort:MessageKind-RefreshDelivery mort:MessageKind-ClosingInstructions mort:MessageKind-ClosingConfirmation mort:MessageKind-RecordingSubmission mort:MessageKind-RecordingConfirmation mort:MessageKind-LoanDelivery mort:MessageKind-PurchaseConfirmation mort:MessageKind-ServicingBoarding mort:MessageKind-RepaymentFurnishing mort:MessageKind-PayoutConfirmation mort:MessageKind-ScoreInquiry mort:MessageKind-ScoreDelivery mort:MessageKind-RepairReferral mort:MessageKind-RepairAuthorisation mort:MessageKind-RepairCompletion ) ;
+    sh:in (
+      mort:MessageKind-AppraisalDelivery
+      mort:MessageKind-CasefileSubmission
+      mort:MessageKind-ClosingConfirmation
+      mort:MessageKind-ClosingInstructions
+      mort:MessageKind-CommitmentDelivery
+      mort:MessageKind-CreditReportDelivery
+      mort:MessageKind-CreditReportOrder
+      mort:MessageKind-FindingsDelivery
+      mort:MessageKind-LoanDelivery
+      mort:MessageKind-PayoutConfirmation
+      mort:MessageKind-PurchaseConfirmation
+      mort:MessageKind-RecordingConfirmation
+      mort:MessageKind-RecordingSubmission
+      mort:MessageKind-RefreshDelivery
+      mort:MessageKind-RefreshRequest
+      mort:MessageKind-RepairAuthorisation
+      mort:MessageKind-RepairCompletion
+      mort:MessageKind-RepairReferral
+      mort:MessageKind-RepaymentFurnishing
+      mort:MessageKind-ScoreDelivery
+      mort:MessageKind-ScoreInquiry
+      mort:MessageKind-ServiceOrder
+      mort:MessageKind-ServicingBoarding
+    ) ;
     sh:message "dcterms:type must be a concept from mort:MessageKindScheme" ;
-  ] ;
-  sh:property [
-    sh:path as:actor ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
-  ] ;
-  sh:property [
-    sh:path as:object ;
-    sh:nodeKind sh:IRI ;
-  ] ;
-  sh:property [
-    sh:path as:summary ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
-  ] ;
-  sh:property [
-    sh:path as:published ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:dateTime ;
   ] ;
   sh:property [
     sh:path mort:loanNumber ;
@@ -54,7 +55,30 @@ mshape:InboxMessageShape
     sh:minLength 1 ;
   ] ;
   sh:property [
+    sh:path as:actor ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+  ] ;
+  sh:property [
     sh:path as:inReplyTo ;
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
+  ] ;
+  sh:property [
+    sh:path as:object ;
+    sh:nodeKind sh:IRI ;
+  ] ;
+  sh:property [
+    sh:path as:published ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:dateTime ;
+  ] ;
+  sh:property [
+    sh:path as:summary ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
   ] .

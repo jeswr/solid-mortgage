@@ -1,0 +1,5 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# OtherPartyDetailsShape: claims/<claim>/other-party: what the claimant took from the other driver.
+# The telephone number must be in the 555-0100 to 555-0199 range the North American Numbering Plan
+# keeps for fiction.

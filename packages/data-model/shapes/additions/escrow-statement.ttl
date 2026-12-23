@@ -1,0 +1,4 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# EscrowAccountStatementShape: mortgage/servicing/escrow-statement: the initial escrow account
+# statement (12 CFR 1024.17(g)).

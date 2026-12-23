@@ -1,0 +1,6 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# ConsentReceiptShape: Decision 0006: this is an APP-LEVEL receipt. WAC enforces the access change;
+# neither WAC nor the Solid protocol is represented as an audit provider.
+# odrl:target: One receipt may cover several pod resources (a grant spans containers).
+# dpv:hasPolicy: The ODRL policy (policies/<grant>) this record is the audit entry for.

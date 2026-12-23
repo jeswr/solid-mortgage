@@ -1,0 +1,5 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# RecordingReceiptShape: mortgage/closing/recording-receipt: the settlement agent's receipt.
+# mort:recordedInstrument links to the county's public records; nothing from the pod is in the
+# register.

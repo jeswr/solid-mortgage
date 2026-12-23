@@ -121,6 +121,29 @@ test("serves the bundled shapes document at /shapes (sm-cni)", async () => {
   expect(refused.status).toBe(406);
 });
 
+test("serves the shapes Concord derives from the ontology at /mort/shapes", async () => {
+  const turtle = await fetch(`${baseUrl}/mort/shapes`, { headers: { accept: "text/turtle" } });
+  expect(turtle.status).toBe(200);
+  expect(await turtle.text()).toBe(
+    await readFile(path.join(path.dirname(VOCAB_TTL), "mort.shacl.ttl"), "utf8"),
+  );
+  const html = await fetch(`${baseUrl}/mort/shapes`, { headers: { accept: "text/html" } });
+  expect(html.headers.get("x-robots-tag")).toBe("noindex");
+  expect(await html.text()).toContain('id="LoanEstimateShape"');
+});
+
+test("serves the ontology under the version IRI it declares, and no other version", async () => {
+  // tools/lint-iris.mjs does not look these addresses up live, because a release is only
+  // deployed once merged. This test is what checks them.
+  const source = await readFile(VOCAB_TTL, "utf8");
+  const versionIri = /owl:versionIRI <([^>]+)>/.exec(source)?.[1] ?? "";
+  const { pathname } = new URL(versionIri);
+  const response = await fetch(`${baseUrl}${pathname}`, { headers: { accept: "text/turtle" } });
+  expect(response.status).toBe(200);
+  expect(await response.text()).toBe(source);
+  expect((await fetch(`${baseUrl}/mort/0.0.0`)).status).toBe(404);
+});
+
 test("redirects the root path to /mort", async () => {
   const response = await fetch(`${baseUrl}/`, { redirect: "manual" });
   expect([307, 308]).toContain(response.status);

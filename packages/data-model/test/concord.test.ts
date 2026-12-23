@@ -1,0 +1,177 @@
+// AUTHORED-BY Claude Opus 5.6
+/** The shapes come from the pinned Concord release, and nothing it says is dropped unnoticed. */
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, test } from "vitest";
+import { buildDocuments } from "../scripts/build-shapes.mjs";
+import { assertPinned, nextPin, pinFor } from "../scripts/release.mjs";
+
+const PACKAGE_ROOT = path.resolve(import.meta.dirname, "..");
+const VOCAB = path.resolve(PACKAGE_ROOT, "..", "..", "vocab");
+
+test("the shape documents match the pinned release and its additions", () => {
+  execFileSync(process.execPath, ["scripts/build-shapes.mjs", "--check"], {
+    cwd: PACKAGE_ROOT,
+    stdio: "pipe",
+  });
+});
+
+describe("the pin", () => {
+  const files = {
+    ontology: readFileSync(path.join(VOCAB, "mort.ttl"), "utf8"),
+    shacl: readFileSync(path.join(VOCAB, "mort.shacl.ttl"), "utf8"),
+  };
+  const pin = JSON.parse(readFileSync(path.join(VOCAB, "concord.json"), "utf8"));
+
+  test("refuses an edited copy", () => {
+    expect(() => assertPinned(files, pin)).not.toThrow();
+    for (const name of ["ontology", "shacl"] as const)
+      expect(() => assertPinned({ ...files, [name]: `${files[name]}# edited\n` }, pin)).toThrow(
+        /is not the file of release/,
+      );
+  });
+
+  test("refuses the shapes of another release", () => {
+    const shacl = files.shacl.replace(`/mort/${pin.version}>`, "/mort/0.0.1>");
+    expect(() => pinFor({ ...files, shacl })).toThrow(/derived from .*0\.0\.1/);
+  });
+
+  test("refuses other files under a version already pinned", () => {
+    expect(nextPin(files, pin)).toEqual(pin);
+    const ontology = `${files.ontology}# another\n`;
+    expect(() => nextPin({ ...files, ontology }, pin)).toThrow(/already pinned/);
+  });
+});
+
+test("a release can't replace a later one", () => {
+  const files = {
+    ontology: readFileSync(path.join(VOCAB, "mort.ttl"), "utf8"),
+    shacl: readFileSync(path.join(VOCAB, "mort.shacl.ttl"), "utf8"),
+  };
+  const { version, ...rest } = pinFor(files);
+  expect(() => nextPin(files, { ...rest, version: `10.${version}` })).toThrow(/is older than/);
+});
+
+describe("building shapes", () => {
+  const PREFIXES = `
+    @prefix sh: <http://www.w3.org/ns/shacl#> .
+    @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+    @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+    @prefix schema: <https://schema.org/> .
+    @prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
+    @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .`;
+  const build = (
+    rules: string,
+    { additions = "", role = false, extraShapes = "" } = {},
+  ): string | undefined =>
+    buildDocuments({
+      ontology: `${PREFIXES} mort:ServiceOrder rdfs:subClassOf schema:Order .`,
+      shacl: `${PREFIXES} [] a sh:NodeShape ; sh:targetClass mort:ServiceOrder ;
+        sh:property [ sh:path schema:name ; ${rules} ] . ${extraShapes}`,
+      records: {
+        ServiceOrder: {
+          shape: "OrderShape",
+          document: "order",
+          target: "https://schema.org/Order",
+          role,
+        },
+      },
+      additions: additions ? { order: `${PREFIXES} ${additions}` } : {},
+    }).order;
+
+  test("closes the record and requires the types its data states", () => {
+    const own = build("sh:datatype xsd:string ; sh:maxCount 1");
+    expect(own).toContain("sh:closed true");
+    expect(own).toContain("sh:hasValue mort:ServiceOrder");
+    // A role is the model's word for a part something plays, so data states the borrowed type.
+    const role = build("sh:datatype xsd:string", { role: true });
+    expect(role).toContain("sh:hasValue schema:Order");
+    expect(role).not.toContain("mort:ServiceOrder");
+  });
+
+  test("reads a whole number and a datatype's family as the one datatype data uses", () => {
+    expect(
+      build("sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] )"),
+    ).toContain("sh:datatype xsd:dateTime ;");
+    expect(() =>
+      build("sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:string ] )"),
+    ).toThrow(/unrelated datatypes/);
+  });
+
+  test.each([
+    ["a rule it does not know", "sh:maxExclusive 5", /maxExclusive, which this script can't take/],
+    ["a link to something undescribed", "sh:class mort:LoanEstimate", /which is not a record/],
+    ["the same rule twice", "sh:maxCount 1, 2", /more than one sh:maxCount/],
+  ])("refuses %s", (_, rules, message) => {
+    expect(() => build(rules)).toThrow(message);
+  });
+
+  test("refuses a record in the release that no document takes", () => {
+    const extraShapes = `[] a sh:NodeShape ; sh:targetClass mort:LoanEstimate ;
+      sh:property [ sh:path schema:name ; sh:minCount 1 ] .`;
+    expect(() => build("sh:minCount 1", { extraShapes })).toThrow(/not in records\.json/);
+  });
+
+  test.each([
+    ["a rule about the whole record", "sh:not [ sh:minCount 1 ]", /shacl#not, which/],
+    [
+      "a second shape for a record",
+      "sh:name 'x' . [] a sh:NodeShape ; sh:targetClass mort:ServiceOrder",
+      /two shapes in the release target/,
+    ],
+    ["a shape without a target", "sh:name 'x' . [] a sh:NodeShape", /has no target class/],
+  ])("refuses %s in the release instead of dropping it", (_, text, message) => {
+    const extraShapes = `[] a sh:NodeShape ; sh:targetClass mort:LineItem ; ${text} .`;
+    expect(() => build("sh:minCount 1", { extraShapes })).toThrow(message);
+  });
+
+  test.each([
+    ["switch the record off", "sh:deactivated true", /shacl#deactivated/],
+    ["lower its severity", "sh:severity sh:Info", /shacl#severity/],
+    [
+      "switch a nested rule off",
+      "sh:not [ sh:property [ sh:path schema:name ; sh:deactivated true ] ]",
+      /shacl#deactivated/,
+    ],
+    ["allow another property", "sh:property [ sh:path schema:url ]", /does not give OrderShape/],
+    [
+      "turn a link into a value",
+      "sh:property [ sh:path schema:name ; sh:nodeKind sh:IRIOrLiteral ]",
+      /allows .*IRIOrLiteral/,
+    ],
+  ])("an addition can't %s", (_, rule, message) => {
+    const additions = `mshape:OrderShape ${rule} .`;
+    expect(() => build("sh:nodeKind sh:BlankNodeOrIRI", { additions })).toThrow(message);
+  });
+
+  test("refuses shapes Concord marks incomplete", () => {
+    expect(() =>
+      buildDocuments({
+        ontology: "",
+        shacl: "# Note: a rule could not be derived\n",
+        records: {},
+        additions: {},
+      }),
+    ).toThrow(/incomplete/);
+  });
+
+  test("additions may narrow the release's rules but not replace or widen them", () => {
+    const add = (rule: string) =>
+      `mshape:OrderShape sh:property [ sh:path schema:name ; ${rule} ] .`;
+    const listed = 'sh:in ( "a" "b" ) ; sh:maxCount 1';
+    expect(build(listed, { additions: add('sh:in ( "a" ) ; sh:message "a only"') })).toContain(
+      'sh:in ( "a" )',
+    );
+    expect(() => build(listed, { additions: add('sh:in ( "a" "c" )') })).toThrow(
+      /adds c to Concord's list/,
+    );
+    expect(() => build(listed, { additions: add("sh:maxCount 2") })).toThrow(/belongs in Concord/);
+    expect(() =>
+      build(listed, { additions: "mshape:OtherShape sh:property [ sh:path schema:name ] ." }),
+    ).toThrow(/which is not there/);
+    expect(() => build(listed, { additions: "mshape:OrderShape sh:closed false ." })).toThrow(
+      /is not an addition/,
+    );
+  });
+});
