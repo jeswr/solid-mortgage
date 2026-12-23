@@ -150,13 +150,16 @@ aside.lens {
 .step { background: linear-gradient(180deg, var(--brand-soft), var(--paper) 85%); }
 :host([mode="free"]:not([ended])) .step, :host([mode="present"]) .step { display: none; }
 .step { border-bottom: 0; }
+/* Four controls on one line of the dock. */
+.step-actions .btn { padding-inline: 9px; }
+.step-actions .restart { padding-inline: 0; }
 .step .step-meta { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; font-size: 0.82em; color: var(--ink-2); }
 .step-meta strong { color: var(--brand); letter-spacing: 0.05em; text-transform: uppercase; font-size: 0.95em; }
 .step-meta strong, .step-meta .day { flex: none; }
 .step h3 { margin: 6px 0 4px; font-size: 1.3em; line-height: 1.25; }
 .step p { margin: 0 0 10px; color: var(--ink); font-size: 1.05em; }
 .step-done { display: inline-flex; align-items: center; gap: 4px; color: var(--write); font-weight: 600; font-size: 0.86em; }
-.step-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.step-actions { display: flex; flex-wrap: wrap; gap: 6px 5px; align-items: center; margin-top: 6px; }
 .btn {
   border: 1px solid var(--line); background: var(--paper); border-radius: 8px;
   padding: 6px 11px; min-height: 34px; font-weight: 600; color: var(--ink);
@@ -188,6 +191,7 @@ a.btn { text-decoration: none; }
 .where-when { font-weight: 400; color: var(--ink-3); }
 .headline { margin: 0; font-size: 1.1em; line-height: 1.4; font-weight: 550; }
 :host([mode="present"]) .headline { font-size: 1.25em; }
+:host([mode="present"]) .brand-sub { display: none; }
 .refusal { display: flex; align-items: flex-start; gap: 8px; margin: 0; }
 .refusal svg { flex: none; color: var(--denied); margin-top: 2px; }
 .refusal b { font-weight: 650; }

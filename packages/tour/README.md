@@ -74,6 +74,10 @@ both, every `realWorld.source` known when `sources` is given. Mount validates on
   current step. **Pod-runtime should tag events** with the step given to
   `setTourContext({ demo, step })`, so a step completed during a cross-app redirect is still
   recognised on the page the visitor lands on.
+- A demo that writes its own starting records tags those requests
+  `{ demo, step: PREPARATION_STEP }` (`"preparation"`, `x-demo-tour: <demo>:preparation` in path
+  mode). They complete no step and light no chip. Untagged, they carry the step whose page did the
+  preparing, and a step opened by a direct link can be ticked off by them. No step may use the id.
 - `summary` steps without a completion are done when reached. The tour never advances on its
   own: Next reads "Skip" until the step is done.
 

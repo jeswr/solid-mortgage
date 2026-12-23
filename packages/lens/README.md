@@ -53,6 +53,20 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
 - Layout: a 376 px dock at ≥ 1180 px (52 px rail when collapsed), a bottom sheet with a 64 px
   peek below that, `layout="window"` for pop-out. Escape collapses it; it never traps focus.
 
+## What shows, and what is under "Show the detail"
+
+By default the Lens shows the step (title, text, buttons), then one line under "What Solid does
+here": the step's headline. An expected refusal is added there in a sentence, and on a phone's
+collapsed sheet it takes the step text's place. The practice note, chips, before/after card, map,
+tabbed log and access-log link are behind one disclosure button.
+
+- `detailOpen` reads or sets it. Setting it (as the button does) keeps the visitor's choice in
+  `localStorage` (`solid-lens:detail`), for every step, demo and page on the origin.
+- Without a choice: closed beside a step and beside the ending; open in free play once the log has
+  an entry, and in the popped-out window. Present mode always shows it, and has no button.
+- `view("step" | "grants" | "not-shared" | "raw")` opens it for the page, without making that the
+  visitor's choice. A test that reads the map, chips or log in a browser opens it first.
+
 ## How entries are read (contract interpretations other lanes rely on)
 
 - **Pod saw vs app said.** Pod entries (labelled "Vault saw" for visitors) have a solid border,
@@ -118,6 +132,9 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
 - **Set-up writes.** An empty place the holder makes for someone else's record (a successful write
   by the owner with no types, no credential and no file extension) reads "{holder} set up
   {resource}". It is not an upload, and it evidences no obligation.
+- **Preparation.** Requests tagged with the step `preparation` (`PREPARATION_STEP`) bring the pods
+  to where a demo starts. They are in the log and its totals, but belong to no step: they light no
+  chip and are never the headline. See `@mortgage/tour`'s README for how to tag them.
 - **Chips** light when the entry the step waits for arrives (`LensStep.expects`), not for any entry
   of the same kind: the page's own reads as it opens light nothing. Where several chips share a
   kind, or the step names no entry for one, they light when the step is done.
