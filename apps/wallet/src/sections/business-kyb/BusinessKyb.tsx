@@ -223,6 +223,8 @@ async function loadRequests(world: WalletWorld): Promise<RequestsView> {
 export function KybRequests() {
   const { data, error } = usePodData(loadRequests);
   const { go, state } = useRun<KybGrantCode>();
+  // The one just approved goes at once, not when the pods have been read again.
+  const pending = data?.pending.filter(({ code }) => code !== state.done);
   return (
     <Screen title="Requests" page="Requests to read Northwind's credentials" back={BACK}>
       <p className="muted small">
@@ -231,11 +233,9 @@ export function KybRequests() {
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="Northwind's inbox" /> : null}
-      {data !== undefined && data.pending.length === 0 ? (
-        <Empty>No request is waiting.</Empty>
-      ) : null}
+      {pending?.length === 0 ? <Empty>No request is waiting.</Empty> : null}
       <ul className="kyb-list">
-        {data?.pending.map(({ code }) => {
+        {pending?.map(({ code }) => {
           const spec = KYB_GRANTS[code];
           return (
             <li key={code} className="card" data-testid={`kyb-request-${code.toLowerCase()}`}>
@@ -386,26 +386,49 @@ export function KybProve() {
           <Loading what="Brackenridge's challenge" />
         ) : null}
         <p>"Name everyone who owns 25% or more. Is there anyone else?"</p>
-        <dl className="fields">
-          <div className="field">
-            <dt>The bank learns</dt>
-            <dd>
-              That Jordan Blake and Priya Nandakumar each hold at least 25%, and that no one else
-              does
-            </dd>
+        {/* The answer takes the explanation's place, so it is in view where the visitor pressed. */}
+        {result === undefined ? (
+          <dl className="fields">
+            <div className="field">
+              <dt>The bank learns</dt>
+              <dd>
+                That Jordan Blake and Priya Nandakumar each hold at least 25%, and that no one else
+                does
+              </dd>
+            </div>
+            <div className="field">
+              <dt>Stays here</dt>
+              <dd>Every owner's percentage, and the other owners' names</dd>
+            </div>
+            <div className="field">
+              <dt>Why believe it</dt>
+              <dd>
+                The answer is a mathematical proof made from the ownership record the register
+                signed. A false answer would not check out.
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <div data-testid="kyb-answer">
+            <h3 id="kyb-proved">Brackenridge's answer</h3>
+            <p data-testid="kyb-pre-decision">
+              {result.decision.passed
+                ? `Proceed. Brackenridge checked the proof: ${result.decision.disclosed.join(" and ")} each hold 25% or more, and no one else does. It has not seen a single percentage.`
+                : `Brackenridge could not verify the proofs: ${result.decision.errors.join("; ")}`}
+            </p>
+            <p
+              className="muted small"
+              data-testid="kyb-proved-live"
+              data-ms={result.presentation.provedMs}
+            >
+              Proved live in this browser in {seconds(result.presentation.provedMs)} s:{" "}
+              {1 + result.presentation.shares.length} proofs.
+            </p>
+            <p>
+              <Link href="/kyb/requests">See what Brackenridge asks next</Link>
+            </p>
           </div>
-          <div className="field">
-            <dt>Stays here</dt>
-            <dd>Every owner's percentage, and the other owners' names</dd>
-          </div>
-          <div className="field">
-            <dt>Why believe it</dt>
-            <dd>
-              The answer is a mathematical proof made from the ownership record the register signed.
-              A false answer would not check out.
-            </dd>
-          </div>
-        </dl>
+        )}
         {view.data?.answered === true && result === undefined ? (
           <p className="notice success" role="status">
             Answered. Brackenridge has the proof and has asked to read the records.
@@ -433,27 +456,6 @@ export function KybProve() {
               : null}
         </p>
       </section>
-      {result !== undefined ? (
-        <section className="card" aria-labelledby="kyb-proved">
-          <h2 id="kyb-proved">Brackenridge's answer</h2>
-          <p data-testid="kyb-pre-decision">
-            {result.decision.passed
-              ? `Proceed. Brackenridge checked the proof: ${result.decision.disclosed.join(" and ")} each hold 25% or more, and no one else does. It has not seen a single percentage.`
-              : `Brackenridge could not verify the proofs: ${result.decision.errors.join("; ")}`}
-          </p>
-          <p
-            className="muted small"
-            data-testid="kyb-proved-live"
-            data-ms={result.presentation.provedMs}
-          >
-            Proved live in this browser in {seconds(result.presentation.provedMs)} s:{" "}
-            {1 + result.presentation.shares.length} proofs.
-          </p>
-          <p>
-            <Link href="/kyb/requests">See what Brackenridge asks next</Link>
-          </p>
-        </section>
-      ) : null}
       <p className="small muted">Proving gives Brackenridge no access to Northwind's vault.</p>
     </Screen>
   );

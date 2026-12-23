@@ -132,7 +132,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     lens: {
       chips: [
         { kind: "credential", label: "Ownership record" },
-        { kind: "credential", label: "What later proofs rest on" },
+        { kind: "credential", label: "Ownership, ready for proofs" },
       ],
       headline: "The ownership table, signed once by the register",
     },
@@ -174,7 +174,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Run due diligence", target: "bank-kyb-run-cdd" },
     app: "bank",
-    body: "As Ruth Adeyemi, analyst at Alder Bank, press Run due diligence. The bank reads the three records, checks each with the register, finds who crosses 25%, screens every name, rates the risk and opens the account.",
+    body: "As Ruth Adeyemi, analyst at Alder Bank, press Run due diligence. The bank reads the three records, checks each with the register, finds who crosses 25%, screens those names, rates the risk and opens the account.",
     chapter: "2 Opening the account",
     clock: { day: DAY.onboarding },
     done: { event: write("bank", "/kyb/cdd/northwind") },

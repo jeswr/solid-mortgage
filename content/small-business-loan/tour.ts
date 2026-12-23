@@ -50,7 +50,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Keep my data vault up to date", target: "bank-business-publish-cash-flow" },
     app: "bank",
-    body: "You are Jordan Blake at your bank: press Keep my data vault up to date. You run Northwind Logistics. Alder Bank writes twelve months of cash flow into Northwind's data vault, a Solid pod acting as a vault.",
+    body: "You are Jordan Blake at your bank: press Keep my data vault up to date. Alder writes twelve months of cash flow into Northwind's data vault, a Solid pod acting as a vault. This demo stands alone: here, Northwind has banked with Alder since 2016.",
     chapter: "1 Data from the source",
     clock: { day: DAY.cashFlow },
     done: { event: write("northwind", "/finance/cash-flow", "bank") },
@@ -164,7 +164,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve and send", target: "lender-loan-decide" },
     app: "business-lender",
-    body: "Cash covers the payments 1.75 times and the loan needs 1.25: press Approve and send. Brackenridge writes its decision, the loan terms and the notice of the decision into Northwind's vault.",
+    body: "Cash covers the payments 1.76 times and the loan needs 1.25: press Approve and send. Brackenridge writes its decision, the loan terms and the notice of the decision into Northwind's vault.",
     chapter: "2 The application",
     clock: { day: DAY.decision },
     done: { event: write("northwind", "/loans/brackenridge/notice-of-action", "business-lender") },
@@ -192,7 +192,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-loan-approve-s3" },
     app: "wallet",
-    body: "As Jordan, press Approve to let the lender check the cash flow each quarter. The loan has two conditions: enough coverage, enough balance. Brackenridge reads the cash flow record to test them. The access ends when the loan is repaid.",
+    body: "As Jordan, press Approve to let the lender check the cash flow each quarter. The loan has two conditions: enough coverage, enough balance. Brackenridge reads the cash flow record to test them. When the loan is repaid, you end the access.",
     chapter: "3 While the loan runs",
     clock: { day: DAY.decision },
     done: { event: write("northwind", "/policies/s3") },
@@ -203,8 +203,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     ],
     id: "monitoring",
     lens: {
-      chips: [{ kind: "grant", label: "Brackenridge: quarterly, until repaid" }],
-      headline: "Access with a purpose, a frequency and an end",
+      chips: [{ kind: "grant", label: "Brackenridge: until the loan is repaid" }],
+      headline: "Access for one purpose, while the loan is open",
     },
     mode: "interactive",
     path: "loan/requests",
@@ -248,7 +248,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Loan repaid: withdraw", target: "wallet-loan-withdraw-s3" },
     app: "wallet",
-    body: "The loan is repaid early: as Jordan, press Loan repaid: withdraw. Brackenridge's access ends, and its next read of the cash flow record is refused by the vault. It keeps its own credit file.",
+    body: "Two years later the loan is repaid early: as Jordan, press Loan repaid: withdraw. The tests in between are not shown. Brackenridge's access ends, and its next read of the cash flow record is refused by the vault. It keeps its own credit file.",
     chapter: "3 While the loan runs",
     clock: { day: DAY.repaid },
     done: {

@@ -22,6 +22,7 @@ import {
   loanGrant,
   loanPolicyUrl,
   pendingRequest,
+  requestLoanAccess,
   withdrawLoanGrant,
 } from "./grants.js";
 import { assess, decide, readAgain, readDelivered, testQuarter } from "./lender.js";
@@ -57,12 +58,24 @@ export async function taxComplianceStep(world: World) {
   return { issue, version: issue.version };
 }
 
+/**
+ * The request waiting for an answer, or a new one, unless the grant is on record already. The
+ * grant is looked up again once no request is found waiting: the wallet may have approved it in
+ * between, and asking again would leave a second request nobody made.
+ */
+async function askOnce(world: World, code: "S2" | "S3", time: string): Promise<string | undefined> {
+  if ((await loanGrant(world, code)) !== undefined) return undefined;
+  const waiting = await pendingRequest(world, code);
+  if (waiting !== undefined) return waiting;
+  if ((await loanGrant(world, code)) !== undefined) return undefined;
+  return requestLoanAccess(world, code, time);
+}
+
 /** Step 3, before the click: Brackenridge's application request is waiting in the inbox. */
 export async function ensureApplication(world: World): Promise<string | undefined> {
   const day = on(world, DAY.apply);
   await prepareSmallBusinessLoan(day);
-  if ((await loanGrant(day, "S2")) !== undefined) return undefined;
-  return ensureLoanRequest(day, "S2", "10:00");
+  return askOnce(day, "S2", "10:00");
 }
 
 /** Step 3. Northwind approves S2: four reads, 30 days, "credit decision". */
@@ -81,8 +94,7 @@ export const decision = (world: World) => decide(on(world, DAY.decision), "15:00
 /** Step 6, before the click: Brackenridge's monitoring request, sent with the decision. */
 export async function ensureMonitoringRequest(world: World): Promise<string | undefined> {
   const day = on(world, DAY.decision);
-  if ((await loanGrant(day, "S3")) !== undefined) return undefined;
-  return ensureLoanRequest(day, "S3", "15:05");
+  return askOnce(day, "S3", "15:05");
 }
 
 /** Step 6. Northwind approves S3: a quarterly read of the cash flow while the loan is open. */
@@ -93,20 +105,33 @@ export async function approveMonitoring(world: World) {
 }
 
 /**
- * Step 7. One quarter on (the simulated calendar): Northwind's back office ends S2 (its 30 days
- * ran out), Alder's back office brings the cash flow record up to date, and Brackenridge reads it
- * under S3 for the covenant test.
+ * Step 7, before the click. One quarter on (the simulated calendar): Northwind's back office ends
+ * S2 (its 30 days ran out) and Alder's brings the cash flow record up to date. Doing it again
+ * changes nothing.
  */
-export async function quarterStep(world: World) {
+export async function quarterArrives(world: World) {
   const day = on(world, DAY.quarter);
   const expired = await expireLoanGrants(day, "00:05");
   const months = monthsUpTo(day, DAY.cashFlow, DAY.quarter, DAY.decision);
-  await publishCashFlow(day, months, "06:00");
-  const test = await testQuarter(day, 1, "09:30");
-  return { expired, months: months.length, test };
+  if ((await readCashFlow(day, HOLDER)).months.length < months.length) {
+    await publishCashFlow(day, months, "06:00");
+  }
+  return { expired, months: months.length };
 }
 
-/** Step 8. The loan is repaid; Northwind withdraws S3, and Brackenridge's next read is refused. */
+/** Is there a loan whose quarter can come round: S1 and S3 both in force? */
+export async function loanIsOpen(world: World): Promise<boolean> {
+  const grants = await Promise.all([loanGrant(world, "S1"), loanGrant(world, "S3")]);
+  return grants.every((grant) => grant?.state === "active");
+}
+
+/** Step 7. Brackenridge reads the record under S3 for the covenant test. */
+export async function quarterStep(world: World) {
+  const arrived = await quarterArrives(world);
+  return { ...arrived, test: await testQuarter(on(world, DAY.quarter), 1, "09:30") };
+}
+
+/** Step 8. Two years on the loan is repaid; Northwind withdraws S3, and Brackenridge's next read is refused. */
 export async function repaidStep(world: World) {
   const day = on(world, DAY.repaid);
   await expireLoanGrants(day, "00:05");

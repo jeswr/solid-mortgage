@@ -12,7 +12,12 @@ import "./small-business-loan.css";
 import { refusalOf } from "@mortgage/content/mortgage/reads";
 import { ORGS } from "@mortgage/content/orgs";
 import { loanWorld } from "@mortgage/content/small-business-loan/browser";
-import { ACCOUNT_LAST4, DAY, usd } from "@mortgage/content/small-business-loan/facts";
+import {
+  ACCOUNT_LAST4,
+  ACCOUNT_OPENED,
+  DAY,
+  usd,
+} from "@mortgage/content/small-business-loan/facts";
 import type { MonthlyCashFlowInit } from "@mortgage/data-model";
 import { createPodHooks } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
@@ -100,7 +105,8 @@ export function BusinessBanking() {
       <p className="sbl-eyebrow">Business banking · Northwind Logistics LLC</p>
       <h1>Operating account</h1>
       <p className="sbl-lede">
-        Business checking ending <span className="sbl-mono">{ACCOUNT_LAST4}</span>
+        Business checking ending <span className="sbl-mono">{ACCOUNT_LAST4}</span>, open since{" "}
+        {ACCOUNT_OPENED}
       </p>
       {latest === undefined ? null : (
         <p className="sbl-balance">

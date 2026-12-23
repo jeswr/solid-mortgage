@@ -84,7 +84,8 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   const owners = page.getByTestId("bank-owners");
   await expect(owners.getByRole("row", { name: /Priya Nandakumar/ })).toContainText("Yes");
   await expect(owners.getByRole("row", { name: /Marcus Webb/ })).toContainText("No: under 25%");
-  await expect(page.getByTestId("bank-screening").locator("tbody tr")).toHaveCount(5);
+  await expect(page.getByTestId("bank-screening").locator("tbody tr")).toHaveCount(3);
+  await expect(page.getByTestId("bank-screening")).not.toContainText("Marcus Webb");
   await expect(page.getByTestId("bank-risk-rating")).toContainText("Low risk");
   await checkPage(page);
   const cdd = await readAs(page, "bank", "bank/kyb/cdd/northwind");

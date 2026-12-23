@@ -16,9 +16,11 @@ import {
   buildRecord,
   cashFlowUrl,
   inBand,
+  type Measures,
   measure,
   monthlyHeadroomUsd,
   monthsUpTo,
+  testCovenants,
 } from "../../small-business-loan/cash-flow.js";
 import {
   DAY,
@@ -47,13 +49,18 @@ import {
   holderCashFlow,
   loanGrantRows,
   publishCashFlowStep,
+  quarterArrives,
   quarterStep,
   readDelivered,
   repaidStep,
   taxComplianceStep,
 } from "../../small-business-loan/journey.js";
 import { loanTotals } from "../../small-business-loan/ledger.js";
-import { readAssessment, readCovenantTest } from "../../small-business-loan/lender.js";
+import {
+  readAssessment,
+  readCovenantTest,
+  readKeptCopies,
+} from "../../small-business-loan/lender.js";
 import { LOAN_COMPLIANCE } from "../../small-business-loan/mount.js";
 import { isPrepared, prepareSmallBusinessLoan } from "../../small-business-loan/prepare.js";
 import {
@@ -65,6 +72,7 @@ import {
 import { TOUR } from "../../small-business-loan/tour.js";
 import { createHarness, type Harness } from "../business-kyb/harness.js";
 import { failingAcl } from "../failing-acl.js";
+import { beforeInboxRead } from "../race.js";
 
 let h: Harness;
 const slices = new Map<string, [number, number]>();
@@ -115,7 +123,7 @@ describe("small business loan, from a cold start", () => {
     }
     const writes = h.log.length;
     expect(await prepareSmallBusinessLoan(h.world(DAY.cashFlow))).toBe(false);
-    expect(h.log.length - writes).toBeLessThan(4); // only the two checks, no writes
+    expect(h.log.length - writes).toBeLessThan(6); // only the checks, no writes
     await flushNotes();
     h.log.splice(0); // the preparation is not part of the journey's totals
   }, 180_000);
@@ -224,8 +232,17 @@ describe("small business loan, from a cold start", () => {
     h.day = DAY.apply;
     const request = await probe(() => ensureApplication(h.world()));
     expect(request).toBeDefined();
-    const approval = await step("apply", DAY.apply, () => approveApplication(h.world()));
-    expect(approval.reserved).toHaveLength(3);
+    // The page looks for the request again while the approval is under way: no second request.
+    const { approval, again } = await step("apply", DAY.apply, async () => {
+      let done: Awaited<ReturnType<typeof approveApplication>> | undefined;
+      const racing = beforeInboxRead(h.world(), HOLDER, async () => {
+        done = await approveApplication(h.world());
+      });
+      return { again: await ensureApplication(racing), approval: done };
+    });
+    expect(again).toBeUndefined();
+    expect(await probe(() => pendingRequest(h.world(), "S2"))).toBeUndefined();
+    expect(approval?.reserved).toHaveLength(3);
     const record = await probe(() => loanGrant(h.world(), "S2"));
     expect(record?.state).toBe("active");
     const permission = record?.agreement.permissions[0];
@@ -248,8 +265,14 @@ describe("small business loan, from a cold start", () => {
       ["Tax compliance", true],
     ]);
     expect(result.beneficialOwners).toEqual(["Jordan Blake", "Priya Nandakumar"]);
+    // The ownership record is the one demo 3 ends with, signed on the sale; the first is withdrawn.
+    const signed = result.checks.find((check) => check.label === "Ownership")?.check.result
+      .credential?.validFrom;
+    expect(new Date(signed ?? 0).toISOString().slice(0, 10)).toBe(
+      h.calendar.clock(DAY.sale, "12:00").toISOString().slice(0, 10),
+    );
     expect(result.cashFlow.months).toBe(12);
-    expect(result.cashFlow.dscr).toBe(1.75);
+    expect(result.cashFlow.dscr).toBe(1.76);
     expect(result.cashFlow.annualisedInflowUsd).toBe(932_100);
     expect(result.covenants.every((c) => c.met)).toBe(true);
     expect(result.bandAgrees).toBe(true);
@@ -257,7 +280,7 @@ describe("small business loan, from a cold start", () => {
     expect(result.approve).toBe(true);
     const own = await probe(() => readAssessment(h.world()));
     expect(own?.sources).toHaveLength(4);
-    expect(own?.debtServiceCoverageRatio).toBe(1.75);
+    expect(own?.debtServiceCoverageRatio).toBe(1.76);
   }, 120_000);
 
   test("5. the decision, terms and notice of action are written into Northwind's pod", async () => {
@@ -268,6 +291,11 @@ describe("small business loan, from a cold start", () => {
     expect(delivered.terms?.covenants.map((c) => c.metric)).toEqual(["dscr", "average-balance"]);
     expect(delivered.decision?.conditions.size).toBe(2);
     expect(delivered.notice?.name).toBe("Notice of action taken: approved");
+    // Brackenridge keeps its own copy of all three.
+    const kept = await probe(() => readKeptCopies(h.world()));
+    expect(kept.notice?.name).toBe(delivered.notice?.name);
+    expect(kept.terms?.loanNumber).toBe(LOAN.loanNumber);
+    expect(kept.decision?.issued).toEqual(delivered.decision?.issued);
     // S2 lets Brackenridge write only the three reserved documents.
     const other = await probe(
       async () =>
@@ -292,8 +320,14 @@ describe("small business loan, from a cold start", () => {
   }, 60_000);
 
   test("7. one quarter on: S2 expires, Alder updates, Brackenridge tests under S3", async () => {
-    const result = await step("quarter", DAY.quarter, () => quarterStep(h.world()));
-    expect(result.expired).toEqual(["S2"]);
+    const { arrived, result } = await step("quarter", DAY.quarter, async () => {
+      // As the page opens: the access has ended and the new months are in, before any test.
+      const arrived = await quarterArrives(h.world());
+      expect(await probe(() => readCovenantTest(h.world()))).toBeUndefined();
+      return { arrived, result: await quarterStep(h.world()) };
+    });
+    expect(arrived.expired).toEqual(["S2"]);
+    expect(result.expired).toEqual([]);
     expect(result.months).toBeGreaterThan(12);
     expect(result.test.covenants.every((c) => c.met)).toBe(true);
     expect((await probe(() => loanGrant(h.world(), "S2")))?.state).toBe("expired");
@@ -308,7 +342,13 @@ describe("small business loan, from a cold start", () => {
     // The last three months carry the loan's payment in their debt service.
     const record = await probe(() => holderCashFlow(h.world()));
     expect(record.months.at(-1)?.debtServiceUsd).toBeCloseTo(4200 + LOAN_PAYMENT, 2);
-    expect(measure(record, 3).dscr).toBe(result.test.measures.dscr);
+    // January had no loan payment: the test counts it in all three months, not in two.
+    expect(record.months.at(-3)?.debtServiceUsd).toBe(4200);
+    expect(result.test.measures.debtServiceUsd).toBeCloseTo(3 * (4200 + LOAN_PAYMENT), 2);
+    expect(result.test.measures.dscr).toBe(1.67);
+    // This year's months are not last year's again.
+    const inflow = (index: number) => record.months.at(index)?.inflowUsd;
+    expect([inflow(-3), inflow(-2), inflow(-1)]).not.toEqual([inflow(0), inflow(1), inflow(2)]);
     expect(result.test.months).toHaveLength(3);
   }, 120_000);
 
@@ -337,6 +377,7 @@ describe("small business loan, from a cold start", () => {
     expect((await probe(() => readDelivered(h.world()))).decision).toBeDefined();
     // Brackenridge keeps its own credit file.
     expect(await probe(() => readAssessment(h.world()))).toBeDefined();
+    expect((await probe(() => readKeptCopies(h.world()))).notice).toBeDefined();
   }, 60_000);
 
   test("9. the ledger's totals, computed from the log: two issuers, one lender, one decision", async () => {
@@ -370,6 +411,18 @@ describe("small business loan, from a cold start", () => {
     }
   });
 
+  test("only the lender's own writes show that it notified the borrower", () => {
+    // Approving the application makes Northwind's wallet create the documents empty.
+    const [first, end] = slices.get("apply") as [number, number];
+    const received = h.log
+      .slice(first, end)
+      .map((entry) => ({ entry }) as Parameters<typeof matchesEvidence>[0]);
+    const notice = LOAN_COMPLIANCE.find((item) => item.id === "notice-of-action");
+    for (const pattern of notice?.evidence ?? []) {
+      expect(received.some((rec) => matchesEvidence(rec, pattern as EvidencePattern))).toBe(false);
+    }
+  });
+
   test("the tour's done and expect patterns match what each step really produced", () => {
     for (const tourStep of TOUR) {
       const slice = slices.get(tourStep.id);
@@ -399,7 +452,7 @@ describe("the cash flow figures", () => {
     const months = monthsUpTo(world, DAY.cashFlow, DAY.cashFlow);
     expect(months).toHaveLength(12);
     const record = buildRecord(world, months, "09:10");
-    expect(measure(record, 12, LOAN_PAYMENT).dscr).toBe(1.75);
+    expect(measure(record, 12, LOAN_PAYMENT).dscr).toBe(1.76);
     // The sum the credit officer sees: 153,100 over 12 x (4,200 + 3,059.44), and the headroom.
     const measures = measure(record, 12, LOAN_PAYMENT);
     expect(measures.netOperatingUsd).toBe(153_100);
@@ -418,6 +471,13 @@ describe("the cash flow figures", () => {
     expect(upTo("2027-02-01")).toBe("2026-12-31");
     expect(upTo("2026-04-30")).toBe("2025-12-31");
     expect(upTo("2026-12-15")).toBe("2026-09-30");
+  });
+
+  test("coverage is rounded normally, and tested before rounding", () => {
+    const at = (netOperatingUsd: number) =>
+      testCovenants({ debtServiceUsd: 1000, dscr: 1.25, netOperatingUsd } as Measures)[0]?.met;
+    expect(at(1250)).toBe(true);
+    expect(at(1246)).toBe(false);
   });
 
   test("a year's deposits agree with the state's band only inside it", () => {

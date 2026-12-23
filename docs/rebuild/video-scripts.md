@@ -581,7 +581,7 @@ steps: publish-cash-flow, tax-compliance, apply, assessment, decision, monitorin
 Northwind Logistics moves refrigerated freight. It wants to borrow a hundred and fifty thousand dollars for two trucks. A lender will ask for a year of bank statements, tax records, and proof of who owns the company.
 
 [do: card reuse]
-Northwind keeps its records in a data vault: a Solid pod, acting as a vault, that the company controls. It showed who it is, and who owns it, when it opened its bank account. That work does not need doing twice.
+Northwind keeps its records in a data vault: a Solid pod, acting as a vault, that the company controls. The business register has already signed who it is, and who owns it. That work does not need doing twice.
 
 ## Data from the source {#source}
 
@@ -623,7 +623,7 @@ Three months on, the bank has added the new figures, and the lender runs its tes
 
 [do: step revoke]
 [do: act]
-The loan is repaid early. Jordan ends the lender's access, and its next read is refused. The lender keeps its own credit file.
+Two years on, the loan is repaid early. Jordan ends the lender's access, and its next read is refused. The lender keeps its own credit file.
 
 [do: step ledger]
 [do: lens totals]

@@ -240,6 +240,8 @@ function ApproveButton({
 export function LoanRequests() {
   const { data, error } = usePodData(loadRequests);
   const { go, state } = useRun<LoanGrantCode>();
+  // The one just approved goes at once, not when the pods have been read again.
+  const pending = data?.pending.filter(({ code }) => code !== state.done);
   return (
     <Screen title="Requests" page="Requests to use Northwind's data" back={BACK}>
       <p className="muted small">
@@ -248,11 +250,9 @@ export function LoanRequests() {
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="Northwind's inbox" /> : null}
-      {data !== undefined && data.pending.length === 0 ? (
-        <Empty>No request is waiting.</Empty>
-      ) : null}
+      {pending?.length === 0 ? <Empty>No request is waiting.</Empty> : null}
       <ul className="sbl-list">
-        {data?.pending.map(({ code }) => {
+        {pending?.map(({ code }) => {
           const spec = LOAN_GRANTS[code];
           if (code === "S1") return null;
           return (
@@ -281,6 +281,15 @@ export function LoanRequests() {
                   <dt>For</dt>
                   <dd className="sbl-until">{spec.untilLabel}</dd>
                 </div>
+                {spec.interval === undefined ? null : (
+                  <div className="field">
+                    <dt>How often</dt>
+                    <dd>
+                      Once a quarter, by agreement. The vault logs every read; it does not count
+                      them.
+                    </dd>
+                  </div>
+                )}
               </dl>
               <ApproveButton
                 code={code}
@@ -305,12 +314,12 @@ export function LoanRequests() {
           <strong>
             {state.done === "S2"
               ? "Brackenridge Bank can read four records for 30 days"
-              : "Brackenridge Bank can read the cash flow record each quarter"}
+              : "Brackenridge Bank can read the cash flow record while the loan is open"}
           </strong>
           <p>
             {state.done === "S2"
               ? "Only to decide on this loan. It can also deliver three documents: its decision, the loan terms and the notice."
-              : "Only to test the loan's two conditions, and only until the loan is repaid. The vault logs every read, so an extra one would show."}{" "}
+              : "It has agreed to read it once a quarter, to test the loan's two conditions. The vault logs every read, so an extra one would show. You end the access when the loan is repaid."}{" "}
             Northwind's vault keeps the consent record.
           </p>
         </div>

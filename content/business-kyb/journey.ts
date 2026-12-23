@@ -104,6 +104,11 @@ export async function ensureRequest(world: World, code: KybGrantCode): Promise<s
   await prepareBusinessKyb(on(world, day));
   const waiting = await pendingRequest(world, code);
   if (waiting !== undefined) return waiting;
+  // None waits because the wallet has just approved it: that one, not a second.
+  const granted = (await kybGrantRecords(world)).find(
+    (record) => record.code === code && record.state === "active",
+  )?.agreement.sourceIri;
+  if (granted !== undefined) return granted;
   return requestKybAccess(on(world, day), code, code === "K1" ? "09:40" : "13:00");
 }
 

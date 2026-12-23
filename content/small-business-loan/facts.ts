@@ -4,8 +4,10 @@
  * Northwind Logistics LLC (demo 3's business, run by Jordan Blake), Alder Bank (its bank), the
  * state's Department of Revenue (State Online Services) and Brackenridge Bank (the lender).
  *
- * The story starts after demo 3: Northwind already holds the register's identity, officer and
- * ownership credentials. `prepare.ts` puts them there when a visitor starts here cold.
+ * The story starts after demo 3's sale: Northwind already holds the register's identity, officer
+ * and ownership credentials, the last as re-issued on the sale. `prepare.ts` puts them there. One
+ * thing differs from demo 3, which each demo's own copy of the records allows and step 1 says:
+ * here Northwind has banked with Alder since `ACCOUNT_OPENED`, and never closes the account.
  */
 
 import type { CovenantInit, TurnoverBand } from "@mortgage/data-model";
@@ -20,16 +22,21 @@ export const HOLDER = "northwind" as const;
 /** The days between the loan's decision and its first quarterly covenant test (at least P3M). */
 export const QUARTER_DAYS = 92;
 
+/** Two years and a day after the first covenant test (a Monday): the loan is repaid early. */
+export const REPAID_AFTER_DAYS = 731;
+
 /** Simulated days, after the business KYB story on the same calendar. */
 export const DAY = Object.freeze({
   /** Demo 3's register day: when the reused credentials were issued. */
   register: KYB_DAY.register,
+  /** Demo 3's sale: when the ownership record was last signed. */
+  sale: KYB_DAY.sale,
   cashFlow: KYB_DAY.sale + 10,
   tax: KYB_DAY.sale + 11,
   apply: KYB_DAY.sale + 13,
   decision: KYB_DAY.sale + 14,
   quarter: KYB_DAY.sale + 14 + QUARTER_DAYS,
-  repaid: KYB_DAY.sale + 14 + QUARTER_DAYS + 21,
+  repaid: KYB_DAY.sale + 14 + QUARTER_DAYS + REPAID_AFTER_DAYS,
 });
 
 /** Where things live in Northwind's pod. */
@@ -53,16 +60,22 @@ export const LENDER_PATHS = Object.freeze({
   assessment: "credit/northwind/assessment",
   covenantTest: (quarter: number) => `credit/northwind/covenant-test-q${quarter}`,
   credit: "credit/",
+  /** The lender's own copies of what it wrote into Northwind's vault. */
+  decision: "credit/northwind/decision",
   file: "credit/northwind/",
+  notice: "credit/northwind/notice-of-action",
+  terms: "credit/northwind/terms",
 });
 
 /** Northwind's operating account at Alder Bank (display-safe last four). */
 export const ACCOUNT_LAST4 = "2210";
+/** Since when, in this demo, Northwind has had it. */
+export const ACCOUNT_OPENED = "2016";
 
 /** What the Department of Revenue attests. */
 export const TAX = Object.freeze({
   /** The last four digits of Northwind's (fictional) employer identification number. */
-  taxIdLast4: "4417",
+  taxIdLast4: "6038",
   turnoverBand: "500k-1m" as TurnoverBand,
   /** How long the tax compliance credential is valid. */
   validDays: 180,

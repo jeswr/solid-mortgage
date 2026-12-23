@@ -194,12 +194,15 @@ fictional and labelled "not clinical guidance". The demo is an idealised future:
 
 ## 6. Small business loan
 
-Northwind Logistics, already onboarded in demo 3, asks Brackenridge Bank for a $150,000 loan for two refrigerated trucks.
+Northwind Logistics, whose identity and ownership the register signed in demo 3 (the sale included), asks Brackenridge Bank for a $150,000 loan for two refrigerated trucks.
 
 - **Pod:** `northwind:`. New: `finance/cash-flow` (twelve months of account activity, kept current by the bank), the tax
   clearance, `loans/brackenridge/`.
-- **Figures:** 60 months at 8.25% fixed, $3,059 a month. Cash covers debt payments 1.75 times (the loan needs 1.25);
-  average balance $77,392 (the loan needs $40,000). First quarter's test: 1.73 times and $138,241.
+- **Its own copy:** each demo starts from its own copy of the records. Here Northwind has banked with Alder since 2016 and
+  does not close the account; step 1 and Alder's page say so.
+- **Figures:** 60 months at 8.25% fixed, $3,059 a month. Cash covers debt payments 1.76 times (the loan needs 1.25);
+  average balance $77,392 (the loan needs $40,000). First quarter's test, January to March 2027 with the new payment
+  counted in all three months: 1.67 times and $139,907.
 - **Standards shown:** FIBO loans and business entities; LEI; VC 2.0; ODRL for a standing monitoring grant; the notice
   of action taken on a business credit application (Reg B) as a document in the pod.
 - **Pattern difference:** live data kept current in the pod by its source, and a standing grant for covenant monitoring.
@@ -211,9 +214,9 @@ Northwind Logistics, already onboarded in demo 3, asks Brackenridge Bank for a $
 | 3 | `apply` | wallet | Jordan approves the lender's request | S2: read identity, ownership, tax clearance and cash flow, and write decision, terms and notice; credit decision; 30 days | Four records, one purpose, thirty days |
 | 4 | `assessment` | business-lender | Tomas reads the four records; three signatures checked | – | Read from the vault: nothing exported, nothing retyped |
 | 5 | `decision` | business-lender | Approves; writes decision, terms and notice | – | The decision and its reasons, written back to the borrower |
-| 6 | `monitoring` | wallet | Jordan approves the quarterly check | S3: read cash flow each quarter until repaid | Access with a purpose, a frequency and an end |
-| 7 | `quarter` | business-lender | Three months on, both conditions are met | S2 has expired | The covenant test is a read, not a certificate |
-| 8 | `revoke` | wallet | Repaid early; the lender's next read is refused | S3 withdrawn | Repaid, withdrawn, refused |
+| 6 | `monitoring` | wallet | Jordan approves the quarterly check | S3: read cash flow until repaid, by agreement once a quarter | Access for one purpose, while the loan is open |
+| 7 | `quarter` | business-lender | Three months on, both conditions are met | S2 ends as the page opens | The covenant test is a read, not a certificate |
+| 8 | `revoke` | wallet | Two years later, repaid early; the lender's next read is refused | S3 withdrawn | Repaid, withdrawn, refused |
 | 9 | `ledger` | wallet | Who put data in, who read it, what came back | – | Two issuers, one lender, one decision written back |
 
 - **Revoke moment:** step 8. The lender keeps its own credit file.

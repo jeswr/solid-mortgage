@@ -158,6 +158,8 @@ describe("business KYB, step by step", () => {
     expect(await ensureRequest(h.world(), "K1")).toBe(request);
     const approval = await approveOnboarding(h.world());
     expect(approval.code).toBe("K1");
+    // Asked for again once approved (a page reloading as the approval lands): no second request.
+    expect(await probe(() => ensureRequest(h.world(), "K1"))).toBe(request);
     expect(await pendingRequest(h.world(), "K1")).toBeUndefined();
     const k1 = (await kybGrantRecords(h.world())).find((g) => g.code === "K1");
     expect(k1?.state).toBe("active");
@@ -197,12 +199,11 @@ describe("business KYB, step by step", () => {
       ["Marcus Webb", 1800],
       ["Dana Reyes", 1200],
     ]);
-    expect(result.screened.map((s) => s.outcome)).toEqual([
-      "cleared",
-      "clear",
-      "clear",
-      "clear",
-      "clear",
+    // Screened: the company and the people the bank must identify, not the smaller owners.
+    expect(result.screened.map((s) => [s.name, s.outcome])).toEqual([
+      ["Northwind Logistics LLC", "cleared"],
+      ["Jordan Blake", "clear"],
+      ["Priya Nandakumar", "clear"],
     ]);
     expect(result.rating.rating).toBe("low");
     expect((await probe(() => readRating(h.world())))?.description).toContain("Next review");

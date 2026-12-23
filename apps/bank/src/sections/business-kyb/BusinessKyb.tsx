@@ -239,7 +239,8 @@ function Findings({ result }: { result: DueDiligence }) {
         <h2 id="kyb-screening">3. Screening and risk rating</h2>
         <p className="kyb-small">
           Alder Bank's own step, simulated: a fictional list of {SCREENING_LIST.length} names and a
-          fictional rating policy, applied to what we read.
+          fictional rating policy, applied to what we read. We screen the company, its owners at 25%
+          or more and the control person, not its smaller owners.
         </p>
         <div className="kyb-scroll">
           <table className="kyb-table" data-testid="bank-screening">
