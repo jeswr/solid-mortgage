@@ -20,6 +20,6 @@ export const sections: readonly AppSection[] = [
     Component: MovingTreasurer,
     demo: "moving-house",
     path: "moving/treasurer",
-    title: "Treasurer: tax bill address",
+    title: "Tax bill address",
   },
 ];

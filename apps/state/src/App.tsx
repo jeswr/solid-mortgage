@@ -22,16 +22,32 @@ import { sections } from "./sections/index.ts";
 /** The router base: Vite's `base` without its trailing slash ("/state"). */
 export const ROUTER_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
+/** The Department of Revenue's page for a business, in the small business loan. */
+function useForBusiness(): boolean {
+  const [location] = useLocation();
+  return isSmallBusinessLoanPage(`/state${location}`, "state");
+}
+
+/** Driver Services is for a person, Alex; a business has the Department of Revenue. */
 function Band() {
+  const business = useForBusiness();
   return (
     <header className="band">
       <div className="band-inner">
         <p className="band-name">{org.organisation}</p>
-        <p className="band-sub">Driver Services · Department of Revenue</p>
+        <p className="band-sub">
+          {business ? "Department of Revenue" : "Driver Services · Department of Revenue"}
+        </p>
       </div>
       <nav aria-label="State services" className="band-nav">
-        <Link href="/">All services</Link>
-        <Link href="/driver-services">Driver Services</Link>
+        {business ? (
+          <Link href="/revenue">Business taxes</Link>
+        ) : (
+          <>
+            <Link href="/">All services</Link>
+            <Link href="/driver-services">Driver Services</Link>
+          </>
+        )}
       </nav>
     </header>
   );
@@ -59,15 +75,12 @@ function Home() {
           <h2>
             <Link href="/driver-services">Driver Services</Link>
           </h2>
-          <p>The address on your driver licence, and a new licence when it changes.</p>
+          <p>The address on your driving licence, and a new licence when it changes.</p>
         </li>
         <li>
-          <h2>
-            <Link href="/revenue">Department of Revenue</Link>
-          </h2>
+          <h2>Department of Revenue</h2>
           <p>
             State tax records use the same address as Driver Services, so there is no separate form.
-            Businesses can ask for a tax compliance certificate.
           </p>
         </li>
       </ul>
@@ -201,7 +214,7 @@ function DriverServices() {
   const reissued = (view?.licences.length ?? 0) > 1 && !view?.updatable;
   return (
     <Page title="Driver Services">
-      <p className="lede">Your address and your driver licence.</p>
+      <p className="lede">Your address and your driving licence.</p>
       {outcome.state === "loading" ? (
         <p role="status">Opening your record…</p>
       ) : outcome.state === "error" ? (
@@ -283,8 +296,7 @@ function DriverServices() {
  * Northwind (Jordan Blake signs in for it); every other page is Alex's.
  */
 function StateTrustBanner() {
-  const [location] = useLocation();
-  if (!isSmallBusinessLoanPage(`/state${location}`, "state")) return <TrustBanner />;
+  if (!useForBusiness()) return <TrustBanner />;
   const { name, operator } = HOLDERS.northwind;
   return <TrustBanner signedInAs={{ name: operator ?? name, role: `for ${name}` }} />;
 }

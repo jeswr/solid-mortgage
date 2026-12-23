@@ -158,7 +158,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     lens: {
       chips: [
         { kind: "pod read", label: "Address and deed receipt" },
-        { kind: "credential", label: "Driver licence" },
+        { kind: "credential", label: "Driving licence" },
       ],
       headline: "The state read the address and its proof, and wrote back a new licence",
     },
@@ -168,7 +168,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "US states generally require a licence holder to report a change of address within a set number of days.",
       stage: "After the move",
     },
-    title: "The state updates the driver licence",
+    title: "The state updates the driving licence",
   },
   {
     app: "county",
@@ -206,7 +206,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "insurer",
     lens: {
       chips: [{ kind: "pod read", label: "Your address" }],
-      headline: "The car's garaging address and rating were updated. The premium is illustrative",
+      headline: "Where the car is kept, and its rating, were updated. The premium is illustrative",
     },
     mode: "summary",
     path: "moving/policies",

@@ -44,3 +44,11 @@ describe("Marigold app", () => {
     ).toBeTruthy();
   });
 });
+
+describe("the tabs on the moving-house page", () => {
+  it("show the mailing address only, not the loan's transfer", () => {
+    const { container } = render(<App hook={at("/moving/address")} />);
+    const links = [...container.querySelectorAll(".bar a")].map((a) => a.getAttribute("href"));
+    expect(links).toEqual(["/moving/address", "/moving/address"]);
+  });
+});

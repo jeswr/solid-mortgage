@@ -12,7 +12,7 @@ import { PodRequestError } from "@mortgage/content/mortgage/world";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useEffect } from "react";
-import { type BaseLocationHook, Link, Route, Router, Switch } from "wouter";
+import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
 import { org } from "./org.ts";
 import { journey, lenderWorld, proof, usePodState } from "./runtime.ts";
 import { sections } from "./sections/index.ts";
@@ -20,12 +20,14 @@ import { sections } from "./sections/index.ts";
 /** The router base: Vite's `base` without its trailing slash ("/business-lender"). */
 export const ROUTER_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
+/** The credit line and the term loan are two demos, so each deal's page keeps to its own. */
 function Masthead() {
+  const [location] = useLocation();
   return (
     <header className="masthead">
       <div className="masthead-inner">
         <p className="masthead-name">
-          <Link href="/">{org.organisation}</Link>
+          <Link href={location.startsWith("/loan") ? "/loan" : "/"}>{org.organisation}</Link>
         </p>
         <p className="masthead-desk">Commercial Credit</p>
       </div>
@@ -55,7 +57,8 @@ function Pipeline() {
           <p>Revolving credit line · $100,000 · 3 years · refrigerated freight</p>
         </li>
         <li>
-          <Link href="/loan">{ENTITY.legalName}: equipment term loan</Link>
+          {/* Another demo: a full page load, so its own guide opens with it. */}
+          <a href={appUrl("business-lender", "/loan")}>{ENTITY.legalName}: equipment term loan</a>
           <p>Term loan · $150,000 · 5 years · two refrigerated box trucks</p>
         </li>
       </ul>

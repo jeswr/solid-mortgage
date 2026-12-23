@@ -24,7 +24,13 @@ import { sections } from "./sections/index.ts";
 /** The router base: Vite's `base` without its trailing slash ("/bank"). */
 export const ROUTER_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-const NAV = [
+interface NavItem {
+  href: string;
+  label: string;
+  match: (path: string) => boolean;
+}
+
+const NAV: readonly NavItem[] = [
   {
     href: "/",
     label: "Accounts",
@@ -36,7 +42,34 @@ const NAV = [
     label: "Connected services",
     match: (path: string) => path === "/connected",
   },
-] as const;
+];
+
+/** The two pages Maya has at Alder Bank in the lending demo. */
+const LENDING_NAV: readonly NavItem[] = sections
+  .filter((section) => section.demo === "small-dollar-lending")
+  .map(({ path, title }) => ({
+    href: `/${path}`,
+    label: title,
+    match: (at) => at === `/${path}`,
+  }));
+
+/**
+ * The links in the header, and where the wordmark goes. Accounts, sharing and connected services
+ * are Alex's, in the mortgage; a page of another demo shows only that demo's own pages.
+ */
+function useNav(): { home: string; items: readonly NavItem[] } {
+  const [location] = useLocation();
+  const search = globalThis.location?.search ?? "";
+  const demo = isSmallDollarPage(`/bank${location}`, "bank", search)
+    ? "small-dollar-lending"
+    : sections.find((section) => `/${section.path}` === location)?.demo;
+  if (demo === undefined) return { home: "/", items: NAV };
+  const first = sections.find((section) => section.demo === demo);
+  return {
+    home: `/${first?.path ?? ""}`,
+    items: demo === "small-dollar-lending" ? LENDING_NAV : [],
+  };
+}
 
 /**
  * Who the bank shows as signed in on this page: on the due diligence pages (business KYB under
@@ -70,10 +103,15 @@ function BankTrustBanner() {
 function TopNav() {
   const [location] = useLocation();
   const business = usePagePersona();
+  const { home, items } = useNav();
   return (
     <header className="masthead">
       <div className="masthead-inner">
-        <Link href="/" className="wordmark" aria-label="Alder Bank, accounts">
+        <Link
+          href={home}
+          className="wordmark"
+          aria-label={home === "/" ? "Alder Bank, accounts" : "Alder Bank"}
+        >
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path
               d="M12 3c-3 3-4.5 6-4.5 9a4.5 4.5 0 0 0 9 0c0-3-1.5-6-4.5-9zM12 8v13"
@@ -85,10 +123,10 @@ function TopNav() {
           </svg>
           Alder Bank
         </Link>
-        {business?.staff === true ? null : (
+        {items.length === 0 ? null : (
           <nav aria-label="Online banking">
             <ul>
-              {NAV.map((item) => (
+              {items.map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} aria-current={item.match(location) ? "page" : undefined}>
                     {item.label}

@@ -41,3 +41,16 @@ describe("Wrenfield app", () => {
     expect(screen.getByText("Your copy of the appraisal")).toBeTruthy();
   });
 });
+
+describe("the frame of the car insurance pages", () => {
+  // The claim pages used to say "Homeowner's insurance" at the foot.
+  it.each([
+    ["/", "Homeowner's insurance", "/"],
+    ["/moving/policies", "Car insurance", "/moving/policies"],
+    ["/claims", "Car insurance", "/claims"],
+  ])("on %s names %s, and the wordmark stays there", (path, line, home) => {
+    const { container } = render(<App hook={at(path)} />);
+    expect(container.querySelector(".fineprint")?.textContent).toContain(line);
+    expect(container.querySelector(".wordmark")?.getAttribute("href")).toBe(home);
+  });
+});

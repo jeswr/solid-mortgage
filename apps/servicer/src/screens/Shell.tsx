@@ -9,11 +9,18 @@ import { TABS } from "../view.ts";
 export function Shell({ page, children }: { page?: string; children: ReactNode }) {
   const [location] = useLocation();
   useEffect(() => applyDocumentMeta(org, page), [page]);
+  // The moving-house page has nothing to do with the loan's transfer, which the other tabs follow.
+  const moving = location.startsWith("/moving/");
+  const tabs = moving ? [{ label: "Mailing address", path: "/moving/address" }] : TABS;
   return (
     <div className="portal">
       <header className="bar">
         <div className="bar-inner">
-          <Link href="/" className="brand" aria-label="Marigold Loan Servicing, welcome">
+          <Link
+            href={moving ? "/moving/address" : "/"}
+            className="brand"
+            aria-label={moving ? "Marigold Loan Servicing" : "Marigold Loan Servicing, welcome"}
+          >
             <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
               <g fill="var(--marigold)">
                 <circle cx="16" cy="9" r="4" />
@@ -31,7 +38,7 @@ export function Shell({ page, children }: { page?: string; children: ReactNode }
         </div>
         <nav aria-label="Account sections" className="tabs">
           <ul>
-            {TABS.map((tab) => (
+            {tabs.map((tab) => (
               <li key={tab.path}>
                 <Link href={tab.path} aria-current={location === tab.path ? "page" : undefined}>
                   {tab.label}

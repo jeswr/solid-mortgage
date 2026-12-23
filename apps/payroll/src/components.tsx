@@ -5,7 +5,7 @@ import { type Issuance, tryReadBack } from "./data.ts";
 import { usePods } from "./pods.tsx";
 import { credentialLabel, podPath, refusalText, shortDate } from "./view.ts";
 
-type IconName = "home" | "pay" | "share" | "shield";
+export type IconName = "home" | "pay" | "share" | "shield";
 
 const PATHS: Record<IconName, string> = {
   home: "M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z",

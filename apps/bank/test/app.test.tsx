@@ -92,3 +92,23 @@ describe("Maya's bank account summary", () => {
     }
   });
 });
+
+/** The page's own links: the visitor stays in the demo the page belongs to. */
+const hrefs = (container: HTMLElement, selector: string) =>
+  [...container.querySelectorAll(`${selector} a`)].map((a) => a.getAttribute("href"));
+
+describe("the header's links", () => {
+  // Alex's Accounts, Share and Connected services used to be offered to Jordan and to Maya.
+  it.each([
+    ["/", ["/", "/", "/share", "/connected"]],
+    ["/kyb", ["/kyb"]],
+    ["/kyb/due-diligence", ["/kyb"]],
+    ["/business", ["/business"]],
+    ["/kyc", ["/kyc"]],
+    ["/moving/address", ["/moving/address"]],
+    ["/lending/loans", ["/lending/cash-flow", "/lending/cash-flow", "/lending/loans"]],
+  ])("on %s stay in that page's demo", (path, links) => {
+    const { container } = render(<App hook={at(path)} />);
+    expect(hrefs(container, ".masthead")).toEqual(links);
+  });
+});
