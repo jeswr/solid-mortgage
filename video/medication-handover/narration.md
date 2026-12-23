@@ -21,7 +21,10 @@ Here, Rosa keeps the list herself, in a data vault that belongs to her. It's a S
 ## The ward {#discharge}
 
 [do: step discharge]
-Before she leaves, the ward pharmacist signs off the changes. Have a look at the last line, though. Rosa's on a new statin and nobody has stopped the old one.
+Before she leaves, the ward pharmacist signs off the changes.
+
+[do: ring hospital-undecided]
+Have a look at the last line, though. Rosa's on a new statin and nobody has stopped the old one.
 
 [do: act]
 It gets signed anyway, and the changes go straight into Rosa's vault.
@@ -65,7 +68,6 @@ When Rosa changes pharmacy, she ends the old one's access. It tries the list aga
 ## One list {#ledger}
 
 [do: step ledger]
-[do: lens totals]
 Grace still had to pick up the phone, but she knew exactly what to ask. And Rosa has one list that's right, whoever she sees next.
 
 [do: card join]

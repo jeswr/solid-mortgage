@@ -65,7 +65,6 @@ Alex ends the insurer's access as well. The insurer still wants its money back f
 
 ## What changed {#ledger}
 
-[do: lens totals]
 Nadia got the repair paid for without chasing anybody for a document. And Alex can look back and see who opened what.
 
 [do: card join]

@@ -302,7 +302,9 @@ function Reconciliation({ view }: { view: DischargeView }) {
               {s.medicine.ingredient === "metformin" ? (
                 "Kidney function back to usual (eGFR 70). No change needed."
               ) : (
-                <strong className="undecided">No decision recorded</strong>
+                <strong className="undecided" data-tour="hospital-undecided">
+                  No decision recorded
+                </strong>
               )}
             </td>
           </tr>
@@ -342,8 +344,8 @@ function Discharge() {
           <Reconciliation view={state.view} />
           <aside className="aside" data-testid="hospital-missed">
             <p>
-              <strong>Demo note, not on the hospital's screen.</strong> The two statins do the same
-              job, so simvastatin should have stopped. The ward missed it. A real ward system may
+              <strong>Demo note, not on the hospital's screen.</strong> Simvastatin should have
+              stopped: the two statins do the same job. The ward missed it. A real ward system may
               warn before signing.
             </p>
           </aside>

@@ -501,7 +501,10 @@ Here, Rosa keeps the list herself, in a data vault that belongs to her. It's a S
 ## The ward {#discharge}
 
 [do: step discharge]
-Before she leaves, the ward pharmacist signs off the changes. Have a look at the last line, though. Rosa's on a new statin and nobody has stopped the old one.
+Before she leaves, the ward pharmacist signs off the changes.
+
+[do: ring hospital-undecided]
+Have a look at the last line, though. Rosa's on a new statin and nobody has stopped the old one.
 
 [do: act]
 It gets signed anyway, and the changes go straight into Rosa's vault.
@@ -545,7 +548,6 @@ When Rosa changes pharmacy, she ends the old one's access. It tries the list aga
 ## One list {#ledger}
 
 [do: step ledger]
-[do: lens totals]
 Grace still had to pick up the phone, but she knew exactly what to ask. And Rosa has one list that's right, whoever she sees next.
 
 [do: card join]
@@ -691,7 +693,6 @@ Alex ends the insurer's access as well. The insurer still wants its money back f
 
 ## What changed {#ledger}
 
-[do: lens totals]
 Nadia got the repair paid for without chasing anybody for a document. And Alex can look back and see who opened what.
 
 [do: card join]
