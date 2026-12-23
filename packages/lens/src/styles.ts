@@ -93,19 +93,19 @@ aside.lens {
 :host([layout="sheet"][collapsed]) .peek { display: block; }
 :host([layout="sheet"][collapsed]) .brand-sub { display: none; }
 .peek-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:host([layout="sheet"][collapsed][guided-bar]) { height: 158px; }
-:host([layout="sheet"][collapsed][guided-bar]) .bar { min-height: 156px; align-items: flex-start; }
+:host([layout="sheet"][collapsed][guided-bar]) { height: 184px; }
+:host([layout="sheet"][collapsed][guided-bar]) .bar { min-height: 182px; align-items: flex-start; }
 :host([layout="sheet"][collapsed][guided-bar]) .brand,
 :host([layout="sheet"][collapsed][guided-bar]) .pulse { display: none; }
 :host([guided-bar]) .peek-title {
-  white-space: normal; line-height: 1.25; min-height: 2.5em;
+  white-space: normal; line-height: 1.25;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
 }
 .peek-count { color: var(--brand); font-size: 0.86em; }
 .peek-count::after { content: " ·"; }
 .peek-why {
   margin-top: 4px; color: var(--ink-2); font-size: 0.9em; line-height: 1.3;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
 }
 :host([layout="sheet"]:not([collapsed])) .peek-why { display: none; }
 .peek-actions { display: flex; gap: 8px; margin-top: 8px; }
@@ -170,7 +170,7 @@ aside.lens {
 .practice p { margin: 0; }
 .practice-title { font-weight: 650; }
 .practice a { color: var(--brand); }
-.end h3 { font-size: 1.35em; margin-top: 0; }
+.end h3 { font-size: 1.35em; margin-top: 0; margin-right: 44px; }
 .end .close { float: right; }
 .end-facts { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 2px; }
 .end-facts strong { display: inline-block; min-width: 2em; font-size: 1.25em; color: var(--brand); font-variant-numeric: tabular-nums; }
@@ -227,7 +227,6 @@ svg.map .cabinet-title { fill: #fff; font-size: 10.5px; font-weight: 700; letter
 svg.map .drawer rect.face { fill: var(--paper-2); stroke: var(--line); stroke-width: 1; }
 svg.map .drawer:hover rect.face, svg.map .drawer:focus rect.face { fill: var(--brand-soft); }
 svg.map .drawer text.dl { fill: var(--ink); font-size: 10.5px; }
-svg.map .drawer text.dc { fill: var(--ink-2); font-size: 9.5px; font-weight: 700; }
 svg.map .drawer.pulse-read rect.face { stroke: var(--read); stroke-width: 2.5; }
 svg.map .drawer.pulse-write rect.face { stroke: var(--write); stroke-width: 2.5; }
 svg.map .drawer .seal { fill: var(--seal); }
@@ -259,7 +258,7 @@ svg.map[data-dimmed="true"] .dim-layer { opacity: 0.72; }
 svg.map .dim-caption { font-size: 12px; font-weight: 700; fill: var(--ink); opacity: 0; }
 svg.map[data-dimmed="true"] .dim-caption { opacity: 1; }
 svg.map .travel { pointer-events: none; }
-svg.map .wall-refused { font-size: 11px; font-weight: 800; fill: var(--denied); }
+svg.map .wall-refused { font-size: 9px; font-weight: 800; fill: var(--denied); }
 svg.map [role="button"] { cursor: pointer; outline: none; }
 svg.map [role="button"]:focus-visible rect.face, svg.map [role="button"]:focus-visible circle.ring {
   stroke: var(--focus); stroke-width: 3;

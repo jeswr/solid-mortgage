@@ -6,8 +6,8 @@ data vault: a [Solid](https://solidproject.org/) pod acting as a vault. The demo
 vault" because their audience is financial services; Solid's own documents say "pod". Built for the EDMA Solid Community of Practice.
 
 > CONCEPT DEMO. Every organisation and person in it is fictional. Sign-in is simulated; access
-> control, signatures and proofs are real. Everything runs in your browser and nothing is sent to
-> a server.
+> control, signatures and proofs are real. Everything runs in your browser and the demos send
+> nothing to a server; only the feedback page does, if you use it.
 
 The demo is one static site (decision [0017](decisions/0017-static-rebuild.md)): each
 organisation app is served under `/<slug>/`, and the data vaults (Solid pods) run in the visitor's browser in a

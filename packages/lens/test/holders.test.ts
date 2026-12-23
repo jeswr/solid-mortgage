@@ -147,7 +147,12 @@ suite("one person in another's vault", () => {
     expect(describe(m, m.received[1] as (typeof m.received)[number]).text).toMatch(/^Alex read /);
     // A person is not an organisation: neither the ledger's total nor the ending counts them.
     expect(computeTotals(m).organisations).toBe(0);
-    expect(endFacts(m)).toEqual({ organisations: 0, reads: 0, refused: 0 });
+    expect(endFacts(m)).toEqual({
+      opened: 1,
+      openedBy: { organisations: 0, people: 1 },
+      organisations: 0,
+      refused: 0,
+    });
   });
 
   it("a note from the holder's own app is the holder's, whoever else uses that app", () => {

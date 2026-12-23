@@ -1,6 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * The journey ledger (design.md §c.5): a matrix, a totals strip and a timeline, every number
+ * The access log's page, "journey ledger" in the code (design.md §c.5): a matrix, a totals strip and a timeline, every number
  * computed from the entries the Lens received. The definitions are in README.md and are the
  * contract the end-to-end test recomputes independently.
  */
@@ -42,7 +42,10 @@ export interface CredentialUse {
 
 export interface LedgerTotals {
   organisations: number;
+  /** One per organisation (or person) given access, by how its access stands. */
   grants: { active: number; expired: number; revoked: number };
+  /** One per agreement: an organisation may have several, each with an end of its own. */
+  permissions: { active: number; expired: number; revoked: number };
   credentialsIssued: number;
   credentials: CredentialUse[];
   documentsDelivered: number;
@@ -53,22 +56,35 @@ export interface LedgerTotals {
 /** What the tour's last card counts. */
 export interface EndFacts {
   organisations: number;
-  /** Successful reads of the holder's vault by organisations. */
-  reads: number;
+  /** Organisations, and other people, that opened a record in the holder's vault. */
+  openedBy: { organisations: number; people: number };
+  /** Different records they opened: reading one again, or listing a folder, adds none. */
+  opened: number;
   /** Requests to the holder's vault that it refused. */
   refused: number;
 }
 
 export function endFacts(model: LensModel): EndFacts {
-  let reads = 0;
+  const readers = new Set<string>();
+  const records = new Set<string>();
   let refused = 0;
   for (const { entry } of model.received) {
     if (!isPod(entry) || entry.pod !== model.holder || isAclPath(entry.path)) continue;
-    if (isHolderId(nodeOf(model.registry, entry.actor.org))) continue;
+    const reader = nodeOf(model.registry, entry.actor.org);
+    if (reader === model.holder) continue;
     if (isDenied(entry)) refused++;
-    else if (entry.kind === "read" && isOk(entry.status)) reads++;
+    else if (entry.kind === "read" && isOk(entry.status) && !entry.path.endsWith("/")) {
+      readers.add(reader);
+      records.add(podRelative(entry.path));
+    }
   }
-  return { organisations: computeTotals(model).organisations, reads, refused };
+  const people = [...readers].filter((r) => isHolderId(r)).length;
+  return {
+    opened: records.size,
+    openedBy: { organisations: readers.size - people, people },
+    organisations: computeTotals(model).organisations,
+    refused,
+  };
 }
 
 export interface TimelineGroup {
@@ -93,13 +109,18 @@ export interface Ledger {
 export function computeTotals(model: LensModel): LedgerTotals {
   const grants = { active: 0, expired: 0, revoked: 0 };
   for (const g of model.grants()) grants[g.state]++;
+  const permissions = { active: 0, expired: 0, revoked: 0 };
+  const agreements = model.agreementStates();
+  // Without agreements on record, what each party was given counts as one.
+  for (const a of agreements.length > 0 ? agreements : model.grants()) permissions[a.state]++;
 
   const credentials = new Map<string, CredentialUse & { writer: string }>();
   const delivered = new Set<string>();
   const uploads = new Set<string>();
   let denied = 0;
 
-  for (const { entry } of model.received) {
+  for (const rec of model.received) {
+    const { entry } = rec;
     if (!isPod(entry)) continue;
     if (isDenied(entry)) {
       denied++;
@@ -123,6 +144,7 @@ export function computeTotals(model: LensModel): LedgerTotals {
       continue;
     }
     if (model.isRecordDrawer(path)) continue;
+    if (model.isSetUp(rec)) continue;
     if (writer === model.holder) uploads.add(path);
     else delivered.add(path);
   }
@@ -139,6 +161,7 @@ export function computeTotals(model: LensModel): LedgerTotals {
     // A person who takes part (a carer, say) is on the map, and is not an organisation.
     organisations: model.orgs().filter((o) => !isHolderId(o.key)).length,
     grants,
+    permissions,
     credentialsIssued: credentials.size,
     credentials: [...credentials.values()].map(({ writer: _w, ...rest }) => rest),
     documentsDelivered: delivered.size,

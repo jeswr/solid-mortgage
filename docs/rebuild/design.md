@@ -585,7 +585,7 @@ export type LensEntry = ({ source: "pod" } & PodEvent) | ({ source: "app"; id: n
 There is no identity provider. Each app declares who it acts as; the engine shows "Signed in as Priya Nair, processor
 (simulated)" in the trust banner. The honesty panel, linked from every banner, says in these words: sign-in is
 simulated; access control is real (the pod server checks each request against the access rules for that organisation);
-everything runs in your browser and nothing is sent to a server. The apps use ordinary Solid HTTP against `podFetch`,
+everything runs in your browser and the demos send nothing to a server; only the feedback page does, if you use it. The apps use ordinary Solid HTTP against `podFetch`,
 so pointing them at a hosted pod with real Solid-OIDC is a later option, not part of this build.
 
 ### d.4 App-to-app handoff
@@ -698,7 +698,9 @@ suite's `packages/<name>/SKILL.md` for each.
 
 Own branding ("Solid demos for EDMA members", EDMA Solid Community of Practice as convener). One page, in this order:
 
-1. **Headline and one paragraph.** "See what changes when the customer holds the data." Then the explainer:
+1. **Headline, one paragraph and the finder.** "See what changes when the customer holds the data." One sentence on
+   what a demo is, "Try the mortgage demo", "Take the five-minute version", and a finder that lists the demos for the
+   visitor's kind of work. The explainer now sits lower down, under "New to Solid?":
 
    > Solid is an open standard, now being standardised at the W3C, for keeping data in a pod: a web-addressable store
    > that belongs to the person or business the data is about. Applications read at the source instead of collecting uploads. They ask for access
@@ -707,11 +709,13 @@ Own branding ("Solid demos for EDMA members", EDMA Solid Community of Practice a
    > instead of rebuilt in every system, shared vocabularies such as FIBO so a field means the same to every reader, and
    > a record of who read what. These demos show that model inside processes you already run.
 
-2. **Demo cards**, mortgage first. Each card: title, one sentence, sector tag, duration, a poster that plays the
-   narrated video in place (self-hosted MP4 and WebVTT captions, `preload="none"`, chapter list that seeks), and two
-   buttons: **Watch** and **Try it yourself** (starts the guided tour with fresh data). Demos not yet built show
-   "Coming next" with no dead links.
-3. **"One pod, four sectors"** strip: buy a home, insure it, tell everyone you moved, hand over a medication list.
+2. **Demo cards**, in two groups: "Single interactions" first, for people new to Solid, then "Whole journeys", with the
+   mortgage as the fullest. Each demo stands alone and starts from its own fresh copy of the records, and the section
+   says so. Each card: length and sector, title, the problem today and what the demo does differently, and two actions:
+   **Try it yourself** (starts the guided tour with fresh data) and **Watch** (opens the demo's own page). Cards carry no
+   video or poster. A demo not yet built says "Coming next" and has no links.
+3. **"New to Solid?"** Four words to know, and the explainer for a data manager; then **"Build it once for the mortgage,
+   reuse it everywhere"**, the adoption path. It says the pieces are reused, not that the demos share records.
 4. **Explore the apps.** A launcher grid of every organisation app for free play, each tile in that app's own colours.
 5. **What is real and what is simulated.** Four lines: real pod server, real access control, real signatures and proofs;
    simulated sign-in, simulated organisations and people, nothing leaves your browser.
@@ -719,5 +723,5 @@ Own branding ("Solid demos for EDMA members", EDMA Solid Community of Practice a
    and the forum (`https://edmconnect.edmcouncil.org/solidforum/home`); a link to the source repository.
 7. **Footer.** Concept-demo disclaimer, "all organisations and people are fictional", `noindex`.
 
-Each video also has its own page (`/welcome/watch/<demo>`) with the transcript, for sharing and for people who cannot
+Each video is on its demo's own page (`/welcome/watch/<demo>`) with the chapters and the transcript, for sharing and for people who cannot
 play audio.

@@ -38,7 +38,8 @@ Step `owner` fields accept any organisation slug or registered holder.
 `tour.end` (`{ title, body, links: [{ label, href }] }`) is what the Lens shows once the visitor
 presses Finish: the tour goes to free mode, and the card takes the step's place with facts counted
 from the log. The first link is the main one, and the one a collapsed phone sheet carries. Without
-`end`, Finish only goes to free mode. A reload does not bring the card back.
+`end`, Finish only goes to free mode. The title and body are shown only when every step that asks
+for something was done; otherwise the card says that some steps were skipped, and keeps the links. A reload does not bring the card back.
 
 Also put the view-transition opt-in in the app's `index.html`, so the incoming page has opted
 in before it renders (mount injects it too, but only after the page has rendered, which is too

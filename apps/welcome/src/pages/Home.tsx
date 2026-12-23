@@ -24,7 +24,16 @@ import {
 } from "../components/icons.tsx";
 import { Launcher } from "../components/Launcher.tsx";
 import { PodDiagram } from "../components/PodDiagram.tsx";
-import { ADOPTION_LEAD, EXPLAINER, HEADLINE, OPENING, PRIMER, REAL, SIMULATED } from "../copy.ts";
+import {
+  ADOPTION_LEAD,
+  EXPLAINER,
+  HEADLINE,
+  OPENING,
+  PRIMER,
+  REAL,
+  SEPARATE_DEMOS,
+  SIMULATED,
+} from "../copy.ts";
 import { DEMOS, type Demo, demoById, demosOfScale, tourLength } from "../demos.ts";
 import {
   guidedDemo,
@@ -38,7 +47,7 @@ import { applyMeta, CONVENER, LINKS } from "../site.ts";
 
 /**
  * The adoption path (design.md §e item 3, reworked after member feedback): build the pieces for
- * one high-value journey, then reuse the same pod for single interactions and new sectors.
+ * one high-value journey, then reuse them for single interactions and new sectors.
  */
 const ADOPTION_PATH: ReadonlyArray<{
   label: string;
@@ -59,7 +68,7 @@ const ADOPTION_PATH: ReadonlyArray<{
     sector: "Government",
     demo: "moving-house",
     icon: <MoveIcon />,
-    note: "The same data vault; one address, changed once",
+    note: "One address, changed once, read by everyone who needs it",
   },
   {
     label: "Reuse it for a claim",
@@ -163,7 +172,7 @@ export function Home() {
             </h2>
             <p className="section__lead">
               New to Solid? Take a short one first. Each tour tells you what to press, and you can
-              stop at any step.
+              stop at any step. {SEPARATE_DEMOS}
             </p>
           </header>
           <ListFinder current={role} />

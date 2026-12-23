@@ -5,8 +5,10 @@ import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, type RefObject, Suspense, useEffect, useRef } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
 import { Icon } from "./components/Icon.tsx";
+import { DidNotOpen, ScreenBoundary } from "./components/Trouble.tsx";
 import { recordHolder } from "./holder.ts";
 import { org } from "./org.ts";
+import { useDemoLocation } from "./page-demo.ts";
 import { useWallet, WalletProvider } from "./runtime.tsx";
 import { Activity } from "./screens/Activity.tsx";
 import { DocumentDetail, Documents } from "./screens/Documents.tsx";
@@ -69,6 +71,24 @@ function ScrollToTop({ device }: { device: RefObject<HTMLDivElement | null> }) {
   return null;
 }
 
+/**
+ * The part of the device that scrolls. Without a menu (the carer's page) it can hold nothing to
+ * tab to, so it takes focus itself: the keyboard could not scroll it otherwise.
+ */
+function DeviceScreen({ children }: { children: ReactNode }) {
+  const device = useRef<HTMLDivElement>(null);
+  const [location] = useLocation();
+  const { holder } = useWallet();
+  const menu = tabsFor(location, holder).length > 0;
+  return (
+    <div className="device-screen" ref={device} {...(menu ? {} : { tabIndex: 0 })}>
+      <ScrollToTop device={device} />
+      {children}
+      <TabBar />
+    </div>
+  );
+}
+
 /** A screen inside the device: its title bar, content and the tab bar. */
 export function Screen({
   title,
@@ -128,7 +148,10 @@ function NotFound() {
  * else the holder it shows ("Jordan Blake, for Northwind Logistics LLC").
  */
 function HolderTrustBanner() {
-  const { holder } = useWallet();
+  return <BannerFor holder={useWallet().holder} />;
+}
+
+function BannerFor({ holder }: { holder: HolderId }) {
   if (holder === org.actsAs) return <TrustBanner />;
   const shown = HOLDERS[holder];
   return (
@@ -139,6 +162,31 @@ function HolderTrustBanner() {
           : { name: shown.operator, role: `for ${shown.name}` }
       }
     />
+  );
+}
+
+/** The page when the wallet itself could not start: still under the banner, with a way to retry. */
+export function StartFailed({ holder }: { holder: HolderId }) {
+  useEffect(() => applyDocumentMeta(org), []);
+  return (
+    <DemoTrust org={org}>
+      <BannerFor holder={holder} />
+      <div className="device">
+        <div className="device-screen">
+          <DidNotOpen />
+        </div>
+      </div>
+    </DemoTrust>
+  );
+}
+
+/** The screens' own boundary: the banner and the menu stay when a screen fails to open. */
+function Screens({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  return (
+    <ScreenBoundary at={location}>
+      <Suspense fallback={null}>{children}</Suspense>
+    </ScreenBoundary>
   );
 }
 
@@ -168,7 +216,6 @@ export function App({
   holder?: HolderId;
   demoHolder?: HolderId;
 }) {
-  const device = useRef<HTMLDivElement>(null);
   return (
     <DemoTrust org={org}>
       <WalletProvider
@@ -177,12 +224,11 @@ export function App({
         {...(settled === undefined ? {} : { settled })}
       >
         <HolderTrustBanner />
-        <Router {...(hook === undefined ? { base: ROUTER_BASE } : { hook })}>
+        <Router {...(hook === undefined ? { base: ROUTER_BASE, hook: useDemoLocation } : { hook })}>
           {hook === undefined ? <HolderInUrl demoHolder={demoHolder} /> : null}
           <div className="device">
-            <div className="device-screen" ref={device}>
-              <ScrollToTop device={device} />
-              <Suspense fallback={null}>
+            <DeviceScreen>
+              <Screens>
                 <Switch>
                   <Route path="/" component={Home} />
                   <Route path="/documents" component={Documents} />
@@ -203,9 +249,8 @@ export function App({
                   ))}
                   <Route component={NotFound} />
                 </Switch>
-              </Suspense>
-              <TabBar />
-            </div>
+              </Screens>
+            </DeviceScreen>
           </div>
         </Router>
       </WalletProvider>

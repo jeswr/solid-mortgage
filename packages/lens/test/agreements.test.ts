@@ -6,8 +6,10 @@
 import type { AccessRule, LensEntry, PodEvent } from "@mortgage/demo-kit/contracts";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { expect, it, describe as suite } from "vitest";
+import { dayText, whenText } from "../src/day.js";
 import { describe } from "../src/describe.js";
-import { computeLedger, endFacts } from "../src/ledger.js";
+import { examine } from "../src/examiner.js";
+import { computeLedger, computeTotals, endFacts } from "../src/ledger.js";
 import { LensModel, type Received } from "../src/model.js";
 import { humanise } from "../src/paths.js";
 import type { LensConfig } from "../src/types.js";
@@ -166,7 +168,12 @@ suite("counts", () => {
       pod("county", "alex", B, { kind: "denied", status: 403 }),
       pod("payroll", "alex", B, { status: 404 }),
     ]);
-    expect(endFacts(m)).toEqual({ organisations: 2, reads: 1, refused: 1 });
+    expect(endFacts(m)).toEqual({
+      opened: 1,
+      openedBy: { organisations: 1, people: 0 },
+      organisations: 2,
+      refused: 1,
+    });
   });
 
   it("a request for a record that is not there makes no ledger row", () => {
@@ -184,5 +191,102 @@ suite("counts", () => {
       pod("county", "alex", A),
     ]);
     expect(computeLedger(m).rows.map((r) => r.path)).toEqual([A, "/certificates/another"]);
+  });
+});
+
+const record = (name: string) => pod("alex", "alex", `/consents/${name}`, { method: "PUT" });
+const parts = (paths: Record<string, string[]>, code: string) =>
+  rules("county", ...(paths[code] ?? []));
+const PATHS = { a: [A], b: [B] };
+
+suite("how each agreement ended", () => {
+  // "0 withdrawn" beside an access page that said "Withdrawn": the organisation still had
+  // another agreement, and only organisations with nothing left were counted.
+  it("counts one the holder withdrew although the organisation keeps another", () => {
+    const m = lens([
+      agree("a"),
+      agree("b"),
+      share([...parts(PATHS, "a"), ...parts(PATHS, "b")]),
+      share([], parts(PATHS, "a")),
+      record("a-withdrawn"),
+    ]);
+    const t = computeTotals(m);
+    expect(t.grants).toEqual({ active: 1, expired: 0, revoked: 0 });
+    expect(t.permissions).toEqual({ active: 1, expired: 0, revoked: 1 });
+  });
+
+  // An end date the holder's own page applies was counted, and announced, as a withdrawal.
+  it("calls one that ran out ended, not withdrawn, whoever took the rules away", () => {
+    const m = lens([agree("a"), share(parts(PATHS, "a")), share([], parts(PATHS, "a"))]);
+    const removal = last(m);
+    expect(describe(m, removal).kind).toBe("revoke");
+    m.push(record("a-expired"));
+    expect(describe(m, removal).kind).toBe("expire");
+    expect(describe(m, removal).text).toBe("Fernhollow's access ended");
+    expect(m.grant("county")?.state).toBe("expired");
+    expect(computeTotals(m).permissions).toEqual({ active: 0, expired: 1, revoked: 0 });
+  });
+
+  it("starts again when the agreement is given again", () => {
+    const m = lens([
+      agree("a"),
+      share(parts(PATHS, "a")),
+      share([], parts(PATHS, "a")),
+      record("a-withdrawn"),
+      agree("a"),
+      share(parts(PATHS, "a")),
+    ]);
+    expect(computeTotals(m).permissions).toEqual({ active: 1, expired: 0, revoked: 0 });
+  });
+});
+
+suite("an empty place the owner makes for someone else's record", () => {
+  const empty = (path: string) =>
+    pod("alex", "alex", path, {
+      method: "PUT",
+      resource: { drawer: "permits", label: "", types: [] },
+      status: 201,
+    });
+  const PERMIT = "/permits/winter";
+  const obligation = {
+    evidence: [{ kind: "write" as const, path: PERMIT, pod: "alex" as const }],
+    id: "tell",
+    obligation: "Tell the walker the decision",
+    rule: "Trail rules, 9",
+  };
+
+  // The walker was credited with the ranger's act: the walker's empty record came first.
+  it("evidences nothing, and is not an upload", () => {
+    const m = lens([empty("/permits/"), empty(PERMIT)]);
+    expect(examine(m, [obligation]).obligations[0]?.met).toBe(false);
+    expect(computeTotals(m).uploads).toBe(0);
+    expect(describe(m, last(m)).text).toBe("Alex set up Winter");
+    m.push(
+      pod("county", "alex", PERMIT, {
+        method: "PUT",
+        resource: { drawer: "permits", label: "", types: ["https://trail.example/ns#Permit"] },
+      }),
+    );
+    const done = examine(m, [obligation]).obligations[0];
+    expect(done?.met).toBe(true);
+    expect(done?.evidence[0]?.matches.map((r) => r.seq)).toEqual([3]);
+    expect(computeTotals(m).documentsDelivered).toBe(1);
+  });
+
+  it("is not a picture, which has no types either", () => {
+    expect(computeTotals(lens([empty("/permits/map.svg")])).uploads).toBe(1);
+  });
+});
+
+suite("dates", () => {
+  it("are said as dates, not as a count of days", () => {
+    const calendar = {
+      dayOf: (d: string) => Math.round((Date.parse(d) - Date.parse("2026-09-14")) / 86_400_000) + 1,
+      label: (d: number) => `Day ${d}`,
+    };
+    expect(dayText(80, calendar)).toBe("Wed, Dec 2, 2026");
+    expect(whenText("2026-12-02T09:30:00.000Z")).toBe("Wed, Dec 2, 2026 09:30");
+    // A calendar that does not count plain days keeps its own words.
+    expect(dayText(3, { dayOf: () => 1, label: (d) => `Leg ${d}` })).toBe("Leg 3");
   });
 });

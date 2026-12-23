@@ -285,6 +285,14 @@ export function describe(model: LensModel, rec: Received): Sentence {
           meta,
         );
       }
+      if (model.isSetUp(rec)) {
+        return sentence(
+          "write",
+          "pod",
+          [{ b: actor }, " set up ", { b: label }],
+          [where, "empty, ready to be filled", ...status, ...via].filter((x): x is string => !!x),
+        );
+      }
       const inbox = /\/inbox\//.test(podRelative(e.path));
       const parts: Sentence["parts"] = inbox
         ? [
@@ -380,6 +388,14 @@ function describeAcl(model: LensModel, rec: Received): Sentence {
         [`expiry applied automatically${app ? ` by ${app}` : ""}`, ...meta],
       );
     }
+    if (model.endedAsAgreed(rec.seq)) {
+      return sentence(
+        "expire",
+        "pod",
+        [{ b: names }, " access ended"],
+        ["as the permission said it would", ...meta],
+      );
+    }
     return sentence("revoke", "pod", [{ b: actor }, " withdrew ", { b: names }, " access"], meta);
   }
   return sentence(
@@ -458,6 +474,9 @@ function describeShare(
     meta,
   );
 }
+
+/** Where every count comes from: the same words wherever the Lens counts something. */
+export const COUNTED_FROM = "Counted from the log this demo keeps of every request to the vault.";
 
 /** How the Lens labels a change notice: the runtime sends it, not the pod server. */
 export const NOTIFIED_LABEL =

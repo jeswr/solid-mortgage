@@ -130,8 +130,11 @@ export function computeTotals(log: LensEntry[], recordDrawers = RECORD_DRAWERS):
       continue;
     }
     if (isRecord(path)) continue;
-    if (writer === HOLDER) uploads.add(path);
-    else delivered.add(path);
+    if (writer === HOLDER) {
+      // An empty place made for someone else's record is not an upload.
+      const empty = entry.resource?.types.length === 0 && !/\.[a-z0-9]+$/i.test(path);
+      if (!empty) uploads.add(path);
+    } else delivered.add(path);
   }
 
   for (const entry of log) {

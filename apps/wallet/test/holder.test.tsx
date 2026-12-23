@@ -31,6 +31,18 @@ describe("which holder Cairn shows first", () => {
     expect(initialHolder(site, "northwind")).toBe("northwind");
   });
 
+  // /wallet/lending?holder=alex showed Maya's records as "signed in as Alex".
+  it("is only ever someone who takes part in the page's demo", () => {
+    expect(initialHolder(`${site}lending?holder=alex`, "maya")).toBe("maya");
+    expect(initialHolder(`${site}kyb?holder=rosa`, "northwind")).toBe("northwind");
+    expect(initialHolder(`${site}?tour=mortgage&holder=maya`, "alex")).toBe("alex");
+    const request = encodeURIComponent("https://site.test/pods/alex/inbox/r1");
+    expect(initialHolder(`${site}lending?request=${request}`, "maya")).toBe("maya");
+    // Alex takes part in Rosa's handover, as her carer.
+    expect(initialHolder(`${site}health/shared?holder=alex`, "rosa")).toBe("alex");
+    expect(initialHolder(`${site}health?holder=maya`, "rosa")).toBe("rosa");
+  });
+
   it("ignores a value that is not a registered holder", () => {
     expect(initialHolder(`${site}?holder=bank`, "alex")).toBe("alex");
     expect(initialHolder(`${site}?holder=__proto__`, "maya")).toBe("maya");

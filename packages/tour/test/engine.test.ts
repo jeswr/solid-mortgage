@@ -209,6 +209,27 @@ describe("TourEngine", () => {
     expect(b.isDone("permit")).toBe(true);
   });
 
+  it("knows whether everything asked for was done", async () => {
+    const t = await TourEngine.create(options());
+    for (const id of ["certify", "finish"]) await t.markDone(id);
+    expect(t.allDone).toBe(false);
+    await t.markDone("permit");
+    expect(t.allDone).toBe(true);
+    const short = await TourEngine.create(
+      options({ short: ["certify", "finish"], runStep: () => undefined }),
+      { route: "short" },
+    );
+    for (const id of ["certify", "finish"]) await short.markDone(id);
+    // Nothing depends on the step the short version leaves out, and it does not claim it.
+    expect(short.allDone).toBe(true);
+    const needed = await TourEngine.create(
+      options({ short: ["certify", "finish"], runStep: () => async () => {} }),
+      { route: "short" },
+    );
+    for (const id of ["certify", "finish"]) await needed.markDone(id);
+    expect(needed.allDone).toBe(false);
+  });
+
   // Skipping used to run the step out of sight: on a consent step, that approved it for the visitor.
   it("does not skip a step later ones depend on", async () => {
     const ran: string[] = [];
