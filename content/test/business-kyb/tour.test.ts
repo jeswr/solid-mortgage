@@ -20,6 +20,9 @@ import { ACTION_TARGETS, CHAPTERS, TOUR } from "../../business-kyb/tour.js";
 const here = dirname(fileURLToPath(import.meta.url));
 const narration = readFileSync(join(here, "../../../video/business-kyb/narration.md"), "utf8");
 
+/** Internal grant codes and protocol words that a visitor should never meet. */
+const CODES = /\b(K1|K2|S1|S2|S3|403)\b|at source|basis points|anchor\b|digest|status list/;
+
 describe("the business KYB tour", () => {
   test("passes the tour engine's own validator (shape, editorial limits)", () => {
     expect(validateTour([...TOUR])).toHaveLength(12);
@@ -60,6 +63,16 @@ describe("the business KYB tour", () => {
     expect(dayOfStep("nope")).toBeUndefined();
   });
 
+  test("each step opens with what to press, in plain words, for the phone's two-line card", () => {
+    for (const step of TOUR) {
+      const first = step.body.split(/(?<=[.?]) /)[0] ?? "";
+      expect(first.length, step.id).toBeLessThanOrEqual(90);
+      if (step.action?.label !== undefined) expect(step.body, step.id).toContain(step.action.label);
+      const copy = JSON.stringify([step.title, step.body, step.lens, step.realWorld, step.action]);
+      expect(copy, step.id).not.toMatch(CODES);
+    }
+  });
+
   test("action targets are unique and never a POST in a done event", () => {
     expect(new Set(ACTION_TARGETS).size).toBe(ACTION_TARGETS.length);
     for (const step of TOUR) expect(step.done.event?.method).not.toBe("POST");
@@ -88,6 +101,7 @@ describe("the mountDemo options", () => {
     expect(Object.keys(lens.grants)).toEqual(
       KYB_GRANT_CODES.map((code) => `/policies/${code.toLowerCase()}`),
     );
+    expect(lens.grants["/policies/k1"]?.label).toBe("the grant to Alder");
     expect(lens.grants["/policies/k1"]?.until).toBe("1 year");
     expect(lens.grants["/policies/k2"]?.until).toBe("90 days");
     expect(lens.revokeCaveat).toBe(BUSINESS_KYB_REVOKE_CAVEAT);

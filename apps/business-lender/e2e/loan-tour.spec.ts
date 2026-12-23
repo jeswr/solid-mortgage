@@ -34,7 +34,7 @@ test("the small business loan tour, all nine steps, with the pods read back", as
   await checkPage(page);
   await actStep(page, "publish-cash-flow");
   await expect(page.getByTestId("bank-published")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("bank-read-back")).toContainText("Refused by the vault (403)");
+  await expect(page.getByTestId("bank-read-back")).toContainText("Northwind's vault refused");
   const cashFlow = await own(page, "finance/cash-flow");
   expect(cashFlow.status).toBe(200);
   expect(cashFlow.body).toContain("CashFlowRecord");
@@ -83,6 +83,13 @@ test("the small business loan tour, all nine steps, with the pods read back", as
   ).toBe(200);
   await checkPage(page);
 
+  // The sum behind the ratio is on the page, not only the ratio.
+  const sum = page.getByTestId("lender-coverage");
+  for (const amount of ["$12,758", "$4,200", "$3,059", "$7,259"]) {
+    await expect(sum).toContainText(amount);
+  }
+  await expect(page.getByTestId("lender-band")).toContainText("Agrees with the state");
+
   // 5. The decision and the three documents written back.
   await openStep(page, "decision");
   await checkPage(page);
@@ -122,13 +129,12 @@ test("the small business loan tour, all nine steps, with the pods read back", as
   await openStep(page, "revoke");
   await checkPage(page);
   await actStep(page, "revoke");
-  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText(
-    "refused by the vault (403)",
-  );
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText("refused by the vault");
   expect((await own(page, "consents/s3-withdrawn")).status).toBe(200);
   const cashAcl = (await own(page, "finance/cash-flow.acl")).body;
   expect(cashAcl).not.toContain(card("business-lender"));
   expect(cashAcl).toContain(card("bank"));
+  expect((await readAs(page, "business-lender", "northwind/finance/cash-flow")).status).toBe(403);
   // Brackenridge keeps its own credit file.
   expect(
     (await readAs(page, "business-lender", "business-lender/credit/northwind/assessment")).status,

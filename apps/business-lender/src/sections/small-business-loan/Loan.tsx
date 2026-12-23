@@ -669,10 +669,16 @@ async function loadCovenants(): Promise<CovenantView> {
 }
 
 function MonthsTested({ rows }: { rows: readonly MonthlyCashFlowInit[] }) {
+  const paying = rows.find((row) => row.debtServiceUsd > EXISTING_DEBT_SERVICE);
   return (
     <div className="table-wrap">
       <table className="table" data-testid="lender-quarter-months">
-        <caption>The three months read from Northwind's data vault</caption>
+        <caption>
+          The three months read from Northwind's data vault.
+          {paying === undefined
+            ? ""
+            : ` The new loan payment starts in ${month(paying.periodStart)}.`}
+        </caption>
         <thead>
           <tr>
             <th scope="col">Month</th>
@@ -735,7 +741,7 @@ export function LoanCovenants() {
         <p className="muted small">
           {test === undefined
             ? "We read the last three months of the cash flow record, which Alder Bank keeps up to date. Northwind prepares no certificate."
-            : `Tested ${dateOnly(test.checkedAt)}. The new payment started in the second month.`}
+            : `Tested ${dateOnly(test.checkedAt)}.`}
         </p>
         {result === undefined ? null : <MonthsTested rows={result.months} />}
       </section>

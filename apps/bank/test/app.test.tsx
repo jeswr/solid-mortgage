@@ -39,18 +39,27 @@ describe("who the bank shows as signed in", () => {
     expect(container.querySelector(".masthead .signed-in")?.textContent).toContain("Alex");
   });
 
-  it.each(["/kyb/due-diligence", "/business"])(
-    "names Jordan Blake for Northwind on the business page %s",
-    (path) => {
-      const { container } = render(<App hook={at(path)} />);
-      expect(signedIn(container)).toContain("Jordan Blake");
-      expect(signedIn(container)).toContain("Northwind Logistics LLC");
-      expect(signedIn(container)).not.toContain("Alex");
-      const masthead = container.querySelector(".masthead .signed-in")?.textContent ?? "";
-      expect(masthead).toContain("Jordan Blake");
-      expect(masthead).not.toContain("Alex");
-    },
-  );
+  it("names Jordan Blake for Northwind on the business banking page", () => {
+    const { container } = render(<App hook={at("/business")} />);
+    expect(signedIn(container)).toContain("Jordan Blake");
+    expect(signedIn(container)).toContain("Northwind Logistics LLC");
+    expect(signedIn(container)).not.toContain("Alex");
+    const masthead = container.querySelector(".masthead .signed-in")?.textContent ?? "";
+    expect(masthead).toContain("Jordan Blake");
+    expect(masthead).not.toContain("Alex");
+  });
+
+  it("names the bank's own analyst on the staff page, never the customer", () => {
+    const { container } = render(<App hook={at("/kyb/due-diligence")} />);
+    const masthead = container.querySelector(".masthead .signed-in")?.textContent ?? "";
+    for (const shown of [signedIn(container), masthead]) {
+      expect(shown).toContain("Ruth Adeyemi");
+      expect(shown).not.toContain("Jordan Blake");
+      expect(shown).not.toContain("Alex");
+    }
+    // Staff have no online banking menu.
+    expect(screen.queryByRole("link", { name: "Accounts" })).toBeNull();
+  });
 
   it("names Maya on the small-dollar lending pages", () => {
     const { container } = render(<App hook={at("/lending/cash-flow")} />);

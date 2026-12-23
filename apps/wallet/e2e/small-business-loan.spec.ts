@@ -36,7 +36,9 @@ test("steps 3, 6, 8 and 9: Northwind's grants from their tour buttons", async ({
     (await readAs(page, "business-lender", "northwind/credentials/tax-compliance")).status,
   ).toBe(403);
   await actStep(page, "apply");
-  await expect(page.getByTestId("wallet-loan-approved")).toContainText("Grant S2 given");
+  await expect(page.getByTestId("wallet-loan-approved")).toContainText(
+    "Brackenridge Bank can read four records for 30 days",
+  );
   const s2 = await readAs(page, "northwind", "northwind/policies/s2");
   expect(s2.status).toBe(200);
   expect((await readAs(page, "northwind", "northwind/consents/s2-given")).status).toBe(200);
@@ -74,9 +76,7 @@ test("steps 3, 6, 8 and 9: Northwind's grants from their tour buttons", async ({
   });
   await checkPage(page);
   await actStep(page, "revoke");
-  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText(
-    "refused by the vault (403)",
-  );
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText("refused by the vault");
   expect((await readAs(page, "northwind", "northwind/consents/s3-withdrawn")).status).toBe(200);
   expect((await readAs(page, "business-lender", "northwind/finance/cash-flow")).status).toBe(403);
   await expect(page.getByTestId("wallet-loan-grant-s3")).toContainText("Withdrawn");

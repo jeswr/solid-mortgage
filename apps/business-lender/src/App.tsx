@@ -104,7 +104,13 @@ function Badge({ status, children }: { status: Status; children: ReactNode }) {
 
 function Covenants({ view }: { view: DealView }) {
   const proved = view.pre?.description.startsWith("Pre-decision: proceed") === true;
-  const owners = view.desk?.sheet.ownership;
+  const sheet = view.desk?.sheet;
+  const checked = sheet?.verified === true;
+  /** A row that rests on the records: waiting for access, failed its checks, or met. */
+  const fromRecords = (words: string): { status: Status; words: string } => ({
+    status: checked ? "met" : "pending",
+    words: sheet === undefined ? "Awaiting access" : checked ? words : "Did not check out",
+  });
   const rows: { covenant: string; basis: string; status: Status; words: string }[] = [
     {
       basis: "Northwind's answer, checked against the register's signature before we saw the table",
@@ -115,29 +121,21 @@ function Covenants({ view }: { view: DealView }) {
     {
       basis: "Ownership record, checked with the register",
       covenant: "Owners at 25% or more named",
-      status: owners === undefined ? "pending" : "met",
-      words:
-        owners === undefined ? "Awaiting access" : `Met: ${owners.beneficialOwners.join(", ")}`,
+      ...fromRecords(`Met: ${sheet?.ownership.beneficialOwners.join(", ")}`),
     },
     {
       basis: "Signing authority, checked with the register",
       covenant: "Someone with authority to sign",
-      status: view.desk === undefined ? "pending" : "met",
-      words:
-        view.desk === undefined
-          ? "Awaiting access"
-          : `Met: ${view.desk.sheet.officers.map((officer) => officer.name).join(", ")}`,
+      ...fromRecords(`Met: ${sheet?.officers.map((officer) => officer.name).join(", ")}`),
     },
     {
       basis: "The register is asked at every read",
       covenant: "Ownership record up to date",
-      status: owners === undefined ? "pending" : "met",
-      words:
-        view.desk?.before !== undefined
-          ? "Met: replaced by the register, new one read"
-          : owners === undefined
-            ? "Awaiting access"
-            : "Met: not withdrawn",
+      ...fromRecords(
+        view.desk?.before === undefined
+          ? "Met: not withdrawn"
+          : "Met: replaced by the register, new one read",
+      ),
     },
   ];
   return (

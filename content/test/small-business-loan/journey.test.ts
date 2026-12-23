@@ -15,7 +15,9 @@ import { podUrl, putResource, readText, statusOf } from "../../mortgage/world.js
 import {
   buildRecord,
   cashFlowUrl,
+  inBand,
   measure,
+  monthlyHeadroomUsd,
   monthsUpTo,
 } from "../../small-business-loan/cash-flow.js";
 import {
@@ -54,7 +56,12 @@ import { loanTotals } from "../../small-business-loan/ledger.js";
 import { readAssessment, readCovenantTest } from "../../small-business-loan/lender.js";
 import { LOAN_COMPLIANCE } from "../../small-business-loan/mount.js";
 import { isPrepared, prepareSmallBusinessLoan } from "../../small-business-loan/prepare.js";
-import { readTaxCredential, taxCredentialUrl, taxVersions } from "../../small-business-loan/tax.js";
+import {
+  lastQuarterEnd,
+  readTaxCredential,
+  taxCredentialUrl,
+  taxVersions,
+} from "../../small-business-loan/tax.js";
 import { TOUR } from "../../small-business-loan/tour.js";
 import { createHarness, type Harness } from "../business-kyb/harness.js";
 import { failingAcl } from "../failing-acl.js";
@@ -245,6 +252,8 @@ describe("small business loan, from a cold start", () => {
     expect(result.cashFlow.dscr).toBe(1.75);
     expect(result.cashFlow.annualisedInflowUsd).toBe(932_100);
     expect(result.covenants.every((c) => c.met)).toBe(true);
+    expect(result.bandAgrees).toBe(true);
+    expect(result.filingsCurrentThrough).toEqual(lastQuarterEnd(h.world(), DAY.tax));
     expect(result.approve).toBe(true);
     const own = await probe(() => readAssessment(h.world()));
     expect(own?.sources).toHaveLength(4);
@@ -300,6 +309,7 @@ describe("small business loan, from a cold start", () => {
     const record = await probe(() => holderCashFlow(h.world()));
     expect(record.months.at(-1)?.debtServiceUsd).toBeCloseTo(4200 + LOAN_PAYMENT, 2);
     expect(measure(record, 3).dscr).toBe(result.test.measures.dscr);
+    expect(result.test.months).toHaveLength(3);
   }, 120_000);
 
   test("a withdrawal whose ACL write fails leaves S3 active, to be withdrawn again", async () => {
@@ -390,7 +400,30 @@ describe("the cash flow figures", () => {
     expect(months).toHaveLength(12);
     const record = buildRecord(world, months, "09:10");
     expect(measure(record, 12, LOAN_PAYMENT).dscr).toBe(1.75);
+    // The sum the credit officer sees: 153,100 over 12 x (4,200 + 3,059.44), and the headroom.
+    const measures = measure(record, 12, LOAN_PAYMENT);
+    expect(measures.netOperatingUsd).toBe(153_100);
+    expect(measures.debtServiceUsd).toBeCloseTo(12 * (4200 + LOAN_PAYMENT), 2);
+    expect(monthlyHeadroomUsd(measures, 1.25)).toBe(3_684);
     expect(measure(record, 12).averageBalanceUsd).toBeGreaterThan(40_000);
     expect(LENDER_PATHS.covenantTest(2)).toBe("credit/northwind/covenant-test-q2");
+  });
+
+  test("filings run to the last quarter whose return is due, a month after the quarter ends", () => {
+    const upTo = (date: string) =>
+      lastQuarterEnd({ calendar: { ...h.calendar, date: () => date } }, 1)
+        .toISOString()
+        .slice(0, 10);
+    expect(upTo("2027-01-04")).toBe("2026-09-30");
+    expect(upTo("2027-02-01")).toBe("2026-12-31");
+    expect(upTo("2026-04-30")).toBe("2025-12-31");
+    expect(upTo("2026-12-15")).toBe("2026-09-30");
+  });
+
+  test("a year's deposits agree with the state's band only inside it", () => {
+    expect(inBand(932_100, "500k-1m")).toBe(true);
+    expect(inBand(1_000_000, "500k-1m")).toBe(false);
+    expect(inBand(499_999, "500k-1m")).toBe(false);
+    expect(inBand(932_100, undefined)).toBe(false);
   });
 });
