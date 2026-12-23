@@ -35,8 +35,8 @@ export interface Recorder {
   flush(): Promise<void>;
   /**
    * Every pod request (`/pods/**` on the site origin), in the order sent, answered or not: one
-   * with no response has no `status`, so it can never stand for a logged response, but a report
-   * can still say it was seen.
+   * with no response has no `status`. It never stands for a logged write, grant or refusal, and for
+   * a logged read only as honesty.ts describes.
    */
   podRequests(): ObservedRequest[];
   /**

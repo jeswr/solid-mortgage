@@ -480,7 +480,7 @@ describe("grants are enforced by the pod", () => {
     "bureau reads another consent record": 403,
     "bureau reads assets": 403,
     "alex reads the bureau's report": 403,
-    "aus reads the bureau's report": 403,
+    "aus reads the bureau's report": 200,
     "lender-b reads Juniper's application": 403,
     "appraisal reads the property under G5": 200,
     "appraisal reads income": 403,
@@ -568,7 +568,7 @@ describe("grants are enforced by the pod", () => {
       Object.fromEntries([...reads].map(([actor, paths]) => [actor, [...paths].sort()])),
     ).toEqual({
       appraisal: ["/property/purchase-agreement", "/property/subject-property"],
-      aus: ["/credentials/assets", "/credentials/credit-summary", "/credentials/employment-income"],
+      aus: ["/credentials/assets", "/credentials/employment-income"],
       bureau: ["/consents/g4-credit-report-authorisation"],
       insurer: ["/mortgage/juniper/appraisal", "/property/subject-property"],
       lender: [

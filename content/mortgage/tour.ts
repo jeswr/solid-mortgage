@@ -109,7 +109,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Sign and send", target: "payroll-sign-send" },
     app: "payroll",
-    body: "Ledgerly runs payroll for Alex's employer. Alex asks it for a signed statement of job and income. Ledgerly asks for one slot in the vault, Alex approves, and Ledgerly writes the credential into it. Press Sign and send.",
+    body: "Ledgerly runs payroll for Alex's employer. Alex asks it for a signed statement of job and income. Ledgerly asks for one slot in the vault, Alex approves, and Ledgerly writes the credential into it. Here the demo approves for you; from step 7 you decide.",
     chapter: "1 Get ready",
     clock: { day: DAY.credentials },
     done: { event: put("alex", "/credentials/employment-income") },
@@ -268,7 +268,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-approve-g4" },
     app: "wallet",
-    body: "Alex chooses Juniper Home Loans. Juniper asks to read identity, income, assets, credit summary and property details, and names its underwriting service. Alex also authorises a credit report. Read the request, then press Approve.",
+    body: "Alex chooses Juniper Home Loans, the cheaper of two quotes. Juniper asks to read identity, income, assets, credit summary and property, and names its underwriting service. Alex also authorises a credit report. Read the request, then press Approve.",
     chapter: "3 Apply",
     clock: { day: DAY.application },
     done: { event: put("alex", "/consents/g4-given") },
@@ -329,7 +329,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       ],
       headline:
         "The form is filled from the vault; each field shows its issuer. Six items complete: the clock starts",
-      notShared: ["Juniper keeps a pointer and a digest of each credential, not a copy"],
+      notShared: [
+        "Payslips and bank statements",
+        "The full Social Security number is stored in no vault",
+      ],
     },
     mode: "interactive",
     path: "/application",
@@ -366,7 +369,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "pod read", label: "Underwriting service, by reference" },
       ],
       headline: "The lender's own report does not use the vault. The score notice is written to it",
-      notShared: ["The three-bureau report goes from Quillon to Juniper. It is never in the vault"],
+      notShared: [
+        "The three-bureau report goes from Quillon to Juniper and its underwriting service. It is never in the vault",
+      ],
     },
     mode: "interactive",
     path: "/loans/JHL-1001/credit",
@@ -379,7 +384,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "aus",
-    body: "Castellan did not take Juniper's word for the figures. It read three credentials in Alex's vault, as the grant allows, and checked each signature with its issuer. Its findings are a recommendation; a person at Juniper decides. Look at the checks.",
+    body: "Castellan did not take Juniper's word for the figures. It read income and assets in Alex's vault, as the grant allows, checked each signature, and took credit from the bureau's report. Its findings are a recommendation; a person at Juniper decides. Look at the checks.",
     chapter: "3 Apply",
     clock: { day: DAY.application },
     done: { target: "aus-source-checks" },
@@ -389,10 +394,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     ],
     id: "aus-source-checks",
     lens: {
-      chips: [{ kind: "credential", label: "Three checked at source" }],
-      headline: "The underwriting service read three credentials at source, by reference",
+      chips: [{ kind: "credential", label: "Two checked at source" }],
+      headline: "The underwriting service read income and assets at source, by reference",
       notShared: [
-        "Identity, property and contact details: the grant gives Castellan three credentials only",
+        "Identity, property and contact details: the grant gives Castellan two credentials only",
       ],
     },
     mode: "summary",
@@ -645,7 +650,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Sign", target: "title-sign" },
     app: "title",
-    body: "Closing day. Sextant, the settlement agent, runs the signing: the note, the mortgage and the deed. Alex's copies and the settlement statement go into the vault. The signing here is simulated. A purchase loan has no three-day right to cancel. Press Sign.",
+    body: "Closing day. Alex signs the note electronically with Sextant, the settlement agent, then the mortgage and the deed. Alex's copies and the settlement statement go into the vault. The signing here is simulated. A purchase loan has no three-day right to cancel. Press Sign.",
     chapter: "5 Closing",
     clock: { day: DAY.closing },
     done: { event: put("alex", "/mortgage/closing/settlement-statement") },
@@ -667,7 +672,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       ],
       headline: "Signed copies go to the vault. The originals follow their own rules",
       notShared: [
-        "The original note is held for the lender",
+        "The registered original of the note is held for the lender",
         "The deed and the mortgage go to the county",
         "Ledgerly's access ended at closing",
       ],
@@ -714,7 +719,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Deliver the loan", target: "desk-deliver-loan" },
     app: "lender-desk",
-    body: "A week after closing, Juniper sells the loan to Castellan. That is between the two companies and needs no consent from Alex. The new owner's notice lands in the vault. A week later, Juniper gives notice that servicing will move.",
+    body: "A week after closing, Juniper sells the loan to Castellan, with control of the electronic note. No consent is needed. The owner's notice lands in the vault. A week later comes notice that servicing will move, and the insurer names the new owner.",
     chapter: "6 After closing",
     clock: { day: DAY.sale },
     done: { event: put("alex", "/mortgage/juniper/servicing-transfer-notice") },

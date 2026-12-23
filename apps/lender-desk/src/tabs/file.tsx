@@ -2,12 +2,15 @@
 /**
  * The loan file's reading tabs: Summary, 1003, AUS, Appraisal, Title, Insurance, Disclosures,
  * Closing. Each reads what it shows from a pod: Juniper's own records, what a partner shared
- * with Juniper in its own pod, or Alex's pod under grant G4 (refused once G4 is withdrawn).
+ * with Juniper in its own pod, or Alex's pod under grant G4. Once G4 is withdrawn the vault
+ * refuses, and the tab shows the record Juniper filed: a lender has to keep its loan file.
  */
 import { CREDENTIALS } from "@mortgage/content/mortgage/journey";
 import {
   AppraisalCredential,
+  AssetCredential,
   ClosingDisclosure,
+  EmploymentIncomeCredential,
   EvidenceOfInsuranceCredential,
   InboxMessage,
   LoanEstimate,
@@ -16,14 +19,24 @@ import {
 } from "@mortgage/data-model";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { podUrl } from "@mortgage/pod-runtime";
-import { SHARED, useLoanFile, useRead } from "../file.tsx";
-import { isOk, type Loaded, list, load, oks } from "../pod.ts";
+import { loanUrl, SHARED, useLoanFile, useRead } from "../file.tsx";
+import { isOk, type Loaded, list, load, loadOrFiled, oks } from "../pod.ts";
 import { Chip, day, Facts, Mono, NotLoaded, Panel, stateChip } from "../ui.tsx";
 import { milestones, podPath, usd } from "../view.ts";
 import { issuerName } from "./names.ts";
 
 const term = (iri: string | undefined) =>
   iri === undefined ? "—" : (iri.split(/[#/]/).pop() ?? iri).replace(/_/g, " ");
+
+/** Says that a panel shows Juniper's own record, after the borrower ended its access. */
+function FiledNote({ show }: { show: boolean | undefined }) {
+  return show === true ? (
+    <p className="dim" data-testid="filed-record">
+      Alex ended Juniper's access, so the vault refused this read. Shown here: the signed record in
+      Juniper's loan file, which the law requires a lender to keep.
+    </p>
+  ) : null;
+}
 
 export function SummaryTab() {
   const file = useLoanFile();
@@ -116,6 +129,20 @@ export function SummaryTab() {
 export function UrlaTab() {
   const file = useLoanFile();
   const application = file.application;
+  const filed = useRead(async () => {
+    const [income, assets] = await Promise.all([
+      load(
+        loanUrl("records/employment-income"),
+        EmploymentIncomeCredential,
+        podUrl("alex", CREDENTIALS["employment-income"].path),
+      ),
+      load(loanUrl("records/assets"), AssetCredential, podUrl("alex", CREDENTIALS.assets.path)),
+    ]);
+    return { assets, income };
+  });
+  const income = filed !== undefined && isOk(filed.income) ? filed.income.value : undefined;
+  const assets = filed !== undefined && isOk(filed.assets) ? filed.assets.value : undefined;
+  const debts = isOk(file.creditReport) ? file.creditReport.value.totalMonthlyDebtUsd : undefined;
   return (
     <>
       <Panel title="Uniform Residential Loan Application (snapshot)" aside={stateChip(application)}>
@@ -132,19 +159,48 @@ export function UrlaTab() {
                 "Subject property",
                 `${application.value.subjectProperty.address.streetAddress}, ${application.value.subjectProperty.address.addressLocality}, ${application.value.subjectProperty.address.addressRegion} ${application.value.subjectProperty.address.postalCode}`,
               ],
-              ["Submitted by", <Mono key="s">{application.value.submittedByIri}</Mono>],
+              ["Submitted by", issuerName(application.value.submittedByIri)],
               ["Held at", <Mono key="h">{podPath(application.url)} (Juniper's vault)</Mono>],
             ]}
           />
         )}
       </Panel>
-      <Panel title="Sources">
-        <p className="dim">
-          Income, assets, credit summary and identity came from Alex's vault, each checked at
-          source. Juniper keeps a pointer and a digest, not a copy (see Verifications). The Social
-          Security number was typed in the portal and is not stored in any data vault.
-        </p>
-      </Panel>
+      {isOk(application) && (
+        <Panel title="Employment, income, assets and debts">
+          <NotLoaded loaded={filed?.income} what="income record" />
+          <Facts
+            rows={[
+              ...(income === undefined
+                ? []
+                : ([
+                    ["Employer", income.credentialSubject.worksFor.organizationName],
+                    ["Position", income.credentialSubject.jobTitle],
+                    [
+                      "Gross monthly income",
+                      `${usd(income.credentialSubject.monthlyGrossIncomeUsd)}, signed by ${issuerName(income.issuer)}`,
+                    ],
+                  ] as [string, string][])),
+              ...(assets === undefined
+                ? []
+                : [...assets.credentialSubject.accounts].map((account): [string, string] => [
+                    `Account ending ${account.accountLast4}`,
+                    `${usd(account.accountAmount.amountValue)}, signed by ${issuerName(assets.issuer)}`,
+                  ])),
+              [
+                "Monthly debts",
+                debts === undefined
+                  ? "From the credit report, once it is pulled"
+                  : `${usd(debts)}, from the three-bureau report`,
+              ],
+            ]}
+          />
+          <p className="dim">
+            Each record came from Alex's vault and was checked with its issuer. Juniper files the
+            signed record it relied on. The Social Security number was typed in the portal and is
+            not stored in any data vault.
+          </p>
+        </Panel>
+      )}
     </>
   );
 }
@@ -179,13 +235,15 @@ export function AusTab() {
 
 export function AppraisalTab() {
   const file = useLoanFile();
-  const copy = useRead(() =>
-    load(
+  const read = useRead(() =>
+    loadOrFiled(
       podUrl("alex", "mortgage/juniper/appraisal"),
+      loanUrl("records/appraisal"),
       AppraisalCredential,
-      podUrl("appraisal", "orders/PV-7731/appraisal"),
+      { iri: podUrl("appraisal", "orders/PV-7731/appraisal") },
     ),
   );
+  const copy = read?.loaded;
   const order = file.orders.appraisal;
   return (
     <Panel title="Appraisal" aside={stateChip(order)}>
@@ -194,6 +252,7 @@ export function AppraisalTab() {
         its panel by rotation; Juniper's sales staff take no part.
       </p>
       <NotLoaded loaded={copy} what="appraisal report" />
+      <FiledNote show={read?.filed} />
       {isOk(copy) && (
         <Facts
           rows={[
@@ -206,7 +265,12 @@ export function AppraisalTab() {
             ["Appraiser", copy.value.evidence.generatedBy.appraiserName],
             ["Licence", <Mono key="l">{copy.value.evidence.generatedBy.licenseId}</Mono>],
             ["Signed by", issuerName(copy.value.issuer)],
-            ["Borrower's copy", <Mono key="b">{podPath(copy.url)} (Alex's vault)</Mono>],
+            [
+              read?.filed === true ? "Held at" : "Borrower's copy",
+              <Mono key="b">
+                {podPath(copy.url)} ({read?.filed === true ? "Juniper's" : "Alex's"} vault)
+              </Mono>,
+            ],
           ]}
         />
       )}
@@ -262,12 +326,18 @@ export function TitleTab() {
 }
 
 export function InsuranceTab() {
-  const evidence = useRead(() =>
-    load(podUrl("alex", CREDENTIALS["evidence-of-insurance"].path), EvidenceOfInsuranceCredential),
+  const read = useRead(() =>
+    loadOrFiled(
+      podUrl("alex", CREDENTIALS["evidence-of-insurance"].path),
+      loanUrl("records/evidence-of-insurance"),
+      EvidenceOfInsuranceCredential,
+    ),
   );
+  const evidence = read?.loaded;
   return (
-    <Panel title="Evidence of insurance (read where it lies)" aside={stateChip(evidence)}>
+    <Panel title="Evidence of insurance" aside={stateChip(evidence)}>
       <NotLoaded loaded={evidence} what="evidence of insurance" />
+      <FiledNote show={read?.filed} />
       {isOk(evidence) && (
         <Facts
           rows={[
@@ -287,16 +357,29 @@ export function InsuranceTab() {
 }
 
 export function DisclosuresTab() {
-  const estimate = useRead(() =>
-    load(podUrl("alex", "mortgage/juniper/loan-estimate"), LoanEstimate),
-  );
-  const closing = useRead(() =>
-    load(podUrl("alex", "mortgage/juniper/closing-disclosure"), ClosingDisclosure),
-  );
+  const disclosures = useRead(async () => {
+    const filedEstimate = loanUrl("records/loan-estimate");
+    const filedClosing = loanUrl("records/closing-disclosure");
+    const [estimate, closing] = await Promise.all([
+      loadOrFiled(podUrl("alex", "mortgage/juniper/loan-estimate"), filedEstimate, LoanEstimate, {
+        filedIri: filedEstimate,
+      }),
+      loadOrFiled(
+        podUrl("alex", "mortgage/juniper/closing-disclosure"),
+        filedClosing,
+        ClosingDisclosure,
+        { filedIri: filedClosing },
+      ),
+    ]);
+    return { closing, estimate };
+  });
+  const estimate = disclosures?.estimate.loaded;
+  const closing = disclosures?.closing.loaded;
   return (
     <>
       <Panel title="Loan Estimate" aside={stateChip(estimate)}>
         <NotLoaded loaded={estimate} what="Loan Estimate" />
+        <FiledNote show={disclosures?.estimate.filed} />
         {isOk(estimate) && (
           <Facts
             rows={[
@@ -323,6 +406,7 @@ export function DisclosuresTab() {
       </Panel>
       <Panel title="Closing Disclosure" aside={stateChip(closing)}>
         <NotLoaded loaded={closing} what="Closing Disclosure" />
+        <FiledNote show={disclosures?.closing.filed} />
         {isOk(closing) && (
           <Facts
             rows={[

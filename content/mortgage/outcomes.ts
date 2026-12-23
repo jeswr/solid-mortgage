@@ -86,7 +86,7 @@ export interface SeatOutcome {
 export const SEATS: readonly SeatOutcome[] = Object.freeze([
   {
     changes:
-      "Income, assets and employment arrive signed by the company that holds the record, and the signature is checked instead of the document. Re-verifying before closing is one more read.",
+      "Income, assets and employment arrive signed by the company that holds the record, and the signature is checked instead of the document. Re-verifying employment before closing is one request to the employer, answered with a newly signed statement.",
     seat: "Lender",
     stays:
       "You still order your own credit report, make the credit decision and keep the loan file for as long as the rules require.",
@@ -105,7 +105,7 @@ export const SEATS: readonly SeatOutcome[] = Object.freeze([
   },
   {
     changes:
-      "Each reads the property and purchase details it needs, and no income, assets or credit. Access ends when the job does.",
+      "Each reads the property details its job needs, and no income, assets or credit. Access ends with the job, or for the insurer with the policy.",
     seat: "Title, appraisal and insurance",
     stays: "The search, the inspection, the policy and the county recording are unchanged.",
   },
@@ -166,6 +166,8 @@ export interface MortgageComplianceItem {
 }
 
 const delivered = (path: string) => ({ kind: "write", path, pod: "alex" });
+/** Written over an earlier version: the vault answers 204, where a new resource gets 201. */
+const replaced = (path: string) => ({ ...delivered(path), status: 204 });
 
 export const MORTGAGE_COMPLIANCE: readonly MortgageComplianceItem[] = Object.freeze([
   {
@@ -183,7 +185,7 @@ export const MORTGAGE_COMPLIANCE: readonly MortgageComplianceItem[] = Object.fre
     source: SOURCE_LINKS.C8?.href,
   },
   {
-    evidence: [delivered("/mortgage/juniper/loan-estimate"), { kind: "clock", org: "lender" }],
+    evidence: [delivered("/mortgage/juniper/loan-estimate")],
     id: "loan-estimate",
     obligation: "Deliver the Loan Estimate within three business days of the application",
     rule: "12 CFR 1026.19(e)(1)(iii)",
@@ -198,13 +200,8 @@ export const MORTGAGE_COMPLIANCE: readonly MortgageComplianceItem[] = Object.fre
   },
   {
     evidence: [
-      { actor: { org: "payroll" }, ...delivered("/credentials/employment-income") },
-      {
-        actor: { org: "lender" },
-        kind: "read",
-        path: "/credentials/employment-income",
-        status: 200,
-      },
+      // The employer's second statement replaces the first (204, not the 201 of step 2).
+      { actor: { org: "payroll" }, ...replaced("/credentials/employment-income") },
     ],
     id: "employment",
     obligation: "Verify employment again shortly before the note date",
@@ -212,7 +209,8 @@ export const MORTGAGE_COMPLIANCE: readonly MortgageComplianceItem[] = Object.fre
     source: SOURCE_LINKS.C4?.href,
   },
   {
-    evidence: [delivered("/mortgage/juniper/closing-disclosure")],
+    // Written once when it is delivered, and again with the date Alex received it.
+    evidence: [replaced("/mortgage/juniper/closing-disclosure")],
     id: "closing-disclosure",
     obligation:
       "Ensure the consumer receives the Closing Disclosure three business days before closing",

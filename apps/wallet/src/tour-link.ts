@@ -6,10 +6,12 @@
  */
 import type { TourEngine } from "@mortgage/tour";
 import { useSyncExternalStore } from "react";
+import { forgetDeclined } from "./declined.ts";
 
 let engine: TourEngine | undefined;
 const listeners = new Set<() => void>();
 const notify = () => {
+  if (engine?.index === 0) forgetDeclined();
   for (const listener of listeners) listener();
 };
 

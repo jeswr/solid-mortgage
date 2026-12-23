@@ -122,7 +122,10 @@ describe("TourEngine", () => {
     await t.next();
     expect(t.current?.id).toBe("permit");
     expect(t.isDone("permit")).toBe(false);
+    expect(t.couldNotRun("permit")).toBe(true);
     expect(t.path).toHaveLength(TRAIL_TOUR.length);
+    await t.markDone("permit");
+    expect(t.couldNotRun("permit")).toBe(false);
   });
 
   it("the short version passes a step nothing depends on without claiming it was done", async () => {
@@ -135,6 +138,88 @@ describe("TourEngine", () => {
     await t.next();
     expect(t.current?.id).toBe("finish");
     expect(t.isDone("permit")).toBe(false);
+  });
+
+  /** A short run whose left-out step waits until told, to press things in the middle of it. */
+  async function midRun() {
+    const ran: string[] = [];
+    let finish = () => {};
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const runStep = (step: { id: string }) => async () => {
+      ran.push(step.id);
+      await gate;
+    };
+    const opts = options({ short: ["certify", "finish"], runStep });
+    const t = await TourEngine.create(opts, { route: "short" });
+    t.ingest(write);
+    await new Promise((r) => setTimeout(r));
+    const first = t.next();
+    await new Promise((r) => setTimeout(r, 5));
+    return { t, ran, finish, first, visits: opts.visits };
+  }
+
+  it("runs a left-out step once however often Next is pressed", async () => {
+    const { t, ran, finish, first } = await midRun();
+    expect(t.runningStep?.id).toBe("permit");
+    const second = t.next();
+    finish();
+    await Promise.all([first, second]);
+    expect(ran).toEqual(["permit"]);
+    expect(t.snapshot().done.filter((id) => id === "permit")).toHaveLength(1);
+    expect(t.current?.id).toBe("finish");
+  });
+
+  it("a restart waits for the step being run, then starts clean", async () => {
+    const { t, finish, first } = await midRun();
+    const restarted = t.restart();
+    await new Promise((r) => setTimeout(r, 5));
+    // Still the old state: the step in progress has not finished writing.
+    expect(t.isDone("certify")).toBe(true);
+    finish();
+    await Promise.all([first, restarted]);
+    expect(t.snapshot()).toMatchObject({ stepId: "certify", done: [] });
+    expect(t.runningStep).toBeUndefined();
+  });
+
+  it("going to a step ends the run there, not where the run was heading", async () => {
+    const { t, finish, first } = await midRun();
+    const gone = t.goto("permit");
+    finish();
+    await Promise.all([first, gone]);
+    expect(t.current?.id).toBe("permit");
+  });
+
+  it("does not run again what another window already ran", async () => {
+    const store = memoryStore();
+    const ran: string[] = [];
+    const runStep = (step: { id: string }) => async () => void ran.push(step.id);
+    const make = () =>
+      TourEngine.create(options({ short: ["certify", "finish"], runStep, store }), {
+        route: "short",
+      });
+    const a = await make();
+    a.ingest(write);
+    await new Promise((r) => setTimeout(r));
+    const b = await make();
+    await a.next();
+    await b.next();
+    expect(ran).toEqual(["permit"]);
+    expect(b.isDone("permit")).toBe(true);
+  });
+
+  // Skipping used to run the step out of sight: on a consent step, that approved it for the visitor.
+  it("does not skip a step later ones depend on", async () => {
+    const ran: string[] = [];
+    const runStep = (step: { id: string }) => async () => void ran.push(step.id);
+    const t = await TourEngine.create(options({ short: ["certify", "finish"], runStep }), {
+      route: "short",
+    });
+    expect(t.mustDo).toBe(true);
+    await t.next();
+    expect(t.current?.id).toBe("certify");
+    expect(ran).toEqual([]);
   });
 
   it("refuses a short version that names a step out of order", async () => {

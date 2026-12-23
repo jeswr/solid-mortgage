@@ -16,12 +16,14 @@ import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { isOrgSlug, type PodOwner, podOwners } from "@mortgage/demo-kit/registry";
 import { beforeAll, describe, expect, test } from "vitest";
 import { refusalReason, describe as sentenceOf } from "../../../packages/lens/src/describe.js";
+import { examine } from "../../../packages/lens/src/examiner.js";
 import { computeTotals } from "../../../packages/lens/src/ledger.js";
 import { type GrantState, LensModel } from "../../../packages/lens/src/model.js";
 import { createNodePodHost } from "../../../packages/pod-runtime/dist/node.js";
 import { keyRing, memoryKeyStore, mortgageSeed } from "../../mortgage/browser.js";
 import { JOURNEY } from "../../mortgage/journey.js";
 import { MORTGAGE_DRAWERS, MORTGAGE_HOLDER, mortgageLens } from "../../mortgage/mount.js";
+import { MORTGAGE_COMPLIANCE } from "../../mortgage/outcomes.js";
 import { TOUR } from "../../mortgage/tour.js";
 import { DEMO_APPS, ORGS } from "../../orgs.js";
 
@@ -220,5 +222,37 @@ describe("the Lens over the mortgage journey's log", () => {
     );
     expect(refused).toHaveLength(1);
     expect(refusalReason(model, refused[0] as (typeof refused)[number])).toBe("grant withdrawn");
+  });
+});
+
+// Employment "again" and the Closing Disclosure used to count as evidenced by the first
+// credential delivery and by the lender's own write, long before either had happened.
+describe("the examiner's obligations", () => {
+  /** The beat that meets each obligation: open in the log until it, met after it. */
+  const MET_BY: Record<string, string> = {
+    "access-ends": "read-bank-data-again",
+    "appraisal-copy": "submit-appraisal",
+    "closing-disclosure": "acknowledge-closing-disclosure",
+    employment: "refresh-employment-and-clear",
+    "loan-estimate": "deliver-loan-estimate",
+    "permissible-purpose": "approve-application-access",
+    "sale-notice": "deliver-loan",
+    "score-notice": "pull-credit-and-run-aus",
+    "servicing-notices": "connect-servicer",
+  };
+
+  test("cover every obligation listed", () => {
+    expect(Object.keys(MET_BY).sort()).toEqual(MORTGAGE_COMPLIANCE.map((item) => item.id).sort());
+  });
+
+  test.each(Object.entries(MET_BY))("%s is met by %s, and not before", (id, beat) => {
+    const item = MORTGAGE_COMPLIANCE.filter((candidate) => candidate.id === id);
+    const met = (end: number | undefined) =>
+      examine(lens(log.slice(0, end)), [...item]).obligations[0]?.evidence.every(
+        (piece) => piece.matches.length > 0,
+      );
+    const names = JOURNEY.map((candidate) => candidate.name);
+    expect(met(ends.get(names[names.indexOf(beat) - 1] as string))).toBe(false);
+    expect(met(ends.get(beat))).toBe(true);
   });
 });

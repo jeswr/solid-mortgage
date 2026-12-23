@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * Adversarial source checks (sm-f70c394e, L12 NEW-2). Castellan's automated underwriting reads
- * three credentials from Alex's pod by reference and checks each at source. These tests plant a
+ * two credentials from Alex's pod by reference and checks each at source. These tests plant a
  * bad credential in Alex's pod after she shared the real ones and before the casefile runs, then
  * run the real beat against the real `@sparq-org/solid-server` wasm and the real vc-kit:
  *
@@ -20,7 +20,13 @@ import { MORT } from "@mortgage/data-model";
 import { describe, expect, test } from "vitest";
 import { DAY, LOAN } from "../../mortgage/facts.js";
 import { checkAtSource, holderOfPod, sign, statusListOf } from "../../mortgage/issuers.js";
-import { agents, CREDENTIALS, type CredentialName, JOURNEY } from "../../mortgage/journey.js";
+import {
+  agents,
+  CREDENTIALS,
+  type CredentialName,
+  JOURNEY,
+  orderCreditReport,
+} from "../../mortgage/journey.js";
 import { deliver, shareInOwnPod } from "../../mortgage/messages.js";
 import { applySeed, firstRun, seedRequests } from "../../mortgage/seed.js";
 import { at, podUrl, put, readText, statusOf, webid } from "../../mortgage/world.js";
@@ -29,7 +35,7 @@ import { POD_ORIGIN, TestHost } from "./host.js";
 const SKIPPED = new Set(["prove-to-lenders", "lender-b-received"]);
 const STOP = "pull-credit-and-run-aus";
 const CASEFILE = `casefiles/${LOAN.loanNumber}/`;
-const CHECKED = ["employment-income", "assets", "credit-summary"] as const;
+const CHECKED = ["employment-income", "assets"] as const;
 
 /** A fresh set of pods, taken through the journey up to (not including) the casefile beat. */
 async function beforeTheCasefile(): Promise<TestHost> {
@@ -54,6 +60,7 @@ async function beforeTheCasefile(): Promise<TestHost> {
 /** The lender submits the casefile exactly as the journey does; returns the message URL. */
 async function submitCasefile(host: TestHost): Promise<string> {
   const world = host.world;
+  const reportUrl = await orderCreditReport(world);
   await shareInOwnPod(world, "lender", `loans/${LOAN.loanNumber}/application`, ["aus"]);
   return deliver(world, {
     from: "lender",
@@ -61,6 +68,7 @@ async function submitCasefile(host: TestHost): Promise<string> {
     objects: [
       podUrl(world, "lender", `loans/${LOAN.loanNumber}/application`),
       ...CHECKED.map((name) => podUrl(world, "alex", CREDENTIALS[name].path)),
+      reportUrl,
     ],
     summary: "Casefile submitted for automated underwriting (adversarial test)",
     time: "11:15",
@@ -168,17 +176,17 @@ describe("Castellan's source checks fail closed", { timeout: 120_000 }, () => {
 
   test("a revoked credential: the issuer set its status bit before the casefile ran", async () => {
     const host = await beforeTheCasefile();
-    const entry = CREDENTIALS["credit-summary"];
+    const entry = CREDENTIALS.assets;
     const url = podUrl(host.world, "alex", entry.path);
     const { deriveStatusIndex } = await import("@mortgage/vc-kit");
-    await (await statusListOf(host.world, "bureau")).revoke(deriveStatusIndex(url), {
+    await (await statusListOf(host.world, "bank")).revoke(deriveStatusIndex(url), {
       now: at(host.world, "11:00"),
     });
     const message = await submitCasefile(host);
     await expect(agents.ausRunCasefile(host.world, message)).rejects.toThrow(
-      /credit-summary failed its check at source: .*STATUS_REVOKED/,
+      /assets failed its check at source: .*STATUS_REVOKED/,
     );
-    await expectNoFindings(host, "credit-summary");
+    await expectNoFindings(host, "assets");
   });
 
   test("the claim is released after a failed run, so a fixed credential can still be checked", async () => {

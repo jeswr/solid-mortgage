@@ -4,7 +4,7 @@
  * Conditions (step 16) and Post-closing (step 20). Each button calls the journey function the
  * content README names; each panel shows what the pods returned.
  */
-import { DAY } from "@mortgage/content/mortgage/facts";
+import { DAY, FLOOD, TRANSCRIPTS } from "@mortgage/content/mortgage/facts";
 import {
   announceServicingTransfer,
   type DeniedRead,
@@ -130,13 +130,13 @@ const ORDER_LABEL = {
   title: "Title search, commitment and settlement",
 } as const;
 
-/** The pointers Juniper keeps: URL, digest, issuer, as-of. Not copies of the credentials. */
+/** What Juniper noted for each check: where the record is, its digest, issuer and as-of date. */
 function Pointers() {
   const file = useLoanFile();
   const { calendar } = useDesk();
   const noteDate = calendar.date(DAY.closing);
   return (
-    <Panel title="Credential pointers (Juniper's own records)" aside={stateChip(file.pointerList)}>
+    <Panel title="Records checked at source" aside={stateChip(file.pointerList)}>
       <NotLoaded loaded={file.pointerList} what="pointers" />
       {file.pointers.length > 0 && (
         <div className="table-wrap">
@@ -203,6 +203,15 @@ function Pointers() {
   );
 }
 
+const OUTSIDE_THE_VAULT = [
+  { ...FLOOD, label: "Flood zone determination", needs: "Address only: no vault request" },
+  {
+    ...TRANSCRIPTS,
+    label: "IRS tax transcripts (Form 4506-C)",
+    needs: "IRS answers Juniper: no vault request",
+  },
+] as const;
+
 function Orders() {
   const file = useLoanFile();
   return (
@@ -251,28 +260,33 @@ function Orders() {
                 </tr>
               );
             })}
-            <tr>
-              <td>Flood zone determination</td>
-              <td>—</td>
-              <td>—</td>
-              <td>
-                <Chip tone="idle">
-                  {file.state.appraisalOrder === "none" ? "not ordered" : "ordered"}
-                </Chip>
-              </td>
-              <td className="dim">Address only: no vault request</td>
-            </tr>
-            <tr>
-              <td>IRS tax transcripts (Form 4506-C)</td>
-              <td>—</td>
-              <td>—</td>
-              <td>
-                <Chip tone="idle">
-                  {file.state.appraisalOrder === "none" ? "not ordered" : "ordered"}
-                </Chip>
-              </td>
-              <td className="dim">IRS answers Juniper: no vault request</td>
-            </tr>
+            {OUTSIDE_THE_VAULT.map((service) => {
+              // Placed with the appraisal and back before it: neither needs anything from Alex.
+              const placed = isOk(file.orders.appraisal) ? file.orders.appraisal.value : undefined;
+              const back = file.state.appraisalOrder === "delivered";
+              return (
+                <tr key={service.orderNumber}>
+                  <td>{service.label}</td>
+                  <td>
+                    <Mono>{placed === undefined ? "—" : service.orderNumber}</Mono>
+                  </td>
+                  <td>
+                    <Mono>{placed === undefined ? "—" : day(placed.orderDate)}</Mono>
+                  </td>
+                  <td>
+                    {placed === undefined ? (
+                      <Chip tone="idle">not ordered</Chip>
+                    ) : back ? (
+                      <Chip tone="ok">delivered</Chip>
+                    ) : (
+                      <Chip tone="warn">processing</Chip>
+                    )}
+                    {back && <div className="dim">{service.result}</div>}
+                  </td>
+                  <td className="dim">{service.needs}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -351,9 +365,9 @@ function ReadAgain() {
                 </tr>
                 {oks(file.pointers).map((pointer) => (
                   <tr key={pointer.url}>
-                    <td>Pointer: {lastSegment(pointer.url)}</td>
+                    <td>Signed record: {lastSegment(pointer.url).replaceAll("-", " ")}</td>
                     <td>
-                      <Mono>{podPath(pointer.url)}</Mono>
+                      <Mono>{podPath(pointer.url).replace("/pointers/", "/records/")}</Mono>
                     </td>
                     <td>
                       <Chip tone="ok">kept</Chip>
@@ -412,7 +426,7 @@ export function VerificationsTab() {
         gate={canOrderServices(file.state)}
         run={async () => {
           await runOn(DAY.orders, orderServices);
-          return "Appraisal and title ordered; each provider asked Alex for its part and Alex approved. Flood and transcripts ordered outside the vault.";
+          return "Appraisal and title ordered; each provider asked Alex for its part. Alex's two approvals were given for you here. Flood and transcripts ordered outside the vault.";
         }}
         onDone={file.reload}
       />
@@ -437,6 +451,10 @@ export function ConditionsTab() {
     {
       done: file.state.appraisalOrder === "delivered",
       label: "Appraisal supports the value",
+    },
+    {
+      done: file.state.appraisalOrder === "delivered",
+      label: "Flood zone determined, and tax transcripts match the application",
     },
     { done: file.state.titleOrder === "delivered", label: "Title commitment received" },
     {

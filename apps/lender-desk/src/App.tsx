@@ -112,8 +112,8 @@ function Pipeline() {
         </table>
       </div>
       <p className="dim">
-        Amounts are illustrative figures, not an offer. Juniper keeps pointers to Alex's
-        credentials, not copies.
+        Amounts are illustrative figures, not an offer. Juniper files the signed records it relied
+        on, as a lender must.
       </p>
     </main>
   );

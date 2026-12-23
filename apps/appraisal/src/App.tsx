@@ -2,7 +2,7 @@
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { useEffect } from "react";
-import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
+import { type BaseLocationHook, Link, Route, Router, Switch, useLocation, useRoute } from "wouter";
 import { ORDER_NUMBER } from "./data.ts";
 import { org } from "./org.ts";
 import { Board, Field, OrderDetail, Review } from "./pages.tsx";
@@ -60,12 +60,23 @@ function NotFound() {
   );
 }
 
+/** The field app is the appraiser's; the rest of Plumbline is the coordinator's. */
+function SignedIn() {
+  const [inField] = useRoute(`${ORDER}/field`);
+  const appraiser = org.altPersonas?.[0];
+  return inField && appraiser !== undefined ? (
+    <TrustBanner signedInAs={appraiser} />
+  ) : (
+    <TrustBanner />
+  );
+}
+
 /** `hook` swaps the browser location for another (tests pass wouter's `memoryLocation`). */
 export function App({ hook }: { hook?: BaseLocationHook }) {
   return (
     <DemoTrust org={org}>
-      <TrustBanner />
       <Router {...(hook === undefined ? { base: ROUTER_BASE } : { hook })}>
+        <SignedIn />
         <Toolbar />
         <main className="workspace">
           <Switch>

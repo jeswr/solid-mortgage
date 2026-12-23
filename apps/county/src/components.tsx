@@ -17,7 +17,7 @@ export function CatchUp({ step, label, needed }: { step: string; label: string; 
   return (
     <SharedCatchUp
       control={control}
-      count={stepsBefore(step)}
+      before={stepsBefore(step)}
       label={label}
       needed={needed}
       step={step}

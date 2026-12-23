@@ -1,9 +1,9 @@
 // AUTHORED-BY Claude Opus 5.6
 // @vitest-environment jsdom
 /** What the Lens says beside a step: practice and its source, chips, the log and the phone bar. */
-import type { LensEntry, PodEvent } from "@mortgage/demo-kit/contracts";
+import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { LensStep, SolidLens } from "../src/index.js";
+import type { LensConfig, LensStep, SolidLens } from "../src/index.js";
 import events from "./fixtures/events.json" with { type: "json" };
 import { CONFIG, webid } from "./fixtures/registry.js";
 
@@ -42,7 +42,10 @@ beforeAll(async () => {
   await import("../src/index.js");
 });
 
-function mount(step: LensStep = STEP, config = CONFIG): { lens: SolidLens; root: ShadowRoot } {
+function mount(
+  step: LensStep = STEP,
+  config: Omit<LensConfig, "app"> = CONFIG,
+): { lens: SolidLens; root: ShadowRoot } {
   const lens = document.createElement("solid-lens") as SolidLens;
   document.body.append(lens);
   lens.configure({ ...config, app: "county" });
@@ -51,7 +54,9 @@ function mount(step: LensStep = STEP, config = CONFIG): { lens: SolidLens; root:
   return { lens, root: lens.shadowRoot as ShadowRoot };
 }
 
-const read = (id: number, org: "alex" | "county", path: string): PodEvent => ({
+type PodLensEntry = Extract<LensEntry, { source: "pod" }>;
+
+const read = (id: number, org: "alex" | "county", path: string): PodLensEntry => ({
   actor: { org, viaAgent: false, webid: webid(org) },
   at: "2026-08-31T09:00:00.000Z",
   id,
@@ -133,15 +138,29 @@ describe("the vault map", () => {
 });
 
 describe("the short version of the tour", () => {
-  it("names the step being run, offers nothing to press meanwhile, then says what was done", () => {
+  it("names the step being run, ignores presses meanwhile, then says what was done", () => {
     const { lens, root } = mount({ ...STEP, done: true, running: "Collect the certificate" });
     expect(root.querySelector(".step")?.textContent).toContain("Running: Collect the certificate");
-    expect(root.querySelector('[data-lens="next"]')).toBeNull();
+    let presses = 0;
+    lens.addEventListener("lens-next", () => presses++);
+    // Still there, so a keyboard user keeps their place, but it does nothing.
+    root.querySelector<HTMLButtonElement>('[data-lens="next"]')?.click();
+    expect(presses).toBe(0);
     lens.setStep({ ...STEP, doneForYou: ["Collect the certificate", "Rent the gear"] });
     lens.flush();
     expect(root.querySelector(".for-you")?.textContent).toBe(
       "Done for you: Collect the certificate; Rent the gear.",
     );
+    root.querySelector<HTMLButtonElement>('[data-lens="next"]')?.click();
+    expect(presses).toBe(1);
+    lens.remove();
+  });
+
+  it("offers no Skip on a step later ones depend on, and says when one could not be run", () => {
+    const { lens, root } = mount({ ...STEP, mustDo: true, couldNotRun: true });
+    expect(root.querySelector('[data-lens="next"]')).toBeNull();
+    expect(root.querySelector('[data-lens="act"]')).not.toBeNull();
+    expect(root.querySelector(".for-you")?.textContent).toContain("could not be run for you");
     lens.remove();
   });
 });

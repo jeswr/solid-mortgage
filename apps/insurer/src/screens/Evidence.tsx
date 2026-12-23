@@ -66,7 +66,7 @@ export function Evidence() {
           </p>
           <dl className="terms">
             <div>
-              <dt>Mortgagee clause</dt>
+              <dt>Mortgagee clause at closing</dt>
               <dd>{INSURANCE.mortgageeClause}</dd>
             </div>
             {pointer.phase === "ok" ? (

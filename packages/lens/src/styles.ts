@@ -155,7 +155,7 @@ aside.lens {
 .btn:hover { background: var(--paper-2); }
 .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
 .btn.primary:hover { background: #42307a; }
-.btn[disabled] { opacity: 0.55; cursor: default; }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: 0.55; cursor: default; }
 .spacer { flex: 1; }
 .for-you { font-size: 0.86em; color: var(--ink-2); }
 .step-settling { color: var(--ink-3); font-size: 0.86em; margin: 0; }

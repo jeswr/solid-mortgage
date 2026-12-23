@@ -147,6 +147,8 @@ function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): 
     total: tour.path.length,
     ...(tour.runningStep ? { running: tour.runningStep.title } : {}),
     doneForYou: tour.doneForVisitor(step).map((s) => s.title),
+    ...(tour.mustDo ? { mustDo: true } : {}),
+    ...(tour.couldNotRun(step.id) ? { couldNotRun: true } : {}),
     done: tour.isDone(step.id),
     settling: tour.isSettling(step.id),
     summary: step.mode === "summary",
@@ -292,6 +294,8 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     on("lens-next", () => tour?.next()),
     on("lens-back", () => tour?.back()),
     on("lens-restart", async () => {
+      // Before the pods are cleared: a step still being run would write into the fresh ones.
+      await tour?.stopRun();
       await opts.runtime.resetDemo?.();
       writeSeen(null);
       await tour?.restart();

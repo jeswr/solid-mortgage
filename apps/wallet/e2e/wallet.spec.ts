@@ -319,6 +319,36 @@ test("step 7 by Do it for me: the request is there on arrival, then the tour app
   expect(await harness.status("lender", "alex", "credentials/assets")).toBe(200);
 });
 
+// The wallet used to have Juniper ask again on every visit, whatever the visitor had answered.
+test("step 7 declined: Juniper does not ask again by itself", async ({ context, page }) => {
+  const harness = await openHarness(context);
+  await harness.beats(ISSUED);
+  const url = "requests?tour=mortgage&step=apply-consent";
+  await page.goto(url);
+  const card = page.locator("article.consent").first();
+  await card.getByRole("button", { name: "Decline" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Declined" })).toBeVisible();
+  const askAgain = page.getByRole("button", { name: "Have Juniper Home Loans ask now" });
+  await expect(askAgain).toBeVisible();
+  await page.goto(url);
+  await expect(askAgain).toBeVisible();
+  await expect(card).toHaveCount(0);
+  expect(await harness.status("alex", "alex", "policies/g4")).toBe(404);
+  // A change of mind is one press.
+  await askAgain.click();
+  await expect(card).toContainText("Juniper Home Loans");
+});
+
+test("step 7 opened before there is anything to share: nobody asks by themselves", async ({
+  context,
+  page,
+}) => {
+  await openHarness(context);
+  await page.goto("requests?tour=mortgage&step=apply-consent");
+  await expect(page.locator("section.handoff")).toContainText("Waiting for Juniper Home Loans");
+  await expect(page.locator("article.consent")).toHaveCount(0);
+});
+
 test("a return URL outside the site is never followed", async ({ context, page }) => {
   const harness = await openHarness(context);
   const request = await harness.request("G2", 1);

@@ -737,7 +737,9 @@ export class SolidLens extends HTMLElement {
           h(
             "div",
             { class: "peek-actions" },
-            this.collapsed && st.running !== undefined ? `Running: ${st.running}…` : null,
+            this.collapsed && st.running !== undefined
+              ? h("span", { role: "status" }, `Running: ${st.running}…`)
+              : null,
             ...(this.collapsed ? this.stepButtons(st, "data-bar") : []),
           ),
         ),
@@ -780,21 +782,32 @@ export class SolidLens extends HTMLElement {
         { class: primary ? "btn primary" : "btn", type: "button", [attr]: name, ...props },
         label,
       );
-      b.addEventListener("click", () => this.emit(`lens-${name}`));
+      b.addEventListener("click", () => {
+        if (b.getAttribute("aria-disabled") !== "true") this.emit(`lens-${name}`);
+      });
       return b;
     };
-    if (st.running !== undefined) return [];
+    // Waiting, not gone: a button that is removed takes the keyboard's place on the page with it.
+    const wait = st.running !== undefined || st.settling === true;
     const over = st.done || st.settling === true;
     const last = st.index === st.total;
     const next = button(
       "next",
       !over ? "Skip ›" : last ? "Finish ›" : "Next ›",
-      st.done && !st.settling,
+      st.done && !wait,
+      wait ? { "aria-disabled": "true" } : {},
     );
-    const back = button("back", "‹ Back", false, { disabled: !st.canGoBack });
+    const back = button("back", "‹ Back", false, {
+      disabled: !st.canGoBack,
+      ...(st.running === undefined ? {} : { "aria-disabled": "true" }),
+    });
     if (st.done) return [next, back];
     return st.actionLabel
-      ? [button("act", "Do it for me", true, { title: st.actionLabel }), back, next]
+      ? [
+          button("act", "Do it for me", true, { title: st.actionLabel }),
+          back,
+          ...(st.mustDo ? [] : [next]),
+        ]
       : [back, next];
   }
 
@@ -837,6 +850,13 @@ export class SolidLens extends HTMLElement {
               h("b", {}, "Done for you: "),
               st.doneForYou.join("; "),
               ".",
+            )
+          : null,
+        st.couldNotRun && !st.done
+          ? h(
+              "p",
+              { class: "for-you" },
+              "This step could not be run for you. Do it here, then carry on.",
             )
           : null,
         st.running !== undefined
@@ -1216,7 +1236,9 @@ export class SolidLens extends HTMLElement {
       // it is counted and kept one click away, after what the organisations did.
       const isOwn = (r: Received) =>
         isPod(r.entry) &&
-        (r.entry.kind === "read" || r.entry.kind === "denied" || !isOk(r.entry.status)) &&
+        // A read that found nothing (a page looking for what is not there yet) is still a read.
+        r.entry.kind === "read" &&
+        r.entry.status !== 403 &&
         r.entry.pod === m.holder &&
         r.entry.actor.org === m.holder;
       const own = all.filter(isOwn);

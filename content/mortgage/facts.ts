@@ -95,6 +95,30 @@ export const LOAN = {
   purchasePriceUsd: 425_000,
 } as const;
 
+const percent = (part: number, whole: number) => Math.round((part / whole) * 100);
+
+/** The two ratios an underwriter looks for first, from the figures above. */
+export const RATIOS = {
+  debtToIncomePercent: percent(
+    LOAN.estimatedTotalMonthlyPaymentUsd + CREDIT.totalMonthlyDebtUsd,
+    EMPLOYMENT.monthlyGrossIncomeUsd,
+  ),
+  loanToValuePercent: percent(LOAN.principalUsd, LOAN.purchasePriceUsd),
+} as const;
+
+/** Two services that need nothing from the vault, and what came back (fictional). */
+export const FLOOD = {
+  orderNumber: "FZ-20931",
+  result: "Zone X: outside the special flood hazard area, no flood insurance required",
+} as const;
+export const TRANSCRIPTS = {
+  orderNumber: "TT-4506-118",
+  result: "Match the income on the application",
+} as const;
+
+/** The other lender's example quote, on the same loan, so the two can be compared. */
+export const COPPERFIELD_QUOTE = { months: 360, ratePercent: 6.75 } as const;
+
 export const APPRAISAL = {
   appraisedValueUsd: 428_000,
   appraiserLicenseId: "OH-CR-2019004417",
@@ -120,6 +144,9 @@ export const INSURANCE = {
   deductibleUsd: 1000,
   dwellingCoverageUsd: 410_000,
   mortgageeClause: "Juniper Home Loans, its successors and/or assigns",
+  /** From the servicing transfer: the investor that bought the loan, in care of its servicer. */
+  mortgageeClauseAfterSale:
+    "Castellan Housing Finance, its successors and/or assigns, c/o Marigold Loan Servicing",
   policyNumber: "WM-HO-558120",
 } as const;
 

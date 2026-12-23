@@ -12,10 +12,12 @@ import { type AppSlug, actsAs, webidOf } from "./site.ts";
 /**
  * A page that navigates away drops the responses still on their way to it: the pod answered, and
  * logged what it answered, but the browser never reports a status. Such a request may stand for an
- * entry that nothing else explains when everything else about it agrees; the report counts these
- * apart, so the test can hold them to a handful.
+ * entry that nothing else explains when everything else about it agrees. Only a read that was
+ * answered: what a visitor must be able to trust (a write, a grant, a withdrawal, a refusal) has to
+ * have been seen by the browser. The report counts these apart, so the test can bound them.
  */
-function matchesCutOff(entry: PodEntry, r: ObservedRequest): boolean {
+export function matchesCutOff(entry: PodEntry, r: ObservedRequest): boolean {
+  if (entry.kind !== "read" || entry.status >= 400) return false;
   return r.status === undefined && matches(entry, { ...r, status: entry.status });
 }
 

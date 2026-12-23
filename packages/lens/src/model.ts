@@ -444,6 +444,13 @@ export class LensModel {
     return undefined;
   }
 
+  /** What to call the resource an entry touched: the host's name for it first, as everywhere. */
+  labelOfEntry(e: PodEvent): string {
+    const path = e.path.replace(/\.acl$/, "");
+    const given = e.pod === this.holder ? this.config.labels?.[podRelative(path)] : undefined;
+    return given ?? e.resource?.label ?? this.labelOf(path, e.pod);
+  }
+
   /** A resource's label: the host's name for it, else as events described it, else its path. */
   labelOf(path: string, pod: string = this.holder): string {
     const rel = podRelative(path);

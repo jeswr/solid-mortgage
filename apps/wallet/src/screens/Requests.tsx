@@ -11,6 +11,7 @@ import { Link, useSearch } from "wouter";
 import { Screen } from "../App.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../components/ui.tsx";
+import { rememberDeclined, wasDeclined } from "../declined.ts";
 import {
   endOfPermissions,
   explainEnd,
@@ -68,12 +69,15 @@ interface Handoff {
   /** Where the other app finishes the step once the grant is in force. */
   readonly back: string;
   readonly ask: (world: World) => Promise<string>;
+  /** In the holder's vault once the journey has come this far: before it, nobody would ask. */
+  readonly after: string;
 }
 
 const HANDOFFS: Readonly<Record<string, Handoff>> = {
   "apply-consent": {
     ask: async (world) =>
       (await import("@mortgage/content/mortgage/journey")).requestApplicationAccess(world),
+    after: "credentials/employment-income",
     back: "/application",
     code: "G4",
     org: "lender",
@@ -83,6 +87,7 @@ const HANDOFFS: Readonly<Record<string, Handoff>> = {
   "servicer-connect": {
     ask: async (world) =>
       (await import("@mortgage/content/mortgage/journey")).requestServicerAccess(world),
+    after: "mortgage/juniper/sale-notice",
     back: "/connect",
     code: "G8",
     org: "servicer",
@@ -101,8 +106,9 @@ interface Asked {
 
 /**
  * The organisation whose request the visitor is waiting for. On arriving at the step the request
- * is sent straight away (`auto`), so the consent screen the step is about is what they see; the
- * button is there if it was declined, or could not be sent.
+ * is sent straight away (`auto`), so the consent screen the step is about is what they see. The
+ * button is there instead if they declined it, if it could not be sent, or if the journey has not
+ * come this far (a link straight to the step).
  */
 function HandoffCard({
   handoff,
@@ -114,6 +120,7 @@ function HandoffCard({
   onAsked: (asked: Asked) => void;
 }) {
   const { run } = useWallet();
+  const { world } = useWallet();
   const [busy, setBusy] = useState(auto);
   const [error, setError] = useState<unknown>();
   const name = ORGS[handoff.org].organisation;
@@ -134,7 +141,11 @@ function HandoffCard({
   useEffect(() => {
     if (!auto || sent.current) return;
     sent.current = true;
-    void ask(false);
+    const w = world();
+    const url = `${holderRoot(w)}${handoff.after}`;
+    w.fetchAs(w.holder)(url, { method: "HEAD" })
+      .then((response) => (response.ok ? ask(false) : setBusy(false)))
+      .catch(() => setBusy(false));
   }, []);
   if (busy) {
     return (
@@ -174,7 +185,7 @@ function HandoffCard({
 /** How long the consent screen stays up when the tour, not a person, presses Approve. */
 const READING_MS = 2500;
 
-type Outcome = { kind: "approved" | "declined"; who: string };
+type Outcome = { kind: "approved" | "declined"; who: string; code: string };
 
 function ConsentCard({
   item,
@@ -204,7 +215,11 @@ function ConsentCard({
       if (kind === "approve") await run((world) => approveRequest(world, item.url));
       // Declining shares nothing: the request leaves the inbox and no grant is written.
       else await run((world) => remove(world.fetchAs(world.holder), item.url));
-      onOutcome({ kind: kind === "approve" ? "approved" : "declined", who: words.who });
+      onOutcome({
+        code: request.grantCode,
+        kind: kind === "approve" ? "approved" : "declined",
+        who: words.who,
+      });
     } catch (caught) {
       setError(caught);
     } finally {
@@ -324,6 +339,14 @@ export function Requests() {
 
   const onOutcome = (next: Outcome) => {
     setOutcome(next);
+    if (next.kind === "declined") {
+      rememberDeclined(next.code);
+      // Nobody sent the visitor here from another page: they stay, and can have it asked again.
+      if (search.get("return") === null) {
+        setAsked(undefined);
+        return;
+      }
+    }
     // Back to the organisation that asked: only to an app of this site (safeReturnUrl).
     if (returnTo !== undefined) window.location.assign(returnTo);
   };
@@ -393,7 +416,13 @@ export function Requests() {
         <HandoffCard
           key={awaiting.code}
           handoff={awaiting}
-          auto={outcome === undefined && focus === null}
+          auto={
+            outcome === undefined &&
+            focus === null &&
+            !wasDeclined(awaiting.code) &&
+            // The popped-out Lens shows this page too: only the visitor's own window asks.
+            search.get("solidLens") !== "window"
+          }
           onAsked={setAsked}
         />
       ) : null}

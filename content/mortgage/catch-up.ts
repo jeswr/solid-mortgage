@@ -20,8 +20,10 @@ export async function beatsBefore(step: string) {
   return JOURNEY.slice(0, index).filter((beat) => !SKIPPED_IN_CATCH_UP.has(beat.step));
 }
 
-/** How many tour steps the catch-up runs before `step`. */
-export function stepsBefore(step: string): number {
+/** The tour steps the catch-up runs before `step`, in order. */
+export function stepsBefore(step: string): readonly string[] {
   const index = TOUR.findIndex((s) => s.id === step);
-  return TOUR.slice(0, Math.max(index, 0)).filter((s) => !SKIPPED_IN_CATCH_UP.has(s.id)).length;
+  return TOUR.slice(0, Math.max(index, 0))
+    .map((s) => s.id)
+    .filter((id) => !SKIPPED_IN_CATCH_UP.has(id));
 }
