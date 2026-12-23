@@ -240,6 +240,8 @@ function ApproveButton({
 export function LoanRequests() {
   const { data, error } = usePodData(loadRequests);
   const { go, state } = useRun<LoanGrantCode>();
+  // The one just approved goes at once, not when the pods have been read again.
+  const pending = data?.pending.filter(({ code }) => code !== state.done);
   return (
     <Screen title="Requests" page="Requests to use Northwind's data" back={BACK}>
       <p className="muted small">
@@ -248,11 +250,9 @@ export function LoanRequests() {
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="Northwind's inbox" /> : null}
-      {data !== undefined && data.pending.length === 0 ? (
-        <Empty>No request is waiting.</Empty>
-      ) : null}
+      {pending?.length === 0 ? <Empty>No request is waiting.</Empty> : null}
       <ul className="sbl-list">
-        {data?.pending.map(({ code }) => {
+        {pending?.map(({ code }) => {
           const spec = LOAN_GRANTS[code];
           if (code === "S1") return null;
           return (

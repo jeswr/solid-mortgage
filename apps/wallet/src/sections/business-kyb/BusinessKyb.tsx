@@ -223,6 +223,8 @@ async function loadRequests(world: WalletWorld): Promise<RequestsView> {
 export function KybRequests() {
   const { data, error } = usePodData(loadRequests);
   const { go, state } = useRun<KybGrantCode>();
+  // The one just approved goes at once, not when the pods have been read again.
+  const pending = data?.pending.filter(({ code }) => code !== state.done);
   return (
     <Screen title="Requests" page="Requests to read Northwind's credentials" back={BACK}>
       <p className="muted small">
@@ -231,11 +233,9 @@ export function KybRequests() {
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="Northwind's inbox" /> : null}
-      {data !== undefined && data.pending.length === 0 ? (
-        <Empty>No request is waiting.</Empty>
-      ) : null}
+      {pending?.length === 0 ? <Empty>No request is waiting.</Empty> : null}
       <ul className="kyb-list">
-        {data?.pending.map(({ code }) => {
+        {pending?.map(({ code }) => {
           const spec = KYB_GRANTS[code];
           return (
             <li key={code} className="card" data-testid={`kyb-request-${code.toLowerCase()}`}>
