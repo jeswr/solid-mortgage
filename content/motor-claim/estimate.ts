@@ -35,7 +35,9 @@ export function estimateLines(): { name: string; amountUsd: number }[] {
   );
   const labour = (label: string, kind: HourKind, rate: number) => ({
     amountUsd: round(hours(kind) * rate),
-    name: `Labour: ${label}, ${hours(kind).toFixed(1)} h at ${usd(rate)}`,
+    name: `Labour: ${label}, ${hours(kind).toFixed(1)} h at ${usd(rate)} (${operations
+      .flatMap((row) => (row[kind] === undefined ? [] : [`${row.short} ${row[kind].toFixed(1)}`]))
+      .join(", ")})`,
   });
   const materials = {
     amountUsd: round(hours("refinishHours") * rates.materials),
@@ -83,12 +85,18 @@ export function groupLines(
   });
 }
 
+/** A line's text without its breakdown in brackets, and the breakdown. */
+export function splitDetail(name: string): { text: string; detail?: string } {
+  const match = /^(.+) \((.+)\)$/.exec(name);
+  return match === null ? { text: name } : { detail: match[2] as string, text: match[1] as string };
+}
+
 export interface EstimateCheck {
   readonly label: string;
   readonly ok: boolean;
 }
 
-const HOURS = /^(.+), ([0-9.]+) h at \$([0-9.]+)$/;
+const HOURS = /^(.+), ([0-9.]+) h at \$([0-9.]+)(?: \(.+\))?$/;
 
 /** The checks Wrenfield's desk runs on the estimate it read from the vault. */
 export function checkEstimate(

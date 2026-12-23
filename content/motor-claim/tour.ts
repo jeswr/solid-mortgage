@@ -230,7 +230,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve estimate", target: "insurer-mc-approve-estimate" },
     app: "insurer",
-    body: "Nadia at Wrenfield reads Anvil's estimate in Alex's claim file. Nothing is emailed or typed in again. Press Approve estimate: the desk checks the sums and rates, then splits the bill between Wrenfield and Alex's deductible.",
+    body: "Nadia at Wrenfield opens Anvil's estimate in Alex's claim file. Nothing is emailed or typed in again. The desk has checked its sums and rates, and split the bill between Wrenfield and Alex's deductible. Press Approve estimate.",
     chapter: "3 The repairer",
     clock: { day: DAY.estimate },
     done: { event: write("insurer", "/claims/CLM-1", "insurer") },

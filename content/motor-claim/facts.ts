@@ -133,16 +133,36 @@ export const ESTIMATE = Object.freeze({
   estimateNumber: "ANV-2041",
   invoiceNumber: "ANV-INV-2041",
   operations: Object.freeze([
-    { bodyHours: 1.8, item: "Rear bumper cover", op: "Replace", partUsd: 486, refinishHours: 2.6 },
-    { bodyHours: 0.4, item: "Left tail light assembly", op: "Replace", partUsd: 214.5 },
-    { bodyHours: 3, item: "Left rear quarter panel, dent", op: "Repair", refinishHours: 2.3 },
+    {
+      bodyHours: 1.8,
+      item: "Rear bumper cover",
+      op: "Replace",
+      partUsd: 486,
+      refinishHours: 2.6,
+      short: "bumper",
+    },
+    {
+      bodyHours: 0.4,
+      item: "Left tail light assembly",
+      op: "Replace",
+      partUsd: 214.5,
+      short: "tail light",
+    },
+    {
+      bodyHours: 3,
+      item: "Left rear quarter panel, dent",
+      op: "Repair",
+      refinishHours: 2.3,
+      short: "quarter panel",
+    },
     {
       bodyHours: 0.4,
       item: "Parking sensors and rear trim",
       op: "Remove and refit",
       partUsd: 18.4,
+      short: "refit sensors",
     },
-    { item: "Diagnostic scan, before and after", mechanicalHours: 0.5, op: "Scan" },
+    { item: "Diagnostic scan, before and after", mechanicalHours: 0.5, op: "Scan", short: "scan" },
   ] as const satisfies readonly Operation[]),
   rates: Object.freeze({ body: 64, materials: 42, mechanical: 110, refinish: 64 }),
   /** Sales tax on parts and paint materials. */
@@ -152,6 +172,8 @@ export const ESTIMATE = Object.freeze({
 export interface Operation {
   readonly op: string;
   readonly item: string;
+  /** The item's name in the breakdown of a labour line. */
+  readonly short: string;
   readonly partUsd?: number;
   readonly bodyHours?: number;
   readonly refinishHours?: number;
