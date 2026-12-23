@@ -1,13 +1,13 @@
+# Generated from the Concord release in vocab/ by packages/data-model/scripts/build-shapes.mjs.
+# DO NOT EDIT: change the model in Concord, or shapes/additions/ for what Concord can't say.
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix schema: <https://schema.org/> .
 @prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
 @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+@prefix schema: <https://schema.org/> .
 @prefix fibo-fnd-plc-rp: <https://spec.edmcouncil.org/fibo/ontology/FND/Places/RealProperty/> .
 
-# property/subject-property: facts about the home (seeded). Read by the lender (G4), the
-# appraiser (G5) and the insurer (G7). The node is also a fibo-fnd-plc-rp:RealEstate.
 mshape:SubjectPropertyShape
   a sh:NodeShape ;
   sh:targetClass schema:SingleFamilyResidence ;
@@ -28,26 +28,11 @@ mshape:SubjectPropertyShape
     sh:node mshape:PostalAddressShape ;
   ] ;
   sh:property [
-    sh:path schema:yearBuilt ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:integer ;
-    sh:minInclusive 1600 ;
-    sh:maxInclusive 2100 ;
-  ] ;
-  sh:property [
     sh:path schema:floorSize ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:node mshape:FloorSizeShape ;
-  ] ;
-  sh:property [
-    sh:path schema:numberOfBedrooms ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:integer ;
-    sh:minInclusive 0 ;
-    sh:maxInclusive 50 ;
   ] ;
   sh:property [
     sh:path schema:numberOfBathroomsTotal ;
@@ -57,6 +42,21 @@ mshape:SubjectPropertyShape
     sh:maxInclusive 50 ;
   ] ;
   sh:property [
+    sh:path schema:numberOfBedrooms ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 0 ;
+    sh:maxInclusive 50 ;
+  ] ;
+  sh:property [
+    sh:path schema:yearBuilt ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 1600 ;
+    sh:maxInclusive 2100 ;
+  ] ;
+  sh:property [
     sh:path mort:constructionType ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
@@ -64,8 +64,7 @@ mshape:SubjectPropertyShape
     sh:minLength 1 ;
   ] ;
   sh:property [
-    sh:path mort:roofType ;
-    sh:minCount 1 ;
+    sh:path mort:legalDescription ;
     sh:maxCount 1 ;
     sh:datatype xsd:string ;
     sh:minLength 1 ;
@@ -78,7 +77,8 @@ mshape:SubjectPropertyShape
     sh:minLength 1 ;
   ] ;
   sh:property [
-    sh:path mort:legalDescription ;
+    sh:path mort:roofType ;
+    sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:string ;
     sh:minLength 1 ;

@@ -1,0 +1,38 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix schema: <https://schema.org/> .
+@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
+@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+
+# A scheme's published list of the issuers whose attestations of one credential type (schema:about)
+# its participants accept (reusable KYC demo, flows.md section 8). It stands for the reliance
+# agreement between institutions; each entry names the agreement and its period.
+mshape:TrustedIssuerListShape
+  sh:property [
+    sh:path rdf:type ;
+    sh:hasValue mort:TrustedIssuerList ;
+    sh:in ( mort:TrustedIssuerList schema:ItemList ) ;
+  ] ;
+  sh:property [
+    sh:path schema:datePublished ;
+    sh:lessThan schema:validThrough ;
+  ] ;
+  sh:property [
+    sh:path schema:validThrough ;
+    sh:message "a trusted-issuer list must say until when it is in force" ;
+  ] .
+
+# schema:item: The issuer's WebID.
+# schema:identifier: The reference of the reliance agreement behind the entry.
+mshape:TrustedIssuerEntryShape
+  sh:property [
+    sh:path rdf:type ;
+    sh:hasValue schema:ListItem ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+  ] ;
+  sh:property [
+    sh:path schema:validFrom ;
+    sh:lessThan schema:validThrough ;
+  ] .

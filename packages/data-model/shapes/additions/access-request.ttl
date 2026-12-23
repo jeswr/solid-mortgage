@@ -1,0 +1,6 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# AccessRequestShape: An access request an organisation posts to the borrower's inbox/: an ODRL
+# Request naming the resources, the actions, the purpose, the end and any onward recipients (further
+# permissions whose assignee differs from the policy's).
+# schema:identifier: The grant code shown in the Lens (G1 to G8).

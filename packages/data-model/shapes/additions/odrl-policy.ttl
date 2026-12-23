@@ -1,0 +1,5 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# OdrlPolicyShape: policies/<grant>: the ODRL Agreement the wallet writes with each grant.
+# dcterms:source is the request it answers.
+# schema:identifier: The grant code shown in the Lens (G1 to G8).

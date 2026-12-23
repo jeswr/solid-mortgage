@@ -1,0 +1,5 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# CreditReportShape: The lender's own record of the merged report it ordered (loan file, never the
+# borrower's pod). dcterms:creator is the consumer reporting agency; mort:authorisedBy is the
+# borrower's consent record for the hard inquiry.

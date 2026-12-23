@@ -1,0 +1,7 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+
+# AdverseActionNoticeShape: loans/<creditor>/adverse-action: a creditor's notice that it declined an
+# application, with the principal reasons (12 CFR 1002.9) and the credit score it used (15 U.S.C.
+# 1681m(a)); flows.md section 4, step 9.
+# mort:adverseActionReason: Reg B asks for the principal reasons; four is the customary maximum.
+# schema:description: The ECOA notice and the consumer's right to a free copy of the report.

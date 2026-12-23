@@ -1,0 +1,4441 @@
+@prefix cred: <https://www.w3.org/2018/credentials#> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
+@prefix mortsh: <https://solid-mortgage-vocab.vercel.app/mort/shapes#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix schema: <https://schema.org/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+#################################################################
+### Ontology
+#################################################################
+
+<https://solid-mortgage-vocab.vercel.app/mort/shapes> a owl:Ontology ;
+    rdfs:label "SHACL shapes derived from Solid Mortgage Showcase vocabulary and data model (mort)"@en ;
+    dcterms:source <https://solid-mortgage-vocab.vercel.app/mort/1.0.0> .
+
+#################################################################
+### Shapes
+#################################################################
+
+mortsh:AccessAgreementShape a sh:NodeShape ;
+    sh:codeIdentifier "AccessAgreement" ;
+    sh:name "Access agreement"@en ;
+    sh:property [ sh:class mort:GrantPermission ;
+            sh:codeIdentifier "permission" ;
+            sh:minCount 1 ;
+            sh:path <http://www.w3.org/ns/odrl/2/permission> ] ,
+        [ sh:codeIdentifier "assignee" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <http://www.w3.org/ns/odrl/2/assignee> ] ,
+        [ sh:codeIdentifier "assigner" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <http://www.w3.org/ns/odrl/2/assigner> ] ,
+        [ sh:codeIdentifier "description" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path dcterms:description ] ,
+        [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "source" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:source ] ;
+    sh:targetClass mort:AccessAgreement .
+
+mortsh:AccessConsentReceiptShape a sh:NodeShape ;
+    sh:codeIdentifier "AccessConsentReceipt" ;
+    sh:name "Access consent receipt"@en ;
+    sh:property [ sh:codeIdentifier "hasConsentStatus" ;
+            sh:in (
+                    <https://w3id.org/dpv#ConsentExpired>
+                    <https://w3id.org/dpv#ConsentGiven>
+                    <https://w3id.org/dpv#ConsentWithdrawn>
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://w3id.org/dpv#hasConsentStatus> ] ,
+        [ sh:codeIdentifier "hasDataController" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://w3id.org/dpv#hasDataController> ] ,
+        [ sh:codeIdentifier "hasDataSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://w3id.org/dpv#hasDataSubject> ] ,
+        [ sh:codeIdentifier "hasPolicy" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://w3id.org/dpv#hasPolicy> ] ,
+        [ sh:codeIdentifier "hasPurpose" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://w3id.org/dpv#hasPurpose> ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "target" ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <http://www.w3.org/ns/odrl/2/target> ] ;
+    sh:targetClass mort:AccessConsentReceipt .
+
+mortsh:AccessRequestShape a sh:NodeShape ;
+    sh:codeIdentifier "AccessRequest" ;
+    sh:name "Access request"@en ;
+    sh:property [ sh:class mort:GrantPermission ;
+            sh:codeIdentifier "permission" ;
+            sh:minCount 1 ;
+            sh:path <http://www.w3.org/ns/odrl/2/permission> ] ,
+        [ sh:codeIdentifier "assignee" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <http://www.w3.org/ns/odrl/2/assignee> ] ,
+        [ sh:codeIdentifier "assigner" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <http://www.w3.org/ns/odrl/2/assigner> ] ,
+        [ sh:codeIdentifier "description" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path dcterms:description ] ,
+        [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:AccessRequest .
+
+mortsh:AddressDataProductShape a sh:NodeShape ;
+    sh:codeIdentifier "AddressDataProduct" ;
+    sh:name "Address data product"@en ;
+    sh:property [ sh:class mort:PodDataService ;
+            sh:codeIdentifier "outputPort" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://ekgf.github.io/dprod/outputPort> ] ,
+        [ sh:codeIdentifier "dataProductOwner" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://ekgf.github.io/dprod/dataProductOwner> ] ,
+        [ sh:codeIdentifier "description" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path dcterms:description ] ,
+        [ sh:codeIdentifier "hasPolicy" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <http://www.w3.org/ns/odrl/2/hasPolicy> ] ,
+        [ sh:codeIdentifier "hasPurpose" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://w3id.org/dpv#hasPurpose> ] ,
+        [ sh:codeIdentifier "modified" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:modified ] ,
+        [ sh:codeIdentifier "purpose" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path <https://ekgf.github.io/dprod/purpose> ] ,
+        [ sh:codeIdentifier "title" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path dcterms:title ] ;
+    sh:targetClass mort:AddressDataProduct .
+
+mortsh:AddressRecordShape a sh:NodeShape ;
+    sh:codeIdentifier "AddressRecord" ;
+    sh:name "Address record"@en ;
+    sh:property [ sh:codeIdentifier "addressCountry" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:addressCountry ;
+            sh:pattern "^([A-Z]{2})$" ] ,
+        [ sh:codeIdentifier "addressLocality" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:addressLocality ] ,
+        [ sh:codeIdentifier "addressRegion" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:addressRegion ;
+            sh:pattern "^([A-Z]{2})$" ] ,
+        [ sh:codeIdentifier "fullAddress" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path <http://www.w3.org/ns/locn#fullAddress> ] ,
+        [ sh:codeIdentifier "generatedAtTime" ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path prov:generatedAtTime ] ,
+        [ sh:codeIdentifier "hasPolicy" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <http://www.w3.org/ns/odrl/2/hasPolicy> ] ,
+        [ sh:codeIdentifier "invalidatedAtTime" ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path prov:invalidatedAtTime ] ,
+        [ sh:codeIdentifier "locatorDesignator" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path <http://www.w3.org/ns/locn#locatorDesignator> ] ,
+        [ sh:codeIdentifier "locatorName" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path <http://www.w3.org/ns/locn#locatorName> ] ,
+        [ sh:codeIdentifier "modified" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:modified ] ,
+        [ sh:codeIdentifier "postalCode" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:postalCode ;
+            sh:pattern "^([0-9]{5}(-[0-9]{4})?)$" ] ,
+        [ sh:codeIdentifier "postCode" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path <http://www.w3.org/ns/locn#postCode> ] ,
+        [ sh:codeIdentifier "postName" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path <http://www.w3.org/ns/locn#postName> ] ,
+        [ sh:codeIdentifier "streetAddress" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:streetAddress ] ,
+        [ sh:codeIdentifier "thoroughfare" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path <http://www.w3.org/ns/locn#thoroughfare> ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:validFrom ] ,
+        [ sh:codeIdentifier "wasDerivedFrom" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path prov:wasDerivedFrom ] ;
+    sh:targetClass mort:AddressRecord .
+
+mortsh:AdverseActionNoticeShape a sh:NodeShape ;
+    sh:codeIdentifier "AdverseActionNotice" ;
+    sh:name "Adverse action notice"@en ;
+    sh:property [ sh:class mort:ScoreDisclosure ;
+            sh:codeIdentifier "scoreDisclosure" ;
+            sh:maxCount 1 ;
+            sh:path mort:scoreDisclosure ] ,
+        [ sh:codeIdentifier "adverseActionReason" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 4 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:adverseActionReason ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "description" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:description ] ,
+        [ sh:codeIdentifier "hasBorrower" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:AdverseActionNotice .
+
+mortsh:AgentProfileShape a sh:NodeShape ;
+    sh:codeIdentifier "AgentProfile" ;
+    sh:name "Agent profile"@en ;
+    sh:property [ sh:class mort:ProfiledAgent ;
+            sh:codeIdentifier "primaryTopic" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path foaf:primaryTopic ] ;
+    sh:targetClass mort:AgentProfile .
+
+mortsh:AppraisalCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "AppraisalCredential" ;
+    sh:name "Appraisal credential"@en ;
+    sh:property [ sh:class mort:AppraisalReport ;
+            sh:codeIdentifier "evidence" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:evidence ] ,
+        [ sh:class mort:AppraisalSubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:AppraisalCredential .
+
+mortsh:AppraisalReportShape a sh:NodeShape ;
+    sh:codeIdentifier "AppraisalReport" ;
+    sh:name "Appraisal report"@en ;
+    sh:property [ sh:class mort:LicensedAppraiser ;
+            sh:codeIdentifier "isGeneratedBy" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FND/Relations/Relations/isGeneratedBy> ] ,
+        [ sh:codeIdentifier "evaluates" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FND/Relations/Relations/evaluates> ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:issued ] ;
+    sh:targetClass mort:AppraisalReport .
+
+mortsh:AppraisalSubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "AppraisalSubject" ;
+    sh:name "Appraisal credential subject"@en ;
+    sh:property [ sh:class mort:AppraisedProperty ;
+            sh:codeIdentifier "subjectProperty" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:subjectProperty ] ;
+    sh:targetClass mort:AppraisalSubject .
+
+mortsh:AppraisedDollarValueShape a sh:NodeShape ;
+    sh:codeIdentifier "AppraisedDollarValue" ;
+    sh:name "Appraised dollar value"@en ;
+    sh:property [ sh:codeIdentifier "currency" ;
+            sh:datatype xsd:string ;
+            sh:in ( "USD" ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:currency ] ,
+        [ sh:codeIdentifier "value_" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path schema:value ] ;
+    sh:targetClass mort:AppraisedDollarValue .
+
+mortsh:AppraisedPropertyShape a sh:NodeShape ;
+    sh:codeIdentifier "AppraisedProperty" ;
+    sh:name "Appraised property"@en ;
+    sh:property [ sh:class mort:AppraisedDollarValue ;
+            sh:codeIdentifier "hasEstimatedValue" ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Assessments/hasEstimatedValue> ] ;
+    sh:targetClass mort:AppraisedProperty .
+
+mortsh:AssetCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "AssetCredential" ;
+    sh:name "Asset credential"@en ;
+    sh:property [ sh:class mort:AssetSubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:AssetCredential .
+
+mortsh:AssetSubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "AssetSubject" ;
+    sh:name "Asset credential subject"@en ;
+    sh:property [ sh:class mort:VerifiedDepositAccount ;
+            sh:codeIdentifier "owns" ;
+            sh:minCount 1 ;
+            sh:path schema:owns ] ;
+    sh:targetClass mort:AssetSubject .
+
+mortsh:AuthorisedOfficerShape a sh:NodeShape ;
+    sh:codeIdentifier "AuthorisedOfficer" ;
+    sh:name "Authorised officer"@en ;
+    sh:property [ sh:codeIdentifier "jobTitle" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:jobTitle ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:AuthorisedOfficer .
+
+mortsh:BeneficialOwnershipCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "BeneficialOwnershipCredential" ;
+    sh:name "Beneficial ownership credential"@en ;
+    sh:property [ sh:class mort:BeneficialOwnershipSubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:BeneficialOwnershipCredential .
+
+mortsh:BeneficialOwnershipSubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "BeneficialOwnershipSubject" ;
+    sh:name "Beneficial ownership credential subject"@en ;
+    sh:property [ sh:class mort:DirectOwnership ;
+            sh:codeIdentifier "hasDirectOwnership" ;
+            sh:maxCount 8 ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/OwnershipParties/hasDirectOwnership> ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:BeneficialOwnershipSubject .
+
+mortsh:BorrowerProfileShape a sh:NodeShape ;
+    sh:codeIdentifier "BorrowerProfile" ;
+    sh:name "Borrower profile"@en ;
+    sh:property [ sh:class mort:UsPostalAddress ;
+            sh:codeIdentifier "address" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:address ] ,
+        [ sh:codeIdentifier "birthDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:birthDate ] ,
+        [ sh:codeIdentifier "email" ;
+            sh:datatype xsd:string ;
+            sh:minCount 1 ;
+            sh:path schema:email ;
+            sh:pattern "^([^@\\s]+@[^@\\s]+\\.[^@\\s]+)$" ] ,
+        [ sh:codeIdentifier "maritalStatus" ;
+            sh:in (
+                    mort:MaritalStatus-Married
+                    mort:MaritalStatus-Separated
+                    mort:MaritalStatus-Unmarried
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:maritalStatus ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "telephone" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:path schema:telephone ] ;
+    sh:targetClass mort:BorrowerProfile .
+
+mortsh:BusinessLoanTermsShape a sh:NodeShape ;
+    sh:codeIdentifier "BusinessLoanTerms" ;
+    sh:name "Business loan terms"@en ;
+    sh:property [ sh:class mort:FinancialCovenant ;
+            sh:codeIdentifier "covenant" ;
+            sh:minCount 1 ;
+            sh:path mort:covenant ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "hasPrincipalAmount" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasPrincipalAmount> ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "monthlyPrincipalAndInterest" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:monthlyPrincipalAndInterest ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "hasBorrower" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
+        [ sh:codeIdentifier "interestRate" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 25.0 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path schema:interestRate ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "loanTermMonths" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 300 ;
+            sh:minCount 1 ;
+            sh:minInclusive 6 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:loanTermMonths ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:BusinessLoanTerms .
+
+mortsh:CashFlowAssessmentShape a sh:NodeShape ;
+    sh:codeIdentifier "CashFlowAssessment" ;
+    sh:name "Cash flow assessment"@en ;
+    sh:property [ sh:codeIdentifier "averageBalanceUsd" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:averageBalanceUsd ] ,
+        [ sh:codeIdentifier "checkedAt" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path mort:checkedAt ] ,
+        [ sh:codeIdentifier "covenantsMet" ;
+            sh:datatype xsd:boolean ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:covenantsMet ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "debtServiceCoverageRatio" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:debtServiceCoverageRatio ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "source" ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:source ] ,
+        [ sh:codeIdentifier "subject_" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:subject ] ;
+    sh:targetClass mort:CashFlowAssessment .
+
+mortsh:CashFlowCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "CashFlowCredential" ;
+    sh:name "Cash-flow credential"@en ;
+    sh:property [ sh:class mort:CashFlowSubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:CashFlowCredential .
+
+mortsh:CashFlowRecordShape a sh:NodeShape ;
+    sh:codeIdentifier "CashFlowRecord" ;
+    sh:name "Cash flow record"@en ;
+    sh:property [ sh:class mort:MonthlyCashFlow ;
+            sh:codeIdentifier "monthlyCashFlow" ;
+            sh:maxCount 36 ;
+            sh:minCount 1 ;
+            sh:path mort:monthlyCashFlow ] ,
+        [ sh:codeIdentifier "accountLast4" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:accountLast4 ;
+            sh:pattern "^([0-9]{4})$" ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "subject_" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:subject ] ;
+    sh:targetClass mort:CashFlowRecord .
+
+mortsh:CashFlowSubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "CashFlowSubject" ;
+    sh:name "Cash-flow credential subject"@en ;
+    sh:property [ sh:class mort:DepositStream ;
+            sh:codeIdentifier "depositStream" ;
+            sh:maxCount 8 ;
+            sh:minCount 1 ;
+            sh:path mort:depositStream ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "averageDailyBalance" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:averageDailyBalance ] ,
+        [ sh:class mort:VerifiedDepositAccount ;
+            sh:codeIdentifier "owns" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:owns ] ,
+        [ sh:codeIdentifier "cashFlowScoreValue" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 850 ;
+            sh:minCount 1 ;
+            sh:minInclusive 300 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:cashFlowScoreValue ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "nsf90Count" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 99 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:nsf90Count ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "observationMonths" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 36 ;
+            sh:minCount 1 ;
+            sh:minInclusive 1 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:observationMonths ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "scoreModel" ;
+            sh:in (
+                    mort:ScoreModel-CashFlowV1
+                    mort:ScoreModel-ClassicFICO
+                    mort:ScoreModel-FICO8
+                    mort:ScoreModel-VantageScore4
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:scoreModel ] ;
+    sh:targetClass mort:CashFlowSubject .
+
+mortsh:CddDecisionRecordShape a sh:NodeShape ;
+    sh:codeIdentifier "CddDecisionRecord" ;
+    sh:name "Customer due diligence decision record"@en ;
+    sh:property [ sh:codeIdentifier "cddCheckDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:cddCheckDate ] ,
+        [ sh:codeIdentifier "cddDecisionStatus" ;
+            sh:in (
+                    mort:CddDecisionStatus-Declined
+                    mort:CddDecisionStatus-Opened
+                    mort:CddDecisionStatus-PendingReview
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:cddDecisionStatus ] ,
+        [ sh:codeIdentifier "checkedCredential" ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path mort:checkedCredential ] ,
+        [ sh:codeIdentifier "controlPerson" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:controlPerson ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "identifiedBeneficialOwner" ;
+            sh:datatype xsd:string ;
+            sh:minLength 1 ;
+            sh:path mort:identifiedBeneficialOwner ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "subject_" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:subject ] ;
+    sh:targetClass mort:CddDecisionRecord .
+
+mortsh:ClaimCaseShape a sh:NodeShape ;
+    sh:codeIdentifier "ClaimCase" ;
+    sh:name "Claim case"@en ;
+    sh:property [ sh:codeIdentifier "about" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:about ] ,
+        [ sh:codeIdentifier "acceptedOffer" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:acceptedOffer ] ,
+        [ sh:codeIdentifier "actionStatus" ;
+            sh:in ( schema:ActiveActionStatus schema:CompletedActionStatus ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:actionStatus ] ,
+        [ sh:codeIdentifier "customer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:customer ] ,
+        [ sh:codeIdentifier "description" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:description ] ,
+        [ sh:codeIdentifier "hasPolicy" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <http://www.w3.org/ns/odrl/2/hasPolicy> ] ,
+        [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "modified" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:modified ] ,
+        [ sh:codeIdentifier "type_" ;
+            sh:in ( mort:CaseKind-InsuranceClaim mort:CaseKind-RepairJob ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:type ] ;
+    sh:targetClass mort:ClaimCase .
+
+mortsh:ClosedEndCreditDisclosureShape a sh:NodeShape ;
+    sh:codeIdentifier "ClosedEndCreditDisclosure" ;
+    sh:name "Closed-end credit disclosure"@en ;
+    sh:property [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "amountFinanced" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:amountFinanced ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "financeCharge" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:financeCharge ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "loanPaymentAmount" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:loanPaymentAmount ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "totalOfPayments" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:totalOfPayments ] ,
+        [ sh:codeIdentifier "annualPercentageRate" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 36.0 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:annualPercentageRate ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "description" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:description ] ,
+        [ sh:codeIdentifier "hasBorrower" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "numberOfLoanPayments" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 60 ;
+            sh:minCount 1 ;
+            sh:minInclusive 1 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path schema:numberOfLoanPayments ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "paymentIntervalDays" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 31 ;
+            sh:minCount 1 ;
+            sh:minInclusive 1 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:paymentIntervalDays ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ;
+    sh:targetClass mort:ClosedEndCreditDisclosure .
+
+mortsh:ClosingDisclosureShape a sh:NodeShape ;
+    sh:codeIdentifier "ClosingDisclosure" ;
+    sh:name "Closing Disclosure"@en ;
+    sh:property [ sh:class mort:CollateralProperty ;
+            sh:codeIdentifier "subjectProperty" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:subjectProperty ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "cashToClose" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:cashToClose ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "estimatedTotalMonthlyPayment" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:estimatedTotalMonthlyPayment ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "hasPrincipalAmount" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasPrincipalAmount> ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "hasTotalClosingCosts" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasTotalClosingCosts> ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "monthlyPrincipalAndInterest" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:monthlyPrincipalAndInterest ] ,
+        [ sh:codeIdentifier "annualPercentageRate" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 40.0 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:annualPercentageRate ] ,
+        [ sh:codeIdentifier "closingDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:closingDate ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "disbursementDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:path mort:disbursementDate ] ,
+        [ sh:codeIdentifier "hasBorrower" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
+        [ sh:codeIdentifier "interestRate" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 25.0 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path schema:interestRate ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "loanTermMonths" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 480 ;
+            sh:minCount 1 ;
+            sh:minInclusive 12 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:loanTermMonths ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "receivedDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:path mort:receivedDate ] ;
+    sh:targetClass mort:ClosingDisclosure .
+
+mortsh:ClosingRecordShape a sh:NodeShape ;
+    sh:codeIdentifier "ClosingRecord" ;
+    sh:name "Closing record"@en ;
+    sh:property [ sh:class mort:CollateralProperty ;
+            sh:codeIdentifier "subjectProperty" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:subjectProperty ] ,
+        [ sh:class mort:NamedOrganization ;
+            sh:codeIdentifier "isServicedBy" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/isServicedBy> ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "hasPrincipalAmount" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasPrincipalAmount> ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "hasTotalClosingCosts" ;
+            sh:maxCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasTotalClosingCosts> ] ,
+        [ sh:codeIdentifier "closingDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:closingDate ] ,
+        [ sh:codeIdentifier "eNoteReference" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:eNoteReference ] ,
+        [ sh:codeIdentifier "hasBorrower" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
+        [ sh:codeIdentifier "interestRate" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 25.0 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path schema:interestRate ] ,
+        [ sh:codeIdentifier "loanTermMonths" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 480 ;
+            sh:minCount 1 ;
+            sh:minInclusive 12 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:loanTermMonths ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "recordingReference" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:recordingReference ] ;
+    sh:targetClass mort:ClosingRecord .
+
+mortsh:CollateralPropertyShape a sh:NodeShape ;
+    sh:codeIdentifier "CollateralProperty" ;
+    sh:name "Collateral property"@en ;
+    sh:property [ sh:class mort:AppraisedDollarValue ;
+            sh:codeIdentifier "hasEstimatedValue" ;
+            sh:maxCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Assessments/hasEstimatedValue> ] ,
+        [ sh:class mort:UsPostalAddress ;
+            sh:codeIdentifier "address" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:address ] ;
+    sh:targetClass mort:CollateralProperty .
+
+mortsh:ContactDetailsShape a sh:NodeShape ;
+    sh:codeIdentifier "ContactDetails" ;
+    sh:name "Contact details"@en ;
+    sh:property [ sh:class mort:UsPostalAddress ;
+            sh:codeIdentifier "address" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:address ] ,
+        [ sh:codeIdentifier "email" ;
+            sh:datatype xsd:string ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:email ] ,
+        [ sh:codeIdentifier "telephone" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:telephone ] ;
+    sh:targetClass mort:ContactDetails .
+
+mortsh:CredentialPointerShape a sh:NodeShape ;
+    sh:codeIdentifier "CredentialPointer" ;
+    sh:name "Credential pointer"@en ;
+    sh:property [ sh:codeIdentifier "asOf" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path mort:asOf ] ,
+        [ sh:codeIdentifier "checkedAt" ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path mort:checkedAt ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "sha256" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:sha256 ;
+            sh:pattern "^([0-9a-f]{64})$" ] ,
+        [ sh:codeIdentifier "signatureVerified" ;
+            sh:datatype xsd:boolean ;
+            sh:maxCount 1 ;
+            sh:path mort:signatureVerified ] ,
+        [ sh:codeIdentifier "statusChecked" ;
+            sh:datatype xsd:boolean ;
+            sh:maxCount 1 ;
+            sh:path mort:statusChecked ] ,
+        [ sh:codeIdentifier "type_" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:type ] ,
+        [ sh:codeIdentifier "url" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:url ] ;
+    sh:targetClass mort:CredentialPointer .
+
+mortsh:CredentialStatusEntryShape a sh:NodeShape ;
+    sh:codeIdentifier "CredentialStatusEntry" ;
+    sh:name "Credential status entry"@en ;
+    sh:property [ sh:codeIdentifier "statusListCredential" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://www.w3.org/ns/credentials/status#statusListCredential> ] ,
+        [ sh:codeIdentifier "statusListIndex" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://www.w3.org/ns/credentials/status#statusListIndex> ;
+            sh:pattern "^((0|[1-9][0-9]*))$" ] ,
+        [ sh:codeIdentifier "statusPurpose" ;
+            sh:datatype xsd:string ;
+            sh:in ( "revocation" "suspension" ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://www.w3.org/ns/credentials/status#statusPurpose> ] ;
+    sh:targetClass mort:CredentialStatusEntry .
+
+mortsh:CreditReportShape a sh:NodeShape ;
+    sh:codeIdentifier "CreditReport" ;
+    sh:name "Credit report"@en ;
+    sh:property [ sh:class mort:ScoreDisclosure ;
+            sh:codeIdentifier "scoreDisclosure" ;
+            sh:maxCount 3 ;
+            sh:minCount 1 ;
+            sh:path mort:scoreDisclosure ] ,
+        [ sh:codeIdentifier "authorisedBy" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path mort:authorisedBy ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "hasBorrower" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
+        [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "permissiblePurpose" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:permissiblePurpose ] ,
+        [ sh:codeIdentifier "totalMonthlyDebtUsd" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 9999 ;
+            sh:minInclusive 0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:totalMonthlyDebtUsd ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ;
+    sh:targetClass mort:CreditReport .
+
+mortsh:CreditScoreCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "CreditScoreCredential" ;
+    sh:name "Credit score credential"@en ;
+    sh:property [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:class mort:CreditScoreSubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:CreditScoreCredential .
+
+mortsh:CreditScoreNoticeShape a sh:NodeShape ;
+    sh:codeIdentifier "CreditScoreNotice" ;
+    sh:name "Credit score notice"@en ;
+    sh:property [ sh:class mort:ScoreDisclosure ;
+            sh:codeIdentifier "scoreDisclosure" ;
+            sh:maxCount 3 ;
+            sh:minCount 1 ;
+            sh:path mort:scoreDisclosure ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "description" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:description ] ,
+        [ sh:codeIdentifier "hasBorrower" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:CreditScoreNotice .
+
+mortsh:CreditScoreSubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "CreditScoreSubject" ;
+    sh:name "Credit score credential subject"@en ;
+    sh:property [ sh:codeIdentifier "creditScoreValue" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 850 ;
+            sh:minCount 1 ;
+            sh:minInclusive 300 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:creditScoreValue ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "scoreModel" ;
+            sh:in (
+                    mort:ScoreModel-CashFlowV1
+                    mort:ScoreModel-ClassicFICO
+                    mort:ScoreModel-FICO8
+                    mort:ScoreModel-VantageScore4
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:scoreModel ] ,
+        [ sh:codeIdentifier "totalMonthlyDebtUsd" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 9999 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:totalMonthlyDebtUsd ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ;
+    sh:targetClass mort:CreditScoreSubject .
+
+mortsh:DamageReportShape a sh:NodeShape ;
+    sh:codeIdentifier "DamageReport" ;
+    sh:name "Damage report"@en ;
+    sh:property [ sh:class mort:IdentifiedVehicle ;
+            sh:codeIdentifier "vehicle" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:vehicle ] ,
+        [ sh:codeIdentifier "about" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:about ] ,
+        [ sh:codeIdentifier "created" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:created ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "damageItem" ;
+            sh:datatype xsd:string ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:damageItem ] ,
+        [ sh:codeIdentifier "description" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:description ] ,
+        [ sh:codeIdentifier "image" ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:image ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:DamageReport .
+
+mortsh:DeliveredDocumentShape a sh:NodeShape ;
+    sh:codeIdentifier "DeliveredDocument" ;
+    sh:name "Delivered document"@en ;
+    sh:property [ sh:class mort:CollateralProperty ;
+            sh:codeIdentifier "subjectProperty" ;
+            sh:maxCount 1 ;
+            sh:path mort:subjectProperty ] ,
+        [ sh:codeIdentifier "about" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:about ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "description" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:description ] ,
+        [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "sha256" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:path schema:sha256 ;
+            sh:pattern "^([0-9a-f]{64})$" ] ;
+    sh:targetClass mort:DeliveredDocument .
+
+mortsh:DepositStreamShape a sh:NodeShape ;
+    sh:codeIdentifier "DepositStream" ;
+    sh:name "Deposit stream"@en ;
+    sh:property [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "amount" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:amount ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:DepositStream .
+
+mortsh:DirectOwnershipShape a sh:NodeShape ;
+    sh:codeIdentifier "DirectOwnership" ;
+    sh:name "Direct ownership"@en ;
+    sh:property [ sh:class mort:EntityOwner ;
+            sh:codeIdentifier "hasOwningEntity" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/OwnershipParties/hasOwningEntity> ] ,
+        [ sh:codeIdentifier "hasOwnershipPercentage" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 100.0 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LEIEntities/hasOwnershipPercentage> ] ,
+        [ sh:codeIdentifier "ownershipPercentageBps" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 10000 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:ownershipPercentageBps ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ;
+    sh:targetClass mort:DirectOwnership .
+
+mortsh:EmploymentIncomeCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "EmploymentIncomeCredential" ;
+    sh:name "Employment income credential"@en ;
+    sh:property [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:class mort:EmploymentIncomeSubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "evidence" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:evidence ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:EmploymentIncomeCredential .
+
+mortsh:EmploymentIncomeSubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "EmploymentIncomeSubject" ;
+    sh:name "Employment income credential subject"@en ;
+    sh:property [ sh:class mort:NamedOrganization ;
+            sh:codeIdentifier "worksFor" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:worksFor ] ,
+        [ sh:codeIdentifier "jobTitle" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:jobTitle ] ,
+        [ sh:codeIdentifier "monthlyGrossIncomeUsd" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 9999 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:monthlyGrossIncomeUsd ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "startDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:startDate ] ;
+    sh:targetClass mort:EmploymentIncomeSubject .
+
+mortsh:EntityOwnerShape a sh:NodeShape ;
+    sh:codeIdentifier "EntityOwner" ;
+    sh:name "Entity owner"@en ;
+    sh:property [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:EntityOwner .
+
+mortsh:EscrowAccountStatementShape a sh:NodeShape ;
+    sh:codeIdentifier "EscrowAccountStatement" ;
+    sh:name "Escrow account statement"@en ;
+    sh:property [ sh:class mort:LineItem ;
+            sh:codeIdentifier "lineItem" ;
+            sh:minCount 1 ;
+            sh:path mort:lineItem ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "monthlyEscrowPayment" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:monthlyEscrowPayment ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "hasBorrower" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:EscrowAccountStatement .
+
+mortsh:EvidenceOfInsuranceCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "EvidenceOfInsuranceCredential" ;
+    sh:name "Evidence of insurance credential"@en ;
+    sh:property [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:class mort:EvidenceOfInsuranceSubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "evidence" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:evidence ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:EvidenceOfInsuranceCredential .
+
+mortsh:EvidenceOfInsuranceSubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "EvidenceOfInsuranceSubject" ;
+    sh:name "Evidence of insurance credential subject"@en ;
+    sh:property [ sh:class mort:CollateralProperty ;
+            sh:codeIdentifier "subjectProperty" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:subjectProperty ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "annualPremium" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:annualPremium ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "deductible" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:deductible ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "dwellingCoverage" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:dwellingCoverage ] ,
+        [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "mortgageeClause" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:mortgageeClause ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:validFrom ] ,
+        [ sh:codeIdentifier "validThrough" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:validThrough ] ;
+    sh:targetClass mort:EvidenceOfInsuranceSubject .
+
+mortsh:FinancialCovenantShape a sh:NodeShape ;
+    sh:codeIdentifier "FinancialCovenant" ;
+    sh:name "Financial covenant"@en ;
+    sh:property [ sh:codeIdentifier "covenantMetric" ;
+            sh:in (
+                    mort:CovenantMetric-DebtServiceCoverage
+                    mort:CovenantMetric-MinimumAverageBalance
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:covenantMetric ] ,
+        [ sh:codeIdentifier "covenantThreshold" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:covenantThreshold ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:FinancialCovenant .
+
+mortsh:FloorSizeShape a sh:NodeShape ;
+    sh:codeIdentifier "FloorSize" ;
+    sh:name "Floor size"@en ;
+    sh:property [ sh:codeIdentifier "unitCode" ;
+            sh:datatype xsd:string ;
+            sh:in ( "FTK" ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:unitCode ] ,
+        [ sh:codeIdentifier "value_" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minInclusive 1.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path schema:value ] ;
+    sh:targetClass mort:FloorSize .
+
+mortsh:GrantConstraintShape a sh:NodeShape ;
+    sh:codeIdentifier "GrantConstraint" ;
+    sh:name "Grant constraint"@en ;
+    sh:property [ sh:codeIdentifier "leftOperand" ;
+            sh:in (
+                    <http://www.w3.org/ns/odrl/2/count>
+                    <http://www.w3.org/ns/odrl/2/dateTime>
+                    <http://www.w3.org/ns/odrl/2/event>
+                    <http://www.w3.org/ns/odrl/2/purpose>
+                    <http://www.w3.org/ns/odrl/2/timeInterval>
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <http://www.w3.org/ns/odrl/2/leftOperand> ] ,
+        [ sh:codeIdentifier "operator" ;
+            sh:in (
+                    <http://www.w3.org/ns/odrl/2/eq>
+                    <http://www.w3.org/ns/odrl/2/lt>
+                    <http://www.w3.org/ns/odrl/2/lteq>
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <http://www.w3.org/ns/odrl/2/operator> ] ;
+    sh:targetClass mort:GrantConstraint .
+
+mortsh:GrantPermissionShape a sh:NodeShape ;
+    sh:codeIdentifier "GrantPermission" ;
+    sh:name "Grant permission"@en ;
+    sh:property [ sh:class mort:GrantConstraint ;
+            sh:codeIdentifier "constraint" ;
+            sh:path <http://www.w3.org/ns/odrl/2/constraint> ] ,
+        [ sh:codeIdentifier "action" ;
+            sh:in (
+                    <http://www.w3.org/ns/odrl/2/append>
+                    <http://www.w3.org/ns/odrl/2/read>
+                    <http://www.w3.org/ns/odrl/2/write>
+                ) ;
+            sh:maxCount 3 ;
+            sh:minCount 1 ;
+            sh:path <http://www.w3.org/ns/odrl/2/action> ] ,
+        [ sh:codeIdentifier "assignee" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <http://www.w3.org/ns/odrl/2/assignee> ] ,
+        [ sh:codeIdentifier "target" ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <http://www.w3.org/ns/odrl/2/target> ] ;
+    sh:targetClass mort:GrantPermission .
+
+mortsh:HomeFactsShape a sh:NodeShape ;
+    sh:codeIdentifier "HomeFacts" ;
+    sh:name "Home facts"@en ;
+    sh:property [ sh:class mort:FloorSize ;
+            sh:codeIdentifier "floorSize" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:floorSize ] ,
+        [ sh:class mort:UsPostalAddress ;
+            sh:codeIdentifier "address" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:address ] ,
+        [ sh:codeIdentifier "constructionType" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:constructionType ] ,
+        [ sh:codeIdentifier "legalDescription" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:legalDescription ] ,
+        [ sh:codeIdentifier "numberOfBathroomsTotal" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 50 ;
+            sh:minInclusive 0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path schema:numberOfBathroomsTotal ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "numberOfBedrooms" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 50 ;
+            sh:minInclusive 0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path schema:numberOfBedrooms ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "parcelNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:parcelNumber ] ,
+        [ sh:codeIdentifier "roofType" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:roofType ] ,
+        [ sh:codeIdentifier "yearBuilt" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 2100 ;
+            sh:minCount 1 ;
+            sh:minInclusive 1600 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path schema:yearBuilt ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ;
+    sh:targetClass mort:HomeFacts .
+
+mortsh:IdentifiedVehicleShape a sh:NodeShape ;
+    sh:codeIdentifier "IdentifiedVehicle" ;
+    sh:name "Identified vehicle"@en ;
+    sh:property [ sh:codeIdentifier "color" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:color ] ,
+        [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "vehicleIdentificationNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:path schema:vehicleIdentificationNumber ;
+            sh:pattern "^([A-Z0-9]{17})$" ] ;
+    sh:targetClass mort:IdentifiedVehicle .
+
+mortsh:IdentityCheckShape a sh:NodeShape ;
+    sh:codeIdentifier "IdentityCheck" ;
+    sh:name "Identity check"@en ;
+    sh:property [ sh:codeIdentifier "checkedAttribute" ;
+            sh:maxCount 4 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path mort:checkedAttribute ] ,
+        [ sh:codeIdentifier "checkMethod" ;
+            sh:in (
+                    mort:IdentityCheckMethod-Documentary
+                    mort:IdentityCheckMethod-GovernmentList
+                    mort:IdentityCheckMethod-NonDocumentary
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:checkMethod ] ,
+        [ sh:codeIdentifier "date" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:date ] ,
+        [ sh:codeIdentifier "description" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:maxLength 200 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:description ] ;
+    sh:targetClass mort:IdentityCheck .
+
+mortsh:IdentityCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "IdentityCredential" ;
+    sh:name "Identity credential"@en ;
+    sh:property [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:class mort:IdentitySubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "evidence" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:evidence ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:IdentityCredential .
+
+mortsh:IdentitySubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "IdentitySubject" ;
+    sh:name "Identity credential subject"@en ;
+    sh:property [ sh:class mort:UsPostalAddress ;
+            sh:codeIdentifier "address" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:address ] ,
+        [ sh:codeIdentifier "birthDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:birthDate ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "taxIdLast4" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:taxIdLast4 ;
+            sh:pattern "^([0-9]{4})$" ] ;
+    sh:targetClass mort:IdentitySubject .
+
+mortsh:IllustrativeLeiShape a sh:NodeShape ;
+    sh:codeIdentifier "IllustrativeLei" ;
+    sh:name "Illustrative LEI"@en ;
+    sh:property [ sh:codeIdentifier "hasTextValue" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://www.omg.org/spec/Commons/TextDatatype/hasTextValue> ;
+            sh:pattern "^([0-9A-Z]{18}[0-9]{2})$" ] ,
+        [ sh:codeIdentifier "isIllustrativeLei" ;
+            sh:datatype xsd:boolean ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:isIllustrativeLei ] ;
+    sh:targetClass mort:IllustrativeLei .
+
+mortsh:InboxMessageShape a sh:NodeShape ;
+    sh:codeIdentifier "InboxMessage" ;
+    sh:name "Inbox message"@en ;
+    sh:property [ sh:codeIdentifier "actor" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://www.w3.org/ns/activitystreams#actor> ] ,
+        [ sh:codeIdentifier "inReplyTo" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://www.w3.org/ns/activitystreams#inReplyTo> ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "object_" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://www.w3.org/ns/activitystreams#object> ] ,
+        [ sh:codeIdentifier "published" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path <https://www.w3.org/ns/activitystreams#published> ] ,
+        [ sh:codeIdentifier "summary" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path <https://www.w3.org/ns/activitystreams#summary> ] ,
+        [ sh:codeIdentifier "type_" ;
+            sh:in (
+                    mort:MessageKind-AppraisalDelivery
+                    mort:MessageKind-CasefileSubmission
+                    mort:MessageKind-ClosingConfirmation
+                    mort:MessageKind-ClosingInstructions
+                    mort:MessageKind-CommitmentDelivery
+                    mort:MessageKind-CreditReportDelivery
+                    mort:MessageKind-CreditReportOrder
+                    mort:MessageKind-FindingsDelivery
+                    mort:MessageKind-LoanDelivery
+                    mort:MessageKind-PayoutConfirmation
+                    mort:MessageKind-PurchaseConfirmation
+                    mort:MessageKind-RecordingConfirmation
+                    mort:MessageKind-RecordingSubmission
+                    mort:MessageKind-RefreshDelivery
+                    mort:MessageKind-RefreshRequest
+                    mort:MessageKind-RepairAuthorisation
+                    mort:MessageKind-RepairCompletion
+                    mort:MessageKind-RepairReferral
+                    mort:MessageKind-RepaymentFurnishing
+                    mort:MessageKind-ScoreDelivery
+                    mort:MessageKind-ScoreInquiry
+                    mort:MessageKind-ServiceOrder
+                    mort:MessageKind-ServicingBoarding
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:type ] ;
+    sh:targetClass mort:InboxMessage .
+
+mortsh:KycAttestationCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "KycAttestationCredential" ;
+    sh:name "KYC attestation credential"@en ;
+    sh:property [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:class mort:KycAttestationSubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:KycAttestationCredential .
+
+mortsh:KycAttestationSubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "KycAttestationSubject" ;
+    sh:name "KYC attestation subject"@en ;
+    sh:property [ sh:class mort:IdentityCheck ;
+            sh:codeIdentifier "identityCheck" ;
+            sh:maxCount 8 ;
+            sh:minCount 1 ;
+            sh:path mort:identityCheck ] ,
+        [ sh:class mort:UsPostalAddress ;
+            sh:codeIdentifier "address" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:address ] ,
+        [ sh:codeIdentifier "birthDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:birthDate ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:KycAttestationSubject .
+
+mortsh:LicensedAppraiserShape a sh:NodeShape ;
+    sh:codeIdentifier "LicensedAppraiser" ;
+    sh:name "Licensed appraiser"@en ;
+    sh:property [ sh:codeIdentifier "appraiserLicenseId" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 4 ;
+            sh:path mort:appraiserLicenseId ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:LicensedAppraiser .
+
+mortsh:LineItemShape a sh:NodeShape ;
+    sh:codeIdentifier "LineItem" ;
+    sh:name "Named amount"@en ;
+    sh:property [ sh:codeIdentifier "currency" ;
+            sh:datatype xsd:string ;
+            sh:in ( "USD" ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:currency ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "value_" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path schema:value ] ;
+    sh:targetClass mort:LineItem .
+
+mortsh:LoanEstimateShape a sh:NodeShape ;
+    sh:codeIdentifier "LoanEstimate" ;
+    sh:name "Loan Estimate"@en ;
+    sh:property [ sh:class mort:CollateralProperty ;
+            sh:codeIdentifier "subjectProperty" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:subjectProperty ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "cashToClose" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:cashToClose ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "estimatedTotalMonthlyPayment" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:estimatedTotalMonthlyPayment ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "hasPrincipalAmount" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasPrincipalAmount> ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "hasTotalClosingCosts" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasTotalClosingCosts> ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "monthlyPrincipalAndInterest" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:monthlyPrincipalAndInterest ] ,
+        [ sh:codeIdentifier "annualPercentageRate" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 40.0 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:annualPercentageRate ] ,
+        [ sh:codeIdentifier "applicationDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:applicationDate ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "expires" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:expires ] ,
+        [ sh:codeIdentifier "hasBorrower" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
+        [ sh:codeIdentifier "intentToProceedDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:path mort:intentToProceedDate ] ,
+        [ sh:codeIdentifier "interestRate" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 25.0 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path schema:interestRate ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "loanTermMonths" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 480 ;
+            sh:minCount 1 ;
+            sh:minInclusive 12 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:loanTermMonths ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:LoanEstimate .
+
+mortsh:LoanPaymentHistoryShape a sh:NodeShape ;
+    sh:codeIdentifier "LoanPaymentHistory" ;
+    sh:name "Loan payment history"@en ;
+    sh:property [ sh:codeIdentifier "endDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:endDate ] ,
+        [ sh:codeIdentifier "latePaymentCount" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 999 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:latePaymentCount ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "onTimePaymentCount" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 999 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:onTimePaymentCount ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "scheduledPaymentCount" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 999 ;
+            sh:minCount 1 ;
+            sh:minInclusive 1 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:scheduledPaymentCount ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "servicedLoan" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path mort:servicedLoan ] ,
+        [ sh:codeIdentifier "startDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:startDate ] ;
+    sh:targetClass mort:LoanPaymentHistory .
+
+mortsh:LoanTransferNoticeShape a sh:NodeShape ;
+    sh:codeIdentifier "LoanTransferNotice" ;
+    sh:name "Loan transfer notice"@en ;
+    sh:property [ sh:class mort:NamedOrganization ;
+            sh:codeIdentifier "transferee" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:transferee ] ,
+        [ sh:class mort:NamedOrganization ;
+            sh:codeIdentifier "transferor" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:transferor ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "description" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:description ] ,
+        [ sh:codeIdentifier "hasBorrower" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "paymentProtectionEnds" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:path mort:paymentProtectionEnds ] ,
+        [ sh:codeIdentifier "telephone" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:telephone ] ,
+        [ sh:codeIdentifier "transferEffectiveDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:transferEffectiveDate ] ,
+        [ sh:codeIdentifier "type_" ;
+            sh:in (
+                    mort:NoticeKind-OwnershipTransfer
+                    mort:NoticeKind-ServicingTransferFromTransferee
+                    mort:NoticeKind-ServicingTransferFromTransferor
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:type ] ;
+    sh:targetClass mort:LoanTransferNotice .
+
+mortsh:MonthlyCashFlowShape a sh:NodeShape ;
+    sh:codeIdentifier "MonthlyCashFlow" ;
+    sh:name "Monthly cash flow"@en ;
+    sh:property [ sh:codeIdentifier "closingBalanceUsd" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:closingBalanceUsd ] ,
+        [ sh:codeIdentifier "debtServiceUsd" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:debtServiceUsd ] ,
+        [ sh:codeIdentifier "inflowUsd" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:inflowUsd ] ,
+        [ sh:codeIdentifier "outflowUsd" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:outflowUsd ] ,
+        [ sh:codeIdentifier "periodStart" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:periodStart ] ;
+    sh:targetClass mort:MonthlyCashFlow .
+
+mortsh:MortgageApplicationShape a sh:NodeShape ;
+    sh:codeIdentifier "MortgageApplication" ;
+    sh:name "Mortgage application"@en ;
+    sh:property [ sh:class mort:CollateralProperty ;
+            sh:codeIdentifier "subjectProperty" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:subjectProperty ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "hasRequestedAmount" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/hasRequestedAmount> ] ,
+        [ sh:codeIdentifier "created" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:created ] ,
+        [ sh:codeIdentifier "isSubmittedBy" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Reporting/isSubmittedBy> ] ,
+        [ sh:codeIdentifier "loanTermMonths" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 480 ;
+            sh:minCount 1 ;
+            sh:minInclusive 12 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:loanTermMonths ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "type_" ;
+            sh:in (
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-adjustableRate>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-fixedRate>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-graduatedPayment>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-graduatedPaymentAdjustable>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-growingEquity>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-rateImprovement>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-step>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/CashOutStatus-CashOut>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/CashOutStatus-LimitedCashOut>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/CashOutStatus-NoCashOut>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/MortgageLoanPurpose-BusinessOrCommercial>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/MortgageLoanPurpose-DwellingConstruction>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/MortgageLoanPurpose-HomeImprovement>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/MortgageLoanPurpose-LoanRefinancing>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/MortgageLoanPurpose-MortgageModification>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/MortgageLoanPurpose-RealPropertyPurchase>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/PropertyUsage-investment>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/PropertyUsage-primaryResidence>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/PropertyUsage-secondHome>
+                ) ;
+            sh:maxCount 4 ;
+            sh:minCount 3 ;
+            sh:path dcterms:type ] ;
+    sh:targetClass mort:MortgageApplication .
+
+mortsh:MotorIncidentReportShape a sh:NodeShape ;
+    sh:codeIdentifier "MotorIncidentReport" ;
+    sh:name "Motor incident report"@en ;
+    sh:property [ sh:class mort:IdentifiedVehicle ;
+            sh:codeIdentifier "vehicle" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:vehicle ] ,
+        [ sh:codeIdentifier "created" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:created ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "description" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:description ] ,
+        [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "image" ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:image ] ,
+        [ sh:codeIdentifier "location" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:location ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "occurredAt" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path mort:occurredAt ] ,
+        [ sh:codeIdentifier "otherParty" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path mort:otherParty ] ;
+    sh:targetClass mort:MotorIncidentReport .
+
+mortsh:MotorPolicyCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "MotorPolicyCredential" ;
+    sh:name "Motor policy credential"@en ;
+    sh:property [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:class mort:MotorPolicySubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "evidence" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:evidence ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:MotorPolicyCredential .
+
+mortsh:MotorPolicySubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "MotorPolicySubject" ;
+    sh:name "Motor policy credential subject"@en ;
+    sh:property [ sh:class mort:IdentifiedVehicle ;
+            sh:codeIdentifier "vehicle" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:vehicle ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "deductible" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:deductible ] ,
+        [ sh:codeIdentifier "coverage" ;
+            sh:datatype xsd:string ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:coverage ] ,
+        [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:validFrom ] ,
+        [ sh:codeIdentifier "validThrough" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:validThrough ] ;
+    sh:targetClass mort:MotorPolicySubject .
+
+mortsh:NamedOrganizationShape a sh:NodeShape ;
+    sh:codeIdentifier "NamedOrganization" ;
+    sh:name "Named organisation"@en ;
+    sh:property [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:NamedOrganization .
+
+mortsh:NamedPartyShape a sh:NodeShape ;
+    sh:codeIdentifier "NamedParty" ;
+    sh:name "Named party"@en ;
+    sh:property [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:NamedParty .
+
+mortsh:OfficerAuthorisationCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "OfficerAuthorisationCredential" ;
+    sh:name "Officer authorisation credential"@en ;
+    sh:property [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:class mort:OfficerAuthorisationSubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:OfficerAuthorisationCredential .
+
+mortsh:OfficerAuthorisationSubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "OfficerAuthorisationSubject" ;
+    sh:name "Officer authorisation credential subject"@en ;
+    sh:property [ sh:class mort:AuthorisedOfficer ;
+            sh:codeIdentifier "hasCorporateOfficer" ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/Executives/hasCorporateOfficer> ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:OfficerAuthorisationSubject .
+
+mortsh:OrganisationalIdentityCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "OrganisationalIdentityCredential" ;
+    sh:name "Organisational identity credential"@en ;
+    sh:property [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:class mort:OrganisationalIdentitySubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:OrganisationalIdentityCredential .
+
+mortsh:OrganisationalIdentitySubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "OrganisationalIdentitySubject" ;
+    sh:name "Organisational identity credential subject"@en ;
+    sh:property [ sh:class mort:IllustrativeLei ;
+            sh:codeIdentifier "isIdentifiedBy" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://www.omg.org/spec/Commons/Identifiers/isIdentifiedBy> ] ,
+        [ sh:class mort:UsPostalAddress ;
+            sh:codeIdentifier "address" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:address ] ,
+        [ sh:codeIdentifier "hasLegalForm" ;
+            sh:in ( mort:EntityLegalForm-Corp mort:EntityLegalForm-LLC mort:EntityLegalForm-LLP ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LEIEntities/hasLegalForm> ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:OrganisationalIdentitySubject .
+
+mortsh:OtherPartyDetailsShape a sh:NodeShape ;
+    sh:codeIdentifier "OtherPartyDetails" ;
+    sh:name "Other party details"@en ;
+    sh:property [ sh:class mort:IdentifiedVehicle ;
+            sh:codeIdentifier "vehicle" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:vehicle ] ,
+        [ sh:codeIdentifier "created" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:created ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "insurerName" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:insurerName ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "telephone" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:telephone ;
+            sh:pattern "^(\\([0-9]{3}\\) 555-01[0-9]{2})$" ] ;
+    sh:targetClass mort:OtherPartyDetails .
+
+mortsh:PaymentMandateShape a sh:NodeShape ;
+    sh:codeIdentifier "PaymentMandate" ;
+    sh:name "Payment mandate"@en ;
+    sh:property [ sh:class mort:NamedOrganization ;
+            sh:codeIdentifier "provider" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:provider ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "amount" ;
+            sh:maxCount 1 ;
+            sh:path schema:amount ] ,
+        [ sh:codeIdentifier "accountLast4" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:accountLast4 ;
+            sh:pattern "^([0-9]{4})$" ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "debitDayOfMonth" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 28 ;
+            sh:minCount 1 ;
+            sh:minInclusive 1 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:debitDayOfMonth ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "payee" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path mort:payee ] ;
+    sh:targetClass mort:PaymentMandate .
+
+mortsh:PayoutInstructionShape a sh:NodeShape ;
+    sh:codeIdentifier "PayoutInstruction" ;
+    sh:name "Payout instruction"@en ;
+    sh:property [ sh:class mort:NamedOrganization ;
+            sh:codeIdentifier "provider" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:provider ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "amount" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:amount ] ,
+        [ sh:codeIdentifier "accountLast4" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:accountLast4 ;
+            sh:pattern "^([0-9]{4})$" ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "paymentRail" ;
+            sh:in ( mort:PaymentRail-PushToCard ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:paymentRail ] ;
+    sh:targetClass mort:PayoutInstruction .
+
+mortsh:PodDataServiceShape a sh:NodeShape ;
+    sh:codeIdentifier "PodDataService" ;
+    sh:name "Pod data service"@en ;
+    sh:property [ sh:codeIdentifier "endpointURL" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcat:endpointURL ] ;
+    sh:targetClass mort:PodDataService .
+
+mortsh:ProfiledAgentShape a sh:NodeShape ;
+    sh:codeIdentifier "ProfiledAgent" ;
+    sh:name "Profiled agent"@en ;
+    sh:property [ sh:codeIdentifier "assertionMethod" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://w3id.org/security#assertionMethod> ] ,
+        [ sh:codeIdentifier "inbox" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <http://www.w3.org/ns/ldp#inbox> ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "storage" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <http://www.w3.org/ns/pim/space#storage> ] ,
+        [ sh:codeIdentifier "titleVesting" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:titleVesting ] ,
+        [ sh:codeIdentifier "verificationMethod" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://w3id.org/security#verificationMethod> ] ;
+    sh:targetClass mort:ProfiledAgent .
+
+mortsh:PurchaseAgreementShape a sh:NodeShape ;
+    sh:codeIdentifier "PurchaseAgreement" ;
+    sh:name "Purchase agreement"@en ;
+    sh:property [ sh:class mort:CollateralProperty ;
+            sh:codeIdentifier "subjectProperty" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:subjectProperty ] ,
+        [ sh:class mort:NamedParty ;
+            sh:codeIdentifier "seller" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:seller ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "earnestMoneyDeposit" ;
+            sh:maxCount 1 ;
+            sh:path mort:earnestMoneyDeposit ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "purchasePrice" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:purchasePrice ] ,
+        [ sh:codeIdentifier "buyer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:buyer ] ,
+        [ sh:codeIdentifier "closingDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:closingDate ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:PurchaseAgreement .
+
+mortsh:RecordedInstrumentShape a sh:NodeShape ;
+    sh:codeIdentifier "RecordedInstrument" ;
+    sh:name "Recorded instrument"@en ;
+    sh:property [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "grantee" ;
+            sh:datatype xsd:string ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:grantee ] ,
+        [ sh:codeIdentifier "grantor" ;
+            sh:datatype xsd:string ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:grantor ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "parcelNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:parcelNumber ] ,
+        [ sh:codeIdentifier "recordedAt" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path mort:recordedAt ] ,
+        [ sh:codeIdentifier "recordingReference" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:recordingReference ] ;
+    sh:targetClass mort:RecordedInstrument .
+
+mortsh:RecordingReceiptShape a sh:NodeShape ;
+    sh:codeIdentifier "RecordingReceipt" ;
+    sh:name "Recording receipt"@en ;
+    sh:property [ sh:class mort:CollateralProperty ;
+            sh:codeIdentifier "subjectProperty" ;
+            sh:maxCount 1 ;
+            sh:path mort:subjectProperty ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "recordedInstrument" ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path mort:recordedInstrument ] ,
+        [ sh:codeIdentifier "recordingReference" ;
+            sh:datatype xsd:string ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:recordingReference ] ;
+    sh:targetClass mort:RecordingReceipt .
+
+mortsh:RepairEstimateShape a sh:NodeShape ;
+    sh:codeIdentifier "RepairEstimate" ;
+    sh:name "Repair estimate"@en ;
+    sh:property [ sh:class mort:LineItem ;
+            sh:codeIdentifier "lineItem" ;
+            sh:minCount 1 ;
+            sh:path mort:lineItem ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "totalAmount" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:totalAmount ] ,
+        [ sh:codeIdentifier "about" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:about ] ,
+        [ sh:codeIdentifier "created" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:created ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:RepairEstimate .
+
+mortsh:RepairInvoiceShape a sh:NodeShape ;
+    sh:codeIdentifier "RepairInvoice" ;
+    sh:name "Repair invoice"@en ;
+    sh:property [ sh:class mort:LineItem ;
+            sh:codeIdentifier "lineItem" ;
+            sh:minCount 1 ;
+            sh:path mort:lineItem ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "totalPaymentDue" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:totalPaymentDue ] ,
+        [ sh:codeIdentifier "created" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:created ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "referencesOrder" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:referencesOrder ] ;
+    sh:targetClass mort:RepairInvoice .
+
+mortsh:RepaymentHistoryCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "RepaymentHistoryCredential" ;
+    sh:name "Repayment history credential"@en ;
+    sh:property [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:class mort:RepaymentHistorySubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:RepaymentHistoryCredential .
+
+mortsh:RepaymentHistorySubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "RepaymentHistorySubject" ;
+    sh:name "Repayment history credential subject"@en ;
+    sh:property [ sh:class mort:LoanPaymentHistory ;
+            sh:codeIdentifier "hasPaymentHistory" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasPaymentHistory> ] ;
+    sh:targetClass mort:RepaymentHistorySubject .
+
+mortsh:ScoreDisclosureShape a sh:NodeShape ;
+    sh:codeIdentifier "ScoreDisclosure" ;
+    sh:name "Disclosed credit score"@en ;
+    sh:property [ sh:codeIdentifier "created" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:created ] ,
+        [ sh:codeIdentifier "creditScoreValue" ;
+            sh:maxCount 1 ;
+            sh:maxInclusive 850 ;
+            sh:minCount 1 ;
+            sh:minInclusive 300 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:creditScoreValue ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:codeIdentifier "keyFactor" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 5 ;
+            sh:minLength 1 ;
+            sh:path mort:keyFactor ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "scoreModel" ;
+            sh:in (
+                    mort:ScoreModel-CashFlowV1
+                    mort:ScoreModel-ClassicFICO
+                    mort:ScoreModel-FICO8
+                    mort:ScoreModel-VantageScore4
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:scoreModel ] ;
+    sh:targetClass mort:ScoreDisclosure .
+
+mortsh:ServiceOrderShape a sh:NodeShape ;
+    sh:codeIdentifier "ServiceOrder" ;
+    sh:name "Service order record"@en ;
+    sh:property [ sh:codeIdentifier "authorisedBy" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path mort:authorisedBy ] ,
+        [ sh:codeIdentifier "customer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:customer ] ,
+        [ sh:codeIdentifier "description" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:description ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "orderDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:orderDate ] ,
+        [ sh:codeIdentifier "orderNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:orderNumber ] ,
+        [ sh:codeIdentifier "orderStatus" ;
+            sh:in ( schema:OrderDelivered schema:OrderProcessing ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:orderStatus ] ,
+        [ sh:codeIdentifier "seller" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:seller ] ,
+        [ sh:codeIdentifier "type_" ;
+            sh:in (
+                    mort:ServiceKind-Appraisal
+                    mort:ServiceKind-CreditReport
+                    mort:ServiceKind-FloodDetermination
+                    mort:ServiceKind-TaxTranscripts
+                    mort:ServiceKind-Title
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:type ] ;
+    sh:targetClass mort:ServiceOrder .
+
+mortsh:SettlementStatementShape a sh:NodeShape ;
+    sh:codeIdentifier "SettlementStatement" ;
+    sh:name "Settlement statement"@en ;
+    sh:property [ sh:class mort:CollateralProperty ;
+            sh:codeIdentifier "subjectProperty" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:subjectProperty ] ,
+        [ sh:class mort:LineItem ;
+            sh:codeIdentifier "lineItem" ;
+            sh:minCount 1 ;
+            sh:path mort:lineItem ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "cashToClose" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:cashToClose ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "hasPrincipalAmount" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasPrincipalAmount> ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "purchasePrice" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:purchasePrice ] ,
+        [ sh:codeIdentifier "closingDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:closingDate ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "disbursementDate" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:disbursementDate ] ,
+        [ sh:codeIdentifier "hasBorrower" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
+        [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "loanNumber" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:loanNumber ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ;
+    sh:targetClass mort:SettlementStatement .
+
+mortsh:TaxComplianceCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "TaxComplianceCredential" ;
+    sh:name "Tax compliance credential"@en ;
+    sh:property [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:class mort:TaxComplianceSubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:TaxComplianceCredential .
+
+mortsh:TaxComplianceSubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "TaxComplianceSubject" ;
+    sh:name "Tax compliance credential subject"@en ;
+    sh:property [ sh:codeIdentifier "annualTurnoverBand" ;
+            sh:in (
+                    mort:TurnoverBand-1MTo5M
+                    mort:TurnoverBand-500kTo1M
+                    mort:TurnoverBand-Over5M
+                    mort:TurnoverBand-Under500k
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:annualTurnoverBand ] ,
+        [ sh:codeIdentifier "filingsCurrentThrough" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:filingsCurrentThrough ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "taxComplianceStatus" ;
+            sh:in ( mort:TaxComplianceStatus-Compliant mort:TaxComplianceStatus-NotCompliant ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:taxComplianceStatus ] ,
+        [ sh:codeIdentifier "taxIdLast4" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:taxIdLast4 ;
+            sh:pattern "^([0-9]{4})$" ] ;
+    sh:targetClass mort:TaxComplianceSubject .
+
+mortsh:TitleClearCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "TitleClearCredential" ;
+    sh:name "Title clear credential"@en ;
+    sh:property [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:class mort:TitleClearSubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "evidence" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:evidence ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:TitleClearCredential .
+
+mortsh:TitleClearSubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "TitleClearSubject" ;
+    sh:name "Title clear credential subject"@en ;
+    sh:property [ sh:class mort:CollateralProperty ;
+            sh:codeIdentifier "subjectProperty" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:subjectProperty ] ,
+        [ sh:codeIdentifier "searchedThrough" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:searchedThrough ] ,
+        [ sh:codeIdentifier "titleStatus" ;
+            sh:in ( mort:TitleStatus-Clear mort:TitleStatus-Clouded ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:titleStatus ] ;
+    sh:targetClass mort:TitleClearSubject .
+
+mortsh:TitleCommitmentCredentialShape a sh:NodeShape ;
+    sh:codeIdentifier "TitleCommitmentCredential" ;
+    sh:name "Title commitment credential"@en ;
+    sh:property [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:class mort:TitleCommitmentSubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "evidence" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:evidence ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:TitleCommitmentCredential .
+
+mortsh:TitleCommitmentSubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "TitleCommitmentSubject" ;
+    sh:name "Title commitment credential subject"@en ;
+    sh:property [ sh:class mort:CollateralProperty ;
+            sh:codeIdentifier "subjectProperty" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:subjectProperty ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "loanPolicyAmount" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:loanPolicyAmount ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "ownerPolicyAmount" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:ownerPolicyAmount ] ,
+        [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "proposedInsured" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 2 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:proposedInsured ] ,
+        [ sh:codeIdentifier "searchedThrough" ;
+            sh:datatype xsd:date ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:searchedThrough ] ,
+        [ sh:codeIdentifier "titleException" ;
+            sh:datatype xsd:string ;
+            sh:minLength 1 ;
+            sh:path mort:titleException ] ,
+        [ sh:codeIdentifier "titleRequirement" ;
+            sh:datatype xsd:string ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:titleRequirement ] ,
+        [ sh:codeIdentifier "vestedOwner" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:vestedOwner ] ;
+    sh:targetClass mort:TitleCommitmentSubject .
+
+mortsh:TrustedIssuerEntryShape a sh:NodeShape ;
+    sh:codeIdentifier "TrustedIssuerEntry" ;
+    sh:name "Trusted issuer entry"@en ;
+    sh:property [ sh:codeIdentifier "identifier" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:identifier ] ,
+        [ sh:codeIdentifier "item" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:item ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path schema:validFrom ] ,
+        [ sh:codeIdentifier "validThrough" ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path schema:validThrough ] ;
+    sh:targetClass mort:TrustedIssuerEntry .
+
+mortsh:TrustedIssuerListShape a sh:NodeShape ;
+    sh:codeIdentifier "TrustedIssuerList" ;
+    sh:name "Trusted issuer list"@en ;
+    sh:property [ sh:class mort:NamedOrganization ;
+            sh:codeIdentifier "publisher" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:publisher ] ,
+        [ sh:class mort:TrustedIssuerEntry ;
+            sh:codeIdentifier "itemListElement" ;
+            sh:maxCount 64 ;
+            sh:path schema:itemListElement ] ,
+        [ sh:codeIdentifier "about" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path schema:about ] ,
+        [ sh:codeIdentifier "datePublished" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path schema:datePublished ] ,
+        [ sh:codeIdentifier "name" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:name ] ,
+        [ sh:codeIdentifier "validThrough" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path schema:validThrough ] ;
+    sh:targetClass mort:TrustedIssuerList .
+
+mortsh:UnderwritingOutcomeShape a sh:NodeShape ;
+    sh:codeIdentifier "UnderwritingOutcome" ;
+    sh:name "Underwriting outcome"@en ;
+    sh:property [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "hasApprovedAmount" ;
+            sh:maxCount 1 ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/hasApprovedAmount> ] ,
+        [ sh:codeIdentifier "creator" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ] ,
+        [ sh:codeIdentifier "decisionStatus" ;
+            sh:in (
+                    mort:DecisionStatus-Approved
+                    mort:DecisionStatus-ApprovedWithConditions
+                    mort:DecisionStatus-Denied
+                    mort:DecisionStatus-Suspended
+                ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:decisionStatus ] ,
+        [ sh:codeIdentifier "evaluates" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path <https://spec.edmcouncil.org/fibo/ontology/FND/Relations/Relations/evaluates> ] ,
+        [ sh:codeIdentifier "issued" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path dcterms:issued ] ,
+        [ sh:codeIdentifier "type_" ;
+            sh:in (
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision-Approve>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision-Deny>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision-Eligible>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision-Ineligible>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision-Refer>
+                    <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision-UnableToDetermine>
+                ) ;
+            sh:maxCount 1 ;
+            sh:path dcterms:type ] ,
+        [ sh:codeIdentifier "underwritingCondition" ;
+            sh:datatype xsd:string ;
+            sh:minLength 1 ;
+            sh:path mort:underwritingCondition ] ;
+    sh:targetClass mort:UnderwritingOutcome .
+
+mortsh:UsDollarAmountShape a sh:NodeShape ;
+    sh:codeIdentifier "UsDollarAmount" ;
+    sh:name "US dollar amount"@en ;
+    sh:property [ sh:codeIdentifier "currency" ;
+            sh:datatype xsd:string ;
+            sh:in ( "USD" ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:currency ] ,
+        [ sh:codeIdentifier "value_" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path schema:value ] ;
+    sh:targetClass mort:UsDollarAmount .
+
+mortsh:UsPostalAddressShape a sh:NodeShape ;
+    sh:codeIdentifier "UsPostalAddress" ;
+    sh:name "US postal address"@en ;
+    sh:property [ sh:codeIdentifier "addressLocality" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:addressLocality ] ,
+        [ sh:codeIdentifier "addressRegion" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:addressRegion ;
+            sh:pattern "^([A-Z]{2})$" ] ,
+        [ sh:codeIdentifier "postalCode" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:postalCode ;
+            sh:pattern "^([0-9]{5}(-[0-9]{4})?)$" ] ,
+        [ sh:codeIdentifier "streetAddress" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path schema:streetAddress ] ;
+    sh:targetClass mort:UsPostalAddress .
+
+mortsh:VerifiedDepositAccountShape a sh:NodeShape ;
+    sh:codeIdentifier "VerifiedDepositAccount" ;
+    sh:name "Verified deposit account"@en ;
+    sh:property [ sh:class mort:NamedOrganization ;
+            sh:codeIdentifier "provider" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:provider ] ,
+        [ sh:class mort:UsDollarAmount ;
+            sh:codeIdentifier "amount" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path schema:amount ] ,
+        [ sh:codeIdentifier "accountLast4" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:accountLast4 ;
+            sh:pattern "^([0-9]{4})$" ] ;
+    sh:targetClass mort:VerifiedDepositAccount .
+
+mortsh:ZkOperandAnchorShape a sh:NodeShape ;
+    sh:codeIdentifier "ZkOperandAnchor" ;
+    sh:name "ZK operand anchor"@en ;
+    sh:property [ sh:class mort:CredentialStatusEntry ;
+            sh:codeIdentifier "credentialStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialStatus ] ,
+        [ sh:class mort:ZkOperandAnchorSubject ;
+            sh:codeIdentifier "credentialSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path cred:credentialSubject ] ,
+        [ sh:codeIdentifier "credentialSchema" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:credentialSchema ] ,
+        [ sh:codeIdentifier "issuer" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path cred:issuer ] ,
+        [ sh:codeIdentifier "validFrom" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validFrom ] ,
+        [ sh:codeIdentifier "validUntil" ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path cred:validUntil ] ;
+    sh:targetClass mort:ZkOperandAnchor .
+
+mortsh:ZkOperandAnchorSubjectShape a sh:NodeShape ;
+    sh:codeIdentifier "ZkOperandAnchorSubject" ;
+    sh:name "ZK operand anchor subject"@en ;
+    sh:property [ sh:codeIdentifier "field" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path mort:field ] ,
+        [ sh:codeIdentifier "operandEnc" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:operandEnc ;
+            sh:pattern "^(0x[0-9a-f]{1,64})$" ] ;
+    sh:targetClass mort:ZkOperandAnchorSubject .

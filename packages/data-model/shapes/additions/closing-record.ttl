@@ -1,0 +1,18 @@
+# What the Concord release can't say about these records, and notes on why they are as they are.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix schema: <https://schema.org/> .
+@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+
+# Resource 9 (vocab.md section 5): the executed-mortgage closing record the eClose app writes (scene
+# 5). mort:closingDate carries the consummation date as a literal (FIBO's hasInitialFundingDate
+# requires an OMG Commons ExplicitDate node whose term IRIs do not dereference); schema:interestRate
+# is the display note rate (percent).
+# rdf:type: schema:MortgageLoan is welcome as a secondary display type.
+# mort:eNoteReference: Borrower-facing reference only; authoritative eNote custody stays in the
+# eVault.
+# fibo-loan-ln-ln:isServicedBy: The servicer of record (Truist-modelled after the scene 5 transfer).
+mshape:ClosingRecordShape
+  sh:property [
+    sh:path schema:interestRate ;
+    sh:message "interestRate is the note rate in percent (e.g. 6.125)" ;
+  ] .

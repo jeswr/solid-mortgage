@@ -11,7 +11,8 @@
   },
   "scripts": {
     "build": "tsc --project tsconfig.json",
-    "check:shapes": "node scripts/check-shapes.mjs",
+    "check:shapes": "node scripts/build-shapes.mjs --check && node scripts/check-shapes.mjs",
+    "generate": "node scripts/build-shapes.mjs && node scripts/generate-shapes.mjs && node scripts/generate-vocab.mjs",
     "generate:shapes": "node scripts/generate-shapes.mjs",
     "generate:vocab": "node scripts/generate-vocab.mjs",
     "lint": "biome check src test scripts package.json tsconfig.json",

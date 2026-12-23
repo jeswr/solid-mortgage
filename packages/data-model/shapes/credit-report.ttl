@@ -1,15 +1,14 @@
+# Generated from the Concord release in vocab/ by packages/data-model/scripts/build-shapes.mjs.
+# DO NOT EDIT: change the model in Concord, or shapes/additions/ for what Concord can't say.
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix schema: <https://schema.org/> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
 @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
+@prefix schema: <https://schema.org/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix fibo-fbc-dae-dbt: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/> .
 
-# The lender's own record of the merged report it ordered (loan file, never the borrower's pod).
-# dcterms:creator is the consumer reporting agency; mort:authorisedBy is the borrower's consent
-# record for the hard inquiry.
 mshape:CreditReportShape
   a sh:NodeShape ;
   sh:targetClass mort:CreditReport ;
@@ -17,26 +16,6 @@ mshape:CreditReportShape
   sh:property [
     sh:path rdf:type ;
     sh:hasValue mort:CreditReport ;
-  ] ;
-  sh:property [
-    sh:path schema:identifier ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
-  ] ;
-  sh:property [
-    sh:path mort:loanNumber ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:minLength 1 ;
-  ] ;
-  sh:property [
-    sh:path fibo-fbc-dae-dbt:hasBorrower ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:nodeKind sh:IRI ;
   ] ;
   sh:property [
     sh:path dcterms:creator ;
@@ -51,7 +30,7 @@ mshape:CreditReportShape
     sh:datatype xsd:date ;
   ] ;
   sh:property [
-    sh:path mort:permissiblePurpose ;
+    sh:path schema:identifier ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:string ;
@@ -62,6 +41,20 @@ mshape:CreditReportShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
+  ] ;
+  sh:property [
+    sh:path mort:loanNumber ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
+  ] ;
+  sh:property [
+    sh:path mort:permissiblePurpose ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
   ] ;
   sh:property [
     sh:path mort:scoreDisclosure ;
@@ -76,4 +69,10 @@ mshape:CreditReportShape
     sh:datatype xsd:integer ;
     sh:minInclusive 0 ;
     sh:maxInclusive 9999 ;
+  ] ;
+  sh:property [
+    sh:path fibo-fbc-dae-dbt:hasBorrower ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
   ] .
