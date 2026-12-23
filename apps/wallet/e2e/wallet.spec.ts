@@ -297,21 +297,19 @@ test("step 7: Juniper's request explained, approved, enforced, and the visitor s
   expect(await harness.status("aus", "alex", "property/purchase-agreement")).toBe(403);
 });
 
-test("step 7 by Do it for me: the wallet points to Juniper, has it ask, then approves", async ({
+test("step 7 by Do it for me: the request is there on arrival, then the tour approves it", async ({
   context,
   page,
 }) => {
   const harness = await openHarness(context);
   await harness.beats(ISSUED);
   await page.goto("requests?tour=mortgage&step=apply-consent");
-  const handoff = page.locator("section.handoff");
-  await expect(handoff).toContainText("Waiting for Juniper Home Loans");
-  await expect(handoff.getByRole("link", { name: "Go to Juniper Home Loans" })).toHaveAttribute(
-    "href",
-    "/lender/",
-  );
+  // Juniper asks as the page opens: the visitor lands on the request, with Approve in view.
+  const card = page.locator("article.consent").first();
+  await expect(card).toContainText("Juniper Home Loans", { timeout: 30_000 });
+  await expect(page.locator('[data-tour="wallet-approve-g4"]')).toBeInViewport();
   await expectAxeClean(page);
-  // The tour's own "Do it for me": the cursor presses the stand-in, then the request's Approve.
+  // The tour's own "Do it for me": the cursor waits while the request is read, then approves.
   await page.evaluate(() =>
     (window as unknown as { __demo: { act(): Promise<string> } }).__demo.act(),
   );

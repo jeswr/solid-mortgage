@@ -874,6 +874,22 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
 ] satisfies TourStep[]);
 
+/**
+ * The five-minute version: get a record signed, prove without showing, approve, apply, re-verify,
+ * withdraw, be refused, look back. The steps between are run for the visitor.
+ */
+export const SHORT_TOUR: readonly string[] = Object.freeze([
+  "welcome",
+  "payroll-share",
+  "wallet-prove",
+  "apply-consent",
+  "apply-submit",
+  "refresh-clear",
+  "revoke-juniper",
+  "denied-read",
+  "ledger",
+]);
+
 /** The source ids of design.md section a. A step may cite only these. */
 export const SOURCE_IDS: readonly string[] = Object.freeze(
   Array.from({ length: 23 }, (_, index) => `C${index + 1}`),

@@ -78,6 +78,16 @@ describe("step completion", () => {
     expect(matchesExpectation(note, { kind: "write" })).toBe(false);
   });
 
+  // The pod reports a POST under the resource it created; steps used to stay "Finishing" for the
+  // whole settle time because `/inbox/` never matched.
+  it("matches a post to a container by the resource created directly in it", () => {
+    const post = { ...write, method: "POST", path: "/inbox/request-1" } as LensEntry;
+    const pattern = { kind: "write", method: "POST", path: "/inbox/", pod: "alex" } as const;
+    expect(matchesExpectation(post, pattern)).toBe(true);
+    expect(matchesExpectation({ ...post, path: "/inbox/a/b" } as LensEntry, pattern)).toBe(false);
+    expect(matchesExpectation({ ...post, method: "PUT" } as LensEntry, pattern)).toBe(false);
+  });
+
   it("treats the runtime's notified and grant-used notes as notes", () => {
     const notice: LensEntry = {
       ...note,

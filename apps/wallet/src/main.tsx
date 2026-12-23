@@ -18,7 +18,7 @@ import {
   medicationLens,
   medicationTour,
 } from "@mortgage/content/medication-handover/mount";
-import { mortgageSeed, trackTourContext } from "@mortgage/content/mortgage/browser";
+import { mortgageSeed, stepRunner, trackTourContext } from "@mortgage/content/mortgage/browser";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
 import {
   isMotorClaimPage,
@@ -52,7 +52,16 @@ import {
   smallDollarLens,
   smallDollarTour,
 } from "@mortgage/content/small-dollar-lending/mount";
-import { configure, onEvent, ready, resetDemo, setTourContext } from "@mortgage/pod-runtime";
+import {
+  configure,
+  note,
+  onEvent,
+  podFetch,
+  ready,
+  resetDemo,
+  setDay,
+  setTourContext,
+} from "@mortgage/pod-runtime";
 import { mountDemo } from "@mortgage/tour/mount";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -104,7 +113,7 @@ const demo = lending
             ? movingHouseTour()
             : motorClaim
               ? motorClaimTour()
-              : mortgageTour();
+              : mortgageTour(stepRunner({ actsAs: "alex", note, podFetch, ready, setDay }));
 const holder = initialHolder(window.location.href, demo.holder);
 
 configure({ app: "wallet", holder, registry: ORGS, seed: mortgageSeed() });

@@ -19,7 +19,13 @@ import { Launcher } from "../components/Launcher.tsx";
 import { PodDiagram } from "../components/PodDiagram.tsx";
 import { ADOPTION_LEAD, EXPLAINER, HEADLINE, PRIMER, REAL, SIMULATED } from "../copy.ts";
 import { type Demo, demoById, demosOfScale } from "../demos.ts";
-import { guidedDemo, startFromFrontDoor, startTourFresh, tourUrl } from "../demos-links.ts";
+import {
+  guidedDemo,
+  shortTourUrl,
+  startFromFrontDoor,
+  startTourFresh,
+  tourUrl,
+} from "../demos-links.ts";
 import { applyMeta, CONVENER, LINKS } from "../site.ts";
 
 /**
@@ -63,10 +69,20 @@ const ADOPTION_PATH: ReadonlyArray<{
   },
 ];
 
+/** The short version of the mortgage tour: nine of its steps, the rest run for the visitor. */
+function FiveMinutes({ href }: { href: string }) {
+  return (
+    <a href={href} onClick={startTourFresh} className="button button--ghost-light">
+      Take the five-minute version
+    </a>
+  );
+}
+
 export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
   useEffect(() => applyMeta(), []);
   const flagship = demoById("mortgage");
   const guided = guidedDemo(window.location.search) !== undefined;
+  const short = new URLSearchParams(window.location.search).get("route") === "short";
   return (
     <>
       <section className="hero" aria-labelledby="hero-title">
@@ -89,6 +105,9 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
                   >
                     Start
                   </a>
+                  {short || flagship?.tour === undefined ? null : (
+                    <FiveMinutes href={shortTourUrl(flagship.tour)} />
+                  )}
                   <Link href="/story/mortgage" className="button button--ghost-light">
                     Read the story first
                   </Link>
@@ -103,6 +122,9 @@ export function Home({ probe }: { probe?: (url: string) => Promise<boolean> }) {
                     >
                       Try the mortgage demo
                     </a>
+                  )}
+                  {flagship?.tour === undefined ? null : (
+                    <FiveMinutes href={shortTourUrl(flagship.tour)} />
                   )}
                   <a href="#demos" className="button button--ghost-light">
                     See the demos

@@ -11,6 +11,11 @@ export function tourUrl(tour: DemoTour): string {
   return appUrl(tour.app, tour.path, { tour: tour.demo, step: tour.step });
 }
 
+/** The same, for the short version (`SHORT_TOUR` in content/mortgage/tour.ts). */
+export function shortTourUrl(tour: DemoTour): string {
+  return `${tourUrl(tour)}&route=short`;
+}
+
 /**
  * The demo a `?tour=<demo>` URL guides, or `undefined` (no tour, or `tour=off`). `?guided=1` is
  * the short link people share: it opens the mortgage tour at its Start button.

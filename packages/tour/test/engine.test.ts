@@ -92,6 +92,57 @@ describe("TourEngine", () => {
     expect(changes).toBe(2);
   });
 
+  it("the short version runs the steps it leaves out, then goes to the next one it keeps", async () => {
+    const ran: string[] = [];
+    const short = ["certify", "finish"];
+    const runStep = (step: { id: string }) => async () => {
+      ran.push(step.id);
+    };
+    const t = await TourEngine.create(options({ short, runStep }), { route: "short" });
+    expect(t.path.map((s) => s.id)).toEqual(short);
+    t.ingest(write);
+    await new Promise((r) => setTimeout(r));
+    await t.next();
+    expect(ran).toEqual(["permit"]);
+    expect(t.current?.id).toBe("finish");
+    expect(t.current && t.doneForVisitor(t.current).map((s) => s.id)).toEqual(["permit"]);
+    await t.back();
+    expect(t.current?.id).toBe("certify");
+  });
+
+  it("the short version hands the visitor a step it could not run", async () => {
+    const runStep = () => async () => {
+      throw new Error("refused");
+    };
+    const t = await TourEngine.create(options({ short: ["certify", "finish"], runStep }), {
+      route: "short",
+    });
+    t.ingest(write);
+    await new Promise((r) => setTimeout(r));
+    await t.next();
+    expect(t.current?.id).toBe("permit");
+    expect(t.isDone("permit")).toBe(false);
+    expect(t.path).toHaveLength(TRAIL_TOUR.length);
+  });
+
+  it("the short version passes a step nothing depends on without claiming it was done", async () => {
+    const t = await TourEngine.create(
+      options({ short: ["certify", "finish"], runStep: () => undefined }),
+      { route: "short" },
+    );
+    t.ingest(write);
+    await new Promise((r) => setTimeout(r));
+    await t.next();
+    expect(t.current?.id).toBe("finish");
+    expect(t.isDone("permit")).toBe(false);
+  });
+
+  it("refuses a short version that names a step out of order", async () => {
+    await expect(TourEngine.create(options({ short: ["finish", "certify"] }))).rejects.toThrow(
+      /out of order/,
+    );
+  });
+
   it("only lets a replayed entry complete the step it is tagged with", async () => {
     const t = await TourEngine.create(options());
     const untagged = { ...write, tour: undefined };

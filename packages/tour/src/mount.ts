@@ -45,6 +45,9 @@ export interface MountOptions {
     holder?: HolderId;
     steps: TourStep[];
     sources?: Iterable<string>;
+    /** The short version: which steps it keeps, and how to run the ones it leaves out. */
+    short?: readonly string[];
+    runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
     /** Where each `realWorld.source` id leads: the step card links it. */
     sourceLinks?: Readonly<Record<string, { label: string; href: string }>>;
   };
@@ -134,14 +137,16 @@ type SourceLinks = NonNullable<NonNullable<MountOptions["tour"]>["sourceLinks"]>
 function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): LensStep {
   const { stage, rule, source: sourceId } = step.realWorld;
   const source = sourceId === undefined ? undefined : links[sourceId];
-  const index = tour.steps.indexOf(step);
+  const index = tour.path.indexOf(step);
   return {
     id: step.id,
     chapter: step.chapter,
     title: step.title,
     body: step.body,
     index: index + 1,
-    total: tour.steps.length,
+    total: tour.path.length,
+    ...(tour.runningStep ? { running: tour.runningStep.title } : {}),
+    doneForYou: tour.doneForVisitor(step).map((s) => s.title),
     done: tour.isDone(step.id),
     settling: tour.isSettling(step.id),
     summary: step.mode === "summary",
@@ -207,6 +212,8 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         steps,
         app: opts.app,
         store: opts.store ?? idbStore(),
+        ...(opts.tour.short ? { short: opts.tour.short } : {}),
+        ...(opts.tour.runStep ? { runStep: opts.tour.runStep } : {}),
         ...(opts.navigate ? { navigate: opts.navigate } : {}),
         href: () => opts.href ?? window.location.href,
         doc,
@@ -235,12 +242,15 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     lens.setStep(
       tour.mode === "free" || !step ? null : toLensStep(tour, step, opts.tour?.sourceLinks),
     );
+    const tagged = tour.runningStep ?? step;
     opts.runtime.setTourContext?.(
-      step && tour.mode !== "free" ? { demo: tour.demo, step: step.id } : null,
+      tagged && tour.mode !== "free" ? { demo: tour.demo, step: tagged.id } : null,
     );
   };
   show();
   tour?.addEventListener("change", show);
+  // Past the last step the visitor is on their own: the Lens stays, the step card goes.
+  tour?.addEventListener("finish", () => void tour?.setMode("free"));
 
   // A second window (the popped-out Lens) follows the tour through a broadcast channel.
   const channel =

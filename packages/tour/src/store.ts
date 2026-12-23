@@ -9,6 +9,8 @@ export interface TourState {
   stepId: string;
   done: string[];
   mode: TourMode;
+  /** The visitor took the short version: only the steps of {@link TourOptions.short}. */
+  route?: "short";
 }
 
 export interface TourStore {

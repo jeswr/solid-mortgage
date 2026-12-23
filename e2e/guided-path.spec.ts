@@ -189,6 +189,8 @@ test("9 Lens honesty: every 'pod saw' entry matches a request the test observed"
     report.unmatched,
     `Lens entries with no matching request (pod requests observed: ${report.observed})`,
   ).toEqual([]);
+  // One page's worth at most: the browser loses the answers in flight when a page navigates away.
+  expect(report.cutOff.length, `answers cut off: ${report.cutOff.join("; ")}`).toBeLessThan(10);
   expect(report.notInBrowser, "pod requests not answered in the browser").toEqual([]);
   requireWholeRun();
 });

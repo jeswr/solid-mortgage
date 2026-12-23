@@ -160,6 +160,8 @@ export class LensModel {
   readonly received: Received[] = [];
   private readonly seen = new Set<string>();
   private readonly orgMap = new Map<string, OrgNode>();
+  /** Drawers the host configured. */
+  private readonly laidOut = new Set<string>();
   private readonly drawerMap = new Map<string, Drawer>();
   private readonly grantMap = new Map<string, GrantRecord>();
   private readonly labels = new Map<string, string>();
@@ -183,7 +185,10 @@ export class LensModel {
     this.holder = id;
     this.holderName = config.holder?.name ?? HOLDERS[id].short;
     this.recordDrawers = (config.recordDrawers ?? ["/inbox/"]).map(drawerPathOf);
-    for (const spec of config.drawers ?? []) this.addDrawer(spec, 0);
+    for (const spec of config.drawers ?? []) {
+      this.addDrawer(spec, 0);
+      this.laidOut.add(drawerPathOf(spec.path));
+    }
   }
 
   /** The step that untagged live entries are attributed to. */
@@ -476,9 +481,14 @@ export class LensModel {
 
   /** Drawers: configured ones in their order, then others in the order seen. */
   drawers(): Drawer[] {
-    return [...this.drawerMap.values()]
-      .filter((d) => d.path !== "/" || d.resources.size > 0)
-      .sort((a, b) => a.firstSeq - b.firstSeq);
+    return (
+      [...this.drawerMap.values()]
+        .filter((d) => d.path !== "/" || d.resources.size > 0)
+        // With a cabinet laid out by the host, an unlisted drawer shows once something is in it: a
+        // request for a path that does not exist must not add an empty drawer.
+        .filter((d) => d.resources.size > 0 || this.laidOut.size === 0 || this.laidOut.has(d.path))
+        .sort((a, b) => a.firstSeq - b.firstSeq)
+    );
   }
 
   drawer(path: string): Drawer | undefined {

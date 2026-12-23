@@ -33,6 +33,16 @@ export function matchesExpectation(
   const isNotePattern =
     typeof pattern.kind === "string" && (NOTE_KINDS as readonly string[]).includes(pattern.kind);
   if (isNotePattern !== (entry.source === "app")) return false;
+  // A tour names the container a message is posted to; the pod reports the resource it created.
+  if (
+    entry.source === "pod" &&
+    "method" in pattern &&
+    pattern.method === "POST" &&
+    pattern.path?.endsWith("/")
+  ) {
+    const container = entry.path.replace(/[^/]+$/, "");
+    return matchesPartial({ ...entry, path: container }, pattern);
+  }
   return matchesPartial(entry, pattern);
 }
 

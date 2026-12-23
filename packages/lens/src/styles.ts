@@ -157,6 +157,7 @@ aside.lens {
 .btn.primary:hover { background: #42307a; }
 .btn[disabled] { opacity: 0.55; cursor: default; }
 .spacer { flex: 1; }
+.for-you { font-size: 0.86em; color: var(--ink-2); }
 .step-settling { color: var(--ink-3); font-size: 0.86em; margin: 0; }
 .practice { margin: 10px 0 0; padding: 7px 10px; border-left: 3px solid var(--line); background: var(--paper-2); font-size: 0.86em; }
 .practice p { margin: 0; }

@@ -37,6 +37,8 @@ beforeAll(async () => {
     cancel: () => {},
     finished: Promise.resolve(),
   })) as unknown as typeof Element.prototype.animate;
+  // jsdom has no CSS.escape; the map looks drawers up by path with it.
+  globalThis.CSS ??= { escape: (text: string) => text.replace(/[^\w-]/g, "\\$&") } as typeof CSS;
   await import("../src/index.js");
 });
 
@@ -99,7 +101,8 @@ describe("the log of a step", () => {
     lens.push(read(904, "alex", "/profile/card"));
     lens.flush();
     const panel = root.querySelector(".tabpanel:not([hidden])");
-    const main = panel?.querySelector(":scope > ol.entries");
+    // Not `:scope > ol.entries`: jsdom finds nothing for it inside a shadow root.
+    const main = [...(panel?.children ?? [])].find((el) => el.matches("ol.entries"));
     expect(main?.querySelectorAll("li")).toHaveLength(1);
     expect(main?.textContent).toContain("×2");
     const own = panel?.querySelector("details.own");
@@ -115,6 +118,30 @@ describe("the log of a step", () => {
     lens.push(read(911, "county", "/certificates/first-aid"));
     lens.flush();
     expect(root.querySelector("ol.entries")?.textContent).toContain("First-aid certificate");
+    lens.remove();
+  });
+});
+
+describe("the vault map", () => {
+  it("shows a drawer the host did not lay out only once something is in it", () => {
+    const { lens, root } = mount();
+    lens.push({ ...read(921, "county", "/claims/none"), status: 404 });
+    lens.flush();
+    expect(root.querySelector('.drawer[data-path="/claims/"]')).toBeNull();
+    lens.remove();
+  });
+});
+
+describe("the short version of the tour", () => {
+  it("names the step being run, offers nothing to press meanwhile, then says what was done", () => {
+    const { lens, root } = mount({ ...STEP, done: true, running: "Collect the certificate" });
+    expect(root.querySelector(".step")?.textContent).toContain("Running: Collect the certificate");
+    expect(root.querySelector('[data-lens="next"]')).toBeNull();
+    lens.setStep({ ...STEP, doneForYou: ["Collect the certificate", "Rent the gear"] });
+    lens.flush();
+    expect(root.querySelector(".for-you")?.textContent).toBe(
+      "Done for you: Collect the certificate; Rent the gear.",
+    );
     lens.remove();
   });
 });

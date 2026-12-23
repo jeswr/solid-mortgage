@@ -5,6 +5,13 @@
  * segment of a URL.
  */
 export const MORTGAGE_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  "/banking/": "The Banking drawer",
+  "/credentials/": "The Credentials drawer",
+  "/identity/": "The Identity drawer",
+  "/insurance/": "The Insurance drawer",
+  "/mortgage/": "The Mortgage drawer",
+  "/profile/": "The Profile drawer",
+  "/property/": "The Property drawer",
   "/banking/payment-mandate": "Autopay instruction",
   "/consents/g4-credit-report-authorisation": "Credit report authorisation",
   "/consents/g4-given": "Consent record: Juniper",

@@ -48,7 +48,7 @@ export const LEDGER_CSS = `
 .ledger .tile .d { display: block; font-size: 0.84em; color: var(--ink-3); }
 .ledger .tile[data-total="denied"] .n { color: var(--denied); }
 .ledger .tile[data-total="uploads"] .n { color: var(--write); }
-.ledger .matrix-wrap { overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: 10px; }
+.ledger .matrix-wrap { position: relative; overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: 10px; }
 .ledger table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.9em; }
 .ledger caption { text-align: left; padding: 8px 10px; color: var(--ink-2); caption-side: top; }
 .ledger th, .ledger td { padding: 6px 9px; border-bottom: 1px solid var(--line-2); text-align: left; vertical-align: top; background: var(--paper); }

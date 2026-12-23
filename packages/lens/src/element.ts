@@ -737,6 +737,7 @@ export class SolidLens extends HTMLElement {
           h(
             "div",
             { class: "peek-actions" },
+            this.collapsed && st.running !== undefined ? `Running: ${st.running}…` : null,
             ...(this.collapsed ? this.stepButtons(st, "data-bar") : []),
           ),
         ),
@@ -782,6 +783,7 @@ export class SolidLens extends HTMLElement {
       b.addEventListener("click", () => this.emit(`lens-${name}`));
       return b;
     };
+    if (st.running !== undefined) return [];
     const over = st.done || st.settling === true;
     const last = st.index === st.total;
     const next = button(
@@ -828,11 +830,22 @@ export class SolidLens extends HTMLElement {
         ),
         h("h3", {}, st.title),
         st.body ? h("p", {}, st.body) : null,
-        st.settling
-          ? h("p", { class: "step-settling", role: "status" }, "Finishing this step…")
-          : st.done
-            ? h("p", { class: "step-done", role: "status" }, "✓ Step done")
-            : null,
+        st.doneForYou?.length
+          ? h(
+              "p",
+              { class: "for-you" },
+              h("b", {}, "Done for you: "),
+              st.doneForYou.join("; "),
+              ".",
+            )
+          : null,
+        st.running !== undefined
+          ? h("p", { class: "step-settling", role: "status" }, `Running: ${st.running}…`)
+          : st.settling
+            ? h("p", { class: "step-settling", role: "status" }, "Finishing this step…")
+            : st.done
+              ? h("p", { class: "step-done", role: "status" }, "✓ Step done")
+              : null,
         h(
           "div",
           { class: "step-actions" },

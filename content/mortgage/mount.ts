@@ -18,7 +18,7 @@ import { ORGS } from "../orgs.js";
 import { GRANT_CODES, GRANTS } from "./grants.js";
 import { MORTGAGE_LABELS } from "./labels.js";
 import { SOURCE_LINKS } from "./outcomes.js";
-import { DEMO, SOURCE_IDS, TOUR } from "./tour.js";
+import { DEMO, SHORT_TOUR, SOURCE_IDS, TOUR } from "./tour.js";
 
 /** The mortgage demo's holder, from the holder registry: Alex. */
 export const MORTGAGE_HOLDER: Readonly<{ id: HolderId; name: string }> = Object.freeze({
@@ -82,17 +82,24 @@ export function mortgageLens(): MortgageLensOptions {
   };
 }
 
-/** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function mortgageTour(): {
+/**
+ * The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. `runStep` is how the
+ * page runs a step the five-minute version leaves out (`stepRunner` in browser.ts).
+ */
+export function mortgageTour(runStep?: (step: TourStep) => (() => Promise<void>) | undefined): {
   demo: string;
   holder: HolderId;
   steps: TourStep[];
   sources: string[];
   sourceLinks: Record<string, { label: string; href: string }>;
+  short: readonly string[];
+  runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
 } {
   return {
     demo: DEMO,
     holder: MORTGAGE_HOLDER.id,
+    ...(runStep === undefined ? {} : { runStep }),
+    short: SHORT_TOUR,
     sourceLinks: { ...SOURCE_LINKS },
     sources: [...SOURCE_IDS],
     steps: [...TOUR],

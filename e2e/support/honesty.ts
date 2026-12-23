@@ -9,6 +9,16 @@ import type { ObservedRequest } from "./network.ts";
 import { isPodEntry, type LensEntry, type PodEntry, podRelative } from "./pod.ts";
 import { type AppSlug, actsAs, webidOf } from "./site.ts";
 
+/**
+ * A page that navigates away drops the responses still on their way to it: the pod answered, and
+ * logged what it answered, but the browser never reports a status. Such a request may stand for an
+ * entry that nothing else explains when everything else about it agrees; the report counts these
+ * apart, so the test can hold them to a handful.
+ */
+function matchesCutOff(entry: PodEntry, r: ObservedRequest): boolean {
+  return r.status === undefined && matches(entry, { ...r, status: entry.status });
+}
+
 /** The pod path an observed request targets (`/pods/<owner>/…`), without the query. */
 const targetOf = (entry: PodEntry) => `/pods/${entry.pod}${podRelative(entry.path, entry.pod)}`;
 
@@ -35,6 +45,8 @@ export interface HonestyReport {
    * with the same method and pod path, and what they carried, so a failure says why.
    */
   unmatched: string[];
+  /** Entries paired with a request whose response a navigation cut off. */
+  cutOff: string[];
   /** Observed pod requests by method: how many, and how many had a response. */
   observed: string;
   /** Matched requests that were not answered inside the browser (by the service worker). */
@@ -83,13 +95,25 @@ export function checkHonesty(log: LensEntry[], requests: ObservedRequest[]): Hon
   const used = new Set<number>();
   const report: HonestyReport = {
     checked: 0,
+    cutOff: [],
     notInBrowser: [],
     observed: summarise(requests),
     unmatched: [],
   };
+  const unexplained: PodEntry[] = [];
   for (const entry of log.filter(isPodEntry)) {
     report.checked++;
     const request = requests.find((r) => !used.has(r.seq) && matches(entry, r));
+    if (request === undefined) {
+      unexplained.push(entry);
+      continue;
+    }
+    used.add(request.seq);
+    if (!request.fromServiceWorker) report.notInBrowser.push(`${request.method} ${request.url}`);
+  }
+  // Only once every answered request has its entry: a cut-off one must not take another's place.
+  for (const entry of unexplained) {
+    const request = requests.find((r) => !used.has(r.seq) && matchesCutOff(entry, r));
     if (request === undefined) {
       const seen = candidates(entry, requests)
         .slice(0, 4)
@@ -100,7 +124,7 @@ export function checkHonesty(log: LensEntry[], requests: ObservedRequest[]): Hon
       continue;
     }
     used.add(request.seq);
-    if (!request.fromServiceWorker) report.notInBrowser.push(`${request.method} ${request.url}`);
+    report.cutOff.push(describeEntry(entry));
   }
   return report;
 }

@@ -3,9 +3,10 @@ import "@fontsource/inter-tight/400.css";
 import "@fontsource/inter-tight/600.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "./app.css";
+import { stepRunner } from "@mortgage/content/mortgage/browser";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
 import { ORGS } from "@mortgage/content/orgs";
-import { onEvent, resetDemo } from "@mortgage/pod-runtime";
+import { note, onEvent, podFetch, ready, resetDemo, setDay } from "@mortgage/pod-runtime";
 import { mountDemo } from "@mortgage/tour/mount";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -30,7 +31,7 @@ startRuntime()
       lens: mortgageLens(),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: tourContext },
-      tour: mortgageTour(),
+      tour: mortgageTour(stepRunner({ actsAs: "lender", note, podFetch, ready, setDay })),
     });
   })
   .catch((error: unknown) => {
