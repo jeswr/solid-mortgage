@@ -4,7 +4,13 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm run build",
   "outputDirectory": "dist",
-  "ignoreCommand": "node tools/vercel-ignore.mjs",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true,
+      "preview/**": true
+    }
+  },
   "functions": {
     "api/feedback/*.ts": {
       "maxDuration": 90
