@@ -295,7 +295,12 @@ function Deal() {
       ) : null}
       {view !== undefined ? (
         <div className="deal">
-          <Borrower view={view} />
+          <div>
+            <Borrower view={view} />
+            {view.desk?.alderReview !== undefined ? (
+              <MeanwhileAtAlder review={view.desk.alderReview} />
+            ) : null}
+          </div>
           <section className="pane" aria-labelledby="facility-heading">
             <h2 id="facility-heading">The facility</h2>
             <dl className="terms">
@@ -322,9 +327,6 @@ function Deal() {
             <Covenants view={view} />
           </section>
         </div>
-      ) : null}
-      {view?.desk?.alderReview !== undefined ? (
-        <MeanwhileAtAlder review={view.desk.alderReview} />
       ) : null}
     </Page>
   );

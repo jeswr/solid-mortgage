@@ -50,7 +50,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Keep my data vault up to date", target: "bank-business-publish-cash-flow" },
     app: "bank",
-    body: "You are Jordan Blake, who runs Northwind Logistics, in Alder Bank's online banking. Press Keep my data vault up to date: Alder writes twelve months of cash flow into Northwind's data vault, a Solid pod acting as a vault.",
+    body: "You are Jordan Blake at your bank: press Keep my data vault up to date. You run Northwind Logistics. Alder Bank writes twelve months of cash flow into Northwind's data vault, a Solid pod acting as a vault.",
     chapter: "1 Data from the source",
     clock: { day: DAY.cashFlow },
     done: { event: write("northwind", "/finance/cash-flow", "bank") },
@@ -78,7 +78,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Request tax clearance", target: "state-revenue-issue-tax" },
     app: "state",
-    body: "Still Jordan, now at the state's Department of Revenue. Press Request tax clearance: the department signs that Northwind's returns are filed, with a turnover band and no exact figure, and the signed clearance goes into Northwind's vault.",
+    body: "As Jordan, at the state's revenue department, press Request tax clearance. The department signs that Northwind's returns are filed, with a turnover band and no exact figure, and the signed clearance goes into Northwind's vault.",
     chapter: "1 Data from the source",
     clock: { day: DAY.tax },
     done: { event: write("northwind", "/credentials/tax-compliance") },
@@ -102,7 +102,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-loan-approve-s2" },
     app: "wallet",
-    body: "Northwind wants $150,000 for two refrigerated trucks. Brackenridge Bank asks to read four records to decide: identity, ownership, tax clearance and cash flow. Press Approve: 30 days, for this credit decision only.",
+    body: "Northwind wants $150,000 for two trucks; press Approve to let the lender read. Brackenridge Bank asks for four records: identity, ownership, tax clearance and cash flow. It may read them for 30 days, for this credit decision only.",
     chapter: "2 The application",
     clock: { day: DAY.apply },
     // S2's documents are written in path order: the loan terms come last.
@@ -134,7 +134,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Run the assessment", target: "lender-loan-assess" },
     app: "business-lender",
-    body: "You are now Tomas Whitfield, credit officer. Press Run the assessment: Brackenridge reads the four records, checks each signature with its issuer, and works out whether twelve months of cash flow cover the new payment.",
+    body: "As Tomas Whitfield, the lender's credit officer, press Run the assessment. Brackenridge reads the four records, checks each signature with its issuer, and works out whether twelve months of cash flow cover the new payment.",
     chapter: "2 The application",
     clock: { day: DAY.apply },
     done: { event: write("business-lender", "/credit/northwind/assessment", "business-lender") },
@@ -164,7 +164,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve and send", target: "lender-loan-decide" },
     app: "business-lender",
-    body: "Coverage is 1.75 times the payments; the loan needs 1.25. Press Approve and send: Brackenridge writes its decision, the loan terms and the notice of the decision into Northwind's vault.",
+    body: "Cash covers the payments 1.75 times and the loan needs 1.25: press Approve and send. Brackenridge writes its decision, the loan terms and the notice of the decision into Northwind's vault.",
     chapter: "2 The application",
     clock: { day: DAY.decision },
     done: { event: write("northwind", "/loans/brackenridge/notice-of-action", "business-lender") },
@@ -192,7 +192,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-loan-approve-s3" },
     app: "wallet",
-    body: "You are Jordan. The loan has two conditions, tested each quarter: enough coverage, enough balance. Brackenridge asks to read the cash flow record for that. Press Approve: it ends when the loan is repaid.",
+    body: "As Jordan, press Approve to let the lender check the cash flow each quarter. The loan has two conditions: enough coverage, enough balance. Brackenridge reads the cash flow record to test them. The access ends when the loan is repaid.",
     chapter: "3 While the loan runs",
     clock: { day: DAY.decision },
     done: { event: write("northwind", "/policies/s3") },
@@ -217,7 +217,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Run the quarter's test", target: "lender-loan-quarter" },
     app: "business-lender",
-    body: "You are Tomas, three months later. The 30-day access has ended and Alder has added the new months. Press Run the quarter's test: Brackenridge reads the cash flow record and tests both conditions.",
+    body: "Three months later, as Tomas, press Run the quarter's test. The 30-day access has ended and Alder has added the new months. Brackenridge reads the cash flow record and tests both conditions.",
     chapter: "3 While the loan runs",
     clock: { day: DAY.quarter },
     done: {
@@ -248,7 +248,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Loan repaid: withdraw", target: "wallet-loan-withdraw-s3" },
     app: "wallet",
-    body: "You are Jordan. Northwind repays the loan early. Press Loan repaid: withdraw. Brackenridge's access ends, and its next read of the cash flow record is refused by the vault. It keeps its own credit file.",
+    body: "The loan is repaid early: as Jordan, press Loan repaid: withdraw. Brackenridge's access ends, and its next read of the cash flow record is refused by the vault. It keeps its own credit file.",
     chapter: "3 While the loan runs",
     clock: { day: DAY.repaid },
     done: {
@@ -288,7 +288,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "Counted from the vault's log: who put data in, who read it and with what permission, and what was written back. Each lending duty sits beside the entries that show it was met.",
+    body: "The log shows who put data in, who read it and what was written back. Each lending duty sits beside the entries that show it was met.",
     chapter: "Summary",
     clock: { day: DAY.repaid },
     done: {},

@@ -136,3 +136,20 @@
   opacity: 1;
   cursor: default;
 }
+@media (max-width: 36rem) {
+  .sbl-dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .sbl-dl dd {
+    margin-bottom: 0.5rem;
+  }
+  .sbl-table {
+    font-size: 0.9rem;
+  }
+  .sbl-table th,
+  .sbl-table td {
+    padding: 0.4rem 0.2rem;
+    white-space: nowrap;
+  }
+}

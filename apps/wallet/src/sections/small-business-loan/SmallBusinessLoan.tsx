@@ -86,13 +86,12 @@ const READ_LABELS: Record<string, string> = {
   "loans/brackenridge/terms": "Loan terms",
 };
 
-const MODE_WORDS: Record<string, string> = {
-  Read: "May read",
-  Write: "May write",
-};
+const MODE_WORDS: Record<string, string> = { Read: "May read", Write: "May write" };
+const PAST_MODE_WORDS: Record<string, string> = { Read: "Could read", Write: "Could write" };
 
 /** What a grant covers, in words: "Reads: …", "Writes: …". */
-function Covers({ code }: { code: LoanGrantCode }) {
+function Covers({ code, ended = false }: { code: LoanGrantCode; ended?: boolean }) {
+  const words = ended ? PAST_MODE_WORDS : MODE_WORDS;
   const rows = new Map<string, string[]>();
   for (const permission of LOAN_GRANTS[code].permissions) {
     for (const mode of permission.modes) {
@@ -109,7 +108,7 @@ function Covers({ code }: { code: LoanGrantCode }) {
         .filter(([, list]) => list.length > 0)
         .map(([mode, list]) => (
           <div className="field" key={mode}>
-            <dt>{MODE_WORDS[mode] ?? mode}</dt>
+            <dt>{words[mode] ?? mode}</dt>
             <dd>{list.join(", ")}</dd>
           </div>
         ))}
@@ -299,7 +298,7 @@ export function LoanRequests() {
                 </div>
                 <div className="field">
                   <dt>For</dt>
-                  <dd>{spec.untilLabel}</dd>
+                  <dd className="sbl-until">{spec.untilLabel}</dd>
                 </div>
               </dl>
               <ApproveButton
@@ -396,7 +395,7 @@ export function LoanSharing() {
               </div>
             </div>
             <dl className="fields">
-              <Covers code={code} />
+              <Covers code={code} ended={record !== undefined && record.state !== "active"} />
             </dl>
             {code === "S3" && record?.state === "active" ? (
               <button

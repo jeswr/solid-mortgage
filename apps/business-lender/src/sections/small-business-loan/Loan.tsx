@@ -84,7 +84,10 @@ function LoanPage({ title, children }: { title: string; children: ReactNode }) {
       <h1>{title}</h1>
       <p className="lede">
         {LOAN.name} · {usd(LOAN.principalUsd)} · {LOAN.termMonths} months at {LOAN.interestRate}% ·{" "}
-        {LOAN.purpose.toLowerCase()} · loan <span className="mono">{LOAN.loanNumber}</span>
+        {LOAN.purpose.toLowerCase()} ·{" "}
+        <span className="loan-ref">
+          loan <span className="mono">{LOAN.loanNumber}</span>
+        </span>
       </p>
       <nav aria-label="This loan">
         <ul className="loan-tabs">
@@ -422,8 +425,8 @@ function DealSheet({ sheet }: { sheet: Assessment }) {
                 <th scope="row">Cash flow</th>
                 <td>Not signed</td>
                 <td>
-                  <Result met words="Read" /> written by Alder Bank, the only one Northwind lets
-                  write it
+                  <Result met words="Read" /> kept by Alder Bank, the only one Northwind lets write
+                  it
                 </td>
               </tr>
             </tbody>

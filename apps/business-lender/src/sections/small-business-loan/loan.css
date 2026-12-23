@@ -124,3 +124,7 @@
     margin-left: 0;
   }
 }
+
+.loan-ref {
+  white-space: nowrap;
+}

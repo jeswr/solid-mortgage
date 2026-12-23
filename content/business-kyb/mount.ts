@@ -142,7 +142,6 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
   },
   {
     evidence: [
-      { kind: "write", path: "/status/list", pod: "registry" },
       { kind: "write", path: "/kyb/reviews/northwind-ownership", pod: "bank" },
       {
         actor: { org: "business-lender" },
