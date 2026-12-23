@@ -8,9 +8,18 @@
 
 import { buildPayoutInstruction, DPV } from "@mortgage/data-model";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { at, putResource, readText, statusOf, webid } from "../../mortgage/world.js";
-import { LOAN, MAYA, PAYOUT } from "../../small-dollar-lending/facts.js";
 import {
+  at,
+  podUrl,
+  putResource,
+  readText,
+  remove,
+  statusOf,
+  webid,
+} from "../../mortgage/world.js";
+import { DAY, LOAN, MAYA, PAYOUT } from "../../small-dollar-lending/facts.js";
+import {
+  applyLendingExpiries,
   askAndApprove,
   DOCUMENT_PATHS,
   endLendingGrant,
@@ -18,7 +27,13 @@ import {
   mayaUrl,
   syncLendingAcls,
 } from "../../small-dollar-lending/grants.js";
-import { openVault } from "../../small-dollar-lending/journey.js";
+import {
+  applyToFinchly,
+  authorisePayout,
+  openVault,
+  readGrants,
+  withdrawFinchly,
+} from "../../small-dollar-lending/journey.js";
 import { createHarness, type Harness } from "./harness.js";
 
 let h: Harness;
@@ -28,12 +43,17 @@ const swiftlineRule = async () =>
   (await readText(h.world().fetchAs(MAYA), `${instruction()}.acl`)).includes(
     webid(h.world(), "payout"),
   );
+const l2Used = async () => (await readGrants(h.world())).find((g) => g.code === "L2")?.used;
 const l2State = async () =>
   (await lendingGrantRecords(h.world())).find((record) => record.code === "L2")?.state;
 
 beforeAll(async () => {
   h = await createHarness();
   const world = h.world();
+  // The sharing screen, or the wallet's expiry pass, may come before any page has made the vault's
+  // drawers: that is a vault with no permissions, not an error (it was "404 to GET …/consents/").
+  expect(await readGrants(world)).toEqual([]);
+  expect(await applyLendingExpiries(world, "09:00")).toEqual([]);
   await openVault(world);
   await putResource(
     world.fetchAs(MAYA),
@@ -71,6 +91,7 @@ describe("the one-time payout grant", () => {
     // The wallet records the grant as used; still refused.
     await endLendingGrant(h.world(), "L2", DPV.ConsentExpired, "used", "11:47", false);
     expect(await l2State()).toBe("expired");
+    expect(await l2Used()).toBe(true);
     expect(await swiftlineReads()).toBe(403);
   }, 120_000);
 
@@ -83,4 +104,42 @@ describe("the one-time payout grant", () => {
     expect(await swiftlineRule()).toBe(false);
     expect(await swiftlineReads()).toBe(403);
   }, 120_000);
+
+  test("one that runs out before its read is not said to have been used", async () => {
+    await askAndApprove(h.world(), "L2", ["12:10", "12:11"]);
+    expect(await applyLendingExpiries(h.world(DAY.apply + 1), "09:00")).toEqual(["L2"]);
+    expect(await l2State()).toBe("expired");
+    // The first grant's "used" record is still in the vault; it is not this one's.
+    expect(await l2Used()).toBe(false);
+    expect(await swiftlineRule()).toBe(false);
+  }, 120_000);
+
+  test("a payout whose end was never recorded is recorded when the page is used again", async () => {
+    const later = h.world(DAY.apply + 2);
+    h.day = DAY.apply + 2;
+    await authorisePayout(later);
+    expect(await l2Used()).toBe(true);
+    // As if the page had closed between the receipt and the wallet's record.
+    await remove(h.world().fetchAs(MAYA), mayaUrl(h.world(), "consents/l2-used"));
+    expect(await l2State()).toBe("active");
+    await authorisePayout(later);
+    expect(await l2State()).toBe("expired");
+    expect(await l2Used()).toBe(true);
+  }, 120_000);
 });
+
+test("Maya can stop Finchly reading her records before the 30 days are up", async () => {
+  await applyToFinchly(h.world());
+  await withdrawFinchly(h.world(), "L1");
+  await h.runner.idle();
+  expect(h.errors).toEqual([]);
+  // Finchly's back office asked for the bank summary, was refused, and kept a note of that.
+  const denied = h.log.filter(
+    (e) => e.source === "pod" && e.kind === "denied" && e.actor.org === "fintech-lender",
+  );
+  expect(denied.at(-1)).toMatchObject({ path: "/credentials/cash-flow", status: 403 });
+  const finchly = h.world().fetchAs("fintech-lender");
+  const note = (name: string) => podUrl(h.world(), "fintech-lender", `loans/${name}`);
+  expect(await statusOf(finchly, note("fl-2048-decision-access-ended"))).toBe(200);
+  expect(await statusOf(finchly, note("fl-2048-access-ended"))).toBe(404);
+}, 120_000);

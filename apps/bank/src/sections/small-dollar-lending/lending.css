@@ -268,7 +268,8 @@
   font-size: 1rem;
 }
 
-.sd-letter ol {
+.sd-letter ol,
+.sd-letter ul {
   margin: 0.4rem 0 0;
   padding-left: 1.3rem;
 }

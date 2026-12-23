@@ -8,11 +8,13 @@ import { describe, expect, test } from "vitest";
 import { validateTour } from "../../../packages/tour/src/schema.js";
 import { DEMO_APPS } from "../../orgs.js";
 import {
+  ACCOUNT_SUMMARY,
   ACCOUNT_WEEKS,
   cashFlowScore,
   cashFlowScoreParts,
 } from "../../small-dollar-lending/account.js";
 import {
+  APPLICATION,
   CASH_FLOW,
   CREDIT,
   CREDIT_AFTER,
@@ -20,7 +22,12 @@ import {
   LOAN,
   PAYMENT_DAYS,
 } from "../../small-dollar-lending/facts.js";
-import { LENDING_GRANT_CODES, LENDING_GRANTS } from "../../small-dollar-lending/grants.js";
+import {
+  CREDENTIAL_PATHS,
+  LENDING_GRANT_CODES,
+  LENDING_GRANTS,
+  withdrawnGrant,
+} from "../../small-dollar-lending/grants.js";
 import { decide } from "../../small-dollar-lending/journey.js";
 import { lendingTotals } from "../../small-dollar-lending/ledger.js";
 import {
@@ -123,23 +130,35 @@ describe("the small-dollar lending tour", () => {
       ...Object.values(lens.labels),
       ...Object.values(lens.grants).flatMap((g) => [g.label, g.purpose ?? "", g.until ?? ""]),
     ].join("\n");
-    expect(copy).not.toMatch(/\b(?:S[1-4]|A1|L[12])\b|\b40[134]\b|\banchors?\b|\bslot\b|FICO/);
+    expect(copy).not.toMatch(/\b(?:S[1-4]|A1|L[123])\b|\b40[134]\b|\banchors?\b|\bslot\b|FICO/);
     expect(copy).not.toMatch(/\bpod\b|\bdigest\b|at source/i);
   });
 });
 
 describe("the grants", () => {
-  test("issuer slots write and never read; L1 lasts as long as the loan; L2 is one read", () => {
+  test("issuer slots write and never read; Finchly's permission to decide ends early; L2 is one read", () => {
     for (const code of ["S1", "S2", "S3", "S4"] as const) {
       const modes = LENDING_GRANTS[code].permissions.flatMap((p) => [...p.modes]);
       expect(modes).not.toContain("Read");
     }
-    expect(LENDING_GRANTS.L1.days).toBe(DAY.payoff);
+    // What Finchly decides on is open for 30 days, not for the life of the loan.
+    expect(LENDING_GRANTS.L1.days).toBe(30);
+    expect(LENDING_GRANTS.L1.permissions.flatMap((p) => [...p.modes])).toEqual(["Read", "Read"]);
+    // The permission that lasts with the loan opens no record someone else signed about her.
+    expect(LENDING_GRANTS.L3.days).toBe(DAY.payoff);
+    expect(LENDING_GRANTS.L3.permissions).toEqual([
+      { modes: ["Read", "Write"], paths: ["loans/finchly/"] },
+      { modes: ["Append"], paths: ["credentials/"] },
+      { modes: ["Write"], paths: [CREDENTIAL_PATHS.repayment] },
+    ]);
     expect(LENDING_GRANTS.L1.to).toBe("fintech-lender");
     expect(LENDING_GRANTS.L2.oneTime).toBe(true);
     expect(LENDING_GRANTS.L2.permissions).toEqual([
       { modes: ["Read"], paths: ["banking/payout-instruction"] },
     ]);
+    expect(withdrawnGrant("/inbox/grant-withdrawn-l1-7")).toBe("L1");
+    expect(withdrawnGrant("/inbox/grant-withdrawn-l3")).toBe("L3");
+    expect(withdrawnGrant("/inbox/scoredelivery-1")).toBeUndefined();
     // Finchly never reads the credit summary: the score comes from Quillon, org to org.
     const finchlyReads = LENDING_GRANTS.L1.permissions
       .filter((p) => p.to === undefined && p.modes.includes("Read"))
@@ -177,9 +196,13 @@ describe("the two models", () => {
     expect(decide({ ...maya, score: 640 }).bureauOnly.approved).toBe(true);
   });
 
-  test("affordability: 8.1% of take-home pay and $1,313 left; six months would be too much", () => {
+  test("affordability: 8.1% of take-home pay and $1,313 left, $133 of it spare; six months would be too much", () => {
     const outcome = decide(maya);
-    expect(outcome.affordability.checks.map((check) => check.value)).toEqual(["8.1%", "$1,313"]);
+    expect(outcome.affordability.checks.map((check) => check.value)).toEqual([
+      "8.1%",
+      "$1,313",
+      "$133",
+    ]);
     expect(outcome.shorterTerm).toEqual({ affordable: false, paymentAmountUsd: 167.82 });
     expect(decide({ ...maya, takeHome: 1900 }).affordability.approved).toBe(false);
   });
@@ -229,9 +252,17 @@ describe("what the bank and the bureau say is computed from their own records", 
   });
 
   test("the cash-flow score is its parts", () => {
-    expect(cashFlowScoreParts().map((part) => part.points)).toEqual([200, 100, 70, 50]);
+    expect(cashFlowScoreParts().map((part) => part.points)).toEqual([200, 100, 90, 30]);
     expect(cashFlowScore()).toBe(720);
     expect(cashFlowScore(undefined, 1)).toBe(670);
+  });
+
+  test("what the bank sees left over and what Maya states she spends agree, to a few dollars", () => {
+    const { depositsMonthlyUsd, usuallyLeftMonthlyUsd } = ACCOUNT_SUMMARY;
+    const stated =
+      APPLICATION.monthlyRentUsd + CREDIT.totalMonthlyDebtUsd + APPLICATION.monthlyOtherSpendingUsd;
+    expect(Math.abs(depositsMonthlyUsd - usuallyLeftMonthlyUsd - stated)).toBeLessThan(5);
+    expect(usuallyLeftMonthlyUsd - LOAN.monthlyEquivalentUsd).toBeGreaterThan(100);
   });
 
   test("the credit score: 612 from a short file, 668 after a year of payments", () => {

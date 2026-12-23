@@ -152,13 +152,13 @@ Maya Torres (fictional) needs $2,000 this week for a car repair. Design of recor
 | 3 | `income` | payroll | Ledgerly adds both sources of pay | Add one record. Income | Payroll signs her income once; she reuses it |
 | 4 | `cash-flow` | bank | Alder Bank adds its summary; no transactions | Add one record. Cash flow | The bank's data, in Maya's hands |
 | 5 | `credit-summary` | bureau | Quillon adds 612 | Add one record. Credit summary | Both views of Maya now sit side by side |
-| 6 | `prove` | wallet | Five yes answers go to Finchly and Alder, without the figures. Finchly quotes; Alder also asks for a credit check | Threshold proofs; A1: Alder's credit check and delivery of its decision | Two quotes, and neither lender has seen a figure |
-| 7 | `apply` | fintech-lender | Maya applies to Finchly | L1: read identity, income and cash flow for the life of the loan; a credit check by Quillon | Consent is on record before Finchly reads anything |
-| 8 | `decision` | fintech-lender | Score alone: declined. With income and cash flow: approved. Maya accepts | – | Score alone: declined. With cash flow: approved. The loan disclosure is Maya's to keep |
-| 9 | `decline-notice` | bank | Alder declines: 612 is under its cut-off of 640 | – | The decline arrives with its reasons, in the vault |
+| 6 | `prove` | wallet | Four yes answers go to Finchly and Alder, without the figures. Finchly quotes; Alder also asks for a credit check | Threshold proofs; A1: Alder's credit check and delivery of its decision | Two quotes, and neither lender has seen a figure |
+| 7 | `apply` | fintech-lender | Maya applies to Finchly | L1: read identity, income and cash flow for 30 days, to decide; a credit check by Quillon | Consent is on record before Finchly reads anything |
+| 8 | `decision` | fintech-lender | Score alone: declined. With income and cash flow: approved. Maya accepts | L3: keep the loan papers in her vault and add her repayment record, 12 months | Score alone: declined. With cash flow: approved. The loan disclosure is Maya's to keep |
+| 9 | `decline-notice` | bank | Alder declines: 612 is under its cut-off of 640 | A1 ends once the notice arrives | The decline arrives with its reasons, in the vault |
 | 10 | `payout` | payout | Swiftline sends $2,000 to her debit card | L2: read one record, once | The payment service saw the instruction and nothing else |
-| 11 | `repayments` | fintech-lender | A year passes, 26 payments on time; reported to Quillon | Repayment history, signed by Finchly | On-time payments build her file, and she holds the proof |
-| 12 | `revoke` | wallet | Maya ends Finchly's access; its next read is refused. Illustrative score now 668 | L1 withdrawn | Paid off, access ended: Finchly is refused |
+| 11 | `repayments` | fintech-lender | A year passes, 26 payments on time; reported to Quillon. L1 ran out on day 31 | Repayment history, signed by Finchly | On-time payments build her file, and she holds the proof |
+| 12 | `revoke` | wallet | Maya ends Finchly's other permission; its next request, for the loan papers, is refused. Illustrative score now 668 | L3 withdrawn | Paid off, access ended: Finchly is refused |
 
 - **Revoke moment:** step 12.
 - **Do not claim** that a lender learns nothing from the proof: it learns who signed the records and which vault the

@@ -10,8 +10,9 @@ import type { LendingGrantCode } from "./grants.js";
 /** Each permission, as a phrase that also reads after "allowed by". */
 export const GRANT_LABELS: Readonly<Record<LendingGrantCode, string>> = Object.freeze({
   A1: "Alder's permission to deliver a decision",
-  L1: "Finchly's permission for this loan",
+  L1: "Finchly's permission to decide",
   L2: "Swiftline's permission to look once",
+  L3: "Finchly's permission to look after the loan",
   S1: "Trueline's permission to add one record",
   S2: "Ledgerly's permission to add one record",
   S3: "Alder's permission to add one record",
@@ -20,8 +21,9 @@ export const GRANT_LABELS: Readonly<Record<LendingGrantCode, string>> = Object.f
 
 const WHO: Readonly<Record<LendingGrantCode, string>> = Object.freeze({
   A1: "Alder, loan decision",
-  L1: "Finchly",
+  L1: "Finchly, to decide",
   L2: "Swiftline",
+  L3: "Finchly, loan papers",
   S1: "Trueline",
   S2: "Ledgerly",
   S3: "Alder, bank summary",
@@ -66,6 +68,7 @@ export const SMALL_DOLLAR_LABELS: Readonly<Record<string, string>> = Object.free
   "fintech-lender:/issued/maya-repayment-history": "Repayment history, as issued",
   "fintech-lender:/loans/": "Loan files",
   "fintech-lender:/loans/fl-2048-access-ended": "Note that access ended",
+  "fintech-lender:/loans/fl-2048-decision-access-ended": "Note that access ended early",
   "fintech-lender:/loans/fl-2048-decision": "Loan decision",
   "fintech-lender:/loans/fl-2048-furnishing": "Repayments reported to the bureau",
   "idv:/checks/": "Identity checks",

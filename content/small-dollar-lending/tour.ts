@@ -222,7 +222,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "prove",
     lens: {
       chips: [
-        { kind: "proof", label: "Five yes answers" },
+        { kind: "proof", label: "Four yes answers" },
         { kind: "grant", label: "Alder: credit check, deliver a decision" },
       ],
       headline: "Two quotes, and neither lender has seen a figure",
@@ -239,22 +239,21 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Apply and share", target: "fintech-apply" },
     app: "fintech-lender",
-    body: "Maya picks Finchly, which asks to read three records for the life of the loan: identity, income and bank summary. It also asks to run a credit check. She can end that at any time. Press Apply and share.",
+    body: "Maya picks Finchly. To decide, it asks to read three records for 30 days: identity, income and bank summary. It also asks to run a credit check. She can end that sooner. Press Apply and share.",
     chapter: "3 One decision",
     clock: { day: DAY.apply },
-    done: { event: grant("/loans/finchly/") },
+    done: { event: grant("/credentials/identity") },
     expect: [
       post("maya", "fintech-lender"),
       write("maya", "/policies/l1"),
       write("maya", "/consents/l1-given"),
       write("maya", "/consents/l1-credit-report-authorisation"),
       grant("/credentials/cash-flow"),
-      grant("/credentials/identity"),
     ],
     id: "apply",
     lens: {
       chips: [
-        { kind: "grant", label: "Finchly: read three records" },
+        { kind: "grant", label: "Finchly: read three records, 30 days" },
         { kind: "pod write", label: "Agreement and consent record" },
       ],
       headline: "Consent is on record before Finchly reads anything",
@@ -271,7 +270,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Accept the loan", target: "fintech-accept" },
     app: "fintech-lender",
-    body: "At Finchly's credit desk, on the score alone Maya is declined; with her income and bank record she is approved. The screen shows why. Then, as Maya, press Accept the loan.",
+    body: "At Finchly's credit desk, on the score alone Maya is declined; with her income and bank record she is approved. As Maya, press Accept the loan. That gives a second permission: Finchly may keep the loan papers in her vault for 12 months.",
     chapter: "3 One decision",
     clock: { day: DAY.apply },
     done: { event: write("maya", "/loans/finchly/disclosure", "fintech-lender") },
@@ -281,12 +280,15 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       read("maya", "/credentials/cash-flow", "fintech-lender"),
       read("maya", "/consents/l1-credit-report-authorisation", "bureau"),
       note("org-to-org", "bureau"),
+      write("maya", "/consents/l3-given"),
+      grant("/loans/finchly/"),
       write("maya", "/loans/finchly/disclosure", "fintech-lender"),
     ],
     id: "decision",
     lens: {
       chips: [
         { kind: "pod read", label: "Three records" },
+        { kind: "grant", label: "Finchly: loan papers, 12 months" },
         { kind: "pod write", label: "Loan disclosure" },
       ],
       headline:
@@ -302,17 +304,21 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "bank",
-    body: "Alder Bank holds Maya's account, but its loan policy looks only at the credit score. 612 is under its 640 cut-off. The notice it owes her, with the reasons and the score, is in her vault.",
+    body: "Alder Bank holds Maya's account, but its final decision looks only at the credit score. 612 is under its 640 cut-off. The notice it owes her is in her vault, and its permission has ended.",
     chapter: "3 One decision",
     clock: { day: DAY.apply },
     done: {},
     expect: [
       read("maya", "/consents/a1-credit-report-authorisation", "bureau"),
       write("maya", "/loans/alder/adverse-action", "bank"),
+      revoke("/loans/alder/"),
     ],
     id: "decline-notice",
     lens: {
-      chips: [{ kind: "pod write", label: "Decline notice" }],
+      chips: [
+        { kind: "pod write", label: "Decline notice" },
+        { kind: "grant", label: "Alder's permission ended" },
+      ],
       headline: "The decline arrives with its reasons, in the vault",
     },
     mode: "summary",
@@ -364,6 +370,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     clock: { day: DAY.payoff },
     done: { event: write("fintech-lender", "/issued/maya-repayment-history", "fintech-lender") },
     expect: [
+      read("maya", "/loans/finchly/disclosure", "fintech-lender"),
       write("maya", "/credentials/repayment-history", "fintech-lender"),
       post("bureau", "fintech-lender"),
       write("bureau", "/reports/maya-after-fl-2048", "bureau"),
@@ -385,25 +392,25 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Withdraw Finchly's access", target: "wallet-lending-revoke-finchly" },
     app: "wallet",
-    body: "The loan is paid off, so Maya ends Finchly's access. Its system asks for her bank summary once more, and the vault refuses. Then compare where she stood a year ago with today. Press Withdraw Finchly's access.",
+    body: "Finchly's permission to read her records ran out after 30 days. One is left, for the loan papers. The loan is paid off, so Maya ends that too. Finchly asks for the papers once more and is refused. Press Withdraw Finchly's access.",
     chapter: "5 Repaying, and leaving",
     clock: { day: DAY.payoff },
     done: {
       event: {
         actor: actedBy("fintech-lender"),
         kind: "denied",
-        path: "/credentials/cash-flow",
+        path: "/loans/finchly/disclosure",
         pod: "maya",
       },
     },
     expect: [
-      write("maya", "/consents/l1-withdrawn"),
-      revoke("/credentials/cash-flow"),
+      write("maya", "/consents/l3-withdrawn"),
+      revoke("/loans/finchly/"),
       post("fintech-lender", "maya"),
       {
         actor: actedBy("fintech-lender"),
         kind: "denied",
-        path: "/credentials/cash-flow",
+        path: "/loans/finchly/disclosure",
         pod: "maya",
         status: 403,
       },

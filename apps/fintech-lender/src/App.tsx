@@ -2,11 +2,10 @@
 /**
  * Finchly Loans: an online instalment lender (flows.md section 4, steps 7, 8 and 11). For Maya: the
  * quote it gave on her proofs, the application (grant L1, consent record first), her offer with
- * the disclosure written into her pod, and the payments of a year. For Finchly's credit desk (the
+ * the disclosure written into her pod (under grant L3, given when she accepts), and the payments of a year. For Finchly's credit desk (the
  * top of the decision page): one application decided on the score alone and with cash flow, rule by
  * rule, with the affordability check and what a risk officer would ask before using it.
  */
-import type { World } from "@mortgage/content/mortgage/world";
 import { podUrl, statusOf } from "@mortgage/content/mortgage/world";
 import {
   APPLICATION,
@@ -20,7 +19,7 @@ import {
   shortDate,
   usd,
 } from "@mortgage/content/small-dollar-lending/facts";
-import { CREDENTIAL_PATHS, LENDING_GRANTS } from "@mortgage/content/small-dollar-lending/grants";
+import { LENDING_GRANTS } from "@mortgage/content/small-dollar-lending/grants";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useEffect, useState } from "react";
@@ -31,7 +30,7 @@ import { appWorld, journey, useAction, usePodState } from "./runtime.ts";
 /** The router base: Vite's `base` without its trailing slash ("/fintech-lender"). */
 export const ROUTER_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-const L1 = LENDING_GRANTS.L1;
+const { L1, L3 } = LENDING_GRANTS;
 
 /** Finchly's fictional member of staff on the credit desk. */
 const CREDIT_DESK = { name: "Renata Osei", role: "credit risk at Finchly" };
@@ -103,7 +102,7 @@ function Home() {
       />
       <p className="lede">
         We look at your income and how your account runs, not only a credit score. You keep the
-        data; we ask to read it for one loan, and we stop when you say so.
+        data; we ask to read it for 30 days, to decide on one loan, or less if you say so.
       </p>
       <ul className="stack">
         <li className="card">
@@ -136,21 +135,19 @@ function Home() {
 
 interface ApplyView {
   quote: string | undefined;
-  /** The pod's answer to Finchly's read of Maya's cash-flow summary. */
-  access: number;
+  /** Does Finchly's permission to decide stand? */
+  access: "none" | "open" | "ended";
 }
 
 async function loadApply(): Promise<ApplyView> {
   const world = await appWorld();
   const { readQuote } = await import("@mortgage/content/small-dollar-lending/prequalification");
+  const { decisionAccess } = await journey();
   return {
-    access: await statusOf(world.fetchAs("fintech-lender"), mayaPath(world, "cashFlow")),
+    access: await decisionAccess(world),
     quote: await readQuote(world, "fintech-lender"),
   };
 }
-
-const mayaPath = (world: World, key: keyof typeof CREDENTIAL_PATHS) =>
-  podUrl(world, "maya", CREDENTIAL_PATHS[key]);
 
 /** The three records L1 lets Finchly read, and who signed each. */
 const ASKS = [
@@ -163,7 +160,11 @@ function Apply() {
   const { outcome, reload } = usePodState(loadApply, ["fintech-lender", "maya"]);
   const apply = useAction();
   const view = outcome.state === "ok" ? outcome.value : undefined;
-  const granted = view?.access === 200;
+  const ended = view?.access === "ended";
+  const granted = view?.access === "open" || ended;
+  const mark = (yes: string, no: string) =>
+    view === undefined ? "…" : ended ? "Ended" : granted ? yes : no;
+  const tag = view?.access === "open" ? "tag tag-yes" : "tag";
   return (
     <Page title={granted ? "Application sent" : "Your application"}>
       <BigNumber
@@ -193,33 +194,40 @@ function Apply() {
               <dt>Rent, as you state it</dt>
               <dd>{usd(APPLICATION.monthlyRentUsd)} a month</dd>
             </div>
+            <div>
+              <dt>Other usual spending, as you state it</dt>
+              <dd>{usd(APPLICATION.monthlyOtherSpendingUsd)} a month</dd>
+            </div>
           </dl>
         </li>
         <li className="card">
-          <h2>{granted ? "What you share with Finchly" : "What Finchly asks to read"}</h2>
+          <h2>
+            {ended
+              ? "What you shared with Finchly"
+              : granted
+                ? "What you share with Finchly"
+                : "What Finchly asks to read"}
+          </h2>
           <ul className="shares" data-testid="fintech-access">
             {ASKS.map(([record, from]) => (
               <li key={record}>
                 <span>
                   {record} <span className="muted">from {from}</span>
                 </span>
-                <span className={granted ? "tag tag-yes" : "tag"}>
-                  {view === undefined ? "…" : granted ? "Shared" : "Not shared"}
-                </span>
+                <span className={tag}>{mark("Shared", "Not shared")}</span>
               </li>
             ))}
             <li>
               <span>
                 Credit check <span className="muted">by Quillon, once you agree</span>
               </span>
-              <span className={granted ? "tag tag-yes" : "tag"}>
-                {view === undefined ? "…" : granted ? "Agreed" : "Not agreed"}
-              </span>
+              <span className={tag}>{mark("Agreed", "Not agreed")}</span>
             </li>
           </ul>
           <p className="small">
-            {L1.endLabel}, or sooner if you withdraw it. Your wallet records your consent before we
-            can read anything. We cannot see your credit summary or transactions in your vault.
+            To decide on this loan only. {L1.endLabel}, or sooner if you withdraw it. Your wallet
+            records your consent before we can read anything. We cannot see your credit summary or
+            transactions in your vault.
           </p>
           <button
             type="button"
@@ -272,7 +280,8 @@ async function loadDisclosure(): Promise<boolean> {
   const world = await appWorld();
   return (
     (await statusOf(
-      world.fetchAs("fintech-lender"),
+      // Maya's own view: Finchly may open the drawer only once she accepts.
+      world.fetchAs("maya"),
       podUrl(world, "maya", "loans/finchly/disclosure"),
     )) === 200
   );
@@ -374,7 +383,7 @@ function CreditDesk({ decision }: { decision: Decision }) {
         <p className="small" data-testid="fintech-affordability">
           {usd(LOAN.paymentAmountUsd, true)} every two weeks is about{" "}
           {usd(Math.round(LOAN.monthlyEquivalentUsd))} a month, from {usd(read.takeHome)} take-home
-          pay.{" "}
+          pay. Alder Bank's records give the pay; Maya states her rent and other spending.{" "}
           {decision.shorterTerm.affordable
             ? null
             : `Over six months it would be ${usd(decision.shorterTerm.paymentAmountUsd, true)}, over our ${POLICY.maximumPaymentShare * 100}% limit, so we offer ${LOAN.termMonths} months.`}
@@ -461,8 +470,29 @@ function Offer({ disclosed, reload }: { disclosed: boolean; reload: () => void }
           ))}
         </dl>
         <p>
-          {scheduleText()}, from {longDate(DAY.firstPayment)} to {longDate(DAY.payoff)}. You may pay
-          early without a penalty.
+          {scheduleText()}, from {longDate(DAY.firstPayment)} to {longDate(DAY.payoff)}.
+        </p>
+        <dl className="pairs" data-testid="fintech-terms">
+          <div>
+            <dt>Late charge</dt>
+            <dd>None</dd>
+          </div>
+          <div>
+            <dt>Security</dt>
+            <dd>None: we take no interest in your car or anything else you own</dd>
+          </div>
+          <div>
+            <dt>Paying early</dt>
+            <dd>No penalty</dd>
+          </div>
+        </dl>
+        <h3>What accepting lets Finchly do in your vault</h3>
+        <p data-testid="fintech-servicing-permission">
+          Keep the loan papers there and add your repayment record. It opens nothing else.{" "}
+          {L3.endLabel}. Repaying early does not end it by itself; you can.
+        </p>
+        <p className="small">
+          Demonstration only: state licensing and rate limits are not modelled.
         </p>
         <button
           type="button"
@@ -498,6 +528,26 @@ function Offer({ disclosed, reload }: { disclosed: boolean; reload: () => void }
   );
 }
 
+async function loadAccess() {
+  const { decisionAccess } = await journey();
+  return decisionAccess(await appWorld());
+}
+
+/** Why the vault refused: she never applied, or the permission to decide has ended. */
+function DecisionRefused() {
+  const { outcome } = usePodState(loadAccess, ["maya"]);
+  if (outcome.state === "loading") return null;
+  return (
+    <Refused
+      what={
+        outcome.state === "ok" && outcome.value === "ended"
+          ? "Finchly's permission to read her records has ended. The decision it made is on its own file."
+          : "Maya has not applied, so Finchly may not read anything. Apply first."
+      }
+    />
+  );
+}
+
 function DecisionPage() {
   const [attempt, setAttempt] = useState(0);
   const { outcome } = usePodState(decideOnce, [], [attempt]);
@@ -511,7 +561,7 @@ function DecisionPage() {
       ) : null}
       {outcome.state === "refused" ? (
         <>
-          <Refused what="Maya has not applied, so Finchly may not read anything. Apply first." />
+          <DecisionRefused />
           <button type="button" className="ghost" onClick={() => setAttempt((n) => n + 1)}>
             Try again
           </button>
@@ -533,6 +583,7 @@ function DecisionPage() {
 
 interface ServicingView {
   credentialIssued: boolean;
+  /** Maya withdrew the permission to look after the loan. */
   accessEnded: boolean;
 }
 
@@ -602,7 +653,9 @@ function Servicing() {
             disabled={paid || pay.outcome.state === "running"}
             onClick={() =>
               void pay.run(async () => {
-                const { makePayments } = await journey();
+                const { EXPIRY_DAYS, endWhatRanOut, makePayments } = await journey();
+                // The year passes the days permissions run out; the wallet ends each on its day.
+                for (const day of EXPIRY_DAYS) await endWhatRanOut(await appWorld(day));
                 await makePayments(await appWorld(DAY.payoff));
                 reload();
               })
@@ -641,31 +694,42 @@ function Servicing() {
           )}
         </li>
         <li className="card">
-          <h2>Finchly's view of your bank summary</h2>
-          {view?.accessEnded ? (
-            <p data-testid="fintech-access-ended">
-              Ended: you withdrew it. Finchly keeps the loan records the law requires and can no
-              longer open anything in your data vault.
-            </p>
-          ) : (
-            <p className="small">
-              While your permission lasts, Finchly may open the bank summary again to review the
-              account. You can end that in your wallet.
-            </p>
-          )}
+          <h2>What Finchly may open in your data vault</h2>
+          <dl className="pairs" data-testid="fintech-permissions">
+            <div>
+              <dt>Identity, income and bank records, to decide</dt>
+              <dd>{paid ? "Ended" : "For 30 days from your application"}</dd>
+            </div>
+            <div>
+              <dt>Loan papers, and adding your repayment record</dt>
+              <dd>
+                {view?.accessEnded ? (
+                  <span data-testid="fintech-access-ended">Ended: you withdrew it</span>
+                ) : (
+                  "For 12 months from accepting, or until you withdraw it"
+                )}
+              </dd>
+            </div>
+          </dl>
+          <p className="small">
+            {view?.accessEnded
+              ? "Finchly keeps its own loan records, as the law requires."
+              : paid
+                ? "The loan is repaid, so Finchly no longer needs the second one. Repaying did not end it. You can, in your wallet."
+                : "You can end either sooner in your wallet."}
+          </p>
           <button
             type="button"
             className="ghost"
             disabled={refresh.outcome.state === "running"}
             onClick={() =>
               void refresh.run(async () => {
-                const { finchlyReadsAgain } = await journey();
-                setRefreshed(await finchlyReadsAgain(await appWorld()));
-                reload();
+                const { finchlyTriesBankSummary } = await journey();
+                setRefreshed(await finchlyTriesBankSummary(await appWorld()));
               })
             }
           >
-            Let Finchly try to open it now
+            Let Finchly try your bank summary now
           </button>
           {refreshed === undefined ? null : refreshed === 200 ? (
             <p role="status" data-testid="fintech-refresh">
@@ -673,7 +737,7 @@ function Servicing() {
             </p>
           ) : (
             <p role="alert" className="alert" data-testid="fintech-refresh">
-              <strong>Refused by your data vault.</strong> Finchly has no permission to open it.
+              <strong>Refused by your data vault.</strong> Finchly has no permission to open it now.
             </p>
           )}
         </li>

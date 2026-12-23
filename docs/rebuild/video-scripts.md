@@ -428,7 +428,7 @@ Nothing on the file is bad. It is only fourteen months long.
 ## Two quotes, nothing handed over {#shop}
 
 [do: step prove]
-Two lenders ask yes-or-no questions. Does she earn enough? Has any payment been returned?
+Two lenders ask yes-or-no questions. Does she earn enough? Is her account free of returned payments?
 
 [do: act]
 Maya's wallet answers yes, with a proof. The answers do not contain her income, her score or her transactions. They do say who vouches for them, and which vault they came from.
@@ -437,7 +437,7 @@ Maya's wallet answers yes, with a proof. The answers do not contain her income, 
 
 [do: step apply]
 [do: act]
-She picks Finchly: two thousand dollars over a year, at thirty-two point nine per cent. It may read three records, for the life of the loan.
+She picks Finchly: two thousand dollars over a year, at thirty-two point nine per cent. It may read three records, for thirty days, to decide.
 
 [do: step decision]
 Here is one application, decided twice. On the credit score alone, Maya is declined. With her income and her bank record as well, she is approved.
@@ -446,7 +446,7 @@ Here is one application, decided twice. On the credit score alone, Maya is decli
 She accepts. The full cost is set out in her vault, and that is hers to keep.
 
 [do: step decline-notice]
-Her own bank said no. Its loan rules look only at the score. The reasons are in her vault too.
+Her own bank said no. Its final decision looks only at the score. The reasons are in her vault too.
 
 ## Paid out {#payout}
 
@@ -461,10 +461,10 @@ The money goes to her debit card. The payment service may open one record, once:
 A year goes by. She makes twenty-six payments of ninety dollars seventy-five, every one on time. The lender tells the credit bureau, and gives Maya a signed repayment record of her own.
 
 [do: step revoke]
-The loan is paid off, so Maya ends the lender's access.
+The lender's permission to read her records ran out after thirty days. The loan is paid off, so Maya ends the rest.
 
 [do: act]
-It asks for her bank summary again, and the vault refuses.
+It asks for the loan papers again, and the vault refuses.
 
 In this example, her score has risen to six hundred and sixty-eight.
 

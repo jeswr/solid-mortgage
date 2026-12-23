@@ -77,7 +77,7 @@ const END: TourEnd = tourEnd(
   "small-dollar-lending",
   "wallet",
   "A small loan, decided on signed records",
-  "Finchly decided from signed identity, pay and bank records that Maya chose to share. It reported her repayments to the bureau, and its access ended when the loan was repaid.",
+  "Finchly decided from signed records it could read for 30 days. It reported her repayments to the bureau, and Maya ended its last permission once the loan was repaid.",
 );
 
 /** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
