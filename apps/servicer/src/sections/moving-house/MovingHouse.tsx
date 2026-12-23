@@ -79,7 +79,7 @@ function File({ file }: { file: OrgFile }) {
           {file.rows.map((row) => (
             <tr key={row.label}>
               <th scope="row">{row.label}</th>
-              <td data-label="Before">{row.was ?? "–"}</td>
+              <td data-label="Before">{row.was}</td>
               <td data-label="Now">
                 <strong>{row.now}</strong>
                 {row.was !== undefined && row.was === row.now ? (
