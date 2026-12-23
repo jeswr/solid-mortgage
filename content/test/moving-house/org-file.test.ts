@@ -47,7 +47,8 @@ test("after the change: old value, new value, when, and what follows", async () 
   expect(county.was?.[0]).toBe("208 Fenwick Street, Apt 3");
   expect(county.now[0]).toBe("14 Larch Lane, Apt 3");
   expect(row(county, /\$2,250/)).toMatchObject({
-    now: "14 Larch Lane, Apt 3",
+    // The bill goes to the parcel's address, as the check on the same page says.
+    now: "14 Larch Lane",
     was: "208 Fenwick Street, Apt 3",
   });
   // The parcel is a house: the county's own record catches the stray unit.

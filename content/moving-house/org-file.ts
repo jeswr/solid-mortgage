@@ -92,6 +92,10 @@ function row(
   };
 }
 
+/** Where the county posts a bill: for the taxed parcel, the address the parcel record has. */
+const billAddress = (address: AddressValue) =>
+  streetLine(hasStrayUnit(address) ? NEW_ADDRESS : address);
+
 const RATE = (address: AddressValue) => {
   const rate = carRate(address);
   return rate === undefined ? "Outside our area" : `${usd(rate.annualPremiumUsd)} a year`;
@@ -105,7 +109,7 @@ function rowsFor(
   switch (holder) {
     case "county":
       return [
-        row(`Next half-year bill, ${usd(HALF_YEAR_TAX_USD)}, goes to`, file, streetLine),
+        row(`Next half-year bill, ${usd(HALF_YEAR_TAX_USD)}, goes to`, file, billAddress),
         { label: "Parcel taxed", now: `010-204417-00, ${streetLine(NEW_ADDRESS)}` },
       ];
     case "insurer":
@@ -139,7 +143,7 @@ function checkFor(holder: FileHolder, address: AddressValue): FileCheck | undefi
     return unit
       ? {
           ok: false,
-          text: `The parcel record shows one house and no units. The bill still goes to ${streetLine(NEW_ADDRESS)}; the unit is flagged for the owner to check.`,
+          text: `The parcel record shows one house and no units. The bill goes to ${streetLine(NEW_ADDRESS)}; the unit is flagged for the owner to check.`,
           title: `Check the unit: ${address.unit}`,
         }
       : {

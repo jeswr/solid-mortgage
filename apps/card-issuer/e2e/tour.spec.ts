@@ -108,7 +108,7 @@ test("the reusable-KYC tour, all seven steps, with the pods read back", async ({
   expect(lens?.organisations).toBe(2);
   expect(lens?.denied).toBe(1);
   await checkPage(page);
-  // Y1 is on record as ended: the wallet's first visit after the read is on day 75, when its
+  // Y1 is on record as ended: the wallet's first visit after the read is the day after, when its
   // expiry check closes the record (or, earlier, its "used" record does).
   await expect
     .poll(

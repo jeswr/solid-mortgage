@@ -59,7 +59,7 @@ export const CHAPTERS = Object.freeze([
 export const TOUR: readonly TourStep[] = Object.freeze([
   {
     app: "wallet",
-    body: "Alex moved to 14 Larch Lane yesterday, and six organisations still have the old address. Alex's data vault, a Solid pod acting as a vault, holds one address record. The Solid Lens shows every read, write and permission.",
+    body: "Alex moved yesterday, and six organisations still have the old address. Alex's data vault, a Solid pod acting as a vault, holds one address record for all of them. The Solid Lens shows every read, write and permission.",
     chapter: "1 One address",
     clock: { day: DAY.moved },
     // Done when the page has read the data product description (a summary step opened by the
@@ -82,7 +82,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Save address", target: "wallet-mh-save-address" },
     app: "wallet",
-    body: "Alex changes the address once, and misses that Apt 3 is left over from the old flat. Cairn checks the street against the deed receipt from closing, already in the vault. Press Save address.",
+    body: "Press Save address: Alex changes it once, but misses Apt 3, left over from the old flat. Cairn checks the street against the deed receipt from closing, already in the vault.",
     chapter: "1 One address",
     clock: { day: DAY.moved },
     done: { event: write("alex", "/profile/address", "alex") },
@@ -96,7 +96,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "pod read", label: "Deed recording receipt" },
         { kind: "pod write", label: "Your address" },
       ],
-      headline: "One write. The proof of address was already in the vault from closing",
+      headline: "One write. The deed it is checked against was already in the vault",
     },
     mode: "interactive",
     path: "moving/address",
@@ -109,7 +109,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-mh-approve" },
     app: "wallet",
-    body: "Alex tells six organisations with one Approve. Each may read this one record, for one purpose, until Alex says stop. Alder Bank, Ledgerly and Marigold read it as soon as they are told. Press Approve.",
+    body: "Press Approve: Alex tells six organisations at once. Each may read this one record, for one purpose, until Alex says stop. Alder Bank, Ledgerly and Marigold read it as soon as they are told.",
     chapter: "2 Who should know",
     clock: { day: DAY.moved },
     done: { event: write("alex", "/profile/address.dprod", "alex") },
@@ -144,7 +144,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Update licence", target: "state-update-licence" },
     app: "state",
-    body: "You are now on the state's website, which has read Alex's new address and checked it against the recorded deed. Press Update licence: the state signs a new licence and withdraws the old one.",
+    body: "Press Update licence: the state signs a new licence and withdraws the old one. You are now on the state's website. It has read Alex's address, matched the street to the deed, and flagged Apt 3, which the deed does not show.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
     done: { event: write("alex", "/identity/driver-licence", "state") },
@@ -158,9 +158,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     lens: {
       chips: [
         { kind: "pod read", label: "Address and deed receipt" },
-        { kind: "credential", label: "Driving licence" },
+        { kind: "credential", label: "Driver's licence" },
       ],
-      headline: "The state read the address and its proof, and wrote back a new licence",
+      headline: "The state read the address and the deed receipt, and wrote back a new licence",
     },
     mode: "interactive",
     path: "driver-services",
@@ -168,11 +168,11 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "US states generally require a licence holder to report a change of address within a set number of days.",
       stage: "After the move",
     },
-    title: "The state updates the driving licence",
+    title: "The state updates the driver's licence",
   },
   {
     app: "county",
-    body: "You are now at the county treasurer, whose next tax bill will go to Larch Lane. Opening this page read the address from Alex's vault. The treasurer's system queries the unit, because this parcel is a house.",
+    body: "You are now at the county: its tax bill will go to 14 Larch Lane. Opening this page read the address from Alex's vault. The parcel is one house, so the treasurer's system leaves Apt 3 off the bill and flags it.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
     done: {},
@@ -183,7 +183,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "treasurer",
     lens: {
       chips: [{ kind: "pod read", label: "Your address" }],
-      headline: "Tax bills now go to the right house. No form",
+      headline: "Tax bills will go to the right house. No form",
     },
     mode: "summary",
     path: "moving/treasurer",
@@ -195,7 +195,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "insurer",
-    body: "You are now in Alex's car policy, which has the new address and the same illustrative premium, because the ZIP code has not changed. The insurer read the address when you opened this page.",
+    body: "You are now in Alex's car policy: new address, same price, because the ZIP code has not changed. The insurer read the address when you opened this page. The premium is illustrative.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
     done: {},
@@ -206,7 +206,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "insurer",
     lens: {
       chips: [{ kind: "pod read", label: "Your address" }],
-      headline: "Where the car is kept, and its rating, were updated. The premium is illustrative",
+      headline: "The policy has the new address. Its rating area and premium did not change",
     },
     mode: "summary",
     path: "moving/policies",
@@ -218,7 +218,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "Back in Alex's wallet, the vault's log shows that six organisations have read the one record. Alder Bank, Ledgerly and Marigold read it when Alex approved them; the others when you opened their pages.",
+    body: "Six organisations have read the one record, and the vault's log shows each of them. You are back in Alex's wallet. Alder Bank, Ledgerly and Marigold read it when Alex approved them; the others when you opened their pages.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
     done: {},
@@ -239,7 +239,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Withdraw access", target: "wallet-mh-revoke-bank" },
     app: "wallet",
-    body: "Alex is closing the old account, so Alder Bank no longer needs the address. Press Withdraw access. Cairn records it, and the vault stops answering Alder. The bank keeps what it already has on file.",
+    body: "Press Withdraw access: Alex is closing the old account, so Alder Bank no longer needs the address. Cairn records it, and the vault stops answering Alder. The bank keeps what it already has on file.",
     chapter: "4 Taking one away",
     clock: { day: DAY.moved },
     // The rule goes first; the withdrawal is recorded once it is gone, and that ends the step.
@@ -260,7 +260,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Save correction", target: "wallet-mh-correct-unit" },
     app: "wallet",
-    body: "A week later Alex spots Apt 3 and corrects it once. Press Save correction and watch the list. Five organisations read the address again and update their files. Alder Bank asks too, and the vault refuses.",
+    body: "Press Save correction: a week later Alex spots Apt 3, and fixes it once. Watch the list. Five organisations read the address again and update their files. Alder Bank asks too, and the vault refuses.",
     chapter: "4 Taking one away",
     clock: { day: DAY.correction },
     done: {
@@ -298,7 +298,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "Every read of Alex's address is counted here, and the one the vault refused. Open Alder Bank's record from the list: it still says Apt 3, and the bank knows it is out of date.",
+    body: "Eleven reads of the address, one of the deed and one refusal, all counted from the vault's log. Open Alder Bank's record from the list: it still says Apt 3, and the bank knows it is out of date.",
     chapter: "Summary",
     clock: { day: DAY.correction },
     done: {},

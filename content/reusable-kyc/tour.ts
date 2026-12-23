@@ -62,7 +62,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Get signed statement", target: "bank-kyc-get-attestation" },
     app: "bank",
-    body: "Alex, an Alder Bank customer since 2019, wants a card from another bank. Alder signs a statement of what it checked for Alex's data vault, a Solid pod. The Solid Lens shows every read, write and permission. Press Get signed statement.",
+    body: "Press Get signed statement: Alder Bank signs what it checked about Alex, who wants another bank's card. It goes into Alex's data vault, a Solid pod. The Solid Lens shows who uses it. Each demo starts afresh: here Alex still banks with Alder.",
     chapter: "1 What the bank says",
     clock: { day: DAY.apply },
     done: { event: write("alex", STATEMENT, "alex") },
@@ -86,7 +86,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Use verified identity", target: "card-use-verified-identity" },
     app: "card-issuer",
-    body: "You are now on Pennant's site, applying for a card as Alex. Instead of filling in the form and sending photos of an ID, press Use verified identity. Alex's wallet, Cairn, lets Pennant read the one statement, once, within the hour.",
+    body: "Press Use verified identity: Alex lets Pennant read one statement, once. There are no photos of an ID to send. You are now on Pennant's site, as Alex. The approval happens in Alex's wallet, Cairn, which then brings you back.",
     chapter: "2 One read",
     clock: { day: DAY.apply },
     done: { event: acl("grant", STATEMENT) },
@@ -145,7 +145,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "card-issuer",
-    body: "This is Pennant's own identity file: what it relies on Alder Bank for, what it still does itself, and what it must keep. Pennant never saw the ID document, Alex's accounts, or anything else in the vault.",
+    body: "Pennant relied on one signed statement, and never saw the ID. This is its own identity file: what it relies on Alder Bank for, what it still does itself, and what it must keep. Alex's accounts and the rest of the vault stayed closed.",
     chapter: "2 One read",
     clock: { day: DAY.apply },
     done: {},
@@ -171,7 +171,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Ask again", target: "card-refresh-identity" },
     app: "card-issuer",
-    body: "Can Pennant keep coming back? Press Ask again. The one-time permission closed after the first read, so the vault refuses. Pennant keeps the statement it checked, and gets nothing new.",
+    body: "Press Ask again: the vault refuses, because Alex allowed one read and it has been used. Pennant keeps the statement it checked, and gets nothing new.",
     chapter: "3 Taking it back",
     clock: { day: DAY.apply },
     done: { event: refused },
@@ -191,7 +191,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Report ID lost", target: "bank-kyc-report-lost" },
     app: "bank",
-    body: "The next day Alex reports the ID lost at Alder Bank, and Pennant finds out. Press Report ID lost. Alder checks a replacement, signs a new statement and withdraws the old one. Pennant is told, and checks its file again.",
+    body: "Press Report ID lost: Alder Bank withdraws its statement, and Pennant finds out. It is the next day, and Alex has lost the ID. Alder checks a replacement and signs a new statement. Pennant is told, and checks its file again.",
     chapter: "3 Taking it back",
     clock: { day: DAY.lost },
     done: { event: write("bank", "/status/list", "bank") },

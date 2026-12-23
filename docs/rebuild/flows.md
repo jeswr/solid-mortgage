@@ -84,11 +84,11 @@ name of a real UK government service. Setting stays in the US to continue Alex's
 | # | Step id | App | What happens | Grant / credential | Lens headline |
 |---|---|---|---|---|---|
 | 1 | `address` | wallet | Alex opens the record; it still holds the old address | – | One address record, kept by Alex, and nobody can read it yet |
-| 2 | `change` | wallet | Alex saves the new address but leaves "Apt 3" from the old flat. The wallet checks the street, not the unit, against the deed receipt | The recorded deed is the proof of address | One write. The proof of address was already in the vault from closing |
+| 2 | `change` | wallet | Alex saves the new address but leaves "Apt 3" from the old flat. The wallet checks the street, not the unit, against the deed receipt | The recorded deed is what the street is checked against | One write. The deed it is checked against was already in the vault |
 | 3 | `who` | wallet | One Approve for six organisations. Bank, payroll and servicer read at once | H1–H6: read `profile/address` until withdrawn | Six permissions to read one record |
-| 4 | `driver-services` | state | Reads the address and the deed receipt; signs a new licence | Licence re-issued; old one withdrawn | The state read the address and its proof, and wrote back a new licence |
-| 5 | `treasurer` | county | Reads on opening. Queries the unit: this parcel is a house | – | Tax bills now go to the right house. No form |
-| 6 | `insurer` | insurer | Reads on opening. Premium unchanged, same ZIP code | – | The car's garaging address and rating were updated. The premium is illustrative |
+| 4 | `driver-services` | state | Reads the address and the deed receipt; signs a new licence | Licence re-issued; old one withdrawn | The state read the address and the deed receipt, and wrote back a new licence |
+| 5 | `treasurer` | county | Reads on opening. Queries the unit: this parcel is a house | – | Tax bills will go to the right house. No form |
+| 6 | `insurer` | insurer | Reads on opening. Premium unchanged, same ZIP code | – | The policy has the new address. Its rating area and premium did not change |
 | 7 | `readers` | wallet | The log: six organisations have read the record | – | Six organisations read one record. No forms |
 | 8 | `revoke-bank` | wallet | Alex is closing the account and withdraws Alder Bank's access | H3 withdrawn | Alder Bank's permission is removed |
 | 9 | `correction` | wallet | A week later Alex removes "Apt 3". Five read again; Alder is refused | – | Five organisations read the correction. Alder Bank is refused, and marks its copy out of date |

@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { addDays, demoDayOne, isBusinessDay } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { describe, expect, test } from "vitest";
 import { validateTour } from "../../../packages/tour/src/schema.js";
@@ -63,6 +64,23 @@ describe("the reusable-KYC tour", () => {
     // Day 75 is the latest demo day that is always in the past (day 1 is >= 75 days ago).
     expect(DAY.lost).toBeLessThanOrEqual(75);
     expect(dayOfStep("reissue")).toBe(DAY.lost);
+  });
+
+  // Was set on Thanksgiving for a visitor in December 2026, with a branch visit the next morning.
+  test("both days are office days, whenever the visitor comes", () => {
+    for (let day = 0; day < 3 * 366; day++) {
+      const dayOne = demoDayOne(addDays("2026-01-01", day));
+      for (const demoDay of [DAY.apply, DAY.lost]) {
+        const date = addDays(dayOne, demoDay - 1);
+        expect(isBusinessDay(date, "general"), date).toBe(true);
+      }
+    }
+  });
+
+  // A phone shows the first two lines of a step.
+  test("a step with a button opens with the button", () => {
+    for (const step of TOUR.filter((s) => s.action))
+      expect(step.body).toMatch(new RegExp(`^Press ${step.action?.label}: `));
   });
 
   test("action targets are unique and never a POST in a done event", () => {

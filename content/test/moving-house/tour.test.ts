@@ -56,6 +56,12 @@ describe("the moving-house tour", () => {
     ]);
   });
 
+  // A phone shows the first two lines of a step.
+  test("a step with a button opens with the button", () => {
+    for (const step of TOUR.filter((s) => s.action))
+      expect(step.body).toMatch(new RegExp(`^Press ${step.action?.label}: `));
+  });
+
   test("action targets are unique and never a POST in a done event", () => {
     expect(new Set(ACTION_TARGETS).size).toBe(ACTION_TARGETS.length);
     for (const step of TOUR) expect(step.done.event?.method).not.toBe("POST");
@@ -71,7 +77,9 @@ describe("words a visitor sees", () => {
       Object.values(lens.grants),
       lens.revokeCaveat,
     ]);
-    expect(shown).not.toMatch(/\bH[1-6]\b|\b40[13]\b|\bresource\b|at source|status list/i);
+    expect(shown).not.toMatch(
+      /\bH[1-6]\b|\b40[13]\b|\bresource\b|at source|status list|driving licence|driver licence/i,
+    );
   });
 });
 
@@ -128,7 +136,13 @@ describe("the ledger totals", () => {
       event("bank", "/profile/address", "denied", 403),
       event("lender", "/profile/address"),
     ]);
-    expect(totals).toMatchObject({ denied: 1, organisations: 2, reads: 2, records: 1 });
+    expect(totals).toMatchObject({
+      deedReads: 1,
+      denied: 1,
+      organisations: 2,
+      reads: 2,
+      records: 1,
+    });
     expect(totals.readers).toEqual({ bank: 1, state: 1 });
   });
 

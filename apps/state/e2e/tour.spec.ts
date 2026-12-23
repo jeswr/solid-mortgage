@@ -107,6 +107,10 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
   await expectBeforeAndNow(page, OLD, "14 Larch Lane, Apt 3", 2);
   // The treasurer's own parcel record catches the unit: a house has none.
   await expect(page.getByTestId("mh-held-check")).toContainText("Check the unit: Apt 3");
+  // So the bill goes to the parcel's address, not to a unit it does not have.
+  await expect(page.getByRole("row", { name: /half-year bill/ }).locator("strong")).toHaveText(
+    "14 Larch Lane",
+  );
   await checkPage(page);
   expect((await readAs(page, "county", "county/treasurer/alex-address")).body).toContain(
     "/alex/profile/address",
@@ -169,6 +173,10 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
   await expect(metric(page, "records")).toHaveAttribute("data-value", "1");
   await expect(metric(page, "organisations")).toHaveAttribute("data-value", "6");
   await expect(metric(page, "denied")).toHaveAttribute("data-value", "1");
+  // The Lens counts every read of the vault: this page says what the twelfth was.
+  await expect(page.getByTestId("mh-all-reads")).toContainText(
+    "12 reads of your vault in all: 11 of your address, and 1 of your deed receipt",
+  );
   await checkPage(page);
 
   // Every step of the tour is done.

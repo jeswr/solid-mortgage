@@ -39,10 +39,21 @@ const BACK = { href: "/kyc", label: "Verified identity" };
 const CARD = ORGS["card-issuer"];
 const BANK = ORGS.bank;
 
+/** How long the consent screen stays before the tour presses Approve once: time to read it. */
+const READ_FIRST_MS = 4_000;
+
+/** The page to go back to, told what Alex answered, so it need not guess. */
+function answeredUrl(returnTo: string, answer: "approved" | "declined"): string {
+  const url = new URL(returnTo);
+  url.searchParams.set("answer", answer);
+  return url.href;
+}
+
 const STATE_TEXT: Readonly<Record<OneTimeState, string>> = {
   ended: "Access has ended.",
   none: "Nobody else can read it.",
   open: "May read it once, within the hour. Your wallet closes it after the first read.",
+  unopened: "Cannot read it. Your approval did not go through: approve the request again.",
   used: "Has read it once. Your wallet then closed its access.",
 };
 
@@ -201,8 +212,9 @@ export function KycConsent() {
       } else {
         await run((world) => remove(world.fetchAs(world.holder), requestUrl));
       }
-      setAnswered(kind === "approve" ? "approved" : "declined");
-      if (returnTo !== undefined) window.location.assign(returnTo);
+      const said = kind === "approve" ? "approved" : "declined";
+      setAnswered(said);
+      if (returnTo !== undefined) window.location.assign(answeredUrl(returnTo, said));
     } catch (caught) {
       setFailure(caught);
     } finally {
@@ -217,12 +229,14 @@ export function KycConsent() {
     data.sharing !== "open" &&
     answered === undefined;
 
-  // Handed over by the tour (or presenting): the tour's cursor presses Approve, once.
+  // Handed over by the tour (or presenting): the tour's cursor presses Approve, once, after the
+  // visitor has had time to read what is being approved.
   const pressed = useRef(false);
   useEffect(() => {
     if (!auto || !approvable || pressed.current) return;
     pressed.current = true;
-    void waitForTarget("wallet-kyc-approve", { timeoutMs: 20_000 })
+    void new Promise((resolve) => setTimeout(resolve, READ_FIRST_MS))
+      .then(() => waitForTarget("wallet-kyc-approve", { timeoutMs: 20_000 }))
       .then((button) => new TourCursor().clickElement(button))
       .catch(() => undefined);
   }, [auto, approvable]);
@@ -313,6 +327,11 @@ export function KycConsent() {
               </button>
             </div>
           )}
+          {auto && approvable ? (
+            <p className="small muted" role="status">
+              The tour is about to press Approve once for you.
+            </p>
+          ) : null}
           {returnTo !== undefined && answered === undefined ? (
             <p className="small">
               <a href={returnTo}>Back to {CARD.organisation}</a>

@@ -10,14 +10,14 @@ import { BORROWER, PROPERTY } from "../mortgage/facts.js";
 export const DEMO = "reusable-kyc";
 
 /**
- * Simulated days on the shared demo calendar, after the mortgage story. Day 75 is the latest day
- * that is always in the past (day 1 is at least 75 days ago), so the loss is reported the next day.
+ * Simulated days on the shared demo calendar, after the mortgage story. Both are the calendar's
+ * `OFFICE_DAYS`, so they never fall on a federal holiday: Alex visits a branch the day after.
  */
 export const DAY = Object.freeze({
   /** Alex asks Alder Bank for the attestation and applies to Pennant. */
-  apply: 74,
+  apply: 71,
   /** Alex reports the identity document lost; the bank withdraws and re-issues. */
-  lost: 75,
+  lost: 72,
 });
 
 /** Who the attestation is about: the mortgage demo's borrower, at the house Alex bought. */
@@ -36,6 +36,8 @@ export const ATTESTATION_VALID_DAYS = 90;
 /** The one-time grant: one read, within an hour of approval. */
 export const GRANT_CODE = "Y1";
 export const GRANT_WINDOW_MINUTES = 60;
+/** What Pennant wants the read for, as the consent screen and the agreement's Lens entry say it. */
+export const PURPOSE_TEXT = "Check my identity for a card application";
 
 /**
  * The fictional reliance scheme whose trusted-issuer list stands for the reliance agreement

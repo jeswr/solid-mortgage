@@ -74,7 +74,7 @@ export const HOLDER_GRANTS: Readonly<Record<HolderCode, HolderGrant>> = Object.f
       { modes: ["Write"], paths: [LICENCE_PATH] },
     ],
     to: "state",
-    use: "Driving licence and state tax records",
+    use: "Driver's licence and state tax records",
   },
   H2: {
     code: "H2",

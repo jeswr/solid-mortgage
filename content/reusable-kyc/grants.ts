@@ -9,6 +9,9 @@
  * change. WAC cannot say "once", so the wallet also registers the grant with the pod runtime's
  * one-time-grant service before the rule is written: after Pennant's first successful read the
  * runtime closes the rule as Alex's wallet, and the pod server refuses the next read (step 5).
+ * The registration is also the evidence of that read: it is made before anything else is written,
+ * and only the read takes it away. No rule and no registration means "read"; no rule with the
+ * registration still there means the approval broke off before Pennant could read.
  *
  * The runtime service is reached through the function the page passes in (`GrantOneTime`), so
  * content does not depend on the pod runtime.
@@ -33,6 +36,7 @@ import {
 } from "../mortgage/grants.js";
 import {
   at,
+  PodRequestError,
   podUrl,
   postResource,
   readDataset,
@@ -40,7 +44,7 @@ import {
   type World,
   webid,
 } from "../mortgage/world.js";
-import { attestationUrl } from "./attestation.js";
+import { ATTESTATION_PATH, attestationUrl } from "./attestation.js";
 import { GRANT_CODE, GRANT_WINDOW_MINUTES } from "./facts.js";
 
 const CARD = "card-issuer" as const;
@@ -50,7 +54,7 @@ export const POLICY_PATH = `policies/${GRANT_CODE.toLowerCase()}`;
 /** The consent record the wallet writes once Pennant's one read has closed the grant. */
 const USED_RECORD_PATH = `consents/${GRANT_CODE.toLowerCase()}-used`;
 export const PURPOSE = DPV.IdentityVerification;
-export const PURPOSE_TEXT = "Check my identity for a card application";
+export { PURPOSE_TEXT } from "./facts.js";
 export const UNTIL_LABEL = `Once, within ${GRANT_WINDOW_MINUTES} minutes`;
 
 /** Register `agent`'s access to `resource` as one-time with the pod runtime (as the pod owner). */
@@ -121,9 +125,9 @@ export async function readOneTimeRequest(
 
 /**
  * Alex approves in the wallet. The request must be exactly Y1's shape (one read of the
- * attestation, once, by Pennant). `approveRequest` writes the agreement and the consent record,
- * registers the one-time grant with the runtime, and only then writes the ACL rule, so the rule
- * is one-time from the moment it exists.
+ * attestation, once, by Pennant). The one-time grant is registered with the runtime first, so the
+ * rule is one-time from the moment it exists; then `approveRequest` writes the agreement, the
+ * consent record and the ACL rule.
  */
 export async function approveVerifiedIdentity(
   world: World,
@@ -139,6 +143,12 @@ export async function approveVerifiedIdentity(
   // An earlier one-time grant that was used up is closed on record first; otherwise it would still
   // count as given, and this approval would open nothing.
   await recordOneTimeUsed(world, time);
+  // So is one whose approval broke off before its rule was written: this approval starts afresh.
+  const record = await oneTimeRecord(world);
+  if (record !== undefined && (await stateOf(world, record)) === "unopened") {
+    await writeConsent(world, record, DPV.ConsentExpired, "expired", time);
+  }
+  await grantOneTime({ agent: webid(world, CARD), resource: attestationUrl(world) });
   return approveRequest(world, requestUrl, time, { registerOneTime: grantOneTime });
 }
 
@@ -166,26 +176,44 @@ async function wasUsed(world: World, record: GrantRecord): Promise<boolean> {
   return used.issued.getTime() === record.since.getTime();
 }
 
-/** What Alex's wallet shows about Y1. */
-export type OneTimeState = "none" | "open" | "used" | "ended";
+/** Is Pennant's one read still registered with the pod runtime? Its first read takes this away. */
+async function readPending(world: World): Promise<boolean> {
+  const url = new URL("/pods/.runtime/one-time-grants", world.podOrigin).href;
+  const response = await world.fetchAs("alex")(url);
+  if (!response.ok) throw new PodRequestError("GET", url, response.status);
+  const { grants } = (await response.json()) as { grants: { agent: string; path: string }[] };
+  return grants.some(
+    (grant) => grant.agent === webid(world, CARD) && grant.path === `/${ATTESTATION_PATH}`,
+  );
+}
+
+/**
+ * What Alex's wallet shows about Y1. `unopened`: approved, but the approval broke off before the
+ * access rule was written, so Pennant never could read.
+ */
+export type OneTimeState = "none" | "open" | "used" | "ended" | "unopened";
 
 export async function oneTimeState(world: World): Promise<OneTimeState> {
   const record = await oneTimeRecord(world);
-  if (record === undefined) return "none";
+  return record === undefined ? "none" : stateOf(world, record);
+}
+
+async function stateOf(world: World, record: GrantRecord): Promise<OneTimeState> {
   if (record.state === "expired") return (await wasUsed(world, record)) ? "used" : "ended";
   if (record.state !== "active") return "ended";
-  return (await pennantHasRule(world)) ? "open" : "used";
+  if (await pennantHasRule(world)) return "open";
+  return (await readPending(world)) ? "unopened" : "used";
 }
 
 /**
  * The wallet's bookkeeping after the runtime closed Y1: the agreement is still on record as
  * given, so the wallet adds an "expired" consent record and recomputation never reopens the
- * rule. Writes only when Y1 is on record as active and the ACL no longer names Pennant.
+ * rule. Writes only when Y1 is on record as active and its one read was made.
  * Returns the consent record's URL, or `undefined` when there was nothing to record.
  */
 export async function recordOneTimeUsed(world: World, time: string): Promise<string | undefined> {
   const record = await oneTimeRecord(world);
   if (record === undefined || record.state !== "active") return undefined;
-  if (await pennantHasRule(world)) return undefined;
+  if ((await stateOf(world, record)) !== "used") return undefined;
   return writeConsent(world, record, DPV.ConsentExpired, "used", time);
 }

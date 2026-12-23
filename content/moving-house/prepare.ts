@@ -5,7 +5,7 @@
  *
  * - from closing (only when the visitor has not played the mortgage demo to the end): the county's
  *   public record of the deed and the mortgage, and the recording receipt in Alex's closing drawer;
- * - State Online Services publishes its key and its status list, and holds Alex's driver licence
+ * - State Online Services publishes its key and its status list, and holds Alex's driver's licence
  *   (version 1, at the old address, in Alex's `identity/` drawer);
  * - the six organisations' own records of the old address, each from its own paperwork;
  * - Alex's address record (the old address, its evidence the purchase agreement's predecessor:
@@ -20,7 +20,14 @@ import { BORROWER, DAY as MORTGAGE_DAY, PROPERTY, SELLER_NAME } from "../mortgag
 import { statusListUrl } from "../mortgage/issuers.js";
 import { at, podUrl, put, putResource, statusOf, type World, webid } from "../mortgage/world.js";
 import { buildAddressRecord, buildDataProduct } from "./address.js";
-import { DAY, DEED_REFERENCE, MORTGAGE_REFERENCE, OLD_ADDRESS, OLD_ADDRESS_FROM } from "./facts.js";
+import {
+  DAY,
+  DEED_REFERENCE,
+  MORTGAGE_REFERENCE,
+  OLD_ADDRESS,
+  OLD_ADDRESS_FROM,
+  OLD_LICENCE_SIGNED,
+} from "./facts.js";
 import {
   ADDRESS_PATH,
   ADDRESS_PRODUCT_PATH,
@@ -156,10 +163,14 @@ export async function writeAddressProduct(
   );
 }
 
-/** Alex's driver licence, version 1, at the old address. Alex's wallet stores it. */
+/** Alex's driver's licence, version 1, at the old address, signed years ago. Alex's wallet stores it. */
 async function ensureLicence(world: World): Promise<void> {
   if ((await issuedVersions(world)).length > 0) return;
-  await issueLicence(world, OLD_ADDRESS, { time: "07:55", writer: "alex" });
+  await issueLicence(world, OLD_ADDRESS, {
+    signedAt: new Date(OLD_LICENCE_SIGNED),
+    time: "07:55",
+    writer: "alex",
+  });
 }
 
 /**

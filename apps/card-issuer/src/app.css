@@ -292,6 +292,10 @@ input:disabled {
   border-color: var(--pn-red-deep);
 }
 
+.claims.receipt {
+  margin: 0.5rem 0 1rem;
+}
+
 /* A less important action beside a primary one. */
 .button.quiet {
   background: transparent;

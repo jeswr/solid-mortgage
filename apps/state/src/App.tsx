@@ -1,6 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 import { refusalOf } from "@mortgage/content/mortgage/reads";
-import { DEED_REFERENCE, streetLine } from "@mortgage/content/moving-house/facts";
+import { DEED_REFERENCE, hasStrayUnit, streetLine } from "@mortgage/content/moving-house/facts";
 import {
   type AddressFile,
   fromVault,
@@ -75,7 +75,7 @@ function Home() {
           <h2>
             <Link href="/driver-services">Driver Services</Link>
           </h2>
-          <p>The address on your driving licence, and a new licence when it changes.</p>
+          <p>The address on your driver's licence, and a new licence when it changes.</p>
         </li>
         <li>
           <h2>Department of Revenue</h2>
@@ -211,10 +211,15 @@ function DriverServices() {
   const checked = [...(file?.current.derivedFrom ?? [])].some((iri) =>
     iri.endsWith("/recording-receipt"),
   );
+  // A unit the recorded property does not have: the deed cannot vouch for it.
+  const strayUnit =
+    file !== undefined && hasStrayUnit(file.current.address)
+      ? file.current.address.unit
+      : undefined;
   const reissued = (view?.licences.length ?? 0) > 1 && !view?.updatable;
   return (
     <Page title="Driver Services">
-      <p className="lede">Your address and your driving licence.</p>
+      <p className="lede">Your address and your driver's licence.</p>
       {outcome.state === "loading" ? (
         <p role="status">Opening your record…</p>
       ) : outcome.state === "error" ? (
@@ -234,12 +239,28 @@ function DriverServices() {
           )}
         </li>
         <li>
-          <h2>Proof that you live there</h2>
+          <h2>Checked against the deed</h2>
           {read && checked ? (
-            <p className="ok" data-testid="state-proof">
-              <strong>Matches the recorded deed.</strong> Deed {DEED_REFERENCE}, Marlow County, is
-              for the same number, street and ZIP code. You did not have to upload a document.
-            </p>
+            <>
+              {strayUnit === undefined ? (
+                <p className="ok" data-testid="state-proof">
+                  <strong>Matches the deed.</strong> The number, street and ZIP code are the same,
+                  and there is no unit on either.
+                </p>
+              ) : (
+                <p className="alert" data-testid="state-proof">
+                  <strong>
+                    Street matches the deed. The deed shows no unit: please check “{strayUnit}”.
+                  </strong>{" "}
+                  Your licence will say {strayUnit} until you correct your address in your data
+                  vault. We then send you a new one.
+                </p>
+              )}
+              <p className="provenance">
+                Deed {DEED_REFERENCE}, Marlow County, from your data vault. No upload. A deed shows
+                who owns a home, not who lives there: you told us that you live there.
+              </p>
+            </>
           ) : read ? (
             <p className="alert">The recorded deed is for a different address.</p>
           ) : (

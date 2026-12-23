@@ -20,7 +20,7 @@ export const ROUTER_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 /** The funnel's three frames, in order. */
 export const FRAMES = [
-  { label: "Photo ID", note: "Front of a state driving licence, read on this device" },
+  { label: "Photo ID", note: "Front of a state driver's licence, read on this device" },
   { label: "Selfie", note: "Matched to the photo on the licence" },
   { label: "Liveness", note: "A short turn of the head, so a photo of a photo fails" },
 ] as const;

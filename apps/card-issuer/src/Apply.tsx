@@ -8,7 +8,13 @@
  * next. Everything shown is read from Pennant's own data vault.
  */
 import type { StatementClaims, VerifiedIdentity } from "@mortgage/content/reusable-kyc/card";
-import { DAY, RELIANCE, screenName } from "@mortgage/content/reusable-kyc/facts";
+import {
+  DAY,
+  GRANT_WINDOW_MINUTES,
+  PURPOSE_TEXT,
+  RELIANCE,
+  screenName,
+} from "@mortgage/content/reusable-kyc/facts";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type MouseEvent, useEffect, useState } from "react";
 import { dayText, IdentityFile, timeText } from "./IdentityFile.tsx";
@@ -26,20 +32,42 @@ import {
 
 export const CARD_NAME = "Pennant Everyday Card";
 
-/** Has this tab sent the applicant to the wallet? Then checking is the next thing to do. */
+/**
+ * How far this tab has got with the applicant's wallet: sent there and not heard back, or told by
+ * the wallet what the applicant answered (`?answer=` on the way back). Not a proof of anything:
+ * the vault decides when Pennant reads.
+ */
+type Asked = "asked" | "approved" | "declined";
 const ASKED_KEY = "pennant:asked-wallet";
+const isAsked = (value: string | null): value is Asked =>
+  value === "asked" || value === "approved" || value === "declined";
 
-function wasAsked(): boolean {
+function wasAsked(): Asked | undefined {
+  const answer = new URLSearchParams(window.location.search).get("answer");
+  if (answer === "approved" || answer === "declined") {
+    rememberAsked(answer);
+    return answer;
+  }
   try {
-    return sessionStorage.getItem(ASKED_KEY) !== null;
+    const stored = sessionStorage.getItem(ASKED_KEY);
+    return isAsked(stored) ? stored : undefined;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
-function rememberAsked(asked: boolean): void {
+/** Take the wallet's answer out of the address bar: a reload or a bookmark must not repeat it. */
+function forgetAnswerInUrl(): boolean {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("answer")) return false;
+  url.searchParams.delete("answer");
+  window.history.replaceState(window.history.state, "", url);
+  return true;
+}
+
+function rememberAsked(asked: Asked | undefined): void {
   try {
-    if (asked) sessionStorage.setItem(ASKED_KEY, "1");
+    if (asked !== undefined) sessionStorage.setItem(ASKED_KEY, asked);
     else sessionStorage.removeItem(ASKED_KEY);
   } catch {
     // Storage refused: both buttons stay on offer, which works too.
@@ -137,7 +165,7 @@ function LongForm() {
               Choose a document
             </option>
             <option>Passport</option>
-            <option>Driving licence</option>
+            <option>Driver's licence</option>
             <option>State ID card</option>
           </select>
         </label>
@@ -152,6 +180,24 @@ function LongForm() {
         <p className="muted small">Uploads are switched off in this demonstration.</p>
       </fieldset>
     </details>
+  );
+}
+
+/** What the applicant approved in the wallet, in the words of the wallet's own screen. */
+function Receipt() {
+  return (
+    <dl className="claims receipt" data-testid="card-approved">
+      <dt>What</dt>
+      <dd>Your identity statement from Alder Bank, and nothing else in your data vault</dd>
+      <dt>Who for</dt>
+      <dd>Pennant Card</dd>
+      <dt>Purpose</dt>
+      <dd>{PURPOSE_TEXT}</dd>
+      <dt>How often</dt>
+      <dd>One read</dd>
+      <dt>Ends</dt>
+      <dd>After that read, or {GRANT_WINDOW_MINUTES} minutes after we asked</dd>
+    </dl>
   );
 }
 
@@ -170,11 +216,15 @@ function ProveIdentity({
   const check = useAction();
   const [asked, setAsked] = useState(wasAsked);
   const [failed, setFailed] = useState<VerifiedIdentity["result"]>();
+  // Back from the wallet: show the applicant's answer, which on a phone is below the first screen.
+  useEffect(() => {
+    if (forgetAnswerInUrl()) document.getElementById("identity-heading")?.scrollIntoView();
+  }, []);
   useEffect(
     () =>
       onReset(() => {
-        rememberAsked(false);
-        setAsked(false);
+        rememberAsked(undefined);
+        setAsked(undefined);
         setFailed(undefined);
       }),
     [],
@@ -187,7 +237,7 @@ function ProveIdentity({
     void ask.run(async () => {
       const { applyWithVerifiedIdentity } = await journey();
       const request = await applyWithVerifiedIdentity(await cardWorld(day));
-      rememberAsked(true);
+      rememberAsked("asked");
       window.location.assign(
         appUrl("wallet", "kyc/consent", {
           request,
@@ -202,8 +252,8 @@ function ProveIdentity({
     void check.run(async () => {
       const { checkVerifiedIdentity } = await journey();
       const { result } = await checkVerifiedIdentity(await cardWorld(day), undefined, watch);
-      rememberAsked(false);
-      setAsked(false);
+      rememberAsked(undefined);
+      setAsked(undefined);
       setFailed(result.verified ? undefined : result);
       reload();
     });
@@ -218,7 +268,7 @@ function ProveIdentity({
     >
       {ask.outcome.state === "running" || ask.outcome.state === "ok"
         ? "Taking you to your wallet…"
-        : asked
+        : asked !== undefined
           ? "Ask my wallet again"
           : again
             ? "Use the new statement"
@@ -239,7 +289,22 @@ function ProveIdentity({
 
   return (
     <div className="choice">
-      {asked ? (
+      {asked === "approved" ? (
+        <>
+          <h3>You approved one read in your wallet</h3>
+          <Receipt />
+          <div className="actions">
+            {checkButton("primary")}
+            {askButton("quiet")}
+          </div>
+        </>
+      ) : asked === "declined" ? (
+        <>
+          <h3>You declined in your wallet</h3>
+          <p>Pennant cannot read your bank's statement. You can use the form instead.</p>
+          <div className="actions">{askButton("primary")}</div>
+        </>
+      ) : asked === "asked" ? (
         <>
           <h3>Back from your wallet?</h3>
           <p>If you approved it, Pennant can now read your bank's statement, once.</p>

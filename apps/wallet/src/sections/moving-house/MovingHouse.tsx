@@ -106,8 +106,8 @@ function RecordCard({ record, product }: { record: AddressRecord; product: DataP
           </dd>
         </div>
         <div className="field">
-          <dt>Proof</dt>
-          <dd>{proved ? "Your recorded deed, from closing" : "None needed yet"}</dd>
+          <dt>Checked against</dt>
+          <dd>{proved ? "Your recorded deed, from closing" : "Nothing yet"}</dd>
         </div>
       </dl>
       <p className="muted small mh-product">
@@ -288,7 +288,7 @@ export function MovingAddress() {
             />
           </div>
           <p className="small">
-            From today. Proof: your recorded deed, already in your data vault from closing.
+            From today. Checked against your recorded deed, already in your data vault from closing.
           </p>
           <button
             type="submit"
@@ -483,13 +483,22 @@ function Totals({ totals }: { totals: MovingHouseTotals }) {
     ["denied", totals.denied, totals.denied === 1 ? "refused read" : "refused reads"],
   ];
   return (
-    <ul className="mh-totals" aria-label="Totals counted from the log">
-      {items.map(([key, value, label]) => (
-        <li key={key} data-metric={`moving-house.${key}`} data-value={value}>
-          <strong>{value}</strong> {label}
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="mh-totals" aria-label="Totals counted from the log">
+        {items.map(([key, value, label]) => (
+          <li key={key} data-metric={`moving-house.${key}`} data-value={value}>
+            <strong>{value}</strong> {label}
+          </li>
+        ))}
+      </ul>
+      {totals.deedReads === 0 ? null : (
+        <p className="muted small" data-testid="mh-all-reads">
+          {totals.reads + totals.deedReads} reads of your vault in all: {totals.reads} of your
+          address, and {totals.deedReads} of your deed receipt, which the state checked the address
+          against.
+        </p>
+      )}
+    </>
   );
 }
 

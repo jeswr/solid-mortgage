@@ -251,7 +251,7 @@ Alex keeps one address, in a data vault: a Solid pod, acting as a vault, that Al
 Alex types in the new address, and misses something. Look at the unit. Apartment three was the old flat.
 
 [do: act]
-It saves. The proof of address is already in the vault: the deed from the purchase.
+It saves. The street is checked against the deed from the purchase, already in the vault.
 
 [do: step who]
 Then Alex chooses who should know.
@@ -266,7 +266,7 @@ Six organisations may each read this one record, for one purpose, until Alex say
 The state has read the address too, and checked it against the deed.
 
 [do: act]
-It signs a new driving licence, and withdraws the old one.
+It signs a new driver's licence, and withdraws the old one.
 
 [do: step treasurer]
 The county's tax bill now goes to the right street. Its system has also noticed the mistake: this is a house, with no units.

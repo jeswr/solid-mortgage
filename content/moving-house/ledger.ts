@@ -6,7 +6,7 @@
  */
 
 import type { LensEntry, PodEvent } from "@mortgage/demo-kit/contracts";
-import { ADDRESS_PATH, HOLDERS, type Holder, isHolder } from "./grants.js";
+import { ADDRESS_PATH, HOLDERS, type Holder, isHolder, RECEIPT_PATH } from "./grants.js";
 
 export interface MovingHouseTotals {
   /** Alex's resources that every reading organisation read: the one shared record. */
@@ -15,6 +15,8 @@ export interface MovingHouseTotals {
   readonly organisations: number;
   /** Successful reads of the address by organisations. */
   readonly reads: number;
+  /** Successful reads of the deed receipt by organisations (the state checks the address by it). */
+  readonly deedReads: number;
   /** Reads of Alex's pod the pod refused. */
   readonly denied: number;
   /** Who read the address, and how often. */
@@ -22,6 +24,7 @@ export interface MovingHouseTotals {
 }
 
 const ADDRESS = `/${ADDRESS_PATH}`;
+const DEED = `/${RECEIPT_PATH}`;
 
 type Pod = Extract<LensEntry, { source: "pod" }>;
 
@@ -44,6 +47,7 @@ export function movingHouseTotals(entries: Iterable<LensEntry>): MovingHouseTota
   const orgs = new Set<string>();
   const readers: Record<string, number> = {};
   let reads = 0;
+  let deedReads = 0;
   let denied = 0;
   for (const entry of entries) {
     if (entry.source !== "pod" || entry.pod !== "alex") continue;
@@ -57,6 +61,7 @@ export function movingHouseTotals(entries: Iterable<LensEntry>): MovingHouseTota
       readersOf.set(path, set);
     }
     set.add(entry.actor.org);
+    if (path === DEED) deedReads += 1;
     if (path === ADDRESS) {
       reads += 1;
       readers[entry.actor.org] = (readers[entry.actor.org] ?? 0) + 1;
@@ -64,7 +69,7 @@ export function movingHouseTotals(entries: Iterable<LensEntry>): MovingHouseTota
   }
   const records =
     orgs.size === 0 ? 0 : [...readersOf.values()].filter((set) => set.size === orgs.size).length;
-  return { denied, organisations: orgs.size, readers, reads, records };
+  return { deedReads, denied, organisations: orgs.size, readers, reads, records };
 }
 
 /** What became of the latest change to the address, for one organisation. */

@@ -5,6 +5,7 @@
  * - after Pennant's one read, a change to an ancestor `credentials/` rule (the mortgage's G4
  *   approval rewrites the statement's ACL) does not put Pennant's rule back: its read is still 403;
  * - a one-time rule Pennant has not used yet survives such a rewrite, and still allows one read;
+ * - an approval that breaks off before the rule is written is never recorded as a read;
  * - the generic approval refuses a request limited in uses unless the runtime's one-time grant is
  *   registered, and refuses any limit other than one, before writing anything.
  */
@@ -25,9 +26,11 @@ import {
 import { attestationUrl } from "../../reusable-kyc/attestation.js";
 import {
   oneTimePermission,
+  oneTimeState,
   pennantHasRule,
   policyUrl,
   readOneTimeRequest,
+  recordOneTimeUsed,
 } from "../../reusable-kyc/grants.js";
 import {
   applyWithVerifiedIdentity,
@@ -110,6 +113,51 @@ describe("an unused one-time grant survives an unrelated rewrite", () => {
     await h.runner.idle();
     expect(await askAgain(world)).toBe(403);
     expect(h.errors).toEqual([]);
+  });
+});
+
+describe("an approval that breaks off half way", () => {
+  let h: Harness;
+  beforeAll(async () => {
+    h = await createHarness();
+  }, 180_000);
+  afterAll(() => h?.stop());
+
+  // Used to go on record as read: with no rule for Pennant, the wallet took the read as made.
+  test("the rule's write fails after the consent record: nobody read, and none is recorded", async () => {
+    const world = h.world();
+    await getAttestation(world);
+    const request = await applyWithVerifiedIdentity(world);
+    const rule = `${attestationUrl(world)}.acl`;
+    const broken: World = {
+      ...world,
+      fetchAs: (owner) => {
+        const real = world.fetchAs(owner);
+        return (input, init) =>
+          init?.method === "PUT" && String(input) === rule
+            ? Promise.resolve(new Response(null, { status: 507 }))
+            : real(input, init);
+      },
+    };
+    await expect(approveOneTimeRead(broken, request, h.grantOneTime)).rejects.toThrow(/507/);
+    await h.runner.idle();
+    const alex = world.fetchAs("alex");
+    expect(await statusOf(alex, podUrl(world, "alex", "consents/y1-given"))).toBe(200);
+
+    expect(await recordOneTimeUsed(world, "10:30")).toBeUndefined();
+    expect(await statusOf(alex, podUrl(world, "alex", "consents/y1-used"))).toBe(404);
+    expect(await oneTimeState(world)).toBe("unopened");
+    expect(await askAgain(world)).toBe(403);
+
+    // Approved again, it opens one read, and that read is the one on record.
+    await approveOneTimeRead(world, request, h.grantOneTime, "10:35");
+    await h.runner.idle();
+    expect(await oneTimeState(world)).toBe("open");
+    expect((await checkVerifiedIdentity(world, "10:36")).result.verified).toBe(true);
+    await h.runner.idle();
+    expect(await recordOneTimeUsed(world, "10:40")).toMatch(/y1-used$/);
+    expect(await oneTimeState(world)).toBe("used");
+    expect(await askAgain(world)).toBe(403);
   });
 });
 

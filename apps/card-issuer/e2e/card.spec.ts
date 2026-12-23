@@ -75,6 +75,22 @@ test("not-found keeps the banner", async ({ page }) => {
   await expectAccessible(page, OUTSIDE_LENS);
 });
 
+test("declined in the wallet: Pennant says so, and nothing is shared", async ({ page }) => {
+  test.setTimeout(300_000);
+  await startTour(page);
+  await act(page, "attestation");
+  await open(page, "/card-issuer/apply?tour=off");
+  await page.locator('[data-tour="card-use-verified-identity"]').click();
+  await page.waitForURL((url) => url.pathname === "/wallet/kyc/consent", { timeout: 60_000 });
+  await page.getByRole("button", { name: "Decline" }).click();
+  await page.waitForURL((url) => url.pathname === "/card-issuer/apply", { timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: "You declined in your wallet" })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId("card-approved")).toHaveCount(0);
+  expect((await readAs(page, "alex", "alex/policies/y1")).status).toBe(404);
+});
+
 test("before Alex grants anything, the pod refuses Pennant's read", async ({ page }) => {
   await open(page, "./apply");
   // One main way in; the long form is there, folded away.
@@ -220,6 +236,12 @@ test("the bank withdraws the statement: Pennant is told, holds the application, 
   await page.waitForURL((url) => url.pathname === "/wallet/kyc/consent", { timeout: 60_000 });
   await page.locator('[data-tour="wallet-kyc-approve"]').click();
   await page.waitForURL((url) => url.pathname === "/card-issuer/apply", { timeout: 60_000 });
+  // The person's own press leaves the same receipt, and the answer does not stay in the address.
+  await expect(page.getByTestId("card-approved")).toContainText(
+    "Your identity statement from Alder Bank",
+    { timeout: 60_000 },
+  );
+  expect(new URL(page.url()).searchParams.has("answer")).toBe(false);
   await page.getByRole("button", { name: "Check identity" }).click();
   await expect(page.getByTestId("card-prefilled")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("card-withdrawn")).toHaveCount(0);

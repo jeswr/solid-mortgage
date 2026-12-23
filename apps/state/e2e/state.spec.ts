@@ -60,10 +60,14 @@ test("step 4 from its tour button: Driver Services reads the address and re-issu
   await expect(page.getByTestId("state-change").locator("s")).toHaveText(
     "208 Fenwick Street, Apt 3",
   );
-  await expect(page.getByTestId("state-proof")).toContainText("Matches the recorded deed");
+  await expect(page.getByTestId("state-proof")).toContainText(
+    "Street matches the deed. The deed shows no unit: please check “Apt 3”.",
+  );
   const licences = page.getByTestId("state-licence").getByRole("listitem");
   await expect(licences).toHaveCount(1);
   await expect(licences.first()).toContainText("208 Fenwick Street, Apt 3");
+  // The licence Alex already had was signed years ago, not this morning.
+  await expect(licences.first()).toContainText("Signed Jul 12, 2021");
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
 

@@ -20,7 +20,7 @@ import {
   readCopy,
   readFile,
 } from "../../moving-house/holders.js";
-import { issuedVersions, licenceUrl } from "../../moving-house/issuer.js";
+import { issuedVersions, licenceUrl, readIssuance } from "../../moving-house/issuer.js";
 import {
   approveWhoShouldKnow,
   correctUnit,
@@ -68,6 +68,8 @@ describe("moving house, step by step", () => {
     expect(view.product.owner).toBe(`${podUrl(h.world(), "alex", "profile/card")}#me`);
     expect([...view.product.policies]).toEqual([]);
     expect(await issuedVersions(h.world())).toEqual([1]);
+    // The licence Alex already had is years old, not signed on the morning it is replaced.
+    expect((await readIssuance(h.world(), 1)).asOf.getUTCFullYear()).toBe(2021);
     licenceV1 = await readText(h.host.fetchAs("alex"), licenceUrl(h.world()));
     // Opening again changes nothing.
     const writes = h.log.filter((e) => e.source === "pod" && e.kind === "write").length;
@@ -247,7 +249,13 @@ describe("moving house, step by step", () => {
   test("10. the totals come from the log: one record, six organisations, eleven reads", () => {
     const start = h.log.length;
     const totals = movingHouseTotals(h.log);
-    expect(totals).toMatchObject({ denied: 1, organisations: 6, reads: 11, records: 1 });
+    expect(totals).toMatchObject({
+      deedReads: 1,
+      denied: 1,
+      organisations: 6,
+      reads: 11,
+      records: 1,
+    });
     expect(totals.readers).toEqual({
       bank: 1,
       county: 2,

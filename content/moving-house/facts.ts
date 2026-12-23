@@ -58,6 +58,9 @@ export const NEW_ADDRESS_AS_SAVED: AddressValue = Object.freeze({
   unit: OLD_ADDRESS.unit,
 });
 
+/** When the state signed the licence Alex had before the move, soon after moving to the old flat. */
+export const OLD_LICENCE_SIGNED = "2021-07-12T14:20:00Z";
+
 /** The corrected address: 14 Larch Lane has no unit. */
 export const NEW_ADDRESS: AddressValue = Object.freeze({
   country: NEW_ADDRESS_AS_SAVED.country,
