@@ -49,15 +49,20 @@ export function assertPinned(files, pin) {
       throw new Error(
         `vocab/${name} is not the file of release ${pin.version} that vocab/concord.json pins. Change the model in Concord and pull the new release.`,
       );
-  if (found.version !== pin.version)
-    throw new Error(`vocab/concord.json says ${pin.version}, but the files are ${found.version}`);
+  for (const key of ["ontology", "version"])
+    if (found[key] !== pin[key])
+      throw new Error(`vocab/concord.json says ${pin[key]}, but the files are ${found[key]}`);
 }
 
-/** A release replacing the pinned one. A published version never changes. */
+const isOlder = (a, b) => a.localeCompare(b, "en", { numeric: true }) < 0;
+
+/** A release replacing the pinned one: a later version, since a published one never changes. */
 export function nextPin(files, before) {
   const pin = pinFor(files);
   if (before?.version === pin.version && JSON.stringify(before) !== JSON.stringify(pin))
     throw new Error(`release ${pin.version} is already pinned with different files`);
+  if (before && isOlder(pin.version, before.version))
+    throw new Error(`release ${pin.version} is older than ${before.version}, which is pinned`);
   return pin;
 }
 

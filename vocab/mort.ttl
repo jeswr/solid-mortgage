@@ -20,9 +20,9 @@
     owl:versionIRI <https://solid-mortgage-vocab.vercel.app/mort/1.0.0> ;
     owl:versionInfo "1.0.0" ;
     dcterms:title "Solid Mortgage Showcase vocabulary and data model (mort)"@en ;
-    dcterms:description "The vocabulary and data model of the Solid Mortgage Showcase. It defines the terms that established vocabularies (FIBO, schema.org, W3C VC 2.0, DPV, ODRL) do not provide, and describes the records the demonstrations keep in pods: what each record holds, how many of each thing, and which values are allowed. Those rules are about these records only. They say nothing about how others use the borrowed terms. Every organisation and person in the demonstrations is fictional."@en ;
+    dcterms:description "The vocabulary and data model of the Solid Mortgage Showcase. It defines the terms that established vocabularies (FIBO, schema.org, W3C VC 2.0, DPV, ODRL) do not provide, and describes the records the demonstrations keep in pods: what each record holds, how many of each thing, and which values are allowed. Those rules are about these records only. Labels and definitions given here to codes borrowed from other vocabularies say what a code means in these records. None of this says how others use the borrowed terms. Every organisation and person in the demonstrations is fictional."@en ;
     dcterms:created "2026-07-15"^^xsd:date ;
-    dcterms:bibliographicCitation "Solid Mortgage Showcase residue vocabulary (mort). https://solid-mortgage-vocab.vercel.app/mort"@en ;
+    dcterms:bibliographicCitation "Solid Mortgage Showcase vocabulary and data model (mort). https://solid-mortgage-vocab.vercel.app/mort"@en ;
     dcterms:creator <https://github.com/jeswr> ;
     dcterms:issued "2026-12-23"^^xsd:date ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
@@ -4286,7 +4286,7 @@ mort:ZkOperandAnchorSubject a owl:Class ;
     dcterms:provenance "solid-mortgage#1" .
 
 <https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LEIEntities/LEIRegisteredEntity> a owl:Class ;
-    rdfs:label "Leiregistered entity"@en .
+    rdfs:label "LEI registered entity"@en .
 
 <https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LEIEntities/LegalEntityIdentifier> a owl:Class ;
     rdfs:label "Legal entity identifier"@en .

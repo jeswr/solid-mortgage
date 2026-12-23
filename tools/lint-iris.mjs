@@ -18,7 +18,7 @@
  */
 // AUTHORED-BY Claude Opus 5.5 (record fallback, retry with backoff)
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -50,8 +50,11 @@ const UNSERVED_DOCUMENTS = new Set(["https://solid-mortgage-vocab.vercel.app/sha
 // The documents of the Concord release in vocab/: its version IRI and its shapes. The vocab site
 // serves them from the same commit, so they are live only once it is merged and deployed;
 // apps/vocab/test/serve.test.ts checks that the site answers for both.
-const RELEASE_DOCUMENT =
-  /^https:\/\/solid-mortgage-vocab\.vercel\.app\/mort\/(shapes|\d+\.\d+\.\d+)$/;
+const RELEASE = JSON.parse(readFileSync(path.join(ROOT, "vocab", "concord.json"), "utf8"));
+const RELEASE_DOCUMENTS = new Set([
+  `${RELEASE.ontology}/${RELEASE.version}`,
+  `${RELEASE.ontology}/shapes`,
+]);
 
 // Namespaces whose terms are defined by another published document rather than by a namespace
 // document of their own. The checker dereferences the defining document instead. The W3C VC
@@ -75,7 +78,7 @@ function shouldSkip(iri) {
   return (
     SKIP_HOSTS.has(hostname) ||
     UNSERVED_DOCUMENTS.has(iri) ||
-    RELEASE_DOCUMENT.test(iri) ||
+    RELEASE_DOCUMENTS.has(iri) ||
     hostname.endsWith(".localhost") ||
     hostname === "example.com" ||
     hostname.endsWith(".example") ||
@@ -105,11 +108,18 @@ export function withPrefixedTerms(source, namespaces) {
   });
 }
 
-/** The pages a source points readers to with rdfs:seeAlso. Each is checked, however written. */
-function seeAlsoLinks(source) {
+const LINKS = new Set([
+  "http://www.w3.org/2000/01/rdf-schema#seeAlso",
+  ...["exactMatch", "closeMatch", "broadMatch", "narrowMatch", "relatedMatch"].map(
+    (name) => `http://www.w3.org/2004/02/skos/core#${name}`,
+  ),
+]);
+
+/** What a source points readers to, or maps its codes to. Each is checked, however written. */
+export function outwardLinks(source) {
   return new Parser({ format: "text/turtle" })
     .parse(source)
-    .filter((quad) => quad.predicate.value === "http://www.w3.org/2000/01/rdf-schema#seeAlso")
+    .filter((quad) => LINKS.has(quad.predicate.value) && quad.object.termType === "NamedNode")
     .map((quad) => `<${quad.object.value}>`)
     .join("\n");
 }
@@ -125,7 +135,7 @@ export async function trackedIris() {
   for (const [file, source] of sources) {
     const isRelease = RELEASE_FILES.has(path.relative(ROOT, file));
     const text = isRelease
-      ? `${withPrefixedTerms(source, namespaces)}\n${seeAlsoLinks(source)}`
+      ? `${withPrefixedTerms(source, namespaces)}\n${outwardLinks(source)}`
       : source;
     for (const iri of extractIris(text)) iris.add(iri);
   }

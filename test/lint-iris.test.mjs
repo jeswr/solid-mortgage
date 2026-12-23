@@ -7,6 +7,7 @@ import {
   fallbackBaseRef,
   isTransient,
   loadFallbackRecord,
+  outwardLinks,
   parseRecordDate,
   RECORD_MAX_AGE_DAYS,
   recordFallback,
@@ -45,10 +46,19 @@ describe("extractIris", () => {
 
   it("leaves the release's own documents to the vocab site's tests, and nothing like them", () => {
     const vocab = "https://solid-mortgage-vocab.vercel.app/mort";
-    const iris = extractIris(
-      `<${vocab}/1.2.0> <${vocab}/shapes> <${vocab}/shapes/x> <${vocab}/latest> .`,
+    const { version } = JSON.parse(
+      readFileSync(new URL("../vocab/concord.json", import.meta.url), "utf8"),
     );
-    expect([...iris]).toEqual([`${vocab}/shapes/x`, `${vocab}/latest`]);
+    const iris = extractIris(
+      `<${vocab}/${version}> <${vocab}/0.0.1> <${vocab}/shapes> <${vocab}/shapes/x> <${vocab}/latest> .`,
+    );
+    expect([...iris]).toEqual([`${vocab}/0.0.1`, `${vocab}/shapes/x`, `${vocab}/latest`]);
+  });
+
+  it("checks each page a release links or maps its codes to", () => {
+    const text = `@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+      <https://a.org/x> skos:closeMatch <https://a.org/y> ; skos:inScheme <https://a.org/z> .`;
+    expect(outwardLinks(text)).toBe("<https://a.org/y>");
   });
 
   it("checks a release's spelled-out term by its namespace only if a file declares that", () => {

@@ -44,6 +44,15 @@ describe("the pin", () => {
   });
 });
 
+test("a release can't replace a later one", () => {
+  const files = {
+    ontology: readFileSync(path.join(VOCAB, "mort.ttl"), "utf8"),
+    shacl: readFileSync(path.join(VOCAB, "mort.shacl.ttl"), "utf8"),
+  };
+  const { version, ...rest } = pinFor(files);
+  expect(() => nextPin(files, { ...rest, version: `10.${version}` })).toThrow(/is older than/);
+});
+
 describe("building shapes", () => {
   const PREFIXES = `
     @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -102,6 +111,38 @@ describe("building shapes", () => {
     const extraShapes = `[] a sh:NodeShape ; sh:targetClass mort:LoanEstimate ;
       sh:property [ sh:path schema:name ; sh:minCount 1 ] .`;
     expect(() => build("sh:minCount 1", { extraShapes })).toThrow(/not in records\.json/);
+  });
+
+  test.each([
+    ["a rule about the whole record", "sh:not [ sh:minCount 1 ]", /shacl#not, which/],
+    [
+      "a second shape for a record",
+      "sh:name 'x' . [] a sh:NodeShape ; sh:targetClass mort:ServiceOrder",
+      /two shapes in the release target/,
+    ],
+    ["a shape without a target", "sh:name 'x' . [] a sh:NodeShape", /has no target class/],
+  ])("refuses %s in the release instead of dropping it", (_, text, message) => {
+    const extraShapes = `[] a sh:NodeShape ; sh:targetClass mort:LineItem ; ${text} .`;
+    expect(() => build("sh:minCount 1", { extraShapes })).toThrow(message);
+  });
+
+  test.each([
+    ["switch the record off", "sh:deactivated true", /shacl#deactivated/],
+    ["lower its severity", "sh:severity sh:Info", /shacl#severity/],
+    [
+      "switch a nested rule off",
+      "sh:not [ sh:property [ sh:path schema:name ; sh:deactivated true ] ]",
+      /shacl#deactivated/,
+    ],
+    ["allow another property", "sh:property [ sh:path schema:url ]", /does not give OrderShape/],
+    [
+      "turn a link into a value",
+      "sh:property [ sh:path schema:name ; sh:nodeKind sh:IRIOrLiteral ]",
+      /allows .*IRIOrLiteral/,
+    ],
+  ])("an addition can't %s", (_, rule, message) => {
+    const additions = `mshape:OrderShape ${rule} .`;
+    expect(() => build("sh:nodeKind sh:BlankNodeOrIRI", { additions })).toThrow(message);
   });
 
   test("refuses shapes Concord marks incomplete", () => {

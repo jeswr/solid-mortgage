@@ -18,7 +18,7 @@
  * It refuses anything it does not understand instead of dropping it. The FHIR documents are
  * written by hand (see shapes/README.md) and are left alone.
  */
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { Parser, Store } from "n3";
@@ -100,6 +100,34 @@ const FAMILIES = {
 
 /** How Concord writes "a whole number": a decimal whose text matches this. Here, xsd:integer. */
 const WHOLE_NUMBER = "^[+-]?([0-9]+(\\.0*)?|\\.0+)$";
+
+/** Documents written by hand, because their rules follow RDF lists (see shapes/README.md). */
+const HAND_WRITTEN = new Set([
+  "allergy-intolerance",
+  "discharge-summary",
+  "encounter-record",
+  "fhir-support",
+  "medication-dispense",
+  "medication-request",
+  "medication-statement",
+  "provenance-record",
+]);
+
+/** What a shape of the release may hold. */
+const RELEASE_PREDICATES = new Set([
+  RDF_TYPE,
+  ...["targetClass", "name", "codeIdentifier", "property"].map((name) => SH + name),
+]);
+
+/** What an addition may say about a whole record. Each can only refuse more. */
+const ADDABLE_TO_RECORD = new Set(["property", "sparql", "or", "not"]);
+
+/**
+ * Properties only an addition describes. A closed record refuses every other property the release
+ * does not give it, so naming one here widens the record. odrl:rightOperand takes a link or a
+ * value, which one OWL property can't.
+ */
+const ADDED_PATHS = new Set([`${MSHAPE}ConstraintShape http://www.w3.org/ns/odrl/2/rightOperand`]);
 
 const iri = (value) => ({ termType: "NamedNode", value });
 const list = (items) => ({ termType: "List", items });
@@ -222,12 +250,24 @@ function addTo(property, entries, where) {
       if (extra.length) throw new Error(`${where} adds ${extra[0].value} to Concord's list`);
     } else if (rule === "nodeKind") {
       if (!current) throw new Error(`${where} is not a link`);
+      if (![`${SH}IRI`, `${SH}BlankNodeOrIRI`].includes(object.value))
+        throw new Error(`${where} allows ${object.value}`);
     } else if (rule !== "in" && !ADDABLE.has(rule)) {
       throw new Error(`${where}: sh:${rule} belongs in Concord`);
     } else if (current) {
       throw new Error(`${where}: Concord already gives sh:${rule}`);
     }
     property.set(rule, object);
+  }
+}
+
+/** Refuses rules that would switch off the shape they are in, at any depth. */
+function refuseSwitches(entries, where) {
+  for (const [predicate, object] of entries) {
+    if (predicate === `${SH}deactivated` || predicate === `${SH}severity`)
+      throw new Error(`${where} uses ${predicate}`);
+    const nodes = object.termType === "List" ? object.items : [object];
+    for (const node of nodes) if (node.termType === "Node") refuseSwitches(node.entries, where);
   }
 }
 
@@ -255,11 +295,17 @@ export function buildDocuments({ ontology, shacl, records: bindings, additions }
   }
 
   const concordShapes = new Map();
-  for (const quad of derived.store.getQuads(null, `${SH}targetClass`, null, null))
-    concordShapes.set(quad.object.value, derived.entriesOf(quad.subject));
-  for (const [target, entries] of concordShapes)
+  for (const subject of derived.store.getSubjects(RDF_TYPE, `${SH}NodeShape`, null)) {
+    const entries = derived.entriesOf(subject);
+    const target = only(entries, "targetClass", subject.value)?.value;
+    if (!target) throw new Error(`${subject.value} in the release has no target class`);
+    if (concordShapes.has(target)) throw new Error(`two shapes in the release target ${target}`);
+    const unknown = entries.find(([predicate]) => !RELEASE_PREDICATES.has(predicate));
+    if (unknown) throw new Error(`${target} uses ${unknown[0]}, which this script can't take`);
     if (!records.has(target) && valuesOf(entries, "property").length)
       throw new Error(`${target} is described in Concord but is not in records.json`);
+    concordShapes.set(target, entries);
+  }
 
   const documents = new Map();
   for (const [name, record] of records) {
@@ -305,8 +351,10 @@ export function buildDocuments({ ontology, shacl, records: bindings, additions }
     }
     properties.push(...[...byPath.keys()].sort().map((at) => byPath.get(at)));
 
-    for (const [predicate, object] of extra.get(MSHAPE + record.shape) ?? []) {
-      if (["closed", "ignoredProperties", "targetClass"].includes(predicate.slice(SH.length)))
+    const additionsHere = extra.get(MSHAPE + record.shape) ?? [];
+    refuseSwitches(additionsHere, `the addition to ${record.shape}`);
+    for (const [predicate, object] of additionsHere) {
+      if (!ADDABLE_TO_RECORD.has(predicate.slice(SH.length)))
         throw new Error(`${predicate} of ${record.shape} is not an addition`);
       if (predicate !== `${SH}property`) {
         entries.push([predicate, object]);
@@ -314,6 +362,12 @@ export function buildDocuments({ ontology, shacl, records: bindings, additions }
       }
       const at = only(object.entries, "path", record.shape);
       const existing = isIri(at) ? byPath.get(at.value) : undefined;
+      if (
+        !existing &&
+        at.value !== RDF_TYPE &&
+        !ADDED_PATHS.has(`${MSHAPE}${record.shape} ${at.value}`)
+      )
+        throw new Error(`the release does not give ${record.shape} the property ${at.value}`);
       const own = valuesOf(object.entries, "qualifiedValueShape").length > 0;
       if (existing && !own) addTo(existing, object.entries, `${at.value} on ${record.shape}`);
       else properties.push(new Map(object.entries.map(([p, o]) => [p.slice(SH.length), o])));
@@ -411,7 +465,17 @@ async function readInput() {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const isCheck = process.argv.includes("--check");
   const stale = [];
-  for (const [name, turtle] of Object.entries(buildDocuments(await readInput()))) {
+  const documents = buildDocuments(await readInput());
+  for (const file of (await readdir(SHAPES_DIR)).filter((name) => name.endsWith(".ttl"))) {
+    const name = file.slice(0, -4);
+    if (name in documents || HAND_WRITTEN.has(name)) continue;
+    // Left behind, it would still be bundled and enforced.
+    const wasBuilt = (await readFile(path.join(SHAPES_DIR, file), "utf8")).startsWith(HEADER);
+    if (!wasBuilt) throw new Error(`shapes/${file} is neither built nor listed as hand-written`);
+    stale.push(file);
+    if (!isCheck) await rm(path.join(SHAPES_DIR, file));
+  }
+  for (const [name, turtle] of Object.entries(documents)) {
     const file = path.join(SHAPES_DIR, `${name}.ttl`);
     if ((await readFile(file, "utf8").catch(() => "")) === turtle) continue;
     stale.push(`${name}.ttl`);
@@ -421,5 +485,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(`stale: ${stale.join(", ")} - run: node scripts/build-shapes.mjs`);
     process.exit(1);
   }
-  console.log(isCheck ? "shape documents are up to date" : `wrote ${stale.length} shape documents`);
+  console.log(
+    isCheck ? "shape documents are up to date" : `updated ${stale.length} shape documents`,
+  );
 }

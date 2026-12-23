@@ -18,6 +18,7 @@ const RDFS_SUBCLASS_OF = "http://www.w3.org/2000/01/rdf-schema#subClassOf";
 const SKOS_DEFINITION = "http://www.w3.org/2004/02/skos/core#definition";
 const OWL_VERSION_INFO = "http://www.w3.org/2002/07/owl#versionInfo";
 const DCTERMS_LICENSE = "http://purl.org/dc/terms/license";
+const SKOS_PREF_LABEL = "http://www.w3.org/2004/02/skos/core#prefLabel";
 const SKOS_IN_SCHEME = "http://www.w3.org/2004/02/skos/core#inScheme";
 
 const KIND_BY_TYPE = new Map([
@@ -63,7 +64,7 @@ export function buildTermModel(quads) {
       iri,
       localName: iri.slice(MORT_NAMESPACE.length),
       kind,
-      label: objectValues(RDFS_LABEL)[0] ?? "",
+      label: objectValues(RDFS_LABEL)[0] ?? objectValues(SKOS_PREF_LABEL)[0] ?? "",
       comment: objectValues(RDFS_COMMENT)[0] ?? objectValues(SKOS_DEFINITION)[0] ?? "",
       range: objectValues(RDFS_RANGE)[0],
       // Restrictions are superclasses too, but unnamed: the shapes page shows those rules.

@@ -145,7 +145,7 @@ shape. `support` holds the node shapes they share (`NamedPartyShape`,
 | `payment-mandate` | `mort:PaymentMandate` | Alex `banking/payment-mandate` |
 | `access-request` | `odrl:Request` | Alex `inbox/` |
 | `odrl-policy` | `odrl:Agreement` | Alex `policies/` |
-| `consent-receipt` (extended) | `dpv:ConsentRecord` | Alex `consents/` |
+| `consent-receipt` (extended) | `dpv:ConsentReceipt` | Alex `consents/` |
 | `service-order` | `schema:Order` | an organisation's own pod |
 | `inbox-message` | `as:Announce` | any organisation `inbox/` |
 | `credential-pointer` | `mort:CredentialPointer` | reader's record of a source check |
