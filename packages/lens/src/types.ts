@@ -83,7 +83,14 @@ export interface LensConfig {
   loadTurtle?: (pod: string, path: string) => Promise<string>;
 }
 
-/** The current tour step as the Lens shows it (zone 1 and zone 2). */
+/**
+ * The step id that requests carry (`PodEvent.tour.step`) while a page brings the pods to where a
+ * demo starts. They belong to no step: they complete none, light no chip and are not a step's
+ * news. No tour step may have this id.
+ */
+export const PREPARATION_STEP = "preparation";
+
+/** The current tour step as the Lens shows it. */
 export interface LensStep {
   id: string;
   chapter: string;

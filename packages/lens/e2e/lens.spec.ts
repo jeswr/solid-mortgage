@@ -30,6 +30,16 @@ const step = (page: Page, id: string, index: number, extra: Record<string, unkno
     extra,
   ] as const);
 
+/** Open the detail (map, chips, log) the way a visitor does; it is closed beside a step. */
+async function openDetail(page: Page) {
+  const toggle = page.getByRole("button", { name: "Show the detail" });
+  await toggle.click();
+  await expect(page.getByRole("button", { name: "Hide the detail" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+}
+
 async function shot(page: Page, info: TestInfo, name: string) {
   await info.attach(name, {
     body: await page.locator("solid-lens").screenshot(),
@@ -57,6 +67,7 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
 
   await step(page, "certify", 1);
   await through(page, 1);
+  await openDetail(page);
   await expect(svg).toHaveAttribute("data-last", "grant");
   await expect(svg.locator('.edge[data-org="payroll"]')).toHaveAttribute("data-state", "active");
   await expect(svg.locator('.drawer[data-path="/certificates/"]')).toHaveAttribute(
@@ -222,6 +233,8 @@ test.describe("accessibility", () => {
     await open(page, "?replay=1&popout=1");
     await step(page, "retry", 7, { done: true });
     await axe(page);
+    await openDetail(page);
+    await axe(page);
     for (const tab of ["Grants", "Not shared", "Raw"]) {
       await page.locator("solid-lens [role=tab]", { hasText: tab }).click();
       await axe(page);
@@ -251,6 +264,8 @@ test.describe("accessibility", () => {
     const box = await lens.boundingBox();
     expect(box?.width).toBe(390);
     await axe(page);
+    await openDetail(page);
+    await axe(page);
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(width).toBeLessThanOrEqual(390);
   });
@@ -260,6 +275,10 @@ test.describe("accessibility", () => {
   }) => {
     await open(page, "?replay=1");
     await step(page, "permit", 3);
+    const toggle = page.getByRole("button", { name: "Show the detail" });
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Hide the detail" })).toBeFocused();
     await page.locator("solid-lens [role=tab]", { hasText: "This step" }).focus();
     await page.keyboard.press("ArrowRight");
     await expect(page.locator("solid-lens [role=tab][aria-selected=true]")).toHaveText("Grants");
@@ -295,6 +314,7 @@ test.describe("accessibility", () => {
       "aria-label",
       /The Grants tab holds the same information as a table/,
     );
+    await openDetail(page);
     await page.locator("solid-lens .map-alt button").click();
     await expect(page.locator("solid-lens [role=tab][aria-selected=true]")).toHaveText("Grants");
   });
@@ -304,6 +324,7 @@ test("the journey ledger totals equal counts computed in the test, and export as
   page,
 }, info) => {
   await open(page, "?replay=1");
+  await openDetail(page);
   await page.locator("solid-lens .ledger-link").click();
   const dialog = page.locator("solid-lens dialog.ledger-dialog");
   await expect(dialog).toBeVisible();
@@ -476,6 +497,51 @@ test("the step card emits tour events and reads Skip until the step is done", as
   );
 });
 
+test("the default is the step, its button and one line; the detail stays as the visitor left it", async ({
+  page,
+}, info) => {
+  await open(page);
+  await through(page, 19, true);
+  await step(page, "retry", 7);
+  const lens = page.locator("solid-lens");
+  const refused = lens.locator(".where .refusal");
+  await expect(lens.getByRole("button", { name: "Do it for me" })).toBeVisible();
+  await expect(
+    lens.getByRole("heading", { name: "What Solid does here once this step is done" }),
+  ).toBeVisible();
+  await expect(lens.locator(".headline")).toBeVisible();
+  for (const hidden of [".map-zone", ".chips", "[role=tablist]", ".ledger-link"])
+    await expect(lens.locator(hidden)).toBeHidden();
+  await expect(refused).toHaveCount(0);
+  // The proof the demos turn on needs no detail opened.
+  await through(page, 21);
+  await expect(refused).toBeVisible();
+  await expect(refused).toContainText("Refused Fernhollow tried to read Route plan");
+  await expect(refused).toBeInViewport({ ratio: 1 });
+  await shot(page, info, "refusal, detail closed");
+  await axe(page);
+
+  await openDetail(page);
+  await step(page, "certify", 1);
+  await expect(map(page)).toBeVisible();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
+  await step(page, "permit", 3);
+  await expect(map(page)).toBeVisible();
+  await page.getByRole("button", { name: "Hide the detail" }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
+  await step(page, "permit", 3);
+  await expect(map(page)).toBeHidden();
+  // The recorder and the end-to-end suite ask for a view by name: it shows, and is not a choice.
+  await page.evaluate(() => window.harness.lens.view("grants"));
+  await expect(page.locator("solid-lens [role=tab][aria-selected=true]")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
+  await step(page, "permit", 3);
+  await expect(map(page)).toBeHidden();
+});
+
 test("free play hides the step card and describes the latest activity", async ({ page }) => {
   await open(page, "?replay=1");
   await page.evaluate(() => window.harness.free());
@@ -495,6 +561,7 @@ test("pop-out layout fills its window", async ({ page }) => {
 test("a resource card says what a credential proves and who can read it now", async ({ page }) => {
   await open(page);
   await step(page, "permit", 3);
+  await openDetail(page);
   await through(page, 8);
   await thisStep(page)
     .locator("button.entry", { hasText: "Fernhollow read Wilderness first-aid certificate" })
@@ -516,6 +583,7 @@ test("the withdrawal card and the before/after card each show in their own step 
   await open(page);
   await through(page, 19, true);
   await step(page, "withdraw", 6);
+  await openDetail(page);
   await through(page, 20);
   const revoked = page.locator('solid-lens [data-pinned="revoked"]');
   await expect(revoked).toBeVisible();
@@ -594,6 +662,7 @@ test("the ledger reads comfortably at 390 px: names for records, a card for each
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "?replay=1");
   await page.locator("solid-lens .bar button[aria-expanded=false]").click();
+  await openDetail(page);
   await page.locator("solid-lens .ledger-link").click();
   const dialog = page.locator("solid-lens dialog.ledger-dialog");
   const matrix = dialog.locator("table.matrix");

@@ -9,6 +9,7 @@
 import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { PREPARATION_STEP } from "@mortgage/lens/model";
 import { type ActOptions, TourCursor, waitForTarget } from "./cursor.js";
 import { completesByEntry, completesStep, matchesExpectation } from "./match.js";
 import { memoryStore, type TourMode, type TourState, type TourStore } from "./store.js";
@@ -229,11 +230,14 @@ export class TourEngine extends EventTarget {
 
   /**
    * Offer a Lens entry. Live entries can complete the current step; replayed ones only when
-   * tagged with it, so an old entry never completes a new step.
+   * tagged with it, so an old entry never completes a new step. An entry tagged
+   * {@link PREPARATION_STEP} completes nothing.
    */
   ingest(entry: LensEntry, opts: { replayed?: boolean } = {}): boolean {
     const step = this.current;
     if (!step || this.state.mode === "free") return false;
+    // The page bringing the pods to where the demo starts is nobody doing this step.
+    if (entry.source === "pod" && entry.tour?.step === PREPARATION_STEP) return false;
     if (opts.replayed) {
       const tagged =
         entry.source === "pod" && entry.tour?.demo === this.demo && entry.tour.step === step.id;
