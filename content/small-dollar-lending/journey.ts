@@ -26,6 +26,7 @@ import { DataFactory } from "n3";
 import { membersOf } from "../mortgage/grants.js";
 import { checkAtSource } from "../mortgage/issuers.js";
 import { shareInOwnPod } from "../mortgage/messages.js";
+import { refusalOf } from "../mortgage/reads.js";
 import {
   at,
   dateOf,
@@ -781,6 +782,14 @@ const furnishingUrl = (world: Pick<World, "podOrigin">) =>
 const updatedFileUrl = (world: Pick<World, "podOrigin">) =>
   podUrl(world, "bureau", "reports/maya-after-fl-2048");
 
+/** Finchly's own record that the loan is repaid: the last thing the year of payments writes. */
+const closedUrl = (world: Pick<World, "podOrigin">) =>
+  podUrl(world, "fintech-lender", "loans/fl-2048-closed");
+
+/** Has Maya repaid the loan, and has Finchly told Quillon? */
+export const loanRepaid = (world: World): Promise<boolean> =>
+  has(world, "fintech-lender", closedUrl(world));
+
 /** The scheduled payments, on the days they were made. */
 export const PAYMENTS = Object.freeze(
   PAYMENT_DAYS.map((day) => Object.freeze({ amountUsd: LOAN.paymentAmountUsd, day })),
@@ -842,22 +851,27 @@ export function endWhatRanOut(world: World): Promise<LendingGrantCode[]> {
  * day passed in that year end first (Maya's wallet ends them). Finchly opens the loan papers for
  * the schedule, then furnishes the history
  * to Quillon, which updates her file, writes a repayment history credential into Maya's pod (under
- * L3) and keeps its pointer.
+ * L3) and keeps its pointer. Maya may have ended Finchly's access before. She still owes the
+ * payments and Finchly still reports them, from its own loan record; only the repayment record
+ * cannot be added to her vault. Finchly's record of the closed loan is written last.
  */
 export async function makePayments(world: World): Promise<boolean> {
-  if (await delivered(world, "repayment")) return false;
+  if (await loanRepaid(world)) return false;
   await applyLendingExpiries(world, "09:00");
   const start = dateOf(world, DAY.apply);
   const end = dateOf(world, DAY.payoff);
   const iso = (date: Date) => date.toISOString().slice(0, 10);
   const lender = world.fetchAs("fintech-lender");
-  // Finchly collects by the schedule in the loan papers Maya holds, not by one of its own.
+  // Finchly collects by the schedule in the loan papers Maya holds, while it may open them.
   const papers = mayaUrl(world, DOCUMENT_PATHS.disclosure);
-  const scheduled = new ClosedEndCreditDisclosure(
-    papers,
-    await readDataset(lender, papers),
-    DataFactory,
-  ).numberOfPayments;
+  if (!(await has(world, MAYA, papers))) throw new Error(NO_LOAN);
+  const scheduled =
+    (await whileAllowed(
+      world,
+      async () =>
+        new ClosedEndCreditDisclosure(papers, await readDataset(lender, papers), DataFactory)
+          .numberOfPayments,
+    )) ?? LOAN.numberOfPayments;
   const furnishing = await putResource(
     lender,
     buildDeliveredDocument({
@@ -882,26 +896,59 @@ export async function makePayments(world: World): Promise<boolean> {
       to: "bureau",
     });
   await quillonFiles(world, furnishing);
-  // The credential is written last: its issuance record ends the step.
-  await issueToMaya(world, {
-    claims: {
-      end: iso(end),
-      kind: "repayment-history-credential",
-      late: 0,
+  if (!(await delivered(world, "repayment")))
+    await whileAllowed(world, () =>
+      issueToMaya(world, {
+        claims: {
+          end: iso(end),
+          kind: "repayment-history-credential",
+          late: 0,
+          loanNumber: LOAN.loanNumber,
+          onTime: PAYMENTS.length,
+          scheduled,
+          servicedLoan: papers,
+          start: iso(start),
+        },
+        issuer: "fintech-lender",
+        kind: "repayment-history-credential",
+        path: CREDENTIAL_PATHS.repayment,
+        record: "maya-repayment-history",
+        time: "09:10",
+        validDays: VALID_DAYS.repayment,
+      }),
+    );
+  const added = await delivered(world, "repayment");
+  await putResource(
+    lender,
+    buildDeliveredDocument({
+      creator: webid(world, "fintech-lender"),
+      description: `Loan ${LOAN.loanNumber} paid in full and closed. ${added ? "Repayment record added to Maya's vault." : "Repayment record not added: Maya had ended our access to her vault."}`,
+      identifier: LOAN.loanNumber,
+      iri: closedUrl(world),
+      issued: at(world, "09:11"),
       loanNumber: LOAN.loanNumber,
-      onTime: PAYMENTS.length,
-      scheduled,
-      servicedLoan: mayaUrl(world, DOCUMENT_PATHS.disclosure),
-      start: iso(start),
-    },
-    issuer: "fintech-lender",
-    kind: "repayment-history-credential",
-    path: CREDENTIAL_PATHS.repayment,
-    record: "maya-repayment-history",
-    time: "09:10",
-    validDays: VALID_DAYS.repayment,
-  });
+      name: "Loan closed",
+    }),
+  );
   return true;
+}
+
+/** What paying answers before there is a loan. */
+export const NO_LOAN = "There is no loan to repay yet. Accept Finchly's offer first.";
+
+/**
+ * Something Finchly does in Maya's vault to look after the loan; `undefined` once she has ended
+ * that access. Finchly does not ask again when its own note says so (`finchlyReadsAgain`).
+ */
+async function whileAllowed<T>(world: World, action: () => Promise<T>): Promise<T | undefined> {
+  if (await has(world, "fintech-lender", podUrl(world, "fintech-lender", FINCHLY_AGAIN.L3.note)))
+    return undefined;
+  try {
+    return await action();
+  } catch (error) {
+    if (refusalOf(error) === undefined) throw error;
+    return undefined;
+  }
 }
 
 // --- Step 12 -------------------------------------------------------------------------------------
@@ -961,6 +1008,19 @@ export async function finchlyReadsAgain(
     );
   }
   return status;
+}
+
+/**
+ * Did Maya end Finchly's access before the last payment, which has since been due? Then nothing is
+ * left to withdraw, and her wallet lets Finchly try the loan papers instead.
+ */
+export async function endedBeforePayoff(world: World): Promise<boolean> {
+  if (world.day < DAY.payoff) return false;
+  const servicing = (await lendingGrantRecords(world)).find((record) => record.code === "L3");
+  return (
+    servicing?.state === "revoked" &&
+    servicing.since.getTime() < dateOf(world, DAY.payoff).getTime()
+  );
 }
 
 /** Finchly tries the bank summary it decided on (the servicing page's button). */

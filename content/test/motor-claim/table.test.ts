@@ -8,12 +8,13 @@ import { verifyCredential } from "@mortgage/vc-kit";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { digestOf } from "../../mortgage/issuers.js";
 import { podUrl, readText } from "../../mortgage/world.js";
-import { entryOf, parseCaseLog } from "../../motor-claim/case-log.js";
-import { alexUrl, changeReport, readClaimFile } from "../../motor-claim/claim.js";
-import { DAY, MOTOR_POLICY, PATHS } from "../../motor-claim/facts.js";
+import { entryOf, lineText, parseCaseLog } from "../../motor-claim/case-log.js";
+import { alexUrl, readClaimFile } from "../../motor-claim/claim.js";
+import { DAY, INCIDENT, MOTOR_POLICY, PATHS } from "../../motor-claim/facts.js";
 import { motorGrant } from "../../motor-claim/grants.js";
 import { insurerFileUrl } from "../../motor-claim/insurer.js";
 import {
+  changeReport,
   closeClaim,
   lookAtEstimate,
   readInsurerCase,
@@ -38,6 +39,15 @@ const as = (owner: "alex" | "insurer", path: string, init?: RequestInit) =>
 const logged = async (code: string) =>
   entryOf(parseCaseLog((await readInsurerCase(h.world()))?.description), code);
 
+const deskLog = async () => parseCaseLog((await readInsurerCase(h.world()))?.description);
+/** The log used to show a report saved at 5:30 PM above an approval that followed it at 3:00 PM. */
+const expectInOrder = async () => {
+  for (const log of [await deskLog(), parseCaseLog((await readJob(h.world()))?.description)]) {
+    const times = log.map((line) => line.at.getTime());
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+  }
+};
+
 beforeAll(async () => {
   h = await createHarness();
   h.day = DAY.incident;
@@ -47,6 +57,35 @@ beforeAll(async () => {
 afterAll(() => h?.stop());
 
 describe("the motor claim, from its table", () => {
+  // The consent screen promised "its damage report and settlement letter". The access rules let
+  // Wrenfield post any new document into the folder, and creating even those two needs that rule.
+  test("what the claim grant lets Wrenfield add is new documents, and the folder rule is needed", async () => {
+    const other = await createHarness();
+    try {
+      other.day = DAY.incident;
+      await STEPS.prepare(other.world());
+      for (const id of ["new-claim", "report"]) await playStep(STEPS, id, other.world());
+      const folder = alexUrl(other.world(), PATHS.claim);
+      const turtle = { "content-type": "text/turtle" };
+      const insurer = other.host.fetchAs("insurer");
+      const post = async () =>
+        (await insurer(folder, { body: "", headers: turtle, method: "POST" })).status;
+      expect(await post()).toBe(201);
+      const alex = other.host.fetchAs("alex");
+      const rules = await readText(alex, `${folder}.acl`);
+      const narrower = rules.replace("acl:Append", "acl:Read");
+      expect(narrower).not.toBe(rules);
+      await alex(`${folder}.acl`, { body: narrower, headers: turtle, method: "PUT" });
+      expect(await post()).toBe(403);
+      const report = alexUrl(other.world(), PATHS.damageReport);
+      expect((await insurer(report, { body: "", headers: turtle, method: "PUT" })).status).toBe(
+        403,
+      );
+    } finally {
+      other.stop();
+    }
+  }, 60_000);
+
   // The policy's signature used to be dated the morning of the loss.
   test("the auto policy is signed for the policy's own dates", async () => {
     const body = await readText(h.host.fetchAs("alex"), alexUrl(h.world(), PATHS.policy));
@@ -92,11 +131,28 @@ describe("the motor claim, from its table", () => {
     const asRead = await (await as("alex", PATHS.incident)).text();
     await changeReport(h.world(), "I was in the car.");
     const now = await reportNow(h.world());
+    // Just after the desk's morning, and before what Alex does next that day.
+    const savedAt = h.calendar.clock(DAY.desk, "10:27");
     expect(now).toEqual({
+      now: "I was in the car.",
+      read: INCIDENT.description,
       readAt: h.calendar.clock(DAY.desk, "10:05"),
-      savedAt: h.calendar.clock(DAY.desk, "17:30"),
+      savedAt,
       state: "changed",
     });
+    // Logged once, however often the desk looks, and once more for each further change.
+    await reportNow(h.world());
+    const changes = async () => (await deskLog()).filter((line) => line.code === "report-changed");
+    expect(await changes()).toHaveLength(1);
+    expect((await changes())[0]?.text).toContain("Alex changed the report after we read it.");
+    expect((await changes())[0]?.at.getTime()).toBeGreaterThan(savedAt.getTime());
+    await changeReport(h.world(), INCIDENT.description);
+    expect(await reportNow(h.world())).toEqual({ state: "same" });
+    expect((await changes()).map(lineText).at(-1)).toContain("back to what we read");
+    await changeReport(h.world(), "I was in the car.");
+    expect(await reportNow(h.world())).toMatchObject({ state: "changed" });
+    expect(await changes()).toHaveLength(3);
+    await expectInOrder();
     const copy = insurerFileUrl(h.world(), PATHS.incident);
     expect(await readText(h.host.fetchAs("insurer"), copy)).toBe(asRead);
   }, 60_000);
@@ -108,8 +164,16 @@ describe("the motor claim, from its table", () => {
     await expect(lookAtEstimate(h.world(), false)).rejects.toMatchObject({ status: 403 });
     await shareAgain(h.world());
     expect((await motorGrant(h.world(), "C1"))?.state).toBe("active");
+    // Logged once each, whether or not the desk was looking.
+    expect((await deskLog()).slice(-2).map((line) => line.code)).toEqual([
+      "access-ended",
+      "access-restored",
+    ]);
+    await changeReport(h.world(), "I was sitting in the car.");
+    await reportNow(h.world());
     await play("approve-estimate");
     expect(await logged("approved")).toBeDefined();
+    await expectInOrder();
   }, 120_000);
 
   test("the invoice arrives while the access is ended: nothing is paid until Alex shares again", async () => {
@@ -128,6 +192,7 @@ describe("the motor claim, from its table", () => {
     const copy = insurerFileUrl(h.world(), PATHS.incident);
     expect(await readText(h.host.fetchAs("insurer"), copy)).not.toContain("I was in the car.");
     expect(await reportNow(h.world())).toBeUndefined();
+    await expectInOrder();
   }, 120_000);
 
   test("after the whole story, playing it again changes nothing", async () => {

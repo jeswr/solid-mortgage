@@ -35,6 +35,7 @@ import {
 } from "../mortgage/world.js";
 import { addToCaseLog, type LogEntry } from "./case-log.js";
 import { alexUrl } from "./claim.js";
+import { onMoment } from "./clock.js";
 import { estimateLines, splitBill, usd } from "./estimate.js";
 import {
   CLAIM_NUMBER,
@@ -317,7 +318,7 @@ export async function closeJob(
         `Invoice ${invoice.invoiceNumber} filed: ${usd(bill.insurerUsd)} due from Wrenfield, ${usd(bill.customerUsd)} from Alex at pick-up.`,
       ),
       paid
-        ? paymentLine(world, "16:02")
+        ? paymentLine(at(world, "16:02"))
         : entry(
             world,
             "16:02",
@@ -330,12 +331,16 @@ export async function closeJob(
   });
 }
 
-const paymentLine = (world: World, time: string): LogEntry =>
-  entry(world, time, "paid", "Wrenfield approved its payment.");
+const paymentLine = (moment: Date): LogEntry => ({
+  at: moment,
+  code: "paid",
+  text: "Wrenfield approved its payment.",
+});
 
 /** Wrenfield approved a payment that had to wait: Anvil's job record says so. */
-export function recordPayment(world: World): Promise<ClaimCase> {
-  return writeJob(world, { log: [paymentLine(world, "17:10")], time: "17:10" });
+export function recordPayment(world: World, moment: Date): Promise<ClaimCase> {
+  const [then, time] = onMoment(world, moment);
+  return writeJob(then, { log: [paymentLine(moment)], time });
 }
 
 /**

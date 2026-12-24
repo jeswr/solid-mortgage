@@ -106,37 +106,6 @@ export async function startClaimFile(
   );
 }
 
-/**
- * Alex changes what the incident report says. It is Alex's document, so this needs nobody's leave;
- * an organisation that read the earlier version can tell from the new one's date and digest.
- */
-export async function changeReport(world: World, description: string): Promise<string> {
-  const alex = world.fetchAs("alex");
-  const url = alexUrl(world, PATHS.incident);
-  const now = new MotorIncidentReport(url, await readDataset(alex, url), DataFactory);
-  const text = description.trim();
-  if (text === "" || text === now.description) return url;
-  const otherParty = now.otherPartyIri;
-  // After the desk's day when it has read the report already, before it otherwise.
-  const assessed = (await statusOf(alex, alexUrl(world, PATHS.damageReport))) === 200;
-  return putResource(
-    alex,
-    buildMotorIncidentReport({
-      claimNumber: CLAIM_FOLDER,
-      created: at(world, assessed ? "17:30" : "09:20"),
-      creator: webid(world, "alex"),
-      description: text,
-      iri: url,
-      location: now.location,
-      name: "Incident report",
-      occurredAt: now.occurredAt,
-      photos: [...now.photos],
-      vehicle: { ...CAR },
-      ...(otherParty === undefined ? {} : { otherParty }),
-    }),
-  );
-}
-
 /** The documents a reader can open in the claim folder (only those it is allowed to read). */
 export interface ClaimFileView {
   readonly incident?: MotorIncidentReport;

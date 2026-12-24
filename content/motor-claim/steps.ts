@@ -39,7 +39,7 @@ export const STEPS: DemoSteps = {
     "new-claim": { day: DAY.incident, done: hasClaimFile, run: (world) => startClaimFile(world) },
     report: {
       day: DAY.incident,
-      // Once the repair is paid, access that has ended stays ended.
+      // Once the payment is approved, access that has ended stays ended.
       done: async (world) =>
         (await deskLogged(world, "paid")) ||
         ((await deskLogged(world, "reported")) && (await stateOf(world, "C1")) === "active"),

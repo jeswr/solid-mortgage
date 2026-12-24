@@ -19,14 +19,21 @@
  * Alex may also end C1 sooner, which stops the claim, and give it again (`shareAgain`).
  */
 
-import { AccessRequest, type ClaimCase, type RepairInvoice } from "@mortgage/data-model";
+import {
+  AccessRequest,
+  buildMotorIncidentReport,
+  type ClaimCase,
+  MotorIncidentReport,
+  type RepairInvoice,
+} from "@mortgage/data-model";
 import { DataFactory } from "n3";
 import { withGrantLock } from "../mortgage/grant-lock.js";
 import { membersOf } from "../mortgage/grants.js";
 import { refusalOf } from "../mortgage/reads.js";
-import { readDataset, statusOf, type World } from "../mortgage/world.js";
+import { at, putResource, readDataset, statusOf, type World, webid } from "../mortgage/world.js";
 import { alexUrl, type ClaimFileView, readClaimFile } from "./claim.js";
-import { PATHS } from "./facts.js";
+import { minutesAfter, nextMoment, onMoment } from "./clock.js";
+import { CAR, CLAIM_FOLDER, DAY, PATHS } from "./facts.js";
 import {
   applyMotorClaimExpiries,
   approveClaimGrant,
@@ -41,12 +48,12 @@ import {
   noticeOfGrant,
   withdrawMotorGrant,
 } from "./grants.js";
-import { readInsurerCase, settleClaim } from "./insurer.js";
+import { logAccess, readInsurerCase, settleClaim } from "./insurer.js";
 import { sendAndAnswer } from "./messages.js";
 import { prepareMotorClaim } from "./prepare.js";
 import { closeJob, fileInvoice, readJob, recordPayment, takeGrantNotice } from "./repairer.js";
 
-export { changeReport, startClaimFile } from "./claim.js";
+export { startClaimFile } from "./claim.js";
 export {
   approveEstimate,
   checkClaim,
@@ -62,6 +69,35 @@ export { openJob, openPhotosAgain, readJob, readOwnPapers, sendEstimate } from "
 export async function openNewClaim(world: World): Promise<ClaimFileView> {
   await prepareMotorClaim(world);
   return readClaimFile(world);
+}
+
+/**
+ * Alex changes what the incident report says. It is Alex's document, so this needs nobody's leave;
+ * an organisation that read the earlier version can tell from the new one's date and digest.
+ */
+export async function changeReport(world: World, description: string): Promise<string> {
+  const alex = world.fetchAs("alex");
+  const url = alexUrl(world, PATHS.incident);
+  const now = new MotorIncidentReport(url, await readDataset(alex, url), DataFactory);
+  const text = description.trim();
+  if (text === "" || text === now.description) return url;
+  const otherParty = now.otherPartyIri;
+  return putResource(
+    alex,
+    buildMotorIncidentReport({
+      claimNumber: CLAIM_FOLDER,
+      created: await nextMoment(world),
+      creator: webid(world, "alex"),
+      description: text,
+      iri: url,
+      location: now.location,
+      name: "Incident report",
+      occurredAt: now.occurredAt,
+      photos: [...now.photos],
+      vehicle: { ...CAR },
+      ...(otherParty === undefined ? {} : { otherParty }),
+    }),
+  );
 }
 
 /** An access request for a claim grant in Alex's inbox, and where it stands. */
@@ -151,13 +187,18 @@ export async function completeJob(world: World): Promise<Completion> {
  * Wrenfield's rules on the licence and the claim folder go. The standing policy grant P1 stays, so
  * Wrenfield still reads and maintains the auto policy. Returns the ACL documents rewritten (none
  * when already ended). Once the claim is settled, Wrenfield carries on with its own copies while it
- * recovers the money; before that, ending the access stops the claim.
+ * recovers the money; before that, ending the access stops the claim. Wrenfield's log notes it.
  */
 export function closeClaim(world: World): Promise<string[]> {
   return withGrantLock(world, async (held) => {
     if ((await motorGrant(held, "C1"))?.state !== "active") return [];
-    // Sooner than step 10, it is the last thing that happens that day.
-    return withdrawMotorGrant(held, "C1", (await isSettled(held)) ? "10:00" : "17:00");
+    const moment =
+      held.day >= DAY.close && (await isSettled(held)) ? at(held, "10:00") : await nextMoment(held);
+    const [then, time] = onMoment(held, moment);
+    // Logged first: the withdrawal ends the step, and a page that closes in between leaves the
+    // button to press again.
+    await logAccess(held, "ended", moment);
+    return withdrawMotorGrant(then, "C1", time);
   });
 }
 
@@ -172,15 +213,21 @@ export async function isSettled(world: World): Promise<boolean> {
  * then checked and paid.
  */
 export async function shareAgain(world: World): Promise<void> {
-  await withGrantLock(world, async (held) => {
-    if ((await motorGrant(held, "C1"))?.state === "active") return;
+  const shared = await withGrantLock(world, async (held) => {
+    if ((await motorGrant(held, "C1"))?.state === "active") return undefined;
     const request = await findClaimRequest(held, "C1");
     if (request === undefined) throw new Error("Wrenfield has not asked for access yet");
-    await approveClaimGrant(held, request, "17:05");
+    const moment = await nextMoment(held);
+    const [then, time] = onMoment(held, moment);
+    await approveClaimGrant(then, request, time);
+    return moment;
   });
+  if (shared !== undefined) await logAccess(world, "restored", shared);
   const invoiced = await statusOf(world.fetchAs("alex"), alexUrl(world, PATHS.invoice));
   if (invoiced === 200 && (await readInsurerCase(world))?.acceptedEstimateIri !== undefined) {
-    await settleClaim(world);
-    await recordPayment(world);
+    // After the sharing, not at the hour the invoice would have been paid on the day it came.
+    const from = minutesAfter(shared ?? (await nextMoment(world)), 5);
+    await settleClaim(world, from);
+    await recordPayment(world, minutesAfter(from, 5));
   }
 }
