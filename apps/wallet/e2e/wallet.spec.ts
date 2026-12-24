@@ -158,7 +158,7 @@ test("home reads the drawers from the pod", async ({ context, page }) => {
   await harness.beats(["share-employment"]);
   await page.goto("./");
   const drawers = page.locator(".drawers > li");
-  await expect(drawers.filter({ hasText: "Credentials" })).toContainText("2 items");
+  await expect(drawers.filter({ hasText: "Signed records" })).toContainText("2 items");
   await expect(drawers.filter({ hasText: "Identity" })).toContainText("1 item");
 });
 
@@ -495,7 +495,7 @@ test("holders: one wallet shows Alex's, Maya's, Rosa's and Northwind's pods, eac
   // The mortgage demo names no holder: Alex, as before, with no parameter in the address.
   await page.goto("./");
   await expect(page.locator("main")).toContainText("Alex, everything below");
-  await expect(page.locator(".drawers > li").filter({ hasText: "Credentials" })).toBeVisible();
+  await expect(page.locator(".drawers > li").filter({ hasText: "Signed records" })).toBeVisible();
   await expect(page.getByText("Signed in as Alex Rivera").first()).toBeVisible();
   expect(new URL(page.url()).searchParams.has("holder")).toBe(false);
 
@@ -505,7 +505,7 @@ test("holders: one wallet shows Alex's, Maya's, Rosa's and Northwind's pods, eac
   const drawers = page.locator(".drawers > li");
   await expect(drawers.filter({ hasText: "Notes" })).toContainText("1 item");
   await expect(drawers.filter({ hasText: "Profile" })).toBeVisible();
-  await expect(drawers.filter({ hasText: "Credentials" })).toHaveCount(0);
+  await expect(drawers.filter({ hasText: "Signed records" })).toHaveCount(0);
   await expect(page.getByText("Signed in as Maya Torres").first()).toBeVisible();
   await expect(page.locator('[data-tour="wallet-holder-maya"]')).toHaveAttribute(
     "aria-pressed",
@@ -536,7 +536,7 @@ test("holders: one wallet shows Alex's, Maya's, Rosa's and Northwind's pods, eac
   await expect(page.locator("main")).toContainText("Rosa, everything below");
   await page.locator('[data-tour="wallet-holder-alex"]').click();
   await expect(page.locator("main")).toContainText("Alex, everything below");
-  await expect(page.locator(".drawers > li").filter({ hasText: "Credentials" })).toBeVisible();
+  await expect(page.locator(".drawers > li").filter({ hasText: "Signed records" })).toBeVisible();
   expect(new URL(page.url()).searchParams.has("holder")).toBe(false);
 });
 

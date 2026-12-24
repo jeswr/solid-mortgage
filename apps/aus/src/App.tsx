@@ -312,6 +312,9 @@ function SourceChecks({ day }: { day: number }) {
   );
 }
 
+/** The result opens under the button, which can be at the foot of a small screen. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest" });
+
 const usd = (amount: number) => `$${amount.toLocaleString("en-US")}`;
 
 /**
@@ -357,7 +360,7 @@ function AlteredRecord({ rows, day }: { rows: readonly Row[]; day: number }) {
         </p>
       ) : null}
       {outcome !== undefined && "result" in outcome ? (
-        <div role="status" data-testid="altered-result">
+        <div role="status" data-testid="altered-result" ref={intoView}>
           <dl className="kv altered-result">
             <dt>Signed</dt>
             <dd>

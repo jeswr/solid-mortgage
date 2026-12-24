@@ -106,12 +106,14 @@ test("step 21: Connect asks, the wallet approves, Marigold delivers and reads un
   await expectAccessible(page, OUTSIDE_LENS);
 
   await page.goto("./escrow");
-  await expect(page.getByRole("rowheader", { name: "Property taxes, per year" })).toBeVisible({
+  await expect(page.getByRole("rowheader", { name: "Property taxes" })).toBeVisible({
     timeout: 20_000,
   });
-  await expect(
-    page.getByRole("rowheader", { name: "Homeowner's insurance, per year" }),
-  ).toBeVisible();
+  // The balance that moved is money in the account, not another yearly bill.
+  await expect(page.locator("main")).toContainText("Balance transferred from Juniper: $1,020.00");
+  await expect(page.getByRole("rowheader", { name: "Homeowner's insurance" })).toBeVisible();
+  // The balance that moved is money in the account, not another yearly bill.
+  await expect(page.locator("main")).toContainText("Balance transferred from Juniper: $1,020.00");
   await expectAccessible(page, OUTSIDE_LENS);
 
   await page.goto("./insurance");
