@@ -14,9 +14,11 @@ import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
+import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO } from "./facts.js";
 import { MOTOR_CODES, MOTOR_GRANTS, type MotorCode } from "./grants.js";
 import { MOTOR_CLAIM_LABELS } from "./labels.js";
+import { STEPS } from "./steps.js";
 import { TOUR } from "./tour.js";
 
 /** The motor claim's holder, from the holder registry: Alex. */
@@ -86,14 +88,23 @@ const END: TourEnd = tourEnd(
   "Wrenfield worked from Alex's claim file, and now recovers the money from Pellmore on its own record. Anvil saw only what the repair needed, and lost access when the job ended.",
 );
 
-/** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function motorClaimTour(): {
+/**
+ * The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. Given the page's
+ * runtime, the step card can do the steps a visitor missed (`steps.ts`).
+ */
+export function motorClaimTour(runtime?: StepRuntime): {
   demo: string;
   holder: HolderId;
   steps: TourStep[];
   end: TourEnd;
-} {
-  return { demo: DEMO, holder: MOTOR_CLAIM_HOLDER.id, steps: [...TOUR], end: END };
+} & TourSteps {
+  return {
+    demo: DEMO,
+    end: END,
+    holder: MOTOR_CLAIM_HOLDER.id,
+    steps: [...TOUR],
+    ...tourSteps(STEPS, runtime),
+  };
 }
 
 // Which pages belong to this demo lives in pages.ts, which an app can import without the tour.

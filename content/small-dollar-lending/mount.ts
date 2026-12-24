@@ -14,9 +14,11 @@ import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
+import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO } from "./facts.js";
 import { LENDING_GRANT_CODES, LENDING_GRANTS } from "./grants.js";
 import { GRANT_LABELS, SMALL_DOLLAR_LABELS } from "./labels.js";
+import { STEPS } from "./steps.js";
 import { TOUR } from "./tour.js";
 
 /** The lending demo's holder, from the holder registry: Maya Torres. */
@@ -80,14 +82,23 @@ const END: TourEnd = tourEnd(
   "Finchly decided from signed records it could read for 30 days. It reported her repayments to the bureau, and Maya ended its last permission once the loan was repaid.",
 );
 
-/** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function smallDollarTour(): {
+/**
+ * The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. Given the page's
+ * runtime, the step card can do the steps a visitor missed (`steps.ts`).
+ */
+export function smallDollarTour(runtime?: StepRuntime): {
   demo: string;
   holder: HolderId;
   steps: TourStep[];
   end: TourEnd;
-} {
-  return { demo: DEMO, holder: SMALL_DOLLAR_HOLDER.id, steps: [...TOUR], end: END };
+} & TourSteps {
+  return {
+    demo: DEMO,
+    end: END,
+    holder: SMALL_DOLLAR_HOLDER.id,
+    steps: [...TOUR],
+    ...tourSteps(STEPS, runtime),
+  };
 }
 
 export { isSmallDollarPage, SMALL_DOLLAR_PAGES, smallDollarPersona } from "./pages.js";

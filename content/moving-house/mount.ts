@@ -14,9 +14,11 @@ import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
 import { ORGS } from "../orgs.js";
+import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO } from "./facts.js";
 import { HOLDER_CODES, HOLDER_GRANTS, PURPOSE_TEXT, UNTIL_LABEL } from "./grants.js";
 import { MOVING_HOUSE_LABELS } from "./labels.js";
+import { STEPS } from "./steps.js";
 import { TOUR } from "./tour.js";
 
 /** The moving-house demo's holder, from the holder registry: Alex (the mortgage's borrower). */
@@ -78,14 +80,23 @@ const END: TourEnd = tourEnd(
   "Five organisations read the correction from the same record, each keeping its own customer file. Alder Bank, whose access had ended, was refused and marked its copy out of date.",
 );
 
-/** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function movingHouseTour(): {
+/**
+ * The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. Given the page's
+ * runtime, the step card can do the steps a visitor missed (`steps.ts`).
+ */
+export function movingHouseTour(runtime?: StepRuntime): {
   demo: string;
   holder: HolderId;
   steps: TourStep[];
   end: TourEnd;
-} {
-  return { demo: DEMO, holder: MOVING_HOUSE_HOLDER.id, steps: [...TOUR], end: END };
+} & TourSteps {
+  return {
+    demo: DEMO,
+    end: END,
+    holder: MOVING_HOUSE_HOLDER.id,
+    steps: [...TOUR],
+    ...tourSteps(STEPS, runtime),
+  };
 }
 
 // Which pages belong to this demo lives in pages.ts, which an app can import without the tour.

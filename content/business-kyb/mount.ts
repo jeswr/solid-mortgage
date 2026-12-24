@@ -15,9 +15,11 @@ import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
 import { ORGS } from "../orgs.js";
+import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO, PATHS } from "./facts.js";
 import { KYB_GRANT_CODES, KYB_GRANTS } from "./grants.js";
 import { BUSINESS_KYB_LABELS } from "./labels.js";
+import { STEPS } from "./steps.js";
 import { TOUR } from "./tour.js";
 
 /** The business KYB demo's holder, from the holder registry: Northwind Logistics LLC. */
@@ -79,14 +81,23 @@ const END: TourEnd = tourEnd(
   "Alder Bank and Brackenridge worked from the registry's signed records. When an owner sold up, each saw the new ownership in the same place, and Alder keeps the file the rules require.",
 );
 
-/** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function businessKybTour(): {
+/**
+ * The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. Given the page's
+ * runtime, the step card can do the steps a visitor missed (`steps.ts`).
+ */
+export function businessKybTour(runtime?: StepRuntime): {
   demo: string;
   holder: HolderId;
   steps: TourStep[];
   end: TourEnd;
-} {
-  return { demo: DEMO, holder: BUSINESS_KYB_HOLDER.id, steps: [...TOUR], end: END };
+} & TourSteps {
+  return {
+    demo: DEMO,
+    end: END,
+    holder: BUSINESS_KYB_HOLDER.id,
+    steps: [...TOUR],
+    ...tourSteps(STEPS, runtime),
+  };
 }
 
 const CDD_RULE =

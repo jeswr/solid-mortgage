@@ -142,6 +142,11 @@ function saveDetailChoice(open: boolean): void {
   }
 }
 
+const DO_THEM = "Do them for me";
+const earlierText = (left: number) =>
+  left === 1
+    ? "This step follows on from an earlier one that has not happened yet."
+    : `This step follows on from ${left} earlier ones that have not happened yet.`;
 /** Said beside the links to other demos: they tell one story, but nothing passes between them. */
 const FRESH_START = "Each demo starts from its own fresh copy of the records.";
 
@@ -297,7 +302,8 @@ export class SolidLens extends HTMLElement {
   setStep(step: LensStep | null): void {
     const changed = step?.id !== this.step?.id;
     this.step = step;
-    this.model.setCurrentStep(step?.id);
+    // While earlier steps are run for the visitor, what arrives belongs to the one being run.
+    this.model.setCurrentStep(step?.earlier?.running ?? step?.id);
     if (changed) {
       this.lensMap?.dim(null);
       this.setCaption("", "");
@@ -906,10 +912,12 @@ export class SolidLens extends HTMLElement {
    * a refusal first. The open sheet says all of it.
    */
   private peekWhy(st: LensStep): HTMLElement | null {
-    const refused = this.refusal();
+    // Refused because what it relies on has not happened: that comes first, and has a button.
+    const refused = st.earlier ? undefined : this.refusal();
     if (refused) return h("div", { class: "peek-why" }, this.refusalLine(refused));
     if (st.done && !st.summary && st.settling !== true && st.actionLabel !== undefined)
       return h("div", { class: "peek-why" }, h("b", {}, "What Solid does here: "), st.headline);
+    if (st.earlier) return h("div", { class: "peek-why" }, earlierText(st.earlier.left));
     return st.body ? h("div", { class: "peek-why" }, st.body) : null;
   }
 
@@ -964,13 +972,63 @@ export class SolidLens extends HTMLElement {
       ...(st.running === undefined ? {} : { "aria-disabled": "true" }),
     });
     if (st.done) return [next, back];
+    // The bar has room for one way on, and this step cannot work before the earlier ones have.
+    if (st.earlier && attr === "data-bar")
+      return [
+        button("earlier", DO_THEM, true, wait ? { "aria-disabled": "true" } : {}),
+        back,
+        next,
+      ];
     return st.actionLabel
       ? [
-          button("act", "Do it for me", true, { title: st.actionLabel }),
+          button("act", "Do it for me", st.earlier === undefined, {
+            title: st.actionLabel,
+            ...(st.earlier && wait ? { "aria-disabled": "true" } : {}),
+          }),
           back,
           ...(st.mustDo ? [] : [next]),
         ]
       : [back, next];
+  }
+
+  /** What this step relies on has not happened: say so, and offer to do it or to start over. */
+  private renderEarlier(st: LensStep): HTMLElement | null {
+    if (!st.earlier) return null;
+    const waiting = st.running !== undefined;
+    const button = (name: string, label: string, primary: boolean, event: string) => {
+      const b = h(
+        "button",
+        {
+          class: primary ? "btn primary" : "btn",
+          type: "button",
+          "data-lens": name,
+          ...(waiting ? { "aria-disabled": "true" } : {}),
+        },
+        label,
+      );
+      b.addEventListener("click", () => {
+        if (!waiting) this.emit(event);
+      });
+      return b;
+    };
+    return h(
+      "div",
+      { class: "earlier", role: "group", "aria-label": "Earlier steps" },
+      waiting
+        ? h(
+            "p",
+            { role: "status" },
+            h("b", {}, "Doing the earlier steps for you: "),
+            `${st.running}…`,
+          )
+        : h("p", {}, earlierText(st.earlier.left)),
+      h(
+        "div",
+        { class: "step-actions" },
+        button("earlier", DO_THEM, true, "lens-earlier"),
+        button("from-start", "Start from step 1", false, "lens-restart"),
+      ),
+    );
   }
 
   /** The tour is over: what it changed, what the log counted, and where to go from here. */
@@ -1073,7 +1131,16 @@ export class SolidLens extends HTMLElement {
           day,
         ),
         h("h3", {}, st.title),
+        this.renderEarlier(st),
         st.body ? h("p", {}, st.body) : null,
+        st.ranEarlier
+          ? h(
+              "p",
+              { class: "for-you" },
+              h("b", {}, "Done for you: "),
+              st.ranEarlier === 1 ? "1 earlier step." : `${st.ranEarlier} earlier steps.`,
+            )
+          : null,
         st.doneForYou?.length
           ? h(
               "p",
@@ -1090,7 +1157,7 @@ export class SolidLens extends HTMLElement {
               "This step could not be run for you. Do it here, then carry on.",
             )
           : null,
-        st.running !== undefined
+        st.running !== undefined && !st.earlier
           ? h("p", { class: "step-settling", role: "status" }, `Running: ${st.running}…`)
           : st.settling
             ? h("p", { class: "step-settling", role: "status" }, "Finishing this step…")

@@ -18,6 +18,7 @@ import {
   smallDollarTour,
 } from "@mortgage/content/small-dollar-lending/mount";
 import {
+  actingAs,
   note,
   onEvent,
   podFetch,
@@ -31,6 +32,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { PodsProvider, startPods } from "./pods.tsx";
+
+/** What the step card needs to do missed steps for the visitor. */
+const STEP_RUNTIME = { actingAs, note, podFetch, ready, setDay };
 
 const APP = "payroll";
 // A page under moving/ belongs to the moving-house demo (src/sections/moving-house/).
@@ -62,9 +66,9 @@ startPods(APP).then(
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
       tour: lending
-        ? smallDollarTour()
+        ? smallDollarTour(STEP_RUNTIME)
         : movingHouse
-          ? movingHouseTour()
+          ? movingHouseTour(STEP_RUNTIME)
           : mortgageTour(stepRunner({ actsAs: "payroll", note, podFetch, ready, setDay })),
     });
   },

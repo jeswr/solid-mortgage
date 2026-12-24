@@ -13,9 +13,11 @@ import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type GrantName, type TourEnd, tourEnd } from "../lens-kit.js";
+import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO } from "./facts.js";
 import { POLICY_PATH, PURPOSE_TEXT, UNTIL_LABEL } from "./grants.js";
 import { ONE_TIME_LABEL, REUSABLE_KYC_LABELS } from "./labels.js";
+import { STEPS } from "./steps.js";
 import { TOUR } from "./tour.js";
 
 /** The demo's holder, from the holder registry: Alex. */
@@ -75,14 +77,23 @@ const END: TourEnd = tourEnd(
   "Pennant relied on Alder Bank's signed statement, read once, instead of repeating the checks. When Alder withdrew the statement, Pennant was told and checked its file again.",
 );
 
-/** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function reusableKycTour(): {
+/**
+ * The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. Given the page's
+ * runtime, the step card can do the steps a visitor missed (`steps.ts`).
+ */
+export function reusableKycTour(runtime?: StepRuntime): {
   demo: string;
   holder: HolderId;
   steps: TourStep[];
   end: TourEnd;
-} {
-  return { demo: DEMO, holder: REUSABLE_KYC_HOLDER.id, steps: [...TOUR], end: END };
+} & TourSteps {
+  return {
+    demo: DEMO,
+    end: END,
+    holder: REUSABLE_KYC_HOLDER.id,
+    steps: [...TOUR],
+    ...tourSteps(STEPS, runtime),
+  };
 }
 
 export { isReusableKycPage, REUSABLE_KYC_PAGES } from "./pages.js";
