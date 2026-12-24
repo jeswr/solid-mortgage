@@ -44,16 +44,19 @@ export interface GrantName {
   until?: string;
 }
 
-/** Each demo, and the one to suggest after it: one interaction first, whole journeys last. */
+/**
+ * Each demo, and the one to suggest after it. The two about Northwind are never next to each
+ * other: they are separate stories, with different histories at Alder Bank.
+ */
 const NEXT = {
-  "business-kyb": "small-business-loan",
+  "business-kyb": "reusable-kyc",
   "medication-handover": "small-dollar-lending",
   mortgage: "moving-house",
-  "motor-claim": "reusable-kyc",
+  "motor-claim": "business-kyb",
   "moving-house": "motor-claim",
   "reusable-kyc": "medication-handover",
   "small-business-loan": "mortgage",
-  "small-dollar-lending": "business-kyb",
+  "small-dollar-lending": "small-business-loan",
 } as const;
 
 export type DemoId = keyof typeof NEXT;

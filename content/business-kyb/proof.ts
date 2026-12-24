@@ -164,6 +164,11 @@ export async function proveToLender(
   for (const [index, owner] of disclosed.entries()) {
     const url = holderUrl(world, shareAnchorPath(index + 1));
     onProgress?.(`share:${owner.name}`);
+    if ((await statusOf(holder, url)) !== 200) {
+      throw new Error(
+        `The register has not made ${owner.name}'s share ready for proofs in this demo. Northwind can share the signed ownership record instead.`,
+      );
+    }
     const anchor = await readText(holder, url);
     const operandEnc = new ZkOperandAnchor(url, await readDataset(holder, url), DataFactory)
       .credentialSubject.operandEnc;

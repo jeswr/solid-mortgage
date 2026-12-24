@@ -21,13 +21,18 @@ interface Lens {
 const DEMOS: [string, { demo: string; end: TourEnd }, Lens][] = [
   ["moving-house", movingHouseTour(), movingHouseLens()],
   ["motor-claim", motorClaimTour(), motorClaimLens()],
+  ["business-kyb", businessKybTour(), businessKybLens()],
   ["reusable-kyc", reusableKycTour(), reusableKycLens()],
   ["medication-handover", medicationTour(), medicationLens()],
   ["small-dollar-lending", smallDollarTour(), smallDollarLens()],
-  ["business-kyb", businessKybTour(), businessKybLens()],
   ["small-business-loan", smallBusinessLoanTour(), smallBusinessLoanLens()],
   ["mortgage", mortgageTour(), mortgageLens()],
 ];
+
+test("does not follow one story about Northwind with the other: their histories differ", () => {
+  expect(businessKybTour().end.links[0]?.href).not.toContain("small-business-loan");
+  expect(smallBusinessLoanTour().end.links[0]?.href).not.toContain("business-kyb");
+});
 
 describe.each(DEMOS)("%s", (id, tour, lens) => {
   test("ends with what changed, the next demo, the video, the demos and feedback", () => {

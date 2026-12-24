@@ -10,7 +10,7 @@
  *       ledger: { compliance: [...KYB_COMPLIANCE] } } : mortgage) });
  */
 
-import type { TourStep } from "@mortgage/demo-kit/contracts";
+import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
@@ -37,7 +37,7 @@ export const BUSINESS_KYB_DRAWERS: readonly { path: string; label: string }[] = 
 
 /** The caveat under a refused read after a withdrawal (`{org}` and `{holder}` are filled in). */
 export const BUSINESS_KYB_REVOKE_CAVEAT =
-  "{org} keeps its own due diligence record, as the rules require. What has ended is its access to {holder}'s records.";
+  "{org} keeps the records it relied on, as its rules require. What has ended is its access to {holder}'s vault.";
 
 export interface BusinessKybLensOptions {
   drawers: { path: string; label: string }[];
@@ -77,7 +77,7 @@ const END: TourEnd = tourEnd(
   "business-kyb",
   "wallet",
   "Due diligence from the source, kept current",
-  "Alder Bank and Brackenridge worked from the registry's signed records. When an owner sold up, each saw the new ownership in the same place, and Alder keeps the file the rules require.",
+  "Two banks worked from the register's signed records. When Dana's share grew to 30%, each saw that she must now be identified, and neither waited for a form or the next review.",
 );
 
 /**
@@ -108,8 +108,8 @@ const BSA_RULE =
   "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1020/subpart-B/section-1020.210";
 
 /**
- * The obligations the examiner view (step 12) checks against the log. Each is evidenced only by
- * entries the pods and the banks actually produced; one with no matching entry shows as not
+ * The obligations Alder Bank's examiner view (step 12) checks against Alder's own entries in the
+ * log. Each is evidenced only by entries the pods and the bank actually produced; one with no matching entry shows as not
  * evidenced. Patterns are `EvidencePattern`s from `@mortgage/lens` (typed structurally here so
  * content does not depend on the Lens package).
  */
@@ -120,6 +120,13 @@ export interface KybComplianceItem {
   source?: string;
   evidence: Record<string, unknown>[];
 }
+
+/**
+ * Is a log entry one of `bank`'s own: a request it made, a change in its own store, or its note?
+ * The examiner view shows a bank's examiner only that bank's entries, never another bank's.
+ */
+export const isBanksOwn = (entry: LensEntry, bank: "bank" | "business-lender"): boolean =>
+  entry.source === "app" ? entry.org === bank : entry.actor.org === bank || entry.pod === bank;
 
 export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
   {
@@ -170,15 +177,24 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
     source: CDD_RULE,
   },
   {
+    // Nothing in this demo writes such a record, so the row says it is not evidenced: this is the
+    // check the account still waits for.
+    evidence: [{ kind: "write", path: "/kyb/identities/", pod: "bank" }],
+    id: "verify-people",
+    obligation: "Verify the identity of each of those people (not shown in this demo)",
+    rule: "31 CFR 1010.230(b)(2)",
+    source: CDD_RULE,
+  },
+  {
     evidence: [
-      { kind: "write", path: "/kyb/reviews/northwind-ownership", pod: "bank" },
       {
-        actor: { org: "business-lender" },
+        actor: { org: "bank" },
         kind: "read",
         path: `/${PATHS.ownership}`,
         pod: "northwind",
         status: 200,
       },
+      { kind: "write", path: "/kyb/reviews/northwind-ownership", pod: "bank" },
     ],
     id: "monitoring",
     obligation: "Keep beneficial ownership information current",
@@ -188,10 +204,16 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
   {
     evidence: [
       { kind: "write", path: "/kyb/cdd/northwind", pod: "bank" },
-      { actor: { org: "bank" }, kind: "denied", pod: "northwind" },
+      {
+        actor: { org: "bank" },
+        kind: "read",
+        path: "/kyb/cdd/northwind",
+        pod: "bank",
+        status: 200,
+      },
     ],
     id: "retention",
-    obligation: "Keep the due diligence record after the account closes",
+    obligation: "Keep a due diligence record of our own, for five years after the account closes",
     rule: "31 CFR 1010.230(i)",
     source: CDD_RULE,
   },
@@ -204,7 +226,17 @@ export {
 } from "./pages.js";
 
 /** The steps `steps.ts` can do for the visitor: its table is loaded only when they ask. */
-const DOABLE: readonly string[] = [];
+const DOABLE: readonly string[] = [
+  "org-identity",
+  "officer",
+  "ownership",
+  "onboarding-consent",
+  "due-diligence",
+  "disclosed-grant",
+  "ownership-change",
+  "both-banks",
+  "revoke",
+];
 
 /** The simulated day of a tour step (pages follow it in the guided tour). */
 export function dayOfStep(stepId: string | undefined): number | undefined {

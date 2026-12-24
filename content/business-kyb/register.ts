@@ -291,8 +291,9 @@ export interface OwnershipIssue extends Issued {
  * Steps 4 and 9: the beneficial ownership credential, then its anchors. Version n+1 is signed
  * and stored, every anchor of version n is revoked and replaced: the owner-array commitment
  * always, and a share anchor for each owner at or above 25 percent whose share has a captured
- * encoding (Jordan's 6000 bps after the sale has none, so his share anchor is withdrawn, never
- * guessed).
+ * encoding (Dana's 3000 bps after the sale has none, so she gets no share anchor; it is never
+ * guessed). The register's own record comes last: a page closed half-way through leaves no
+ * version on record, and the next press does all of it again.
  */
 export async function issueBeneficialOwnership(
   world: World,
@@ -323,7 +324,6 @@ export async function issueBeneficialOwnership(
     validity: window,
   });
   await store(world, credential);
-  await record(world, name, version, credential, time);
 
   const holderFetch = world.fetchAs(HOLDER);
   const base = {
@@ -374,6 +374,7 @@ export async function issueBeneficialOwnership(
     ];
     for (const index of indices) await list.revoke(index, { now: at(world, time) });
   }
+  await record(world, name, version, credential, time);
   return {
     anchors,
     credential,

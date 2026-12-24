@@ -37,10 +37,12 @@ export const BUSINESS_KYB_LABELS: Readonly<Record<string, string>> = Object.free
   "business-lender:/inbox/ownership-proof-*": "Proof about the owners",
   "business-lender:/kyb/challenges/northwind": "Question put to Northwind",
   "business-lender:/kyb/deals/northwind-ownership": "Ownership on the deal file",
+  "business-lender:/kyb/deals/northwind-access-ended": "Note: access ended",
   "business-lender:/kyb/deals/northwind-ownership-held": "Ownership record, kept on file",
   "business-lender:/kyb/deals/northwind-ownership-previous":
     "Earlier ownership record, kept on file",
   "business-lender:/kyb/pre-decisions/northwind": "Preliminary decision: Northwind",
+  "business-lender:/kyb/reviews/northwind-ownership": "Ownership review: Northwind",
   "registry:/issued/beneficial-ownership-v*": "Ownership record, as issued",
   "registry:/issued/officer-authorisation-v*": "Who may sign, as issued",
   "registry:/issued/org-identity-v*": "Company identity, as issued",

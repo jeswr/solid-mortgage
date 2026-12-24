@@ -7,8 +7,9 @@ the twelve steps of `docs/rebuild/flows.md` section 3; step ids match `video/bus
 
 | File | What it holds |
 | --- | --- |
-| `facts.ts` | The story: days, the entity, its illustrative LEI (prefix `9999`), the owners before and after the sale, pod paths |
+| `facts.ts` | The story: days, the entity, its illustrative LEI (prefix `9999`), the owners before and after the sale (Dana Reyes becomes a 25% owner), pod paths |
 | `register.ts` | Halyard LEI Services (the `registry` app): pod preparation, the three credentials, the ownership anchors, re-issue and revocation |
+| `steps.ts` | How each step is done for a visitor who missed it |
 | `grants.ts` | K1 (Alder Bank, due diligence, 1 year) and K2 (Brackenridge Bank, credit decision, 90 days): requests, agreements, consent records, ACLs |
 | `banks.ts` | Alder's due diligence (signature, date and status checks, the CDD decision and risk rating in its own pod), back-office re-reads and the review a changed ownership table triggers, Brackenridge's deal sheet |
 | `screening.ts` | Alder's simulated name screening (a fictional list) and risk rating |
@@ -21,6 +22,6 @@ Ported from `jeswr/solid-kyb` (data model, fictional LEIs, ZK prover and circuit
 `@mortgage/data-model` and `@mortgage/vc-kit`). The headless journey test
 (`content/test/business-kyb/journey.test.ts`) runs every step against the real wasm pod server.
 
-Known limit: after the sale Jordan Blake holds 6000 bps, a value with no captured `filter_int_d4`
-operand encoding, so his share anchor is withdrawn rather than minted (`unanchored`); the
-completeness anchor (Tier B) is always re-minted.
+Known limit: after the sale Dana Reyes holds 3000 bps, a value with no captured `filter_int_d4`
+operand encoding, so she gets no share anchor (`unanchored`) and the ownership proof of step 7 can
+no longer be made; the completeness anchor (Tier B) is always re-minted.

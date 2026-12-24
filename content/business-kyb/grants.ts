@@ -44,6 +44,8 @@ import {
   postResource,
   putResource,
   readDataset,
+  readText,
+  remove,
   statusOf,
   type World,
   webid,
@@ -64,6 +66,10 @@ export interface KybGrantSpec {
   readonly purpose: string;
   readonly validDays: number;
   readonly untilLabel: string;
+  /** Why the bank needs the records themselves, as the request says it. */
+  readonly why: string;
+  /** What happens when the term is up. */
+  readonly renewal: string;
   readonly paths: readonly string[];
   readonly modes: readonly AccessModeName[];
 }
@@ -82,21 +88,27 @@ export const KYB_GRANTS: Readonly<Record<KybGrantCode, KybGrantSpec>> = Object.f
     purpose: DPV.IdentityVerification,
     purposeText: "Customer due diligence",
     to: "bank",
+    renewal:
+      "Alder asks you to renew once a year while the account is open. If you say no, it asks for the documents instead.",
     untilLabel: "1 year",
     validDays: 365,
+    why: "To check who the company is, who may sign for it and who owns it, before it opens an account.",
   },
   K2: {
     code: "K2",
     description:
-      "Brackenridge Bank asks to read Northwind's identity, officer and ownership credentials to decide on a credit line.",
+      "Brackenridge Bank asks to read Northwind's identity, officer and ownership credentials, and to keep the signed ownership record on its credit file, to decide on a credit line.",
     modes: ["Read"],
     name: "Credit decision: business credit line",
     paths: SHARED_CREDENTIALS,
     purpose: DPV.CreditChecking,
     purposeText: "Credit decision",
     to: "business-lender",
+    renewal:
+      "If the credit line opens, Brackenridge asks again at each yearly review of the line. If it does not, the access ends.",
     untilLabel: "90 days",
     validDays: 90,
+    why: "To lend, it needs the signed ownership record itself on its credit file, not only an answer about it.",
   },
 });
 
@@ -401,6 +413,26 @@ export const approveKybRequest = locked(async function approveKybRequest(
   const acls = await syncAcls(world, before, await kybGrantRecords(world));
   return { acls, code, consent, policy };
 });
+
+/** The holder says no: the request leaves the inbox and nothing is shared. */
+export async function declineKybRequest(world: World, code: KybGrantCode): Promise<void> {
+  const request = await pendingRequest(world, code);
+  if (request !== undefined) await remove(world.fetchAs(HOLDER), request);
+}
+
+/**
+ * Is a grant fully in force: on record, and in the access rules of the last document an approval
+ * writes? A page closed half-way through an approval leaves the first without the second.
+ */
+export async function kybGrantInForce(world: World, code: KybGrantCode): Promise<boolean> {
+  const record = (await kybGrantRecords(world)).find((each) => each.code === code);
+  if (record?.state !== "active") return false;
+  const last = [...KYB_GRANTS[code].paths].sort().at(-1) ?? "";
+  const holder = world.fetchAs(HOLDER);
+  const url = `${holderUrl(world, last)}.acl`;
+  if ((await statusOf(holder, url)) !== 200) return false;
+  return (await readText(holder, url)).includes(webid(world, KYB_GRANTS[code].to));
+}
 
 /** The holder withdraws a grant: a "withdrawn" consent record and the ACL change. */
 export const withdrawKybGrant = locked(async function withdrawKybGrant(

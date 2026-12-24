@@ -102,4 +102,5 @@ export const { useAction, usePodState } = createPodHooks<PodOwner>({
 
 /** The journey functions, loaded when a screen first needs them (they carry the credential kit). */
 export const journey = () => import("@mortgage/content/business-kyb/journey");
+export const banks = () => import("@mortgage/content/business-kyb/banks");
 export const proof = () => import("@mortgage/content/business-kyb/proof");

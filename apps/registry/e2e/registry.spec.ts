@@ -84,9 +84,9 @@ test("steps 2, 3, 4 and 9 from their tour buttons, read back from the pods", asy
   await page.goto("/registry/ownership?tour=business-kyb&step=ownership-change");
   await onStep(page, "ownership-change");
   // The sale is on the page before it is recorded: whose share changes, and to what.
-  const jordan = page.getByTestId("registry-sale").getByRole("row", { name: /Jordan Blake/ });
-  await expect(jordan).toContainText("42%");
-  await expect(jordan).toContainText("60%");
+  const dana = page.getByTestId("registry-sale").getByRole("row", { name: /Dana Reyes/ });
+  await expect(dana).toContainText("12%");
+  await expect(dana).toContainText("30%");
   await act(page, "ownership-change");
   await expect(page.getByTestId("registry-issued-beneficial-ownership")).toContainText(
     "The old record is withdrawn",
@@ -98,14 +98,14 @@ test("steps 2, 3, 4 and 9 from their tour buttons, read back from the pods", asy
   await expect(page.getByText("Signed just now")).toHaveCount(0);
   await expect(page.locator('[data-tour="registry-record-sale"]')).toBeDisabled();
   const v2 = await readAs(page, "northwind", "northwind/credentials/beneficial-ownership");
-  expect(v2.body).toContain("6000");
+  expect(v2.body).toContain("3000");
   expect((await readAs(page, "registry", "registry/issued/beneficial-ownership-v2")).status).toBe(
     200,
   );
   // The status list is public: anyone can check the old version is withdrawn.
   expect((await readAs(page, null, "registry/status/list")).status).toBe(200);
-  // Jordan's 60% has no captured encoding: his share anchor was withdrawn, never guessed.
-  expect((await readAs(page, "northwind", "northwind/credentials/anchors/owner-1")).status).toBe(
+  // Dana's 30%, second in the table, has no captured encoding: no share anchor, never a guess.
+  expect((await readAs(page, "northwind", "northwind/credentials/anchors/owner-2")).status).toBe(
     404,
   );
   await expectAccessible(page, OUTSIDE_LENS);

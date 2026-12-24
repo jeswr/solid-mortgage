@@ -6,13 +6,15 @@
  * window on the demo calendar, and Halyard's status list.
  *
  * - Alder Bank's due diligence writes a CDD decision record in Alder's own pod: the credentials
- *   checked, the owners at or above 25 percent, the control person, "account opened". The bank
- *   keeps it after Northwind withdraws K1 (31 CFR 1010.230(i)).
+ *   checked, the owners at or above 25 percent, the control person. Passing these checks does not
+ *   open the account: the bank must still verify each named person's own identity, which this demo
+ *   does not show, so the record says "pending". The bank keeps it (31 CFR 1010.230(i)).
  *   It screens the names and rates the risk itself (`screening.ts`, simulated) and keeps the result.
  * - Brackenridge keeps the signed ownership record its deal sheet was built on, so it can show what
- *   a re-issue changed.
+ *   a re-issue changed, and what it relied on after Northwind withdraws K2.
  * - Both banks' back offices re-read the ownership credential when the register re-issues it
- *   (step 10) and Alder's monitoring read after the withdrawal is refused (step 11).
+ *   (step 10). It names a new 25 percent owner, and each bank notes what it must do about her.
+ *   Brackenridge's read after the withdrawal is refused (step 11).
  */
 
 import { parseRdf } from "@jeswr/fetch-rdf";
@@ -41,12 +43,13 @@ import {
   putResource,
   readDataset,
   readText,
+  remove,
   statusOf,
   type World,
   webid,
 } from "../mortgage/world.js";
-import { CONTROL_PERSON, ENTITY, HOLDER, percent, THRESHOLD_BPS } from "./facts.js";
-import type { KybBank } from "./grants.js";
+import { CONTROL_PERSON, DAY, ENTITY, HOLDER, percent, THRESHOLD_BPS } from "./facts.js";
+import { KYB_GRANTS, type KybBank } from "./grants.js";
 import { credentialUrl, type RegisterCredential } from "./register.js";
 import {
   type RiskRating,
@@ -67,6 +70,10 @@ export const CDD_PATH = "kyb/cdd/northwind";
 /** Alder's screening result and risk rating, and its review of a change of ownership. */
 export const RATING_PATH = "kyb/rating/northwind";
 export const REVIEW_PATH = "kyb/reviews/northwind-ownership";
+
+/** The day a grant approved on `day` ends. */
+const accessEnds = (world: World, bank: KybBank, day: number) =>
+  dateOf(world, day + KYB_GRANTS[bank === "bank" ? "K1" : "K2"].validDays);
 
 const longDate = (date: Date) =>
   date.toLocaleDateString("en-US", {
@@ -135,7 +142,8 @@ export async function ownershipOf(check: SourceCheck): Promise<OwnershipView> {
 
 export interface DueDiligence {
   readonly checks: readonly CheckedCredential[];
-  readonly decision: "opened" | "declined" | "pending-review";
+  /** "pending-review" both while identities are still to be verified and when a name matched. */
+  readonly decision: "declined" | "pending-review";
   /** What the register says, as read from the credentials. */
   readonly legalName: string;
   readonly address: string;
@@ -200,9 +208,8 @@ export async function runDueDiligence(world: World, time = "10:30"): Promise<Due
   const decision =
     !allVerified || !identity.lei.illustrative || controlPerson === ""
       ? "declined"
-      : screened.some((party) => party.outcome === "match")
-        ? "pending-review"
-        : "opened";
+      : "pending-review";
+  const matched = screened.some((party) => party.outcome === "match");
   const record = await putResource(
     world.fetchAs("bank"),
     buildCddDecisionRecord({
@@ -223,7 +230,7 @@ export async function runDueDiligence(world: World, time = "10:30"): Promise<Due
     buildDeliveredDocument({
       about: record,
       creator: webid(world, "bank"),
-      description: `${screened.length} names screened against a list of ${SCREENING_LIST.length}: ${screened.some((party) => party.outcome === "match") ? "a match is open" : similar > 0 ? `no match, ${similar} similar name cleared` : "no match"}. Next review ${longDate(rating.nextReview)}, or sooner if the register changes the ownership record.`,
+      description: `${screened.length} names screened against a list of ${SCREENING_LIST.length}: ${matched ? "a match is open" : similar > 0 ? `no match, ${similar} similar name cleared` : "no match"}. Next review ${longDate(rating.nextReview)}, or sooner if the register changes the ownership record. Our access ends ${longDate(accessEnds(world, "bank", world.day))}: we ask Northwind to renew it each year.`,
       iri: podUrl(world, "bank", RATING_PATH),
       issued: at(world, time),
       name: `${rating.rating[0]?.toUpperCase()}${rating.rating.slice(1)} risk`,
@@ -234,9 +241,11 @@ export async function runDueDiligence(world: World, time = "10:30"): Promise<Due
     org: "bank",
     refs: [record],
     text:
-      decision === "opened"
-        ? `Business account opened. Owners at 25% or more: ${beneficialOwners.join(" and ")}. Control person: ${controlPerson}.`
-        : "Due diligence did not pass; the account was not opened.",
+      decision === "declined"
+        ? "Due diligence did not pass; the account was not opened."
+        : matched
+          ? "A name matched the screening list; an analyst must look before the account can open."
+          : `Company and ownership checks passed. Owners at 25% or more: ${beneficialOwners.join(" and ")}. Control person: ${controlPerson}. The account opens once their own identities are verified (not shown here).`,
   });
   return {
     address: `${address.streetAddress}, ${address.addressLocality}, ${address.addressRegion} ${address.postalCode}`,
@@ -319,19 +328,24 @@ export async function reviewOwnership(world: World, time = "10:20"): Promise<Rer
   const cdd = await readCddRecord(world);
   if (reread.ownership === undefined || cdd === undefined) return reread;
   const known = new Set(cdd.beneficialOwners);
-  const added = reread.ownership.beneficialOwners.filter((name) => !known.has(name));
+  const added = reread.ownership.owners.filter(
+    (owner) => owner.bps >= THRESHOLD_BPS && !known.has(owner.name),
+  );
+  const matches = screenParties(
+    added.map((owner) => ({ kind: "person", name: owner.name }) as const),
+  ).filter((party) => party.outcome === "match");
   const outcome =
     reread.verified !== true
       ? "The new record did not verify: referred to an analyst."
       : added.length === 0
         ? `Owners at 25% or more are still ${reread.ownership.beneficialOwners.join(" and ")}. No one new to identify. Risk rating unchanged.`
-        : `New at 25% or more: ${added.join(" and ")}. To be identified and verified.`;
+        : `New owner at 25% or more: ${added.map((owner) => `${owner.name}, now ${percent(owner.bps)}`).join(" and ")}. Name screened: ${matches.length === 0 ? "no match" : "a match is open"}. Next: verify ${added.length === 1 ? "this person's" : "each person's"} identity, as for the first owners, and confirm the risk rating.`;
   await putResource(
     world.fetchAs("bank"),
     buildDeliveredDocument({
       about: cddUrl(world),
       creator: webid(world, "bank"),
-      description: `${outcome} Jordan Blake's share now reads ${percent(reread.ownership.owners.find((owner) => owner.name === CONTROL_PERSON)?.bps ?? 0)}.`,
+      description: outcome,
       iri: podUrl(world, "bank", REVIEW_PATH),
       issued: at(world, time),
       name: "Change of ownership reviewed",
@@ -374,6 +388,12 @@ export type DealSheet = Awaited<ReturnType<typeof readDealSheet>>;
 
 export const DEAL_PATH = "kyb/deals/northwind-ownership";
 
+/** Brackenridge's own review of a change of ownership, and its note that its access ended. */
+export const LENDER_REVIEW_PATH = "kyb/reviews/northwind-ownership";
+export const ENDED_PATH = "kyb/deals/northwind-access-ended";
+
+type Note = NonNullable<Awaited<ReturnType<typeof readNote>>>;
+
 /** Brackenridge's pointer to the ownership credential its deal sheet was built on. */
 export function dealUrl(world: Pick<World, "podOrigin">): string {
   return podUrl(world, "business-lender", DEAL_PATH);
@@ -403,7 +423,7 @@ async function readKept(world: World, path: string): Promise<KeptOwnership | und
 
 export interface KeptOwnership {
   readonly owners: readonly { name: string; bps: number }[];
-  readonly signed: Date;
+  readonly signed: Date | undefined;
 }
 
 /**
@@ -417,11 +437,16 @@ export async function recordDealSource(
 ): Promise<string> {
   const lender = world.fetchAs("business-lender");
   const held = podUrl(world, "business-lender", HELD_PATH);
-  if ((await statusOf(lender, held)) === 200) {
-    const previous = podUrl(world, "business-lender", PREVIOUS_PATH);
-    await put(lender, previous, await readText(lender, held), "text/turtle");
+  const relied = (await statusOf(lender, held)) === 200 ? await readText(lender, held) : undefined;
+  // The same record read again (access given anew) replaces nothing.
+  if (relied !== check.body) {
+    if (relied !== undefined) {
+      const previous = podUrl(world, "business-lender", PREVIOUS_PATH);
+      await put(lender, previous, relied, "text/turtle");
+    }
+    await put(lender, held, check.body, "text/turtle");
   }
-  await put(lender, held, check.body, "text/turtle");
+  await clearEnded(world);
   return putResource(
     lender,
     buildCredentialPointer({
@@ -435,14 +460,107 @@ export async function recordDealSource(
   );
 }
 
+/**
+ * Brackenridge's review of a re-issue: who is new at 25 percent, and what that stops. The line has
+ * not opened, so a new owner must be identified first (31 CFR 1010.230(b)).
+ */
+async function reviewAtLender(world: World, sheet: DealSheet, time: string): Promise<void> {
+  const before = await readKept(world, HELD_PATH);
+  if (before === undefined) return;
+  const known = new Set(
+    before.owners.filter((owner) => owner.bps >= THRESHOLD_BPS).map((owner) => owner.name),
+  );
+  const added = sheet.ownership.owners.filter(
+    (owner) => owner.bps >= THRESHOLD_BPS && !known.has(owner.name),
+  );
+  await putResource(
+    world.fetchAs("business-lender"),
+    buildDeliveredDocument({
+      about: dealUrl(world),
+      creator: webid(world, "business-lender"),
+      description:
+        added.length === 0
+          ? "No one new at 25% or more. The offer stands."
+          : `${added.map((owner) => `${owner.name} now holds ${percent(owner.bps)}`).join(" and ")}. We must identify and verify ${added.length === 1 ? "this new owner" : "these new owners"} before the line can open. The offer is on hold until then.`,
+      iri: podUrl(world, "business-lender", LENDER_REVIEW_PATH),
+      issued: at(world, time),
+      name: added.length === 0 ? "Change of ownership reviewed" : "New owner to identify",
+    }),
+  );
+}
+
+/** Which ownership records Brackenridge has on file, for a page that only asks what was done. */
+export async function readDealFile(
+  world: World,
+): Promise<{ held?: KeptOwnership; before?: KeptOwnership }> {
+  const held = await readKept(world, HELD_PATH);
+  const before = await readKept(world, PREVIOUS_PATH);
+  return { ...(held === undefined ? {} : { held }), ...(before === undefined ? {} : { before }) };
+}
+
+/** What Brackenridge still holds once Northwind's vault refuses it. */
+export interface KeptDeal {
+  readonly held: KeptOwnership;
+  readonly before?: KeptOwnership;
+  /** Its note of the first refused read: when the access ended. */
+  readonly ended: Note;
+  /** The access had simply run out, and was not withdrawn. */
+  readonly expired: boolean;
+}
+
+/**
+ * Brackenridge's deal file after a refused read: the signed ownership record it relied on, and
+ * the date its access ended, noted the first time it is refused. `undefined` when it never read
+ * anything.
+ */
+export async function keptDeal(world: World, time = "16:05"): Promise<KeptDeal | undefined> {
+  const held = await readKept(world, HELD_PATH);
+  if (held === undefined) return undefined;
+  const ends = accessEnds(world, "business-lender", DAY.credit);
+  const expired = dateOf(world, world.day).getTime() >= ends.getTime();
+  let ended = await readNote(world, "business-lender", ENDED_PATH);
+  if (ended === undefined) {
+    await putResource(
+      world.fetchAs("business-lender"),
+      buildDeliveredDocument({
+        about: dealUrl(world),
+        creator: webid(world, "business-lender"),
+        description:
+          "Northwind's vault refused our read. We keep the records we relied on and can no longer refresh them.",
+        iri: podUrl(world, "business-lender", ENDED_PATH),
+        issued: expired ? ends : at(world, time),
+        name: expired ? "Access ended" : "Access withdrawn",
+      }),
+    );
+    ended = await readNote(world, "business-lender", ENDED_PATH);
+  }
+  if (ended === undefined) return undefined;
+  const before = await readKept(world, PREVIOUS_PATH);
+  return {
+    ended,
+    expired: ended.name === "Access ended",
+    held,
+    ...(before === undefined ? {} : { before }),
+  };
+}
+
+/** Brackenridge has read the records, so a note that its access ended is out of date. */
+async function clearEnded(world: World): Promise<void> {
+  const lender = world.fetchAs("business-lender");
+  const url = podUrl(world, "business-lender", ENDED_PATH);
+  if ((await statusOf(lender, url)) === 200) await remove(lender, url);
+}
+
 export interface DealDesk {
   readonly sheet: DealSheet;
   /** The register re-issued the ownership credential since the deal sheet was built. */
   readonly changed: boolean;
   /** The signed ownership record the deal sheet was first built on, once it has been replaced. */
   readonly before?: KeptOwnership;
+  /** Brackenridge's own review of the change. */
+  readonly review?: Note;
   /** Alder Bank's note of its own review of the same change (from Alder's pod). */
-  readonly alderReview?: { name: string; description: string; issued: Date };
+  readonly alderReview?: Note;
   /** Alder Bank's monitoring read of the same re-issue, under K1 (only when it changed). */
   readonly alder?: Reread;
 }
@@ -465,13 +583,28 @@ export async function dealDesk(world: World, time = "10:20"): Promise<DealDesk> 
   const history = async () => {
     const before = await readKept(world, PREVIOUS_PATH);
     if (before === undefined) return {};
-    const alderReview = await readReview(world);
-    return { before, ...(alderReview === undefined ? {} : { alderReview }) };
+    const [review, alderReview] = await Promise.all([
+      readNote(world, "business-lender", LENDER_REVIEW_PATH),
+      readReview(world),
+    ]);
+    return {
+      before,
+      ...(review === undefined ? {} : { review }),
+      ...(alderReview === undefined ? {} : { alderReview }),
+    };
   };
-  if (seen === digest) return { changed: false, sheet, ...(await history()) };
-  await recordDealSource(world, sheet.ownershipCheck.check, time);
-  if (seen === undefined) return { changed: false, sheet };
+  if (seen === digest) {
+    await clearEnded(world);
+    return { changed: false, sheet, ...(await history()) };
+  }
+  if (seen === undefined) {
+    await recordDealSource(world, sheet.ownershipCheck.check, time);
+    return { changed: false, sheet };
+  }
+  // The new record is filed last: a page closed half-way through does all of it again.
+  await reviewAtLender(world, sheet, time);
   const alder = await reviewOwnership(world, time);
+  await recordDealSource(world, sheet.ownershipCheck.check, time);
   return { alder, changed: true, sheet, ...(await history()) };
 }
 

@@ -86,12 +86,12 @@ describe("the business KYB tour", () => {
 });
 
 describe("the story's facts", () => {
-  test("two owners at 25% or more before the sale, two after; shares add up", () => {
+  test("two owners at 25% or more before the sale, three after; shares add up", () => {
     const total = (owners: typeof OWNERS_BEFORE) => owners.reduce((sum, o) => sum + o.bps, 0);
     expect(total(OWNERS_BEFORE)).toBe(10000);
     expect(total(OWNERS_AFTER)).toBe(10000);
     expect(OWNERS_BEFORE.filter((o) => o.bps >= THRESHOLD_BPS)).toHaveLength(2);
-    expect(OWNERS_AFTER.filter((o) => o.bps >= THRESHOLD_BPS)).toHaveLength(2);
+    expect(OWNERS_AFTER.filter((o) => o.bps >= THRESHOLD_BPS)).toHaveLength(3);
   });
 });
 

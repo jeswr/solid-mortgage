@@ -62,6 +62,8 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   await expect(page.getByTestId("kyb-request-k1")).toBeVisible({ timeout: 60_000 });
   // The page promises "until the date shown", so the request must show a date.
   await expect(page.getByTestId("kyb-request-k1")).toContainText("1 year, to Dec 3, 2027");
+  // The review is three years off, so the request says how the access keeps up with it.
+  await expect(page.getByTestId("kyb-request-k1")).toContainText("renew once a year");
   await checkPage(page);
   await act(page, "onboarding-consent");
   expect((await readAs(page, "northwind", "northwind/policies/k1")).status).toBe(200);
@@ -75,9 +77,15 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   await gotoStep(page, "due-diligence", "/bank/kyb/due-diligence");
   await checkPage(page);
   await act(page, "due-diligence");
-  await expect(page.getByTestId("bank-cdd-decision")).toHaveText("Account opened", {
-    timeout: 60_000,
-  });
+  await expect(page.getByTestId("bank-cdd-decision")).toHaveText(
+    "Company and ownership checks passed",
+    { timeout: 60_000 },
+  );
+  // Used to say "Account opened" while the owners' own identities were still to be verified.
+  await expect(page.getByTestId("bank-cdd-waiting")).toContainText(
+    "The account opens once Jordan's and Priya's own identities are verified",
+  );
+  await expect(page.getByText("Account opened")).toHaveCount(0);
   for (const name of ["org-identity", "officer-authorisation", "beneficial-ownership"]) {
     await expect(page.getByTestId(`bank-check-${name}`)).toContainText("Verified");
   }
@@ -126,6 +134,9 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   await gotoStep(page, "disclosed-grant", "/wallet/kyb/requests");
   await expect(page.getByTestId("kyb-request-k2")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("kyb-request-k2")).toContainText("90 days, to Mar 7, 2027");
+  await expect(page.getByTestId("kyb-request-k2")).toContainText(
+    "it needs the signed ownership record itself on its credit file",
+  );
   await checkPage(page);
   await act(page, "disclosed-grant");
   expect((await readAs(page, "northwind", "northwind/policies/k2")).status).toBe(200);
@@ -146,17 +157,22 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   await gotoStep(page, "ownership-change", "/registry/ownership");
   await act(page, "ownership-change");
   const v2 = await readAs(page, "northwind", "northwind/credentials/beneficial-ownership");
-  expect(v2.body).toContain("6000");
+  expect(v2.body).toContain("3000");
 
   // 10. Brackenridge's deal page: its desk and Alder's monitoring read the re-issue.
   await gotoStep(page, "both-banks", "/business-lender/deal");
   await stepDone(page, "both-banks");
-  await expect(page.getByTestId("lender-owners")).toContainText("60%", { timeout: 60_000 });
-  const jordan = page.getByTestId("lender-owners").getByRole("row", { name: /Jordan Blake/ });
-  await expect(jordan).toContainText("42%");
+  await expect(page.getByTestId("lender-owners")).toContainText("30%", { timeout: 60_000 });
+  const dana = page.getByTestId("lender-owners").getByRole("row", { name: /Dana Reyes/ });
+  await expect(dana).toContainText("12%");
+  await expect(dana).toContainText("Yes");
+  await expect(page.getByTestId("lender-review")).toContainText("Dana Reyes now holds 30%");
+  await expect(page.getByTestId("lender-covenants")).toContainText("now with Dana Reyes");
   await expect(page.getByText(/replacing the record of/)).toBeVisible();
   // The same change at the other bank, read into its own file.
-  await expect(page.getByTestId("alder-review")).toContainText("No one new to identify");
+  await expect(page.getByTestId("alder-review")).toContainText(
+    "New owner at 25% or more: Dana Reyes, now 30%",
+  );
   // Beside the owners, not under them: the step is about both banks, so both show without a scroll.
   const [owners10, alder10] = await Promise.all([
     page.getByTestId("lender-owners").boundingBox(),
@@ -169,28 +185,29 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   await expect(page.getByTestId("lender-covenants")).toContainText("Met");
   await checkPage(page);
 
-  // 11. Northwind closes the Alder account: K1 withdrawn, Alder's next read refused.
+  // 11. Northwind drops the credit line: K2 withdrawn, Brackenridge's next read refused.
   await gotoStep(page, "revoke", "/wallet/kyb/sharing");
   await checkPage(page);
   await act(page, "revoke");
   await expect(page.getByTestId("kyb-withdrawn")).toContainText("refused by the vault");
-  // The dates the two requests promised are the ones the vault holds.
-  await expect(page.getByTestId("kyb-grant-k2")).toContainText("ends Mar 7, 2027");
-  expect((await readAs(page, "bank", "northwind/credentials/beneficial-ownership")).status).toBe(
-    403,
-  );
-  expect((await readAs(page, "northwind", "northwind/consents/k1-withdrawn")).status).toBe(200);
+  // The date the other request promised is the one the vault holds.
+  await expect(page.getByTestId("kyb-grant-k1")).toContainText("ends Dec 3, 2027");
+  expect(
+    (await readAs(page, "business-lender", "northwind/credentials/beneficial-ownership")).status,
+  ).toBe(403);
+  expect((await readAs(page, "northwind", "northwind/consents/k2-withdrawn")).status).toBe(200);
   const after = (await readAs(page, "northwind", "northwind/credentials/beneficial-ownership.acl"))
     .body;
-  expect(after).not.toContain(card("bank"));
-  expect(after).toContain(card("business-lender"));
+  expect(after).toContain(card("bank"));
+  expect(after).not.toContain(card("business-lender"));
   // Alder keeps its own record.
   expect((await readAs(page, "bank", "bank/kyb/cdd/northwind")).status).toBe(200);
 
-  // 12. The examiner view: every obligation evidenced from the log.
-  await gotoStep(page, "examiner", "/wallet/kyb/ledger");
+  // 12. Alder's examiner view: its own entries, and the one duty this demo does not show.
+  await gotoStep(page, "examiner", "/bank/kyb/examiner");
+  await expect(page.locator("[data-demo-signed-in]")).toContainText("Ruth Adeyemi");
   const obligations = page.locator("journey-ledger .obligation");
-  await expect(obligations).toHaveCount(5, { timeout: 60_000 });
+  await expect(obligations).toHaveCount(6, { timeout: 60_000 });
   for (const id of [
     "identify-customer",
     "ownership-prong",
@@ -202,11 +219,45 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
       page.locator(`journey-ledger .obligation[data-obligation="${id}"]`),
     ).toHaveAttribute("data-met", "true");
   }
+  await expect(
+    page.locator('journey-ledger .obligation[data-obligation="verify-people"]'),
+  ).toHaveAttribute("data-met", "false");
+  // One bank's examiner sees nothing of the other bank.
+  await expect(page.locator('[data-tour="kyb-journey-ledger"]')).not.toContainText("Brackenridge");
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
+  // Brackenridge's deal page afterwards: when its access ended, and the ownership it keeps. It used
+  // to say Northwind "has not let Brackenridge read its records", though it had read all three.
+  await page.goto("/business-lender/deal?tour=off");
+  await expect(page.getByTestId("lender-ended")).toContainText(
+    "Northwind withdrew our access on Dec 24, 2026",
+    { timeout: 60_000 },
+  );
+  await expect(page.getByTestId("lender-ended")).toContainText("We keep the records we relied on");
+  await expect(page.getByTestId("lender-owners")).toContainText("Dana Reyes");
+  await expect(page.getByTestId("lender-refused")).toHaveCount(0);
+  await checkPage(page);
   // And nothing left the site in the rest of the tour either.
   expect(guard.cdn).toEqual([]);
   expect(guard.outside).toEqual([]);
+});
+
+test("Northwind can decline a bank's request: nothing is shared, and the bank can ask again", async ({
+  page,
+}) => {
+  await startTour(page);
+  await page.goto("/wallet/kyb/requests?tour=off");
+  const request = page.getByTestId("kyb-request-k1");
+  await expect(request).toBeVisible({ timeout: 60_000 });
+  await request.getByRole("button", { name: "Decline" }).click();
+  await expect(page.getByTestId("wallet-declined")).toContainText("Nothing was shared with Alder", {
+    timeout: 60_000,
+  });
+  await expect(request).toHaveCount(0);
+  expect((await readAs(page, "northwind", "northwind/policies/k1")).status).toBe(404);
+  await checkPage(page);
+  await page.getByRole("button", { name: "Let it ask again" }).click();
+  await expect(request).toBeVisible({ timeout: 60_000 });
 });
 
 test("before Northwind grants K1, Alder Bank's due diligence is refused by the pod", async ({

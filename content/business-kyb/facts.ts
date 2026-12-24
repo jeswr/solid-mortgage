@@ -64,11 +64,14 @@ export const OWNERS_BEFORE: readonly Owner[] = Object.freeze([
   { bps: 1200, name: "Dana Reyes" },
 ]);
 
-/** Step 9: Marcus Webb sells his 18 percent to Jordan Blake. */
+/**
+ * Step 9: Marcus Webb sells his 18 percent to Dana Reyes. At 30 percent she crosses the line, so
+ * both banks have someone new to identify.
+ */
 export const OWNERS_AFTER: readonly Owner[] = Object.freeze([
-  { bps: 6000, name: "Jordan Blake" },
+  { bps: 4200, name: "Jordan Blake" },
+  { bps: 3000, name: "Dana Reyes" },
   { bps: 2800, name: "Priya Nandakumar" },
-  { bps: 1200, name: "Dana Reyes" },
 ]);
 
 /** The CDD Rule's ownership threshold, 25 percent. */
