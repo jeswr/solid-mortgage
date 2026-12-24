@@ -35,7 +35,8 @@ Concord 0.71.0 can give a rule a message, ask that a link's value has a web addr
 part of a code list. The 45 messages, the 146 properties whose value must be an address and three
 shorter code lists moved from `additions/` and the build script into the model. Concord counts
 asking for an address as a breaking change, hence 2.0.0. The built shapes hold the same 2,986
-rules as before, and the 10,283 changed records got the same verdict from both, in the same words.
+rules as before, and the 10,283 changed records got the same verdict from both. The words changed for one property:
+a loan payment history's missing start date is no longer reported as a period that ends too early.
 Still in `additions/`: order between two dates (24), the application's loan facets, rules about
 `rdf:type`, two lists of properties, `^https?://` on the status list address, a value that must be
 `true`, and one SPARQL rule.
@@ -45,5 +46,8 @@ Still in `additions/`: order between two dates (24), the application's loan face
 - Changing a record means changing the model in Concord and pulling a release
   (`packages/data-model/shapes/README.md` has the steps), not editing Turtle here.
 - The published vocabulary is CC BY 4.0. The rest of this repository grants no licence.
+- The vocabulary site serves only the current release. A release names the one before it, whose
+  address then answers 404: an exception to the rule that every IRI dereferences, which
+  `lint:iris` makes for that one address. 1.0.0 was never on the site.
 - The public Concord site is not used yet; both releases were made on a local Concord server. A
   release imports back into Concord without loss, so the files here are enough to continue from.

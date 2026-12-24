@@ -103,6 +103,11 @@ describe("building shapes", () => {
     ["a rule it does not know", "sh:maxExclusive 5", /maxExclusive, which this script can't take/],
     ["a link to something undescribed", "sh:class mort:LoanEstimate", /which is not a record/],
     ["the same rule twice", "sh:maxCount 1, 2", /more than one sh:maxCount/],
+    [
+      "a rule about a path",
+      "sh:maxCount 1 ] ; sh:property [ sh:path [ sh:inversePath schema:url ] ; sh:maxCount 1",
+      /about no single property/,
+    ],
   ])("refuses %s", (_, rules, message) => {
     expect(() => build(rules)).toThrow(message);
   });
@@ -167,6 +172,16 @@ describe("building shapes", () => {
       /sh:nodeKind belongs in Concord/,
     ],
     [
+      "give a rule twice, as only one could be kept",
+      "sh:property [ sh:path schema:name ; sh:lessThan schema:url, schema:text ]",
+      /more than one sh:lessThan/,
+    ],
+    [
+      "give a type rule twice",
+      "sh:property [ sh:path <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ; sh:hasValue schema:A, schema:B ]",
+      /more than one sh:hasValue/,
+    ],
+    [
       "only reword a rule",
       'sh:property [ sh:path schema:name ; sh:message "Name it" ]',
       /only a message, which belongs in Concord/,
@@ -194,10 +209,9 @@ describe("building shapes", () => {
     expect(build(listed, { additions: add('sh:in ( "a" ) ; sh:message "a only"') })).toContain(
       'sh:in ( "a" )',
     );
-    // Written beside Concord's list, not in place of it, so "c" stays refused.
-    const longer = build(listed, { additions: add('sh:in ( "a" "c" )') });
-    expect(longer).toContain('sh:in ( "a" "b" )');
-    expect(longer).toContain('sh:in ( "a" "c" )');
+    expect(() => build(listed, { additions: add('sh:in ( "a" "c" )') })).toThrow(
+      /adds c to Concord's list/,
+    );
     expect(() => build(listed, { additions: add("sh:maxCount 2") })).toThrow(/belongs in Concord/);
     expect(() =>
       build(listed, { additions: "mshape:OtherShape sh:property [ sh:path schema:name ] ." }),

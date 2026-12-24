@@ -261,15 +261,33 @@ function gather(shapes, where) {
 const ADDABLE = new Set(["lessThan", "lessThanOrEquals", "pattern", "hasValue", "in"]);
 
 /**
- * Refuses an addition Concord can make itself. It is written as a property shape of its own, so
- * it can only refuse more than the release does.
+ * Refuses an addition Concord can make itself, or one that names a code the release does not
+ * allow there. It is written as a property shape of its own, so it can only refuse more than the
+ * release does.
  */
-function checkAddition(entries, where) {
+function checkAddition(entries, released, where) {
   const rules = entries.map(([predicate]) => predicate.slice(SH.length));
   const added = rules.filter((rule) => rule !== "path" && rule !== "message");
   const known = added.find((rule) => !ADDABLE.has(rule));
   if (known) throw new Error(`${where}: sh:${known} belongs in Concord`);
   if (!added.length) throw new Error(`${where} is only a message, which belongs in Concord`);
+  const codes = only(entries, "in", where)?.items ?? [];
+  for (const listed of released.filter((shape) => shape.has("in"))) {
+    const allowed = new Set(listed.get("in").items.map((item) => item.value));
+    const extra = codes.find((code) => !allowed.has(code.value));
+    if (extra) throw new Error(`${where} adds ${extra.value} to Concord's list`);
+  }
+}
+
+/** An addition's property shape, by rule. Refuses a repeated rule, as only one could be kept. */
+function fromAddition(entries, where) {
+  const property = new Map();
+  for (const [predicate, object] of entries) {
+    const rule = predicate.slice(SH.length);
+    if (property.has(rule)) throw new Error(`${where} has more than one sh:${rule}`);
+    property.set(rule, object);
+  }
+  return property;
 }
 
 /** Refuses rules that would switch off the shape they are in, at any depth. */
@@ -354,7 +372,9 @@ export function buildDocuments({ ontology, shacl, records: bindings, additions }
         );
     const byPath = new Map();
     for (const { entries: rules } of valuesOf(shape, "property")) {
-      const at = only(rules, "path", name).value;
+      const path = only(rules, "path", name);
+      if (!path || !isIri(path)) throw new Error(`${name} has a rule about no single property`);
+      const at = path.value;
       const property = fromConcord(rules, records, `${at} on ${name}`);
       byPath.set(at, [...(byPath.get(at) ?? []), property]);
     }
@@ -379,8 +399,9 @@ export function buildDocuments({ ontology, shacl, records: bindings, additions }
       )
         throw new Error(`the release does not give ${record.shape} the property ${at.value}`);
       const own = valuesOf(object.entries, "qualifiedValueShape").length > 0;
-      if (existing && !own) checkAddition(object.entries, `${at.value} on ${record.shape}`);
-      properties.push(new Map(object.entries.map(([p, o]) => [p.slice(SH.length), o])));
+      const where = `${at.value} on ${record.shape}`;
+      if (existing && !own) checkAddition(object.entries, byPath.get(at.value), where);
+      properties.push(fromAddition(object.entries, where));
     }
     for (const property of properties)
       entries.push([
