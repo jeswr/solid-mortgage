@@ -1,101 +1,101 @@
 WEBVTT
 
 1
-00:00:00.351 --> 00:00:02.623
+00:00:00.350 --> 00:00:02.623
 Rosa's going home from hospital today.
 
 2
-00:00:02.623 --> 00:00:06.751
+00:00:02.623 --> 00:00:06.750
 One of her medicines has been stopped, one's gone up, and one is new.
 
 3
-00:00:07.609 --> 00:00:13.069
+00:00:07.602 --> 00:00:13.061
 Usually that goes out in a letter, and her pharmacy and her doctor each type it in again.
 
 4
-00:00:13.919 --> 00:00:18.500
+00:00:13.911 --> 00:00:18.492
 Here, Rosa keeps the list herself, in a data vault that belongs to her.
 
 5
-00:00:18.500 --> 00:00:23.532
+00:00:18.492 --> 00:00:23.524
 It's built on Solid, an open web standard, and she decides who gets to use it.
 
 6
-00:00:24.382 --> 00:00:28.065
+00:00:24.374 --> 00:00:28.058
 Before she leaves, the ward pharmacist signs off the changes.
 
 7
-00:00:28.917 --> 00:00:31.084
+00:00:28.909 --> 00:00:31.076
 Have a look at the last line, though.
 
 8
-00:00:31.084 --> 00:00:34.481
+00:00:31.076 --> 00:00:34.473
 Rosa's on a new statin and nobody has stopped the old one.
 
 9
-00:00:35.332 --> 00:00:39.564
+00:00:35.325 --> 00:00:39.557
 It gets signed anyway, and the changes go straight into Rosa's vault.
 
 10
-00:00:40.414 --> 00:00:46.200
+00:00:40.407 --> 00:00:46.193
 Rosa shares the list with her pharmacy, her doctor's practice and her son, Alex.
 
 11
-00:00:46.200 --> 00:00:50.106
+00:00:46.193 --> 00:00:50.098
 The hospital's access stops, because her stay is over.
 
 12
-00:00:50.956 --> 00:00:55.218
+00:00:50.948 --> 00:00:55.210
 Grace, the pharmacist, spots the two statins before she hands anything over.
 
 13
-00:00:55.218 --> 00:00:57.068
+00:00:55.210 --> 00:00:57.061
 So she calls the hospital doctor.
 
 14
-00:00:57.921 --> 00:01:00.207
+00:00:57.912 --> 00:01:00.199
 He says the new one replaces the old.
 
 15
-00:01:00.207 --> 00:01:05.522
+00:01:00.199 --> 00:01:05.514
 She holds the old refill, tells Rosa which one to take, and puts a note with the list.
 
 16
-00:01:06.372 --> 00:01:11.910
+00:01:06.364 --> 00:01:11.902
 A week later, Rosa's own doctor opens the same list and finds the pharmacist's note.
 
 17
-00:01:12.760 --> 00:01:15.843
+00:01:12.752 --> 00:01:15.834
 She takes the old statin off and says why.
 
 18
-00:01:16.693 --> 00:01:21.375
+00:01:16.684 --> 00:01:21.366
 Next time Grace looks, it's marked as stopped, with the doctor's name on it.
 
 19
-00:01:21.375 --> 00:01:24.085
+00:01:21.366 --> 00:01:24.077
 The practice never had to send her anything.
 
 20
-00:01:24.935 --> 00:01:27.626
+00:01:24.927 --> 00:01:27.617
 Alex can look up what his mother should be taking, too.
 
 21
-00:01:28.476 --> 00:01:32.534
+00:01:28.467 --> 00:01:32.526
 When Rosa changes pharmacy, she ends the old one's access.
 
 22
-00:01:32.534 --> 00:01:38.272
+00:01:32.526 --> 00:01:38.263
 It tries the list again and gets refused, but it keeps its own dispensing records.
 
 23
-00:01:39.122 --> 00:01:44.053
+00:01:39.113 --> 00:01:44.045
 Grace still had to pick up the phone, but she knew exactly what to ask.
 
 24
-00:01:44.053 --> 00:01:48.082
+00:01:44.045 --> 00:01:48.073
 And Rosa has one list that's right, whoever she sees next.
 
 25
-00:01:48.933 --> 00:01:55.490
+00:01:48.925 --> 00:01:55.481
 If medicines are your job, come and help us work this out, in the EDMA Solid Community of Practice.

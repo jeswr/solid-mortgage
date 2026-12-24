@@ -445,6 +445,13 @@ describe("honesty and ledger", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Access log" })).toBeTruthy();
   });
 
+  it("leads from the lender's questions to the ones every demo raises", () => {
+    render(<App hook={at("/journey")} />);
+    const lender = screen.getByRole("region", { name: "Questions a lender asks" });
+    const more = within(lender).getByRole("link", { name: /cost, liability, rules/ });
+    expect(more.getAttribute("href")).toBe("/questions");
+  });
+
   it("lists the grants on record in Alex's pod, read when the page opens", async () => {
     const { readGrantsOnRecord } = await import("../src/guided-tour.ts");
     vi.mocked(readGrantsOnRecord).mockResolvedValueOnce([
@@ -490,7 +497,7 @@ describe("honesty and ledger", () => {
       .parentElement as HTMLElement;
     expect(list.querySelectorAll("details").length).toBeGreaterThanOrEqual(5);
     // By then Castellan's own access has ended, so a link to its button would show a refusal.
-    expect(within(list).queryAllByRole("link")).toHaveLength(0);
+    expect(list.querySelectorAll("details a")).toHaveLength(0);
   });
 
   it("shows no grants table when the pod has no grant on record", async () => {

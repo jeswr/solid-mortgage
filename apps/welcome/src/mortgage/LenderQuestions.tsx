@@ -3,6 +3,7 @@
  * What a lender asks after watching the mortgage demo, answered plainly, including what the demo
  * does not settle. Shown where the mortgage ends, on the access log page.
  */
+import { QuestionsLink } from "../components/Answers.tsx";
 
 const QUESTIONS: readonly { question: string; answer: string }[] = [
   {
@@ -42,6 +43,9 @@ export function LenderQuestions() {
           <p>{answer}</p>
         </details>
       ))}
+      <p className="lender-questions__more">
+        <QuestionsLink />
+      </p>
     </section>
   );
 }

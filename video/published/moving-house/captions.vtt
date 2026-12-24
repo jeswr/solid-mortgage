@@ -1,113 +1,113 @@
 WEBVTT
 
 1
-00:00:00.350 --> 00:00:02.094
+00:00:00.351 --> 00:00:02.094
 Alex moved house yesterday.
 
 2
-00:00:02.094 --> 00:00:05.000
+00:00:02.094 --> 00:00:05.001
 Six organisations still have the old address.
 
 3
-00:00:05.858 --> 00:00:10.456
+00:00:05.851 --> 00:00:10.449
 Each one has its own form to key in, and mail keeps going to the old place.
 
 4
-00:00:11.306 --> 00:00:18.163
+00:00:11.299 --> 00:00:18.156
 Alex keeps the address in a data vault: a private store online that opens only to those Alex says yes to.
 
 5
-00:00:18.163 --> 00:00:20.906
+00:00:18.156 --> 00:00:20.899
 It's built on Solid, an open web standard.
 
 6
-00:00:20.906 --> 00:00:23.714
+00:00:20.899 --> 00:00:23.707
 This time, all six will read it from there.
 
 7
-00:00:24.564 --> 00:00:27.871
+00:00:24.557 --> 00:00:27.864
 So Alex types in the new address, and makes a slip.
 
 8
-00:00:27.871 --> 00:00:30.076
+00:00:27.864 --> 00:00:30.069
 Apartment three was the old place.
 
 9
-00:00:30.928 --> 00:00:34.193
+00:00:30.921 --> 00:00:34.186
 It saves anyway, because the street matches the deed.
 
 10
-00:00:35.043 --> 00:00:36.872
+00:00:35.036 --> 00:00:36.865
 Now Alex picks who should know.
 
 11
-00:00:37.723 --> 00:00:41.747
+00:00:37.716 --> 00:00:41.739
 Each organisation may read that one record until Alex says stop.
 
 12
-00:00:41.747 --> 00:00:45.456
+00:00:41.739 --> 00:00:45.448
 The bank, payroll and mortgage company do it straight away.
 
 13
-00:00:46.306 --> 00:00:50.381
+00:00:46.298 --> 00:00:50.373
 The state checks the address against the deed, and queries the apartment number.
 
 14
-00:00:51.233 --> 00:00:55.465
+00:00:51.224 --> 00:00:55.456
 It still signs a new driver's licence, and withdraws the old one.
 
 15
-00:00:56.315 --> 00:01:01.800
+00:00:56.306 --> 00:01:01.792
 The county's records show a single house, so the tax bill leaves the apartment off.
 
 16
-00:01:02.650 --> 00:01:07.640
+00:01:02.642 --> 00:01:07.631
 At the car insurer the zip code hasn't changed, so neither has the price.
 
 17
-00:01:08.490 --> 00:01:10.606
+00:01:08.481 --> 00:01:10.597
 Alex is closing the old bank account.
 
 18
-00:01:11.456 --> 00:01:14.747
+00:01:11.449 --> 00:01:14.740
 So the bank loses its access, and the other five keep theirs.
 
 19
-00:01:15.597 --> 00:01:18.392
+00:01:15.590 --> 00:01:18.385
 A week later, Alex gets round to that apartment number.
 
 20
-00:01:19.244 --> 00:01:21.187
+00:01:19.237 --> 00:01:21.180
 It's fixed once, with nobody to call.
 
 21
-00:01:21.187 --> 00:01:24.443
+00:01:21.180 --> 00:01:24.435
 Five organisations read the correction and update their files.
 
 22
-00:01:25.296 --> 00:01:28.279
+00:01:25.287 --> 00:01:28.270
 The bank asks as well, and the vault turns it down.
 
 23
-00:01:28.279 --> 00:01:31.905
+00:01:28.270 --> 00:01:31.896
 Its file is still wrong, but at least it's marked out of date.
 
 24
-00:01:32.755 --> 00:01:37.744
+00:01:32.746 --> 00:01:37.735
 That's eleven reads of the address and one refusal, all counted from the log.
 
 25
-00:01:38.597 --> 00:01:43.777
+00:01:38.587 --> 00:01:43.767
 If you run one of those teams, the change reached you with nothing to key in.
 
 26
-00:01:43.777 --> 00:01:47.612
+00:01:43.767 --> 00:01:47.602
 And if your access ends, you know not to trust your copy.
 
 27
-00:01:47.612 --> 00:01:50.639
+00:01:47.602 --> 00:01:50.629
 Alex typed one address and fixed one mistake.
 
 28
-00:01:51.491 --> 00:01:57.029
+00:01:51.481 --> 00:01:57.019
 Come and build the next one with us, in the EDMA Solid Community of Practice.

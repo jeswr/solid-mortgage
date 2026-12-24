@@ -29,7 +29,7 @@ The evidence comes signed, from the people who already hold it. Payroll confirms
 [then: act]
 Her bank covers what a score never sees. Every payday arrived, and no payment was returned in ninety days.
 
-## Two quotes, nothing handed over {#shop}
+## Two lenders ask, nothing handed over {#shop}
 
 [do: step prove]
 [then: act]
@@ -56,10 +56,12 @@ Her own bank only looked at the score, and said no. It has to tell her why, and 
 
 [do: step payout]
 [do: act]
+[then: step repayments]
+[then: act]
 The money goes to her card that afternoon.
 
-[do: step repayments]
-[do: act]
+[pause: 1.2]
+
 A year later, she's paid it all back on time. Finchly tells the credit bureau, and gives Maya a signed record of her own.
 
 [do: step revoke]

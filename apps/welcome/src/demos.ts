@@ -498,7 +498,7 @@ export const DEMOS: readonly Demo[] = [
         title: "Opening the account",
         transcript: [
           "Alder Bank asks to read the records, and Jordan, who runs Northwind, agrees.",
-          "At the bank, Ruth checks each record with the register, and the account's open. Nobody at Northwind has uploaded a thing.",
+          "At the bank, Ruth checks each record with the register. The account opens once she's verified the people too. Nobody at Northwind has uploaded a thing.",
         ],
       },
       {
@@ -513,15 +513,15 @@ export const DEMOS: readonly Demo[] = [
         id: "fresh",
         title: "An owner sells up",
         transcript: [
-          "Brackenridge gets to read the records as well. Then one of the owners sells his share to Jordan, and the register signs a new record.",
-          "Now look at Brackenridge's file. Jordan's gone from forty-two per cent to sixty. Alder Bank has the change too, and neither bank had to ask Northwind for it.",
+          "Brackenridge gets to read the records as well. Then one of the owners sells his share to Dana, and the register signs a new record.",
+          "Now look at Brackenridge's file. Dana's gone from twelve per cent to thirty, so the bank has to identify her. Alder Bank has the change too, and neither bank had to ask Northwind for it.",
         ],
       },
       {
         id: "control",
-        title: "Leaving the bank",
+        title: "Ending the access",
         transcript: [
-          "When Northwind leaves Alder Bank, the bank's next read is refused. It keeps the due diligence record the law asks for, and sees nothing new.",
+          "When Northwind drops the credit line, Brackenridge's next read is refused. It keeps the records it relied on, and sees nothing new.",
           "Northwind looks after one set of records. Your team hears about a change of ownership when it happens, and can show an examiner how it knew.",
           "If your organisation issues this sort of record, or relies on it, come and join the Community of Practice.",
         ],
@@ -548,7 +548,7 @@ export const DEMOS: readonly Demo[] = [
       "Lenders",
       "Payment service",
     ],
-    durationSeconds: 121,
+    durationSeconds: 122,
     status: "live",
     media: mediaFor("small-dollar-lending"),
     // Step 1 of content/small-dollar-lending/tour.ts: Maya's empty pod, in her wallet.
