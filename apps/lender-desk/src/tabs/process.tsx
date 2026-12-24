@@ -21,7 +21,7 @@ import { useState } from "react";
 import { runOn, worldOn } from "../demo.ts";
 import { useDesk, whoLabel } from "../desk.tsx";
 import { loanUrl, useLoanFile, useRead } from "../file.tsx";
-import { isOk, type Loaded, list, load } from "../pod.ts";
+import { type FiledOrLive, isOk, list, loadOrFiled } from "../pod.ts";
 import {
   ActionBar,
   Chip,
@@ -46,15 +46,21 @@ import {
   shortDigest,
   usd,
 } from "../view.ts";
+import { FiledNote } from "./file.tsx";
 import { issuerName } from "./names.ts";
+
+/** A notice Juniper wrote to Alex's vault, or its own file copy once the vault refuses. */
+const noticeOrFiled = <T,>(name: string, ctor: Parameters<typeof loadOrFiled<T>>[2]) =>
+  loadOrFiled(podUrl("alex", `mortgage/juniper/${name}`), loanUrl(`records/${name}`), ctor, {
+    filedIri: loanUrl(`records/${name}`),
+  });
 
 /** Step 9. Juniper's own tri-merge pull, and the casefile submission to Castellan. */
 export function CreditTab() {
   const file = useLoanFile();
   const { role } = useDesk();
-  const notice = useRead(() =>
-    load(podUrl("alex", "mortgage/juniper/score-notice"), CreditScoreNotice),
-  );
+  const read = useRead(() => noticeOrFiled("score-notice", CreditScoreNotice));
+  const notice = read?.loaded;
   const report = file.creditReport;
   return (
     <>
@@ -112,8 +118,9 @@ export function CreditTab() {
           </>
         )}
       </Panel>
-      <Panel title="Score disclosure in Alex's vault" aside={stateChip(notice)}>
+      <Panel title="Score disclosure to Alex" aside={stateChip(notice)}>
         <NotLoaded loaded={notice} what="score notice" />
+        <FiledNote show={read?.filed} />
         {isOk(notice) && (
           <p>
             <Mono>{podPath(notice.url)}</Mono> · {notice.value.name} · written{" "}
@@ -557,13 +564,16 @@ function NoticeRow({
   notice,
 }: {
   label: string;
-  notice: Loaded<LoanTransferNotice> | undefined;
+  notice: FiledOrLive<LoanTransferNotice> | undefined;
 }) {
   return (
     <tr>
       <th scope="row">{label}</th>
       <td>
-        {stateChip(notice)} {isOk(notice) && `effective ${day(notice.value.transferEffectiveDate)}`}
+        {stateChip(notice?.loaded)}{" "}
+        {notice !== undefined &&
+          isOk(notice.loaded) &&
+          `effective ${day(notice.loaded.value.transferEffectiveDate)}`}
       </td>
     </tr>
   );
@@ -573,11 +583,9 @@ function NoticeRow({
 export function PostClosingTab() {
   const file = useLoanFile();
   const { role } = useDesk();
-  const saleNotice = useRead(() =>
-    load(podUrl("alex", "mortgage/juniper/sale-notice"), LoanTransferNotice),
-  );
+  const saleNotice = useRead(() => noticeOrFiled("sale-notice", LoanTransferNotice));
   const transferNotice = useRead(() =>
-    load(podUrl("alex", "mortgage/juniper/servicing-transfer-notice"), LoanTransferNotice),
+    noticeOrFiled("servicing-transfer-notice", LoanTransferNotice),
   );
   const record = file.closingRecord;
   return (
@@ -605,8 +613,8 @@ export function PostClosingTab() {
           </p>
         )}
       </Panel>
-      <Panel title="Notices in Alex's vault">
-        <TableScroll label="Notices in Alex's vault">
+      <Panel title="Notices to Alex">
+        <TableScroll label="Notices to Alex">
           <table className="grid">
             <tbody>
               <NoticeRow
@@ -617,6 +625,7 @@ export function PostClosingTab() {
             </tbody>
           </table>
         </TableScroll>
+        <FiledNote show={saleNotice?.filed} />
         <p className="dim">
           The sale is between Juniper and Castellan. No consent from Alex is needed.
         </p>

@@ -737,6 +737,11 @@ code {
   font-weight: 700;
 }
 
+.lenders .quote {
+  flex-basis: 100%;
+  font-weight: 400;
+}
+
 /* --- Notices ---------------------------------------------------------------------------- */
 
 .notice {

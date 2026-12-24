@@ -136,7 +136,7 @@ function LoanFile() {
           <Mono>{LOAN_NUMBER}</Mono> <span className="dim">Alex Rivera · 14 Larch Lane</span>
         </h1>
         <span className="dim">
-          {tab.label} · work of the {tab.role}
+          {tab.label}, handled by the {tab.role === "post-closing" ? "post-closing team" : tab.role}
         </span>
       </header>
       <nav aria-label="Loan file" className="tabs">

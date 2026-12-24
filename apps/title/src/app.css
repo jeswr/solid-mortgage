@@ -190,6 +190,12 @@ a {
   vertical-align: top;
 }
 
+.ledger caption {
+  padding-top: 0.6rem;
+  text-align: left;
+  font-weight: 700;
+}
+
 .ledger .num {
   text-align: right;
   font-variant-numeric: tabular-nums;

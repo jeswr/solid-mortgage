@@ -58,34 +58,36 @@ export function StartPage() {
           </p>
         </section>
       ) : null}
-      <div className="choices">
-        <section className="choice choice-primary" aria-labelledby="pod-heading">
-          <h2 id="pod-heading">Apply with your data vault</h2>
-          <p>
-            We ask to read your identity, income, accounts, credit summary and property details, and
-            name our underwriting service. Your wallet shows the request; you approve or decline
-            there.
-          </p>
-          <button
-            type="button"
-            className="button button-primary"
-            onClick={applyWithPod}
-            disabled={asking.kind === "busy"}
-          >
-            {asking.kind === "busy" ? "Asking your data vault…" : "Apply with your data vault"}
-          </button>
-          <p className="fine">
-            You will go to Cairn, the wallet for your data vault, and come back here.
-          </p>
-        </section>
-        <section className="choice" aria-labelledby="hand-heading">
-          <h2 id="hand-heading">Fill in by hand</h2>
-          <p>Type everything in and upload pay stubs, statements and your contract.</p>
-          <Link href="/manual" className="button button-quiet">
-            See what that takes
-          </Link>
-        </section>
-      </div>
+      {submitted.status === "ready" && submitted.value ? null : (
+        <div className="choices">
+          <section className="choice choice-primary" aria-labelledby="pod-heading">
+            <h2 id="pod-heading">Apply with your data vault</h2>
+            <p>
+              We ask to read your identity, income, accounts, credit summary and property details,
+              and name our underwriting service. Your wallet shows the request; you approve or
+              decline there.
+            </p>
+            <button
+              type="button"
+              className="button button-primary"
+              onClick={applyWithPod}
+              disabled={asking.kind === "busy"}
+            >
+              {asking.kind === "busy" ? "Asking your data vault…" : "Apply with your data vault"}
+            </button>
+            <p className="fine">
+              You will go to Cairn, the wallet for your data vault, and come back here.
+            </p>
+          </section>
+          <section className="choice" aria-labelledby="hand-heading">
+            <h2 id="hand-heading">Fill in by hand</h2>
+            <p>Type everything in and upload pay stubs, statements and your contract.</p>
+            <Link href="/manual" className="button button-quiet">
+              See what that takes
+            </Link>
+          </section>
+        </div>
+      )}
       {refused?.kind === "refused" ? <Refusal {...refused} /> : null}
       {asking.kind === "failed" && refused === undefined ? (
         <Failure

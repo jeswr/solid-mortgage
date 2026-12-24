@@ -799,7 +799,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Revoke", target: "wallet-revoke-juniper" },
     app: "wallet",
-    body: "Juniper no longer owns or services the loan, but its permission would run for weeks more. Alex ends it now. That also ends the reads given through it, Castellan's and the credit bureau's. The records already checked stay on file. Press Revoke.",
+    body: "Juniper no longer owns or services the loan, but its permission would run for months more, for quality checks. Alex ends it now. That also ends the reads given through it, Castellan's and the credit bureau's. The records already checked stay on file. Press Revoke.",
     chapter: "6 After closing",
     clock: { day: DAY.revoke },
     done: { event: put("alex", "/consents/g4-withdrawn") },
@@ -862,7 +862,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "welcome",
-    body: "That is the whole mortgage. The ledger is built from the vault's own request log: who read what, under which grant, which grants ended, and what was never shared. Alex uploaded no document at any point.",
+    body: "That is the whole mortgage. The ledger is built from the log this demo keeps of every request to the vault: who read what, under which grant, which grants ended, and what was never shared. Alex uploaded no document at any point.",
     chapter: "Summary",
     clock: { day: DAY.revoke },
     done: { event: read("alex", "/policies/"), target: "journey-ledger" },

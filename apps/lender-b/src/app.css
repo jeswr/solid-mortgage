@@ -415,3 +415,10 @@ code {
 .footer a {
   color: var(--copper-bright);
 }
+
+.band details summary {
+  min-height: 44px;
+  padding: 0.6rem 0;
+  font-weight: 700;
+  cursor: pointer;
+}

@@ -185,12 +185,21 @@ export function ReceivedPage() {
         <h2 id="limits-heading" className="band-title">
           Limits of these proofs
         </h2>
-        {LIMITS.map((item) => (
-          <div key={item.id} className="limit">
-            <h3>{item.title}</h3>
-            <p>{item.body}</p>
-          </div>
-        ))}
+        <p>
+          A proof hides the figure, but we still learn a little: how many digits it has. And a
+          lender willing to test every possible score could work out which one fits. The method is
+          research-grade and has not been audited from outside. A production version would close
+          these gaps.
+        </p>
+        <details>
+          <summary>Technical detail</summary>
+          {LIMITS.map((item) => (
+            <div key={item.id} className="limit">
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+            </div>
+          ))}
+        </details>
       </section>
       <Probe />
     </>

@@ -37,7 +37,7 @@ const term = (iri: string | undefined) => {
 };
 
 /** Says that a panel shows Juniper's own record, after the borrower ended its access. */
-function FiledNote({ show }: { show: boolean | undefined }) {
+export function FiledNote({ show }: { show: boolean | undefined }) {
   return show === true ? (
     <p className="dim" data-testid="filed-record">
       Alex ended Juniper's access, so the vault refused this read. Shown here: the signed record in

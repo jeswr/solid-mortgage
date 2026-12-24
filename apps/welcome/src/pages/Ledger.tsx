@@ -12,6 +12,7 @@ import { homeSection } from "../components/Layout.tsx";
 import { DEMOS } from "../demos.ts";
 import { startTourFresh, tourUrl } from "../demos-links.ts";
 import type { GrantOnRecord } from "../guided-tour.ts";
+import { LenderQuestions } from "../mortgage/LenderQuestions.tsx";
 import { applyMeta, LINKS } from "../site.ts";
 
 const STATE_WORDS: Readonly<Record<GrantOnRecord["state"], string>> = {
@@ -50,6 +51,7 @@ export function Ledger() {
       stop?.();
     };
   }, []);
+  const open = grants.filter((grant) => grant.state === "active");
   return (
     <div className="page">
       <div className="page__inner">
@@ -60,8 +62,11 @@ export function Ledger() {
           <p className="eyebrow">End of the journey</p>
           <h1>Access log</h1>
           <p className="page__lead">
-            The mortgage demo ends here: every organisation, every record, every grant, and what
-            each one never saw. Most of the other demos end with a summary of their own.
+            {grants.length === 0
+              ? "The mortgage demo ends here"
+              : "Alex has the house, and a record of who read what"}
+            : every organisation, every record, every grant, and what each one never saw. Most of
+            the other demos end with a summary of their own.
           </p>
         </header>
 
@@ -90,6 +95,13 @@ export function Ledger() {
           <section className="grants-on-record" aria-labelledby="grants-on-record">
             <h2 id="grants-on-record">Grants on record in Alex's vault</h2>
             <p>
+              <strong>
+                Alex gave {grants.length} permissions. {open.length} still{" "}
+                {open.length === 1 ? "stands" : "stand"}
+                {open.length === 0 ? "" : `: ${open.map((grant) => grant.to).join(" and ")}`}.
+              </strong>
+            </p>
+            <p>
               Read from the agreements in Alex's policies drawer and the latest consent record for
               each, not from the log.
             </p>
@@ -115,6 +127,8 @@ export function Ledger() {
             </table>
           </section>
         )}
+
+        <LenderQuestions />
 
         <section className="cta-row" aria-labelledby="ledger-next">
           <h2 id="ledger-next" className="visually-hidden">
