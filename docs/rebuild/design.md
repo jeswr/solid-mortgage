@@ -642,6 +642,33 @@ export interface TourStep {
 - `window.__demo` exposes `goto(stepId)`, `act()`, `lens(view)` and `present(on)` for the video recorder and e2e.
 - Modes: guided (step card visible), free play (Lens only), present (`?present=1`: no step card, larger Lens type).
 
+**Earlier steps that have not happened.** A visitor can open a link into the middle of a tour, or skip a step. The step card then says how many earlier steps have not happened, before the step's own text, and offers "Do them for me" and "Start from step 1". Nothing runs without a press. The steps come from one table per demo, `content/<demo>/steps.ts`, with the helper in `content/steps.ts`:
+
+```ts
+export const STEPS: DemoSteps = {
+  demo: DEMO,
+  prepare: (world) => …,                       // the demo's starting records; does nothing when they are there
+  steps: {                                     // keyed by tour step id, in the tour's order
+    who: {
+      day: DAY.moved,                          // the tour step's own clock.day
+      done: async (world) => …,                // optional: has it already happened?
+      run: async (world) => …,                 // the journey functions the step's page calls
+    },
+  },
+};
+```
+
+- *Wiring.* `content/<demo>/mount.ts` spreads `...tourSteps(STEPS, runtime)` into its tour, and each app passes `STEP_RUNTIME = { actingAs, note, podFetch, ready, setDay }` to it: `movingHouseTour(STEP_RUNTIME)`. That is done for all seven demos; a demo with an empty table offers nothing. Import journey modules inside `run` and `done` (`await import("./journey.js")`), since the table is in every app's first load.
+- *What gets an entry.* A step with an action that a later step, or a later page's facts, relies on. Leave out a step to look at and one nothing relies on. Leave out a proof that needs the cross-origin isolated page, unless a later step needs its result.
+- *The world.* `world.fetchAs(owner)` acts for any owner, as a press on that owner's page would, tagged with the step being run. So the log, the counts and "done" stay truthful. `prepare` runs before every step with the preparation tag. The helper sets the clock to `day` first; `run` never sets it.
+- *Once only.* A step may be run again after a reload in the middle, or after the visitor did it out of the tour. Give it a `done` wherever a second `run` would throw, write twice or undo a later step. Check the outcome later steps rely on, back offices' answers included, and not only the first write.
+- *Back offices.* Agents run on the page and answer by themselves, so `run` waits for them with `stillWaiting(items, check)`. It returns those that never answered, because a reload stops an agent for good; `run` then does that organisation's part. Let each organisation check its own records: a read of somebody else's vault would be counted.
+- *For another owner.* The page's own `watch` and `oneTimeGrant` act for the page's organisation. Use `watchAs(world, org)` and `oneTimeGrantAs(world, owner)`.
+- *Afterwards.* The engine saves after each step, then loads the current step's page again, so pages need no code of their own to catch up. If a step fails, the tour stops on that step and its card asks the visitor to do it by hand.
+- *Tests.* The demo's journey test does each step with `playStep(STEPS, id, world)` and ends by playing every step again, which must change nothing. `content/test/steps.test.ts` checks ids, order and days. `e2e/no-dead-ends.spec.ts` picks up every demo whose table has entries.
+
+The mortgage keeps its own runner (`content/mortgage/`) and does not offer this yet.
+
 ### d.7 Demo calendar
 
 A simulated calendar makes the regulatory clocks visible without fake timestamps. Day 1 is the latest Monday at least
