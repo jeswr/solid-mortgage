@@ -25,6 +25,7 @@ import {
   renderVercelJson,
   resolveRequest,
   SITE_SLUGS,
+  STATIC_PAGES,
   VERCEL_JSON,
   vercelConfig,
 } from "../tools/site-routes.mjs";
@@ -39,16 +40,18 @@ describe("site routes", () => {
     expect(SITE_SLUGS).toEqual([...APP_SLUGS, "_template"]);
     const config = JSON.parse(renderVercelJson());
     expect(config.outputDirectory).toBe("dist");
-    for (const slug of SITE_SLUGS) expect(config.rewrites[0].source).toContain(slug);
+    for (const slug of SITE_SLUGS) expect(config.rewrites.at(-1).source).toContain(slug);
   });
 
   it("deploys the feedback API as functions that no rewrite or fallback touches", () => {
     const config = JSON.parse(renderVercelJson());
     expect(config.functions).toEqual({ "api/feedback/*.ts": { maxDuration: 90 } });
-    // Rewrites and redirects only match app slugs (and "/"), and "api" is not one.
+    // Rewrites and redirects only match app slugs, "/" and the front door's own pages; "api" is none.
     expect(SITE_SLUGS).not.toContain("api");
     for (const rule of [...config.rewrites, ...config.redirects]) {
-      expect(rule.source === "/" || rule.source.startsWith("/:app(")).toBe(true);
+      const exact = rule.source === "/" || STATIC_PAGES.includes(rule.source);
+      expect(exact || rule.source.startsWith("/:app("), rule.source).toBe(true);
+      expect(rule.source.startsWith("/api")).toBe(false);
     }
     expect(headersFor("/api/feedback/status")["Cache-Control"]).toBe("no-store");
     expect(headersFor("/api/feedback/status")["X-Robots-Tag"]).toBe("noindex, nofollow");
@@ -57,6 +60,28 @@ describe("site routes", () => {
       file: null,
     });
     expect(resolveRequest("/feedback", () => false)).toEqual({ redirect: "/feedback/" });
+  });
+
+  // A forwarded link showed the home page's title: services that preview a link run no script.
+  it("serves the front door's pages from their own files, in production as locally", () => {
+    const page = "welcome/watch/motor-claim/index.html";
+    const exists = (path: string) => path === page || path === "welcome/index.html";
+    for (const path of ["/welcome/watch/motor-claim", "/welcome/watch/motor-claim/"]) {
+      expect(resolveRequest(path, exists)).toEqual({ fallback: false, file: page });
+    }
+    expect(resolveRequest("/welcome/watch/no-such-demo", exists)).toEqual({
+      fallback: true,
+      file: "welcome/index.html",
+    });
+    const { rewrites } = vercelConfig();
+    const at = (source: string) => rewrites.findIndex((rule) => rule.source === source);
+    expect(STATIC_PAGES).toContain("/welcome/questions");
+    for (const source of STATIC_PAGES) {
+      expect(rewrites[at(source)]?.destination).toBe(`${source}/index.html`);
+      // Before the fallback, which would answer first otherwise.
+      expect(at(source)).toBeLessThan(rewrites.length - 1);
+    }
+    expect(rewrites.at(-1)?.destination).toBe("/:app/index.html");
   });
 
   it("resolves redirects, files and per-app fallbacks", () => {

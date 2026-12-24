@@ -4,12 +4,15 @@ import { TrustBanner } from "@mortgage/demo-kit/trust";
 import type { ReactNode } from "react";
 import { Link } from "wouter";
 import { FOOTER_LINE } from "../copy.ts";
-import { CONVENER, LINKS } from "../site.ts";
+import { QUESTIONS_TITLE } from "../page-meta.ts";
+import { useOpenAtSection } from "../scroll.ts";
+import { CONVENER, homeSection, LINKS } from "../site.ts";
 
-/** A same-page section on the home route, reachable from any route. */
-export const homeSection = (id: string) => `${import.meta.env.BASE_URL}#${id}`;
+/** pages/Ledger.tsx takes it from here. */
+export { homeSection };
 
 export function Layout({ children }: { children: ReactNode }) {
+  useOpenAtSection();
   return (
     <>
       <a className="skip-link" href="#main">
@@ -18,11 +21,15 @@ export function Layout({ children }: { children: ReactNode }) {
       <TrustBanner />
       <header className="site-header">
         <div className="site-header__inner">
-          <Link href="/" className="brand" aria-label="Solid demos for EDMA members, home">
+          <Link
+            href="/"
+            className="brand"
+            aria-label="Solid demos for EDM Association (EDMA) members, home"
+          >
             <BrandMark />
             <span className="brand__text">
               <span className="brand__name">Solid demos</span>
-              <span className="brand__for">for EDMA members</span>
+              <span className="brand__for">for EDM Association (EDMA) members</span>
             </span>
           </Link>
           <nav className="site-nav" aria-label="Site">
@@ -35,6 +42,9 @@ export function Layout({ children }: { children: ReactNode }) {
               </li>
               <li>
                 <Link href="/honesty">Real or simulated</Link>
+              </li>
+              <li>
+                <Link href="/questions">Questions</Link>
               </li>
               <li>
                 <a href={homeSection("join")} className="site-nav__cta">
@@ -63,6 +73,9 @@ export function Layout({ children }: { children: ReactNode }) {
           <ul className="site-footer__links">
             <li>
               <Link href="/honesty">What is real and what is simulated</Link>
+            </li>
+            <li>
+              <Link href="/questions">{QUESTIONS_TITLE}</Link>
             </li>
             <li>
               <Link href="/journey">Access log</Link>

@@ -7,6 +7,7 @@ import { ORGS } from "@mortgage/content/orgs";
 import { displayName, ORG_SLUGS } from "@mortgage/demo-kit/registry";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
+import { QuestionsLink } from "../components/Answers.tsx";
 import { HONESTY_STATEMENT, REAL, SIMULATED } from "../copy.ts";
 import { applyMeta, CONVENER } from "../site.ts";
 
@@ -100,6 +101,10 @@ export function Honesty() {
             </li>
           </ul>
         </section>
+
+        <p>
+          <QuestionsLink />
+        </p>
 
         <section aria-labelledby="browser-heading" className="prose">
           <h2 id="browser-heading">In this browser</h2>

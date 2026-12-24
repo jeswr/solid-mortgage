@@ -8,8 +8,9 @@
  */
 import type { OrgRecord } from "@mortgage/demo-kit/registry";
 import { demoPack } from "@mortgage/demo-kit/trust";
+import { metaFor, pageTitle, SITE_NAME } from "./page-meta.ts";
 
-export const SITE_NAME = "Solid demos for EDMA members";
+export { pageTitle, SITE_NAME };
 export const CONVENER = demoPack.convener;
 export const THEME_COLOR = "#13212E";
 
@@ -32,6 +33,9 @@ export const DESCRIPTION = `See what changes when the customer holds the data. $
   { appName: SITE_NAME, organization: SITE_NAME, variant: "own" },
 )}`;
 
+/** A section of the home page, reachable from any route. */
+export const homeSection = (id: string) => `${import.meta.env.BASE_URL}#${id}`;
+
 /** Join-in destinations (design.md §e item 6). */
 export const LINKS = Object.freeze({
   meeting: "https://hub.edmcouncil.org/NC__Event?id=a0lVQ0000061alxYAA",
@@ -39,18 +43,17 @@ export const LINKS = Object.freeze({
   source: "https://github.com/jeswr/solid-mortgage",
 });
 
-/** The document title for a page: "Watch · Solid demos for EDMA members". */
-export function pageTitle(page?: string): string {
-  return page === undefined ? SITE_NAME : `${page} · ${SITE_NAME}`;
-}
-
-/** Title, robots, theme colour and description on the live document. Browser only. */
-export function applyMeta(page?: string): void {
+/**
+ * Title, robots, theme colour and description on the live document. Browser only. `path` is the
+ * page's route when page-meta.ts describes it, so the live page says what its link preview says.
+ */
+export function applyMeta(page?: string, path?: string): void {
   document.title = pageTitle(page);
+  const description = (path === undefined ? undefined : metaFor(path)?.description) ?? DESCRIPTION;
   for (const [name, content] of [
     ["theme-color", THEME_COLOR],
     ["robots", "noindex, nofollow"],
-    ["description", DESCRIPTION],
+    ["description", description],
   ] as const) {
     let element = document.head.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
     if (element === null) {
