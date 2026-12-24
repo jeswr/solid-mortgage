@@ -307,7 +307,7 @@ Alder Bank asks to read the records, and Jordan, who runs Northwind, agrees.
 
 [do: step due-diligence]
 [do: act]
-At the bank, Ruth checks each record with the register, and the account's open. Nobody at Northwind has uploaded a thing.
+At the bank, Ruth checks each record with the register. The account opens once she's verified the people too. Nobody at Northwind has uploaded a thing.
 
 ## One question from a lender {#prove}
 
@@ -323,16 +323,16 @@ Northwind answers with a mathematical proof. The bank learns that Jordan and Pri
 [do: act]
 [do: step ownership-change]
 [do: act]
-Brackenridge gets to read the records as well. Then one of the owners sells his share to Jordan, and the register signs a new record.
+Brackenridge gets to read the records as well. Then one of the owners sells his share to Dana, and the register signs a new record.
 
 [do: step both-banks]
-Now look at Brackenridge's file. Jordan's gone from forty-two per cent to sixty. Alder Bank has the change too, and neither bank had to ask Northwind for it.
+Now look at Brackenridge's file. Dana's gone from twelve per cent to thirty, so the bank has to identify her. Alder Bank has the change too, and neither bank had to ask Northwind for it.
 
-## Leaving the bank {#control}
+## Ending the access {#control}
 
 [do: step revoke]
 [do: act]
-When Northwind leaves Alder Bank, the bank's next read is refused. It keeps the due diligence record the law asks for, and sees nothing new.
+When Northwind drops the credit line, Brackenridge's next read is refused. It keeps the records it relied on, and sees nothing new.
 
 [do: step examiner]
 [do: lens examiner]
