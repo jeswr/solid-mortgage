@@ -1,0 +1,120 @@
+// AUTHORED-BY Claude Opus 5.6
+/**
+ * How each moving-house step is done without its page (`../steps.ts`).
+ *
+ * No entry: `address` and `readers` show what is there, and nothing relies on `ledger`. The two
+ * steps whose page reads the address as it opens (`treasurer`, `insurer`) have one: the readers
+ * and the totals count those reads, and the correction reaches the organisations that made them.
+ */
+
+import { DataFactory } from "n3";
+import { membersOf } from "../mortgage/grants.js";
+import { podUrl, readDataset, type World } from "../mortgage/world.js";
+import { type DemoSteps, isWatching, stillWaiting, watchAs } from "../steps.js";
+import { AddressRecord } from "./address.js";
+import { type AddressValue, DAY, DEMO, NEW_ADDRESS, sameAddress, samePremises } from "./facts.js";
+import { addressUrl, codeOf, HOLDERS, type Holder, holderGrants, isGrantNotice } from "./grants.js";
+import { fromVault, READ_ON_GRANT, readCopy, takeChange, takeGrantNotice } from "./holders.js";
+import {
+  approveWhoShouldKnow,
+  correctUnit,
+  holderLooks,
+  revokeBank,
+  saveNewAddress,
+  stateUpdatesLicence,
+} from "./journey.js";
+import { prepareMovingHouse } from "./prepare.js";
+
+/** Has `holder`'s back office taken up Alex's permission? It asks to be told, and some read at once. */
+async function tookUp(world: World, holder: Holder): Promise<boolean> {
+  return (
+    (await isWatching(world, holder, addressUrl(world))) &&
+    (!READ_ON_GRANT.includes(holder) || fromVault(await readCopy(world, holder)))
+  );
+}
+
+/** Alex's approval, and each back office taking it up. One that was cut off is done here. */
+async function approve(world: World): Promise<void> {
+  await approveWhoShouldKnow(world);
+  for (const holder of await stillWaiting(HOLDERS, (each) => tookUp(world, each))) {
+    const inbox = await membersOf(world.fetchAs(holder), podUrl(world, holder, "inbox/"));
+    const notice = inbox.findLast((url) => isGrantNotice(new URL(url).pathname));
+    if (notice === undefined) throw new Error(`${holder} was never told of its permission`);
+    await takeGrantNotice(world, holder, notice, watchAs(world, holder));
+  }
+}
+
+/** Has `holder` taken in Alex's correction, or found that it no longer may? */
+async function tookCorrection(world: World, holder: Holder): Promise<boolean> {
+  const copy = await readCopy(world, holder);
+  return (
+    copy === undefined || copy.invalidatedAt !== undefined || sameAddress(copy.address, NEW_ADDRESS)
+  );
+}
+
+async function correct(world: World): Promise<void> {
+  await correctUnit(world);
+  for (const holder of await stillWaiting(HOLDERS, (each) => tookCorrection(world, each)))
+    await takeChange(world, holder);
+}
+
+/** Are all of `HOLDERS` through `check`? */
+async function all(check: (holder: Holder) => Promise<boolean>): Promise<boolean> {
+  for (const holder of HOLDERS) if (!(await check(holder))) return false;
+  return true;
+}
+
+/** The address in Alex's vault, read as Alex. */
+async function addressNow(world: World): Promise<AddressValue> {
+  const url = addressUrl(world);
+  return new AddressRecord(url, await readDataset(world.fetchAs("alex"), url), DataFactory).address;
+}
+
+export const STEPS: DemoSteps = {
+  demo: DEMO,
+  prepare: prepareMovingHouse,
+  steps: {
+    change: {
+      day: DAY.moved,
+      // Also true once the address was corrected: saving again would bring the old flat back.
+      done: async (world) => samePremises(await addressNow(world), NEW_ADDRESS),
+      run: (world) => saveNewAddress(world),
+    },
+    who: {
+      day: DAY.moved,
+      done: async (world) =>
+        (await holderGrants(world)).length === HOLDERS.length &&
+        all((holder) => tookUp(world, holder)),
+      run: approve,
+    },
+    "driver-services": {
+      day: DAY.moved,
+      // Does nothing when the latest licence already carries the address the state read.
+      run: (world) => stateUpdatesLicence(world),
+    },
+    treasurer: {
+      day: DAY.moved,
+      // The first look only: an address already read is not read again.
+      run: (world) => holderLooks(world, "county"),
+    },
+    insurer: {
+      day: DAY.moved,
+      run: (world) => holderLooks(world, "insurer"),
+    },
+    "revoke-bank": {
+      day: DAY.moved,
+      done: async (world) => {
+        const bank = (await holderGrants(world)).find((record) => record.code === codeOf("bank"));
+        return bank?.state === "revoked";
+      },
+      run: (world) => revokeBank(world),
+    },
+    correction: {
+      day: DAY.correction,
+      done: async (world) =>
+        sameAddress(await addressNow(world), NEW_ADDRESS) &&
+        all((holder) => tookCorrection(world, holder)),
+      run: correct,
+    },
+  },
+};

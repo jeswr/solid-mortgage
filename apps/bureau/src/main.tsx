@@ -9,12 +9,24 @@ import {
   smallDollarLens,
   smallDollarTour,
 } from "@mortgage/content/small-dollar-lending/mount";
-import { onEvent, resetDemo, setTourContext } from "@mortgage/pod-runtime";
+import {
+  actingAs,
+  note,
+  onEvent,
+  podFetch,
+  ready,
+  resetDemo,
+  setDay,
+  setTourContext,
+} from "@mortgage/pod-runtime";
 import { mountDemo } from "@mortgage/tour/mount";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { PodsProvider, startPods } from "./pods.tsx";
+
+/** What the step card needs to do missed steps for the visitor. */
+const STEP_RUNTIME = { actingAs, note, podFetch, ready, setDay };
 
 const APP = "bureau";
 // A page under lending/ belongs to the small-dollar lending demo (src/sections/small-dollar-lending/).
@@ -43,7 +55,7 @@ startPods(APP).then(
       lens: lending ? smallDollarLens() : mortgageLens(),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-      tour: lending ? smallDollarTour() : mortgageTour(),
+      tour: lending ? smallDollarTour(STEP_RUNTIME) : mortgageTour(),
     });
   },
   (error: unknown) => console.error("bureau: the pods did not start", error),

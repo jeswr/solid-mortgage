@@ -11,14 +11,17 @@ export interface TourState {
   mode: TourMode;
   /** The visitor took the short version: only the steps of {@link TourOptions.short}. */
   route?: "short";
-  /** A step the short version could not run, handed to the visitor. */
+  /** A step that could not be run for the visitor, handed to them. */
   failed?: string;
+  /** Steps run for the visitor because a later one relied on them, and that later step. */
+  ranAt?: Record<string, string>;
 }
 
 export interface TourStore {
   load(demo: string): Promise<TourState | undefined>;
   save(state: TourState): Promise<void>;
-  clear(demo: string): Promise<void>;
+  /** Forget one demo's progress, or every demo's. */
+  clear(demo?: string): Promise<void>;
 }
 
 export function memoryStore(): TourStore {
@@ -29,7 +32,7 @@ export function memoryStore(): TourStore {
       return s ? structuredClone(s) : undefined;
     },
     save: async (state) => void map.set(state.demo, structuredClone(state)),
-    clear: async (demo) => void map.delete(demo),
+    clear: async (demo) => (demo === undefined ? map.clear() : void map.delete(demo)),
   };
 }
 
@@ -75,7 +78,7 @@ export function idbStore(factory: IDBFactory | undefined = globalThis.indexedDB)
       ),
     clear: (demo) =>
       guard(
-        (d) => d.delete(STORE, demo),
+        (d) => (demo === undefined ? d.clear(STORE) : d.delete(STORE, demo)),
         () => fallback.clear(demo),
       ),
   };

@@ -18,12 +18,24 @@ import {
   movingHouseTour,
 } from "@mortgage/content/moving-house/mount";
 import { ORGS } from "@mortgage/content/orgs";
-import { onEvent, resetDemo, setTourContext } from "@mortgage/pod-runtime";
+import {
+  actingAs,
+  note,
+  onEvent,
+  podFetch,
+  ready,
+  resetDemo,
+  setDay,
+  setTourContext,
+} from "@mortgage/pod-runtime";
 import { mountDemo } from "@mortgage/tour/mount";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { APP, startPods } from "./pods.ts";
+
+/** What the step card needs to do missed steps for the visitor. */
+const STEP_RUNTIME = { actingAs, note, podFetch, ready, setDay };
 
 // A page under moving/ belongs to the moving-house demo (src/sections/moving-house/), one under
 // claims/ to the motor claim (src/sections/motor-claim/).
@@ -39,7 +51,11 @@ mountDemo({
   lens: movingHouse ? movingHouseLens() : motorClaim ? motorClaimLens() : mortgageLens(),
   registry: ORGS,
   runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-  tour: movingHouse ? movingHouseTour() : motorClaim ? motorClaimTour() : mortgageTour(),
+  tour: movingHouse
+    ? movingHouseTour(STEP_RUNTIME)
+    : motorClaim
+      ? motorClaimTour(STEP_RUNTIME)
+      : mortgageTour(),
 }).catch((error: unknown) => console.error("the Lens did not mount", error));
 
 createRoot(root).render(

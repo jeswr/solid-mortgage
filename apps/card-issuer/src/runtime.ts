@@ -18,6 +18,7 @@ import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { createPodHooks } from "@mortgage/demo-kit/react";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import {
+  actingAs,
   configure,
   note,
   onEvent,
@@ -31,6 +32,9 @@ import {
 } from "@mortgage/pod-runtime";
 import { mountDemo } from "@mortgage/tour/mount";
 import { useSyncExternalStore } from "react";
+
+/** What the step card needs to do missed steps for the visitor. */
+const STEP_RUNTIME = { actingAs, note, podFetch, ready, setDay };
 
 export const APP = "card-issuer" as const;
 export const ACTS_AS: PodOwner = "card-issuer";
@@ -55,7 +59,7 @@ export function startDemo(): Promise<string> {
       lens: reusableKycLens(),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-      tour: reusableKycTour(),
+      tour: reusableKycTour(STEP_RUNTIME),
     });
     if (tour !== undefined) {
       tourMode = () => tour.mode;

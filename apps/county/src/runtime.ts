@@ -25,6 +25,7 @@ import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { createCatchUp, createPodHooks } from "@mortgage/demo-kit/react";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import {
+  actingAs,
   configure,
   note,
   onEvent,
@@ -37,6 +38,9 @@ import {
   setTourContext,
 } from "@mortgage/pod-runtime";
 import { mountDemo } from "@mortgage/tour/mount";
+
+/** What the step card needs to do missed steps for the visitor. */
+const STEP_RUNTIME = { actingAs, note, podFetch, ready, setDay };
 
 export const APP = "county" as const;
 export const ACTS_AS: PodOwner = "county";
@@ -62,7 +66,7 @@ export function startDemo(): Promise<string> {
       lens: movingHouse ? movingHouseLens() : mortgageLens(),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-      tour: movingHouse ? movingHouseTour() : mortgageTour(),
+      tour: movingHouse ? movingHouseTour(STEP_RUNTIME) : mortgageTour(),
     });
     return info.dayOne;
   })();

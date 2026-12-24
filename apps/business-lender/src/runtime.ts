@@ -28,6 +28,7 @@ import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { createPodHooks } from "@mortgage/demo-kit/react";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import {
+  actingAs,
   configure,
   note,
   onEvent,
@@ -39,6 +40,9 @@ import {
   setTourContext,
 } from "@mortgage/pod-runtime";
 import { mountDemo } from "@mortgage/tour/mount";
+
+/** What the step card needs to do missed steps for the visitor. */
+const STEP_RUNTIME = { actingAs, note, podFetch, ready, setDay };
 
 export const APP = "business-lender" as const;
 export const ACTS_AS: PodOwner = "business-lender";
@@ -70,14 +74,14 @@ export function startDemo(): Promise<string> {
             holder: SMALL_BUSINESS_LOAN_HOLDER,
             ledger: { compliance: [...LOAN_COMPLIANCE] },
             lens: smallBusinessLoanLens(),
-            tour: smallBusinessLoanTour(),
+            tour: smallBusinessLoanTour(STEP_RUNTIME),
           }
         : {
             ...common,
             holder: BUSINESS_KYB_HOLDER,
             ledger: { compliance: [...KYB_COMPLIANCE] },
             lens: businessKybLens(),
-            tour: businessKybTour(),
+            tour: businessKybTour(STEP_RUNTIME),
           },
     );
     return info.dayOne;

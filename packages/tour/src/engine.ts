@@ -38,6 +38,11 @@ export interface TourOptions {
    */
   runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
   /**
+   * On a step whose earlier ones have not happened, offer to run those `runStep` knows
+   * ({@link TourEngine.earlier}). Nothing is run until the visitor asks.
+   */
+  offerEarlier?: boolean;
+  /**
    * How long after its done signal a step may show as still finishing while entries it expects
    * have not arrived (default 8 seconds).
    */
@@ -93,7 +98,8 @@ export class TourEngine extends EventTarget {
   private readonly settleMs: number;
   private readonly short: readonly string[];
   private readonly runStep: TourOptions["runStep"];
-  /** The step the short version is running on the visitor's behalf right now. */
+  private readonly offerEarlier: boolean;
+  /** The step being run on the visitor's behalf right now. */
   private running: TourStep | undefined;
   private flight: { done: Promise<TourStep | undefined>; run: { stopped: boolean } } | undefined;
   /** What the current step expects, by index, that has arrived on this page. */
@@ -115,6 +121,7 @@ export class TourEngine extends EventTarget {
     this.settleMs = opts.settleMs ?? 8000;
     this.short = opts.short ?? [];
     this.runStep = opts.runStep;
+    this.offerEarlier = opts.offerEarlier ?? false;
     this.state = state;
   }
 
@@ -140,6 +147,15 @@ export class TourEngine extends EventTarget {
     if (params.free) state.mode = "free";
     if (params.present) state.mode = "present";
     const engine = new TourEngine({ ...opts, store }, state);
+    // Opened by a link, a step to look at is reached, not gone to: it is done like any other.
+    const { current } = engine;
+    if (
+      engine.offerEarlier &&
+      current &&
+      engine.doneOnArrival(current) &&
+      !engine.isDone(current.id)
+    )
+      state.done = [...state.done, current.id];
     await store.save(state);
     return engine;
   }
@@ -163,12 +179,40 @@ export class TourEngine extends EventTarget {
     return this.steps.filter((s) => this.short.includes(s.id));
   }
 
-  /** The step being run for the visitor on the way to the next one of the short version. */
+  /** The step being run for the visitor, on the way to the next one or before the current one. */
   get runningStep(): TourStep | undefined {
     return this.running;
   }
 
-  /** The short version could not run this step, so the visitor is asked to do it. */
+  /**
+   * Steps before the current one that have not happened and can be run for the visitor, in order.
+   * A step may rely on any of them. Empty on a step that is done, and in free play.
+   */
+  get earlier(): TourStep[] {
+    const { current } = this;
+    if (!this.offerEarlier || this.state.mode === "free" || !current || this.isDone(current.id))
+      return [];
+    return this.steps
+      .slice(0, this.index)
+      .filter((step) => !this.isDone(step.id) && this.runStep?.(step) !== undefined);
+  }
+
+  /** How many earlier steps were run for the visitor at this one ({@link runEarlier}). */
+  ranEarlierAt(stepId: string): number {
+    return Object.values(this.state.ranAt ?? {}).filter((at) => at === stepId).length;
+  }
+
+  /** A step with nothing to do or wait for is done when reached, once what it shows has happened. */
+  private doneOnArrival(step: TourStep): boolean {
+    return (
+      step.mode === "summary" &&
+      !step.done.target &&
+      !completesByEntry(step) &&
+      this.earlier.length === 0
+    );
+  }
+
+  /** This step was to be run for the visitor and could not be, so they are asked to do it. */
   couldNotRun(stepId: string): boolean {
     return this.state.failed === stepId;
   }
@@ -254,6 +298,7 @@ export class TourEngine extends EventTarget {
     const complete = this.seen.items.size === step.expect.length;
     if (complete && this.isSettling(step.id)) this.endSettling();
     if (this.isDone(step.id) || !completesStep(step, entry)) return false;
+    if (this.isOfEarlierRun(step, entry)) return false;
     if (!complete && !opts.replayed) {
       if (this.settle) clearTimeout(this.settle.timer);
       this.settle = {
@@ -263,6 +308,22 @@ export class TourEngine extends EventTarget {
     }
     void this.markDone(step.id);
     return true;
+  }
+
+  /**
+   * Did this entry come of an earlier step run for the visitor? A step run by {@link runEarlier}
+   * can leave what the current one waits for (a second write to the same list), which is not the
+   * current step happening. Back offices do not say which step they answer: whatever they do
+   * while steps are being run belongs to those.
+   */
+  private isOfEarlierRun(step: TourStep, entry: LensEntry): boolean {
+    if (!this.offerEarlier) return false;
+    const tag = entry.source === "pod" ? entry.tour : undefined;
+    if (tag?.demo !== this.demo) return this.running !== undefined;
+    return (
+      tag.step !== step.id &&
+      (this.running !== undefined || this.state.ranAt?.[tag.step] !== undefined)
+    );
   }
 
   /**
@@ -301,8 +362,13 @@ export class TourEngine extends EventTarget {
     if (JSON.stringify(state) === JSON.stringify(this.state)) return;
     // The other window has moved on (or restarted): what this one was running is not wanted now.
     if (this.flight && state.stepId !== this.state.stepId) this.flight.run.stopped = true;
+    const ran = Object.keys(state.ranAt ?? {}).some((id) => !this.state.ranAt?.[id]);
     this.state = structuredClone(state);
     this.announceChange();
+    // The other window ran earlier steps: this page was drawn before they had happened.
+    const { current } = this;
+    if (ran && !this.flight && current && this.onStepPage(current))
+      this.navigateTo(this.stepUrl(current));
   }
 
   async markDone(stepId: string): Promise<void> {
@@ -334,8 +400,7 @@ export class TourEngine extends EventTarget {
     this.state.stepId = stepId;
     if (this.state.mode === "free") this.state.mode = "guided";
     await this.commit();
-    if (step.mode === "summary" && !step.done.target && !completesByEntry(step))
-      await this.markDone(step.id);
+    if (this.doneOnArrival(step)) await this.markDone(step.id);
     if (!this.onStepPage(step)) this.navigateTo(this.stepUrl(step));
     else this.keepStepInUrl(step);
   }
@@ -441,6 +506,56 @@ export class TourEngine extends EventTarget {
     if (run.stopped) throw new Error("stopped before every step was run");
   }
 
+  /**
+   * The visitor asked for the earlier steps to be done for them ({@link earlier}): run them in
+   * order, then load the current step's page again, which was drawn before they had happened. With
+   * `act`, that page goes on to do the step itself. A step that cannot be run becomes the current
+   * one, for the visitor to do. Each step is saved as it is done, so a reload half-way leaves the
+   * rest on offer. One run at a time; the Web Lock keeps a second window waiting its turn.
+   */
+  async runEarlier(opts: { act?: boolean } = {}): Promise<void> {
+    const { current: step } = this;
+    const toRun = this.earlier.flatMap((earlier) => {
+      const run = this.runStep?.(earlier);
+      return run ? [{ step: earlier, run }] : [];
+    });
+    if (this.flight || !step || toRun.length === 0) return;
+    const run = { stopped: false };
+    this.running = toRun[0]?.step;
+    const flight = this.fillIn(toRun, run).catch(() => toRun[0]?.step);
+    this.flight = { done: flight, run };
+    this.announceChange();
+    const failed = await flight;
+    this.flight = undefined;
+    this.running = undefined;
+    if (run.stopped) {
+      this.announceChange();
+      return;
+    }
+    const ranAt = { ...this.state.ranAt };
+    for (const { step: earlier } of toRun) if (this.isDone(earlier.id)) ranAt[earlier.id] = step.id;
+    this.state.ranAt = ranAt;
+    if (failed) {
+      this.state.failed = failed.id;
+      this.state.stepId = failed.id;
+    }
+    await this.commit();
+    const popped = new URL(this.href()).searchParams.get("solidLens");
+    this.navigateTo(
+      this.stepUrl(failed ?? step, {
+        ...(opts.act && !failed ? { act: "1" } : {}),
+        ...(popped ? { solidLens: popped } : {}),
+      }),
+    );
+  }
+
+  /** The step card's "Do it for me": what the step relies on first, then the step. */
+  async doIt(): Promise<void> {
+    if (this.flight) return;
+    if (this.earlier.length > 0) await this.runEarlier({ act: true });
+    else await this.act();
+  }
+
   /** The steps between here and `to` that later ones depend on and that are not done yet. */
   private leftOut(to: TourStep): { step: TourStep; run: () => Promise<void> }[] {
     return this.steps.slice(this.index + 1, this.steps.indexOf(to)).flatMap((step) => {
@@ -469,7 +584,7 @@ export class TourEngine extends EventTarget {
         try {
           await doStep();
         } catch (error) {
-          console.warn("[tour] could not run a step of the short version:", error);
+          console.warn("[tour] could not run a step for the visitor:", error);
           return step;
         }
         if (run.stopped) return undefined;
@@ -502,10 +617,13 @@ export class TourEngine extends EventTarget {
     await this.commit();
   }
 
-  /** Forget progress and return to the first step. */
+  /**
+   * Forget progress and return to the first step. The host puts every vault back to its seed
+   * first, so progress in the other demos is forgotten with it.
+   */
   async restart(): Promise<void> {
     await this.stopRun();
-    await this.store.clear(this.demo);
+    await this.store.clear();
     const first = this.steps[0];
     const { route } = this.state;
     this.state = {

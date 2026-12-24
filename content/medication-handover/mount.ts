@@ -15,10 +15,14 @@ import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
+import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO } from "./facts.js";
 import { M1_UNTIL_LABEL, MED_CODES, MED_GRANTS, UNTIL_WITHDRAWN } from "./grants.js";
 import { GRANT_LABELS, MEDICATION_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
+
+/** The steps `steps.ts` can do for the visitor: its table is loaded only when they ask. */
+const DOABLE: readonly string[] = [];
 
 /** The demo's holder, from the holder registry: Rosa. */
 export const MEDICATION_HOLDER: Readonly<{ id: HolderId; name: string }> = Object.freeze({
@@ -79,14 +83,23 @@ const END: TourEnd = tourEnd(
   "Hospital, pharmacy and practice worked from the same list, and each change carries a name and a reason. The pharmacy Rosa left keeps its dispensing records and no longer sees her list.",
 );
 
-/** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function medicationTour(): {
+/**
+ * The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. Given the page's
+ * runtime, the step card can do the steps a visitor missed (`steps.ts`).
+ */
+export function medicationTour(runtime?: StepRuntime): {
   demo: string;
   holder: HolderId;
   steps: TourStep[];
   end: TourEnd;
-} {
-  return { demo: DEMO, holder: MEDICATION_HOLDER.id, steps: [...TOUR], end: END };
+} & TourSteps {
+  return {
+    demo: DEMO,
+    end: END,
+    holder: MEDICATION_HOLDER.id,
+    steps: [...TOUR],
+    ...tourSteps(DOABLE, () => import("./steps.js"), runtime),
+  };
 }
 
 // Which pages belong to this demo lives in pages.ts, which an app can import without the tour.

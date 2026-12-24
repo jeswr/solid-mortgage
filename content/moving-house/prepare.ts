@@ -174,11 +174,22 @@ async function ensureLicence(world: World): Promise<void> {
   });
 }
 
+const underWay = new Map<string, Promise<boolean>>();
+
 /**
  * Bring the pods to the day after closing. Returns `false` when they were already there. Run as
- * the visitor's own browser (every owner's fetch), never by an organisation agent.
+ * the visitor's own browser (every owner's fetch), never by an organisation agent. A page that is
+ * opening and a step done for the visitor on it share one run.
  */
-export async function prepareMovingHouse(world: World): Promise<boolean> {
+export function prepareMovingHouse(world: World): Promise<boolean> {
+  const running = underWay.get(world.podOrigin);
+  if (running !== undefined) return running;
+  const run = prepare(world).finally(() => underWay.delete(world.podOrigin));
+  underWay.set(world.podOrigin, run);
+  return run;
+}
+
+async function prepare(world: World): Promise<boolean> {
   if (await isPrepared(world)) return false;
   // Not a tour step's doing: a visitor who opens a later step has not changed the address yet.
   const moved = on(world.preparing?.(DEMO) ?? world, DAY.moved);

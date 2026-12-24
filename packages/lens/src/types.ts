@@ -110,6 +110,13 @@ export interface LensStep {
   settling?: boolean;
   /** The title of a step being run for the visitor on the way to the next one. */
   running?: string;
+  /**
+   * Earlier steps this one may rely on that have not happened and can be run for the visitor: how
+   * many are left, and the id of the one being run now, once they have asked.
+   */
+  earlier?: { left: number; running?: string };
+  /** How many earlier steps were just run for the visitor at this step. */
+  ranEarlier?: number;
   /** The step cannot be skipped: later ones on this route depend on it. */
   mustDo?: boolean;
   /** The step was to be run for the visitor and could not be. */

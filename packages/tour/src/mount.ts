@@ -51,6 +51,8 @@ export interface MountOptions {
     /** The short version: which steps it keeps, and how to run the ones it leaves out. */
     short?: readonly string[];
     runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
+    /** On a step whose earlier ones have not happened, offer to run them with `runStep`. */
+    offerEarlier?: boolean;
     /** Where each `realWorld.source` id leads: the step card links it. */
     sourceLinks?: Readonly<Record<string, { label: string; href: string }>>;
     /** What the Lens says once the visitor presses Finish, and where it sends them. */
@@ -157,6 +159,8 @@ function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): 
   const { stage, rule, source: sourceId } = step.realWorld;
   const source = sourceId === undefined ? undefined : links[sourceId];
   const index = tour.path.indexOf(step);
+  const { earlier, runningStep } = tour;
+  const ranEarlier = tour.ranEarlierAt(step.id);
   return {
     id: step.id,
     chapter: step.chapter,
@@ -164,7 +168,11 @@ function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): 
     body: step.body,
     index: index + 1,
     total: tour.path.length,
-    ...(tour.runningStep ? { running: tour.runningStep.title } : {}),
+    ...(runningStep ? { running: runningStep.title } : {}),
+    ...(earlier.length > 0
+      ? { earlier: { left: earlier.length, ...(runningStep ? { running: runningStep.id } : {}) } }
+      : {}),
+    ...(ranEarlier > 0 ? { ranEarlier } : {}),
     doneForYou: tour.doneForVisitor(step).map((s) => s.title),
     ...(tour.mustDo ? { mustDo: true } : {}),
     ...(tour.couldNotRun(step.id) ? { couldNotRun: true } : {}),
@@ -243,6 +251,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         store: opts.store ?? idbStore(),
         ...(opts.tour.short ? { short: opts.tour.short } : {}),
         ...(opts.tour.runStep ? { runStep: opts.tour.runStep } : {}),
+        ...(opts.tour.offerEarlier ? { offerEarlier: true } : {}),
         ...(opts.navigate ? { navigate: opts.navigate } : {}),
         ...(opts.href === undefined
           ? { replaceUrl: (next: string) => history.replaceState(history.state, "", next) }
@@ -285,7 +294,11 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       tour.mode === "free" || !step ? null : toLensStep(tour, step, opts.tour?.sourceLinks),
     );
     hint?.show(
-      tour.mode !== "free" && step && !tour.isDone(step.id) && !tour.runningStep
+      tour.mode !== "free" &&
+        step &&
+        !tour.isDone(step.id) &&
+        !tour.runningStep &&
+        tour.earlier.length === 0
         ? step.action?.target
         : undefined,
     );
@@ -341,7 +354,8 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     return () => lens.removeEventListener(name, h);
   };
   const offs = [
-    on("lens-act", () => tour?.act()),
+    on("lens-act", () => tour?.doIt()),
+    on("lens-earlier", () => tour?.runEarlier()),
     on("lens-next", () => tour?.next()),
     on("lens-back", () => tour?.back()),
     on("lens-restart", async () => {
