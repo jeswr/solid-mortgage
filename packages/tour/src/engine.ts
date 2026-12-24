@@ -759,9 +759,11 @@ export class TourEngine extends EventTarget {
       this.announceChange();
     }
     try {
-      const el = await waitForTarget(step.action.target, { doc: this.doc, ...opts });
+      const button = () => waitForTarget(step.action?.target ?? "", { doc: this.doc, ...opts });
+      let el = await button();
       if (this.attempt === attempt) this.waitForAnswer(attempt);
-      await this.cursor.clickElement(el, this.doc);
+      // A page that has just read the vault again may draw its button afresh while the cursor moves.
+      while (!(await this.cursor.clickElement(el, this.doc))) el = await button();
     } catch (error) {
       this.gaveUp(attempt, "no-button");
       throw error;

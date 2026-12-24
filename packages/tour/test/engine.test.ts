@@ -682,7 +682,7 @@ describe("“Do it for me” that does not work", () => {
       matches: () => false,
     } as unknown as HTMLElement;
     const t = await TourEngine.create(options({ answerMs: { press: 60, refusal: 20 } }));
-    vi.spyOn(cursor.TourCursor.prototype, "clickElement").mockResolvedValue(undefined as never);
+    vi.spyOn(cursor.TourCursor.prototype, "clickElement").mockResolvedValue(true);
     const wait = vi.spyOn(cursor, "waitForTarget");
     if (button) wait.mockResolvedValue(el as never);
     else wait.mockRejectedValue(new Error("no such button"));
@@ -695,6 +695,16 @@ describe("“Do it for me” that does not work", () => {
     await t.doIt();
     expect(t.stuck).toBe("no-button");
     expect(t.isActing).toBe(false);
+  });
+
+  // A click on a button the page had just replaced was lost, and the step never happened.
+  it("is not said when the page drew its button again before the press", async () => {
+    const t = await page(true);
+    const click = vi.spyOn(cursor.TourCursor.prototype, "clickElement");
+    click.mockResolvedValueOnce(false);
+    await t.doIt();
+    expect(click).toHaveBeenCalledTimes(2);
+    expect(cursor.waitForTarget).toHaveBeenCalledTimes(2);
   });
 
   it("because nothing came of the press", async () => {

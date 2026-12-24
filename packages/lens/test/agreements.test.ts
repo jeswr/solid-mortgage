@@ -149,7 +149,7 @@ suite("the agreement behind a request", () => {
     expect(g && names(m.agreementsNow(g))).toEqual(["the search plan"]);
   });
 
-  // A lender's quarterly read named no grant: its application's, for the same record, had run out.
+  // A later read named no grant: an earlier one for the same record had run out.
   it("is the one still in force when another for the same record has ended", () => {
     const grants: LensConfig["grants"] = {
       "/policies/a": { label: "the permit", paths: [A], to: "county" },
