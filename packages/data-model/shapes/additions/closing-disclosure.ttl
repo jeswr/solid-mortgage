@@ -1,13 +1,5 @@
 # What the Concord release can't say about these records, and notes on why they are as they are.
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix schema: <https://schema.org/> .
-@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
 
-# mortgage/juniper/closing-disclosure: the Closing Disclosure summary (12 CFR 1026.19(f)).
-# mort:receivedDate is set when the consumer acknowledges receipt; consummation (mort:closingDate)
-# must be at least three business days after it.
-mshape:ClosingDisclosureShape
-  sh:property [
-    sh:path schema:interestRate ;
-    sh:message "interestRate is the note rate in percent (e.g. 6.5)" ;
-  ] .
+# ClosingDisclosureShape: mortgage/juniper/closing-disclosure: the Closing Disclosure summary (12
+# CFR 1026.19(f)). mort:receivedDate is set when the consumer acknowledges receipt; consummation
+# (mort:closingDate) must be at least three business days after it.

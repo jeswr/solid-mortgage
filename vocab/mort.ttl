@@ -8,6 +8,7 @@
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix schema: <https://schema.org/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix vann: <http://purl.org/vocab/vann/> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
@@ -17,16 +18,18 @@
 #################################################################
 
 <https://solid-mortgage-vocab.vercel.app/mort> a owl:Ontology ;
-    owl:versionIRI <https://solid-mortgage-vocab.vercel.app/mort/1.0.0> ;
-    owl:versionInfo "1.0.0" ;
+    owl:versionIRI <https://solid-mortgage-vocab.vercel.app/mort/2.0.0> ;
+    owl:versionInfo "2.0.0" ;
+    owl:priorVersion <https://solid-mortgage-vocab.vercel.app/mort/1.0.0> ;
+    owl:incompatibleWith <https://solid-mortgage-vocab.vercel.app/mort/1.0.0> ;
     dcterms:title "Solid Mortgage Showcase vocabulary and data model (mort)"@en ;
     dcterms:description "The vocabulary and data model of the Solid Mortgage Showcase. It defines the terms that established vocabularies (FIBO, schema.org, W3C VC 2.0, DPV, ODRL) do not provide, and describes the records the demonstrations keep in pods: what each record holds, how many of each thing, and which values are allowed. Those rules are about these records only. Labels and definitions given here to codes borrowed from other vocabularies say what a code means in these records. None of this says how others use the borrowed terms. Every organisation and person in the demonstrations is fictional."@en ;
     dcterms:created "2026-07-15"^^xsd:date ;
     dcterms:bibliographicCitation "Solid Mortgage Showcase vocabulary and data model (mort). https://solid-mortgage-vocab.vercel.app/mort"@en ;
     dcterms:creator <https://github.com/jeswr> ;
-    dcterms:issued "2026-12-23"^^xsd:date ;
+    dcterms:issued "2026-12-24"^^xsd:date ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
-    dcterms:modified "2026-12-23"^^xsd:date ;
+    dcterms:modified "2026-12-24"^^xsd:date ;
     vann:preferredNamespacePrefix "mort" ;
     vann:preferredNamespaceUri "https://solid-mortgage-vocab.vercel.app/mort#"^^xsd:anyURI .
 
@@ -120,21 +123,15 @@ mort:AccessAgreement a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <http://www.w3.org/ns/odrl/2/assignee> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <http://www.w3.org/ns/odrl/2/assigner> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b106 ,
+        _:b109 ,
         [ a owl:Restriction ;
             owl:onProperty schema:identifier ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:source ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b194 ,
         [ a owl:Restriction ;
             owl:onProperty <http://www.w3.org/ns/odrl/2/permission> ;
             owl:minCardinality "1"^^xsd:nonNegativeInteger ] ;
@@ -164,21 +161,11 @@ mort:AccessConsentReceipt a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty <https://w3id.org/dpv#hasConsentStatus> ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://w3id.org/dpv#hasDataController> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://w3id.org/dpv#hasDataSubject> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://w3id.org/dpv#hasPolicy> ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://w3id.org/dpv#hasPurpose> ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <http://www.w3.org/ns/odrl/2/target> ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b163 ,
+        _:b164 ,
+        _:b204 ,
+        _:b205 ,
+        _:b212 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -208,12 +195,8 @@ mort:AccessRequest a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <http://www.w3.org/ns/odrl/2/assignee> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <http://www.w3.org/ns/odrl/2/assigner> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b107 ,
+        _:b110 ,
         [ a owl:Restriction ;
             owl:onProperty schema:identifier ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -234,9 +217,7 @@ mort:AddressDataProduct a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty dcterms:modified ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <http://www.w3.org/ns/odrl/2/hasPolicy> ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b12 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:description ;
             owl:allValuesFrom mort:NonEmptyText ] ,
@@ -258,18 +239,14 @@ mort:AddressDataProduct a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty dcterms:title ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://ekgf.github.io/dprod/dataProductOwner> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b111 ,
         [ a owl:Restriction ;
             owl:onProperty <https://ekgf.github.io/dprod/outputPort> ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty <https://ekgf.github.io/dprod/purpose> ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://w3id.org/dpv#hasPurpose> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b165 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -291,9 +268,7 @@ mort:AddressRecord a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty prov:invalidatedAtTime ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty prov:wasDerivedFrom ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b13 ,
         [ a owl:Restriction ;
             owl:onProperty <http://www.w3.org/ns/locn#fullAddress> ;
             owl:allValuesFrom mort:NonEmptyText ] ,
@@ -366,9 +341,7 @@ mort:AddressRecord a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty <http://www.w3.org/ns/locn#thoroughfare> ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <http://www.w3.org/ns/odrl/2/hasPolicy> ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b197 ,
         [ a owl:Restriction ;
             owl:onProperty prov:generatedAtTime ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -399,9 +372,7 @@ mort:AdverseActionNotice a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:scoreDisclosure ;
             owl:allValuesFrom mort:ScoreDisclosure ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b75 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -411,9 +382,7 @@ mort:AdverseActionNotice a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b150 ,
         [ a owl:Restriction ;
             owl:onProperty mort:scoreDisclosure ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -429,9 +398,7 @@ mort:AgentProfile a owl:Class ;
     rdfs:label "Agent profile"@en ;
     skos:definition "The WebID profile document of a person or an organisation."@en ;
     rdfs:subClassOf foaf:PersonalProfileDocument ,
-        [ a owl:Restriction ;
-            owl:onProperty foaf:primaryTopic ;
-            owl:allValuesFrom mort:ProfiledAgent ] ,
+        _:b61 ,
         [ a owl:Restriction ;
             owl:onProperty foaf:primaryTopic ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
@@ -450,15 +417,11 @@ mort:AppraisalCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b16 ,
         [ a owl:Restriction ;
             owl:onProperty cred:evidence ;
             owl:allValuesFrom mort:AppraisalReport ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:AppraisalSubject ] ,
+        _:b34 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
@@ -471,9 +434,7 @@ mort:AppraisalCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:evidence ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b171 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -544,12 +505,8 @@ mort:AppraisedProperty a owl:Class ;
     rdfs:label "Appraised property"@en ;
     skos:definition "A collateral property whose appraised value is given."@en ;
     rdfs:subClassOf mort:CollateralProperty ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Assessments/hasEstimatedValue> ;
-            owl:allValuesFrom mort:AppraisedDollarValue ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Assessments/hasEstimatedValue> ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b35 ,
+        _:b220 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -565,12 +522,8 @@ mort:AssetCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:AssetSubject ] ,
+        _:b17 ,
+        _:b36 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
@@ -580,9 +533,7 @@ mort:AssetCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:credentialSubject ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b172 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -638,12 +589,8 @@ mort:BeneficialOwnershipCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:BeneficialOwnershipSubject ] ,
+        _:b18 ,
+        _:b37 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
@@ -653,9 +600,7 @@ mort:BeneficialOwnershipCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:credentialSubject ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b173 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -667,21 +612,15 @@ mort:BeneficialOwnershipCredential a owl:Class ;
 mort:BeneficialOwnershipSubject a owl:Class ;
     rdfs:label "Beneficial ownership credential subject"@en ;
     skos:definition "The subject of a beneficial ownership credential, as it describes the entity: its name and its direct owners."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/OwnershipParties/hasDirectOwnership> ;
-            owl:allValuesFrom mort:DirectOwnership ] ,
+    rdfs:subClassOf _:b41 ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:allValuesFrom mort:NonEmptyText ] ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/OwnershipParties/hasDirectOwnership> ;
-            owl:maxCardinality "8"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/OwnershipParties/hasDirectOwnership> ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b210 ,
+        _:b219 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -691,15 +630,7 @@ mort:BorrowerProfile a owl:Class ;
     skos:definition "The facts about a borrower that a mortgage application asks for, kept in the borrower's pod. It is a record of its own, not the borrower's WebID profile document."@en ;
     rdfs:subClassOf schema:Person ,
         <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/Borrower> ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:maritalStatus ;
-            owl:allValuesFrom [ a owl:Class ;
-                    owl:intersectionOf (
-                            skos:Concept
-                            [ a owl:Restriction ;
-                                owl:onProperty skos:inScheme ;
-                                owl:hasValue mort:MaritalStatusScheme ]
-                        ) ] ] ,
+        _:b3 ,
         [ a owl:Restriction ;
             owl:onProperty schema:birthDate ;
             owl:allValuesFrom xsd:date ] ,
@@ -724,9 +655,7 @@ mort:BorrowerProfile a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:maritalStatus ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b139 ,
         [ a owl:Restriction ;
             owl:onProperty schema:telephone ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -756,24 +685,18 @@ mort:BusinessLoanTerms a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:loanNumber ;
             owl:allValuesFrom mort:NonEmptyText ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:interestRate ;
-            owl:allValuesFrom mort:NoteRatePercent ] ,
+        _:b55 ,
         [ a owl:Restriction ;
             owl:onProperty mort:monthlyPrincipalAndInterest ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
         [ a owl:Restriction ;
             owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasPrincipalAmount> ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b76 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:interestRate ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b120 ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -786,9 +709,7 @@ mort:BusinessLoanTerms a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:monthlyPrincipalAndInterest ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b151 ,
         [ a owl:Restriction ;
             owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasPrincipalAmount> ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -816,12 +737,8 @@ mort:CashFlowAssessment a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:allValuesFrom mort:NonEmptyText ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:subject ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b77 ,
+        _:b99 ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -837,9 +754,7 @@ mort:CashFlowAssessment a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:debtServiceCoverageRatio ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:source ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b211 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> .
 
 mort:CashFlowCredential a owl:Class ;
@@ -853,24 +768,16 @@ mort:CashFlowCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:CashFlowSubject ] ,
+        _:b19 ,
+        _:b38 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b168 ,
+        _:b174 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -896,15 +803,11 @@ mort:CashFlowRecord a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:allValuesFrom mort:NonEmptyText ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b78 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:subject ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b100 ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -925,24 +828,15 @@ mort:CashFlowSubject a owl:Class ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:onProperty mort:scoreModel ;
             owl:allValuesFrom [ a owl:Class ;
-                    owl:intersectionOf (
-                            skos:Concept
-                            [ a owl:Restriction ;
-                                owl:onProperty skos:inScheme ;
-                                owl:hasValue mort:ScoreModelScheme ]
-                        ) ] ] ,
+                    owl:oneOf ( mort:ScoreModel-CashFlowV1 ) ] ] ,
         [ a owl:Restriction ;
             owl:onProperty mort:depositStream ;
             owl:allValuesFrom mort:DepositStream ] ,
         [ a owl:Restriction ;
             owl:onProperty mort:observationMonths ;
             owl:allValuesFrom mort:ObservationMonths ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:nsf90Count ;
-            owl:allValuesFrom mort:ReturnedPaymentCount ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:cashFlowScoreValue ;
-            owl:allValuesFrom mort:ScoreRange ] ,
+        _:b63 ,
+        _:b64 ,
         [ a owl:Restriction ;
             owl:onProperty mort:averageDailyBalance ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
@@ -955,12 +849,8 @@ mort:CashFlowSubject a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:averageDailyBalance ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:cashFlowScoreValue ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:nsf90Count ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b134 ,
+        _:b141 ,
         [ a owl:Restriction ;
             owl:onProperty mort:observationMonths ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1002,12 +892,8 @@ mort:CddDecisionRecord a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:identifiedBeneficialOwner ;
             owl:allValuesFrom mort:NonEmptyText ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:subject ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b79 ,
+        _:b101 ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1020,9 +906,7 @@ mort:CddDecisionRecord a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:controlPerson ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:checkedCredential ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b216 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> .
 
 mort:ClaimCase a owl:Class ;
@@ -1063,24 +947,16 @@ mort:ClaimCase a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty dcterms:type ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:about ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b112 ,
         [ a owl:Restriction ;
             owl:onProperty schema:actionStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:customer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b118 ,
         [ a owl:Restriction ;
             owl:onProperty schema:identifier ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <http://www.w3.org/ns/odrl/2/hasPolicy> ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:acceptedOffer ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b198 ,
+        _:b201 ,
         [ a owl:Restriction ;
             owl:onProperty schema:description ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ;
@@ -1106,9 +982,7 @@ mort:ClosedEndCreditDisclosure a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:paymentIntervalDays ;
             owl:allValuesFrom mort:PaymentIntervalLength ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:annualPercentageRate ;
-            owl:allValuesFrom mort:SmallLoanAnnualRate ] ,
+        _:b66 ,
         [ a owl:Restriction ;
             owl:onProperty schema:numberOfLoanPayments ;
             owl:allValuesFrom mort:SmallLoanPaymentCount ] ,
@@ -1124,9 +998,7 @@ mort:ClosedEndCreditDisclosure a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:totalOfPayments ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b80 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1142,9 +1014,7 @@ mort:ClosedEndCreditDisclosure a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:amountFinanced ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:annualPercentageRate ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b132 ,
         [ a owl:Restriction ;
             owl:onProperty mort:financeCharge ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1157,9 +1027,7 @@ mort:ClosedEndCreditDisclosure a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:totalOfPayments ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b152 ,
         [ a owl:Restriction ;
             owl:onProperty schema:description ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ;
@@ -1198,9 +1066,7 @@ mort:ClosingDisclosure a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:loanNumber ;
             owl:allValuesFrom mort:NonEmptyText ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:interestRate ;
-            owl:allValuesFrom mort:NoteRatePercent ] ,
+        _:b56 ,
         [ a owl:Restriction ;
             owl:onProperty mort:cashToClose ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
@@ -1216,15 +1082,11 @@ mort:ClosingDisclosure a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasTotalClosingCosts> ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b81 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:interestRate ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b121 ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1252,9 +1114,7 @@ mort:ClosingDisclosure a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:subjectProperty ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b153 ,
         [ a owl:Restriction ;
             owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasPrincipalAmount> ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1291,18 +1151,14 @@ mort:ClosingRecord a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:recordingReference ;
             owl:allValuesFrom mort:NonEmptyText ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:interestRate ;
-            owl:allValuesFrom mort:NoteRatePercent ] ,
+        _:b57 ,
         [ a owl:Restriction ;
             owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasPrincipalAmount> ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
         [ a owl:Restriction ;
             owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasTotalClosingCosts> ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:interestRate ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b122 ,
         [ a owl:Restriction ;
             owl:onProperty mort:closingDate ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1318,9 +1174,7 @@ mort:ClosingRecord a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:subjectProperty ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b154 ,
         [ a owl:Restriction ;
             owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasPrincipalAmount> ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1402,18 +1256,12 @@ mort:CredentialPointer a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:sha256 ;
             owl:allValuesFrom mort:Sha256Digest ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:type ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b82 ,
+        _:b102 ,
         [ a owl:Restriction ;
             owl:onProperty schema:sha256 ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:url ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b128 ,
         [ a owl:Restriction ;
             owl:onProperty mort:asOf ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1435,21 +1283,11 @@ mort:CredentialStatusEntry a owl:Class ;
     rdfs:label "Credential status entry"@en ;
     skos:definition "Where to look up whether a credential has been revoked or suspended: its place in a W3C Bitstring Status List and the address of that list."@en ;
     rdfs:subClassOf <https://www.w3.org/ns/credentials/status#BitstringStatusListEntry> ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://www.w3.org/ns/credentials/status#statusListIndex> ;
-            owl:allValuesFrom mort:StatusListIndex ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://www.w3.org/ns/credentials/status#statusPurpose> ;
-            owl:allValuesFrom mort:StatusPurpose ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://www.w3.org/ns/credentials/status#statusListCredential> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://www.w3.org/ns/credentials/status#statusListIndex> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://www.w3.org/ns/credentials/status#statusPurpose> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b67 ,
+        _:b68 ,
+        _:b190 ,
+        _:b191 ,
+        _:b192 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -1477,27 +1315,21 @@ mort:CreditReport a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:scoreDisclosure ;
             owl:allValuesFrom mort:ScoreDisclosure ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b83 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty schema:identifier ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:authorisedBy ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b133 ,
         [ a owl:Restriction ;
             owl:onProperty mort:loanNumber ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty mort:permissiblePurpose ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b155 ,
         [ a owl:Restriction ;
             owl:onProperty mort:totalMonthlyDebtUsd ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1520,24 +1352,18 @@ mort:CreditScoreCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b20 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:CreditScoreSubject ] ,
+        _:b40 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialSubject ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b175 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1567,9 +1393,7 @@ mort:CreditScoreNotice a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:scoreDisclosure ;
             owl:allValuesFrom mort:ScoreDisclosure ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b84 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1579,9 +1403,7 @@ mort:CreditScoreNotice a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:loanNumber ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b156 ,
         [ a owl:Restriction ;
             owl:onProperty schema:description ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1596,30 +1418,12 @@ mort:CreditScoreNotice a owl:Class ;
 mort:CreditScoreSubject a owl:Class ;
     rdfs:label "Credit score credential subject"@en ;
     skos:definition "The subject of a credit score credential, as it describes them: the score, the model that produced it and the total monthly debt. It holds no other copy of the score, so the score stays hidden when it is proved in zero knowledge."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:onProperty mort:scoreModel ;
-            owl:allValuesFrom [ a owl:Class ;
-                    owl:intersectionOf (
-                            skos:Concept
-                            [ a owl:Restriction ;
-                                owl:onProperty skos:inScheme ;
-                                owl:hasValue mort:ScoreModelScheme ]
-                        ) ] ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:totalMonthlyDebtUsd ;
-            owl:allValuesFrom mort:FourDigitDollars ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:creditScoreValue ;
-            owl:allValuesFrom mort:ScoreRange ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:creditScoreValue ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:scoreModel ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:totalMonthlyDebtUsd ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
+    rdfs:subClassOf _:b7 ,
+        _:b46 ,
+        _:b65 ,
+        _:b135 ,
+        _:b144 ,
+        _:b149 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -1647,12 +1451,8 @@ mort:DamageReport a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty dcterms:created ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:about ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b85 ,
+        _:b113 ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1662,9 +1462,7 @@ mort:DamageReport a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:description ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:image ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b214 ,
         [ a owl:Restriction ;
             owl:onProperty mort:damageItem ;
             owl:minCardinality "1"^^xsd:nonNegativeInteger ] ;
@@ -1695,9 +1493,7 @@ mort:DeliveredDocument a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:sha256 ;
             owl:allValuesFrom mort:Sha256Digest ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b86 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1707,9 +1503,7 @@ mort:DeliveredDocument a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:about ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b200 ,
         [ a owl:Restriction ;
             owl:onProperty schema:identifier ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1781,24 +1575,16 @@ mort:EmploymentIncomeCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b21 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:EmploymentIncomeSubject ] ,
+        _:b42 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b169 ,
+        _:b176 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1817,9 +1603,7 @@ mort:EmploymentIncomeSubject a owl:Class ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:onProperty schema:startDate ;
             owl:allValuesFrom xsd:date ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:monthlyGrossIncomeUsd ;
-            owl:allValuesFrom mort:FourDigitDollars ] ,
+        _:b45 ,
         [ a owl:Restriction ;
             owl:onProperty schema:worksFor ;
             owl:allValuesFrom mort:NamedOrganization ] ,
@@ -1835,9 +1619,7 @@ mort:EmploymentIncomeSubject a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:worksFor ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:monthlyGrossIncomeUsd ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b140 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -1876,9 +1658,7 @@ mort:EscrowAccountStatement a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:monthlyEscrowPayment ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b87 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -1891,9 +1671,7 @@ mort:EscrowAccountStatement a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:monthlyEscrowPayment ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b157 ,
         [ a owl:Restriction ;
             owl:onProperty mort:lineItem ;
             owl:minCardinality "1"^^xsd:nonNegativeInteger ] ;
@@ -1910,24 +1688,18 @@ mort:EvidenceOfInsuranceCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b22 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:EvidenceOfInsuranceSubject ] ,
+        _:b43 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialSubject ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b177 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -2096,18 +1868,14 @@ mort:GrantPermission a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty <http://www.w3.org/ns/odrl/2/constraint> ;
             owl:allValuesFrom mort:GrantConstraint ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <http://www.w3.org/ns/odrl/2/assignee> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b108 ,
         [ a owl:Restriction ;
             owl:onProperty <http://www.w3.org/ns/odrl/2/action> ;
             owl:maxCardinality "3"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty <http://www.w3.org/ns/odrl/2/action> ;
             owl:minCardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <http://www.w3.org/ns/odrl/2/target> ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b213 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -2235,9 +2003,7 @@ mort:IdentityCheck a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:checkMethod ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:checkedAttribute ;
-            owl:maxCardinality "4"^^xsd:nonNegativeInteger ] ,
+        _:b208 ,
         [ a owl:Restriction ;
             owl:onProperty mort:checkedAttribute ;
             owl:minCardinality "1"^^xsd:nonNegativeInteger ] ;
@@ -2254,24 +2020,18 @@ mort:IdentityCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b23 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:IdentitySubject ] ,
+        _:b48 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialSubject ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b178 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -2289,9 +2049,7 @@ mort:IdentitySubject a owl:Class ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:onProperty schema:birthDate ;
             owl:allValuesFrom xsd:date ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:taxIdLast4 ;
-            owl:allValuesFrom mort:LastFourDigits ] ,
+        _:b52 ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:allValuesFrom mort:NonEmptyText ] ,
@@ -2307,9 +2065,7 @@ mort:IdentitySubject a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:taxIdLast4 ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b147 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -2318,18 +2074,10 @@ mort:IllustrativeLei a owl:Class ;
     rdfs:label "Illustrative LEI"@en ;
     skos:definition "A legal entity identifier made up for a demonstration. It has the form of a real one and is marked as illustrative."@en ;
     rdfs:subClassOf <https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LEIEntities/LegalEntityIdentifier> ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:isIllustrativeLei ;
-            owl:allValuesFrom xsd:boolean ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://www.omg.org/spec/Commons/TextDatatype/hasTextValue> ;
-            owl:allValuesFrom mort:LeiCode ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:isIllustrativeLei ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://www.omg.org/spec/Commons/TextDatatype/hasTextValue> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b8 ,
+        _:b53 ,
+        _:b138 ,
+        _:b166 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -2338,33 +2086,19 @@ mort:InboxMessage a owl:Class ;
     rdfs:label "Inbox message"@en ;
     skos:definition "A message one organisation sends to another organisation's inbox. It names its sender, its kind and the resources it is about, and carries none of their contents."@en ;
     rdfs:subClassOf <https://www.w3.org/ns/activitystreams#Announce> ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:type ;
-            owl:allValuesFrom [ a owl:Class ;
-                    owl:intersectionOf (
-                            skos:Concept
-                            [ a owl:Restriction ;
-                                owl:onProperty skos:inScheme ;
-                                owl:hasValue mort:MessageKindScheme ]
-                        ) ] ] ,
+        _:b4 ,
         [ a owl:Restriction ;
             owl:onProperty <https://www.w3.org/ns/activitystreams#published> ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://www.w3.org/ns/activitystreams#object> ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b33 ,
         [ a owl:Restriction ;
             owl:onProperty mort:loanNumber ;
             owl:allValuesFrom mort:NonEmptyText ] ,
         [ a owl:Restriction ;
             owl:onProperty <https://www.w3.org/ns/activitystreams#summary> ;
             owl:allValuesFrom mort:NonEmptyText ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:type ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://www.w3.org/ns/activitystreams#actor> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b103 ,
+        _:b189 ,
         [ a owl:Restriction ;
             owl:onProperty <https://www.w3.org/ns/activitystreams#published> ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -2374,9 +2108,7 @@ mort:InboxMessage a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:loanNumber ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://www.w3.org/ns/activitystreams#inReplyTo> ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b206 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -2389,33 +2121,19 @@ mort:KycAttestationCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:validUntil ;
-            owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialStatus ;
-            owl:allValuesFrom mort:CredentialStatusEntry ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:KycAttestationSubject ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialStatus ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b11 ,
+        _:b24 ,
+        _:b39 ,
+        _:b49 ,
+        _:b167 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialSubject ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b179 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:validUntil ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b188 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> .
 
 mort:KycAttestationSubject a owl:Class ;
@@ -2424,9 +2142,7 @@ mort:KycAttestationSubject a owl:Class ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:onProperty schema:birthDate ;
             owl:allValuesFrom xsd:date ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:identityCheck ;
-            owl:allValuesFrom mort:IdentityCheck ] ,
+        _:b47 ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:allValuesFrom mort:NonEmptyText ] ,
@@ -2442,12 +2158,8 @@ mort:KycAttestationSubject a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:identityCheck ;
-            owl:maxCardinality "8"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:identityCheck ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b209 ,
+        _:b217 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -2530,9 +2242,7 @@ mort:LoanEstimate a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:loanNumber ;
             owl:allValuesFrom mort:NonEmptyText ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:interestRate ;
-            owl:allValuesFrom mort:NoteRatePercent ] ,
+        _:b58 ,
         [ a owl:Restriction ;
             owl:onProperty mort:cashToClose ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
@@ -2548,18 +2258,14 @@ mort:LoanEstimate a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasTotalClosingCosts> ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b88 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty schema:expires ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:interestRate ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b123 ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -2587,9 +2293,7 @@ mort:LoanEstimate a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:subjectProperty ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b158 ,
         [ a owl:Restriction ;
             owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasPrincipalAmount> ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -2641,9 +2345,7 @@ mort:LoanPaymentHistory a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:scheduledPaymentCount ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:servicedLoan ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b146 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -2653,15 +2355,7 @@ mort:LoanTransferNotice a owl:Class ;
     skos:definition "A notice to the borrower that the servicing of the loan is transferring (12 CFR 1024.33) or that the loan has been sold to a new owner (12 CFR 1026.39). The kind of notice is given with dcterms:type from the notice kind scheme."@en ;
     rdfs:comment "A notice to the borrower that the servicing of the loan is transferring (12 CFR 1024.33) or that the loan has been sold to a new owner (12 CFR 1026.39). The kind of notice is given with dcterms:type from the notice kind scheme."@en ;
     rdfs:subClassOf schema:DigitalDocument ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:type ;
-            owl:allValuesFrom [ a owl:Class ;
-                    owl:intersectionOf (
-                            skos:Concept
-                            [ a owl:Restriction ;
-                                owl:onProperty skos:inScheme ;
-                                owl:hasValue mort:NoticeKindScheme ]
-                        ) ] ] ,
+        _:b5 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:allValuesFrom xsd:date ] ,
@@ -2689,15 +2383,11 @@ mort:LoanTransferNotice a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:loanNumber ;
             owl:allValuesFrom mort:NonEmptyText ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b89 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:type ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b104 ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -2713,9 +2403,7 @@ mort:LoanTransferNotice a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:transferor ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b159 ,
         [ a owl:Restriction ;
             owl:onProperty schema:description ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -2767,15 +2455,7 @@ mort:MortgageApplication a owl:Class ;
     rdfs:label "Mortgage application"@en ;
     skos:definition "A borrower's application for a mortgage: the amount, the term, the property, and the purpose, occupancy and amortization of the loan. A subset of the Uniform Residential Loan Application."@en ;
     rdfs:subClassOf <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/LoanApplication> ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:type ;
-            owl:allValuesFrom [ a owl:Class ;
-                    owl:intersectionOf (
-                            skos:Concept
-                            [ a owl:Restriction ;
-                                owl:onProperty skos:inScheme ;
-                                owl:hasValue mort:ApplicationFacetScheme ]
-                        ) ] ] ,
+        _:b0 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:created ;
             owl:allValuesFrom xsd:date ] ,
@@ -2797,18 +2477,12 @@ mort:MortgageApplication a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:subjectProperty ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Reporting/isSubmittedBy> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b161 ,
         [ a owl:Restriction ;
             owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/hasRequestedAmount> ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:type ;
-            owl:maxCardinality "4"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:type ;
-            owl:minCardinality "3"^^xsd:nonNegativeInteger ] ;
+        _:b207 ,
+        _:b221 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -2842,9 +2516,7 @@ mort:MotorIncidentReport a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty dcterms:created ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b90 ,
         [ a owl:Restriction ;
             owl:onProperty schema:description ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -2863,12 +2535,8 @@ mort:MotorIncidentReport a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:vehicle ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:otherParty ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:image ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b203 ,
+        _:b215 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> .
 
 mort:MotorPolicyCredential a owl:Class ;
@@ -2882,24 +2550,18 @@ mort:MotorPolicyCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b25 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:MotorPolicySubject ] ,
+        _:b54 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialSubject ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b180 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -2992,24 +2654,18 @@ mort:OfficerAuthorisationCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b26 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:OfficerAuthorisationSubject ] ,
+        _:b59 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialSubject ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b181 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3048,24 +2704,18 @@ mort:OrganisationalIdentityCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b27 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:OrganisationalIdentitySubject ] ,
+        _:b60 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialSubject ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b182 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3140,9 +2790,7 @@ mort:OtherPartyDetails a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty dcterms:created ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b91 ,
         [ a owl:Restriction ;
             owl:onProperty schema:identifier ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3182,9 +2830,7 @@ mort:PaymentMandate a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:amount ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b92 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3200,9 +2846,7 @@ mort:PaymentMandate a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:loanNumber ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:payee ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b143 ,
         [ a owl:Restriction ;
             owl:onProperty schema:amount ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ;
@@ -3224,9 +2868,7 @@ mort:PayoutInstruction a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:accountLast4 ;
-            owl:allValuesFrom mort:LastFourDigits ] ,
+        _:b50 ,
         [ a owl:Restriction ;
             owl:onProperty schema:provider ;
             owl:allValuesFrom mort:NamedOrganization ] ,
@@ -3239,9 +2881,7 @@ mort:PayoutInstruction a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:amount ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b93 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3254,9 +2894,7 @@ mort:PayoutInstruction a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:provider ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:accountLast4 ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b130 ,
         [ a owl:Restriction ;
             owl:onProperty mort:loanNumber ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3269,9 +2907,7 @@ mort:PodDataService a owl:Class ;
     rdfs:label "Pod data service"@en ;
     skos:definition "The address at which readers of a data product read it."@en ;
     rdfs:subClassOf dcat:DataService ,
-        [ a owl:Restriction ;
-            owl:onProperty dcat:endpointURL ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b105 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -3279,12 +2915,8 @@ mort:PodDataService a owl:Class ;
 mort:ProfiledAgent a owl:Class ;
     rdfs:label "Profiled agent"@en ;
     skos:definition "The person or organisation a WebID profile document describes: their name, inbox, storage and signing keys."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:onProperty <https://w3id.org/security#assertionMethod> ;
-            owl:allValuesFrom owl:Thing ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://w3id.org/security#verificationMethod> ;
-            owl:allValuesFrom owl:Thing ] ,
+    rdfs:subClassOf _:b14 ,
+        _:b15 ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:allValuesFrom mort:NonEmptyText ] ,
@@ -3294,12 +2926,8 @@ mort:ProfiledAgent a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <http://www.w3.org/ns/ldp#inbox> ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <http://www.w3.org/ns/pim/space#storage> ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b196 ,
+        _:b199 ,
         [ a owl:Restriction ;
             owl:onProperty mort:titleVesting ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ;
@@ -3336,9 +2964,7 @@ mort:PurchaseAgreement a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:buyer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b117 ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3393,9 +3019,7 @@ mort:RecordedInstrument a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:recordingReference ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b193 ,
         [ a owl:Restriction ;
             owl:onProperty mort:grantee ;
             owl:minCardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3421,9 +3045,7 @@ mort:RecordingReceipt a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:recordingReference ;
             owl:allValuesFrom mort:NonEmptyText ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b94 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3433,9 +3055,7 @@ mort:RecordingReceipt a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:subjectProperty ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:recordedInstrument ;
-            owl:minCardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b218 ,
         [ a owl:Restriction ;
             owl:onProperty mort:recordingReference ;
             owl:minCardinality "1"^^xsd:nonNegativeInteger ] ;
@@ -3464,12 +3084,8 @@ mort:RepairEstimate a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty dcterms:created ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:about ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b95 ,
+        _:b114 ,
         [ a owl:Restriction ;
             owl:onProperty schema:identifier ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3506,18 +3122,14 @@ mort:RepairInvoice a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty dcterms:created ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b96 ,
         [ a owl:Restriction ;
             owl:onProperty schema:identifier ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:referencesOrder ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b126 ,
         [ a owl:Restriction ;
             owl:onProperty schema:totalPaymentDue ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3539,24 +3151,18 @@ mort:RepaymentHistoryCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b28 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:RepaymentHistorySubject ] ,
+        _:b62 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialSubject ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b183 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3585,11 +3191,10 @@ mort:ScoreDisclosure a owl:Class ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:onProperty mort:scoreModel ;
             owl:allValuesFrom [ a owl:Class ;
-                    owl:intersectionOf (
-                            skos:Concept
-                            [ a owl:Restriction ;
-                                owl:onProperty skos:inScheme ;
-                                owl:hasValue mort:ScoreModelScheme ]
+                    owl:oneOf (
+                            mort:ScoreModel-ClassicFICO
+                            mort:ScoreModel-FICO8
+                            mort:ScoreModel-VantageScore4
                         ) ] ] ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:created ;
@@ -3659,9 +3264,7 @@ mort:ServiceOrder a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty dcterms:type ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:customer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b119 ,
         [ a owl:Restriction ;
             owl:onProperty schema:orderDate ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3671,18 +3274,14 @@ mort:ServiceOrder a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:orderStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:seller ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b127 ,
         [ a owl:Restriction ;
             owl:onProperty mort:loanNumber ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty schema:description ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:authorisedBy ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b202 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -3725,9 +3324,7 @@ mort:SettlementStatement a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasPrincipalAmount> ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b97 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3755,9 +3352,7 @@ mort:SettlementStatement a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty mort:subjectProperty ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b160 ,
         [ a owl:Restriction ;
             owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasPrincipalAmount> ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3777,24 +3372,18 @@ mort:TaxComplianceCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b29 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:TaxComplianceSubject ] ,
+        _:b69 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialSubject ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b184 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3864,24 +3453,18 @@ mort:TitleClearCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b30 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:TitleClearSubject ] ,
+        _:b70 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialSubject ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b185 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -3897,30 +3480,16 @@ mort:TitleClearCredential a owl:Class ;
 mort:TitleClearSubject a owl:Class ;
     rdfs:label "Title clear credential subject"@en ;
     skos:definition "The subject of a title clear credential, as it describes the search: the property, whether its title is clear, and the date through which records were searched."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:onProperty mort:titleStatus ;
-            owl:allValuesFrom [ a owl:Class ;
-                    owl:intersectionOf (
-                            skos:Concept
-                            [ a owl:Restriction ;
-                                owl:onProperty skos:inScheme ;
-                                owl:hasValue mort:TitleStatusScheme ]
-                        ) ] ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:searchedThrough ;
-            owl:allValuesFrom xsd:date ] ,
+    rdfs:subClassOf _:b6 ,
+        _:b9 ,
         [ a owl:Restriction ;
             owl:onProperty mort:subjectProperty ;
             owl:allValuesFrom mort:CollateralProperty ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:searchedThrough ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b145 ,
         [ a owl:Restriction ;
             owl:onProperty mort:subjectProperty ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:titleStatus ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b148 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -3936,24 +3505,18 @@ mort:TitleCommitmentCredential a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b31 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:TitleCommitmentSubject ] ,
+        _:b71 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialSubject ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b186 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -4045,9 +3608,7 @@ mort:TrustedIssuerEntry a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:identifier ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:item ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b124 ,
         [ a owl:Restriction ;
             owl:onProperty schema:name ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -4069,9 +3630,7 @@ mort:TrustedIssuerList a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:datePublished ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:validThrough ;
-            owl:allValuesFrom xsd:dateTime ] ,
+        _:b10 ,
         [ a owl:Restriction ;
             owl:onProperty schema:publisher ;
             owl:allValuesFrom mort:NamedOrganization ] ,
@@ -4081,9 +3640,7 @@ mort:TrustedIssuerList a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:itemListElement ;
             owl:allValuesFrom mort:TrustedIssuerEntry ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:about ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b115 ,
         [ a owl:Restriction ;
             owl:onProperty schema:datePublished ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -4093,9 +3650,7 @@ mort:TrustedIssuerList a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:publisher ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:validThrough ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b129 ,
         [ a owl:Restriction ;
             owl:onProperty schema:itemListElement ;
             owl:maxCardinality "64"^^xsd:nonNegativeInteger ] ;
@@ -4105,24 +3660,8 @@ mort:UnderwritingOutcome a owl:Class ;
     rdfs:label "Underwriting outcome"@en ;
     skos:definition "A lender's decision on a mortgage application, written to the borrower's pod, with the automated recommendation it took into account where there was one."@en ;
     rdfs:subClassOf <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision> ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:type ;
-            owl:allValuesFrom [ a owl:Class ;
-                    owl:intersectionOf (
-                            skos:Concept
-                            [ a owl:Restriction ;
-                                owl:onProperty skos:inScheme ;
-                                owl:hasValue mort:AutomatedRecommendationScheme ]
-                        ) ] ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:decisionStatus ;
-            owl:allValuesFrom [ a owl:Class ;
-                    owl:intersectionOf (
-                            skos:Concept
-                            [ a owl:Restriction ;
-                                owl:onProperty skos:inScheme ;
-                                owl:hasValue mort:DecisionStatusScheme ]
-                        ) ] ] ,
+        _:b1 ,
+        _:b2 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:allValuesFrom xsd:dateTime ] ,
@@ -4132,21 +3671,13 @@ mort:UnderwritingOutcome a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/hasApprovedAmount> ;
             owl:allValuesFrom mort:UsDollarAmount ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:creator ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b98 ,
         [ a owl:Restriction ;
             owl:onProperty dcterms:issued ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:decisionStatus ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FND/Relations/Relations/evaluates> ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty dcterms:type ;
-            owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b136 ,
+        _:b162 ,
+        _:b195 ,
         [ a owl:Restriction ;
             owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/hasApprovedAmount> ;
             owl:maxCardinality "1"^^xsd:nonNegativeInteger ] ;
@@ -4184,21 +3715,13 @@ mort:UsPostalAddress a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:streetAddress ;
             owl:allValuesFrom mort:NonEmptyText ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:addressRegion ;
-            owl:allValuesFrom mort:TwoLetterCode ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:postalCode ;
-            owl:allValuesFrom mort:UsZipCode ] ,
+        _:b72 ,
+        _:b73 ,
         [ a owl:Restriction ;
             owl:onProperty schema:addressLocality ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:addressRegion ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty schema:postalCode ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b116 ,
+        _:b125 ,
         [ a owl:Restriction ;
             owl:onProperty schema:streetAddress ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
@@ -4210,9 +3733,7 @@ mort:VerifiedDepositAccount a owl:Class ;
     rdfs:label "Verified deposit account"@en ;
     skos:definition "A deposit account a bank attests, identified by its last four digits only, with its balance. The full account number is never recorded."@en ;
     rdfs:subClassOf schema:DepositAccount ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:accountLast4 ;
-            owl:allValuesFrom mort:LastFourDigits ] ,
+        _:b51 ,
         [ a owl:Restriction ;
             owl:onProperty schema:provider ;
             owl:allValuesFrom mort:NamedOrganization ] ,
@@ -4225,9 +3746,7 @@ mort:VerifiedDepositAccount a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty schema:provider ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:accountLast4 ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
+        _:b131 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -4243,24 +3762,16 @@ mort:ZkOperandAnchor a owl:Class ;
         [ a owl:Restriction ;
             owl:onProperty cred:validUntil ;
             owl:allValuesFrom xsd:dateTime ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSchema ;
-            owl:allValuesFrom owl:Thing ] ,
+        _:b32 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:allValuesFrom mort:CredentialStatusEntry ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:allValuesFrom mort:ZkOperandAnchorSubject ] ,
+        _:b74 ,
         [ a owl:Restriction ;
             owl:onProperty cred:credentialStatus ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:credentialSubject ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty cred:issuer ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+        _:b170 ,
+        _:b187 ,
         [ a owl:Restriction ;
             owl:onProperty cred:validFrom ;
             owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
@@ -4272,15 +3783,9 @@ mort:ZkOperandAnchor a owl:Class ;
 mort:ZkOperandAnchorSubject a owl:Class ;
     rdfs:label "ZK operand anchor subject"@en ;
     skos:definition "The subject of a ZK operand anchor, as it describes them: which hidden field it commits to, and the encoding of that field's value."@en ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:onProperty mort:operandEnc ;
-            owl:allValuesFrom mort:FieldElement ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:field ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
-        [ a owl:Restriction ;
-            owl:onProperty mort:operandEnc ;
-            owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
+    rdfs:subClassOf _:b44 ,
+        _:b137 ,
+        _:b142 ;
     rdfs:isDefinedBy <https://solid-mortgage-vocab.vercel.app/mort> ;
     dcterms:created "2026-12-23"^^xsd:date ;
     dcterms:provenance "solid-mortgage#1" .
@@ -5553,6 +5058,10 @@ vann:preferredNamespaceUri a owl:AnnotationProperty .
 skos:definition a owl:AnnotationProperty .
 
 skos:prefLabel a owl:AnnotationProperty .
+
+sh:message a owl:AnnotationProperty .
+
+sh:nodeKind a owl:AnnotationProperty .
 
 #################################################################
 ### Datatypes
@@ -7006,3 +6515,2280 @@ mort:TurnoverBandScheme a skos:ConceptScheme ;
     skos:definition "The person has taken access back."@en ;
     skos:inScheme mort:ConsentStateScheme ;
     skos:topConceptOf mort:ConsentStateScheme .
+
+#################################################################
+### General axioms
+#################################################################
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AccessAgreement ;
+    owl:annotatedTarget _:b106 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AccessAgreement ;
+    owl:annotatedTarget _:b109 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AccessAgreement ;
+    owl:annotatedTarget _:b194 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AccessConsentReceipt ;
+    owl:annotatedTarget _:b163 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AccessConsentReceipt ;
+    owl:annotatedTarget _:b164 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AccessConsentReceipt ;
+    owl:annotatedTarget _:b204 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AccessConsentReceipt ;
+    owl:annotatedTarget _:b205 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AccessConsentReceipt ;
+    owl:annotatedTarget _:b212 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AccessRequest ;
+    owl:annotatedTarget _:b107 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AccessRequest ;
+    owl:annotatedTarget _:b110 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AddressDataProduct ;
+    owl:annotatedTarget _:b12 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AddressDataProduct ;
+    owl:annotatedTarget _:b111 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AddressDataProduct ;
+    owl:annotatedTarget _:b165 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AddressRecord ;
+    owl:annotatedTarget _:b13 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AddressRecord ;
+    owl:annotatedTarget _:b197 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AdverseActionNotice ;
+    owl:annotatedTarget _:b75 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AdverseActionNotice ;
+    owl:annotatedTarget _:b150 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AgentProfile ;
+    owl:annotatedTarget _:b61 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AppraisalCredential ;
+    owl:annotatedTarget _:b16 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AppraisalCredential ;
+    owl:annotatedTarget _:b34 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AppraisalCredential ;
+    owl:annotatedTarget _:b171 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AppraisedProperty ;
+    owl:annotatedTarget _:b35 ;
+    sh:message "an appraised property must carry its appraised value"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AppraisedProperty ;
+    owl:annotatedTarget _:b220 ;
+    sh:message "an appraised property must carry its appraised value"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AssetCredential ;
+    owl:annotatedTarget _:b17 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AssetCredential ;
+    owl:annotatedTarget _:b36 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:AssetCredential ;
+    owl:annotatedTarget _:b172 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:BeneficialOwnershipCredential ;
+    owl:annotatedTarget _:b18 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:BeneficialOwnershipCredential ;
+    owl:annotatedTarget _:b37 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:BeneficialOwnershipCredential ;
+    owl:annotatedTarget _:b173 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:BeneficialOwnershipSubject ;
+    owl:annotatedTarget _:b41 ;
+    sh:message "between one and eight direct owners (the completeness circuit has eight slots)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:BeneficialOwnershipSubject ;
+    owl:annotatedTarget _:b210 ;
+    sh:message "between one and eight direct owners (the completeness circuit has eight slots)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:BeneficialOwnershipSubject ;
+    owl:annotatedTarget _:b219 ;
+    sh:message "between one and eight direct owners (the completeness circuit has eight slots)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:BorrowerProfile ;
+    owl:annotatedTarget _:b3 ;
+    sh:message "maritalStatus must be a concept from mort:MaritalStatusScheme (URLA section 1a)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:BorrowerProfile ;
+    owl:annotatedTarget _:b139 ;
+    sh:message "maritalStatus must be a concept from mort:MaritalStatusScheme (URLA section 1a)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:BusinessLoanTerms ;
+    owl:annotatedTarget _:b55 ;
+    sh:message "interestRate is the note rate in percent (e.g. 8.25)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:BusinessLoanTerms ;
+    owl:annotatedTarget _:b76 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:BusinessLoanTerms ;
+    owl:annotatedTarget _:b120 ;
+    sh:message "interestRate is the note rate in percent (e.g. 8.25)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:BusinessLoanTerms ;
+    owl:annotatedTarget _:b151 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CashFlowAssessment ;
+    owl:annotatedTarget _:b77 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CashFlowAssessment ;
+    owl:annotatedTarget _:b99 ;
+    sh:message "the borrower's WebID"@en ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CashFlowAssessment ;
+    owl:annotatedTarget _:b211 ;
+    sh:message "the pod resources the measures were taken from"@en ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CashFlowCredential ;
+    owl:annotatedTarget _:b19 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CashFlowCredential ;
+    owl:annotatedTarget _:b38 ;
+    sh:message "credentialSubject must be the borrower WebID (holder binding)"@en ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CashFlowCredential ;
+    owl:annotatedTarget _:b168 ;
+    sh:message "credentialSubject must be the borrower WebID (holder binding)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CashFlowCredential ;
+    owl:annotatedTarget _:b174 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CashFlowRecord ;
+    owl:annotatedTarget _:b78 ;
+    sh:message "the bank's WebID"@en ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CashFlowRecord ;
+    owl:annotatedTarget _:b100 ;
+    sh:message "the account holder's WebID"@en ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CashFlowSubject ;
+    owl:annotatedTarget _:b63 ;
+    sh:message "nsf90Count must fit its ZK budget (0..99 returned payments)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CashFlowSubject ;
+    owl:annotatedTarget _:b64 ;
+    sh:message "cashFlowScoreValue must fit its 3-digit ZK budget (300..850)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CashFlowSubject ;
+    owl:annotatedTarget _:b134 ;
+    sh:message "cashFlowScoreValue must fit its 3-digit ZK budget (300..850)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CashFlowSubject ;
+    owl:annotatedTarget _:b141 ;
+    sh:message "nsf90Count must fit its ZK budget (0..99 returned payments)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CddDecisionRecord ;
+    owl:annotatedTarget _:b79 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CddDecisionRecord ;
+    owl:annotatedTarget _:b101 ;
+    sh:message "the customer entity's WebID"@en ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CddDecisionRecord ;
+    owl:annotatedTarget _:b216 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClaimCase ;
+    owl:annotatedTarget _:b112 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClaimCase ;
+    owl:annotatedTarget _:b118 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClaimCase ;
+    owl:annotatedTarget _:b198 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClaimCase ;
+    owl:annotatedTarget _:b201 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClosedEndCreditDisclosure ;
+    owl:annotatedTarget _:b66 ;
+    sh:message "the demo's small-dollar loans stay at or under a 36% APR"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClosedEndCreditDisclosure ;
+    owl:annotatedTarget _:b80 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClosedEndCreditDisclosure ;
+    owl:annotatedTarget _:b132 ;
+    sh:message "the demo's small-dollar loans stay at or under a 36% APR"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClosedEndCreditDisclosure ;
+    owl:annotatedTarget _:b152 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClosingDisclosure ;
+    owl:annotatedTarget _:b56 ;
+    sh:message "interestRate is the note rate in percent (e.g. 6.5)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClosingDisclosure ;
+    owl:annotatedTarget _:b81 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClosingDisclosure ;
+    owl:annotatedTarget _:b121 ;
+    sh:message "interestRate is the note rate in percent (e.g. 6.5)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClosingDisclosure ;
+    owl:annotatedTarget _:b153 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClosingRecord ;
+    owl:annotatedTarget _:b57 ;
+    sh:message "interestRate is the note rate in percent (e.g. 6.125)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClosingRecord ;
+    owl:annotatedTarget _:b122 ;
+    sh:message "interestRate is the note rate in percent (e.g. 6.125)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ClosingRecord ;
+    owl:annotatedTarget _:b154 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CredentialPointer ;
+    owl:annotatedTarget _:b82 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CredentialPointer ;
+    owl:annotatedTarget _:b102 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CredentialPointer ;
+    owl:annotatedTarget _:b128 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CredentialStatusEntry ;
+    owl:annotatedTarget _:b67 ;
+    sh:message "statusListIndex must be a non-negative integer string"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CredentialStatusEntry ;
+    owl:annotatedTarget _:b68 ;
+    sh:message "statusPurpose must be revocation or suspension"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CredentialStatusEntry ;
+    owl:annotatedTarget _:b190 ;
+    sh:message "statusListCredential must be the http(s) IRI of the status list credential"@en ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CredentialStatusEntry ;
+    owl:annotatedTarget _:b191 ;
+    sh:message "statusListIndex must be a non-negative integer string"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CredentialStatusEntry ;
+    owl:annotatedTarget _:b192 ;
+    sh:message "statusPurpose must be revocation or suspension"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CreditReport ;
+    owl:annotatedTarget _:b83 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CreditReport ;
+    owl:annotatedTarget _:b133 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CreditReport ;
+    owl:annotatedTarget _:b155 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CreditScoreCredential ;
+    owl:annotatedTarget _:b20 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CreditScoreCredential ;
+    owl:annotatedTarget _:b40 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CreditScoreCredential ;
+    owl:annotatedTarget _:b175 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CreditScoreNotice ;
+    owl:annotatedTarget _:b84 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CreditScoreNotice ;
+    owl:annotatedTarget _:b156 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CreditScoreSubject ;
+    owl:annotatedTarget _:b7 ;
+    sh:message "scoreModel must be a concept from mort:ScoreModelScheme"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CreditScoreSubject ;
+    owl:annotatedTarget _:b46 ;
+    sh:message "totalMonthlyDebtUsd must fit decision 0005's 4-digit budget (0..9999 whole USD/month)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CreditScoreSubject ;
+    owl:annotatedTarget _:b65 ;
+    sh:message "creditScoreValue must fit decision 0005's 3-digit budget (300..850)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CreditScoreSubject ;
+    owl:annotatedTarget _:b135 ;
+    sh:message "creditScoreValue must fit decision 0005's 3-digit budget (300..850)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CreditScoreSubject ;
+    owl:annotatedTarget _:b144 ;
+    sh:message "scoreModel must be a concept from mort:ScoreModelScheme"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:CreditScoreSubject ;
+    owl:annotatedTarget _:b149 ;
+    sh:message "totalMonthlyDebtUsd must fit decision 0005's 4-digit budget (0..9999 whole USD/month)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:DamageReport ;
+    owl:annotatedTarget _:b85 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:DamageReport ;
+    owl:annotatedTarget _:b113 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:DamageReport ;
+    owl:annotatedTarget _:b214 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:DeliveredDocument ;
+    owl:annotatedTarget _:b86 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:DeliveredDocument ;
+    owl:annotatedTarget _:b200 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:EmploymentIncomeCredential ;
+    owl:annotatedTarget _:b21 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:EmploymentIncomeCredential ;
+    owl:annotatedTarget _:b42 ;
+    sh:message "credentialSubject must be the borrower WebID (holder binding, decision 0012)"@en ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:EmploymentIncomeCredential ;
+    owl:annotatedTarget _:b169 ;
+    sh:message "credentialSubject must be the borrower WebID (holder binding, decision 0012)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:EmploymentIncomeCredential ;
+    owl:annotatedTarget _:b176 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:EmploymentIncomeSubject ;
+    owl:annotatedTarget _:b45 ;
+    sh:message "monthlyGrossIncomeUsd must fit decision 0005's 4-digit budget (0..9999 whole USD/month)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:EmploymentIncomeSubject ;
+    owl:annotatedTarget _:b140 ;
+    sh:message "monthlyGrossIncomeUsd must fit decision 0005's 4-digit budget (0..9999 whole USD/month)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:EscrowAccountStatement ;
+    owl:annotatedTarget _:b87 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:EscrowAccountStatement ;
+    owl:annotatedTarget _:b157 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:EvidenceOfInsuranceCredential ;
+    owl:annotatedTarget _:b22 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:EvidenceOfInsuranceCredential ;
+    owl:annotatedTarget _:b43 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:EvidenceOfInsuranceCredential ;
+    owl:annotatedTarget _:b177 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:GrantPermission ;
+    owl:annotatedTarget _:b108 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:GrantPermission ;
+    owl:annotatedTarget _:b213 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:IdentityCheck ;
+    owl:annotatedTarget _:b208 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:IdentityCredential ;
+    owl:annotatedTarget _:b23 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:IdentityCredential ;
+    owl:annotatedTarget _:b48 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:IdentityCredential ;
+    owl:annotatedTarget _:b178 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:IdentitySubject ;
+    owl:annotatedTarget _:b52 ;
+    sh:message "taxIdLast4 is exactly four digits; the full identifier never enters the pod"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:IdentitySubject ;
+    owl:annotatedTarget _:b147 ;
+    sh:message "taxIdLast4 is exactly four digits; the full identifier never enters the pod"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:IllustrativeLei ;
+    owl:annotatedTarget _:b8 ;
+    sh:message "every LEI in the demo is a flagged illustrative value, never a real GLEIF-issued one"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:IllustrativeLei ;
+    owl:annotatedTarget _:b53 ;
+    sh:message "an LEI is 20 characters (ISO 17442): 18 alphanumerics and two check digits"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:IllustrativeLei ;
+    owl:annotatedTarget _:b138 ;
+    sh:message "every LEI in the demo is a flagged illustrative value, never a real GLEIF-issued one"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:IllustrativeLei ;
+    owl:annotatedTarget _:b166 ;
+    sh:message "an LEI is 20 characters (ISO 17442): 18 alphanumerics and two check digits"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:InboxMessage ;
+    owl:annotatedTarget _:b4 ;
+    sh:message "dcterms:type must be a concept from mort:MessageKindScheme"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:InboxMessage ;
+    owl:annotatedTarget _:b33 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:InboxMessage ;
+    owl:annotatedTarget _:b103 ;
+    sh:message "dcterms:type must be a concept from mort:MessageKindScheme"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:InboxMessage ;
+    owl:annotatedTarget _:b189 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:InboxMessage ;
+    owl:annotatedTarget _:b206 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:KycAttestationCredential ;
+    owl:annotatedTarget _:b11 ;
+    sh:message "a KYC attestation must say when it lapses"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:KycAttestationCredential ;
+    owl:annotatedTarget _:b24 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:KycAttestationCredential ;
+    owl:annotatedTarget _:b39 ;
+    sh:message "a KYC attestation must carry a status entry so its issuer can withdraw it"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:KycAttestationCredential ;
+    owl:annotatedTarget _:b49 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:KycAttestationCredential ;
+    owl:annotatedTarget _:b167 ;
+    sh:message "a KYC attestation must carry a status entry so its issuer can withdraw it"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:KycAttestationCredential ;
+    owl:annotatedTarget _:b179 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:KycAttestationCredential ;
+    owl:annotatedTarget _:b188 ;
+    sh:message "a KYC attestation must say when it lapses"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:KycAttestationSubject ;
+    owl:annotatedTarget _:b47 ;
+    sh:message "a KYC attestation names at least one check it ran"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:KycAttestationSubject ;
+    owl:annotatedTarget _:b209 ;
+    sh:message "a KYC attestation names at least one check it ran"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:KycAttestationSubject ;
+    owl:annotatedTarget _:b217 ;
+    sh:message "a KYC attestation names at least one check it ran"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:LoanEstimate ;
+    owl:annotatedTarget _:b58 ;
+    sh:message "interestRate is the note rate in percent (e.g. 6.5)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:LoanEstimate ;
+    owl:annotatedTarget _:b88 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:LoanEstimate ;
+    owl:annotatedTarget _:b123 ;
+    sh:message "interestRate is the note rate in percent (e.g. 6.5)"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:LoanEstimate ;
+    owl:annotatedTarget _:b158 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:LoanPaymentHistory ;
+    owl:annotatedTarget _:b146 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:LoanTransferNotice ;
+    owl:annotatedTarget _:b5 ;
+    sh:message "dcterms:type must be a concept from mort:NoticeKindScheme"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:LoanTransferNotice ;
+    owl:annotatedTarget _:b89 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:LoanTransferNotice ;
+    owl:annotatedTarget _:b104 ;
+    sh:message "dcterms:type must be a concept from mort:NoticeKindScheme"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:LoanTransferNotice ;
+    owl:annotatedTarget _:b159 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:MortgageApplication ;
+    owl:annotatedTarget _:b0 ;
+    sh:message "dcterms:type values must be URLA-aligned FIBO named individuals"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:MortgageApplication ;
+    owl:annotatedTarget _:b161 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:MortgageApplication ;
+    owl:annotatedTarget _:b207 ;
+    sh:message "dcterms:type values must be URLA-aligned FIBO named individuals"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:MortgageApplication ;
+    owl:annotatedTarget _:b221 ;
+    sh:message "dcterms:type values must be URLA-aligned FIBO named individuals"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:MotorIncidentReport ;
+    owl:annotatedTarget _:b90 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:MotorIncidentReport ;
+    owl:annotatedTarget _:b203 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:MotorIncidentReport ;
+    owl:annotatedTarget _:b215 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:MotorPolicyCredential ;
+    owl:annotatedTarget _:b25 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:MotorPolicyCredential ;
+    owl:annotatedTarget _:b54 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:MotorPolicyCredential ;
+    owl:annotatedTarget _:b180 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:OfficerAuthorisationCredential ;
+    owl:annotatedTarget _:b26 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:OfficerAuthorisationCredential ;
+    owl:annotatedTarget _:b59 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:OfficerAuthorisationCredential ;
+    owl:annotatedTarget _:b181 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:OrganisationalIdentityCredential ;
+    owl:annotatedTarget _:b27 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:OrganisationalIdentityCredential ;
+    owl:annotatedTarget _:b60 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:OrganisationalIdentityCredential ;
+    owl:annotatedTarget _:b182 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:OtherPartyDetails ;
+    owl:annotatedTarget _:b91 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:PaymentMandate ;
+    owl:annotatedTarget _:b92 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:PaymentMandate ;
+    owl:annotatedTarget _:b143 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:PayoutInstruction ;
+    owl:annotatedTarget _:b50 ;
+    sh:message "accountLast4 must be exactly four digits; the full card number never enters the pod"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:PayoutInstruction ;
+    owl:annotatedTarget _:b93 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:PayoutInstruction ;
+    owl:annotatedTarget _:b130 ;
+    sh:message "accountLast4 must be exactly four digits; the full card number never enters the pod"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:PodDataService ;
+    owl:annotatedTarget _:b105 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ProfiledAgent ;
+    owl:annotatedTarget _:b14 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ProfiledAgent ;
+    owl:annotatedTarget _:b15 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ProfiledAgent ;
+    owl:annotatedTarget _:b196 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ProfiledAgent ;
+    owl:annotatedTarget _:b199 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:PurchaseAgreement ;
+    owl:annotatedTarget _:b117 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:RecordedInstrument ;
+    owl:annotatedTarget _:b193 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:RecordingReceipt ;
+    owl:annotatedTarget _:b94 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:RecordingReceipt ;
+    owl:annotatedTarget _:b218 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:RepairEstimate ;
+    owl:annotatedTarget _:b95 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:RepairEstimate ;
+    owl:annotatedTarget _:b114 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:RepairInvoice ;
+    owl:annotatedTarget _:b96 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:RepairInvoice ;
+    owl:annotatedTarget _:b126 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:RepaymentHistoryCredential ;
+    owl:annotatedTarget _:b28 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:RepaymentHistoryCredential ;
+    owl:annotatedTarget _:b62 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:RepaymentHistoryCredential ;
+    owl:annotatedTarget _:b183 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ServiceOrder ;
+    owl:annotatedTarget _:b119 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ServiceOrder ;
+    owl:annotatedTarget _:b127 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ServiceOrder ;
+    owl:annotatedTarget _:b202 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:SettlementStatement ;
+    owl:annotatedTarget _:b97 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:SettlementStatement ;
+    owl:annotatedTarget _:b160 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TaxComplianceCredential ;
+    owl:annotatedTarget _:b29 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TaxComplianceCredential ;
+    owl:annotatedTarget _:b69 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TaxComplianceCredential ;
+    owl:annotatedTarget _:b184 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TitleClearCredential ;
+    owl:annotatedTarget _:b30 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TitleClearCredential ;
+    owl:annotatedTarget _:b70 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TitleClearCredential ;
+    owl:annotatedTarget _:b185 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TitleClearSubject ;
+    owl:annotatedTarget _:b6 ;
+    sh:message "titleStatus must be a concept from mort:TitleStatusScheme"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TitleClearSubject ;
+    owl:annotatedTarget _:b9 ;
+    sh:message "searchedThrough is the effective xsd:date through which public records were searched"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TitleClearSubject ;
+    owl:annotatedTarget _:b145 ;
+    sh:message "searchedThrough is the effective xsd:date through which public records were searched"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TitleClearSubject ;
+    owl:annotatedTarget _:b148 ;
+    sh:message "titleStatus must be a concept from mort:TitleStatusScheme"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TitleCommitmentCredential ;
+    owl:annotatedTarget _:b31 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TitleCommitmentCredential ;
+    owl:annotatedTarget _:b71 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TitleCommitmentCredential ;
+    owl:annotatedTarget _:b186 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TrustedIssuerEntry ;
+    owl:annotatedTarget _:b124 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TrustedIssuerList ;
+    owl:annotatedTarget _:b10 ;
+    sh:message "a trusted-issuer list must say until when it is in force"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TrustedIssuerList ;
+    owl:annotatedTarget _:b115 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:TrustedIssuerList ;
+    owl:annotatedTarget _:b129 ;
+    sh:message "a trusted-issuer list must say until when it is in force"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:UnderwritingOutcome ;
+    owl:annotatedTarget _:b1 ;
+    sh:message "the AUS recommendation must be a FIBO UnderwritingDecision named individual"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:UnderwritingOutcome ;
+    owl:annotatedTarget _:b2 ;
+    sh:message "decisionStatus must be a concept from mort:DecisionStatusScheme"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:UnderwritingOutcome ;
+    owl:annotatedTarget _:b98 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:UnderwritingOutcome ;
+    owl:annotatedTarget _:b136 ;
+    sh:message "decisionStatus must be a concept from mort:DecisionStatusScheme"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:UnderwritingOutcome ;
+    owl:annotatedTarget _:b162 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:UnderwritingOutcome ;
+    owl:annotatedTarget _:b195 ;
+    sh:message "the AUS recommendation must be a FIBO UnderwritingDecision named individual"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:UsPostalAddress ;
+    owl:annotatedTarget _:b72 ;
+    sh:message "addressRegion must be a two-letter US state code"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:UsPostalAddress ;
+    owl:annotatedTarget _:b73 ;
+    sh:message "postalCode must be a US ZIP or ZIP+4"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:UsPostalAddress ;
+    owl:annotatedTarget _:b116 ;
+    sh:message "addressRegion must be a two-letter US state code"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:UsPostalAddress ;
+    owl:annotatedTarget _:b125 ;
+    sh:message "postalCode must be a US ZIP or ZIP+4"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:VerifiedDepositAccount ;
+    owl:annotatedTarget _:b51 ;
+    sh:message "accountLast4 must be exactly four digits"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:VerifiedDepositAccount ;
+    owl:annotatedTarget _:b131 ;
+    sh:message "accountLast4 must be exactly four digits"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ZkOperandAnchor ;
+    owl:annotatedTarget _:b32 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ZkOperandAnchor ;
+    owl:annotatedTarget _:b74 ;
+    sh:message "credentialSubject must be the holder WebID the verifier matches against the DPoP-bound session"@en ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ZkOperandAnchor ;
+    owl:annotatedTarget _:b170 ;
+    sh:message "credentialSubject must be the holder WebID the verifier matches against the DPoP-bound session"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ZkOperandAnchor ;
+    owl:annotatedTarget _:b187 ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ZkOperandAnchorSubject ;
+    owl:annotatedTarget _:b44 ;
+    sh:message "operandEnc must be a 0x-prefixed lowercase hex field element"@en ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ZkOperandAnchorSubject ;
+    owl:annotatedTarget _:b137 ;
+    sh:message "field must be one of decision 0005's ZK scaled-unit field IRIs, or a business KYB ownership field"@en ;
+    sh:nodeKind sh:IRI ] .
+
+[ a owl:Axiom ;
+    owl:annotatedProperty rdfs:subClassOf ;
+    owl:annotatedSource mort:ZkOperandAnchorSubject ;
+    owl:annotatedTarget _:b142 ;
+    sh:message "operandEnc must be a 0x-prefixed lowercase hex field element"@en ] .
+
+_:b0 a owl:Restriction ;
+    owl:onProperty dcterms:type ;
+    owl:allValuesFrom [ a owl:Class ;
+            owl:intersectionOf (
+                    skos:Concept
+                    [ a owl:Restriction ;
+                        owl:onProperty skos:inScheme ;
+                        owl:hasValue mort:ApplicationFacetScheme ]
+                ) ] .
+
+_:b1 a owl:Restriction ;
+    owl:onProperty dcterms:type ;
+    owl:allValuesFrom [ a owl:Class ;
+            owl:intersectionOf (
+                    skos:Concept
+                    [ a owl:Restriction ;
+                        owl:onProperty skos:inScheme ;
+                        owl:hasValue mort:AutomatedRecommendationScheme ]
+                ) ] .
+
+_:b2 a owl:Restriction ;
+    owl:onProperty mort:decisionStatus ;
+    owl:allValuesFrom [ a owl:Class ;
+            owl:intersectionOf (
+                    skos:Concept
+                    [ a owl:Restriction ;
+                        owl:onProperty skos:inScheme ;
+                        owl:hasValue mort:DecisionStatusScheme ]
+                ) ] .
+
+_:b3 a owl:Restriction ;
+    owl:onProperty mort:maritalStatus ;
+    owl:allValuesFrom [ a owl:Class ;
+            owl:intersectionOf (
+                    skos:Concept
+                    [ a owl:Restriction ;
+                        owl:onProperty skos:inScheme ;
+                        owl:hasValue mort:MaritalStatusScheme ]
+                ) ] .
+
+_:b4 a owl:Restriction ;
+    owl:onProperty dcterms:type ;
+    owl:allValuesFrom [ a owl:Class ;
+            owl:intersectionOf (
+                    skos:Concept
+                    [ a owl:Restriction ;
+                        owl:onProperty skos:inScheme ;
+                        owl:hasValue mort:MessageKindScheme ]
+                ) ] .
+
+_:b5 a owl:Restriction ;
+    owl:onProperty dcterms:type ;
+    owl:allValuesFrom [ a owl:Class ;
+            owl:intersectionOf (
+                    skos:Concept
+                    [ a owl:Restriction ;
+                        owl:onProperty skos:inScheme ;
+                        owl:hasValue mort:NoticeKindScheme ]
+                ) ] .
+
+_:b6 a owl:Restriction ;
+    owl:onProperty mort:titleStatus ;
+    owl:allValuesFrom [ a owl:Class ;
+            owl:intersectionOf (
+                    skos:Concept
+                    [ a owl:Restriction ;
+                        owl:onProperty skos:inScheme ;
+                        owl:hasValue mort:TitleStatusScheme ]
+                ) ] .
+
+_:b7 a owl:Restriction ;
+    owl:onProperty mort:scoreModel ;
+    owl:allValuesFrom [ a owl:Class ;
+            owl:oneOf ( mort:ScoreModel-FICO8 ) ] .
+
+_:b8 a owl:Restriction ;
+    owl:onProperty mort:isIllustrativeLei ;
+    owl:allValuesFrom xsd:boolean .
+
+_:b9 a owl:Restriction ;
+    owl:onProperty mort:searchedThrough ;
+    owl:allValuesFrom xsd:date .
+
+_:b10 a owl:Restriction ;
+    owl:onProperty schema:validThrough ;
+    owl:allValuesFrom xsd:dateTime .
+
+_:b11 a owl:Restriction ;
+    owl:onProperty cred:validUntil ;
+    owl:allValuesFrom xsd:dateTime .
+
+_:b12 a owl:Restriction ;
+    owl:onProperty <http://www.w3.org/ns/odrl/2/hasPolicy> ;
+    owl:allValuesFrom owl:Thing .
+
+_:b13 a owl:Restriction ;
+    owl:onProperty prov:wasDerivedFrom ;
+    owl:allValuesFrom owl:Thing .
+
+_:b14 a owl:Restriction ;
+    owl:onProperty <https://w3id.org/security#assertionMethod> ;
+    owl:allValuesFrom owl:Thing .
+
+_:b15 a owl:Restriction ;
+    owl:onProperty <https://w3id.org/security#verificationMethod> ;
+    owl:allValuesFrom owl:Thing .
+
+_:b16 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b17 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b18 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b19 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b20 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b21 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b22 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b23 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b24 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b25 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b26 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b27 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b28 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b29 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b30 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b31 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b32 a owl:Restriction ;
+    owl:onProperty cred:credentialSchema ;
+    owl:allValuesFrom owl:Thing .
+
+_:b33 a owl:Restriction ;
+    owl:onProperty <https://www.w3.org/ns/activitystreams#object> ;
+    owl:allValuesFrom owl:Thing .
+
+_:b34 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:AppraisalSubject .
+
+_:b35 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Assessments/hasEstimatedValue> ;
+    owl:allValuesFrom mort:AppraisedDollarValue .
+
+_:b36 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:AssetSubject .
+
+_:b37 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:BeneficialOwnershipSubject .
+
+_:b38 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:CashFlowSubject .
+
+_:b39 a owl:Restriction ;
+    owl:onProperty cred:credentialStatus ;
+    owl:allValuesFrom mort:CredentialStatusEntry .
+
+_:b40 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:CreditScoreSubject .
+
+_:b41 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/OwnershipParties/hasDirectOwnership> ;
+    owl:allValuesFrom mort:DirectOwnership .
+
+_:b42 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:EmploymentIncomeSubject .
+
+_:b43 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:EvidenceOfInsuranceSubject .
+
+_:b44 a owl:Restriction ;
+    owl:onProperty mort:operandEnc ;
+    owl:allValuesFrom mort:FieldElement .
+
+_:b45 a owl:Restriction ;
+    owl:onProperty mort:monthlyGrossIncomeUsd ;
+    owl:allValuesFrom mort:FourDigitDollars .
+
+_:b46 a owl:Restriction ;
+    owl:onProperty mort:totalMonthlyDebtUsd ;
+    owl:allValuesFrom mort:FourDigitDollars .
+
+_:b47 a owl:Restriction ;
+    owl:onProperty mort:identityCheck ;
+    owl:allValuesFrom mort:IdentityCheck .
+
+_:b48 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:IdentitySubject .
+
+_:b49 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:KycAttestationSubject .
+
+_:b50 a owl:Restriction ;
+    owl:onProperty mort:accountLast4 ;
+    owl:allValuesFrom mort:LastFourDigits .
+
+_:b51 a owl:Restriction ;
+    owl:onProperty mort:accountLast4 ;
+    owl:allValuesFrom mort:LastFourDigits .
+
+_:b52 a owl:Restriction ;
+    owl:onProperty mort:taxIdLast4 ;
+    owl:allValuesFrom mort:LastFourDigits .
+
+_:b53 a owl:Restriction ;
+    owl:onProperty <https://www.omg.org/spec/Commons/TextDatatype/hasTextValue> ;
+    owl:allValuesFrom mort:LeiCode .
+
+_:b54 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:MotorPolicySubject .
+
+_:b55 a owl:Restriction ;
+    owl:onProperty schema:interestRate ;
+    owl:allValuesFrom mort:NoteRatePercent .
+
+_:b56 a owl:Restriction ;
+    owl:onProperty schema:interestRate ;
+    owl:allValuesFrom mort:NoteRatePercent .
+
+_:b57 a owl:Restriction ;
+    owl:onProperty schema:interestRate ;
+    owl:allValuesFrom mort:NoteRatePercent .
+
+_:b58 a owl:Restriction ;
+    owl:onProperty schema:interestRate ;
+    owl:allValuesFrom mort:NoteRatePercent .
+
+_:b59 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:OfficerAuthorisationSubject .
+
+_:b60 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:OrganisationalIdentitySubject .
+
+_:b61 a owl:Restriction ;
+    owl:onProperty foaf:primaryTopic ;
+    owl:allValuesFrom mort:ProfiledAgent .
+
+_:b62 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:RepaymentHistorySubject .
+
+_:b63 a owl:Restriction ;
+    owl:onProperty mort:nsf90Count ;
+    owl:allValuesFrom mort:ReturnedPaymentCount .
+
+_:b64 a owl:Restriction ;
+    owl:onProperty mort:cashFlowScoreValue ;
+    owl:allValuesFrom mort:ScoreRange .
+
+_:b65 a owl:Restriction ;
+    owl:onProperty mort:creditScoreValue ;
+    owl:allValuesFrom mort:ScoreRange .
+
+_:b66 a owl:Restriction ;
+    owl:onProperty mort:annualPercentageRate ;
+    owl:allValuesFrom mort:SmallLoanAnnualRate .
+
+_:b67 a owl:Restriction ;
+    owl:onProperty <https://www.w3.org/ns/credentials/status#statusListIndex> ;
+    owl:allValuesFrom mort:StatusListIndex .
+
+_:b68 a owl:Restriction ;
+    owl:onProperty <https://www.w3.org/ns/credentials/status#statusPurpose> ;
+    owl:allValuesFrom mort:StatusPurpose .
+
+_:b69 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:TaxComplianceSubject .
+
+_:b70 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:TitleClearSubject .
+
+_:b71 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:TitleCommitmentSubject .
+
+_:b72 a owl:Restriction ;
+    owl:onProperty schema:addressRegion ;
+    owl:allValuesFrom mort:TwoLetterCode .
+
+_:b73 a owl:Restriction ;
+    owl:onProperty schema:postalCode ;
+    owl:allValuesFrom mort:UsZipCode .
+
+_:b74 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:allValuesFrom mort:ZkOperandAnchorSubject .
+
+_:b75 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b76 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b77 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b78 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b79 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b80 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b81 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b82 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b83 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b84 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b85 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b86 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b87 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b88 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b89 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b90 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b91 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b92 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b93 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b94 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b95 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b96 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b97 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b98 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b99 a owl:Restriction ;
+    owl:onProperty dcterms:subject ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b100 a owl:Restriction ;
+    owl:onProperty dcterms:subject ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b101 a owl:Restriction ;
+    owl:onProperty dcterms:subject ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b102 a owl:Restriction ;
+    owl:onProperty dcterms:type ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b103 a owl:Restriction ;
+    owl:onProperty dcterms:type ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b104 a owl:Restriction ;
+    owl:onProperty dcterms:type ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b105 a owl:Restriction ;
+    owl:onProperty dcat:endpointURL ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b106 a owl:Restriction ;
+    owl:onProperty <http://www.w3.org/ns/odrl/2/assignee> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b107 a owl:Restriction ;
+    owl:onProperty <http://www.w3.org/ns/odrl/2/assignee> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b108 a owl:Restriction ;
+    owl:onProperty <http://www.w3.org/ns/odrl/2/assignee> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b109 a owl:Restriction ;
+    owl:onProperty <http://www.w3.org/ns/odrl/2/assigner> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b110 a owl:Restriction ;
+    owl:onProperty <http://www.w3.org/ns/odrl/2/assigner> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b111 a owl:Restriction ;
+    owl:onProperty <https://ekgf.github.io/dprod/dataProductOwner> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b112 a owl:Restriction ;
+    owl:onProperty schema:about ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b113 a owl:Restriction ;
+    owl:onProperty schema:about ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b114 a owl:Restriction ;
+    owl:onProperty schema:about ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b115 a owl:Restriction ;
+    owl:onProperty schema:about ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b116 a owl:Restriction ;
+    owl:onProperty schema:addressRegion ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b117 a owl:Restriction ;
+    owl:onProperty schema:buyer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b118 a owl:Restriction ;
+    owl:onProperty schema:customer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b119 a owl:Restriction ;
+    owl:onProperty schema:customer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b120 a owl:Restriction ;
+    owl:onProperty schema:interestRate ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b121 a owl:Restriction ;
+    owl:onProperty schema:interestRate ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b122 a owl:Restriction ;
+    owl:onProperty schema:interestRate ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b123 a owl:Restriction ;
+    owl:onProperty schema:interestRate ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b124 a owl:Restriction ;
+    owl:onProperty schema:item ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b125 a owl:Restriction ;
+    owl:onProperty schema:postalCode ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b126 a owl:Restriction ;
+    owl:onProperty schema:referencesOrder ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b127 a owl:Restriction ;
+    owl:onProperty schema:seller ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b128 a owl:Restriction ;
+    owl:onProperty schema:url ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b129 a owl:Restriction ;
+    owl:onProperty schema:validThrough ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b130 a owl:Restriction ;
+    owl:onProperty mort:accountLast4 ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b131 a owl:Restriction ;
+    owl:onProperty mort:accountLast4 ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b132 a owl:Restriction ;
+    owl:onProperty mort:annualPercentageRate ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b133 a owl:Restriction ;
+    owl:onProperty mort:authorisedBy ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b134 a owl:Restriction ;
+    owl:onProperty mort:cashFlowScoreValue ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b135 a owl:Restriction ;
+    owl:onProperty mort:creditScoreValue ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b136 a owl:Restriction ;
+    owl:onProperty mort:decisionStatus ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b137 a owl:Restriction ;
+    owl:onProperty mort:field ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b138 a owl:Restriction ;
+    owl:onProperty mort:isIllustrativeLei ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b139 a owl:Restriction ;
+    owl:onProperty mort:maritalStatus ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b140 a owl:Restriction ;
+    owl:onProperty mort:monthlyGrossIncomeUsd ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b141 a owl:Restriction ;
+    owl:onProperty mort:nsf90Count ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b142 a owl:Restriction ;
+    owl:onProperty mort:operandEnc ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b143 a owl:Restriction ;
+    owl:onProperty mort:payee ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b144 a owl:Restriction ;
+    owl:onProperty mort:scoreModel ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b145 a owl:Restriction ;
+    owl:onProperty mort:searchedThrough ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b146 a owl:Restriction ;
+    owl:onProperty mort:servicedLoan ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b147 a owl:Restriction ;
+    owl:onProperty mort:taxIdLast4 ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b148 a owl:Restriction ;
+    owl:onProperty mort:titleStatus ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b149 a owl:Restriction ;
+    owl:onProperty mort:totalMonthlyDebtUsd ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b150 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b151 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b152 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b153 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b154 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b155 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b156 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b157 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b158 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b159 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b160 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b161 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Reporting/isSubmittedBy> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b162 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FND/Relations/Relations/evaluates> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b163 a owl:Restriction ;
+    owl:onProperty <https://w3id.org/dpv#hasDataController> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b164 a owl:Restriction ;
+    owl:onProperty <https://w3id.org/dpv#hasDataSubject> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b165 a owl:Restriction ;
+    owl:onProperty <https://w3id.org/dpv#hasPurpose> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b166 a owl:Restriction ;
+    owl:onProperty <https://www.omg.org/spec/Commons/TextDatatype/hasTextValue> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b167 a owl:Restriction ;
+    owl:onProperty cred:credentialStatus ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b168 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b169 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b170 a owl:Restriction ;
+    owl:onProperty cred:credentialSubject ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b171 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b172 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b173 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b174 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b175 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b176 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b177 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b178 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b179 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b180 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b181 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b182 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b183 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b184 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b185 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b186 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b187 a owl:Restriction ;
+    owl:onProperty cred:issuer ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b188 a owl:Restriction ;
+    owl:onProperty cred:validUntil ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b189 a owl:Restriction ;
+    owl:onProperty <https://www.w3.org/ns/activitystreams#actor> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b190 a owl:Restriction ;
+    owl:onProperty <https://www.w3.org/ns/credentials/status#statusListCredential> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b191 a owl:Restriction ;
+    owl:onProperty <https://www.w3.org/ns/credentials/status#statusListIndex> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b192 a owl:Restriction ;
+    owl:onProperty <https://www.w3.org/ns/credentials/status#statusPurpose> ;
+    owl:cardinality "1"^^xsd:nonNegativeInteger .
+
+_:b193 a owl:Restriction ;
+    owl:onProperty dcterms:creator ;
+    owl:maxCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b194 a owl:Restriction ;
+    owl:onProperty dcterms:source ;
+    owl:maxCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b195 a owl:Restriction ;
+    owl:onProperty dcterms:type ;
+    owl:maxCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b196 a owl:Restriction ;
+    owl:onProperty <http://www.w3.org/ns/ldp#inbox> ;
+    owl:maxCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b197 a owl:Restriction ;
+    owl:onProperty <http://www.w3.org/ns/odrl/2/hasPolicy> ;
+    owl:maxCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b198 a owl:Restriction ;
+    owl:onProperty <http://www.w3.org/ns/odrl/2/hasPolicy> ;
+    owl:maxCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b199 a owl:Restriction ;
+    owl:onProperty <http://www.w3.org/ns/pim/space#storage> ;
+    owl:maxCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b200 a owl:Restriction ;
+    owl:onProperty schema:about ;
+    owl:maxCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b201 a owl:Restriction ;
+    owl:onProperty schema:acceptedOffer ;
+    owl:maxCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b202 a owl:Restriction ;
+    owl:onProperty mort:authorisedBy ;
+    owl:maxCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b203 a owl:Restriction ;
+    owl:onProperty mort:otherParty ;
+    owl:maxCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b204 a owl:Restriction ;
+    owl:onProperty <https://w3id.org/dpv#hasPolicy> ;
+    owl:maxCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b205 a owl:Restriction ;
+    owl:onProperty <https://w3id.org/dpv#hasPurpose> ;
+    owl:maxCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b206 a owl:Restriction ;
+    owl:onProperty <https://www.w3.org/ns/activitystreams#inReplyTo> ;
+    owl:maxCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b207 a owl:Restriction ;
+    owl:onProperty dcterms:type ;
+    owl:maxCardinality "4"^^xsd:nonNegativeInteger .
+
+_:b208 a owl:Restriction ;
+    owl:onProperty mort:checkedAttribute ;
+    owl:maxCardinality "4"^^xsd:nonNegativeInteger .
+
+_:b209 a owl:Restriction ;
+    owl:onProperty mort:identityCheck ;
+    owl:maxCardinality "8"^^xsd:nonNegativeInteger .
+
+_:b210 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/OwnershipParties/hasDirectOwnership> ;
+    owl:maxCardinality "8"^^xsd:nonNegativeInteger .
+
+_:b211 a owl:Restriction ;
+    owl:onProperty dcterms:source ;
+    owl:minCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b212 a owl:Restriction ;
+    owl:onProperty <http://www.w3.org/ns/odrl/2/target> ;
+    owl:minCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b213 a owl:Restriction ;
+    owl:onProperty <http://www.w3.org/ns/odrl/2/target> ;
+    owl:minCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b214 a owl:Restriction ;
+    owl:onProperty schema:image ;
+    owl:minCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b215 a owl:Restriction ;
+    owl:onProperty schema:image ;
+    owl:minCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b216 a owl:Restriction ;
+    owl:onProperty mort:checkedCredential ;
+    owl:minCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b217 a owl:Restriction ;
+    owl:onProperty mort:identityCheck ;
+    owl:minCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b218 a owl:Restriction ;
+    owl:onProperty mort:recordedInstrument ;
+    owl:minCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b219 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/OwnershipParties/hasDirectOwnership> ;
+    owl:minCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b220 a owl:Restriction ;
+    owl:onProperty <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Assessments/hasEstimatedValue> ;
+    owl:minCardinality "1"^^xsd:nonNegativeInteger .
+
+_:b221 a owl:Restriction ;
+    owl:onProperty dcterms:type ;
+    owl:minCardinality "3"^^xsd:nonNegativeInteger .

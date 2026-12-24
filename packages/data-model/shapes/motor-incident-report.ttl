@@ -66,7 +66,6 @@ mshape:MotorIncidentReportShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:dateTime ;
-    sh:lessThanOrEquals dcterms:created ;
   ] ;
   sh:property [
     sh:path mort:otherParty ;
@@ -79,4 +78,8 @@ mshape:MotorIncidentReportShape
     sh:maxCount 1 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:node mshape:VehicleShape ;
+  ] ;
+  sh:property [
+    sh:path mort:occurredAt ;
+    sh:lessThanOrEquals dcterms:created ;
   ] .

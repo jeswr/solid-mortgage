@@ -111,7 +111,7 @@ mshape:ScoreDisclosureShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
-    sh:in ( mort:ScoreModel-FICO8 mort:ScoreModel-ClassicFICO mort:ScoreModel-VantageScore4 ) ;
+    sh:in ( mort:ScoreModel-ClassicFICO mort:ScoreModel-FICO8 mort:ScoreModel-VantageScore4 ) ;
   ] .
 
 mshape:ConstraintShape

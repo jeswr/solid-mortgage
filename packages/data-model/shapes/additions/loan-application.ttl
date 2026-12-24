@@ -15,12 +15,8 @@
 # ExplicitDate node whose term IRIs do not dereference - dcterms instead.
 # fibo-fnd-arr-rep:isSubmittedBy: The borrower WebID (FIBO: applications are submitted by
 # requesters).
+# dcterms:type: Value space: the URLA-aligned FIBO named individuals, all facets.
 mshape:LoanApplicationShape
-  sh:property [
-    # Value space: the URLA-aligned FIBO named individuals, all facets.
-    sh:path dcterms:type ;
-    sh:message "dcterms:type values must be URLA-aligned FIBO named individuals" ;
-  ] ;
   sh:property [
     # Facet: loan purpose (URLA section 4a), exactly one.
     sh:path dcterms:type ;

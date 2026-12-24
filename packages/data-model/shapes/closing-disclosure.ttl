@@ -37,7 +37,7 @@ mshape:ClosingDisclosureShape
     sh:datatype xsd:decimal ;
     sh:minInclusive 0.0 ;
     sh:maxInclusive 25.0 ;
-    sh:message "interestRate is the note rate in percent (e.g. 6.5)" ;
+    sh:message "interestRate is the note rate in percent (e.g. 6.5)"@en ;
   ] ;
   sh:property [
     sh:path schema:name ;

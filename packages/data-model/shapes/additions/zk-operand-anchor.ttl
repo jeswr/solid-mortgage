@@ -17,13 +17,10 @@ mshape:ZkOperandAnchorShape
   sh:property [
     sh:path cred:validFrom ;
     sh:lessThan cred:validUntil ;
-  ] ;
-  sh:property [
-    sh:path cred:credentialSubject ;
-    sh:message "credentialSubject must be the holder WebID the verifier matches against the DPoP-bound session" ;
-    sh:nodeKind sh:IRI ;
   ] .
 
+# mort:operandEnc: Deterministic salt-free sparq term encoding: 0x-prefixed lowercase hex field
+# element, equal to the filter circuit's public operand_enc input.
 mshape:ZkOperandAnchorSubjectShape
   sh:property [
     # Only decision 0005's ZK scaled-unit fields (and the small-dollar lending demo's two cash-flow
@@ -40,10 +37,4 @@ mshape:ZkOperandAnchorSubjectShape
       mort:ownershipPercentageBps
       mort:beneficialOwnershipArrayCommitment
     ) ;
-  ] ;
-  sh:property [
-    # Deterministic salt-free sparq term encoding: 0x-prefixed lowercase hex field element, equal to
-    # the filter circuit's public operand_enc input.
-    sh:path mort:operandEnc ;
-    sh:message "operandEnc must be a 0x-prefixed lowercase hex field element" ;
   ] .
