@@ -13,7 +13,15 @@ import { podUrl, readDataset, type World } from "../mortgage/world.js";
 import { type DemoSteps, isWatching, stillWaiting, watchAs } from "../steps.js";
 import { AddressRecord } from "./address.js";
 import { type AddressValue, DAY, DEMO, NEW_ADDRESS, sameAddress, samePremises } from "./facts.js";
-import { addressUrl, codeOf, HOLDERS, type Holder, holderGrants, isGrantNotice } from "./grants.js";
+import {
+  addressUrl,
+  codeOf,
+  HOLDERS,
+  type Holder,
+  holderGrants,
+  isGrantNotice,
+  tellHolder,
+} from "./grants.js";
 import { fromVault, READ_ON_GRANT, readCopy, takeChange, takeGrantNotice } from "./holders.js";
 import {
   approveWhoShouldKnow,
@@ -33,12 +41,20 @@ async function tookUp(world: World, holder: Holder): Promise<boolean> {
   );
 }
 
+/** The notice of its permission in `holder`'s inbox. */
+async function noticeTo(world: World, holder: Holder): Promise<string | undefined> {
+  const inbox = await membersOf(world.fetchAs(holder), podUrl(world, holder, "inbox/"));
+  return inbox.findLast((url) => isGrantNotice(new URL(url).pathname));
+}
+
 /** Alex's approval, and each back office taking it up. One that was cut off is done here. */
 async function approve(world: World): Promise<void> {
-  await approveWhoShouldKnow(world);
+  const told = await approveWhoShouldKnow(world);
+  for (const holder of HOLDERS)
+    if (!told.includes(codeOf(holder)) && (await noticeTo(world, holder)) === undefined)
+      await tellHolder(world, holder);
   for (const holder of await stillWaiting(HOLDERS, (each) => tookUp(world, each))) {
-    const inbox = await membersOf(world.fetchAs(holder), podUrl(world, holder, "inbox/"));
-    const notice = inbox.findLast((url) => isGrantNotice(new URL(url).pathname));
+    const notice = await noticeTo(world, holder);
     if (notice === undefined) throw new Error(`${holder} was never told of its permission`);
     await takeGrantNotice(world, holder, notice, watchAs(world, holder));
   }

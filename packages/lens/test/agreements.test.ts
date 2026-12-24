@@ -6,7 +6,7 @@
 import type { AccessRule, LensEntry, PodEvent } from "@mortgage/demo-kit/contracts";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { expect, it, describe as suite } from "vitest";
-import { dayText, whenText } from "../src/day.js";
+import { dateText, dayText } from "../src/day.js";
 import { describe } from "../src/describe.js";
 import { examine } from "../src/examiner.js";
 import { computeLedger, computeTotals, endFacts } from "../src/ledger.js";
@@ -285,7 +285,8 @@ suite("dates", () => {
       label: (d: number) => `Day ${d}`,
     };
     expect(dayText(80, calendar)).toBe("Wed, Dec 2, 2026");
-    expect(whenText("2026-12-02T09:30:00.000Z")).toBe("Wed, Dec 2, 2026 09:30");
+    // The time of day is the visitor's own clock, so an entry shows its date only.
+    expect(dateText("2026-12-02T09:30:00.000Z")).toBe("Wed, Dec 2, 2026");
     // A calendar that does not count plain days keeps its own words.
     expect(dayText(3, { dayOf: () => 1, label: (d) => `Leg ${d}` })).toBe("Leg 3");
   });

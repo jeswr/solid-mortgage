@@ -401,7 +401,9 @@ function NowShared({ grants }: { grants: readonly GrantRecord[] }) {
   const active = grants.filter((grant) => grant.state === "active" && isMedCode(grant.code));
   // It replaces the request cards the visitor scrolled down to: bring it into view.
   const card = useRef<HTMLElement>(null);
-  useEffect(() => card.current?.scrollIntoView({ block: "center" }), []);
+  useEffect(() => {
+    card.current?.scrollIntoView({ block: "center" });
+  }, []);
   const hospital = grants.find((grant) => grant.code === "M1");
   return (
     <section ref={card} className="notice success" role="status" data-testid="med-approved">

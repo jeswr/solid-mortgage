@@ -572,7 +572,7 @@ export const DEMOS: readonly Demo[] = [
       },
       {
         id: "shop",
-        title: "Two quotes, nothing handed over",
+        title: "Two lenders ask, nothing handed over",
         transcript: [
           "Two lenders ask whether she earns enough to qualify.",
           "Her wallet says yes, with payroll vouching for it, and keeps the figure to itself. Finchly sends back a price.",

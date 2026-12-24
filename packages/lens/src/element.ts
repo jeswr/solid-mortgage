@@ -7,7 +7,7 @@
  */
 import type { Chip, ChipKind, LensEntry } from "@mortgage/demo-kit/contracts";
 import { holdersActedFor, isHolderId } from "@mortgage/demo-kit/registry";
-import { dayText, whenText } from "./day.js";
+import { dateText, dayText } from "./day.js";
 import {
   COUNTED_FROM,
   describe,
@@ -1794,7 +1794,7 @@ export class SolidLens extends HTMLElement {
             h("strong", {}, v.writerName),
             ` ${v.change} it`,
             v.viaAgent ? " (back-office agent)" : "",
-            h("span", { class: "history-when" }, ` · ${whenText(v.at)}`),
+            h("span", { class: "history-when" }, ` · ${dateText(v.at)}`),
           ),
         ),
       ),

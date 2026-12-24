@@ -212,28 +212,39 @@ export const approveHolders = locked(async function approveHolders(
   const acls = await syncAcls(world, notYetInForce(before, again), await grantRecords(world));
   const approvals: HolderApproval[] = [];
   for (const { agreement, code, policy } of added) {
-    const holder = HOLDER_GRANTS[code].to;
-    const notice = await postResource(
-      alex,
-      podUrl(world, holder, "inbox/"),
-      `${NOTICE_SLUG_PREFIX}${code.toLowerCase()}`,
-      (iri) =>
-        buildAccessAgreement({
-          assignee: agreement.assigneeIri,
-          assigner: agreement.assignerIri,
-          description: agreement.description,
-          grantCode: code,
-          iri,
-          issued: agreement.issued,
-          name: agreement.name,
-          permissions: permissionInits(agreement),
-          source: policy,
-        }),
-    );
-    approvals.push({ code, notice, policy });
+    approvals.push({ code, notice: await tell(world, code, agreement), policy });
   }
   return { acls, approvals };
 });
+
+/** Alex's wallet tells an organisation of its permission: a copy of the agreement in its inbox. */
+function tell(world: World, code: HolderCode, agreement: AccessAgreement): Promise<string> {
+  return postResource(
+    world.fetchAs("alex"),
+    podUrl(world, HOLDER_GRANTS[code].to, "inbox/"),
+    `${NOTICE_SLUG_PREFIX}${code.toLowerCase()}`,
+    (iri) =>
+      buildAccessAgreement({
+        assignee: agreement.assigneeIri,
+        assigner: agreement.assignerIri,
+        description: agreement.description,
+        grantCode: code,
+        iri,
+        issued: agreement.issued,
+        name: agreement.name,
+        permissions: permissionInits(agreement),
+        source: holderPolicyUrl(world, code),
+      }),
+  );
+}
+
+/** Tell `holder` again: the page closed after Alex approved it and before it was told. */
+export async function tellHolder(world: World, holder: Holder): Promise<string> {
+  const code = codeOf(holder);
+  const policy = holderPolicyUrl(world, code);
+  const dataset = await readDataset(world.fetchAs("alex"), policy);
+  return tell(world, code, new AccessAgreement(policy, dataset, DataFactory));
+}
 
 /** Alex withdraws one organisation's grant: a "withdrawn" consent record and the ACL change. */
 export function withdrawHolder(world: World, holder: Holder, time = "16:40"): Promise<string[]> {

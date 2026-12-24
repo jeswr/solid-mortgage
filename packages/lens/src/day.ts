@@ -14,7 +14,10 @@ const FORMAT = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 
-/** "Wed, Dec 2, 2026" for a `YYYY-MM-DD` date (or an instant that starts with one). */
+/**
+ * "Wed, Dec 2, 2026" for a `YYYY-MM-DD` date (or an instant that starts with one). A log
+ * entry's date is the story's, but its time of day is the visitor's own clock: it is not shown.
+ */
 export function dateText(iso: string): string {
   const time = Date.parse(iso.slice(0, 10));
   return Number.isNaN(time) ? iso : FORMAT.format(time);
@@ -27,9 +30,4 @@ export function dayText(day: number, calendar: LensCalendar | undefined): string
   if (!Number.isFinite(time)) return calendar.label(day);
   const iso = new Date(time).toISOString().slice(0, 10);
   return calendar.dayOf(iso) === day ? dateText(iso) : calendar.label(day);
-}
-
-/** When an entry was logged: "Wed, Dec 2, 2026 09:30". */
-export function whenText(at: string): string {
-  return `${dateText(at)} ${at.slice(11, 16)}`.trim();
 }

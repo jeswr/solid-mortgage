@@ -5,7 +5,7 @@
  * `computeLedger`, so every number traces back to an entry.
  */
 
-import { dayText, whenText } from "./day.js";
+import { dateText, dayText } from "./day.js";
 import { COUNTED_FROM, describe, possessive, statusText } from "./describe.js";
 import { type Child, h } from "./dom.js";
 import { type ComplianceItem, type Examination, examine, registerCsv } from "./examiner.js";
@@ -231,7 +231,10 @@ export function renderLedger(
             c.reads ? times(c.reads, "read") : "",
             c.writes ? times(c.writes, "wrote") : "",
             c.denied ? times(c.denied, "refused") : "",
-            STATE_WORD[c.state],
+            // Whoever has a message for the holder may leave it in the inbox; no permission is involved.
+            c.state === "never" && c.writes > 0 && row.path.startsWith("/inbox/")
+              ? "may deliver messages here"
+              : STATE_WORD[c.state],
           ]
             .filter(Boolean)
             .join(", ");
@@ -282,7 +285,12 @@ export function renderLedger(
         "◌ access expired",
       ),
       h("li", {}, legendSw("#fdeceb"), "✕ access withdrawn"),
-      h("li", {}, legendSw("#fff"), "no shading: never granted"),
+      h(
+        "li",
+        {},
+        legendSw("#fff"),
+        "no shading: never granted (anyone may deliver a message to the inbox)",
+      ),
     ),
     ledger.rows.length === 0
       ? h("p", { class: "src-note" }, "No requests to the data vault yet.")
@@ -610,7 +618,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
                         return h(
                           "li",
                           { "data-entry": `${r.entry.source}:${r.entry.id}` },
-                          `${whenText(r.entry.at)} · ${s.text}`,
+                          `${dateText(r.entry.at)} · ${s.text}`,
                           s.meta.length ? ` (${s.meta.join(" · ")})` : "",
                         );
                       }),
@@ -672,7 +680,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
                     "data-action": r.action,
                     "data-org": r.org,
                   },
-                  cell("When", whenText(r.at)),
+                  cell("When", dateText(r.at)),
                   h(
                     "th",
                     { scope: "row", role: "rowheader", "data-label": "Organisation" },
@@ -729,7 +737,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
               "li",
               { "data-entry": c.rec.entry.id },
               h("strong", {}, c.text),
-              h("span", { class: "day" }, ` · ${whenText(c.at)}`),
+              h("span", { class: "day" }, ` · ${dateText(c.at)}`),
               ...c.meta.map((m) => h("span", { class: "clock" }, m)),
             ),
           ),

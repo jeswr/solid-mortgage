@@ -2,11 +2,17 @@
 import "fake-indexeddb/auto";
 import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
 import { PREPARATION_STEP } from "@mortgage/lens/model";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as cursor from "../src/cursor.js";
 import { parseTourParams, TourEngine, type TourOptions } from "../src/engine.js";
 import { idbStore, memoryStore } from "../src/store.js";
 import { TRAIL_TOUR } from "./fixtures/trail-tour.js";
+
+// Node has the browser's Web Locks from version 24, for the whole process: a test that leaves a step
+// running would hold up every later one. The test of the locks brings its own.
+beforeEach(() => {
+  vi.stubGlobal("navigator", {});
+});
 
 const settle = () => new Promise((r) => setTimeout(r));
 const BASE = "https://trail.example";
