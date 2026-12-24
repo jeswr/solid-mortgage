@@ -638,8 +638,9 @@ export function KybLedger() {
   return (
     <Screen title="Access log" page="Access log and examiner view" back={BACK}>
       <p className="muted small">
-        Counted from the vaults' own log. Each due diligence duty sits beside the reads and records
-        that show it was met. In practice the bank would hold this view for its examiner.
+        Counted from the log this demo keeps of every request to the vaults. Each due diligence duty
+        sits beside the reads and records that show it was met. In practice the bank would hold this
+        view for its examiner.
       </p>
       <div ref={mount} className="kyb-ledger" data-tour="kyb-journey-ledger" />
     </Screen>

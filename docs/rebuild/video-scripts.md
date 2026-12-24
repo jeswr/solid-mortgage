@@ -201,7 +201,7 @@ steps: address, change, who, driver-services, treasurer, insurer, readers, revok
 Alex moved house yesterday. Six organisations still have the old address.
 
 [do: card forms]
-If you handle address changes, you know the rest. Everybody has a form to key in, and post keeps going to the old place.
+Each one has its own form to key in, and mail keeps going to the old place.
 
 [do: step address]
 Alex keeps the address in a data vault: a private store online that opens only to those Alex says yes to. It's built on Solid, an open web standard. This time, all six will read it from there.
@@ -209,7 +209,7 @@ Alex keeps the address in a data vault: a private store online that opens only t
 ## Change it once {#change}
 
 [do: step change]
-So Alex types in the new address, and makes a slip. Apartment three was the old flat.
+So Alex types in the new address, and makes a slip. Apartment three was the old place.
 
 [do: act]
 It saves anyway, because the street matches the deed.
@@ -248,7 +248,7 @@ So the bank loses its access, and the other five keep theirs.
 A week later, Alex gets round to that apartment number.
 
 [do: act]
-It's fixed once, with nobody to ring. Five organisations read the correction and update their files.
+It's fixed once, with nobody to call. Five organisations read the correction and update their files.
 
 The bank asks as well, and the vault turns it down. Its file is still wrong, but at least it's marked out of date.
 
@@ -336,7 +336,7 @@ When Northwind leaves Alder Bank, the bank's next read is refused. It keeps the 
 
 [do: step examiner]
 [do: lens examiner]
-Northwind looks after one set of records. Your team hears about a new owner when it happens, and can show an examiner how it knew.
+Northwind looks after one set of records. Your team hears about a change of ownership when it happens, and can show an examiner how it knew.
 
 [do: card join]
 If your organisation issues this sort of record, or relies on it, come and join the Community of Practice.
@@ -397,7 +397,7 @@ Its credit desk runs the application twice. On the score alone, it's a decline. 
 She accepts the offer.
 
 [do: step decline-notice]
-Her own bank only looked at the score, and said no. The reasons it owes her are in her vault.
+Her own bank only looked at the score, and said no. It has to tell her why, and that letter is in her vault.
 
 ## Repaying, and leaving {#repay}
 
@@ -413,7 +413,7 @@ A year later, she's paid it all back on time. Finchly tells the credit bureau, a
 So she ends the last of its access.
 
 [do: act]
-Finchly asks again and is refused, though it keeps its own loan file, as it must. It's won a customer the score would have cost it, and Maya can prove how she pays.
+Finchly asks again and is refused, though it keeps its own loan file, as it must. On the score alone, it would have turned her away. Now it has a good customer, and Maya can prove how she pays.
 
 [do: card join]
 Try the demo yourself, or join us at the EDMA Solid Community of Practice.
@@ -462,7 +462,7 @@ Rosa shares the list with her pharmacy, her doctor's practice and her son, Alex.
 ## The pharmacy {#pharmacy}
 
 [do: step dispense]
-Grace, the pharmacist, spots the two statins before she hands anything over. So she rings the hospital doctor.
+Grace, the pharmacist, spots the two statins before she hands anything over. So she calls the hospital doctor.
 
 [do: act]
 He says the new one replaces the old. She holds the old refill, tells Rosa which one to take, and puts a note with the list.
@@ -512,7 +512,7 @@ steps: publish-cash-flow, tax-compliance, apply, assessment, decision, monitorin
 ## A year of statements {#intro}
 
 [do: card title]
-If you lend to small businesses, you know how this goes. The borrower exports a year of bank statements, and somebody on your side types them into a spreadsheet.
+To get a loan, a small business exports a year of bank statements, and somebody at the bank types them into a spreadsheet.
 
 [do: card reuse]
 Northwind Logistics wants a hundred and fifty thousand dollars for two trucks. It keeps its records in a data vault built on Solid, an open web standard, and the business register's signed record of who owns it is already there.
@@ -600,7 +600,7 @@ The insurer asks to see that file, the driver's licence and the policy. Alex say
 Nadia picks it up the next morning.
 
 [do: act]
-She can tell the licence is genuine without ringing anyone, because the state signed it. The car's covered, so her damage report goes into Alex's file.
+She can tell the licence is genuine without calling anyone, because the state signed it. The car's covered, so her damage report goes into Alex's file.
 
 ## The body shop {#repairer}
 
@@ -613,7 +613,7 @@ She's referred the car to Anvil, a body shop. Alex lets Anvil see the damage rep
 That's enough for Sam to price the repair, and the estimate goes into the same file.
 
 [do: step not-shared]
-Anvil hasn't seen Alex's licence, or the other driver's phone number. It doesn't need them to mend a bumper.
+Anvil hasn't seen Alex's licence, or the other driver's phone number. It doesn't need them to fix a bumper.
 
 ## The estimate {#estimate}
 
@@ -699,7 +699,7 @@ The next day, Alex loses the ID.
 The bank checks the replacement, signs a new statement and withdraws the old one.
 
 [do: open card-issuer /apply]
-The issuer finds out straight away, and holds the application until there's a statement that stands.
+The issuer finds out straight away, and holds the application until it has a valid one.
 
 ## Two kinds of withdrawal {#ledger}
 

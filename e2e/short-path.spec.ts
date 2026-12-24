@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.6
 /**
  * The two ways in from the front door that a shared link or a busy visitor uses: `/?guided=1`,
- * and the five-minute version, which runs the steps it leaves out for the visitor against the
+ * and the short version, which runs the steps it leaves out for the visitor against the
  * same pods (`SHORT_TOUR` in content/mortgage/tour.ts).
  */
 import { expect, type Page, test } from "@playwright/test";
@@ -29,10 +29,10 @@ test("a shared /?guided=1 link opens the tour at its first step", async ({ page 
   await expect(page.locator("solid-lens").getByText("Step 1 of 24")).toBeVisible();
 });
 
-test("the five-minute version goes from the front door to the ledger", async ({ page }) => {
+test("the short version goes from the front door to the ledger", async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto("/");
-  await page.getByRole("link", { name: "Take the five-minute version" }).click();
+  await page.getByRole("link", { name: "Take the short version" }).click();
   const lens = page.locator("solid-lens");
   for (const [i, step] of SHORT_TOUR.entries()) {
     await onStep(page, step);

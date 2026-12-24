@@ -67,7 +67,7 @@ When Northwind leaves Alder Bank, the bank's next read is refused. It keeps the 
 
 [do: step examiner]
 [do: lens examiner]
-Northwind looks after one set of records. Your team hears about a new owner when it happens, and can show an examiner how it knew.
+Northwind looks after one set of records. Your team hears about a change of ownership when it happens, and can show an examiner how it knew.
 
 [do: card join]
 If your organisation issues this sort of record, or relies on it, come and join the Community of Practice.

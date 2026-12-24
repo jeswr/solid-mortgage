@@ -72,14 +72,16 @@ interface CheckView {
   readBack: number | undefined;
 }
 
+/** The one try at reading the record back, shown on the page: asking again proves nothing more. */
+let readBackOnce: Promise<number> | undefined;
+
 async function loadCheck(): Promise<CheckView> {
   const world = await appWorld();
   const fetcher = world.fetchAs("idv");
   const issued = (await statusOf(fetcher, podUrl(world, "idv", "issued/maya-identity"))) === 200;
-  const readBack = issued
-    ? await statusOf(fetcher, podUrl(world, "maya", CREDENTIAL_PATHS.identity))
-    : undefined;
-  return { issued, readBack };
+  if (!issued) return { issued, readBack: undefined };
+  readBackOnce ??= statusOf(fetcher, podUrl(world, "maya", CREDENTIAL_PATHS.identity));
+  return { issued, readBack: await readBackOnce };
 }
 
 /** The progress ring: how many of the three frames are done. */

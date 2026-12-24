@@ -82,7 +82,7 @@ export function motorClaimLens(): MotorClaimLensOptions {
 const END: TourEnd = tourEnd(
   "motor-claim",
   "wallet",
-  "The repair is paid for",
+  "The repair is approved for payment",
   "Wrenfield worked from Alex's claim file, and now recovers the money from Pellmore on its own record. Anvil saw only what the repair needed, and lost access when the job ended.",
 );
 

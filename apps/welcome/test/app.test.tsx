@@ -85,7 +85,10 @@ describe("home", () => {
       [...routes].map((a) => [a.getAttribute("href"), a.lastElementChild?.textContent]),
     ).toEqual([
       ["/welcome/?tour=mortgage&step=welcome", "24 steps, about 16 min"],
-      ["/welcome/?tour=mortgage&step=welcome&route=short", "9 steps, the rest done for you"],
+      [
+        "/welcome/?tour=mortgage&step=welcome&route=short",
+        "10 steps, about 7 min, the rest done for you",
+      ],
     ]);
   });
 
@@ -129,9 +132,9 @@ describe("home", () => {
     expect(screen.getByRole("link", { name: "Try the mortgage demo" }).getAttribute("href")).toBe(
       "/welcome/?tour=mortgage&step=welcome",
     );
-    expect(
-      screen.getByRole("link", { name: "Take the five-minute version" }).getAttribute("href"),
-    ).toBe("/welcome/?tour=mortgage&step=welcome&route=short");
+    expect(screen.getByRole("link", { name: "Take the short version" }).getAttribute("href")).toBe(
+      "/welcome/?tour=mortgage&step=welcome&route=short",
+    );
   });
 
   it("shows a visitor the demos about their work, best first, with their part in each", () => {

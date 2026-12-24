@@ -83,7 +83,7 @@ export interface Demo {
   youAre: string;
   /** Steps in the guided tour (content/<id>/tour.ts; a unit test compares them). */
   steps: number;
-  /** Steps in the five-minute version, when there is one (`SHORT_TOUR` in the demo's content). */
+  /** Steps in the short version, when there is one (`SHORT_TOUR` in the demo's content). */
   shortSteps?: number;
   sectors: readonly Sector[];
   scale: DemoScale;
@@ -121,7 +121,7 @@ export const DEMOS: readonly Demo[] = [
     here: "Each one asks the borrower's data vault for the part it needs. Nobody uploads a document, and the borrower can end a lender's access.",
     youAre: "the borrower, the loan officer, the processor, the appraiser and the title agent",
     steps: 24,
-    shortSteps: 9,
+    shortSteps: 10,
     sectors: ["Finance", "Insurance"],
     scale: "journey",
     story: "/story/mortgage",
@@ -778,6 +778,12 @@ export function demoById(id: string): Demo | undefined {
  */
 export function tourMinutes(demo: Demo): number {
   return Math.round((demo.steps * 40) / 60);
+}
+
+/** How long the short version takes at the same pace: "10 steps, about 7 min". */
+export function shortLength(demo: Demo): string | undefined {
+  if (demo.shortSteps === undefined) return undefined;
+  return `${demo.shortSteps} steps, about ${Math.round((demo.shortSteps * 40) / 60)} min`;
 }
 
 /** "10 steps, about 7 min". */

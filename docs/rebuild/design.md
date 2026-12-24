@@ -699,7 +699,7 @@ suite's `packages/<name>/SKILL.md` for each.
 Own branding ("Solid demos for EDMA members", EDMA Solid Community of Practice as convener). One page, in this order:
 
 1. **Headline, one paragraph and the finder.** "See what changes when the customer holds the data." One sentence on
-   what a demo is, "Try the mortgage demo", "Take the five-minute version", and a finder that lists the demos for the
+   what a demo is, "Try the mortgage demo", "Take the short version", and a finder that lists the demos for the
    visitor's kind of work. The explainer now sits lower down, under "New to Solid?":
 
    > Solid is an open standard, now being standardised at the W3C, for keeping data in a pod: a web-addressable store

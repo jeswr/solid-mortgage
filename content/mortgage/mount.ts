@@ -95,7 +95,7 @@ const END: TourEnd = tourEnd(
 
 /**
  * The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. `runStep` is how the
- * page runs a step the five-minute version leaves out (`stepRunner` in browser.ts).
+ * page runs a step the short version leaves out (`stepRunner` in browser.ts).
  */
 export function mortgageTour(runStep?: (step: TourStep) => (() => Promise<void>) | undefined): {
   demo: string;

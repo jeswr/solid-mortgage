@@ -590,7 +590,10 @@ export async function alderDecides(world: World): Promise<string | undefined> {
       await readDataset(fetcher, alderDecisionUrl(world)),
       DataFactory,
     );
-    return record.description.startsWith("Declined") ? notice : undefined;
+    if (!record.description.startsWith("Declined")) return undefined;
+    // Decided, but the page may have closed before the permissions ended with the notice.
+    await applyLendingExpiries(world, "11:23");
+    return notice;
   }
   const report = await inquireScore(world, "bank", ["11:20", "11:21"]);
   const score = report.scores[0];

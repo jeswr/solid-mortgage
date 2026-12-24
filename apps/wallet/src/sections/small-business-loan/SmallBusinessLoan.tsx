@@ -519,8 +519,9 @@ export function LoanLedger() {
   return (
     <Screen title="Access log" page="Access log and examiner view" back={BACK}>
       <p className="muted small">
-        Counted from the vaults' own log: who put data in, who read it and with what permission.
-        Each lending duty sits beside the entries that show it was met.
+        Counted from the log this demo keeps of every request to the vaults: who put data in, who
+        read it and with what permission. Each lending duty sits beside the entries that show it was
+        met.
       </p>
       <dl className="sbl-totals" data-testid="wallet-loan-totals">
         <div>

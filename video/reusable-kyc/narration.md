@@ -49,7 +49,7 @@ The next day, Alex loses the ID.
 The bank checks the replacement, signs a new statement and withdraws the old one.
 
 [do: open card-issuer /apply]
-The issuer finds out straight away, and holds the application until there's a statement that stands.
+The issuer finds out straight away, and holds the application until it has a valid one.
 
 ## Two kinds of withdrawal {#ledger}
 

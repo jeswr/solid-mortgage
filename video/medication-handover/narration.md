@@ -38,7 +38,7 @@ Rosa shares the list with her pharmacy, her doctor's practice and her son, Alex.
 ## The pharmacy {#pharmacy}
 
 [do: step dispense]
-Grace, the pharmacist, spots the two statins before she hands anything over. So she rings the hospital doctor.
+Grace, the pharmacist, spots the two statins before she hands anything over. So she calls the hospital doctor.
 
 [do: act]
 He says the new one replaces the old. She holds the old refill, tells Rosa which one to take, and puts a note with the list.

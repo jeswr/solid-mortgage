@@ -93,7 +93,7 @@ const ORGANISATIONS = new Set(ORG_SLUGS.map((slug) => ORGS[slug].organisation)).
 function FiveMinutes({ href }: { href: string }) {
   return (
     <a href={href} onClick={startTourFresh} className="button button--ghost-light">
-      Take the five-minute version
+      Take the short version
     </a>
   );
 }

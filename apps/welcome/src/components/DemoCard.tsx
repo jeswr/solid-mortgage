@@ -6,7 +6,7 @@
  * so and links nowhere.
  */
 import { Link } from "wouter";
-import { type Demo, type DemoTour, tourLength } from "../demos.ts";
+import { type Demo, type DemoTour, shortLength, tourLength } from "../demos.ts";
 import { shortTourUrl, startTourFresh, tourUrl } from "../demos-links.ts";
 import { formatDuration, isoDuration } from "../format.ts";
 import { TodayHere } from "./Framing.tsx";
@@ -22,7 +22,7 @@ export interface DemoCardProps {
   featured?: boolean;
 }
 
-/** The two ways through a demo that has a five-minute version, side by side. */
+/** The two ways through a demo that has a short version, side by side. */
 function Routes({ demo, tour }: { demo: Demo; tour: DemoTour }) {
   return (
     <ul className="routes" aria-label={`Two ways to take the ${demo.title} demo`}>
@@ -38,9 +38,9 @@ function Routes({ demo, tour }: { demo: Demo; tour: DemoTour }) {
       <li>
         <a href={shortTourUrl(tour)} onClick={startTourFresh} className="route">
           <span className="route__name">
-            Five-minute version<span className="visually-hidden">: {demo.title}</span> <ArrowIcon />
+            Short version<span className="visually-hidden">: {demo.title}</span> <ArrowIcon />
           </span>
-          <span className="route__length">{demo.shortSteps} steps, the rest done for you</span>
+          <span className="route__length">{shortLength(demo)}, the rest done for you</span>
         </a>
       </li>
     </ul>

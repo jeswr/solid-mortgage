@@ -445,7 +445,9 @@ export function KycLedger() {
         </Empty>
       ) : (
         <>
-          <p className="muted small">Counted from the vaults' own log, not typed in.</p>
+          <p className="muted small">
+            Counted from the log this demo keeps of every request to the vaults, not typed in.
+          </p>
           <Totals totals={totals} />
         </>
       )}

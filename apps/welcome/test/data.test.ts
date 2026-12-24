@@ -13,7 +13,14 @@ import { isAppSlug, ORG_SLUGS } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { describe, expect, it } from "vitest";
 import { contrast, textOn } from "../src/colour.ts";
-import { DEMOS, demoById, demosOfScale, tourLength, tourMinutes } from "../src/demos.ts";
+import {
+  DEMOS,
+  demoById,
+  demosOfScale,
+  shortLength,
+  tourLength,
+  tourMinutes,
+} from "../src/demos.ts";
 import { guidedDemo, tourUrl } from "../src/demos-links.ts";
 import { formatClock, formatDuration, isoDuration } from "../src/format.ts";
 import { demosFor, ROLES, roleFrom, searchFor } from "../src/roles.ts";
@@ -76,8 +83,7 @@ describe("the demo list", () => {
     expect([Math.min(...minutes("single")), Math.max(...minutes("single"))]).toEqual([5, 7]);
     expect([Math.min(...minutes("journey")), Math.max(...minutes("journey"))]).toEqual([6, 8]);
     expect(Math.max(...DEMOS.map(tourMinutes))).toBe(16);
-    // "The five-minute version" holds at the same pace, give or take a minute.
-    expect((SHORT_TOUR.length * 40) / 60).toBeLessThanOrEqual(6);
+    expect(DEMOS.map(shortLength).filter(Boolean)).toEqual(["10 steps, about 7 min"]);
   });
 
   it("does not repeat claims the tours no longer make", () => {

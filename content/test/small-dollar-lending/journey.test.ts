@@ -210,6 +210,18 @@ describe("small-dollar lending, step by step", () => {
 
   test("9. Alder's bureau-only model declines, and its notice lands in the pod", async () => {
     await step(["decline-notice"], async () => {
+      // The page closed after the decision, before the permissions ended: opening it again ends
+      // them. The notice used to say they had ended while they still stood.
+      const world = h.world();
+      const closing: typeof world = {
+        ...world,
+        fetchAs: (owner) => (input, init) =>
+          owner === "maya" && new Request(input, init).method !== "GET"
+            ? Promise.reject(new Error("the page closed"))
+            : world.fetchAs(owner)(input, init),
+      };
+      await expect(alderDecides(closing)).rejects.toThrow("the page closed");
+      expect((await lendingGrantRecords(world)).find((r) => r.code === "A1")?.state).toBe("active");
       expect(await alderDecides(h.world())).toBe(mayaUrl(h.world(), DOCUMENT_PATHS.adverseAction));
     });
     expect(await alderDecides(h.world())).toBe(mayaUrl(h.world(), DOCUMENT_PATHS.adverseAction));

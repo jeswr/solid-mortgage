@@ -546,7 +546,7 @@ function DecisionRefused() {
     <Refused
       what={
         outcome.state === "ok" && outcome.value === "ended"
-          ? "Finchly's permission to read her records has ended. The decision it made is on its own file."
+          ? "Finchly's permission to read her records has ended, so it cannot open them again. Any decision it already made stays on its own file."
           : "Maya has not applied, so Finchly may not read anything. Apply first."
       }
     />
@@ -587,6 +587,8 @@ function DecisionPage() {
 // --- Servicing (steps 11 and 12) -------------------------------------------------------------------
 
 interface ServicingView {
+  /** Does the permission to read her records and decide stand? */
+  decision: "none" | "open" | "ended";
   credentialIssued: boolean;
   /** Maya withdrew the permission to look after the loan. */
   accessEnded: boolean;
@@ -594,12 +596,14 @@ interface ServicingView {
 
 async function loadServicing(): Promise<ServicingView> {
   const world = await appWorld();
+  const { decisionAccess } = await journey();
   const finchly = world.fetchAs("fintech-lender");
   const own = async (path: string) =>
     (await statusOf(finchly, podUrl(world, "fintech-lender", path))) === 200;
   return {
     accessEnded: await own("loans/fl-2048-access-ended"),
     credentialIssued: await own("issued/maya-repayment-history"),
+    decision: await decisionAccess(world),
   };
 }
 
@@ -703,7 +707,15 @@ function Servicing() {
           <dl className="pairs" data-testid="fintech-permissions">
             <div>
               <dt>Identity, income and bank records, to decide</dt>
-              <dd>{paid ? "Ended" : "For 30 days from your application"}</dd>
+              <dd>
+                {view === undefined
+                  ? "Looking…"
+                  : view.decision === "open"
+                    ? "For 30 days from your application"
+                    : view.decision === "ended"
+                      ? "Ended"
+                      : "Not given"}
+              </dd>
             </div>
             <div>
               <dt>Loan papers, and adding your repayment record</dt>

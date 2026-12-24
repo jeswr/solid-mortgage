@@ -308,7 +308,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "End Wrenfield's access", target: "wallet-mc-close" },
     app: "wallet",
-    body: "As Alex, your repair is paid for, so end Wrenfield's access to your licence and claim file. Press End Wrenfield's access. Wrenfield keeps its own claim open while it recovers the money from Pellmore, the other driver's insurer.",
+    body: "As Alex, end Wrenfield's access: it has approved its share of the repair and no longer needs your licence and claim file. Press End Wrenfield's access. Wrenfield keeps its own claim open while it recovers the money from Pellmore, the other driver's insurer.",
     chapter: "4 When the job ends",
     clock: { day: DAY.close },
     // The wallet rewrites the rules first (the claim's revoke, then the policy's, where Wrenfield

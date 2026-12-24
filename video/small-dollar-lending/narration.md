@@ -50,7 +50,7 @@ Its credit desk runs the application twice. On the score alone, it's a decline. 
 She accepts the offer.
 
 [do: step decline-notice]
-Her own bank only looked at the score, and said no. The reasons it owes her are in her vault.
+Her own bank only looked at the score, and said no. It has to tell her why, and that letter is in her vault.
 
 ## Repaying, and leaving {#repay}
 
@@ -66,7 +66,7 @@ A year later, she's paid it all back on time. Finchly tells the credit bureau, a
 So she ends the last of its access.
 
 [do: act]
-Finchly asks again and is refused, though it keeps its own loan file, as it must. It's won a customer the score would have cost it, and Maya can prove how she pays.
+Finchly asks again and is refused, though it keeps its own loan file, as it must. On the score alone, it would have turned her away. Now it has a good customer, and Maya can prove how she pays.
 
 [do: card join]
 Try the demo yourself, or join us at the EDMA Solid Community of Practice.

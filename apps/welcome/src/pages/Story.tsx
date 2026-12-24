@@ -100,7 +100,7 @@ export function Story() {
                 onClick={startTourFresh}
                 className="button button--secondary"
               >
-                Take the five-minute version
+                Take the short version
               </a>
             </p>
             <p className="page__meta">

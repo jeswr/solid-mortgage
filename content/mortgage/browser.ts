@@ -396,7 +396,7 @@ export interface StepRunnerRuntime {
 }
 
 /**
- * How the five-minute version runs a step it leaves out: the step's journey beats, against the
+ * How the short version runs a step it leaves out: the step's journey beats, against the
  * same pods and under the same access rules as when a visitor does them. The pre-qualification
  * steps have nothing to run: nothing later depends on them, so they are left undone.
  */

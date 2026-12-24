@@ -107,6 +107,10 @@ async function writeCase(
   return new ClaimCase(url, await readDataset(world.fetchAs("insurer"), url), DataFactory);
 }
 
+/** What reporting answers before there is a claim file. */
+export const NOT_STARTED =
+  "You have not started a claim file yet. Start it in your wallet, then report it here.";
+
 /**
  * Step 2. Alex reports the claim on Wrenfield's claims page. Wrenfield asks for C1 (an ODRL
  * request in Alex's inbox), Alex approves it there and then (the agreement, the consent record
@@ -116,6 +120,9 @@ async function writeCase(
  */
 export async function reportClaim(world: World): Promise<ClaimCase> {
   const existing = await readInsurerCase(world);
+  // Nothing to report yet: a visitor who skipped the start would get an open claim about nothing.
+  if ((await statusOf(world.fetchAs("alex"), alexUrl(world, PATHS.incident))) !== 200)
+    throw new Error(NOT_STARTED);
   if ((await motorGrant(world, "C1"))?.state !== "active") {
     const request =
       (await findClaimRequest(world, "C1")) ?? (await requestClaimGrant(world, "C1", "09:30"));

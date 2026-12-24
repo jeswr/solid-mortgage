@@ -117,6 +117,13 @@ describe("motor claim, step by step", () => {
     h.log.splice(before);
   }, 120_000);
 
+  // Reporting used to open a claim about nothing, and the claims desk then failed on it.
+  test("a claim nobody started cannot be reported", async () => {
+    await expect(reportClaim(h.world())).rejects.toThrow("You have not started a claim file yet");
+    expect(await readInsurerCase(h.world())).toBeUndefined();
+    expect((await motorGrant(h.world(), "C1"))?.state).toBeUndefined();
+  }, 60_000);
+
   test("1. the claim file starts in Alex's pod, and nobody else can read it", async () => {
     await step(["new-claim"], async () => {
       await startClaimFile(h.world());

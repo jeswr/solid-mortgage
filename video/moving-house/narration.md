@@ -13,7 +13,7 @@ steps: address, change, who, driver-services, treasurer, insurer, readers, revok
 Alex moved house yesterday. Six organisations still have the old address.
 
 [do: card forms]
-If you handle address changes, you know the rest. Everybody has a form to key in, and post keeps going to the old place.
+Each one has its own form to key in, and mail keeps going to the old place.
 
 [do: step address]
 Alex keeps the address in a data vault: a private store online that opens only to those Alex says yes to. It's built on Solid, an open web standard. This time, all six will read it from there.
@@ -21,7 +21,7 @@ Alex keeps the address in a data vault: a private store online that opens only t
 ## Change it once {#change}
 
 [do: step change]
-So Alex types in the new address, and makes a slip. Apartment three was the old flat.
+So Alex types in the new address, and makes a slip. Apartment three was the old place.
 
 [do: act]
 It saves anyway, because the street matches the deed.
@@ -60,7 +60,7 @@ So the bank loses its access, and the other five keep theirs.
 A week later, Alex gets round to that apartment number.
 
 [do: act]
-It's fixed once, with nobody to ring. Five organisations read the correction and update their files.
+It's fixed once, with nobody to call. Five organisations read the correction and update their files.
 
 The bank asks as well, and the vault turns it down. Its file is still wrong, but at least it's marked out of date.
 

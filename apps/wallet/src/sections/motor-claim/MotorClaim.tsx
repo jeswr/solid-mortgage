@@ -686,8 +686,9 @@ export function MotorClaimSharing() {
             {state.running ? "Ending…" : "End Wrenfield's access"}
           </button>
           <p className="muted small">
-            Your repair is paid for. Wrenfield can no longer open the claim file or your licence
-            after this. Its own claim stays open while it recovers the money from Pellmore.
+            Wrenfield has approved its share of the bill. It can no longer open the claim file or
+            your licence after this. Its own claim stays open while it recovers the money from
+            Pellmore.
           </p>
         </>
       ) : null}

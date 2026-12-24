@@ -365,7 +365,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Make the payments", target: "fintech-pay" },
     app: "fintech-lender",
-    body: "Move forward a year, through 26 payments of $90.75, one every second Monday. Press Make the payments to run them: Finchly reports the loan to Quillon and gives Maya a signed repayment record of her own.",
+    body: "Press Make the payments: a year passes, with 26 payments of $90.75, one every second Monday. Finchly reports the loan to Quillon and gives Maya a signed repayment record of her own.",
     chapter: "5 Repaying, and leaving",
     clock: { day: DAY.payoff },
     done: { event: write("fintech-lender", "/issued/maya-repayment-history", "fintech-lender") },
@@ -392,7 +392,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Withdraw Finchly's access", target: "wallet-lending-revoke-finchly" },
     app: "wallet",
-    body: "Finchly's permission to read her records ran out after 30 days. One is left, for the loan papers. The loan is paid off, so Maya ends that too. Finchly asks for the papers once more and is refused. Press Withdraw Finchly's access.",
+    body: "Press Withdraw Finchly's access: the loan is paid off, so Maya ends the last permission. Finchly asks for the loan papers once more and is refused. Its permission to read her records ran out after 30 days.",
     chapter: "5 Repaying, and leaving",
     clock: { day: DAY.payoff },
     done: {

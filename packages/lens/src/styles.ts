@@ -176,7 +176,8 @@ aside.lens {
 .end h3 { font-size: 1.35em; margin-top: 0; margin-right: 44px; }
 .end .close { float: right; }
 .end-facts { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 2px; }
-.end-facts strong { display: inline-block; min-width: 2em; font-size: 1.25em; color: var(--brand); font-variant-numeric: tabular-nums; }
+.end-facts li { display: grid; grid-template-columns: minmax(2em, auto) 1fr; column-gap: 8px; align-items: baseline; }
+.end-facts strong { font-size: 1.25em; color: var(--brand); font-variant-numeric: tabular-nums; }
 .end a.btn { display: inline-flex; align-items: center; }
 .end-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; padding: 0; list-style: none; }
 .end-links a { display: inline-block; padding: 4px 0; color: var(--brand); font-weight: 600; }

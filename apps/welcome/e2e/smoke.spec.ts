@@ -65,7 +65,7 @@ test("home: title, order, demos, launcher and join-in links", async ({ page }) =
   // The mortgage opens the list, with its two routes.
   const mortgage = page.locator("#demos").getByRole("article").first();
   await expect(mortgage).toHaveAttribute("id", "demo-mortgage");
-  await expect(mortgage.getByRole("link", { name: /^Five-minute version/ })).toHaveAttribute(
+  await expect(mortgage.getByRole("link", { name: /^Short version/ })).toHaveAttribute(
     "href",
     "/welcome/?tour=mortgage&step=welcome&route=short",
   );
