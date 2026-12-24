@@ -31,6 +31,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs, promisify } from "node:util";
 import { chromium } from "@playwright/test";
+import { cues } from "./lib/ahead.ts";
 import { Capture } from "./lib/capture.ts";
 import { type CheckResult, checkDemo, failures } from "./lib/check.ts";
 import {
@@ -222,7 +223,8 @@ async function record() {
   await page.goto(`${stat.url}/demo/cards.html#title`, { waitUntil: "networkidle" });
   await page.evaluate(() => (window as unknown as PageGlobals).cards.show("title", 9, true));
   await page.evaluate(() => document.fonts.ready);
-  await sleep(400);
+  // The slide's parts come in one after another: take the picture with all of them in.
+  await sleep(3000);
   await page.screenshot({ path: path.join(out, "poster.jpg"), type: "jpeg", quality: 90 });
   await page.goto(`${stat.url}/stage/blank.html`);
 
@@ -237,35 +239,42 @@ async function record() {
   const chapters: { id: string; at: number; title: string }[] = [];
   const LEAD = 0.35;
   const GAP = 0.5;
-  for (const scene of kept) {
-    log(`▶ ${scene.id}`);
-    chapters.push({ id: scene.id, at: cap.now(), title: scene.title });
-    for (const step of scene.steps) {
-      const clip = clips.get(step);
-      const start = cap.now();
-      if (clip)
-        placed.push({
-          file: clip.file ?? "",
-          at: start + LEAD,
-          duration: clip.duration,
-          text: step.text,
-        });
-      ctx.state.speakingUntil = performance.now() + (clip ? LEAD + clip.duration : 0) * 1000;
-      const speaking = clip ? sleep((LEAD + clip.duration) * 1000) : Promise.resolve();
-      await Promise.all([runActions(ctx, scene, step.actions), speaking]);
-      await runActions(ctx, scene, step.after);
-      const last = timeline.at(-1);
-      if (clip)
-        timeline.push({
-          scene: scene.id,
-          at: start + LEAD,
-          end: start + LEAD + clip.duration,
-          done: cap.now(),
-          allowed: BREAK + step.pause,
-        });
-      else if (last) last.allowed += step.pause;
-      await sleep((GAP + step.pause) * 1000);
+  for (const { scene, first, step, during, after } of cues(kept)) {
+    if (first) {
+      log(`▶ ${scene.id}`);
+      chapters.push({ id: scene.id, at: cap.now(), title: scene.title });
     }
+    const clip = clips.get(step);
+    const start = cap.now();
+    if (clip)
+      placed.push({
+        file: clip.file ?? "",
+        at: start + LEAD,
+        duration: clip.duration,
+        text: step.text,
+      });
+    ctx.state.speakingUntil = performance.now() + (clip ? LEAD + clip.duration : 0) * 1000;
+    const speaking = clip ? sleep((LEAD + clip.duration) * 1000) : Promise.resolve();
+    await Promise.all([runActions(ctx, scene, during), speaking]);
+    // A pause holds the result of what was just done; only then does the screen move on.
+    const hold = { from: cap.now(), seconds: step.pause };
+    await sleep(step.pause * 1000);
+    await runActions(ctx, scene, after);
+    const last = timeline.at(-1);
+    if (clip)
+      timeline.push({
+        scene: scene.id,
+        at: start + LEAD,
+        end: start + LEAD + clip.duration,
+        done: hold.from,
+        allowed: BREAK + step.pause,
+        hold,
+      });
+    else if (last) {
+      last.allowed += step.pause;
+      last.hold = hold;
+    }
+    await sleep(GAP * 1000);
   }
   await sleep(1200);
   const recorded = await cap.stop();

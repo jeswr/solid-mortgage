@@ -16,6 +16,7 @@ export interface Overlay {
   snap(src: string): Promise<void>;
   veil(on: boolean, instant?: boolean): Promise<void>;
   chip(text: string): void;
+  chipCovers(el: Element): boolean;
   label(text: string): void;
 }
 

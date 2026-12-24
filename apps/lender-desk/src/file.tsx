@@ -22,6 +22,9 @@ import { EMPTY_FILE, type FileState, LOAN_NUMBER } from "./view.ts";
 
 export const loanUrl = (path = "") => podUrl("lender", `loans/${LOAN_NUMBER}/${path}`);
 
+/** A document not asked for, because the step that brings it has not happened: not a load in progress. */
+const notYet = (url: string) => ({ state: "missing", url }) as const;
+
 export const SHARED = {
   /** The tri-merge report Quillon released to Juniper (in Quillon's pod). */
   creditReport: () => podUrl("bureau", `orders/${LOAN_NUMBER}/report`),
@@ -90,14 +93,14 @@ async function readFile(): Promise<Omit<LoanFile, "loading" | "version" | "reloa
         load(SHARED.creditReport(), CreditReport),
         load(SHARED.findings(), DeliveredDocument),
       ])
-    : [undefined, undefined];
+    : [notYet(SHARED.creditReport()), notYet(SHARED.findings())];
   // The public register is read only once the loan is cleared to close (nothing to find earlier).
   const mortgageRecord = isOk(decision)
     ? await load(SHARED.mortgageRecord(), RecordedInstrument)
     : undefined;
   const purchase = isOk(closingRecord)
     ? await load(SHARED.purchase(), DeliveredDocument)
-    : undefined;
+    : notYet(SHARED.purchase());
   return {
     application,
     closingRecord,

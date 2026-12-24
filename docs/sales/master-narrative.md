@@ -101,8 +101,8 @@ and a Summary).
 > server, sign-in is simulated, and access control is real. Before each run, press
 > **Restart the demo** on the Lens's step card (every pod back to its seed), or use a fresh
 > private window. Every page carries a "concept demonstration" banner; leave it visible, it is
-> part of the honesty story (§6). Prefer the recording? The narrated video (about 4 min, same
-> chapters) is at <https://solid-mortgage.vercel.app/welcome/watch/mortgage>.
+> part of the honesty story (§6). Prefer the recording? The narrated video (about 4 min 25 s,
+> with its own chapters) is at <https://solid-mortgage.vercel.app/welcome/watch/mortgage>.
 >
 > **Words to use.** On screen the pod is called a **data vault**: "a Solid pod acting as a data
 > vault" (the wording agreed in the 9 Dec 2026 feedback call, `docs/glossary.md`). Say "pod"

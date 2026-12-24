@@ -148,7 +148,7 @@ describe("the Lens over the mortgage journey's log", () => {
   test("the ledger tile: nine grants, two active, four expired, three withdrawn", () => {
     const { grants } = computeTotals(lens());
     expect(grants).toEqual({ active: 2, expired: 4, revoked: 3 });
-    // The video says "Nine grants." over this tile (video/mortgage/claims.json, grants.total).
+    // The video says "Nine organisations were given access" over this tile (video/mortgage/claims.json, grants.total).
     expect(grants.active + grants.expired + grants.revoked).toBe(9);
   });
 

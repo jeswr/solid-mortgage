@@ -81,7 +81,7 @@
   cursor: pointer;
   text-decoration: none;
 }
-.sbl-button:hover {
+.sbl-button:hover:not(:disabled) {
   background: var(--ab-forest-deep);
 }
 .sbl-button.secondary {
@@ -90,7 +90,6 @@
   border: 1px solid var(--ab-forest);
 }
 .sbl-button:disabled {
-  opacity: 0.6;
   cursor: not-allowed;
 }
 .sbl-button:focus-visible {

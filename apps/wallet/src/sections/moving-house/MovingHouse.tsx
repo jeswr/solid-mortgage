@@ -491,7 +491,11 @@ function Totals({ totals }: { totals: MovingHouseTotals }) {
   ];
   return (
     <>
-      <ul className="mh-totals" aria-label="Totals counted from the log">
+      <ul
+        className="mh-totals"
+        aria-label="Totals counted from the log"
+        data-testid="moving-house-totals"
+      >
         {items.map(([key, value, label]) => (
           <li key={key} data-metric={`moving-house.${key}`} data-value={value}>
             <strong>{value}</strong> {label}

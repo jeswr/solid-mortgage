@@ -1,121 +1,101 @@
 WEBVTT
 
 1
-00:00:00.350 --> 00:00:02.166
-This is an idealised future.
+00:00:00.351 --> 00:00:02.623
+Rosa's going home from hospital today.
 
 2
-00:00:02.166 --> 00:00:04.889
-No single organisation could run it today.
+00:00:02.623 --> 00:00:06.751
+One of her medicines has been stopped, one's gone up, and one is new.
 
 3
-00:00:05.742 --> 00:00:07.871
-Rosa is going home from hospital.
+00:00:07.609 --> 00:00:13.069
+Usually that goes out in a letter, and her pharmacy and her doctor each type it in again.
 
 4
-00:00:07.871 --> 00:00:12.129
-Her medicines have changed: one stopped, one dose raised, one new.
+00:00:13.919 --> 00:00:18.500
+Here, Rosa keeps the list herself, in a data vault that belongs to her.
 
 5
-00:00:12.979 --> 00:00:18.780
-Usually that news travels by letter, and is typed again at the pharmacy and at her doctor's practice.
+00:00:18.500 --> 00:00:23.532
+It's built on Solid, an open web standard, and she decides who gets to use it.
 
 6
-00:00:18.780 --> 00:00:20.676
-Mistakes happen at each retyping.
+00:00:24.382 --> 00:00:28.065
+Before she leaves, the ward pharmacist signs off the changes.
 
 7
-00:00:21.552 --> 00:00:24.136
-Rosa's medication list is in her pod.
+00:00:28.917 --> 00:00:31.084
+Have a look at the last line, though.
 
 8
-00:00:24.986 --> 00:00:29.612
-On the ward, the pharmacist records the three changes, with a reason for each.
+00:00:31.084 --> 00:00:34.481
+Rosa's on a new statin and nobody has stopped the old one.
 
 9
-00:00:29.612 --> 00:00:34.831
-The list is written once, in a standard health format, where everyone else will read it.
+00:00:35.332 --> 00:00:39.564
+It gets signed anyway, and the changes go straight into Rosa's vault.
 
 10
-00:00:35.684 --> 00:00:37.402
-Rosa decides who can see it.
+00:00:40.414 --> 00:00:46.200
+Rosa shares the list with her pharmacy, her doctor's practice and her son, Alex.
 
 11
-00:00:38.252 --> 00:00:41.710
-Rosa lets her pharmacy read her medicines and allergies.
+00:00:46.200 --> 00:00:50.106
+The hospital's access stops, because her stay is over.
 
 12
-00:00:41.710 --> 00:00:45.724
-She lets her doctor's practice read and update her health record.
+00:00:50.956 --> 00:00:55.218
+Grace, the pharmacist, spots the two statins before she hands anything over.
 
 13
-00:00:45.724 --> 00:00:50.294
-And she lets her son, Alex, read the list, because he helps with her care.
+00:00:55.218 --> 00:00:57.068
+So she calls the hospital doctor.
 
 14
-00:00:51.145 --> 00:00:55.179
-The pharmacist opens the list and sees what changed since the last supply.
+00:00:57.921 --> 00:01:00.207
+He says the new one replaces the old.
 
 15
-00:00:56.029 --> 00:00:58.135
-They dispense, and record it in the pod.
+00:01:00.207 --> 00:01:05.522
+She holds the old refill, tells Rosa which one to take, and puts a note with the list.
 
 16
-00:00:58.986 --> 00:01:01.388
-The pharmacy saw medicines and allergies.
+00:01:06.372 --> 00:01:11.910
+A week later, Rosa's own doctor opens the same list and finds the pharmacist's note.
 
 17
-00:01:01.388 --> 00:01:03.554
-It did not see the discharge summary.
+00:01:12.760 --> 00:01:15.843
+She takes the old statin off and says why.
 
 18
-00:01:04.408 --> 00:01:07.449
-A week later, Rosa's doctor opens the same list.
+00:01:16.693 --> 00:01:21.375
+Next time Grace looks, it's marked as stopped, with the doctor's name on it.
 
 19
-00:01:08.299 --> 00:01:09.500
-They stop a duplicate.
+00:01:21.375 --> 00:01:24.085
+The practice never had to send her anything.
 
 20
-00:01:09.500 --> 00:01:13.702
-That change is written to the same record, with the doctor's name against it.
+00:01:24.935 --> 00:01:27.626
+Alex can look up what his mother should be taking, too.
 
 21
-00:01:14.553 --> 00:01:16.787
-The pharmacy sees it on its next read.
+00:01:28.476 --> 00:01:32.534
+When Rosa changes pharmacy, she ends the old one's access.
 
 22
-00:01:16.787 --> 00:01:20.078
-The practice and the pharmacy never exchanged a message.
+00:01:32.534 --> 00:01:38.272
+It tries the list again and gets refused, but it keeps its own dispensing records.
 
 23
-00:01:20.931 --> 00:01:24.603
-And Alex sees the current list in his own wallet, read-only.
+00:01:39.122 --> 00:01:44.053
+Grace still had to pick up the phone, but she knew exactly what to ask.
 
 24
-00:01:25.453 --> 00:01:29.907
-Rosa moves to a pharmacy nearer home, and withdraws the old one's access.
+00:01:44.053 --> 00:01:48.082
+And Rosa has one list that's right, whoever she sees next.
 
 25
-00:01:30.758 --> 00:01:32.468
-Its next read is refused.
-
-26
-00:01:32.468 --> 00:01:35.752
-It keeps its own dispensing records, as it must.
-
-27
-00:01:35.752 --> 00:01:37.941
-It no longer sees the live list.
-
-28
-00:01:38.793 --> 00:01:44.055
-One list, three organisations writing to it, every change signed with a name and a reason.
-
-29
-00:01:44.906 --> 00:01:50.096
-If your organisation works with health data, help us shape this one.
-
-30
-00:01:50.096 --> 00:01:53.301
-Join the EDMA Solid Community of Practice.
+00:01:48.933 --> 00:01:55.490
+If medicines are your job, come and help us work this out, in the EDMA Solid Community of Practice.

@@ -1,113 +1,113 @@
 WEBVTT
 
 1
-00:00:00.350 --> 00:00:02.206
-Alex has just bought a house.
+00:00:00.350 --> 00:00:02.094
+Alex moved house yesterday.
 
 2
-00:00:02.206 --> 00:00:11.165
-Now six organisations need the new address: the state, the county, the bank, the insurer, the employer's payroll, and the mortgage servicer.
+00:00:02.094 --> 00:00:05.000
+Six organisations still have the old address.
 
 3
-00:00:12.015 --> 00:00:16.848
-Usually that is six forms, and six copies of an address that slowly drift apart.
+00:00:05.858 --> 00:00:10.456
+Each one has its own form to key in, and mail keeps going to the old place.
 
 4
-00:00:17.698 --> 00:00:19.946
-In Alex's pod there is one address.
+00:00:11.306 --> 00:00:18.163
+Alex keeps the address in a data vault: a private store online that opens only to those Alex says yes to.
 
 5
-00:00:19.946 --> 00:00:27.651
-It is described the way a data team would describe a data product: one owner, a stated purpose, and a list of consumers.
+00:00:18.163 --> 00:00:20.906
+It's built on Solid, an open web standard.
 
 6
-00:00:28.501 --> 00:00:29.791
-Alex changes it once.
+00:00:20.906 --> 00:00:23.714
+This time, all six will read it from there.
 
 7
-00:00:29.791 --> 00:00:34.275
-The proof of address is already in the pod: the deed recorded at closing.
+00:00:24.564 --> 00:00:27.871
+So Alex types in the new address, and makes a slip.
 
 8
-00:00:35.125 --> 00:00:37.032
-Then Alex chooses who should know.
+00:00:27.871 --> 00:00:30.076
+Apartment three was the old place.
 
 9
-00:00:37.882 --> 00:00:43.446
-Six standing grants, all to the same record, each for one purpose: keeping the address current.
+00:00:30.928 --> 00:00:34.193
+It saves anyway, because the street matches the deed.
 
 10
-00:00:44.329 --> 00:00:47.595
-The state's driver services reads the address and its evidence.
+00:00:35.043 --> 00:00:36.872
+Now Alex picks who should know.
 
 11
-00:00:48.444 --> 00:00:51.814
-It issues a new licence credential, and withdraws the old one.
+00:00:37.723 --> 00:00:41.747
+Each organisation may read that one record until Alex says stop.
 
 12
-00:00:52.664 --> 00:00:56.269
-The county treasurer reads it, so tax bills go to the right house.
+00:00:41.747 --> 00:00:45.456
+The bank, payroll and mortgage company do it straight away.
 
 13
-00:00:57.119 --> 00:01:01.221
-The insurer reads it, and the car policy follows Alex to the new address.
+00:00:46.306 --> 00:00:50.381
+The state checks the address against the deed, and queries the apartment number.
 
 14
-00:01:02.071 --> 00:01:06.836
-The bank, the payroll provider and the servicer read the same record.
+00:00:51.233 --> 00:00:55.465
+It still signs a new driver's licence, and withdraws the old one.
 
 15
-00:01:06.836 --> 00:01:09.046
-Six readers, one copy, no forms.
+00:00:56.315 --> 00:01:01.800
+The county's records show a single house, so the tax bill leaves the apartment off.
 
 16
-00:01:09.896 --> 00:01:13.841
-Alex is closing the old bank account, so the bank no longer needs to know.
+00:01:02.650 --> 00:01:07.640
+At the car insurer the zip code hasn't changed, so neither has the price.
 
 17
-00:01:14.691 --> 00:01:16.154
-Its grant is withdrawn.
+00:01:08.490 --> 00:01:10.606
+Alex is closing the old bank account.
 
 18
-00:01:17.004 --> 00:01:19.709
-A week later Alex corrects the unit number.
+00:01:11.456 --> 00:01:14.747
+So the bank loses its access, and the other five keep theirs.
 
 19
-00:01:19.709 --> 00:01:22.351
-Five organisations pick up the correction.
+00:01:15.597 --> 00:01:18.392
+A week later, Alex gets round to that apartment number.
 
 20
-00:01:22.351 --> 00:01:24.553
-The bank asks, and the pod refuses.
+00:01:19.244 --> 00:01:21.187
+It's fixed once, with nobody to call.
 
 21
-00:01:25.403 --> 00:01:28.531
-The bank's copy is now out of date, and it knows it is.
+00:01:21.187 --> 00:01:24.443
+Five organisations read the correction and update their files.
 
 22
-00:01:28.531 --> 00:01:32.456
-That is the difference between holding a copy and reading the source.
+00:01:25.296 --> 00:01:28.279
+The bank asks as well, and the vault turns it down.
 
 23
-00:01:33.307 --> 00:01:33.990
-One record.
+00:01:28.279 --> 00:01:31.905
+Its file is still wrong, but at least it's marked out of date.
 
 24
-00:01:33.990 --> 00:01:35.108
-Six organisations.
+00:01:32.755 --> 00:01:37.744
+That's eleven reads of the address and one refusal, all counted from the log.
 
 25
-00:01:35.108 --> 00:01:35.915
-Eleven reads.
+00:01:38.597 --> 00:01:43.777
+If you run one of those teams, the change reached you with nothing to key in.
 
 26
-00:01:35.915 --> 00:01:39.890
-Every one of them is listed here with the grant that allowed it.
+00:01:43.777 --> 00:01:47.612
+And if your access ends, you know not to trust your copy.
 
 27
-00:01:40.739 --> 00:01:43.973
-This is the same pod that carried Alex's mortgage.
+00:01:47.612 --> 00:01:50.639
+Alex typed one address and fixed one mistake.
 
 28
-00:01:43.973 --> 00:01:48.889
-To build the next sector with us, join the EDMA Solid Community of Practice.
+00:01:51.491 --> 00:01:57.029
+Come and build the next one with us, in the EDMA Solid Community of Practice.

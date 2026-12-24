@@ -52,7 +52,10 @@ describe("the checker catches", () => {
   });
 
   test("an off-stage step that does not exist", async () => {
-    const source = mortgage.replace("[do: offstage desk-credit-aus]", "[do: offstage desk-credit]");
+    const source = mortgage.replace(
+      "[then: offstage desk-credit-aus]",
+      "[do: offstage desk-credit]",
+    );
     const errors = (await errorsOf(source)).join("\n");
     expect(errors).toMatch(/no tour step "desk-credit"/);
     expect(errors).toMatch(/tour step "desk-credit-aus" is never shown or run/);

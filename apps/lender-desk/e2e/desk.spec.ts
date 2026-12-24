@@ -183,6 +183,21 @@ test("the desk's five steps write to the pods, and the revoke ends in a 403 on s
   });
 });
 
+// It used to say "Loading purchase confirmation…" until the loan was sold, weeks of the story later.
+test("a document that has not come yet is not on file, rather than loading for ever", async ({
+  page,
+}) => {
+  for (const [tab, what] of [
+    ["credit", "credit report"],
+    ["aus", "findings"],
+    ["post-closing", "purchase confirmation"],
+  ]) {
+    await open(page, `./${LOAN}/${tab}`);
+    await expect(page.getByText(`No ${what} on file yet.`)).toBeVisible();
+    await expect(page.getByText(`Loading ${what}…`)).toHaveCount(0);
+  }
+});
+
 test("free play on fresh pods: every action waits for its prerequisite", async ({ page }) => {
   await open(page, "");
   await expect(page.getByRole("heading", { name: "Pipeline" })).toBeVisible();

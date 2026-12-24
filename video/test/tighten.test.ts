@@ -37,6 +37,22 @@ describe("tighten", () => {
     expect(mapTime(p.spans, 10) - mapTime(p.spans, 5)).toBeCloseTo(BREAK + 2);
   });
 
+  test("a [pause] holds the result, then the wait for the next page is fast-forwarded", () => {
+    // Words end at 5 s, the action finishes at 9 s, is held for 0.6 s, and the next page takes 4 s.
+    const hold = { from: 9, seconds: 0.6 };
+    const p = plan([{ ...clip(0.35, 5, BREAK + 0.6), hold }, clip(14.45, 16)], 17);
+    expect(p.spans).toHaveLength(2);
+    // The held result plays at normal speed.
+    expect(mapTime(p.spans, 9.6) - mapTime(p.spans, 9)).toBeCloseTo(0.6);
+    expect(mapTime(p.spans, 14.45) - mapTime(p.spans, 5)).toBeCloseTo(BREAK + 0.6);
+  });
+
+  test("a held result with no wait on either side is left alone", () => {
+    const hold = { from: 5, seconds: 0.6 };
+    const p = plan([{ ...clip(0.35, 5, BREAK + 0.6), hold }, clip(6.45, 8)], 9.5);
+    expect(p.spans).toEqual([]);
+  });
+
   test("the end card is held for TAIL after the last word", () => {
     const p = plan([clip(0.35, 5, BREAK + 2.5)], 9.2);
     expect(p.duration - mapTime(p.spans, 5)).toBeCloseTo(TAIL);

@@ -85,6 +85,47 @@ const onStep = (c: Ctx, id: string) => () =>
     return !!document.querySelector("h1, h2");
   }, id);
 
+/** No line on screen still says the page is fetching ("Reading from your data vault…"). */
+const drawn = (c: Ctx) => () =>
+  page(c).evaluate(() => {
+    const waiting = /^(Asking|Checking|Loading|Opening|Reading)\b[^.]*…$/;
+    return ![...document.querySelectorAll<HTMLElement>("p, span, div, li, output")].some(
+      (el) =>
+        !el.closest("button, solid-lens") &&
+        el.childElementCount === 0 &&
+        waiting.test((el.textContent ?? "").trim()) &&
+        el.checkVisibility(),
+    );
+  });
+
+/** The organisation whose page is showing: an action can end on another app's page. */
+function chipHere(c: Ctx): string | undefined {
+  const slug = new URL(page(c).url()).pathname.split("/")[1] ?? "";
+  return c.orgs[slug]?.organisation ?? c.state.chip;
+}
+
+/**
+ * Brings a step's button clear of the foot of the screen, so its result has room, and takes the
+ * organisation chip away if it would cover the button or the result.
+ */
+async function clearTheWay(c: Ctx, target: Locator) {
+  const handle = await target.elementHandle({ timeout: 8000 }).catch(() => null);
+  if (!handle) return;
+  const moved = await handle
+    .evaluate((el) => {
+      if ((el as Element).getBoundingClientRect().bottom <= innerHeight - 130) return false;
+      (el as Element).scrollIntoView({ block: "center", behavior: "smooth" });
+      return true;
+    })
+    .catch(() => false);
+  if (moved) await sleep(500);
+  const covered = await handle
+    .evaluate((el) => !!(window as unknown as PageGlobals).__wt?.chipCovers(el as Element))
+    .catch(() => false);
+  if (covered) await chip(c, undefined);
+  await handle.dispose().catch(() => {});
+}
+
 async function until(ms: number, test: () => Promise<boolean>) {
   const end = performance.now() + ms;
   while (performance.now() < end) {
@@ -370,6 +411,7 @@ export const actions: Record<string, Action> = {
     if (samePage) await demoApi(c, "goto", s.id);
     else await c.d.goto(stepUrl(c, s), { ready: onStep(c, s.id) });
     if (!(await until(20_000, onStep(c, s.id)))) c.d.warn(`step ${s.id} did not draw`);
+    if (!(await until(10_000, drawn(c)))) c.d.warn(`step ${s.id} still says it is loading`);
     await c.d.clearHighlight();
     await lensOpen(c);
     await chip(c, chipFor(c, s));
@@ -386,6 +428,7 @@ export const actions: Record<string, Action> = {
     // (the lending prover waits for its anchors): a press then would be lost.
     if (!(await until(20_000, () => targetOf(c, s).first().isEnabled({ timeout: 1000 }))))
       console.log(`  · ${s.id}: "${s.action.label}" still disabled; pressing anyway`);
+    await clearTheWay(c, targetOf(c, s).first());
     const pressed = await targetOf(c, s)
       .first()
       .elementHandle({ timeout: 8000 })
@@ -412,7 +455,7 @@ export const actions: Record<string, Action> = {
       console.log(`  · ${s.id}: "${s.action.label}" still busy after 30 s; carrying on`);
     await pressed?.dispose().catch(() => {});
     await c.d.settle();
-    if (c.state.chip) await chip(c, c.state.chip);
+    if (c.state.chip) await chip(c, chipHere(c));
   },
 
   /** Tour steps the video leaves out but later ones need: run for real while this page stays up. */
@@ -452,11 +495,12 @@ export const actions: Record<string, Action> = {
         // "Uploads by Alex" tile): fold it away while the totals are read out.
         if (await page(c).locator("journey-ledger").count()) await lensFold(c);
         await sleep(600);
-        // The ledger's totals strip; a ledger opened on its examiner view has none, and the page
-        // shows the demo's own totals beside it (small-business-loan: `wallet-loan-totals`).
+        // A page that shows the demo's own totals (small-business-loan: `wallet-loan-totals`, moving
+        // house: `moving-house-totals`) rings those: they are the numbers the narration speaks.
+        // Otherwise it is the ledger's totals strip.
         const strip = where.locator(".totals").filter({ visible: true });
         const own = page(c).locator('[data-testid$="-totals"]').filter({ visible: true });
-        const shown = (await strip.count()) > 0 || !(await own.count()) ? strip : own;
+        const shown = (await own.count()) > 0 ? own : strip;
         await ringExact(c, shown, "the ledger totals");
         await checkTotals(c);
         return;

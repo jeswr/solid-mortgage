@@ -48,7 +48,7 @@ describe("the medication-handover tour", () => {
       ?.split(",")
       .map((s) => s.trim());
     expect(TOUR.map((step) => step.id)).toEqual(declared);
-    const shown = [...narration.matchAll(/\[do: step ([a-z-]+)\]/g)].map((m) => m[1]);
+    const shown = [...narration.matchAll(/\[(?:do|then): step ([a-z-]+)\]/g)].map((m) => m[1]);
     expect(shown).toEqual(declared);
   });
 
@@ -56,9 +56,9 @@ describe("the medication-handover tour", () => {
     const acted: string[] = [];
     let current = "";
     for (const line of narration.split("\n")) {
-      const step = /\[do: step ([a-z-]+)\]/.exec(line)?.[1];
+      const step = /\[(?:do|then): step ([a-z-]+)\]/.exec(line)?.[1];
       if (step) current = step;
-      if (/\[do: act\]/.test(line)) acted.push(current);
+      if (/\[(?:do|then): act\]/.test(line)) acted.push(current);
     }
     expect(acted).toEqual(TOUR.filter((s) => s.action).map((s) => s.id));
   });

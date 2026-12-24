@@ -220,14 +220,13 @@ describe("the demo list", () => {
     const mortgage = demoById("mortgage");
     expect(mortgage?.tour).toEqual({ demo: "mortgage", app: "welcome", path: "", step: "welcome" });
     expect(mortgage?.chapters.map((c) => c.id)).toEqual([
-      "intro",
-      "ready",
+      "call",
+      "signed",
       "shop",
       "apply",
-      "processing",
-      "closing",
+      "week",
       "after",
-      "ledger",
+      "end",
     ]);
   });
 });

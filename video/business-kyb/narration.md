@@ -46,12 +46,15 @@ At the bank, Ruth checks each record with the register, and the account's open. 
 Next, Northwind wants a credit line from a second bank, Brackenridge. Its first question is whether there's a big owner nobody's mentioned.
 
 [do: act]
+[then: step disclosed-grant]
+[then: act]
 Northwind answers with a mathematical proof. The bank learns that Jordan and Priya each hold at least a quarter, and nobody else does. It isn't told the percentages.
+
+[pause: 0.8]
 
 ## An owner sells up {#fresh}
 
-[do: step disclosed-grant]
-[do: act]
+[do: lens map]
 [do: step ownership-change]
 [do: act]
 Brackenridge gets to read the records as well. Then one of the owners sells his share to Jordan, and the register signs a new record.
