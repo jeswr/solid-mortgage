@@ -162,6 +162,36 @@ describe("the mountDemo options", () => {
   });
 });
 
+describe("the words a visitor reads", () => {
+  test("no grant code, status number or raw path in the tour, the Lens's labels or the scopes", () => {
+    const lens = medicationLens();
+    const visible = [
+      ...TOUR.flatMap((s) => [
+        s.title,
+        s.body,
+        s.lens.headline,
+        ...s.lens.chips.map((chip) => chip.label ?? ""),
+        ...(s.lens.notShared ?? []),
+        s.realWorld.rule ?? "",
+      ]),
+      ...Object.values(lens.labels),
+      ...Object.values(lens.grants).flatMap((g) => [g.label, g.purpose ?? "", g.until ?? ""]),
+      ...MED_CODES.flatMap((code) => [MED_GRANTS[code].scope, MED_GRANTS[code].name]),
+    ];
+    for (const text of visible) expect(text).not.toMatch(/\bM[1-4]\b|\b40[13]\b|\/\w+\/|ACL/);
+  });
+
+  test("every resource a step expects in Rosa's vault has a plain name", () => {
+    const { labels } = medicationLens();
+    for (const step of TOUR) {
+      for (const pattern of step.expect as { pod?: string; path?: string }[]) {
+        if (pattern.pod !== "rosa" || pattern.path === undefined) continue;
+        expect(labels, pattern.path).toHaveProperty([pattern.path.replace(/\.acl$/, "")]);
+      }
+    }
+  });
+});
+
 describe("the ledger totals", () => {
   let id = 0;
   const event = (org: string, path: string, kind = "read", status = 200, pod = "rosa"): LensEntry =>

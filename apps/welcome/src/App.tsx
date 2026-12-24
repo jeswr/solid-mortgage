@@ -28,9 +28,7 @@ export function App({ hook, probe }: AppProps) {
       <Router {...(hook === undefined ? { base: ROUTER_BASE } : { hook })}>
         <Layout>
           <Switch>
-            <Route path="/">
-              <Home {...probeProp} />
-            </Route>
+            <Route path="/" component={Home} />
             <Route path="/watch/:demo">
               {(params) => {
                 const demo = demoById(params.demo);

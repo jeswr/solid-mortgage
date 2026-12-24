@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * State Online Services as a credential issuer: its key in its WebID profile, its own Bitstring
- * Status List, and Alex's driver licence. The licence uses vc-kit's identity-credential kind
+ * Status List, and Alex's driver's licence. The licence uses vc-kit's identity-credential kind
  * (name, date of birth, address, last four of the tax id): the fields a licence's identity claims
  * share. A new address means a new licence: the state signs version n+1 and revokes version n's
  * status entry, so a copy of the old licence fails its status check at source.
@@ -125,12 +125,18 @@ export interface LicenceIssue {
 export async function issueLicence(
   world: World,
   address: AddressValue,
-  options: { readonly writer: "state" | "alex"; readonly time: string },
+  options: {
+    readonly writer: "state" | "alex";
+    readonly time: string;
+    /** A signing date before the story's calendar (the licence Alex already had). Default: today. */
+    readonly signedAt?: Date;
+  },
 ): Promise<LicenceIssue> {
   const versions = await issuedVersions(world);
   const previous = versions.at(-1);
   const version = (previous ?? 0) + 1;
-  const { issueCredential, validityOn } = await vcKit();
+  const { issueCredential } = await vcKit();
+  const signedAt = options.signedAt ?? at(world, options.time);
   const list = await stateStatusList(world);
   const credential = await issueCredential({
     claims: {
@@ -151,10 +157,10 @@ export async function issueLicence(
     kind: "identity-credential",
     status: list.entry(await licenceStatusIndex(world, version)),
     subject: webid(world, "alex"),
-    validity: validityOn(world.calendar, world.day, {
-      time: options.time,
-      validDays: LICENCE_VALID_DAYS,
-    }),
+    validity: {
+      validFrom: signedAt,
+      validUntil: new Date(signedAt.getTime() + LICENCE_VALID_DAYS * DAY_MS),
+    },
   });
   await put(
     world.fetchAs(options.writer),
@@ -165,7 +171,7 @@ export async function issueLicence(
   await putResource(
     world.fetchAs(STATE),
     buildCredentialPointer({
-      asOf: at(world, options.time),
+      asOf: signedAt,
       credentialType: RESOURCE_TARGET_CLASSES[credential.kind],
       iri: issuanceUrl(world, version),
       issuer: webid(world, STATE),

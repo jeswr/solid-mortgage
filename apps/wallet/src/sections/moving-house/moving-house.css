@@ -7,18 +7,6 @@
   font-weight: 700;
 }
 
-.mh-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 18px 4px 8px;
-}
-
-.mh-nav a {
-  color: var(--teal);
-  font-weight: 700;
-}
-
 .mh-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
@@ -28,6 +16,7 @@
 
 .mh-input {
   display: grid;
+  align-content: start;
   gap: 4px;
   font-weight: 700;
   font-size: 0.875rem;
@@ -56,6 +45,8 @@
 }
 
 .mh-choose legend {
+  /* Floated, or the browser draws it across the card's top edge. */
+  float: left;
   font-weight: 800;
   padding: 0;
 }
@@ -78,7 +69,6 @@
   min-width: 0;
 }
 
-.mh-code,
 .mh-state,
 .mh-count {
   flex: none;
@@ -89,7 +79,7 @@
 
 .mh-list {
   list-style: none;
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
   display: grid;
   gap: 10px;
@@ -97,7 +87,7 @@
 
 .mh-totals {
   list-style: none;
-  margin: 12px 0;
+  margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -122,4 +112,68 @@
   overflow-x: auto;
   /* The ledger's visually hidden labels are absolutely positioned: keep them in this scroller. */
   position: relative;
+}
+
+/* The page's column already spaces its parts. */
+.mh-note {
+  margin: 0 4px;
+}
+
+.mh-todo {
+  margin: 0 4px;
+}
+
+/* A field the form filled in from the old address: easy to miss, and Alex does. */
+.mh-input.carried input {
+  border-color: var(--amber-ink);
+  border-style: dashed;
+}
+
+.mh-hint {
+  font-weight: 400;
+  color: var(--amber-ink);
+}
+
+.mh-swap {
+  display: grid;
+  gap: 2px;
+}
+
+.mh-reach {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.mh-reach li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.mh-reach li > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.mh-reach .refused .mh-state {
+  color: var(--coral-ink);
+}
+
+.mh-file {
+  color: var(--teal);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.mh-list .mh-file {
+  display: inline-block;
+  margin-top: 10px;
+}
+
+.mh-ended {
+  background: var(--coral-soft, var(--teal-soft));
+  margin-top: 10px;
 }

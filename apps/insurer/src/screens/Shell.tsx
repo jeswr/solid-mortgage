@@ -1,9 +1,16 @@
 // AUTHORED-BY Claude Opus 5.5
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { type ReactNode, useEffect } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { org } from "../org.ts";
 import { FUNNEL } from "../view.ts";
+
+/** The insurance a page is about, and where its wordmark goes: Wrenfield sells home and car cover. */
+function lineOf(path: string): { line: string; home: string } {
+  if (path.startsWith("/claims")) return { home: "/claims", line: "Car insurance" };
+  if (path.startsWith("/moving")) return { home: "/moving/policies", line: "Car insurance" };
+  return { home: "/", line: "Homeowner's insurance" };
+}
 
 /** The funnel frame: wordmark, progress dots, one question per screen. */
 export function Shell({
@@ -16,11 +23,12 @@ export function Shell({
   page?: string;
   children: ReactNode;
 }) {
+  const { home, line } = lineOf(useLocation()[0]);
   useEffect(() => applyDocumentMeta(org, page), [page]);
   return (
     <div className="frame">
       <header className="masthead">
-        <Link href="/" className="wordmark" aria-label="Wrenfield Mutual, start">
+        <Link href={home} className="wordmark" aria-label="Wrenfield Mutual, start">
           <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
             <rect width="32" height="32" rx="16" fill="var(--sky)" />
             <path d="M8 17 16 9l8 8v7H8z" fill="#fff" />
@@ -47,7 +55,7 @@ export function Shell({
       </header>
       <main className="funnel">{children}</main>
       <footer className="fineprint">
-        Wrenfield Mutual · Homeowner's insurance · Figures are illustrative, not an offer.
+        Wrenfield Mutual · {line} · Figures are illustrative, not an offer.
       </footer>
     </div>
   );

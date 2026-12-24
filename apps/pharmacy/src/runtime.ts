@@ -29,6 +29,7 @@ import {
   setTourContext,
 } from "@mortgage/pod-runtime";
 import { mountDemo } from "@mortgage/tour/mount";
+import { useEffect, useState } from "react";
 
 export const APP = "pharmacy" as const;
 export const ACTS_AS: PodOwner = "pharmacy";
@@ -73,3 +74,19 @@ export const { useAction, usePodState } = createPodHooks<PodOwner>({
 
 /** The journey functions, loaded when a screen first needs them. */
 export const journey = () => import("@mortgage/content/medication-handover/journey");
+
+/** A demo day as a date. Before the pods answer it uses the calendar this week's demo starts on. */
+export function useDateOf(): (day: number) => Date {
+  const [calendar, setCalendar] = useState(() => createDemoCalendar());
+  useEffect(() => {
+    let live = true;
+    startDemo().then(
+      (dayOne) => live && setCalendar(createDemoCalendar(dayOne)),
+      () => undefined, // main.tsx reports a demo that did not start
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  return (day) => calendar.clock(day);
+}

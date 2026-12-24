@@ -28,7 +28,7 @@ describe("Anvil Collision Repair", () => {
 
   it("shows the job card with the tour's three action targets, disabled until a job exists", () => {
     const { container } = render(<App hook={at("/jobs/CLM-1")} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Job CLM-1" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Job RO-5127" })).toBeTruthy();
     const mine = ["repairer-write-estimate", "repairer-complete-job", "repairer-open-photos"];
     expect(ACTION_TARGETS.filter((target) => target.startsWith("repairer-"))).toEqual(mine);
     for (const target of mine) {
@@ -37,7 +37,7 @@ describe("Anvil Collision Repair", () => {
       // No pods in a unit test: no job record, so nothing to act on yet.
       expect(button?.disabled).toBe(true);
     }
-    expect(screen.getByTestId("job-grant").textContent).toContain("Until the job is complete");
+    expect(screen.getByTestId("job-grant").textContent).toContain("Waiting for Alex");
   });
 
   it("keeps the banner on a not-found route", () => {

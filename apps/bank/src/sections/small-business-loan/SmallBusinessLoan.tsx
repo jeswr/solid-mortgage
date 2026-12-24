@@ -12,7 +12,12 @@ import "./small-business-loan.css";
 import { refusalOf } from "@mortgage/content/mortgage/reads";
 import { ORGS } from "@mortgage/content/orgs";
 import { loanWorld } from "@mortgage/content/small-business-loan/browser";
-import { ACCOUNT_LAST4, DAY, usd } from "@mortgage/content/small-business-loan/facts";
+import {
+  ACCOUNT_LAST4,
+  ACCOUNT_OPENED,
+  DAY,
+  usd,
+} from "@mortgage/content/small-business-loan/facts";
 import type { MonthlyCashFlowInit } from "@mortgage/data-model";
 import { createPodHooks } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
@@ -34,64 +39,126 @@ const month = (date: Date) =>
 
 interface Published {
   readonly months: readonly MonthlyCashFlowInit[];
-  readonly url: string;
   /** What the pod answered when Alder read the record back. */
   readonly readBack: number;
 }
 
-async function loadGrant() {
+interface AccountView {
+  /** The state of Northwind's permission for Alder to write the record. */
+  grant?: string;
+  /** Alder's own ledger for the account: the last twelve months. */
+  ledger: readonly MonthlyCashFlowInit[];
+}
+
+async function loadAccount(): Promise<AccountView> {
   const world = await loanWorld(runtime, BANK);
   const record = await (await grants()).loanGrant(world, "S1");
-  return record?.state;
+  const ledger = (await cashFlow()).monthsUpTo(world, DAY.cashFlow, DAY.cashFlow);
+  return { ledger, ...(record === undefined ? {} : { grant: record.state }) };
+}
+
+function Months({ caption, rows }: { caption: string; rows: readonly MonthlyCashFlowInit[] }) {
+  return (
+    <div className="sbl-scroll">
+      <table className="sbl-table">
+        <caption className="sbl-small">{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col" className="num">
+              In
+            </th>
+            <th scope="col" className="num">
+              Out
+            </th>
+            <th scope="col" className="num">
+              Balance
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.periodStart.toISOString()}>
+              <th scope="row">{month(row.periodStart)}</th>
+              <td className="num">{usd(row.inflowUsd)}</td>
+              <td className="num">{usd(row.outflowUsd)}</td>
+              <td className="num">{usd(row.closingBalanceUsd)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 /** Step 1: `business`. */
 export function BusinessBanking() {
   useEffect(() => applyDocumentMeta(org, "Business banking"), []);
-  const { outcome, reload } = usePodState(loadGrant, [BANK]);
+  const { outcome, reload } = usePodState(loadAccount, [BANK]);
   const publish = useAction();
   const [published, setPublished] = useState<Published | undefined>();
-  const grant = outcome.state === "ok" ? outcome.value : undefined;
+  const view = outcome.state === "ok" ? outcome.value : undefined;
+  const active = view?.grant === "active";
+  const latest = view?.ledger.at(-1);
   return (
     <div className="sbl">
       <p className="sbl-eyebrow">Business banking · Northwind Logistics LLC</p>
-      <h1>Business banking</h1>
+      <h1>Operating account</h1>
       <p className="sbl-lede">
-        Operating account ending <span className="sbl-mono">{ACCOUNT_LAST4}</span>
+        Business checking ending <span className="sbl-mono">{ACCOUNT_LAST4}</span>, open since{" "}
+        {ACCOUNT_OPENED}
       </p>
-      <section className="sbl-card" aria-labelledby="sbl-pod">
-        <h2 id="sbl-pod">Keep Northwind's vault up to date</h2>
-        <p>
-          We can keep a month-by-month record of this account's cash flow in Northwind's own vault,
-          at <span className="sbl-mono">finance/cash-flow</span>. Northwind decides who reads it. We
-          may write that one record and read nothing (grant S1).
+      {latest === undefined ? null : (
+        <p className="sbl-balance">
+          <span className="sbl-small">Balance at the end of {month(latest.periodStart)}</span>
+          <strong>{usd(latest.closingBalanceUsd)}</strong>
         </p>
+      )}
+      <section className="sbl-card" aria-labelledby="sbl-pod">
+        <h2 id="sbl-pod">Applying for a loan? Skip the statements</h2>
+        <p>
+          We can put a month-by-month summary of this account in Northwind's own data vault, and
+          update it each month. You decide which lender reads it.
+        </p>
+        <dl className="sbl-dl">
+          <dt>What we write</dt>
+          <dd>Money in, money out, debt payments and closing balance, by month</dd>
+          <dt>What we leave out</dt>
+          <dd>Individual transactions, payees and payers</dd>
+          <dt>What this lets us read</dt>
+          <dd>Nothing</dd>
+          <dt>Until</dt>
+          <dd>You withdraw it</dd>
+        </dl>
         <p className="sbl-small" data-testid="bank-s1-state">
-          Grant S1:{" "}
-          {grant === undefined ? "not yet approved" : grant === "active" ? "active" : grant}
+          Your permission: {active ? "active" : (view?.grant ?? "not given yet")}
         </p>
         <button
           type="button"
-          className="sbl-button"
+          className={active ? "sbl-button done" : "sbl-button"}
           data-tour="bank-business-publish-cash-flow"
-          disabled={publish.outcome.state === "running"}
+          disabled={publish.outcome.state === "running" || active}
           onClick={() =>
             void publish.run(async () => {
               const world = await loanWorld(runtime, BANK, DAY.cashFlow);
               const done = await (await journey()).publishCashFlowStep(world);
               const months = (await cashFlow()).monthsUpTo(world, DAY.cashFlow, DAY.cashFlow);
               const readBack = await (await worldModule()).statusOf(world.fetchAs(BANK), done.url);
-              setPublished({ months, readBack, url: done.url });
+              setPublished({ months, readBack });
               reload();
             })
           }
         >
-          {publish.outcome.state === "running" ? "Publishing…" : "Keep my data vault up to date"}
+          {publish.outcome.state === "running"
+            ? "Writing twelve months…"
+            : active
+              ? "On: we keep your data vault up to date"
+              : "Keep my data vault up to date"}
         </button>
         {publish.outcome.state === "refused" ? (
           <p role="alert" className="sbl-alert">
-            <strong>Refused by the vault ({publish.outcome.status}).</strong> Northwind has not
-            granted Alder Bank write access to its cash flow record.
+            <strong>Refused by the vault.</strong> Northwind has not let Alder Bank write its cash
+            flow record.
           </p>
         ) : null}
         {publish.outcome.state === "error" ? (
@@ -103,43 +170,21 @@ export function BusinessBanking() {
       {published !== undefined ? (
         <section className="sbl-card" aria-labelledby="sbl-written" data-testid="bank-published">
           <h2 id="sbl-written">Written to Northwind's vault</h2>
-          <div className="sbl-scroll">
-            <table className="sbl-table">
-              <caption className="sbl-small">
-                {published.months.length} months, from our ledger
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Month</th>
-                  <th scope="col" className="num">
-                    In
-                  </th>
-                  <th scope="col" className="num">
-                    Out
-                  </th>
-                  <th scope="col" className="num">
-                    Balance
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {published.months.map((row) => (
-                  <tr key={row.periodStart.toISOString()}>
-                    <th scope="row">{month(row.periodStart)}</th>
-                    <td className="num">{usd(row.inflowUsd)}</td>
-                    <td className="num">{usd(row.outflowUsd)}</td>
-                    <td className="num">{usd(row.closingBalanceUsd)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
           {published.readBack === 200 ? null : (
-            <p role="alert" className="sbl-alert" data-testid="bank-read-back">
-              <strong>Refused by the vault ({published.readBack}).</strong> We tried to read the
-              record back. Grant S1 lets us write it, never read it.
+            <p className="sbl-ok" data-testid="bank-read-back">
+              <strong>We can write this record, not read it.</strong> We asked to read it back just
+              now, and Northwind's vault refused.
             </p>
           )}
+          <Months
+            caption={`${published.months.length} months, from our ledger`}
+            rows={published.months}
+          />
+        </section>
+      ) : view !== undefined ? (
+        <section className="sbl-card" aria-labelledby="sbl-ledger">
+          <h2 id="sbl-ledger">Recent months</h2>
+          <Months caption="In online banking only" rows={view.ledger.slice(-3)} />
         </section>
       ) : null}
     </div>

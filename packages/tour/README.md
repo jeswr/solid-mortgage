@@ -23,7 +23,7 @@ await mountDemo({
   registry: ORGS,
   holder: { name: "Alex" },                           // optional; see below
   runtime: { onEvent, resetDemo, setTourContext },   // setTourContext is optional
-  tour: { demo: "<demo>", holder: "alex", steps: TOUR, sources: SOURCE_IDS },
+  tour: { demo: "<demo>", holder: "alex", steps: TOUR, sources: SOURCE_IDS, end },
   lens: { drawers, grants, recordDrawers, revokeCaveat, grantsHref, ledgerHref },
   ledger: { today, todaySource, callsToAction, compliance }, // compliance: the examiner view's obligations
 });
@@ -34,6 +34,12 @@ Each demo names its holder: `tour.holder` is a registered `HolderId` (`@mortgage
 holder: the tour's wins, a `holder.id` that disagrees with it throws, and the name defaults to the
 registry's `short`. With neither it is Alex, so a mount that names no holder behaves as before.
 Step `owner` fields accept any organisation slug or registered holder.
+
+`tour.end` (`{ title, body, links: [{ label, href }] }`) is what the Lens shows once the visitor
+presses Finish: the tour goes to free mode, and the card takes the step's place with facts counted
+from the log. The first link is the main one, and the one a collapsed phone sheet carries. Without
+`end`, Finish only goes to free mode. The title and body are shown only when every step that asks
+for something was done; otherwise the card says that some steps were skipped, and keeps the links. A reload does not bring the card back.
 
 Also put the view-transition opt-in in the app's `index.html`, so the incoming page has opted
 in before it renders (mount injects it too, but only after the page has rendered, which is too
@@ -68,6 +74,10 @@ both, every `realWorld.source` known when `sources` is given. Mount validates on
   current step. **Pod-runtime should tag events** with the step given to
   `setTourContext({ demo, step })`, so a step completed during a cross-app redirect is still
   recognised on the page the visitor lands on.
+- A demo that writes its own starting records tags those requests
+  `{ demo, step: PREPARATION_STEP }` (`"preparation"`, `x-demo-tour: <demo>:preparation` in path
+  mode). They complete no step and light no chip. Untagged, they carry the step whose page did the
+  preparing, and a step opened by a direct link can be ticked off by them. No step may use the id.
 - `summary` steps without a completion are done when reached. The tour never advances on its
   own: Next reads "Skip" until the step is done.
 

@@ -34,7 +34,7 @@ test("the small business loan tour, all nine steps, with the pods read back", as
   await checkPage(page);
   await actStep(page, "publish-cash-flow");
   await expect(page.getByTestId("bank-published")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("bank-read-back")).toContainText("Refused by the vault (403)");
+  await expect(page.getByTestId("bank-read-back")).toContainText("Northwind's vault refused");
   const cashFlow = await own(page, "finance/cash-flow");
   expect(cashFlow.status).toBe(200);
   expect(cashFlow.body).toContain("CashFlowRecord");
@@ -74,7 +74,7 @@ test("the small business loan tour, all nine steps, with the pods read back", as
   await checkPage(page);
   await actStep(page, "assessment");
   await expect(page.getByTestId("lender-deal-sheet")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("lender-sheet-dscr")).toHaveText("1.75x");
+  await expect(page.getByTestId("lender-sheet-dscr")).toHaveText("1.76x");
   for (const label of ["org-identity", "beneficial-ownership", "tax-compliance"]) {
     await expect(page.getByTestId(`lender-check-${label}`)).toContainText("Verified");
   }
@@ -82,6 +82,13 @@ test("the small business loan tour, all nine steps, with the pods read back", as
     (await readAs(page, "business-lender", "business-lender/credit/northwind/assessment")).status,
   ).toBe(200);
   await checkPage(page);
+
+  // The sum behind the ratio is on the page, not only the ratio.
+  const sum = page.getByTestId("lender-coverage");
+  for (const amount of ["$12,758", "$4,200", "$3,059", "$7,259"]) {
+    await expect(sum).toContainText(amount);
+  }
+  await expect(page.getByTestId("lender-band")).toContainText("Agrees with the state");
 
   // 5. The decision and the three documents written back.
   await openStep(page, "decision");
@@ -107,6 +114,15 @@ test("the small business loan tour, all nine steps, with the pods read back", as
 
   // 7. A quarter on: S2 has ended, the covenant test reads under S3.
   await openStep(page, "quarter");
+  // On arrival, before the button: the 30-day access has ended, and nothing is called met yet.
+  await expect(page.getByTestId("lender-covenant-table")).toContainText("Not tested yet", {
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId("lender-covenant-table").locator(".status-met")).toHaveCount(0);
+  expect((await own(page, "consents/s2-expired")).status).toBe(200);
+  expect((await own(page, "credentials/tax-compliance.acl")).body).not.toContain(
+    card("business-lender"),
+  );
   await checkPage(page);
   await actStep(page, "quarter");
   await expect(page.getByTestId("lender-quarter")).toContainText("Met", { timeout: 60_000 });
@@ -122,13 +138,12 @@ test("the small business loan tour, all nine steps, with the pods read back", as
   await openStep(page, "revoke");
   await checkPage(page);
   await actStep(page, "revoke");
-  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText(
-    "refused by the vault (403)",
-  );
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText("refused by the vault");
   expect((await own(page, "consents/s3-withdrawn")).status).toBe(200);
   const cashAcl = (await own(page, "finance/cash-flow.acl")).body;
   expect(cashAcl).not.toContain(card("business-lender"));
   expect(cashAcl).toContain(card("bank"));
+  expect((await readAs(page, "business-lender", "northwind/finance/cash-flow")).status).toBe(403);
   // Brackenridge keeps its own credit file.
   expect(
     (await readAs(page, "business-lender", "business-lender/credit/northwind/assessment")).status,

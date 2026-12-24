@@ -18,7 +18,8 @@ export const HOLDER = "northwind" as const;
 export const DAY = Object.freeze({
   register: MORTGAGE_DAY.revoke + 8,
   onboarding: MORTGAGE_DAY.revoke + 9,
-  credit: MORTGAGE_DAY.revoke + 12,
+  /** A Monday: Brackenridge's credit desk is open. */
+  credit: MORTGAGE_DAY.revoke + 13,
   sale: MORTGAGE_DAY.revoke + 30,
 });
 
@@ -29,6 +30,9 @@ export const ENTITY = Object.freeze({
     postalCode: "64105",
     streetAddress: "1180 Freight Yard Road",
   }),
+  /** What Northwind told Alder Bank it does, and when the register says it was formed. */
+  business: "Regional refrigerated freight",
+  formed: "March 14, 2016, in Missouri",
   legalForm: "LLC" as LegalForm,
   legalName: "Northwind Logistics LLC",
   lei: buildIllustrativeLei("NWLOGISTICS001"),
@@ -37,6 +41,12 @@ export const ENTITY = Object.freeze({
 export const OFFICERS = Object.freeze([
   Object.freeze({ jobTitle: "Managing member", name: "Jordan Blake" }),
 ]);
+
+/** Alder Bank's onboarding analyst: who is signed in on the bank's due diligence screens. */
+export const BANK_ANALYST = Object.freeze({
+  name: "Ruth Adeyemi",
+  role: "business onboarding analyst",
+});
 
 /** The control person of 31 CFR 1010.230(d)(2): the managing member. */
 export const CONTROL_PERSON = "Jordan Blake";

@@ -2,7 +2,7 @@
 
 import { TOUR as BUSINESS_KYB_TOUR } from "@mortgage/content/business-kyb/tour";
 import { TOUR as MEDICATION_TOUR } from "@mortgage/content/medication-handover/tour";
-import { TOUR } from "@mortgage/content/mortgage/tour";
+import { SHORT_TOUR, TOUR } from "@mortgage/content/mortgage/tour";
 import { TOUR as MOTOR_CLAIM_TOUR } from "@mortgage/content/motor-claim/tour";
 import { TOUR as MOVING_HOUSE_TOUR } from "@mortgage/content/moving-house/tour";
 import { ORGS } from "@mortgage/content/orgs";
@@ -13,9 +13,17 @@ import { isAppSlug, ORG_SLUGS } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { describe, expect, it } from "vitest";
 import { contrast, textOn } from "../src/colour.ts";
-import { DEMOS, demoById } from "../src/demos.ts";
+import {
+  DEMOS,
+  demoById,
+  demosOfScale,
+  shortLength,
+  tourLength,
+  tourMinutes,
+} from "../src/demos.ts";
 import { guidedDemo, tourUrl } from "../src/demos-links.ts";
 import { formatClock, formatDuration, isoDuration } from "../src/format.ts";
+import { demosFor, ROLES, roleFrom, searchFor } from "../src/roles.ts";
 
 describe("the demo list", () => {
   it("starts with the mortgage, then the connected story (flows.md §9)", () => {
@@ -52,6 +60,35 @@ describe("the demo list", () => {
         expect(demo.tour).toBeUndefined();
       }
     }
+  });
+
+  it("says how many steps each tour really has, and a time worked out from them", () => {
+    const tours: Record<string, readonly unknown[]> = {
+      "business-kyb": BUSINESS_KYB_TOUR,
+      "medication-handover": MEDICATION_TOUR,
+      mortgage: TOUR,
+      "motor-claim": MOTOR_CLAIM_TOUR,
+      "moving-house": MOVING_HOUSE_TOUR,
+      "reusable-kyc": REUSABLE_KYC_TOUR,
+      "small-business-loan": SMALL_BUSINESS_LOAN_TOUR,
+      "small-dollar-lending": SMALL_DOLLAR_TOUR,
+    };
+    for (const demo of DEMOS) expect(demo.steps, demo.id).toBe(tours[demo.id]?.length);
+    expect(DEMOS.filter((demo) => demo.id === "mortgage").map(tourLength)).toEqual([
+      "24 steps, about 16 min",
+    ]);
+    expect(demoById("mortgage")?.shortSteps).toBe(SHORT_TOUR.length);
+    // The page's own words: "five to sixteen minutes", "five to seven" and "six to eight".
+    const minutes = (scale: string) => demosOfScale(scale as "single" | "journey").map(tourMinutes);
+    expect([Math.min(...minutes("single")), Math.max(...minutes("single"))]).toEqual([5, 7]);
+    expect([Math.min(...minutes("journey")), Math.max(...minutes("journey"))]).toEqual([6, 8]);
+    expect(Math.max(...DEMOS.map(tourMinutes))).toBe(16);
+    expect(DEMOS.map(shortLength).filter(Boolean)).toEqual(["10 steps, about 7 min"]);
+  });
+
+  it("does not repeat claims the tours no longer make", () => {
+    const text = DEMOS.map((d) => [d.today, d.here, d.youAre, d.framing?.text].join(" ")).join(" ");
+    expect(text).not.toMatch(/collecting its own copies|30-day grant|no copies/i);
   });
 
   it("starts the mortgage tour at its first step, on this page", () => {
@@ -192,6 +229,33 @@ describe("the demo list", () => {
       "after",
       "ledger",
     ]);
+  });
+});
+
+describe("the demo finder", () => {
+  it("covers every demo, and starts each kind of visitor with a short one", () => {
+    expect(ROLES.map((role) => role.id)).toEqual(["bank", "insurer", "health", "government"]);
+    const listed = new Set(ROLES.flatMap((role) => role.demos.map(({ demo }) => demo)));
+    expect([...listed].sort()).toEqual(DEMOS.map((demo) => demo.id).sort());
+    for (const role of ROLES) {
+      // No typo in an id: every entry finds its demo.
+      expect(demosFor(role)).toHaveLength(role.demos.length);
+      expect(demosFor(role)[0]?.demo.scale).toBe("single");
+    }
+  });
+
+  it("reads and writes the role in the address, keeping a tour's own parameters", () => {
+    expect(roleFrom("?for=insurer")?.label).toBe("Insurer");
+    expect(roleFrom("for=insurer")?.label).toBe("Insurer");
+    expect(roleFrom("?for=nobody")).toBeUndefined();
+    expect(roleFrom("")).toBeUndefined();
+    const bank = ROLES[0];
+    expect(searchFor(bank)).toBe("?for=bank");
+    expect(searchFor(bank, "?tour=mortgage&step=welcome&for=insurer")).toBe(
+      "?tour=mortgage&step=welcome&for=bank",
+    );
+    expect(searchFor(undefined, "?tour=mortgage&for=bank")).toBe("?tour=mortgage");
+    expect(searchFor(undefined, "?for=bank")).toBe("");
   });
 });
 

@@ -13,8 +13,10 @@
 import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
 import { DEMO } from "./facts.js";
 import { LENDING_GRANT_CODES, LENDING_GRANTS } from "./grants.js";
+import { GRANT_LABELS, SMALL_DOLLAR_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
 
 /** The lending demo's holder, from the holder registry: Maya Torres. */
@@ -29,7 +31,7 @@ export const SMALL_DOLLAR_DRAWERS: readonly { path: string; label: string }[] = 
   { label: "Loans", path: "/loans/" },
   { label: "Banking", path: "/banking/" },
   { label: "Inbox", path: "/inbox/" },
-  { label: "Policies", path: "/policies/" },
+  { label: "Sharing agreements", path: "/policies/" },
   { label: "Consent records", path: "/consents/" },
 ]);
 
@@ -39,7 +41,8 @@ export const SMALL_DOLLAR_REVOKE_CAVEAT =
 
 export interface SmallDollarLensOptions {
   drawers: { path: string; label: string }[];
-  grants: Record<string, { label: string; purpose?: string; until?: string }>;
+  labels: Record<string, string>;
+  grants: Record<string, GrantName>;
   recordDrawers: string[];
   revokeCaveat: string;
   grantsHref: string;
@@ -51,8 +54,10 @@ export function smallDollarLens(): SmallDollarLensOptions {
   for (const code of LENDING_GRANT_CODES) {
     const spec = LENDING_GRANTS[code];
     grants[`/policies/${code.toLowerCase()}`] = {
-      label: code,
+      label: GRANT_LABELS[code],
+      paths: grantPaths(spec.permissions, spec.to),
       purpose: spec.description,
+      to: spec.to,
       until: spec.endLabel,
     };
   }
@@ -60,15 +65,29 @@ export function smallDollarLens(): SmallDollarLensOptions {
     drawers: SMALL_DOLLAR_DRAWERS.map((drawer) => ({ ...drawer })),
     grants,
     grantsHref: appUrl("wallet", "lending/sharing"),
+    labels: { ...SMALL_DOLLAR_LABELS },
     ledgerHref: appUrl("wallet", "lending/ledger"),
     recordDrawers: ["/inbox/", "/policies/", "/consents/", "/banking/"],
     revokeCaveat: SMALL_DOLLAR_REVOKE_CAVEAT,
   };
 }
 
+/** What the Lens says once the tour is over. */
+const END: TourEnd = tourEnd(
+  "small-dollar-lending",
+  "wallet",
+  "A small loan, decided on signed records",
+  "Finchly decided from signed records it could read for 30 days. It reported her repayments to the bureau, and Maya ended its last permission once the loan was repaid.",
+);
+
 /** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function smallDollarTour(): { demo: string; holder: HolderId; steps: TourStep[] } {
-  return { demo: DEMO, holder: SMALL_DOLLAR_HOLDER.id, steps: [...TOUR] };
+export function smallDollarTour(): {
+  demo: string;
+  holder: HolderId;
+  steps: TourStep[];
+  end: TourEnd;
+} {
+  return { demo: DEMO, holder: SMALL_DOLLAR_HOLDER.id, steps: [...TOUR], end: END };
 }
 
 export { isSmallDollarPage, SMALL_DOLLAR_PAGES, smallDollarPersona } from "./pages.js";

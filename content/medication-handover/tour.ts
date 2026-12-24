@@ -68,7 +68,7 @@ const STAGE_WEEK = "A week later";
 export const TOUR: readonly TourStep[] = Object.freeze([
   {
     app: "wallet",
-    body: "An idealised future; clinical details are fictional. Rosa, Alex's mother, leaves hospital. Her medicines and allergy, written by the hospital under her grant M1, are in her data vault, a Solid pod acting as a vault. The Solid Lens shows every read, write and permission.",
+    body: "You are Rosa Rivera, 68, leaving hospital with the medication list you keep yourself. It holds four medicines and one allergy, in your data vault. The Solid Lens, this panel, shows each read and write. An idealised future; every clinical detail is fictional.",
     chapter: "1 Leaving hospital",
     clock: { day: DAY.discharge },
     // Completes when the page has read the allergy, its last read.
@@ -85,15 +85,15 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "summary",
     path: "health",
     realWorld: {
-      rule: "Medication changes at discharge usually travel by letter, then are typed again at the pharmacy and the practice.",
+      rule: "A change made in hospital usually travels by letter, then is typed again at the pharmacy and at the practice.",
       stage: STAGE_DISCHARGE,
     },
-    title: "Rosa's medicines, in her data vault",
+    title: "The list Rosa keeps herself",
   },
   {
     action: { label: "Sign", target: "hospital-sign-discharge" },
     app: "hospital",
-    body: "Imani Brooks, the ward pharmacist, reconciles Rosa's list: ibuprofen stopped, lisinopril raised to 20 mg, atorvastatin new. Each change carries a reason. Press Sign to write them, with the discharge summary, to Rosa's vault.",
+    body: "As Imani Brooks, ward pharmacist, sign the doctor's three changes to Rosa's list. Ibuprofen stops, lisinopril goes up, atorvastatin is new. One thing is missed: Rosa's old statin, simvastatin, stays on the list. Press Sign to write the changes to her vault.",
     chapter: "1 Leaving hospital",
     clock: { day: DAY.discharge },
     done: { event: write("rosa", "/discharge/summary", "hospital") },
@@ -111,12 +111,13 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "pod write", label: "Three changes, with reasons" },
         { kind: "pod write", label: "Discharge summary" },
       ],
-      headline: "The ward wrote the list once, with reasons, where everyone else will read it",
+      headline:
+        "The hospital writes the list once, with reasons, where everyone Rosa chooses will read it",
     },
     mode: "interactive",
     path: "discharge",
     realWorld: {
-      rule: "A discharge letter is often the only record of why a medicine changed.",
+      rule: "When a hospital drug stands in for a home one, both can end up on the discharge list.",
       stage: STAGE_DISCHARGE,
     },
     title: "The ward signs three changes",
@@ -124,7 +125,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-med-approve" },
     app: "wallet",
-    body: "Home again, Rosa decides who may use her list. She lets Corner Dispensary read her medicines and allergies, lets Larch Lane Family Practice read and update her record, and lets her son Alex read the list. Nobody gets access she has not approved. Press Approve.",
+    body: "As Rosa, decide who may see your list. You are asked about the pharmacy, Corner Dispensary, your doctor's practice, Larch Lane, and your son Alex. Each may see or do something different. The hospital's access, for the stay only, ends. Press Approve.",
     chapter: "1 Leaving hospital",
     clock: { day: DAY.discharge },
     done: { event: grant("/medications/dispenses/") },
@@ -140,10 +141,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "grants",
     lens: {
       chips: [
-        { kind: "grant", label: "M2, M3 and M4" },
-        { kind: "grant", label: "M1 ended" },
+        { kind: "grant", label: "Pharmacy, practice and Alex" },
+        { kind: "grant", label: "The hospital's access ends" },
       ],
-      headline: "Three grants with three different scopes",
+      headline: "Two organisations and Alex may see the list, each with different access",
     },
     mode: "interactive",
     path: "health/requests",
@@ -156,13 +157,14 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Dispense", target: "pharmacy-dispense" },
     app: "pharmacy",
-    body: "Grace Liu, the pharmacist, opens Rosa under grant M2. The list shows what changed since the last supply, and why. Press Dispense: the supply is recorded in Rosa's vault and in the pharmacy's own records.",
+    body: "As pharmacist Grace Liu, you find two statins on Rosa's list, so you call the hospital doctor. He confirms atorvastatin replaces simvastatin. You hold the old refill and tell Rosa to take atorvastatin only. Press Dispense.",
     chapter: "2 The pharmacy",
     clock: { day: DAY.discharge },
     done: { event: write("pharmacy", "/dispensing/rosa-atorvastatin-day-53", "pharmacy") },
     expect: [
       read("rosa", "/medications/lisinopril", "pharmacy"),
       read("rosa", "/allergies/amoxicillin", "pharmacy"),
+      write("rosa", "/medications/dispenses/simvastatin-day-53", "pharmacy"),
       write("rosa", "/medications/dispenses/atorvastatin-day-53", "pharmacy"),
       write("pharmacy", "/dispensing/rosa-atorvastatin-day-53", "pharmacy"),
     ],
@@ -170,21 +172,21 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     lens: {
       chips: [
         { kind: "pod read", label: "Medicines and allergies" },
-        { kind: "pod write", label: "Dispensing record" },
+        { kind: "pod write", label: "Two supplies, one hold, what Rosa was told" },
       ],
-      headline: "The pharmacist sees the change against the last supply. No fax, no retyping",
+      headline: "The pharmacist sees what changed and why, before she dispenses. No retyping",
     },
     mode: "interactive",
     path: "queue",
     realWorld: {
-      rule: "A pharmacist usually learns of a hospital change from a paper prescription or a faxed letter.",
+      rule: "Before dispensing, US pharmacists screen for duplicate therapy, interactions, wrong doses and allergies.",
       stage: STAGE_DISCHARGE,
     },
-    title: "The pharmacy dispenses against the change",
+    title: "The pharmacy checks, then dispenses",
   },
   {
     app: "pharmacy",
-    body: "Open the Lens and its Not shared view. Corner Dispensary read Rosa's medicines and allergies. It never read the discharge summary: grant M2 does not cover it, and the vault would have refused.",
+    body: "Corner Dispensary read Rosa's medicines and allergy, but not the discharge summary. Rosa did not share it with them. Open Not shared in this panel: it is worked out from what was really read.",
     chapter: "2 The pharmacy",
     clock: { day: DAY.discharge },
     done: {},
@@ -205,12 +207,13 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Save", target: "clinic-save-consultation" },
     app: "clinic",
-    body: "A week later Dr Lena Marsh opens Rosa's record under grant M3, with the hospital's summary and reasons. Simvastatin and atorvastatin are both on the list. Press Save to stop the duplicate, with her name and reason.",
+    body: "As Dr Lena Marsh, Rosa's family doctor, take the old statin off her list at the follow-up visit. You see the hospital's reasons and the pharmacy's hold. Press Save to stop simvastatin, and to file the visit in the practice's own chart.",
     chapter: "3 The practice",
     clock: { day: DAY.consultation },
     done: { event: write("clinic", "/consultations/rosa-day-60", "clinic") },
     expect: [
       read("rosa", "/discharge/summary", "clinic"),
+      read("rosa", "/medications/dispenses/simvastatin-day-53", "clinic"),
       read("rosa", "/medications/simvastatin", "clinic"),
       write("rosa", "/medications/simvastatin", "clinic"),
       write("rosa", "/medications/provenance/simvastatin-day-60", "clinic"),
@@ -220,9 +223,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     lens: {
       chips: [
         { kind: "pod write", label: "One change, with a reason" },
-        { kind: "pod write", label: "Practice's own pointer" },
+        { kind: "pod write", label: "The practice's own visit record" },
       ],
-      headline: "The practice changed the same record. Its own system keeps a pointer, not a copy",
+      headline:
+        "The practice changes the same list, and files the decision and the list in its own chart",
     },
     mode: "interactive",
     path: "consultation",
@@ -235,7 +239,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Refresh", target: "pharmacy-refresh" },
     app: "pharmacy",
-    body: "Back at Corner Dispensary, press Refresh. The pharmacy reads Rosa's list again under grant M2 and sees simvastatin stopped by Dr Marsh, with her reason. The practice and the pharmacy never exchanged a message.",
+    body: "As pharmacist Grace Liu, press Refresh to see what the practice changed. Simvastatin now shows as stopped by Dr Marsh, with her reason, so the held refill can be closed. The practice did not have to send the pharmacy a message.",
     chapter: "3 The practice",
     clock: { day: DAY.consultation },
     done: { event: read("rosa", "/medications/simvastatin", "pharmacy") },
@@ -253,15 +257,19 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     realWorld: {
       stage: STAGE_WEEK,
     },
-    title: "The pharmacy sees it next time",
+    title: "The pharmacy sees the decision",
   },
   {
     app: "wallet",
-    body: "Alex opens Shared with me in his own wallet. Rosa's notice is in his inbox, and he reads her current list under grant M4: simvastatin stopped, atorvastatin current. He cannot change anything.",
+    body: "As Alex, Rosa's son, you see in your own wallet what she should take now, and what has stopped. It is the list the doctor and the pharmacy use, with the reason for each change. You can read it. You cannot change it.",
     chapter: "3 The practice",
     clock: { day: DAY.consultation },
     done: { event: read("rosa", "/medications/simvastatin", "alex") },
-    expect: [read("alex", "/inbox/"), read("rosa", "/medications/simvastatin", "alex")],
+    expect: [
+      read("alex", "/inbox/"),
+      read("rosa", "/medications/provenance/simvastatin-day-60", "alex"),
+      read("rosa", "/medications/simvastatin", "alex"),
+    ],
     id: "carer",
     lens: {
       chips: [{ kind: "pod read", label: "Medicines, read-only" }],
@@ -273,12 +281,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "Carers often keep their own handwritten list of a relative's medicines.",
       stage: STAGE_WEEK,
     },
-    title: "Alex sees the current list",
+    title: "Alex sees what to take",
   },
   {
     action: { label: "Withdraw", target: "wallet-med-revoke-pharmacy" },
     app: "wallet",
-    body: "Rosa moves to a pharmacy nearer home. Press Withdraw: her wallet records the withdrawal, removes Corner Dispensary from her ACLs and tells it. The pharmacy's next read of the list is refused.",
+    body: "As Rosa, you change pharmacy, so end Corner Dispensary's access to your list. Press Withdraw. It is told, tries your list once more, and is refused. It keeps its own dispensing records, as the law requires.",
     chapter: "4 Changing pharmacy",
     clock: { day: DAY.changePharmacy },
     done: { event: denied("/medications/", "pharmacy") },
@@ -290,22 +298,22 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "revoke",
     lens: {
       chips: [
-        { kind: "grant", label: "M2 withdrawn" },
+        { kind: "grant", label: "The pharmacy's access ends" },
         { kind: "denied", label: "Corner Dispensary" },
       ],
-      headline: "403. Past dispensing records stay with the pharmacy; the live list does not",
+      headline: "Refused. The pharmacy keeps its own records; it no longer sees the live list",
     },
     mode: "interactive",
     path: "health/sharing",
     realWorld: {
-      rule: "Pharmacies keep their own dispensing records for a period the law sets.",
+      rule: "Pharmacies must keep their dispensing records for a period set by law.",
       stage: "A week later",
     },
-    title: "Change pharmacy",
+    title: "Rosa changes pharmacy",
   },
   {
     app: "wallet",
-    body: "The journey ledger counts from the log: one list, the organisations that wrote to it, who read it, every change and the provenance record signed with it, and the read the vault refused.",
+    body: "One list, three organisations writing to it, and every change signed with a reason. The demo's log of every request shows who read the list and the one read the vault refused.",
     chapter: "Summary",
     clock: { day: DAY.changePharmacy },
     done: {},

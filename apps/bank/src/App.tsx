@@ -1,4 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
+
+import { BANK_ANALYST } from "@mortgage/content/business-kyb/facts";
 import { isBusinessKybPage } from "@mortgage/content/business-kyb/pages";
 import { BORROWER } from "@mortgage/content/mortgage/facts";
 import { isSmallBusinessLoanPage } from "@mortgage/content/small-business-loan/pages";
@@ -22,7 +24,13 @@ import { sections } from "./sections/index.ts";
 /** The router base: Vite's `base` without its trailing slash ("/bank"). */
 export const ROUTER_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-const NAV = [
+interface NavItem {
+  href: string;
+  label: string;
+  match: (path: string) => boolean;
+}
+
+const NAV: readonly NavItem[] = [
   {
     href: "/",
     label: "Accounts",
@@ -34,18 +42,47 @@ const NAV = [
     label: "Connected services",
     match: (path: string) => path === "/connected",
   },
-] as const;
+];
+
+/** The two pages Maya has at Alder Bank in the lending demo. */
+const LENDING_NAV: readonly NavItem[] = sections
+  .filter((section) => section.demo === "small-dollar-lending")
+  .map(({ path, title }) => ({
+    href: `/${path}`,
+    label: title,
+    match: (at) => at === `/${path}`,
+  }));
 
 /**
- * Who the bank shows as signed in on this page: on the business pages (business KYB under `kyb/`,
- * the small business loan under `business/`) Northwind, whose pod Jordan Blake operates; on the
+ * The links in the header, and where the wordmark goes. Accounts, sharing and connected services
+ * are Alex's, in the mortgage; a page of another demo shows only that demo's own pages.
+ */
+function useNav(): { home: string; items: readonly NavItem[] } {
+  const [location] = useLocation();
+  const search = globalThis.location?.search ?? "";
+  const demo = isSmallDollarPage(`/bank${location}`, "bank", search)
+    ? "small-dollar-lending"
+    : sections.find((section) => `/${section.path}` === location)?.demo;
+  if (demo === undefined) return { home: "/", items: NAV };
+  const first = sections.find((section) => section.demo === demo);
+  return {
+    home: `/${first?.path ?? ""}`,
+    items: demo === "small-dollar-lending" ? LENDING_NAV : [],
+  };
+}
+
+/**
+ * Who the bank shows as signed in on this page: on the due diligence pages (business KYB under
+ * `kyb/`) the bank's own analyst; on business banking (the small business loan, `business/`)
+ * Northwind, whose pod Jordan Blake operates; on the
  * small-dollar lending pages (`lending/`) Maya; elsewhere Alex, the registry's persona. Returns
  * `undefined` for Alex, so the banner keeps the registry's own line.
  */
-function usePagePersona(): { name: string; role?: string } | undefined {
+function usePagePersona(): { name: string; role?: string; staff?: true } | undefined {
   const [location] = useLocation();
   const path = `/bank${location}`;
-  if (isBusinessKybPage(path, "bank") || isSmallBusinessLoanPage(path, "bank")) {
+  if (isBusinessKybPage(path, "bank")) return { ...BANK_ANALYST, staff: true };
+  if (isSmallBusinessLoanPage(path, "bank")) {
     const { name, operator } = HOLDERS.northwind;
     return { name: operator ?? name, role: `for ${name}` };
   }
@@ -58,16 +95,23 @@ function usePagePersona(): { name: string; role?: string } | undefined {
 
 function BankTrustBanner() {
   const business = usePagePersona();
-  return business === undefined ? <TrustBanner /> : <TrustBanner signedInAs={business} />;
+  if (business === undefined) return <TrustBanner />;
+  const { name, role } = business;
+  return <TrustBanner signedInAs={role === undefined ? { name } : { name, role }} />;
 }
 
 function TopNav() {
   const [location] = useLocation();
   const business = usePagePersona();
+  const { home, items } = useNav();
   return (
     <header className="masthead">
       <div className="masthead-inner">
-        <Link href="/" className="wordmark" aria-label="Alder Bank, accounts">
+        <Link
+          href={home}
+          className="wordmark"
+          aria-label={home === "/" ? "Alder Bank, accounts" : "Alder Bank"}
+        >
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path
               d="M12 3c-3 3-4.5 6-4.5 9a4.5 4.5 0 0 0 9 0c0-3-1.5-6-4.5-9zM12 8v13"
@@ -79,17 +123,19 @@ function TopNav() {
           </svg>
           Alder Bank
         </Link>
-        <nav aria-label="Online banking">
-          <ul>
-            {NAV.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} aria-current={item.match(location) ? "page" : undefined}>
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {items.length === 0 ? null : (
+          <nav aria-label="Online banking">
+            <ul>
+              {items.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} aria-current={item.match(location) ? "page" : undefined}>
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
         <p className="signed-in">
           <span className="sr-only">Signed in as </span>
           {business === undefined ? (
@@ -97,7 +143,9 @@ function TopNav() {
           ) : (
             <>
               {business.name}
-              {business.role === undefined ? null : (
+              {business.role === undefined ? null : business.staff === true ? (
+                `, ${business.role}`
+              ) : (
                 <span className="sr-only"> {business.role}</span>
               )}
             </>

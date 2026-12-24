@@ -1,17 +1,5 @@
 /* AUTHORED-BY Claude Opus 5.5
  * Cairn's business KYB screens: the wallet's own tokens (tokens.css), a few layouts of their own. */
-.kyb-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 18px 4px 8px;
-}
-
-.kyb-nav a {
-  color: var(--teal);
-  font-weight: 700;
-}
-
 .kyb-mono {
   font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
   overflow-wrap: anywhere;
@@ -52,16 +40,42 @@
   gap: 12px;
 }
 
-.kyb-code {
-  margin-left: auto;
-  font-weight: 800;
-  color: var(--teal);
-  border: 2px solid var(--teal);
-  border-radius: var(--radius-s);
-  padding: 2px 8px;
-}
-
 .kyb-ledger {
   margin-top: 12px;
   overflow-x: auto;
+}
+
+.kyb-asked {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.kyb-asked li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.kyb-asked li:last-child {
+  border-bottom: 0;
+}
+
+.kyb-tag {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.kyb-tag.held {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.kyb-reads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }

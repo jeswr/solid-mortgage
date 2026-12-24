@@ -31,7 +31,7 @@ test("not-found keeps the banner", async ({ page }) => {
 test("before Rosa shares her record, the pod refuses the practice", async ({ page }) => {
   await open(page, "./consultation");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    /Refused by the vault \(40[13]\)/,
+    "Rosa's data vault refused",
     { timeout: 60_000 },
   );
   await expect(page.locator('[data-tour="clinic-save-consultation"]')).toHaveCount(0);
@@ -49,18 +49,28 @@ test("step 6 from its tour button: the practice stops the duplicate statin", asy
 
   await gotoStep(page, "consultation", "/clinic/consultation");
   await expect(page.getByTestId("clinic-duplicate")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("clinic-summary")).toContainText("Imani Brooks");
+  await expect(page.getByTestId("clinic-summary")).toContainText("Paul Adeyemi");
+  await expect(page.getByTestId("clinic-hold")).toContainText("held the simvastatin refill");
+  await expect(page.getByTestId("clinic-hold")).toContainText("Take atorvastatin only");
+  await expect(page.getByTestId("med-simvastatin")).toContainText("Held by the pharmacy");
+  await expect(page.getByTestId("clinic-before-after")).toContainText("4 medicines, 2 statins");
   await expect(page.getByTestId("med-ibuprofen")).toContainText("Kidney function fell");
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
   await act(page, "consultation");
   await expect(page.getByTestId("clinic-saved")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("clinic-before-after")).toContainText("3 medicines, 1 statin");
+  // The practice files its decision and the list as it stood, not only that a visit happened.
+  const filed = page.getByTestId("clinic-filed");
+  await expect(filed).toContainText("Duplicate statin", { timeout: 60_000 });
+  await expect(filed.getByRole("listitem")).toHaveCount(5);
+  await expect(filed).toContainText("Simvastatin 20 mg tablet, stopped");
   await expect(page.getByTestId("med-simvastatin")).toHaveAttribute("data-active", "false", {
     timeout: 60_000,
   });
   await expectAccessible(page, OUTSIDE_LENS);
 
-  // Read back: the stop and its reason in Rosa's pod; the practice's record points at her.
+  // Read back: the stop and its reason in Rosa's pod; the practice's own chart holds the visit.
   const statin = await readAs(page, "rosa", "rosa/medications/simvastatin");
   expect(statin.body).toContain("Duplicate statin");
   const why = await readAs(page, "rosa", "rosa/medications/provenance/simvastatin-day-60");
@@ -69,5 +79,6 @@ test("step 6 from its tour button: the practice stops the duplicate statin", asy
   const encounter = await readAs(page, "clinic", "clinic/consultations/rosa-day-60");
   expect(encounter.status).toBe(200);
   expect(encounter.body).toContain("/pods/rosa/profile/card#me");
-  expect(encounter.body).not.toContain("Simvastatin");
+  const decision = await readAs(page, "clinic", "clinic/consultations/rosa-day-60-decision");
+  expect(decision.body).toContain("Duplicate statin");
 });

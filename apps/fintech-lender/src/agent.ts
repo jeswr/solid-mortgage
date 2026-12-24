@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * Finchly's back office. When Maya's wallet tells Finchly that grant L1 was withdrawn, its
- * servicing file asks for her cash-flow summary again; the pod refuses (403) and Finchly records
+ * Finchly's back office. When Maya's wallet tells Finchly that a grant was withdrawn, its
+ * system asks once more for what the grant covered; the pod refuses (403) and Finchly records
  * that its access ended (`@mortgage/content/small-dollar-lending/agents`).
  */
 import "@mortgage/vc-kit/browser/buffer";

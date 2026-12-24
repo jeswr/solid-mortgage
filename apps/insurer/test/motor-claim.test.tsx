@@ -25,14 +25,28 @@ describe("Wrenfield's claims (motor-claim demo)", () => {
     expect(screen.getByText(/Wrenfield Mutual is a fictional organisation\./)).toBeTruthy();
   });
 
-  it("asks for exactly C1's three things, until the claim closes", () => {
+  it("asks for exactly the claim grant's three things, until the claim closes", () => {
     const { container } = render(<App hook={at("/claims")} />);
     const asks = container.querySelectorAll('[aria-label="What we ask to read"] li');
-    expect(asks).toHaveLength(2);
-    expect(container.textContent).toContain("Read the driver licence and the motor policy");
-    expect(container.textContent).toContain("Until the claim closes");
+    expect(asks).toHaveLength(3);
+    expect([...asks].map((ask) => ask.textContent)).toEqual([
+      expect.stringContaining("Your driver's licence"),
+      expect.stringContaining("Your auto policy"),
+      expect.stringContaining("This claim file"),
+    ]);
+    expect(container.textContent).toContain("Shared until the claim closes");
+    expect(container.textContent).toContain("we file copies");
     const report = container.querySelector<HTMLButtonElement>('[data-tour="insurer-mc-report"]');
     expect(report?.textContent).toBe("Report claim");
+  });
+
+  it("signs the claims handler in on the desk, and Alex on the claims page", () => {
+    render(<App hook={at("/claims/desk")} />);
+    expect(screen.getByText(/Signed in as Nadia Ferris, claims handler/)).toBeTruthy();
+    expect(screen.queryByText(/Signed in as Alex Rivera/)).toBeNull();
+    cleanup();
+    render(<App hook={at("/claims")} />);
+    expect(screen.getByText(/Signed in as Alex Rivera/)).toBeTruthy();
   });
 
   it("puts both desk actions on the desk, disabled until a claim is open", () => {

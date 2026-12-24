@@ -36,3 +36,11 @@ describe("Quillon before the pods connect", () => {
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
   });
 });
+
+describe("Maya's page", () => {
+  it("offers none of the links to Alex's credit file or the order desk", () => {
+    const { container } = render(<App hook={at("/lending")} />);
+    const links = [...container.querySelectorAll(".masthead a")].map((a) => a.getAttribute("href"));
+    expect(links).toEqual(["/lending"]);
+  });
+});

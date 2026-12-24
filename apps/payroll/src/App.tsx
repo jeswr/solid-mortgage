@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { EMPLOYMENT } from "@mortgage/content/small-dollar-lending/facts";
 import {
   isSmallDollarPage,
   smallDollarPersona,
@@ -7,7 +8,7 @@ import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/tr
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { useEffect } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
-import { Icon } from "./components.tsx";
+import { Icon, type IconName } from "./components.tsx";
 import { org } from "./org.ts";
 import { usePods } from "./pods.tsx";
 import { Dashboard } from "./screens/Dashboard.tsx";
@@ -19,22 +20,41 @@ import { sections } from "./sections/index.ts";
 /** The router base: Vite's `base` without its trailing slash ("/payroll"). */
 export const ROUTER_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-const NAV = [
+interface RailItem {
+  href: string;
+  icon: IconName;
+  label: string;
+}
+
+const NAV: readonly RailItem[] = [
   { href: "/", icon: "home", label: "Dashboard" },
   { href: "/pay", icon: "pay", label: "Pay" },
   { href: "/share", icon: "share", label: "Share" },
   { href: "/verifications", icon: "shield", label: "Verifications" },
-] as const;
+];
+
+/** Alex's own screens are the mortgage's; another demo's page shows only that page. */
+function useRail(): readonly RailItem[] {
+  const [location] = useLocation();
+  const section = sections.find(({ path }) => location === `/${path}`);
+  if (section === undefined) return NAV;
+  return [
+    section.demo === "moving-house"
+      ? { href: `/${section.path}`, icon: "home", label: "Address" }
+      : { href: `/${section.path}`, icon: "pay", label: "Income" },
+  ];
+}
 
 function Rail() {
   const [location] = useLocation();
+  const items = useRail();
   return (
     <nav className="rail" aria-label="Ledgerly">
       <span className="mark" aria-hidden="true">
         L
       </span>
       <ul>
-        {NAV.map((item) => (
+        {items.map((item) => (
           <li key={item.href}>
             <Link
               href={item.href}
@@ -94,7 +114,9 @@ export function App({ hook }: { hook?: BaseLocationHook }) {
               <span className="brand">
                 Ledgerly <span className="brand-sub">Payroll</span>
               </span>
-              <span className="employer">Northfield Engineering</span>
+              <span className="employer">
+                {lending ? EMPLOYMENT.employerName : "Northfield Engineering"}
+              </span>
               <a className="all-apps" href={appUrl("welcome")}>
                 All demo apps
               </a>

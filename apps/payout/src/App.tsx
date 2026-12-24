@@ -3,11 +3,13 @@
  * Swiftline Payouts: a payment rail's status page (flows.md section 4, step 10). One timeline, one
  * receipt. Maya authorises the payout in her wallet with a one-time grant (L2); Swiftline reads the
  * payout instruction once, pushes the money to her card, keeps a receipt and confirms to Finchly.
- * A second read is refused by the pod: the grant closed after the first.
+ * A second read is refused by the pod: the grant closed after the first. The page is the one Maya
+ * opens from Finchly's link, so she is the one signed in.
  */
 import type { World } from "@mortgage/content/mortgage/world";
 import { podUrl, statusOf } from "@mortgage/content/mortgage/world";
 import { DAY, LOAN, PAYOUT, usd } from "@mortgage/content/small-dollar-lending/facts";
+import { smallDollarPersona } from "@mortgage/content/small-dollar-lending/pages";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useEffect, useState } from "react";
@@ -20,10 +22,10 @@ export const ROUTER_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 /** The timeline's stages, in order. */
 export const STAGES = [
-  "Instruction authorised in Maya's wallet",
-  "Instruction read, once",
-  "Pushed to card",
-  "Confirmed to Finchly",
+  "You approve in your wallet",
+  "Swiftline opens the instruction, once",
+  "Money sent to your card",
+  "Finchly told it is paid",
 ] as const;
 
 function Top() {
@@ -51,8 +53,8 @@ function Home() {
   return (
     <Page title="Payouts">
       <p className="lede">
-        We move a lender's funds to the borrower's debit card. We read the one instruction the
-        borrower authorises, once, and nothing else.
+        We move a lender's funds to the borrower's debit card. We open the one instruction the
+        borrower approves, once, and nothing else.
       </p>
       <p>
         <Link href="/status" className="link-strong">
@@ -67,7 +69,6 @@ function Home() {
 }
 
 interface Receipt {
-  description: string;
   issued: Date | undefined;
 }
 
@@ -80,15 +81,16 @@ async function loadStatus(): Promise<StatusView> {
   const { readPayoutReceipt } = await journey();
   const record = await readPayoutReceipt(world);
   return {
-    receipt:
-      record === undefined ? undefined : { description: record.description, issued: record.issued },
+    receipt: record === undefined ? undefined : { issued: record.issued },
   };
 }
 
 const instructionUrl = (world: World) => podUrl(world, "maya", "banking/payout-instruction");
 
 const when = (date: Date | undefined) =>
-  date === undefined ? "–" : date.toISOString().replace("T", " ").slice(0, 16);
+  date === undefined
+    ? "–"
+    : `${date.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}, ${date.toLocaleTimeString("en-US", { timeStyle: "short", timeZone: "UTC" })}`;
 
 function Status() {
   const { outcome, reload } = usePodState(loadStatus, ["payout", "maya"]);
@@ -99,9 +101,9 @@ function Status() {
   const paid = receipt !== undefined;
   const reached = paid ? STAGES.length : authorise.outcome.state === "running" ? 1 : 0;
   return (
-    <Page title="Payout status">
+    <Page title={paid ? "Your money is on its way" : "Get your money"}>
       <p className="amount">
-        <span className="num">{usd(LOAN.amountFinancedUsd, true)}</span> to the {PAYOUT.cardIssuer}{" "}
+        <span className="num">{usd(LOAN.amountFinancedUsd, true)}</span> to your {PAYOUT.cardIssuer}{" "}
         card ending <span className="num">{PAYOUT.accountLast4}</span>
       </p>
       {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
@@ -110,12 +112,31 @@ function Status() {
           {outcome.message}
         </p>
       ) : null}
+      <section className="asks" aria-labelledby="asks-heading">
+        <h2 id="asks-heading">{paid ? "What Swiftline saw" : "What Swiftline asks to see"}</h2>
+        <dl>
+          <div>
+            <dt>One record</dt>
+            <dd>Your payout instruction: loan number, amount, card issuer, last four digits</dd>
+          </div>
+          <div>
+            <dt>How often</dt>
+            <dd>
+              {paid ? "Once. The permission has closed." : "Once, then the permission closes"}
+            </dd>
+          </div>
+          <div>
+            <dt>Not shown to it</dt>
+            <dd>Your identity record, income, bank summary, credit file or loan papers</dd>
+          </div>
+        </dl>
+      </section>
       <ol className="timeline" aria-label="Payout timeline">
         {STAGES.map((stage, index) => (
           <li key={stage} className={index < reached ? "stage stage-done" : "stage"}>
             <span className="dot" aria-hidden="true" />
             <span>{stage}</span>
-            <span className="stage-state">{index < reached ? "done" : "pending"}</span>
+            <span className="stage-state">{index < reached ? "done" : "waiting"}</span>
           </li>
         ))}
       </ol>
@@ -133,15 +154,14 @@ function Status() {
         }
       >
         {authorise.outcome.state === "running"
-          ? "Waiting for Maya's wallet…"
+          ? "Waiting for your wallet…"
           : paid
-            ? "Paid"
-            : "Authorise in Cairn"}
+            ? "✓ Approved and paid"
+            : "Approve in my wallet"}
       </button>
       {authorise.outcome.state === "refused" ? (
         <p role="alert" className="alert">
-          <strong>Refused by the vault ({authorise.outcome.status}).</strong> The instruction could
-          not be read.
+          <strong>Refused.</strong> Swiftline could not open the instruction.
         </p>
       ) : null}
       {authorise.outcome.state === "error" ? (
@@ -170,13 +190,15 @@ function Status() {
               <dd className="num">{when(receipt.issued)}</dd>
             </div>
           </dl>
-          <p className="small">{receipt.description}</p>
+          <p className="small">You can pay the garage today.</p>
         </section>
       ) : null}
       <section className="probe" aria-labelledby="probe-heading">
-        <h2 id="probe-heading">Read the instruction again</h2>
+        <h2 id="probe-heading">Can Swiftline look again?</h2>
         <p className="small">
-          The grant Maya gave us was for one read. Anything more is the data vault's to refuse.
+          {paid
+            ? "Try it: this sends Swiftline's request to your data vault a second time."
+            : "You have not approved anything yet. Try it: your data vault answers for itself."}
         </p>
         <button
           type="button"
@@ -189,18 +211,18 @@ function Status() {
             })
           }
         >
-          Read again
+          Try to open it again
         </button>
         {secondRead === undefined ? null : secondRead === 200 ? (
           <p role="status" data-testid="payout-second-read">
-            200: the instruction was readable.
+            The instruction could be opened.
           </p>
         ) : (
           <p role="alert" className="alert" data-testid="payout-second-read">
-            <strong>Refused by the vault ({secondRead}).</strong>{" "}
+            <strong>Refused by your data vault.</strong>{" "}
             {paid
-              ? "The one-time grant closed after our first read."
-              : "Maya has not authorised a payout."}
+              ? "The permission closed after one use."
+              : "You have not approved a payout, so there is nothing Swiftline may open."}
           </p>
         )}
       </section>
@@ -220,7 +242,7 @@ function NotFound() {
 export function App({ hook }: { hook?: BaseLocationHook }) {
   return (
     <DemoTrust org={org}>
-      <TrustBanner />
+      <TrustBanner signedInAs={smallDollarPersona("from Finchly's payout link")} />
       <Router {...(hook === undefined ? { base: ROUTER_BASE } : { hook })}>
         <Top />
         <Switch>

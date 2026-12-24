@@ -275,13 +275,6 @@ button {
   align-items: center;
 }
 
-.ok {
-  background: var(--hy-ok-soft);
-  color: var(--hy-ok);
-  border-left: 4px solid var(--hy-ok);
-  padding: 0.6rem 0.8rem;
-}
-
 .alert {
   background: var(--hy-alert-soft);
   color: var(--hy-alert);
@@ -303,4 +296,15 @@ footer.foot {
   padding: 0 1rem 2rem;
   color: var(--hy-muted);
   font-size: 0.92rem;
+}
+
+/* A button whose work is done says so, and stays readable. */
+.primary.done:disabled {
+  background: var(--hy-teal-soft);
+  color: var(--hy-teal-deep);
+}
+
+.table tr.changed th,
+.table tr.changed td {
+  background: var(--hy-teal-soft);
 }

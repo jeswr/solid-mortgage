@@ -31,11 +31,12 @@ test("not-found keeps the banner", async ({ page }) => {
   await expectAccessible(page, OUTSIDE_LENS);
 });
 
-test("Trueline may write into Maya's pod under its slot, never read it", async ({ page }) => {
+test("before the check, nothing is claimed about a refusal, and Trueline cannot read", async ({
+  page,
+}) => {
   await open(page, "./check");
-  await expect(page.getByTestId("idv-read-back")).toContainText(/answers 40[13]/, {
-    timeout: 60_000,
-  });
+  await expect(page.getByRole("heading", { name: "What you get" })).toBeVisible();
+  await expect(page.getByTestId("idv-read-back")).toHaveCount(0);
   // The refusal is the pod's: Trueline holds no rule that lets it read Maya's credentials.
   expect([401, 403]).toContain((await readAs(page, "idv", "maya/credentials/identity")).status);
   await expectAccessible(page, OUTSIDE_LENS);
@@ -66,5 +67,5 @@ test("step 2 from its tour button: one check, one credential in Maya's pod", asy
   expect((await readAs(page, "idv", "idv/issued/maya-identity")).status).toBe(200);
   expect((await readAs(page, null, "idv/status/list")).status).toBe(200);
   expect([401, 403]).toContain((await readAs(page, "idv", "maya/credentials/identity")).status);
-  await expect(page.getByTestId("idv-read-back")).toContainText(/answers 40[13]/);
+  await expect(page.getByTestId("idv-read-back")).toContainText("read it back: refused");
 });

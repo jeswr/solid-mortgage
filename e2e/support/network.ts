@@ -159,7 +159,17 @@ export async function recordNetwork(context: BrowserContext): Promise<Recorder> 
   return {
     foreign,
     async flush() {
-      await Promise.all([...pending]);
+      // Playwright can wait for ever for the response of a request its page abandoned. The status
+      // is kept as soon as it arrives, so nothing more is learned by waiting for one of those.
+      let late: ReturnType<typeof setTimeout> | undefined;
+      const limit = new Promise<void>((resolve) => {
+        late = setTimeout(() => {
+          console.log(`  ${pending.size} request(s) never reported a response`);
+          resolve();
+        }, 15_000);
+      });
+      await Promise.race([Promise.all([...pending]), limit]);
+      clearTimeout(late);
     },
     podRequests() {
       return requests.filter((r) => isPodUrl(r.url));

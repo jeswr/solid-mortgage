@@ -6,7 +6,10 @@ import { App } from "../src/App.tsx";
 
 const at = (path: string) => memoryLocation({ path }).hook;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+});
 
 describe("Ledgerly before the pods connect", () => {
   it("renders the trust banner and the fictional-organisation line", () => {
@@ -21,9 +24,33 @@ describe("Ledgerly before the pods connect", () => {
     expect(button?.disabled).toBe(true);
   });
 
+  it.each([
+    ["/lending", "Brightline Staffing", "Northfield"],
+    ["/share", "Northfield", "Brightline Staffing"],
+  ])("names the employer the page is about on %s", (path, employer, other) => {
+    window.history.replaceState(null, "", `/payroll${path}`);
+    const { container } = render(<App hook={at(path)} />);
+    // The employer line used to name Alex's employer on Maya's pages too.
+    expect(container.querySelector("header")?.textContent).toContain(employer);
+    expect(container.querySelector("header")?.textContent).not.toContain(other);
+  });
+
   it("keeps the banner on a not-found route", () => {
     render(<App hook={at("/no-such-page")} />);
     expect(screen.getByRole("heading", { name: "We could not find that page" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
+  });
+});
+
+describe("the rail", () => {
+  it.each([
+    ["/", ["/", "/pay", "/share", "/verifications"]],
+    ["/lending", ["/lending"]],
+    ["/moving/address", ["/moving/address"]],
+  ])("on %s shows only that demo's screens", (path, links) => {
+    const { container } = render(<App hook={at(path)} />);
+    const rail = container.querySelectorAll(".rail a");
+    expect([...rail].map((a) => a.getAttribute("href"))).toEqual(links);
+    expect(container.querySelector('.rail [aria-current="page"]')).not.toBeNull();
   });
 });

@@ -9,4 +9,4 @@ export * from "./history.js";
 export * from "./ledger.js";
 export * from "./model.js";
 export * from "./paths.js";
-export type * from "./types.js";
+export * from "./types.js";

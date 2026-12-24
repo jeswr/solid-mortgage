@@ -1,6 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 import "fake-indexeddb/auto";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import { PREPARATION_STEP } from "@mortgage/lens/model";
 import { describe, expect, it } from "vitest";
 import { parseTourParams, TourEngine, type TourOptions } from "../src/engine.js";
 import { idbStore, memoryStore } from "../src/store.js";
@@ -60,6 +61,34 @@ describe("TourEngine", () => {
     expect(t.ingest(write)).toBe(true);
     await new Promise((r) => setTimeout(r));
     expect(t.isDone("certify")).toBe(true);
+  });
+
+  // The address kept the old step on the same page, so a reload went back a step.
+  it("keeps the step in the address when the next step is on the same page", async () => {
+    const [first] = TRAIL_TOUR;
+    if (first === undefined) throw new Error("no steps");
+    const next = { ...first, id: "certify-again" };
+    const replaced: string[] = [];
+    const o = options({
+      href: () => `${BASE}/payroll/${first.path}?tour=trail&step=certify`,
+      replaceUrl: (url) => replaced.push(url),
+      steps: [first, next],
+    });
+    const t = await TourEngine.create(o);
+    await t.goto("certify-again");
+    expect(o.visits).toEqual([]);
+    expect(replaced.map((url) => new URL(url).searchParams.get("step"))).toEqual(["certify-again"]);
+  });
+
+  // A step opened by a direct link was ticked off by the page writing the demo's starting records.
+  it("is not completed by a request that sets the demo up", async () => {
+    const t = await TourEngine.create(options());
+    const setUp: LensEntry = { ...write, tour: { demo: "trail", step: PREPARATION_STEP } };
+    expect(t.ingest(setUp)).toBe(false);
+    expect(t.ingest(setUp, { replayed: true })).toBe(false);
+    await new Promise((r) => setTimeout(r));
+    expect(t.isDone("certify")).toBe(false);
+    expect(t.ingest({ ...write, id: 2 })).toBe(true);
   });
 
   it("is done from its signal, and settles once everything it expects has arrived", async () => {
@@ -240,6 +269,27 @@ describe("TourEngine", () => {
     await b.next();
     expect(ran).toEqual(["permit"]);
     expect(b.isDone("permit")).toBe(true);
+  });
+
+  it("knows whether everything asked for was done", async () => {
+    const t = await TourEngine.create(options());
+    for (const id of ["certify", "finish"]) await t.markDone(id);
+    expect(t.allDone).toBe(false);
+    await t.markDone("permit");
+    expect(t.allDone).toBe(true);
+    const short = await TourEngine.create(
+      options({ short: ["certify", "finish"], runStep: () => undefined }),
+      { route: "short" },
+    );
+    for (const id of ["certify", "finish"]) await short.markDone(id);
+    // Nothing depends on the step the short version leaves out, and it does not claim it.
+    expect(short.allDone).toBe(true);
+    const needed = await TourEngine.create(
+      options({ short: ["certify", "finish"], runStep: () => async () => {} }),
+      { route: "short" },
+    );
+    for (const id of ["certify", "finish"]) await needed.markDone(id);
+    expect(needed.allDone).toBe(false);
   });
 
   // Skipping used to run the step out of sight: on a consent step, that approved it for the visitor.

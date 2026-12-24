@@ -6,7 +6,7 @@ import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { describe, expect, test } from "vitest";
 import { validateTour } from "../../../packages/tour/src/schema.js";
 import { DAY } from "../../moving-house/facts.js";
-import { HOLDER_CODES } from "../../moving-house/grants.js";
+import { ADDRESS_PATH, HOLDER_CODES, HOLDER_GRANTS } from "../../moving-house/grants.js";
 import { movingHouseTotals } from "../../moving-house/ledger.js";
 import {
   isMovingHousePage,
@@ -56,9 +56,42 @@ describe("the moving-house tour", () => {
     ]);
   });
 
+  // A phone shows the first two lines of a step.
+  test("a step with a button opens with the button", () => {
+    for (const step of TOUR.filter((s) => s.action))
+      expect(step.body).toMatch(new RegExp(`^Press ${step.action?.label}: `));
+  });
+
   test("action targets are unique and never a POST in a done event", () => {
     expect(new Set(ACTION_TARGETS).size).toBe(ACTION_TARGETS.length);
     for (const step of TOUR) expect(step.done.event?.method).not.toBe("POST");
+  });
+});
+
+describe("words a visitor sees", () => {
+  test("no grant codes, status codes or web jargon in the tour or the Lens", () => {
+    const lens = movingHouseLens();
+    const shown = JSON.stringify([
+      TOUR.map((s) => [s.title, s.body, s.lens, s.realWorld, s.action?.label]),
+      Object.values(lens.labels),
+      Object.values(lens.grants),
+      lens.revokeCaveat,
+    ]);
+    expect(shown).not.toMatch(
+      /\bH[1-6]\b|\b40[13]\b|\bresource\b|at source|status list|driving licence|driver licence/i,
+    );
+  });
+});
+
+describe("what Alex is told when approving", () => {
+  test("a permission wider than reading the address says what else it allows, and only then", () => {
+    for (const grant of Object.values(HOLDER_GRANTS)) {
+      const wider = grant.permissions.some(
+        ({ modes, paths }) =>
+          modes.some((mode) => mode !== "Read") || paths.some((path) => path !== ADDRESS_PATH),
+      );
+      expect(grant.also !== undefined, grant.to).toBe(wider);
+    }
   });
 });
 
@@ -69,6 +102,8 @@ describe("the mountDemo options", () => {
       HOLDER_CODES.map((code) => `/policies/${code.toLowerCase()}`),
     );
     expect(Object.values(lens.grants).every((g) => g.until === "Until withdrawn")).toBe(true);
+    expect(lens.grants["/policies/h3"]?.label).toBe("the permission given to Alder");
+    expect(lens.labels["/profile/address"]).toBe("Your address");
     expect(lens.revokeCaveat).toBe(MOVING_HOUSE_REVOKE_CAVEAT);
     expect(lens.grantsHref).toBe("/wallet/moving/sharing");
     expect(lens.ledgerHref).toBe("/wallet/moving/ledger");
@@ -113,7 +148,13 @@ describe("the ledger totals", () => {
       event("bank", "/profile/address", "denied", 403),
       event("lender", "/profile/address"),
     ]);
-    expect(totals).toMatchObject({ denied: 1, organisations: 2, reads: 2, records: 1 });
+    expect(totals).toMatchObject({
+      deedReads: 1,
+      denied: 1,
+      organisations: 2,
+      reads: 2,
+      records: 1,
+    });
     expect(totals.readers).toEqual({ bank: 1, state: 1 });
   });
 

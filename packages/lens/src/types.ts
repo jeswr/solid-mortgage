@@ -5,7 +5,7 @@
  * order, labels) or copy the host supplies; none of it creates an entry.
  */
 
-import type { Chip } from "@mortgage/demo-kit/contracts";
+import type { Chip, LensEntry } from "@mortgage/demo-kit/contracts";
 import type { AppSlug, OrgRegistry } from "@mortgage/demo-kit/registry";
 
 /** A top-level container of the holder's pod, drawn as one drawer of the cabinet. */
@@ -18,8 +18,12 @@ export interface DrawerSpec {
 
 /** What the host knows about an access policy (from its own content or the pod). */
 export interface GrantInfo {
-  /** Short handle shown in entries, e.g. "G2". */
+  /** What to call it, in words that read after "allowed by": "the grant to Fernhollow". */
   label: string;
+  /** Who it was given to: a pod owner slug. The pod's own rules name no agreement; this does. */
+  to?: string;
+  /** Pod-relative paths it covers (a container covers what is below it). Absent: not known. */
+  paths?: readonly string[];
   /** Why access was given, in plain words. */
   purpose?: string;
   /** When it ends, in plain words ("until the trip ends"). */
@@ -43,7 +47,11 @@ export interface LensConfig {
   holder?: { id?: string; name?: string };
   /** The app hosting this Lens; its organisation is drawn larger on the map. */
   app?: AppSlug;
-  /** Plain-word names of the holder's resources, by pod-relative path. */
+  /**
+   * Plain-word names of resources: the holder's by pod-relative path (`/profile/card`), anyone's
+   * by `<pod>:<path>` (`county:/permits/`), and `*:<path>` for every pod but the holder's. A key
+   * ending in `*` names everything that starts with it; the longest such key wins.
+   */
   labels?: Record<string, string>;
   /** Cabinet layout: drawers in display order. Drawers seen in events are added after these. */
   drawers?: DrawerSpec[];
@@ -66,7 +74,7 @@ export interface LensConfig {
   calendar?: LensCalendar;
   /** Where the Grants tab links to (the holder's sharing screen). */
   grantsHref?: string;
-  /** Where "Journey ledger" goes. Without it, the ledger opens inside the Lens. */
+  /** Where "Access log" goes. Without it, the log opens inside the Lens. */
   ledgerHref?: string;
   /**
    * Loads a resource as Turtle for the Raw tab. Optional: the host must supply a read that is
@@ -75,7 +83,14 @@ export interface LensConfig {
   loadTurtle?: (pod: string, path: string) => Promise<string>;
 }
 
-/** The current tour step as the Lens shows it (zone 1 and zone 2). */
+/**
+ * The step id that requests carry (`PodEvent.tour.step`) while a page brings the pods to where a
+ * demo starts. They belong to no step: they complete none, light no chip and are not a step's
+ * news. No tour step may have this id.
+ */
+export const PREPARATION_STEP = "preparation";
+
+/** The current tour step as the Lens shows it. */
 export interface LensStep {
   id: string;
   chapter: string;
@@ -105,7 +120,25 @@ export interface LensStep {
   summary?: boolean;
   headline: string;
   chips: Chip[];
+  /**
+   * Is this entry one the step is waiting for? A chip lights for such an entry only: pages read
+   * and write a good deal as they open, and none of that is what the step is about. Absent: any
+   * entry of the chip's kind counts.
+   */
+  expects?: (entry: LensEntry) => boolean;
+  /** Does the step wait for an entry of this chip's kind? If not, the chip waits for the step. */
+  expectsKind?: (kind: Chip["kind"]) => boolean;
+  /** Organisations whose request the next step sees refused ("Next: see what … gets now"). */
+  refusedNext?: readonly string[];
   canGoBack: boolean;
+}
+
+/** What the Lens shows in the step's place once the tour is over. */
+export interface LensEnd {
+  title: string;
+  body: string;
+  /** Where to go from here, the main one first. */
+  links: { label: string; href: string }[];
 }
 
 /** A tour step's outline, for the ledger's timeline. */

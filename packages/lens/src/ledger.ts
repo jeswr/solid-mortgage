@@ -1,9 +1,10 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * The journey ledger (design.md §c.5): a matrix, a totals strip and a timeline, every number
+ * The access log's page, "journey ledger" in the code (design.md §c.5): a matrix, a totals strip and a timeline, every number
  * computed from the entries the Lens received. The definitions are in README.md and are the
  * contract the end-to-end test recomputes independently.
  */
+import { isHolderId } from "@mortgage/demo-kit/registry";
 import {
   type GrantState,
   isDenied,
@@ -41,12 +42,49 @@ export interface CredentialUse {
 
 export interface LedgerTotals {
   organisations: number;
+  /** One per organisation (or person) given access, by how its access stands. */
   grants: { active: number; expired: number; revoked: number };
+  /** One per agreement: an organisation may have several, each with an end of its own. */
+  permissions: { active: number; expired: number; revoked: number };
   credentialsIssued: number;
   credentials: CredentialUse[];
   documentsDelivered: number;
   denied: number;
   uploads: number;
+}
+
+/** What the tour's last card counts. */
+export interface EndFacts {
+  organisations: number;
+  /** Organisations, and other people, that opened a record in the holder's vault. */
+  openedBy: { organisations: number; people: number };
+  /** Different records they opened: reading one again, or listing a folder, adds none. */
+  opened: number;
+  /** Requests to the holder's vault that it refused. */
+  refused: number;
+}
+
+export function endFacts(model: LensModel): EndFacts {
+  const readers = new Set<string>();
+  const records = new Set<string>();
+  let refused = 0;
+  for (const { entry } of model.received) {
+    if (!isPod(entry) || entry.pod !== model.holder || isAclPath(entry.path)) continue;
+    const reader = nodeOf(model.registry, entry.actor.org);
+    if (reader === model.holder) continue;
+    if (isDenied(entry)) refused++;
+    else if (entry.kind === "read" && isOk(entry.status) && !entry.path.endsWith("/")) {
+      readers.add(reader);
+      records.add(podRelative(entry.path));
+    }
+  }
+  const people = [...readers].filter((r) => isHolderId(r)).length;
+  return {
+    opened: records.size,
+    openedBy: { organisations: readers.size - people, people },
+    organisations: computeTotals(model).organisations,
+    refused,
+  };
 }
 
 export interface TimelineGroup {
@@ -71,13 +109,18 @@ export interface Ledger {
 export function computeTotals(model: LensModel): LedgerTotals {
   const grants = { active: 0, expired: 0, revoked: 0 };
   for (const g of model.grants()) grants[g.state]++;
+  const permissions = { active: 0, expired: 0, revoked: 0 };
+  const agreements = model.agreementStates();
+  // Without agreements on record, what each party was given counts as one.
+  for (const a of agreements.length > 0 ? agreements : model.grants()) permissions[a.state]++;
 
   const credentials = new Map<string, CredentialUse & { writer: string }>();
   const delivered = new Set<string>();
   const uploads = new Set<string>();
   let denied = 0;
 
-  for (const { entry } of model.received) {
+  for (const rec of model.received) {
+    const { entry } = rec;
     if (!isPod(entry)) continue;
     if (isDenied(entry)) {
       denied++;
@@ -101,6 +144,7 @@ export function computeTotals(model: LensModel): LedgerTotals {
       continue;
     }
     if (model.isRecordDrawer(path)) continue;
+    if (model.isSetUp(rec)) continue;
     if (writer === model.holder) uploads.add(path);
     else delivered.add(path);
   }
@@ -114,8 +158,10 @@ export function computeTotals(model: LensModel): LedgerTotals {
   }
 
   return {
-    organisations: model.orgs().length,
+    // A person who takes part (a carer, say) is on the map, and is not an organisation.
+    organisations: model.orgs().filter((o) => !isHolderId(o.key)).length,
     grants,
+    permissions,
     credentialsIssued: credentials.size,
     credentials: [...credentials.values()].map(({ writer: _w, ...rest }) => rest),
     documentsDelivered: delivered.size,
@@ -132,6 +178,8 @@ export function computeLedger(model: LensModel, steps: TimelineStep[] = []): Led
 
   for (const { entry } of model.received) {
     if (!isPod(entry) || entry.pod !== model.holder || isAclPath(entry.path)) continue;
+    // Looking for a record that is not there makes no row.
+    if (!isDenied(entry) && !isOk(entry.status)) continue;
     const path = podRelative(entry.path);
     const dp = drawerPathOf(path);
     let row = rows.get(path);
@@ -156,16 +204,22 @@ export function computeLedger(model: LensModel, steps: TimelineStep[] = []): Led
     const cell = row.cells[col];
     if (!cell) continue;
     if (isDenied(entry)) cell.denied++;
-    else if (!isOk(entry.status)) continue;
     else if (entry.kind === "read") cell.reads++;
     else if (entry.kind === "write" || entry.kind === "delete") cell.writes++;
   }
 
-  const sorted = [...rows.values()].sort(
-    (a, b) =>
-      (drawerOrder.get(a.drawerPath) ?? 999) - (drawerOrder.get(b.drawerPath) ?? 999) ||
-      a.path.localeCompare(b.path),
-  );
+  // What only the holder touched comes after what others did or may still do.
+  const untouched = (row: LedgerRow) =>
+    row.cells.every((c) => c.reads + c.writes + c.denied === 0 && c.state === "never");
+  const sorted = [...rows.values()]
+    // A folder that only the holder opened is not a record anyone else could have seen.
+    .filter((row) => !(row.path.endsWith("/") && untouched(row)))
+    .sort(
+      (a, b) =>
+        (drawerOrder.get(a.drawerPath) ?? 999) - (drawerOrder.get(b.drawerPath) ?? 999) ||
+        Number(untouched(a)) - Number(untouched(b)) ||
+        a.path.localeCompare(b.path),
+    );
 
   return { columns, rows: sorted, totals: computeTotals(model), timeline: timeline(model, steps) };
 }

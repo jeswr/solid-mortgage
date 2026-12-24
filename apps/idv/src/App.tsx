@@ -2,25 +2,25 @@
 /**
  * Trueline Identity: a phone-first identity funnel (flows.md section 4, step 2). Three camera-frame
  * steps and a progress ring; one check, then a signed identity credential written into Maya's pod
- * under the write-only slot she approves. Trueline keeps a pointer to what it issued, never a copy,
- * and the pod refuses it any read of Maya's credentials.
+ * under the write-only slot she approves. The page shows what the record says. Trueline keeps a note
+ * that it issued it, and once it has, checks that the pod refuses it any read of what it wrote.
  */
 import { podUrl, statusOf } from "@mortgage/content/mortgage/world";
-import { DAY, PERSON } from "@mortgage/content/small-dollar-lending/facts";
+import { DAY, longDate, PERSON, VALID_DAYS } from "@mortgage/content/small-dollar-lending/facts";
 import { CREDENTIAL_PATHS } from "@mortgage/content/small-dollar-lending/grants";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useEffect } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch } from "wouter";
 import { org } from "./org.ts";
-import { appWorld, journey, type Outcome, useAction, usePodState } from "./runtime.ts";
+import { appWorld, journey, useAction, usePodState } from "./runtime.ts";
 
 /** The router base: Vite's `base` without its trailing slash ("/idv"). */
 export const ROUTER_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 /** The funnel's three frames, in order. */
 export const FRAMES = [
-  { label: "Photo ID", note: "Front of a state driver licence, read on this device" },
+  { label: "Photo ID", note: "Front of a state driver's licence, read on this device" },
   { label: "Selfie", note: "Matched to the photo on the licence" },
   { label: "Liveness", note: "A short turn of the head, so a photo of a photo fails" },
 ] as const;
@@ -53,7 +53,7 @@ function Home() {
       <p className="lede">
         A one-time identity check. The result is a credential in your own data vault, signed by{" "}
         {org.organisation}, that any lender can check against our published key. We keep a record
-        that we issued it. Not your documents.
+        that we issued it, not your documents.
       </p>
       <Link href="/check" className="go">
         Start the check
@@ -68,16 +68,20 @@ function Home() {
 interface CheckView {
   /** Has Trueline recorded an issuance to Maya? */
   issued: boolean;
-  /** The pod's answer when Trueline tries to read the credential it wrote. */
-  readBack: number;
+  /** The pod's answer when Trueline tries to read the credential it wrote (asked once issued). */
+  readBack: number | undefined;
 }
+
+/** The one try at reading the record back, shown on the page: asking again proves nothing more. */
+let readBackOnce: Promise<number> | undefined;
 
 async function loadCheck(): Promise<CheckView> {
   const world = await appWorld();
   const fetcher = world.fetchAs("idv");
   const issued = (await statusOf(fetcher, podUrl(world, "idv", "issued/maya-identity"))) === 200;
-  const readBack = await statusOf(fetcher, podUrl(world, "maya", CREDENTIAL_PATHS.identity));
-  return { issued, readBack };
+  if (!issued) return { issued, readBack: undefined };
+  readBackOnce ??= statusOf(fetcher, podUrl(world, "maya", CREDENTIAL_PATHS.identity));
+  return { issued, readBack: await readBackOnce };
 }
 
 /** The progress ring: how many of the three frames are done. */
@@ -102,12 +106,34 @@ function Ring({ done }: { done: number }) {
   );
 }
 
-function Refused({ outcome }: { outcome: Extract<Outcome<unknown>, { state: "refused" }> }) {
+const BORN = new Date(`${PERSON.birthDate}T00:00:00Z`).toLocaleDateString("en-US", {
+  dateStyle: "long",
+  timeZone: "UTC",
+});
+
+/** What the identity record says, as a lender will read it. */
+function Record() {
+  const { address } = PERSON;
+  const rows: [string, string][] = [
+    ["Name", PERSON.name],
+    ["Date of birth", BORN],
+    [
+      "Address",
+      `${address.streetAddress}, ${address.addressLocality}, ${address.addressRegion} ${address.postalCode}`,
+    ],
+    ["Tax ID", `ending ${PERSON.taxIdLast4}`],
+    ["Checked", longDate(DAY.apply)],
+    ["Good until", longDate(DAY.apply + VALID_DAYS.identity)],
+  ];
   return (
-    <p role="alert" className="alert">
-      <strong>Refused by the vault ({outcome.status}).</strong> Maya has not approved Trueline's
-      write slot.
-    </p>
+    <dl className="record">
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -122,8 +148,8 @@ function Check() {
       <div className="funnel-head">
         <Ring done={done} />
         <p>
-          For <strong>{PERSON.name}</strong>. Three frames, about a minute. Nothing leaves this
-          device but the result.
+          <strong>{PERSON.name}</strong>, three checks, about a minute. Simulated here: no camera is
+          used.
         </p>
       </div>
       {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
@@ -155,31 +181,49 @@ function Check() {
           })
         }
       >
-        {verify.outcome.state === "running" ? "Checking…" : issued ? "Verified" : "Verify identity"}
+        {verify.outcome.state === "running"
+          ? "Checking…"
+          : issued
+            ? "✓ Verified"
+            : "Verify identity"}
       </button>
-      {verify.outcome.state === "refused" ? <Refused outcome={verify.outcome} /> : null}
+      {verify.outcome.state === "refused" ? (
+        <p role="alert" className="alert">
+          <strong>Your data vault refused the record.</strong> It needs your permission first.
+        </p>
+      ) : null}
       {verify.outcome.state === "error" ? (
         <p role="alert" className="alert">
           {verify.outcome.message}
         </p>
       ) : null}
       <section className="result" aria-labelledby="result-heading">
-        <h2 id="result-heading">Result</h2>
         {issued ? (
-          <p role="status" data-testid="idv-issued">
-            Identity credential signed and written to Maya's data vault at{" "}
-            <code>/{CREDENTIAL_PATHS.identity}</code>. Our own record keeps where it went and its
-            digest, not a copy.
-          </p>
+          <>
+            <h2 id="result-heading">Your identity record</h2>
+            <Record />
+            <p role="status" data-testid="idv-issued">
+              Signed by {org.organisation} and saved in your data vault. Show it to any lender you
+              choose; it can check that we signed it and that it still holds.
+            </p>
+            <p className="small">
+              We keep a note that we issued it, and when. Your photo ID and selfie are not kept.
+            </p>
+          </>
         ) : (
-          <p>No credential issued yet.</p>
+          <>
+            <h2 id="result-heading">What you get</h2>
+            <p>
+              One signed record of who you are, in your own data vault. You let us add that record
+              and nothing more.
+            </p>
+          </>
         )}
-        {view !== undefined ? (
+        {view?.readBack !== undefined ? (
           <p className="small" data-testid="idv-read-back">
-            Our read of that credential: the data vault answers <strong>{view.readBack}</strong>.{" "}
             {view.readBack === 200
-              ? "Readable."
-              : "Maya's slot lets us write once; it never lets us read."}
+              ? "We can open your record."
+              : "We just tried to open your vault to read it back: refused. We can add, not look."}
           </p>
         ) : null}
       </section>

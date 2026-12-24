@@ -155,6 +155,32 @@ describe("the browser world", () => {
     expect(seen[0]?.get("x-demo-tour")).toBe("mortgage:payroll-share");
   });
 
+  // Opening a later step by a direct link ticked it off: the page's own starting records looked
+  // like the visitor's action. The holder's own requests are tagged too.
+  test("requests that bring a demo to its start belong to no tour step", async () => {
+    const seen: Headers[] = [];
+    const answer: typeof fetch = async (input, init) => {
+      seen.push(new Request(input, init).headers);
+      return new Response(null, { status: 204 });
+    };
+    const world = createBrowserWorld({
+      actsAs: "alex",
+      fetch: answer,
+      keys,
+      podFetch: () => Promise.reject(new Error("the page's own fetch carries the tour step")),
+      podOrigin: POD_ORIGIN,
+    });
+    const preparing = world.preparing?.("moving-house");
+    await preparing?.fetchAs("alex")(podUrl(world, "alex", "profile/address"));
+    await preparing?.fetchAs("state")(podUrl(world, "state", "records/"));
+    expect(
+      seen.map((headers) => [headers.get("x-demo-agent"), headers.get("x-demo-tour")]),
+    ).toEqual([
+      ["alex", "moving-house:preparation"],
+      ["state", "moving-house:preparation"],
+    ]);
+  });
+
   test("keys are created once per owner and the private key cannot be exported", async () => {
     const world = browserWorld("payroll");
     const [a, b] = await Promise.all([world.keyFor("payroll"), world.keyFor("payroll")]);

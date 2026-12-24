@@ -62,7 +62,7 @@ export const sections: readonly AppSection[] = [
     Component: LendingCashFlow,
     demo: "small-dollar-lending",
     path: "lending/cash-flow",
-    title: "Cash-flow summary",
+    title: "Account summary",
   },
   {
     Component: LendingLoans,

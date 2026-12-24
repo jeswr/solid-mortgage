@@ -2,12 +2,32 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { addDays, createDemoCalendar, dayOfWeek } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { describe, expect, test } from "vitest";
 import { validateTour } from "../../../packages/tour/src/schema.js";
 import { DEMO_APPS } from "../../orgs.js";
-import { DAY, LOAN } from "../../small-dollar-lending/facts.js";
-import { LENDING_GRANT_CODES, LENDING_GRANTS } from "../../small-dollar-lending/grants.js";
+import {
+  ACCOUNT_SUMMARY,
+  ACCOUNT_WEEKS,
+  cashFlowScore,
+  cashFlowScoreParts,
+} from "../../small-dollar-lending/account.js";
+import {
+  APPLICATION,
+  CASH_FLOW,
+  CREDIT,
+  CREDIT_AFTER,
+  DAY,
+  LOAN,
+  PAYMENT_DAYS,
+} from "../../small-dollar-lending/facts.js";
+import {
+  CREDENTIAL_PATHS,
+  LENDING_GRANT_CODES,
+  LENDING_GRANTS,
+  withdrawnGrant,
+} from "../../small-dollar-lending/grants.js";
 import { decide } from "../../small-dollar-lending/journey.js";
 import { lendingTotals } from "../../small-dollar-lending/ledger.js";
 import {
@@ -79,36 +99,66 @@ describe("the small-dollar lending tour", () => {
     }
   });
 
-  test("the headlines are flows.md section 4's", () => {
+  test("the headlines say what the visitor sees, in plain words", () => {
     expect(TOUR.map((s) => s.lens.headline)).toEqual([
       "An empty data vault",
       "Verified once, strongly, and reusable",
-      "Same issuer app as the mortgage, different person",
+      "Payroll signs her income once; she reuses it",
       "The bank's data, in Maya's hands",
       "Both views of Maya now sit side by side",
-      "Two quotes. Neither lender holds anything about her",
-      "A grant, with a consent record written before the first read",
-      "Bureau only: declined. Bureau and cash flow: approved. The disclosure is Maya's to keep",
+      "Two quotes, and neither lender has seen a figure",
+      "Consent is on record before Finchly reads anything",
+      "Score alone: declined. With cash flow: approved. The loan disclosure is Maya's to keep",
       "The decline arrives with its reasons, in the vault",
-      "The payment rail saw the instruction and nothing else",
-      "On-time payments become a credential that builds her file",
-      "403. Paid off, access ended",
+      "The payment service saw the instruction and nothing else",
+      "On-time payments build her file, and she holds the proof",
+      "Paid off, access ended: Finchly is refused",
     ]);
+  });
+
+  test("no grant code, status number or server word reaches the visitor", () => {
+    const lens = smallDollarLens();
+    const copy = [
+      ...TOUR.flatMap((step) => [
+        step.title,
+        step.body,
+        step.action?.label ?? "",
+        step.lens.headline,
+        step.realWorld.rule ?? "",
+        ...step.lens.chips.map((chip) => chip.label ?? ""),
+      ]),
+      ...Object.values(lens.labels),
+      ...Object.values(lens.grants).flatMap((g) => [g.label, g.purpose ?? "", g.until ?? ""]),
+    ].join("\n");
+    expect(copy).not.toMatch(/\b(?:S[1-4]|A1|L[123])\b|\b40[134]\b|\banchors?\b|\bslot\b|FICO/);
+    expect(copy).not.toMatch(/\bpod\b|\bdigest\b|at source/i);
   });
 });
 
 describe("the grants", () => {
-  test("issuer slots write and never read; L1 lasts 30 days; L2 is one read", () => {
+  test("issuer slots write and never read; Finchly's permission to decide ends early; L2 is one read", () => {
     for (const code of ["S1", "S2", "S3", "S4"] as const) {
       const modes = LENDING_GRANTS[code].permissions.flatMap((p) => [...p.modes]);
       expect(modes).not.toContain("Read");
     }
+    // What Finchly decides on is open for 30 days, not for the life of the loan.
     expect(LENDING_GRANTS.L1.days).toBe(30);
+    expect(LENDING_GRANTS.L1.permissions.flatMap((p) => [...p.modes])).toEqual(["Read", "Read"]);
+    // The permission that lasts with the loan opens no record someone else signed about her.
+    expect(LENDING_GRANTS.L3.days).toBe(DAY.payoff);
+    expect(LENDING_GRANTS.L3.permissions).toEqual([
+      { modes: ["Read", "Write"], paths: ["loans/finchly/"] },
+      { modes: ["Append"], paths: ["credentials/"] },
+      { modes: ["Write"], paths: [CREDENTIAL_PATHS.repayment] },
+    ]);
     expect(LENDING_GRANTS.L1.to).toBe("fintech-lender");
     expect(LENDING_GRANTS.L2.oneTime).toBe(true);
     expect(LENDING_GRANTS.L2.permissions).toEqual([
       { modes: ["Read"], paths: ["banking/payout-instruction"] },
     ]);
+    expect(withdrawnGrant("/inbox/grant-withdrawn-l1-7")).toBe("L1");
+    expect(withdrawnGrant("/inbox/grant-withdrawn-l3")).toBe("L3");
+    expect(withdrawnGrant("/inbox/scoredelivery-1")).toBeUndefined();
     // Finchly never reads the credit summary: the score comes from Quillon, org to org.
     const finchlyReads = LENDING_GRANTS.L1.permissions
       .filter((p) => p.to === undefined && p.modes.includes("Read"))
@@ -118,32 +168,107 @@ describe("the grants", () => {
 });
 
 describe("the two models", () => {
-  const maya = { cashFlowScore: 720, income: 2860, returnedPayments: 0, score: 612 };
-  test("bureau only declines Maya; bureau and cash flow approves her", () => {
+  const maya = {
+    cashFlowScore: 720,
+    income: 2860,
+    monthlyDebt: 140,
+    returnedPayments: 0,
+    score: 612,
+    takeHome: 2430,
+  };
+  test("the score alone declines Maya; the score with cash flow approves her", () => {
     const outcome = decide(maya);
     expect(outcome.bureauOnly.approved).toBe(false);
     expect(outcome.withCashFlow.approved).toBe(true);
+    expect(outcome.affordability.approved).toBe(true);
   });
 
   test.each([
     ["a returned payment", { returnedPayments: 1 }],
     ["a low cash-flow score", { cashFlowScore: 659 }],
     ["income under $2,200", { income: 2199 }],
+    ["a score under the floor", { score: 579 }],
   ])("the cash-flow model declines %s", (_label, patch) => {
     expect(decide({ ...maya, ...patch }).withCashFlow.approved).toBe(false);
   });
 
-  test("a score at the cut-off passes the bureau-only model", () => {
+  test("a score at the cut-off passes the score-only model", () => {
     expect(decide({ ...maya, score: 640 }).bureauOnly.approved).toBe(true);
   });
 
-  test("the loan figures are consistent", () => {
-    expect(Math.round(LOAN.paymentAmountUsd * LOAN.numberOfPayments * 100) / 100).toBe(
-      LOAN.totalOfPaymentsUsd,
-    );
-    expect(Math.round((LOAN.totalOfPaymentsUsd - LOAN.amountFinancedUsd) * 100) / 100).toBe(
-      LOAN.financeChargeUsd,
-    );
+  test("affordability: 8.1% of take-home pay and $1,313 left, $133 of it spare; six months would be too much", () => {
+    const outcome = decide(maya);
+    expect(outcome.affordability.checks.map((check) => check.value)).toEqual([
+      "8.1%",
+      "$1,313",
+      "$133",
+    ]);
+    expect(outcome.shorterTerm).toEqual({ affordable: false, paymentAmountUsd: 167.82 });
+    expect(decide({ ...maya, takeHome: 1900 }).affordability.approved).toBe(false);
+  });
+
+  test("the loan figures are consistent, and the APR solves the payment schedule", () => {
+    expect(LOAN).toMatchObject({
+      financeChargeUsd: 359.5,
+      numberOfPayments: 26,
+      paymentAmountUsd: 90.75,
+      totalOfPaymentsUsd: 2359.5,
+    });
+    // Regulation Z, appendix J: 26 two-week unit-periods a year; find the rate that repays $2,000.
+    const presentValue = (apr: number) =>
+      Array.from(
+        { length: LOAN.numberOfPayments },
+        (_, k) => LOAN.paymentAmountUsd / (1 + apr / 2600) ** (k + 1),
+      ).reduce((total, value) => total + value, 0);
+    let [low, high] = [0, 100];
+    while (high - low > 1e-6) {
+      const middle = (low + high) / 2;
+      if (presentValue(middle) > LOAN.amountFinancedUsd) low = middle;
+      else high = middle;
+    }
+    expect(low).toBeCloseTo(LOAN.annualPercentageRate, 1);
+  });
+
+  test("the payments fall on 26 Mondays, the last on the payoff day", () => {
+    const calendar = createDemoCalendar();
+    expect(PAYMENT_DAYS).toHaveLength(26);
+    expect(PAYMENT_DAYS.at(-1)).toBe(DAY.payoff);
+    for (const day of PAYMENT_DAYS) expect(dayOfWeek(calendar.date(day))).toBe(1);
+  });
+});
+
+describe("what the bank and the bureau say is computed from their own records", () => {
+  test("the account adds up week by week and never goes below zero", () => {
+    expect(ACCOUNT_WEEKS).toHaveLength(26);
+    for (const week of ACCOUNT_WEEKS) {
+      expect(week.lowestBalance).toBeGreaterThan(0);
+      expect(week.averageBalance).toBeGreaterThanOrEqual(week.lowestBalance);
+      expect(week.closingBalance).toBeGreaterThanOrEqual(week.lowestBalance);
+    }
+    // The last week ends the day before the application.
+    const last = ACCOUNT_WEEKS.at(-1)?.start ?? "";
+    expect(addDays(last, 7)).toBe(createDemoCalendar().date(DAY.apply));
+    expect(CASH_FLOW.balanceUsd).toBe(ACCOUNT_WEEKS.at(-1)?.closingBalance);
+  });
+
+  test("the cash-flow score is its parts", () => {
+    expect(cashFlowScoreParts().map((part) => part.points)).toEqual([200, 100, 90, 30]);
+    expect(cashFlowScore()).toBe(720);
+    expect(cashFlowScore(undefined, 1)).toBe(670);
+  });
+
+  test("what the bank sees left over and what Maya states she spends agree, to a few dollars", () => {
+    const { depositsMonthlyUsd, usuallyLeftMonthlyUsd } = ACCOUNT_SUMMARY;
+    const stated =
+      APPLICATION.monthlyRentUsd + CREDIT.totalMonthlyDebtUsd + APPLICATION.monthlyOtherSpendingUsd;
+    expect(Math.abs(depositsMonthlyUsd - usuallyLeftMonthlyUsd - stated)).toBeLessThan(5);
+    expect(usuallyLeftMonthlyUsd - LOAN.monthlyEquivalentUsd).toBeGreaterThan(100);
+  });
+
+  test("the credit score: 612 from a short file, 668 after a year of payments", () => {
+    expect(CREDIT).toMatchObject({ creditScoreValue: 612, historyMonths: 14, tradeLines: 2 });
+    expect(CREDIT.totalMonthlyDebtUsd).toBe(140);
+    expect(CREDIT_AFTER).toEqual({ creditScoreValue: 668, historyMonths: 26, tradeLines: 3 });
   });
 });
 
@@ -153,7 +278,7 @@ describe("the mountDemo options", () => {
     expect(Object.keys(lens.grants)).toEqual(
       LENDING_GRANT_CODES.map((code) => `/policies/${code.toLowerCase()}`),
     );
-    expect(lens.grants["/policies/l2"]?.until).toBe("One read, then closed");
+    expect(lens.grants["/policies/l2"]?.until).toBe("Closes after one use");
     expect(lens.revokeCaveat).toBe(SMALL_DOLLAR_REVOKE_CAVEAT);
     expect(lens.grantsHref).toBe("/wallet/lending/sharing");
     expect(lens.ledgerHref).toBe("/wallet/lending/ledger");

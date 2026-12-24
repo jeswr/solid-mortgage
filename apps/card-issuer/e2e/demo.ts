@@ -61,9 +61,16 @@ export async function actThroughWallet(page: Page, step: string): Promise<void> 
   await page.waitForURL((url) => trim(url.pathname) === "/wallet/kyc/consent", {
     timeout: 60_000,
   });
+  // The visitor sees what is being approved before the tour's cursor presses the real button.
+  await expect(page.getByText("The tour is about to press Approve once for you.")).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.locator(".consent-facts")).toContainText("Once, within 60 minutes");
   await page.waitForURL((url) => trim(url.pathname) === "/card-issuer/apply", {
     timeout: 120_000,
   });
+  // Back at Pennant, a receipt of the approval stays on the page.
+  await expect(page.getByTestId("card-approved")).toContainText("One read", { timeout: 60_000 });
   await stepDone(page, step);
 }
 

@@ -98,16 +98,19 @@ export function ruleTarget(model: LensModel, r: AccessRule, pod: string = model.
   return model.labelOf(rel, pod);
 }
 
-function grantMeta(model: LensModel, iri: string | undefined): string[] {
-  if (iri === undefined) return [];
-  const info = model.grantInfo(iri);
-  if (!info) return [`allowed by policy ${localName(iri)}`];
+function grantMeta(model: LensModel, rec: Received): string[] {
+  const iri = isPod(rec.entry) ? rec.entry.grant : undefined;
+  const info = model.grantBehind(rec);
+  // An access rule ("….acl#rule-1") is no name for anything: the Raw tab has it.
+  if (!info)
+    return iri === undefined || isAclPath(iri) ? [] : [`allowed by policy ${localName(iri)}`];
   return [`allowed by ${info.label}`, info.purpose, info.until].filter(
     (x): x is string => x !== undefined && x !== "",
   );
 }
 
-function statusText(status: number): string {
+/** An answer in words; the number is in the Raw tab. */
+export function statusText(status: number): string {
   const names: Record<number, string> = {
     200: "OK",
     201: "created",
@@ -120,7 +123,7 @@ function statusText(status: number): string {
     412: "changed meanwhile",
     503: "vault restarting",
   };
-  return `${status}${names[status] ? ` ${names[status]}` : ""}`;
+  return names[status] ?? `answered ${status}`;
 }
 
 function ago(seconds: number): string {
@@ -148,7 +151,7 @@ export function refusalReason(model: LensModel, rec: Received): string {
 export function describe(model: LensModel, rec: Received): Sentence {
   const e = rec.entry;
   if (!isPod(e)) {
-    const who = model.nameOf(e.org);
+    const who = model.nameOf(model.speaker(e));
     switch (e.kind) {
       case "verified":
         return sentence(
@@ -210,7 +213,11 @@ export function describe(model: LensModel, rec: Received): Sentence {
   const owner = model.nameOf(e.pod);
   const label = model.labelOf(e.path, e.pod);
   const drawer = onHolder && !isAclPath(e.path) ? model.drawer(e.path)?.label : undefined;
-  const where = onHolder ? drawer : `${possessive(owner)} store`;
+  const where = onHolder
+    ? drawer
+    : actorNode === nodeOf(model.registry, e.pod)
+      ? "its own store"
+      : `${possessive(owner)} store`;
   const via = e.actor.viaAgent ? ["by its back-office agent"] : [];
 
   if (isDenied(e)) {
@@ -223,7 +230,7 @@ export function describe(model: LensModel, rec: Received): Sentence {
     return sentence(
       "denied",
       "pod",
-      [{ b: actor }, ` tried to ${verb} `, { b: label }, ` · refused (${e.status})`],
+      [{ b: actor }, ` tried to ${verb} `, { b: label }, " · refused"],
       [where, refusalReason(model, rec), ...via].filter((x): x is string => !!x),
     );
   }
@@ -254,7 +261,7 @@ export function describe(model: LensModel, rec: Received): Sentence {
         "read",
         "pod",
         parts,
-        [own ? undefined : where, ...grantMeta(model, e.grant), ...status, ...via].filter(
+        [own ? undefined : where, ...grantMeta(model, rec), ...status, ...via].filter(
           (x): x is string => !!x,
         ),
       );
@@ -268,7 +275,7 @@ export function describe(model: LensModel, rec: Received): Sentence {
           `issued by ${issuerOrg ? model.nameOf(issuerOrg) : cred.issuer}`,
           `valid from ${cred.validFrom.slice(0, 10)}`,
           cred.asOf ? `as of ${cred.asOf.slice(0, 10)}` : undefined,
-          ...grantMeta(model, e.grant),
+          ...grantMeta(model, rec),
           ...status,
         ].filter((x): x is string => !!x);
         return sentence(
@@ -276,6 +283,14 @@ export function describe(model: LensModel, rec: Received): Sentence {
           "pod",
           [{ b: actor }, " delivered a signed credential: ", { b: label }],
           meta,
+        );
+      }
+      if (model.isSetUp(rec)) {
+        return sentence(
+          "write",
+          "pod",
+          [{ b: actor }, " set up ", { b: label }],
+          [where, "empty, ready to be filled", ...status, ...via].filter((x): x is string => !!x),
         );
       }
       const inbox = /\/inbox\//.test(podRelative(e.path));
@@ -287,14 +302,14 @@ export function describe(model: LensModel, rec: Received): Sentence {
             ` to ${owner === actor ? "its own" : possessive(owner)} inbox`,
           ]
         : [{ b: actor }, " wrote ", { b: label }, where ? ` to ${where}` : ""];
-      return sentence("write", "pod", parts, [...grantMeta(model, e.grant), ...status, ...via]);
+      return sentence("write", "pod", parts, [...grantMeta(model, rec), ...status, ...via]);
     }
     case "delete":
       return sentence(
         "delete",
         "pod",
         [{ b: actor }, " deleted ", { b: label }],
-        [where, ...grantMeta(model, e.grant), ...status, ...via].filter((x): x is string => !!x),
+        [where, ...grantMeta(model, rec), ...status, ...via].filter((x): x is string => !!x),
       );
     default:
       return sentence(
@@ -339,7 +354,7 @@ function describeAcl(model: LensModel, rec: Received): Sentence {
   for (const r of publicRules)
     meta.push(`anyone may ${r.modes.map((m) => VERB[m]).join(" and ")} ${ruleTarget(model, r)}`);
   for (const [org, rules] of revoked) meta.push(`Removed: ${describeRules(model, org, rules)}`);
-  meta.push(...grantMeta(model, e.grant));
+  meta.push(...grantMeta(model, rec));
 
   if (granted.size > 0) {
     const names = listWords([...granted.keys()].map((o) => model.nameOf(o)));
@@ -371,6 +386,14 @@ function describeAcl(model: LensModel, rec: Received): Sentence {
         "pod",
         [{ b: names }, " access ended"],
         [`expiry applied automatically${app ? ` by ${app}` : ""}`, ...meta],
+      );
+    }
+    if (model.endedAsAgreed(rec.seq)) {
+      return sentence(
+        "expire",
+        "pod",
+        [{ b: names }, " access ended"],
+        ["as the permission said it would", ...meta],
       );
     }
     return sentence("revoke", "pod", [{ b: actor }, " withdrew ", { b: names }, " access"], meta);
@@ -452,6 +475,9 @@ function describeShare(
   );
 }
 
+/** Where every count comes from: the same words wherever the Lens counts something. */
+export const COUNTED_FROM = "Counted from the log this demo keeps of every request to the vault.";
+
 /** How the Lens labels a change notice: the runtime sends it, not the pod server. */
 export const NOTIFIED_LABEL =
   "notified by the demo runtime; the Solid Notifications Protocol in production";
@@ -487,6 +513,6 @@ function groupByOrg(model: LensModel, rules: AccessRule[]): Map<string, AccessRu
 export function revokeCaveat(model: LensModel, org: string): string {
   const template =
     model.config.revokeCaveat ??
-    "{org} still holds the copies it was given and any records it must keep. What has ended is its access to {holder}'s data at source.";
+    "{org} still holds the copies it was given and any records it must keep. What has ended is its access to {holder}'s data vault.";
   return template.replaceAll("{org}", model.nameOf(org)).replaceAll("{holder}", model.holderName);
 }

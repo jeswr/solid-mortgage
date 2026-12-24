@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * Every demo the welcome page lists, in page order (flows.md §1 and §9: the mortgage first, then
- * one year in one family's pods, then the business and lending demos). This file is the only
+ * Every demo the welcome page lists (flows.md §1 and §9). `SINGLE_ORDER` and `JOURNEY_ORDER` below
+ * give the page order, `ROLES` in roles.ts the order for each kind of visitor. This file is the only
  * place a demo is described: the cards, the watch pages, the chapter lists and the transcripts
  * all read it, so adding a demo or switching one to `live` is a data edit here.
  *
@@ -60,9 +60,11 @@ export interface DemoTour {
  */
 export type DemoScale = "single" | "journey";
 
-/** A short note shown above a demo's card text and on its watch page, before the video. */
+/** A short note on a demo's watch page, below the video. */
 export interface DemoFraming {
   label: string;
+  /** Show the label on the demo's card too: a visitor should know it before choosing the demo. */
+  onCard?: true;
   text: string;
 }
 
@@ -73,8 +75,16 @@ export interface Demo {
   title: string;
   /** The video's own title (video-scripts.md front matter). */
   videoTitle: string;
-  /** One sentence for the card. */
-  sentence: string;
+  /** The problem as it stands today, in one plain sentence. */
+  today: string;
+  /** What the demo does differently, in one plain sentence: only what its tour really shows. */
+  here: string;
+  /** Whose side the visitor takes in the tour: "You act as <youAre>". */
+  youAre: string;
+  /** Steps in the guided tour (content/<id>/tour.ts; a unit test compares them). */
+  steps: number;
+  /** Steps in the short version, when there is one (`SHORT_TOUR` in the demo's content). */
+  shortSteps?: number;
   sectors: readonly Sector[];
   scale: DemoScale;
   /** The parties that take part, as tags: the data vault holder first, then each kind of organisation. */
@@ -106,8 +116,12 @@ export const DEMOS: readonly Demo[] = [
     id: "mortgage",
     title: "Buying a home",
     videoTitle: "A mortgage on Solid: thirteen applications, one data vault",
-    sentence:
-      "From first enquiry to first payment, twelve organisations ask the borrower's data vault for what they need, and nobody uploads a document.",
+    today:
+      "Lenders, insurers, title agents and servicers each collect their own copies of the borrower's pay stubs, statements and forms.",
+    here: "Each one asks the borrower's data vault for the part it needs. Nobody uploads a document, and the borrower can end a lender's access.",
+    youAre: "the borrower, the loan officer, the processor, the appraiser and the title agent",
+    steps: 24,
+    shortSteps: 10,
     sectors: ["Finance", "Insurance"],
     scale: "journey",
     story: "/story/mortgage",
@@ -227,8 +241,11 @@ export const DEMOS: readonly Demo[] = [
     id: "moving-house",
     title: "Moving house",
     videoTitle: "Moving house: tell everyone once",
-    sentence:
-      "One address in the data vault, changed once: six organisations read it under standing grants, and the one that loses access sees the refusal.",
+    today:
+      "A move means a change-of-address form for every organisation, and each keeps its own copy.",
+    here: "One address, changed once. Six organisations read it, five pick up a later correction, and the one that lost access is refused.",
+    youAre: "the homeowner, with visits to the state, the county and the insurer",
+    steps: 10,
     sectors: ["Government"],
     scale: "single",
     parties: [
@@ -299,13 +316,18 @@ export const DEMOS: readonly Demo[] = [
     id: "medication-handover",
     title: "Medication handover",
     videoTitle: "One medication list, from ward to pharmacy to practice",
-    sentence:
-      "A hospital, a pharmacy and a family practice work from one medication list in the patient's data vault, with provenance on every change.",
+    today:
+      "Medicine changes made in hospital travel by letter, and are typed again at the pharmacy and the practice.",
+    here: "Hospital, pharmacy and family doctor work from one list the patient holds, and a duplicate medicine is caught and stopped.",
+    youAre:
+      "the patient, the ward pharmacist, the community pharmacist, the family doctor and the patient's son",
+    steps: 10,
     sectors: ["Healthcare"],
     scale: "single",
     parties: ["Patient", "Hospital", "Pharmacy", "Family doctor", "Family carer"],
     framing: {
       label: "An idealised future flow",
+      onCard: true,
       text: "No single organisation could run this today: it needs hospitals, pharmacies and practices to agree to read and write one record the patient holds, and the rules to allow it. It shows where Solid could lead, not a near-term project.",
     },
     durationSeconds: 115,
@@ -380,8 +402,10 @@ export const DEMOS: readonly Demo[] = [
     id: "motor-claim",
     title: "Motor claim",
     videoTitle: "A motor claim where everyone sees only their part",
-    sentence:
-      "The claimant holds the claim file; the insurer and the repairer each see only their part, and access ends with the job.",
+    today: "The first report comes by phone or web form, and photos and estimates follow by email.",
+    here: "The driver holds the claim file. The insurer and the body shop each read only their part, and the body shop's access ends with the job.",
+    youAre: "the driver, the insurer's claims handler and the body shop's manager",
+    steps: 10,
     sectors: ["Insurance"],
     scale: "single",
     parties: ["Policyholder", "Insurer", "Repair shop"],
@@ -435,14 +459,18 @@ export const DEMOS: readonly Demo[] = [
     id: "business-kyb",
     title: "Business KYB with an LEI",
     videoTitle: "Know your business, once",
-    sentence:
-      "A business's identity, officers and owners are issued once as credentials; two banks rely on them, and a proof answers the 25% ownership test without the cap table.",
+    today:
+      "Each bank collects the same formation papers, ownership form and owner IDs, and an ownership change often surfaces only at the next review.",
+    here: "The business register signs the facts once. Two banks check them in the company's data vault, both see the change, and each keeps the file it must.",
+    youAre:
+      "the company's signatory, the register's analyst, one bank's analyst and another's credit officer",
+    steps: 12,
     sectors: ["Finance"],
     scale: "journey",
     parties: ["Business", "Business register (LEI issuer)", "Banks"],
     framing: {
-      label: "What this shows",
-      text: "Know your business (KYB) is the check a bank runs before it serves a company: who the company is, who may act for it, and who owns 25% or more. Here the register issues those facts once, as credentials in the company's own data vault (a Solid pod acting as a vault), and each bank reads them there instead of collecting its own copies. The vault belongs to the company. Its signatory, Jordan Blake, manages it through a data vault provider, as a finance team would manage a bank account.",
+      label: "Background",
+      text: "Know your business (KYB) is the check a bank runs before it serves a company: who the company is, who may act for it, and who owns 25% or more. Here the register signs those facts once, into the company's own data vault (a Solid pod acting as a vault). Each bank reads them there, checks the signatures, does its own due diligence, and keeps the signed records it relied on, as it must. The vault belongs to the company. Its signatory, Jordan Blake, manages it through a data vault provider, as a finance team would manage a bank account.",
     },
     durationSeconds: 134,
     status: "live",
@@ -508,8 +536,11 @@ export const DEMOS: readonly Demo[] = [
     id: "small-dollar-lending",
     title: "Small-dollar lending",
     videoTitle: "A small loan, the same afternoon",
-    sentence:
-      "Income, cash flow and a credit summary arrive as credentials; two lenders quote from a proof, and the chosen one reads under a 30-day grant.",
+    today:
+      "A short credit file can mean a low score and a decline, however well someone manages their money.",
+    here: "The borrower shares signed income and bank records with the lender she picks, for the life of the loan, and is approved. She can end that access.",
+    youAre: "the borrower, with a look at how two lenders decide",
+    steps: 12,
     sectors: ["Finance"],
     scale: "journey",
     parties: [
@@ -586,14 +617,17 @@ export const DEMOS: readonly Demo[] = [
     id: "small-business-loan",
     title: "Small business loan",
     videoTitle: "A business loan from live data",
-    sentence:
-      "Twelve months of cash flow kept current in the business's data vault by its bank, and covenant monitoring as a standing quarterly read.",
+    today:
+      "The lender asks for a year of bank statements, then a compliance certificate from the borrower every quarter.",
+    here: "The bank keeps the company's cash flow up to date in its data vault. The lender decides from it, then checks it each quarter until the loan is repaid.",
+    youAre: "the company's signatory and the lender's credit officer",
+    steps: 9,
     sectors: ["Finance"],
     scale: "journey",
     parties: ["Business", "Bank", "Tax authority", "Business lender"],
     framing: {
-      label: "What this shows",
-      text: "This picks up Northwind Logistics after its KYB credentials are in its data vault (a Solid pod acting as a vault). The vault belongs to the company, not to an employee: its signatory manages it through a data vault provider, and could hand that role to a finance team, an accountant or the company's own server. Its bank keeps twelve months of cash flow current there, and a lender decides on a loan and then monitors it with a standing, read-only grant.",
+      label: "Background",
+      text: "This picks up Northwind Logistics after the business register has signed its identity and ownership records into its data vault (a Solid pod acting as a vault). The vault belongs to the company, not to an employee: its signatory manages it through a data vault provider, and could hand that role to a finance team, an accountant or the company's own server. Its bank keeps twelve months of cash flow up to date there. A lender may read it for 30 days to decide on a loan, then each quarter until the loan is repaid.",
     },
     durationSeconds: 99,
     status: "live",
@@ -650,8 +684,11 @@ export const DEMOS: readonly Demo[] = [
     id: "reusable-kyc",
     title: "Reusable KYC",
     videoTitle: "Verified once, accepted twice",
-    sentence:
-      "One bank states what it verified; a card issuer reads that attestation once, under a one-time grant, with no documents uploaded.",
+    today:
+      "A card issuer asks for the same identity documents the customer's bank has already checked.",
+    here: "The bank signs a statement of what it checked. The card issuer reads it once, under a reliance agreement, and hears if the bank withdraws it.",
+    youAre: "the customer, at the bank and then at the card issuer",
+    steps: 7,
     sectors: ["Finance"],
     scale: "single",
     parties: ["Customer", "Bank", "Card issuer"],
@@ -717,10 +754,12 @@ export const SINGLE_ORDER = [
 ] as const;
 export const JOURNEY_ORDER = [
   "small-dollar-lending",
-  "mortgage",
   "business-kyb",
   "small-business-loan",
 ] as const;
+
+/** The demo the list opens with, on its own: the one that shows every piece working together. */
+export const FEATURED = "mortgage";
 
 /** The demos of one scale, in page order. */
 export function demosOfScale(scale: DemoScale): readonly Demo[] {
@@ -731,4 +770,23 @@ export function demosOfScale(scale: DemoScale): readonly Demo[] {
 /** The demo with this id, if any. */
 export function demoById(id: string): Demo | undefined {
   return DEMOS.find((demo) => demo.id === id);
+}
+
+/**
+ * Minutes a visitor needs for a demo's guided tour: about 40 seconds a step (some 40 words on the
+ * step card, one screen to look at, one button to press). An estimate, so the page says "about".
+ */
+export function tourMinutes(demo: Demo): number {
+  return Math.round((demo.steps * 40) / 60);
+}
+
+/** How long the short version takes at the same pace: "10 steps, about 7 min". */
+export function shortLength(demo: Demo): string | undefined {
+  if (demo.shortSteps === undefined) return undefined;
+  return `${demo.shortSteps} steps, about ${Math.round((demo.shortSteps * 40) / 60)} min`;
+}
+
+/** "10 steps, about 7 min". */
+export function tourLength(demo: Demo): string {
+  return `${demo.steps} steps, about ${tourMinutes(demo)} min`;
 }

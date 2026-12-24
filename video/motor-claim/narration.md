@@ -1,69 +1,73 @@
 ---
 title: A motor claim where everyone sees only their part
 script: Motor claim
-target: 3:00 · about 390 words
+target: 1:50 · about 300 words
 steps: new-claim, report, claims-desk, repairer-consent, job-card, not-shared, approve-estimate, complete, refused, close
 ---
-<!-- AUTHORED-BY Claude Fable 5.2 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
+<!-- AUTHORED-BY Claude Opus 5.6 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
 <!-- Spoken words must stay equal to docs/rebuild/video-scripts.md: `record.ts --check` compares them. -->
 
-## A bump in a car park {#intro}
+## A bump in a parking lot {#intro}
 
 [do: card title]
-Someone has reversed into Alex's car. A claim involves a driver, an insurer and a repairer, and usually a lot of forwarded email.
+Somebody's backed into Alex's parked car. It's a small claim, but the photos and the paperwork usually still get emailed around between Alex, the insurer and the body shop.
 
 [do: step new-claim]
 [do: act]
-Alex keeps a data vault: a Solid pod that Alex controls, acting as a vault. Alex starts the claim there: what happened, photos, and the other driver's details.
+This time the claim file stays with Alex, in a personal data vault built on Solid, an open web standard. The photos go in once.
 
 ## The insurer {#insurer}
 
 [do: step report]
 [do: act]
-Alex reports it to the insurer and grants access to three things: the driving licence, the policy, and this claim.
+The insurer asks to see that file, the driver's licence and the policy. Alex says yes, and the claim's open.
 
 [do: step claims-desk]
-[do: act]
-The claims handler checks the licence and the cover. Both are signed credentials, so there is nobody to ring. Then they write a damage report into the claim.
+Nadia picks it up the next morning.
 
-## The repairer {#repairer}
+[do: act]
+She can tell the licence is genuine without calling anyone, because the state signed it. The car's covered, so her damage report goes into Alex's file.
+
+## The body shop {#repairer}
 
 [do: step repairer-consent]
-The car needs a body shop.
-
 [do: act]
-Alex gives the repairer the damage report and the photos, and nothing more, until the job is done.
+She's referred the car to Anvil, a body shop. Alex lets Anvil see the damage report and the photos until the job's done.
 
 [do: step job-card]
 [do: act]
-The workshop opens the job, reads those two things, and writes its estimate back.
+That's enough for Sam to price the repair, and the estimate goes into the same file.
 
 [do: step not-shared]
-[do: lens not-shared]
-The repairer did not see the licence, the policy, or the other driver's details. It had no reason to.
+Anvil hasn't seen Alex's licence, or the other driver's phone number. It doesn't need them to fix a bumper.
+
+## The estimate {#estimate}
 
 [do: step approve-estimate]
-[do: act]
-The insurer reads the estimate where the repairer wrote it, and approves it.
+Nadia doesn't have to key the estimate in. It's been read from the file, and the sums and hourly rates are already checked.
 
-## When the job ends, so does the access {#revoke}
+[do: act]
+It's a bit over seventeen hundred dollars. She approves it, and Anvil's told straight away.
+
+## When the job's done {#revoke}
 
 [do: step complete]
 [do: act]
-The repair is finished and the invoice is filed. The repairer's grant was for this job, so it ends here.
+Five days later, the car's ready. Anvil files its invoice, and that's the end of its access.
 
 [do: step refused]
 [do: act]
-If the workshop opens the photos again, the vault refuses.
+If anyone there goes back for the photos, they're refused.
 
 [do: step close]
 [do: act]
-Alex closes the claim and withdraws the insurer's access to it. The insurer still reads the policy. It no longer reads the claim.
+Alex ends the insurer's access as well. The insurer still wants its money back from the other driver's insurer, so it carries on with its own copies.
 
-[do: lens totals]
-Three parties, two grants, each scoped to one job.
+## What changed {#ledger}
+
+Nadia got the repair paid for without chasing anybody for a document. And Alex can look back and see who opened what.
 
 [do: card join]
-We are looking for insurers to help shape this model. Join the EDMA Solid Community of Practice.
+If you handle claims, tell us what we've missed. You'll find us in the EDMA Solid Community of Practice.
 
 [pause: 2.5]

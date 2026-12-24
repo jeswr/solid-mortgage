@@ -12,7 +12,7 @@ import type { AccessRule, LensEntry, PodEvent } from "@mortgage/demo-kit/contrac
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { expect, it, describe as suite } from "vitest";
 import { describe } from "../src/describe.js";
-import { computeLedger, computeTotals } from "../src/ledger.js";
+import { computeLedger, computeTotals, endFacts } from "../src/ledger.js";
 import { LensModel } from "../src/model.js";
 import { nodeOf, ownerOfWebid } from "../src/paths.js";
 import { CONFIG, REGISTRY } from "./fixtures/registry.js";
@@ -97,13 +97,13 @@ suite("holders as data", () => {
     expect(nodeOf(REGISTRY, "wallet")).toBe("alex");
   });
 
-  it("a Lens for Maya puts Maya's pod in the middle and Alex on the map as someone else", () => {
+  it("a Lens for Maya puts Maya's pod in the middle and leaves out what Alex did in his own", () => {
     const m = lens({ id: "maya" });
     expect(m.drawers().map((d) => d.path)).toContain("/credentials/");
     expect(m.drawer("/credentials/")?.resources.has("/credentials/income")).toBe(true);
-    // Alex is met like an organisation, by name; Maya, the holder, is never an organisation.
-    expect(m.orgs().map((o) => o.key)).toEqual(["bank", "alex"]);
-    expect(m.node("alex")?.name).toBe("Alex Rivera");
+    // Alex read only his own vault: that is not part of Maya's story, on the map or in the log.
+    expect(m.orgs().map((o) => o.key)).toEqual(["bank"]);
+    expect(m.received.some((r) => r.entry.source === "pod" && r.entry.pod === "alex")).toBe(false);
     expect(m.nameOf("maya")).toBe("Maya");
     // The grant is Maya's to the bank, and her revoke ended it.
     expect(m.grant("bank")?.state).toBe("revoked");
@@ -111,7 +111,7 @@ suite("holders as data", () => {
     expect(sentences[0]?.parts.map((p) => (typeof p === "string" ? p : p.b)).join("")).toMatch(
       /^Maya /,
     );
-    const denied = sentences[5];
+    const denied = sentences.at(-1);
     expect(denied?.kind).toBe("denied");
     // The bank read Maya's credentials once, and only from Maya's pod.
     const shared = m.notShared().find((row) => row.org.key === "bank");
@@ -125,11 +125,49 @@ suite("holders as data", () => {
   it("the same log in a Lens for Alex keeps Maya's pod out of Alex's cabinet", () => {
     const m = lens({ id: "alex" });
     expect(m.drawer("/credentials/")).toBeUndefined();
-    expect(m.orgs().map((o) => o.key)).toEqual(["maya", "bank"]);
+    // The bank came to Maya's vault, so she is met with it; what she did there herself is left out.
+    expect(m.orgs().map((o) => o.key)).toEqual(["bank", "maya"]);
     expect(m.node("maya")?.label).toBe("Maya");
     expect(m.grant("bank")).toBeUndefined();
     expect(computeTotals(m).uploads).toBe(0);
     expect(computeLedger(m).rows.map((r) => r.path)).toEqual(["/profile/card"]);
+  });
+});
+
+suite("one person in another's vault", () => {
+  it("a carer who reads the holder's vault is on the map, by name", () => {
+    const m = lens({ id: "rosa" }, [
+      pod("rosa", "rosa", "/credentials/list", { method: "PUT", kind: "write" }),
+      pod("alex", "alex", "/profile/card"),
+      pod("alex", "rosa", "/credentials/list"),
+    ]);
+    expect(m.orgs().map((o) => o.key)).toEqual(["alex"]);
+    expect(m.node("alex")?.name).toBe("Alex Rivera");
+    expect(m.received).toHaveLength(2);
+    expect(describe(m, m.received[1] as (typeof m.received)[number]).text).toMatch(/^Alex read /);
+    // A person is not an organisation: neither the ledger's total nor the ending counts them.
+    expect(computeTotals(m).organisations).toBe(0);
+    expect(endFacts(m)).toEqual({
+      opened: 1,
+      openedBy: { organisations: 0, people: 1 },
+      organisations: 0,
+      refused: 0,
+    });
+  });
+
+  it("a note from the holder's own app is the holder's, whoever else uses that app", () => {
+    const note: LensEntry = {
+      source: "app",
+      id: 900,
+      at: "2026-09-01T10:00:00Z",
+      kind: "grant-used",
+      org: "wallet",
+      text: "One-time grant used.",
+    };
+    const m = lens({ id: "maya" }, [note]);
+    expect(m.speaker({ org: "wallet" })).toBe("maya");
+    expect(m.speaker({ org: "bank" })).toBe("bank");
+    expect(m.orgs()).toEqual([]);
   });
 });
 
@@ -142,7 +180,7 @@ suite("holders, on entries the real host emitted", () => {
     const m = lens({ id: "maya" }, RECORDED);
     expect(m.holder).toBe("maya");
     expect(m.drawer("/credentials/")?.resources.has("/credentials/income")).toBe(true);
-    expect(m.orgs().map((o) => o.key)).toEqual(["bank", "alex"]);
+    expect(m.orgs().map((o) => o.key)).toEqual(["bank"]);
     expect(m.grant("bank")?.state).toBe("revoked");
     const first = describe(m, m.received[0] as (typeof m.received)[number]);
     expect(first.parts.map((p) => (typeof p === "string" ? p : p.b)).join("")).toMatch(/^Maya /);
@@ -162,7 +200,7 @@ suite("holders, on entries the real host emitted", () => {
     const m = lens({ id: "alex" }, RECORDED);
     expect(m.drawer("/credentials/")).toBeUndefined();
     expect(m.grant("bank")).toBeUndefined();
-    expect(m.orgs().map((o) => o.key)).toEqual(["maya", "bank"]);
+    expect(m.orgs().map((o) => o.key)).toEqual(["bank", "maya"]);
     expect(computeTotals(m).uploads).toBe(0);
     expect(computeLedger(m).rows.map((r) => r.path)).toEqual(["/profile/card"]);
   });

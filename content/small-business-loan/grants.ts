@@ -69,6 +69,8 @@ export interface LoanPermissionSpec {
 
 export interface LoanGrantSpec {
   readonly code: LoanGrantCode;
+  /** What the Lens calls the grant, in words. */
+  readonly handle: string;
   readonly to: Extract<OrgSlug, "bank" | "business-lender">;
   readonly name: string;
   readonly description: string;
@@ -101,6 +103,7 @@ export const LOAN_GRANTS: Readonly<Record<LoanGrantCode, LoanGrantSpec>> = Objec
     code: "S1",
     description:
       "Alder Bank asks to keep a record of Northwind's operating account cash flow up to date in Northwind's data vault. It may write that one record and read nothing.",
+    handle: "the grant to Alder",
     name: "Keep my cash flow record up to date",
     permissions: [{ modes: ["Write"], paths: [PATHS.cashFlow] }],
     purpose: DPV.ServiceProvision,
@@ -113,6 +116,7 @@ export const LOAN_GRANTS: Readonly<Record<LoanGrantCode, LoanGrantSpec>> = Objec
     code: "S2",
     description:
       "Brackenridge Bank asks to read Northwind's identity, ownership, tax compliance and cash flow to decide on an equipment loan, and to write its decision back.",
+    handle: "the application grant to Brackenridge",
     name: "Credit decision: equipment loan",
     permissions: [
       { modes: ["Read"], paths: APPLICATION_READS },
@@ -130,6 +134,7 @@ export const LOAN_GRANTS: Readonly<Record<LoanGrantCode, LoanGrantSpec>> = Objec
     description:
       "Brackenridge Bank asks to read Northwind's cash flow once a quarter, while the loan is open, to test its covenants.",
     endEvent: MORT.GrantEnd_LoanRepaid,
+    handle: "the quarterly grant to Brackenridge",
     interval: "P3M",
     name: "Covenant monitoring: quarterly cash flow",
     permissions: [{ modes: ["Read"], paths: [PATHS.cashFlow] }],
@@ -137,7 +142,7 @@ export const LOAN_GRANTS: Readonly<Record<LoanGrantCode, LoanGrantSpec>> = Objec
     purposeText: "Covenant monitoring",
     reserve: [],
     to: "business-lender",
-    untilLabel: "quarterly, until repaid",
+    untilLabel: "until the loan is repaid",
   },
 });
 
@@ -443,9 +448,11 @@ export const approveLoanRequest = locked(async function approveLoanRequest(
     }),
   );
   const agreement = new AccessAgreement(policy, await readDataset(holder, policy), DataFactory);
+  // Dated after the grant's last record, or a grant ended earlier today would still read as ended.
+  const last = before.find((record) => record.policy === policy)?.since;
   const consent = await writeConsent(
     world,
-    { agreement, code, policy },
+    { agreement, code, policy, ...(last === undefined ? {} : { since: last }) },
     DPV.ConsentGiven,
     "given",
     time,

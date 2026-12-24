@@ -35,7 +35,9 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   const guard = await keepToOrigin(context, new URL(baseURL as string).origin);
   // 1. Northwind's pod, empty.
   await startTour(page);
-  await expect(page.getByText(/credentials drawer is empty/)).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId("kyb-asked").getByText("Nothing signed yet")).toHaveCount(3, {
+    timeout: 90_000,
+  });
   await stepDone(page, "vault");
   await checkPage(page);
   expect((await readAs(page, "northwind", "northwind/credentials/")).status).toBe(200);
@@ -58,6 +60,8 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   // 5. Alder Bank's request; Northwind approves K1.
   await gotoStep(page, "onboarding-consent", "/wallet/kyb/requests");
   await expect(page.getByTestId("kyb-request-k1")).toBeVisible({ timeout: 60_000 });
+  // The page promises "until the date shown", so the request must show a date.
+  await expect(page.getByTestId("kyb-request-k1")).toContainText("1 year, to Dec 3, 2027");
   await checkPage(page);
   await act(page, "onboarding-consent");
   expect((await readAs(page, "northwind", "northwind/policies/k1")).status).toBe(200);
@@ -77,6 +81,15 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   for (const name of ["org-identity", "officer-authorisation", "beneficial-ownership"]) {
     await expect(page.getByTestId(`bank-check-${name}`)).toContainText("Verified");
   }
+  // The analyst sees all four owners, who must be identified, the screening and the rating.
+  await expect(page.locator("[data-demo-signed-in]")).toContainText("Ruth Adeyemi");
+  const owners = page.getByTestId("bank-owners");
+  await expect(owners.getByRole("row", { name: /Priya Nandakumar/ })).toContainText("Yes");
+  await expect(owners.getByRole("row", { name: /Marcus Webb/ })).toContainText("No: under 25%");
+  await expect(page.getByTestId("bank-screening").locator("tbody tr")).toHaveCount(3);
+  await expect(page.getByTestId("bank-screening")).not.toContainText("Marcus Webb");
+  await expect(page.getByTestId("bank-risk-rating")).toContainText("Low risk");
+  await checkPage(page);
   const cdd = await readAs(page, "bank", "bank/kyb/cdd/northwind");
   expect(cdd.status).toBe(200);
   expect(cdd.body).toContain("Priya Nandakumar");
@@ -112,6 +125,7 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   // 8. K2: Brackenridge reads the credentials for its deal sheet.
   await gotoStep(page, "disclosed-grant", "/wallet/kyb/requests");
   await expect(page.getByTestId("kyb-request-k2")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("kyb-request-k2")).toContainText("90 days, to Mar 7, 2027");
   await checkPage(page);
   await act(page, "disclosed-grant");
   expect((await readAs(page, "northwind", "northwind/policies/k2")).status).toBe(200);
@@ -124,7 +138,9 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
       { timeout: 60_000 },
     )
     .toBe(200);
-  await expect(page.getByRole("status").filter({ hasText: "Grant K2 given" })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Brackenridge Bank can now read three records" }),
+  ).toBeVisible();
 
   // 9. The sale at the register.
   await gotoStep(page, "ownership-change", "/registry/ownership");
@@ -136,7 +152,20 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   await gotoStep(page, "both-banks", "/business-lender/deal");
   await stepDone(page, "both-banks");
   await expect(page.getByTestId("lender-owners")).toContainText("60%", { timeout: 60_000 });
-  await expect(page.getByTestId("lender-owners")).toContainText("Re-issued at the register");
+  const jordan = page.getByTestId("lender-owners").getByRole("row", { name: /Jordan Blake/ });
+  await expect(jordan).toContainText("42%");
+  await expect(page.getByText(/replacing the record of/)).toBeVisible();
+  // The same change at the other bank, read into its own file.
+  await expect(page.getByTestId("alder-review")).toContainText("No one new to identify");
+  // Beside the owners, not under them: the step is about both banks, so both show without a scroll.
+  const [owners10, alder10] = await Promise.all([
+    page.getByTestId("lender-owners").boundingBox(),
+    page.getByTestId("alder-review").boundingBox(),
+  ]);
+  if ((page.viewportSize()?.width ?? 0) >= 1280) {
+    expect(alder10?.y).toBeLessThan(owners10?.y ?? 0);
+  }
+  expect((await readAs(page, "bank", "bank/kyb/reviews/northwind-ownership")).status).toBe(200);
   await expect(page.getByTestId("lender-covenants")).toContainText("Met");
   await checkPage(page);
 
@@ -144,7 +173,12 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   await gotoStep(page, "revoke", "/wallet/kyb/sharing");
   await checkPage(page);
   await act(page, "revoke");
-  await expect(page.getByTestId("kyb-withdrawn")).toContainText("refused by the vault (403)");
+  await expect(page.getByTestId("kyb-withdrawn")).toContainText("refused by the vault");
+  // The dates the two requests promised are the ones the vault holds.
+  await expect(page.getByTestId("kyb-grant-k2")).toContainText("ends Mar 7, 2027");
+  expect((await readAs(page, "bank", "northwind/credentials/beneficial-ownership")).status).toBe(
+    403,
+  );
   expect((await readAs(page, "northwind", "northwind/consents/k1-withdrawn")).status).toBe(200);
   const after = (await readAs(page, "northwind", "northwind/credentials/beneficial-ownership.acl"))
     .body;
@@ -185,7 +219,7 @@ test("before Northwind grants K1, Alder Bank's due diligence is refused by the p
     timeout: 60_000,
   });
   await page.getByRole("button", { name: "Run due diligence" }).click();
-  await expect(page.getByRole("alert")).toContainText(/Refused by the vault \(40[13]\)/, {
+  await expect(page.getByRole("alert")).toContainText("Refused by the vault", {
     timeout: 60_000,
   });
   await expect(page.getByTestId("bank-cdd-record")).toHaveCount(0);

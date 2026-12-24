@@ -33,7 +33,7 @@ test("step 1 from its tour button: S1 lets the bank write one record and read no
   await expect(page.getByTestId("bank-s1-state")).toContainText("active");
   await expect(page.getByTestId("bank-published").locator("tbody tr")).toHaveCount(12);
   // The page's own read-back, refused: S1 is write-only.
-  await expect(page.getByTestId("bank-read-back")).toContainText("Refused by the vault (403)");
+  await expect(page.getByTestId("bank-read-back")).toContainText("Northwind's vault refused");
 
   // Read back as Northwind: the record Alder wrote, from its own ledger.
   const record = await readAs(page, "northwind", "northwind/finance/cash-flow");
@@ -58,7 +58,7 @@ test("step 1 from its tour button: S1 lets the bank write one record and read no
 test("before Northwind approves S1, the pod refuses the bank's write", async ({ page }) => {
   await openReady(page, "business");
   await expectTrustSurfaces(page);
-  await expect(page.getByTestId("bank-s1-state")).toContainText("not yet approved", {
+  await expect(page.getByTestId("bank-s1-state")).toContainText("not given yet", {
     timeout: 60_000,
   });
   const write = await podRequest(page, "bank", "northwind/finance/cash-flow", {

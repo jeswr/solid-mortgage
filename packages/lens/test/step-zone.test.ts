@@ -97,6 +97,91 @@ describe("the step card", () => {
   });
 });
 
+/** The step is waiting for the ranger to read the certificate. */
+const WAITING: LensStep = {
+  ...STEP,
+  expects: (e) => e.source === "pod" && e.kind === "read" && e.actor.org === "county",
+  expectsKind: (kind) => kind === "pod read",
+};
+const seen = (root: ShadowRoot) =>
+  [...root.querySelectorAll(".chip")].map((c) => c.getAttribute("data-seen") === "true");
+
+describe("the chips of a step", () => {
+  // The page's own reads as it opened lit "vault read: Fernhollow" before anything was pressed.
+  it("light only for the entry the step waits for", () => {
+    const { lens, root } = mount(WAITING);
+    lens.push(read(931, "alex", "/certificates/first-aid"));
+    lens.flush();
+    expect(seen(root)).toEqual([false]);
+    lens.push(read(932, "county", "/certificates/first-aid"));
+    lens.flush();
+    expect(seen(root)).toEqual([true]);
+    lens.remove();
+  });
+
+  it("stay lit when a reload replays the log", () => {
+    const { lens, root } = mount({ ...WAITING, done: true });
+    lens.push(read(933, "county", "/certificates/first-aid"), { replayed: true });
+    lens.flush();
+    expect(seen(root)).toEqual([true]);
+    lens.remove();
+  });
+
+  it("of one kind, or of a kind the step names no entry for, wait until the step is done", () => {
+    const step: LensStep = {
+      ...WAITING,
+      chips: [
+        { kind: "pod read", label: "Certificate" },
+        { kind: "pod read", label: "Route" },
+        { kind: "pod write", label: "Permit" },
+      ],
+    };
+    const { lens, root } = mount(step);
+    lens.push(read(934, "county", "/certificates/first-aid"));
+    lens.push({ ...read(935, "county", "/permits/1"), kind: "write", method: "PUT" });
+    lens.flush();
+    expect(seen(root)).toEqual([false, false, false]);
+    lens.setStep({ ...step, done: true });
+    lens.flush();
+    expect(seen(root)).toEqual([true, true, true]);
+    lens.remove();
+  });
+});
+
+describe("the access withdrawn card", () => {
+  const rule = {
+    agent: webid("county"),
+    inherited: false,
+    modes: ["Read" as const],
+    resource: "/certificates/first-aid",
+  };
+  const change = (id: number, granted: (typeof rule)[], revoked: (typeof rule)[]) =>
+    ({
+      ...read(id, "alex", "/certificates/first-aid.acl"),
+      acl: { granted, revoked },
+      kind: granted.length > 0 ? "grant" : "revoke",
+      method: "PUT",
+    }) as PodLensEntry;
+
+  it("shows in its own step only, and promises a refusal only when one comes next", () => {
+    const { lens, root } = mount({ ...STEP, refusedNext: ["county"] });
+    lens.push(change(941, [rule], []));
+    lens.push(change(942, [], [rule]));
+    lens.flush();
+    const card = () => root.querySelector('[data-pinned="revoked"]');
+    expect(card()?.textContent).toContain("Next: see what Fernhollow gets now.");
+    lens.setStep(STEP);
+    lens.flush();
+    expect(card()?.textContent).toContain("Access withdrawn");
+    expect(card()?.textContent).not.toContain("Next:");
+    // It used to stay, in red, over the next step.
+    lens.setStep({ ...STEP, id: "after" });
+    lens.flush();
+    expect(card()).toBeNull();
+    lens.remove();
+  });
+});
+
 describe("the log of a step", () => {
   it("folds the holder's own reads away and counts a repeated line once", () => {
     const { lens, root } = mount();
@@ -128,6 +213,21 @@ describe("the log of a step", () => {
 });
 
 describe("the vault map", () => {
+  it("names a drawer in full, without a bare number beside it", () => {
+    const { lens, root } = mount(STEP, {
+      ...CONFIG,
+      drawers: [{ label: "Sharing agreements", path: "/policies/" }],
+    });
+    lens.push(read(920, "county", "/policies/1"));
+    lens.flush();
+    const drawer = root.querySelector('.drawer[data-path="/policies/"]');
+    expect(drawer?.querySelector("text.dl")?.textContent).toBe("Sharing agreements");
+    // "Medicines 17" for four medicines: the count was of small records, and did not say so.
+    expect(drawer?.textContent).toBe("Sharing agreements");
+    expect(drawer?.getAttribute("aria-label")).toContain("1 record seen");
+    lens.remove();
+  });
+
   it("shows a drawer the host did not lay out only once something is in it", () => {
     const { lens, root } = mount();
     lens.push({ ...read(921, "county", "/claims/none"), status: 404 });
@@ -175,7 +275,9 @@ describe("the collapsed sheet on a phone", () => {
     const { lens, root } = mount({ ...STEP, body: "Press Send. Fernhollow then checks it." });
     expect(root.querySelector(".peek-title")?.textContent).toContain("Apply for a permit");
     // What to do, without opening the sheet: it used to be hidden behind a chevron.
-    expect(root.querySelector(".peek-why")?.textContent).toBe("Press Send.");
+    expect(root.querySelector(".peek-why")?.textContent).toBe(
+      "Press Send. Fernhollow then checks it.",
+    );
     const acted: string[] = [];
     lens.addEventListener("lens-act", () => acted.push("act"));
     root.querySelector<HTMLElement>('[data-bar="act"]')?.click();

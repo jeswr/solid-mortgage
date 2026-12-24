@@ -41,7 +41,7 @@ describe("the equipment loan pages (small business loan)", () => {
   it.each([
     ["/loan", "Equipment loan application", "lender-loan-assess"],
     ["/loan/decision", "Credit decision", "lender-loan-decide"],
-    ["/loan/covenants", "Covenant monitoring", "lender-loan-quarter"],
+    ["/loan/covenants", "Quarterly conditions", "lender-loan-quarter"],
   ])(
     "%s renders its heading, the trust banner and a disabled tour button",
     (path, title, target) => {
@@ -57,5 +57,18 @@ describe("the equipment loan pages (small business loan)", () => {
   it("lists the loan in the pipeline", () => {
     render(<App hook={at("/")} />);
     expect(screen.getByRole("link", { name: /equipment term loan/ })).toBeTruthy();
+  });
+});
+
+describe("two deals, two demos", () => {
+  it("the loan's pages lead back to the loan, the credit line's to the pipeline", () => {
+    const home = (path: string) => {
+      const { container } = render(<App hook={at(path)} />);
+      const href = container.querySelector(".masthead-name a")?.getAttribute("href");
+      cleanup();
+      return href;
+    };
+    expect(home("/loan/covenants")).toBe("/loan");
+    expect(home("/deal")).toBe("/");
   });
 });

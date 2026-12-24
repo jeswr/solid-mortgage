@@ -110,22 +110,100 @@ test("present mode hides the step card and enlarges the Lens; window.__demo driv
   await open(page, "/payroll/?tour=trail&step=certify&present=1");
   await expect(page.locator("solid-lens")).toHaveAttribute("mode", "present");
   await expect(card(page)).toBeHidden();
+  // The recorder rings the map and the headline without asking for a view first.
+  await expect(page.locator("solid-lens .map-zone")).toBeVisible();
+  await expect(page.locator("solid-lens .zone.where .headline")).toBeVisible();
+  await expect(page.locator("solid-lens .detail-toggle")).toBeHidden();
   await page.evaluate(() => window.__demo?.present(false));
   await expect(page.locator("solid-lens")).toHaveAttribute("mode", "guided");
   await expect(card(page)).toBeVisible();
+  await expect(page.locator("solid-lens .map-zone")).toBeHidden();
   await page.evaluate(() => window.__demo?.lens("grants"));
+  await expect(page.locator("solid-lens [role=tabpanel]:not([hidden])")).toBeVisible();
   await expect(page.locator("solid-lens [role=tab][aria-selected=true]")).toHaveText("Grants");
   // The examiner view of the journey ledger is reachable the same way.
   await page.evaluate(() => window.__demo?.lens("examiner"));
   const examiner = page.locator('solid-lens dialog [role="tab"][data-tab="examiner"]');
   await expect(examiner).toHaveAttribute("aria-selected", "true");
-  await page.locator("solid-lens dialog").getByRole("button", { name: "Close the ledger" }).click();
+  await page.locator("solid-lens dialog").getByRole("button", { name: "Close the log" }).click();
   await page.evaluate(() => window.__demo?.act());
   await expect(page.locator("#status")).toHaveText("Certificate sent.");
   const totals = await page.evaluate(() => window.__demo?.totals());
   expect(totals).toMatchObject({ credentialsIssued: 1, organisations: 1, denied: 0, uploads: 0 });
   await page.evaluate(() => window.__demo?.goto("finish"));
   await page.waitForURL(/\/welcome\/ledger\?tour=trail&step=finish$/);
+});
+
+/** The whole fixture demo, up to its last step done. */
+async function toTheEnd(page: Page) {
+  await open(page, "/payroll/?tour=trail&step=certify");
+  await page.evaluate(() => window.__demo?.act());
+  await expect(page.locator("#status")).toHaveText("Certificate sent.");
+  await open(page, "/county/permit?tour=trail&step=permit");
+  await page.evaluate(() => window.__demo?.act());
+  await expect(page.locator("#status")).toHaveText("Permit application sent.");
+  await open(page, "/welcome/ledger?tour=trail&step=finish");
+  await page.evaluate(() => window.__demo?.act());
+  await expect(page.locator("#status")).toHaveText("Trip finished.");
+}
+
+test("Finish ends the tour and shows what changed and where to go", async ({ page }) => {
+  await toTheEnd(page);
+  await next(page).focus();
+  await page.keyboard.press("Enter");
+  const end = card(page).locator(".end");
+  await expect(end.locator("h3")).toHaveText("The trip is over");
+  await expect(end.locator("h3")).toBeFocused();
+  await expect(end.locator(".end-facts li")).toHaveText([
+    "2 organisations took part",
+    "1 record in Alex's vault opened by 1 organisation",
+  ]);
+  expect((await page.evaluate(() => window.__demo?.state()))?.mode).toBe("free");
+  const axe = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+  // Closing it leaves the Lens for looking around; it does not come back with a reload.
+  await end.getByRole("button", { name: "Close this and look around" }).click();
+  await expect(card(page)).toBeHidden();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
+  await expect(end).toHaveCount(0);
+});
+
+// "The trip is over" used to be said, with what the skipped steps would have shown.
+test("skipping to the end does not claim what never happened", async ({ page }) => {
+  await open(page, "/welcome/ledger?tour=trail&step=finish");
+  await expect(next(page)).toHaveText("Skip ›");
+  await next(page).click();
+  const end = card(page).locator(".end");
+  await expect(end).toContainText("You skipped some steps");
+  await expect(end).not.toContainText("The trip is over");
+  await expect(end.getByRole("link", { name: "Next: another trip" })).toBeVisible();
+});
+
+test("Restart from the ending starts the tour again", async ({ page }) => {
+  await toTheEnd(page);
+  await next(page).click();
+  await card(page).getByRole("button", { name: "Restart this demo" }).click();
+  await page.waitForURL(/\/payroll\/\?tour=trail&step=certify$/);
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
+  await expect(card(page).locator(".step-meta")).toContainText("Step 1 of 3");
+  await expect(card(page).locator(".end")).toHaveCount(0);
+});
+
+test("on a phone the collapsed Lens carries the ending and its main link", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await toTheEnd(page);
+  await page.locator('solid-lens [data-bar="next"]').click();
+  const peek = page.locator("solid-lens .peek");
+  await expect(peek).toContainText("The trip is over");
+  await expect(peek.getByRole("link", { name: "Next: another trip" })).toBeVisible();
+  await expect(peek.getByRole("link", { name: "Next: another trip" })).toBeInViewport();
+  await peek.getByRole("button", { name: "More" }).click();
+  await expect(card(page).locator(".end h3")).toBeInViewport();
+  await expect(card(page).getByRole("link", { name: "All trips" })).toBeVisible();
 });
 
 test("free play shows the Lens without a step card", async ({ page }) => {

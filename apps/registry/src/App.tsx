@@ -12,6 +12,7 @@ import {
   OWNERS_BEFORE,
   type Owner,
   percent,
+  THRESHOLD_BPS,
 } from "@mortgage/content/business-kyb/facts";
 import type { RegisterCredential } from "@mortgage/content/business-kyb/register";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
@@ -141,8 +142,7 @@ function Problem({ outcome }: { outcome: Outcome<unknown> }) {
   if (outcome.state === "refused") {
     return (
       <p role="alert" className="alert">
-        <strong>Refused by the vault ({outcome.status}).</strong> The register may write into
-        Northwind's credentials drawer only through Northwind's own vault rules.
+        <strong>Refused by the vault.</strong> Northwind's vault did not take the record.
       </p>
     );
   }
@@ -168,14 +168,13 @@ function useVersions(name: RegisterCredential) {
 function Issued({ versions, label }: { versions: number[]; label: string }) {
   const latest = versions.at(-1);
   if (latest === undefined) {
-    return <p className="muted">Not yet issued to Northwind.</p>;
+    return <p className="muted">Not signed yet. Northwind has nothing to show a bank.</p>;
   }
   return (
-    <p data-testid={`registry-issued-${label}`}>
-      Version {latest} is in Northwind's vault, signed by {org.organisation}.
+    <p role="status" data-testid={`registry-issued-${label}`}>
       {latest > 1
-        ? ` Version${latest > 2 ? "s" : ""} ${versions.slice(0, -1).join(", ")} withdrawn on our status list.`
-        : ""}
+        ? "The new record is in Northwind's vault. The old record is withdrawn: anyone who checks it with us is told so."
+        : `The signed record is in Northwind's vault. ${org.short} cannot read it back; Northwind decides who can.`}
     </p>
   );
 }
@@ -183,11 +182,14 @@ function Issued({ versions, label }: { versions: number[]; label: string }) {
 function IssueButton({
   target,
   label,
+  done,
   disabled,
   run,
 }: {
   target: string;
   label: string;
+  /** What the button says once its work is done. */
+  done?: string;
   disabled: boolean;
   run: () => Promise<unknown>;
 }) {
@@ -197,21 +199,15 @@ function IssueButton({
       <div className="actions">
         <button
           type="button"
-          className="primary"
+          className={done === undefined ? "primary" : "primary done"}
           data-tour={target}
-          disabled={disabled || action.outcome.state === "running"}
+          disabled={disabled || done !== undefined || action.outcome.state === "running"}
           onClick={() => void action.run(run)}
         >
-          {action.outcome.state === "running" ? "Signing…" : label}
+          {action.outcome.state === "running" ? "Signing…" : (done ?? label)}
         </button>
       </div>
-      {action.outcome.state === "ok" ? (
-        <p role="status" className="ok">
-          Signed and written to Northwind's vault.
-        </p>
-      ) : (
-        <Problem outcome={action.outcome as Outcome<unknown>} />
-      )}
+      <Problem outcome={action.outcome as Outcome<unknown>} />
     </>
   );
 }
@@ -229,6 +225,8 @@ function Entity() {
           <dd>{ENTITY.legalName}</dd>
           <dt>Legal form</dt>
           <dd>{LEGAL_FORM_WORDS[ENTITY.legalForm]}</dd>
+          <dt>Formed</dt>
+          <dd>{ENTITY.formed}</dd>
           <dt>Registered address</dt>
           <dd>
             {ENTITY.address.streetAddress}, {ENTITY.address.addressLocality},{" "}
@@ -239,20 +237,24 @@ function Entity() {
             <span className="mono" data-testid="registry-lei">
               {ENTITY.lei}
             </span>{" "}
-            <span className="muted small">Illustrative (ISO 17442 shape, prefix 9999)</span>
+            <span className="muted small">Illustrative: not a real identifier</span>
           </dd>
           <dt>Status</dt>
           <dd>Active</dd>
         </dl>
         <div className="issue">
-          <h2>Organisational identity credential</h2>
+          <h2>Signed identity record</h2>
+          <p className="muted small">
+            Name, legal form, address and LEI, signed so that a bank can check it with us.
+          </p>
           {outcome.state === "loading" ? <p role="status">Reading the register…</p> : null}
           <Problem outcome={outcome} />
           {versions !== undefined ? <Issued versions={versions} label="org-identity" /> : null}
           <IssueButton
             target="registry-issue-identity"
-            label="Issue identity credential"
-            disabled={versions === undefined || versions.length > 0}
+            label="Issue identity record"
+            {...((versions?.length ?? 0) > 0 ? { done: "Identity record issued" } : {})}
+            disabled={versions === undefined}
             run={async () => {
               await (await journey()).issueIdentity(await registryWorld());
               reload();
@@ -283,7 +285,10 @@ function Officers() {
           </dl>
         ))}
         <div className="issue">
-          <h2>Officer authorisation credential</h2>
+          <h2>Signing authority record</h2>
+          <p className="muted small">
+            Says who may act for the company, so a bank knows whose approval counts.
+          </p>
           {outcome.state === "loading" ? <p role="status">Reading the register…</p> : null}
           <Problem outcome={outcome} />
           {versions !== undefined ? (
@@ -291,8 +296,9 @@ function Officers() {
           ) : null}
           <IssueButton
             target="registry-issue-officers"
-            label="Issue officer authorisation"
-            disabled={versions === undefined || versions.length > 0}
+            label="Issue signing authority"
+            {...((versions?.length ?? 0) > 0 ? { done: "Signing authority issued" } : {})}
+            disabled={versions === undefined}
             run={async () => {
               await (await journey()).issueOfficers(await registryWorld());
               reload();
@@ -312,7 +318,7 @@ function OwnersTable({ owners, caption }: { owners: readonly Owner[]; caption: s
         <tr>
           <th scope="col">Owner</th>
           <th scope="col">Share</th>
-          <th scope="col">Basis points</th>
+          <th scope="col">25% or more</th>
         </tr>
       </thead>
       <tbody>
@@ -320,7 +326,7 @@ function OwnersTable({ owners, caption }: { owners: readonly Owner[]; caption: s
           <tr key={owner.name}>
             <th scope="row">{owner.name}</th>
             <td>{percent(owner.bps)}</td>
-            <td className="num">{owner.bps}</td>
+            <td>{owner.bps >= THRESHOLD_BPS ? "Yes" : "No"}</td>
           </tr>
         ))}
       </tbody>
@@ -333,6 +339,9 @@ function Ownership() {
   const versions = outcome.state === "ok" ? outcome.value : undefined;
   const latest = versions?.at(-1) ?? 0;
   const owners = latest >= 2 ? OWNERS_AFTER : OWNERS_BEFORE;
+  // The sale is filed three weeks later: the tour's first visit to this page does not show it.
+  const beforeSale =
+    new URLSearchParams(globalThis.location?.search ?? "").get("step") === "ownership";
   return (
     <Page title={ENTITY.legalName}>
       <Tabs />
@@ -343,10 +352,10 @@ function Ownership() {
           caption={latest >= 2 ? "Direct owners, after the recorded transfer" : "Direct owners"}
         />
         <div className="issue">
-          <h2>Beneficial ownership credential</h2>
+          <h2>Signed ownership record</h2>
           <p className="muted small">
-            Signed with an anchor for zero-knowledge proofs: a commitment to the whole owner table,
-            and one per owner holding 25% or more.
+            The whole table, signed once. Northwind can show it to a bank, or use it to answer a
+            question such as "does anyone else own 25%?" without showing it.
           </p>
           {outcome.state === "loading" ? <p role="status">Reading the register…</p> : null}
           <Problem outcome={outcome} />
@@ -355,8 +364,9 @@ function Ownership() {
           ) : null}
           <IssueButton
             target="registry-issue-ownership"
-            label="Issue ownership credential"
-            disabled={versions === undefined || versions.length > 0}
+            label="Issue ownership record"
+            {...(latest > 0 ? { done: "Ownership record issued" } : {})}
+            disabled={versions === undefined}
             run={async () => {
               await (await journey()).issueOwnership(await registryWorld());
               reload();
@@ -364,23 +374,49 @@ function Ownership() {
           />
         </div>
       </section>
-      {latest >= 1 ? (
+      {latest >= 1 && !beforeSale ? (
         <section className="panel" aria-labelledby="transfer-heading">
-          <h2 id="transfer-heading">Recorded transfer</h2>
-          <dl className="record">
-            <dt>Seller</dt>
-            <dd>Marcus Webb, 18%</dd>
-            <dt>Buyer</dt>
-            <dd>Jordan Blake, from 42% to 60%</dd>
-          </dl>
+          <h2 id="transfer-heading">
+            {latest > 1 ? "Sale recorded" : "Sale waiting to be recorded"}
+          </h2>
+          <p>Marcus Webb sold his whole share to Jordan Blake.</p>
+          <table className="table" data-testid="registry-sale">
+            <thead>
+              <tr>
+                <th scope="col">Owner</th>
+                <th scope="col">Before</th>
+                <th scope="col">After</th>
+              </tr>
+            </thead>
+            <tbody>
+              {OWNERS_BEFORE.map((owner) => {
+                const after = OWNERS_AFTER.find((other) => other.name === owner.name)?.bps ?? 0;
+                return (
+                  <tr key={owner.name} className={after === owner.bps ? undefined : "changed"}>
+                    <th scope="row">{owner.name}</th>
+                    <td>{percent(owner.bps)}</td>
+                    <td>{after === 0 ? "None" : percent(after)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
           <div className="issue">
-            <p className="muted small">
-              Recording it signs a new ownership credential and withdraws the old one on our status
-              list. Banks holding a grant read the new one; the old one fails its status check.
-            </p>
+            {latest > 1 ? (
+              <p role="status" data-testid="registry-sale-recorded">
+                The new record is in Northwind's vault and the old one is withdrawn. A bank that may
+                read the record now gets the new one.
+              </p>
+            ) : (
+              <p className="muted small">
+                Recording the sale signs a new ownership record into Northwind's vault and withdraws
+                the old one.
+              </p>
+            )}
             <IssueButton
               target="registry-record-sale"
               label="Record the sale"
+              {...(latest > 1 ? { done: "Sale recorded" } : {})}
               disabled={latest !== 1}
               run={async () => {
                 await (await journey()).recordSale(await registryWorld());

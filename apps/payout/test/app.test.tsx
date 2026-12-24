@@ -28,7 +28,7 @@ describe("Swiftline Payouts", () => {
     const timeline = screen.getByRole("list", { name: "Payout timeline" });
     expect(timeline.querySelectorAll("li")).toHaveLength(STAGES.length);
     expect(container.querySelector('[data-tour="payout-authorise"]')?.textContent).toBe(
-      "Authorise in Cairn",
+      "Approve in my wallet",
     );
   });
 

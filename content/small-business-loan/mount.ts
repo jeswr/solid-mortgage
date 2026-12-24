@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * What an app passes to `mountDemo()` on a small business loan page, mirroring
- * `../business-kyb/mount.ts`: Northwind's drawers, the S grant handles, the bookkeeping drawers,
+ * `../business-kyb/mount.ts`: Northwind's drawers, the grant labels, the bookkeeping drawers,
  * the caveat under a refusal after the withdrawal, the tour, and the obligations the examiner view
  * checks against the log.
  *
@@ -16,8 +16,10 @@
 import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
-import { DEMO, PATHS } from "./facts.js";
+import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
+import { DEMO, LENDER_PATHS, PATHS } from "./facts.js";
 import { LOAN_GRANT_CODES, LOAN_GRANTS } from "./grants.js";
+import { SMALL_BUSINESS_LOAN_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
 
 /** The demo's holder, from the holder registry: Northwind Logistics LLC. */
@@ -33,17 +35,18 @@ export const SMALL_BUSINESS_LOAN_DRAWERS: readonly { path: string; label: string
     { label: "Finance", path: `/${PATHS.finance}` },
     { label: "Loans", path: `/${PATHS.loans}` },
     { label: "Inbox", path: `/${PATHS.inbox}` },
-    { label: "Policies", path: "/policies/" },
+    { label: "Sharing agreements", path: "/policies/" },
     { label: "Consent records", path: "/consents/" },
   ]);
 
 /** The caveat under a refused read after a withdrawal (`{org}` and `{holder}` are filled in). */
 export const SMALL_BUSINESS_LOAN_REVOKE_CAVEAT =
-  "{org} keeps its own credit file, as lenders must. What has ended is its access to {holder}'s cash flow at source.";
+  "{org} keeps its own credit file, as lenders must. What has ended is its access to {holder}'s cash flow record.";
 
 export interface SmallBusinessLoanLensOptions {
   drawers: { path: string; label: string }[];
-  grants: Record<string, { label: string; purpose?: string; until?: string }>;
+  labels: Record<string, string>;
+  grants: Record<string, GrantName>;
   recordDrawers: string[];
   revokeCaveat: string;
   grantsHref: string;
@@ -55,8 +58,10 @@ export function smallBusinessLoanLens(): SmallBusinessLoanLensOptions {
   for (const code of LOAN_GRANT_CODES) {
     const spec = LOAN_GRANTS[code];
     grants[`/policies/${code.toLowerCase()}`] = {
-      label: code,
+      label: spec.handle,
+      paths: grantPaths(spec.permissions, spec.to),
       purpose: spec.purposeText,
+      to: spec.to,
       until: spec.untilLabel,
     };
   }
@@ -64,15 +69,29 @@ export function smallBusinessLoanLens(): SmallBusinessLoanLensOptions {
     drawers: SMALL_BUSINESS_LOAN_DRAWERS.map((drawer) => ({ ...drawer })),
     grants,
     grantsHref: appUrl("wallet", "loan/sharing"),
+    labels: { ...SMALL_BUSINESS_LOAN_LABELS },
     ledgerHref: appUrl("wallet", "loan/ledger"),
     recordDrawers: [`/${PATHS.inbox}`, "/policies/", "/consents/"],
     revokeCaveat: SMALL_BUSINESS_LOAN_REVOKE_CAVEAT,
   };
 }
 
+/** What the Lens says once the tour is over. */
+const END: TourEnd = tourEnd(
+  "small-business-loan",
+  "wallet",
+  "A business loan, decided on records from the source",
+  "Brackenridge decided from cash flow written by the borrower's own bank, and records the register and the state signed. One covenant test read the same cash flow. Once the loan was repaid, its access ended.",
+);
+
 /** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function smallBusinessLoanTour(): { demo: string; holder: HolderId; steps: TourStep[] } {
-  return { demo: DEMO, holder: SMALL_BUSINESS_LOAN_HOLDER.id, steps: [...TOUR] };
+export function smallBusinessLoanTour(): {
+  demo: string;
+  holder: HolderId;
+  steps: TourStep[];
+  end: TourEnd;
+} {
+  return { demo: DEMO, holder: SMALL_BUSINESS_LOAN_HOLDER.id, steps: [...TOUR], end: END };
 }
 
 const REG_B = "https://www.ecfr.gov/current/title-12/chapter-X/part-1002/section-1002.9";
@@ -90,8 +109,19 @@ export interface LoanComplianceItem {
 export const LOAN_COMPLIANCE: readonly LoanComplianceItem[] = Object.freeze([
   {
     evidence: [
-      { kind: "write", path: `/${PATHS.decision}`, pod: "northwind" },
-      { kind: "write", path: `/${PATHS.notice}`, pod: "northwind" },
+      // By the lender: Northwind's wallet creates both empty when it grants the write.
+      {
+        actor: { org: "business-lender" },
+        kind: "write",
+        path: `/${PATHS.decision}`,
+        pod: "northwind",
+      },
+      {
+        actor: { org: "business-lender" },
+        kind: "write",
+        path: `/${PATHS.notice}`,
+        pod: "northwind",
+      },
     ],
     id: "notice-of-action",
     obligation: "Notify the applicant of the action taken on a completed application",
@@ -100,11 +130,11 @@ export const LOAN_COMPLIANCE: readonly LoanComplianceItem[] = Object.freeze([
   },
   {
     evidence: [
-      { kind: "write", path: "/credit/northwind/assessment", pod: "business-lender" },
-      { kind: "write", path: `/${PATHS.terms}`, pod: "northwind" },
+      { kind: "write", path: `/${LENDER_PATHS.assessment}`, pod: "business-lender" },
+      { kind: "write", path: `/${LENDER_PATHS.notice}`, pod: "business-lender" },
     ],
     id: "retain-records",
-    obligation: "Retain the application records and the notice",
+    obligation: "Retain the application records and the notice for at least 12 months",
     rule: "12 CFR 1002.12(b)",
     source: REG_B_RECORDS,
   },
@@ -114,7 +144,7 @@ export const LOAN_COMPLIANCE: readonly LoanComplianceItem[] = Object.freeze([
       { kind: "write", path: "/credit/northwind/covenant-test-q1", pod: "business-lender" },
     ],
     id: "covenant-monitoring",
-    obligation: "Test the loan's financial covenants each quarter",
+    obligation: "Test the loan's financial covenants (first quarter shown)",
     rule: "Loan agreement, covenants",
   },
   {
@@ -124,7 +154,7 @@ export const LOAN_COMPLIANCE: readonly LoanComplianceItem[] = Object.freeze([
     ],
     id: "access-ends",
     obligation: "Stop reading the borrower's data once the loan is repaid",
-    rule: "Grant S3, ends on repayment",
+    rule: "Sharing agreement, ends on repayment",
   },
 ]);
 

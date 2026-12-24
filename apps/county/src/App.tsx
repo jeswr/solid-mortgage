@@ -3,7 +3,7 @@ import { DAY } from "@mortgage/content/mortgage/facts";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { type BaseLocationHook, Link, Route, Router, Switch, useSearch } from "wouter";
+import { type BaseLocationHook, Link, Route, Router, Switch, useLocation, useSearch } from "wouter";
 import { CatchUp, OutcomeNote, Refusal, TableScroll } from "./components.tsx";
 import {
   probeQueueAnonymously,
@@ -13,7 +13,7 @@ import {
   readSubmissions,
   urls,
 } from "./data.ts";
-import { org } from "./org.ts";
+import { org, TREASURER_CLERK, treasurer } from "./org.ts";
 import { journey, useAction, useCatchUp, usePodState, worldOn } from "./runtime.ts";
 import { sections } from "./sections/index.ts";
 import { matches, recordedOn, type SearchField } from "./view.ts";
@@ -365,21 +365,39 @@ function NotFound() {
   );
 }
 
-/** `hook` swaps the browser location for another (tests pass wouter's `memoryLocation`). */
-export function App({ hook }: { hook?: BaseLocationHook }) {
+/**
+ * The county has two offices here: the Recorder (the mortgage) and the Treasurer, who sends the
+ * tax bills (`moving/`, the moving-house demo). A page shows its own office's staff and links.
+ */
+function useTreasurer(): boolean {
+  const [location] = useLocation();
+  return location.startsWith("/moving/");
+}
+
+function CountyBanner() {
+  return useTreasurer() ? <TrustBanner signedInAs={TREASURER_CLERK} /> : <TrustBanner />;
+}
+
+function CountyHeader() {
+  const isTreasurer = useTreasurer();
   return (
-    <DemoTrust org={org}>
-      <TrustBanner />
-      <Router {...(hook === undefined ? { base: ROUTER_BASE } : { hook })}>
-        <header className="gov-header">
-          <div className="gov-inner">
-            <p className="gov-name">
-              <Link href="/">Marlow County, Ohio</Link>
-            </p>
-            <p className="gov-office">Office of the County Recorder</p>
-          </div>
-          <nav aria-label="County" className="gov-nav">
-            <ul className="gov-inner">
+    <header className="gov-header">
+      <div className="gov-inner">
+        <p className="gov-name">
+          <Link href={isTreasurer ? "/moving/treasurer" : "/"}>Marlow County, Ohio</Link>
+        </p>
+        <p className="gov-office">
+          {isTreasurer ? treasurer.product : "Office of the County Recorder"}
+        </p>
+      </div>
+      <nav aria-label="County" className="gov-nav">
+        <ul className="gov-inner">
+          {isTreasurer ? (
+            <li>
+              <Link href="/moving/treasurer">Tax bill addresses</Link>
+            </li>
+          ) : (
+            <>
               <li>
                 <Link href="/">Recorder home</Link>
               </li>
@@ -389,12 +407,34 @@ export function App({ hook }: { hook?: BaseLocationHook }) {
               <li>
                 <Link href="/intake">eRecording intake</Link>
               </li>
-              <li>
-                <a href={appUrl("welcome")}>All demo apps</a>
-              </li>
-            </ul>
-          </nav>
-        </header>
+            </>
+          )}
+          <li>
+            <a href={appUrl("welcome")}>All demo apps</a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+  );
+}
+
+function CountyFooter() {
+  return (
+    <footer className="gov-footer">
+      <p className="gov-inner">
+        {useTreasurer() ? treasurer.title : org.title} · 100 Courthouse Square · Marlow, OH
+      </p>
+    </footer>
+  );
+}
+
+/** `hook` swaps the browser location for another (tests pass wouter's `memoryLocation`). */
+export function App({ hook }: { hook?: BaseLocationHook }) {
+  return (
+    <DemoTrust org={org}>
+      <Router {...(hook === undefined ? { base: ROUTER_BASE } : { hook })}>
+        <CountyBanner />
+        <CountyHeader />
         <main className="gov-inner gov-main">
           <Switch>
             <Route path="/" component={Home} />
@@ -407,9 +447,7 @@ export function App({ hook }: { hook?: BaseLocationHook }) {
             <Route component={NotFound} />
           </Switch>
         </main>
-        <footer className="gov-footer">
-          <p className="gov-inner">Marlow County Recorder · 100 Courthouse Square · Marlow, OH</p>
-        </footer>
+        <CountyFooter />
       </Router>
     </DemoTrust>
   );

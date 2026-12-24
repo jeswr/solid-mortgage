@@ -1,76 +1,78 @@
 ---
 title: Moving house: tell everyone once
 script: Moving house: tell everyone once
-target: 3:00 · about 390 words
+target: 1:50 · about 300 words
 steps: address, change, who, driver-services, treasurer, insurer, readers, revoke-bank, correction, ledger
 ---
-<!-- AUTHORED-BY Claude Fable 5.2 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
+<!-- AUTHORED-BY Claude Opus 5.6 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
 <!-- Spoken words must stay equal to docs/rebuild/video-scripts.md: `record.ts --check` compares them. -->
 
 ## One address {#intro}
 
 [do: card title]
-Alex has just bought a house. Now six organisations need the new address: the state, the county, the bank, the insurer, the employer's payroll, and the mortgage servicer.
+Alex moved house yesterday. Six organisations still have the old address.
 
 [do: card forms]
-Usually that is six forms, and six copies of an address that slowly drift apart.
+Each one has its own form to key in, and mail keeps going to the old place.
 
 [do: step address]
-In Alex's data vault, a Solid pod that Alex controls, acting as a vault, there is one address. It is described the way a data team would describe a data product: one owner, a stated purpose, and a list of consumers.
+Alex keeps the address in a data vault: a private store online that opens only to those Alex says yes to. It's built on Solid, an open web standard. This time, all six will read it from there.
 
 ## Change it once {#change}
 
 [do: step change]
+So Alex types in the new address, and makes a slip. Apartment three was the old place.
+
 [do: act]
-Alex changes it once. The proof of address is already in the vault: the deed recorded at closing.
+It saves anyway, because the street matches the deed.
 
 [do: step who]
-Then Alex chooses who should know.
+Now Alex picks who should know.
 
 [do: act]
 [then: ring-lens map]
-Six standing grants, all to the same record, each for one purpose: keeping the address current.
+Each organisation may read that one record until Alex says stop. The bank, payroll and mortgage company do it straight away.
 
 ## Everyone reads the same record {#read}
 
 [do: step driver-services]
-The state's driver services reads the address and its evidence.
+The state checks the address against the deed, and queries the apartment number.
 
 [do: act]
-It issues a new licence credential, and withdraws the old one.
+It still signs a new driver's licence, and withdraws the old one.
 
 [do: step treasurer]
-The county treasurer reads it, so tax bills go to the right house.
+The county's records show a single house, so the tax bill leaves the apartment off.
 
 [do: step insurer]
-The insurer reads it, and the car policy follows Alex to the new address.
-
-[do: step readers]
-[do: lens map]
-The bank, the payroll provider and the servicer read the same record. Six readers, one copy, no forms.
+At the car insurer the zip code hasn't changed, so neither has the price.
 
 ## Taking one away {#revoke}
 
+[do: step readers]
 [do: step revoke-bank]
-Alex is closing the old bank account, so the bank no longer needs to know.
+Alex is closing the old bank account.
 
 [do: act]
-Its grant is withdrawn.
+So the bank loses its access, and the other five keep theirs.
 
 [do: step correction]
-[do: act]
-A week later Alex corrects the unit number. Five organisations pick up the correction. The bank asks, and the vault refuses.
+A week later, Alex gets round to that apartment number.
 
-[do: ring-lens last]
-The bank's copy is now out of date, and it knows it is. That is the difference between holding a copy and reading the source.
+[do: act]
+It's fixed once, with nobody to call. Five organisations read the correction and update their files.
+
+The bank asks as well, and the vault turns it down. Its file is still wrong, but at least it's marked out of date.
 
 ## One record, six organisations {#ledger}
 
 [do: step ledger]
 [do: lens totals]
-One record. Six organisations. Eleven reads. Every one of them is listed here with the grant that allowed it.
+That's eleven reads of the address and one refusal, all counted from the log.
+
+If you run one of those teams, the change reached you with nothing to key in. And if your access ends, you know not to trust your copy. Alex typed one address and fixed one mistake.
 
 [do: card join]
-This is the same data vault that carried Alex's mortgage. To build the next sector with us, join the EDMA Solid Community of Practice.
+Come and build the next one with us, in the EDMA Solid Community of Practice.
 
 [pause: 2.5]

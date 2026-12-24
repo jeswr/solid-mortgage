@@ -98,3 +98,19 @@ export function MaskIcon() {
     </Icon>
   );
 }
+
+export function BankIcon() {
+  return (
+    <Icon>
+      <path d="M4 9.5 12 5l8 4.5zM6 10v7M10 10v7M14 10v7M18 10v7M4 19.5h16" />
+    </Icon>
+  );
+}
+
+export function CountyIcon() {
+  return (
+    <Icon>
+      <path d="M5 20V9h14v11M3 20h18M12 9V3l4 1.5L12 6M9 13h.01M12 13h.01M15 13h.01M10.5 20v-3h3v3" />
+    </Icon>
+  );
+}

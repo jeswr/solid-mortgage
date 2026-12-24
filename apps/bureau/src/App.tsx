@@ -71,6 +71,16 @@ function Banner() {
 function Header() {
   const [location] = useLocation();
   const business = location.startsWith("/orders");
+  if (location.startsWith("/lending")) {
+    // Maya has one page here; the summary, inquiries and order desk hold Alex's mortgage file.
+    return (
+      <header className="masthead">
+        <p className="name">
+          <Link href="/lending">Quillon Credit Bureau</Link>
+        </p>
+      </header>
+    );
+  }
   return (
     <header className="masthead">
       <p className="name">

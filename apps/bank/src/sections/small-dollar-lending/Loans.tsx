@@ -1,17 +1,26 @@
-// AUTHORED-BY Claude Opus 5.5
+// AUTHORED-BY Claude Opus 5.6
 /**
- * Alder Bank's personal loans page in the lending story (flows.md section 4, step 9). Alder's model
- * checks the credit file only: when the page opens, it asks Quillon for Maya's score under her
- * authorisation (grant A1), declines below the cut-off, and delivers a notice of adverse action,
- * with its reasons and the score it used, into her pod. Alder keeps its own decision record; it may
- * write into `loans/alder/`, never read it.
+ * Alder Bank's personal loans page in the lending story (flows.md section 4, step 9). Alder's loan
+ * policy looks at the credit score only, although it holds Maya's account. When the page opens it
+ * asks Quillon for her score under her authorisation (grant A1), declines below the cut-off, and
+ * delivers a notice of adverse action into her data vault. This page shows the notice as Maya gets
+ * it. Alder may deliver into `loans/alder/`, never read it.
  */
 import "./lending.css";
 import { refusalOf } from "@mortgage/content/mortgage/reads";
-import { podUrl, statusOf } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { lendingPages } from "@mortgage/content/small-dollar-lending/browser";
-import { CREDIT, DAY, PERSON, POLICY } from "@mortgage/content/small-dollar-lending/facts";
+import {
+  CASH_FLOW,
+  CONTACTS,
+  CREDIT,
+  DAY,
+  LOAN,
+  longDate,
+  PERSON,
+  POLICY,
+  usd,
+} from "@mortgage/content/small-dollar-lending/facts";
 import { createPodHooks } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { note, onEvent, onReset, podFetch, ready, setDay } from "@mortgage/pod-runtime";
@@ -24,15 +33,13 @@ const { usePodState } = createPodHooks({ events: { onEvent, onReset }, refusalOf
 const worldOf = lendingPages({ note, podFetch, ready, setDay }, LENDER);
 const journey = () => import("@mortgage/content/small-dollar-lending/journey");
 
-const NOTICE = "loans/alder/adverse-action";
-
 async function decideOnOpen() {
-  const { alderDecides, ADVERSE_ACTION_REASONS } = await journey();
-  const world = await worldOf(DAY.apply);
-  const notice = await alderDecides(world);
-  const readBack = await statusOf(world.fetchAs(LENDER), podUrl(world, "maya", NOTICE));
-  return { notice, readBack, reasons: ADVERSE_ACTION_REASONS };
+  const { alderDecides, ADVERSE_ACTION_REASONS, ECOA_NOTICE, REPORT_RIGHTS } = await journey();
+  const notice = await alderDecides(await worldOf(DAY.apply));
+  return { ecoa: ECOA_NOTICE, notice, reasons: ADVERSE_ACTION_REASONS, rights: REPORT_RIGHTS };
 }
+
+const onScale = (score: number) => `${((score - 300) / 550) * 100}%`;
 
 export function LendingLoans() {
   useEffect(() => applyDocumentMeta(org, "Personal loans"), []);
@@ -41,18 +48,18 @@ export function LendingLoans() {
   const view = outcome.state === "ok" ? outcome.value : undefined;
   return (
     <div className="sd-section">
-      <h1>Personal loans</h1>
-      <p>
-        {PERSON.name} · Pre-qualified on income and returned payments, subject to a credit check by
-        Quillon.
+      <h1>Your personal loan application</h1>
+      <p className="sd-lede">
+        {usd(LOAN.amountFinancedUsd)}, {PERSON.name}. Alder pre-qualified you on income. Its final
+        decision looks only at your credit score, from Quillon.
       </p>
       {outcome.state === "loading" ? (
-        <p role="status">Asking Quillon for the score, under Maya's authorisation…</p>
+        <p role="status">Asking Quillon for your score, as you authorised…</p>
       ) : null}
       {outcome.state === "refused" ? (
         <p role="alert" className="sd-alert">
-          <strong>Refused by the vault ({outcome.status}).</strong> Maya has not authorised a credit
-          check for Alder Bank, so Quillon cannot answer. She does that when she pre-qualifies.
+          <strong>No credit check yet.</strong> Maya has not authorised one for Alder Bank, so
+          Quillon cannot answer. She does that when she asks for a quote.
         </p>
       ) : null}
       {outcome.state === "error" ? (
@@ -60,32 +67,69 @@ export function LendingLoans() {
           {outcome.message}
         </p>
       ) : null}
-      {view !== undefined ? (
-        <section className="sd-card" aria-labelledby="sd-decision">
-          <h2 id="sd-decision">
-            Our decision: {view.notice === undefined ? "approved" : "declined"}
-          </h2>
-          <dl>
-            <dt>Model</dt>
-            <dd>Credit file only. The cash-flow summary is not part of it.</dd>
-            <dt>Score used</dt>
-            <dd>
-              {CREDIT.creditScoreValue} (FICO 8, from Quillon); cut-off {POLICY.bureauMinimumScore}
-            </dd>
-            <dt>Reasons</dt>
-            <dd data-testid="bank-lending-reasons">{view.reasons.join("; ")}</dd>
-          </dl>
-          {view.notice !== undefined ? (
-            <p className="sd-ok" data-testid="bank-lending-notice">
-              Notice of adverse action delivered to {PERSON.name}'s vault at <code>/{NOTICE}</code>,
-              with these reasons, the score and where it came from.
-            </p>
-          ) : null}
-          <p data-testid="bank-lending-read-back">
-            Our read of that notice: the vault answers <strong>{view.readBack}</strong>.{" "}
-            {view.readBack === 200 ? "Readable." : "Grant A1 lets us deliver, never read."}
-          </p>
+      {view !== undefined && view.notice === undefined ? (
+        <section className="sd-card">
+          <h2>Approved</h2>
         </section>
+      ) : null}
+      {view?.notice !== undefined ? (
+        <>
+          <section className="sd-card sd-letter" aria-labelledby="sd-decision">
+            <p className="sd-note">
+              {CONTACTS.alder} · {longDate(DAY.apply)}
+            </p>
+            <h2 id="sd-decision">Notice of action taken: declined</h2>
+            <p>We cannot offer you this loan.</p>
+            <h3>Principal reasons</h3>
+            <ol data-testid="bank-lending-reasons">
+              {view.reasons.map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ol>
+            <h3>The credit score we used</h3>
+            <div className="sd-scale" aria-hidden="true">
+              <i style={{ left: onScale(CREDIT.creditScoreValue) }} />
+              <b style={{ left: onScale(CREDIT.creditScoreValue) }}>{CREDIT.creditScoreValue}</b>
+            </div>
+            <div className="sd-ends-plain" aria-hidden="true">
+              <span>300</span>
+              <span>850</span>
+            </div>
+            <p>
+              Your score is {CREDIT.creditScoreValue}, on a scale of 300 to 850. We lend from{" "}
+              {POLICY.bureauMinimumScore}. It came from Quillon on {longDate(DAY.apply)}.
+            </p>
+            <h3>Key factors that lowered the score</h3>
+            <ul data-testid="bank-lending-factors">
+              {CREDIT.keyFactors.map((factor) => (
+                <li key={factor}>{factor}</li>
+              ))}
+            </ul>
+            <h3>Your credit report</h3>
+            <p className="sd-note" data-testid="bank-lending-rights">
+              {view.rights}
+            </p>
+            <h3>Equal credit opportunity</h3>
+            {view.ecoa.map((paragraph) => (
+              <p key={paragraph} className="sd-note" data-testid="bank-lending-ecoa">
+                {paragraph}
+              </p>
+            ))}
+            <p className="sd-ok" data-testid="bank-lending-notice">
+              This notice is in your data vault, under Loans. Alder's permission to deliver there,
+              and Quillon's to answer its credit check, ended when it arrived.
+            </p>
+          </section>
+          <section className="sd-card" aria-labelledby="sd-unused">
+            <h2 id="sd-unused">What this decision did not use</h2>
+            <p>
+              Alder Bank holds this account itself: {CASH_FLOW.observationMonths} months of regular
+              pay, {usd(CASH_FLOW.averageDailyBalanceUsd)} average balance, no returned payments.
+              Its loan policy has no place for any of that, so the answer is the same as for a
+              stranger with a score of {CREDIT.creditScoreValue}.
+            </p>
+          </section>
+        </>
       ) : null}
     </div>
   );

@@ -81,6 +81,9 @@
   cursor: pointer;
   text-decoration: none;
 }
+.kyb-card + .kyb-button {
+  margin-top: 1rem;
+}
 .kyb-button:hover {
   background: var(--ab-forest-deep);
 }
@@ -106,4 +109,65 @@
 }
 .kyb-owners {
   padding-left: 1.25rem;
+}
+.kyb-button.done:disabled {
+  background: var(--ab-forest-soft);
+  color: var(--ab-forest-deep);
+  opacity: 1;
+  cursor: default;
+}
+.kyb-decision {
+  border-left: 4px solid var(--ab-forest);
+}
+.kyb-verdict {
+  font-family: var(--ab-serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+  margin: 0 0 0.75rem;
+}
+.kyb-gap {
+  margin-top: 1rem;
+}
+.kyb-over th,
+.kyb-over td {
+  background: var(--ab-forest-soft);
+}
+.kyb-scroll {
+  overflow-x: auto;
+}
+.kyb-factors {
+  margin: 1rem 0 0;
+  padding-left: 1.25rem;
+}
+/* On a phone the wide table of checks becomes one block per record. */
+@media (max-width: 36rem) {
+  .kyb-dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .kyb-dl dd {
+    margin-bottom: 0.5rem;
+  }
+  .kyb-stack thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .kyb-stack tr,
+  .kyb-stack th,
+  .kyb-stack td {
+    display: block;
+    border: 0;
+    padding: 0.1rem 0;
+  }
+  .kyb-stack tr {
+    border-bottom: 1px solid var(--ab-rule);
+    padding: 0.5rem 0;
+  }
+  .kyb-stack td::before {
+    content: attr(data-label) ": ";
+    color: var(--ab-muted);
+  }
 }

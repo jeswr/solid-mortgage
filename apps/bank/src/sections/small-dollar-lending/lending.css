@@ -1,36 +1,110 @@
-/* AUTHORED-BY Claude Opus 5.5
- * The small-dollar lending section: a plain layout in this app's own fonts and colours (bank: --ab-*). */
+/* AUTHORED-BY Claude Opus 5.6
+ * The small-dollar lending section, in this app's own fonts and colours (bank: --ab-*). */
 .sd-section {
-  max-width: 48rem;
+  max-width: 52rem;
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
 }
 
+.sd-section h1 {
+  margin: 0;
+}
+
+.sd-lede {
+  max-width: 40rem;
+  margin: 0.4rem 0 0;
+}
+
 .sd-card {
+  margin-top: 1rem;
+  padding: 1rem 1.1rem 1.1rem;
   border: 1px solid var(--ab-rule);
   border-radius: 6px;
-  padding: 1rem;
-  margin-top: 1rem;
   background: var(--ab-paper);
 }
 
-.sd-card dl {
-  display: grid;
-  grid-template-columns: minmax(6rem, auto) 1fr;
-  gap: 0.25rem 1rem;
+.sd-card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.sd-card p {
   margin: 0.5rem 0 0;
 }
 
-.sd-card dd {
+.sd-note {
+  color: var(--ab-muted);
+  font-size: 0.9rem;
+}
+
+.sd-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+}
+
+.sd-stats > div {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--ab-rule);
+  border-radius: 6px;
+  background: var(--ab-paper);
+}
+
+.sd-stats dt {
+  color: var(--ab-muted);
+  font-size: 0.85rem;
+}
+
+.sd-stats dd {
   margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.sd-table {
+  width: 100%;
+  margin-top: 0.6rem;
+  border-collapse: collapse;
+}
+
+.sd-table th,
+.sd-table td {
+  padding: 0.45rem 0.5rem 0.45rem 0;
+  border-bottom: 1px solid var(--ab-rule);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+.sd-table thead th {
+  color: var(--ab-muted);
+  font-size: 0.85rem;
+}
+
+.sd-table .sd-num {
+  padding-right: 0;
+  padding-left: 0.5rem;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-table tfoot th,
+.sd-table tfoot td {
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.sd-table small {
+  display: block;
+  color: var(--ab-muted);
 }
 
 .sd-send {
   margin-top: 1rem;
-  padding: 0.65rem 1.2rem;
-  border: 0;
+  padding: 0.7rem 1.2rem;
+  border: 2px solid var(--ab-forest);
   border-radius: 4px;
   background: var(--ab-forest);
   color: #ffffff;
@@ -40,18 +114,193 @@
 }
 
 .sd-send:disabled {
-  opacity: 0.6;
+  background: transparent;
+  color: var(--ab-forest);
   cursor: default;
 }
 
 .sd-ok {
-  border-left: 5px solid var(--ab-forest);
   padding: 0.25rem 0.75rem;
+  border-left: 5px solid var(--ab-forest);
 }
 
 .sd-alert {
+  padding: 0.75rem 1rem;
   border-left: 5px solid #9b1c1c;
   background: #fdecec;
   color: #7a1414;
-  padding: 0.75rem 1rem;
+}
+
+/* Thirteen weeks: stacked deposit bars, with the balance at each week's end as a line. */
+.sd-chart {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.2rem 1fr;
+  margin: 1rem 0 0;
+}
+
+.sd-axis {
+  position: relative;
+  height: 11rem;
+  color: var(--ab-muted);
+  font-size: 0.75rem;
+}
+
+.sd-axis span {
+  position: absolute;
+  right: 0.5rem;
+  transform: translateY(50%);
+}
+
+.sd-plot {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 11rem;
+  border-bottom: 1px solid var(--ab-muted);
+  /* One line for each step of $500, up to the chart's top of $3,000. */
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 calc(100% / 6 - 1px),
+    var(--ab-rule) calc(100% / 6 - 1px) calc(100% / 6)
+  );
+}
+
+.sd-week {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+}
+
+.sd-week span {
+  display: block;
+  width: 62%;
+  max-width: 1.5rem;
+}
+
+.sd-week span:first-child {
+  border-radius: 4px 4px 0 0;
+}
+
+.sd-pay {
+  background: var(--ab-forest);
+}
+
+.sd-delivery {
+  background: #c8871a;
+}
+
+.sd-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sd-line polyline {
+  fill: none;
+  stroke: #1f4e8c;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.sd-ends {
+  display: flex;
+  grid-column: 2;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  color: var(--ab-muted);
+  font-size: 0.75rem;
+}
+
+.sd-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.sd-legend i {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.4rem;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+
+.sd-legend .sd-key-line {
+  height: 3px;
+  background: #1f4e8c;
+  vertical-align: 4px;
+}
+
+.sd-meter {
+  display: block;
+  height: 0.5rem;
+  margin-top: 0.3rem;
+  border-radius: 4px;
+  background: var(--ab-rule);
+}
+
+.sd-meter span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ab-forest);
+}
+
+/* The decline notice, laid out as the letter Maya gets. */
+.sd-letter {
+  padding: 1.2rem 1.3rem 1.4rem;
+  border-top: 6px solid var(--ab-forest);
+}
+
+.sd-letter h3 {
+  margin: 1rem 0 0;
+  font-size: 1rem;
+}
+
+.sd-letter ol,
+.sd-letter ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.3rem;
+}
+
+.sd-scale {
+  position: relative;
+  height: 0.8rem;
+  margin: 2rem 0 0.35rem;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--ab-rule) 0 61.8%, var(--ab-forest) 61.8% 100%);
+}
+
+.sd-scale b {
+  position: absolute;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  font-size: 0.95rem;
+}
+
+.sd-scale i {
+  position: absolute;
+  top: -0.25rem;
+  width: 4px;
+  height: 1.3rem;
+  background: var(--ab-ink);
+}
+
+.sd-ends-plain {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ab-muted);
+  font-size: 0.8rem;
 }

@@ -69,68 +69,69 @@ New organisations (placeholder names, open question 1):
 
 ## 2. Moving house: tell everyone once
 
+Sections 2 to 8 describe the demos as built (December 2026). `content/<demo>/tour.ts` is the source; each table keeps its
+step ids and Lens headlines.
+
 Alex has closed on 14 Larch Lane. Six organisations need the new address. Title avoids "Tell Us Once", which is the
 name of a real UK government service. Setting stays in the US to continue Alex's story (open question 5).
 
-- **Persona and pod:** Alex. New resources: `alex:/profile/address` (the one authoritative address, with an effective
-  date), `alex:/profile/address.dprod` (a data product description: owner, purpose, consumers), `alex:/identity/driver-licence`.
+- **Persona and pod:** Alex. `alex:/profile/address` (the one authoritative address), `alex:/profile/address.dprod` (a
+  data product description: owner, purpose, consumers), `alex:/identity/driver-licence`.
 - **Standards shown:** schema.org `PostalAddress`; W3C Core Location Vocabulary (`locn:Address`, the SEMIC core
   vocabulary); DPROD for the data product description; DPV purposes; ODRL policies; VC 2.0 for the licence.
 - **Pattern difference from the mortgage:** standing access and change notification, instead of one-off reads.
 
-| # | App | Visitor action | Pod | Grant / credential | Lens headline |
+| # | Step id | App | What happens | Grant / credential | Lens headline |
 |---|---|---|---|---|---|
-| 1 | wallet / Home | Open "Your address" | R `profile/address` | – | One address, one owner, described as a data product |
-| 2 | wallet / Address | Change it once, effective today; attach evidence | W `profile/address`; link to `mortgage/closing/recording-receipt` | The recorded deed is the proof of address | One write. The evidence was already in the pod from closing |
-| 3 | wallet / Who should know | Tick six organisations, approve | W six policies, six consent records, ACL | H1–H6: read `profile/address`, purpose "keep my address current", until withdrawn | Six standing grants to one resource |
-| 4 | state / Driver Services | Look; press "Update licence" | R `profile/address`, recording receipt; W `identity/driver-licence` | Licence credential re-issued with the new address; old one revoked | The agency read the address and its evidence, and wrote back a new credential |
-| 5 | county / Treasurer | Look | R `profile/address` | – | Tax bills now go to the right place. No form |
-| 6 | insurer / Policies | Look | R `profile/address` | – | The car's garaging address updated itself; the premium note is illustrative |
-| 7 | Lens / This step | Read | – | – | Bank, payroll and servicer read the same resource. Six readers, one copy |
-| 8 | wallet / Sharing | Revoke Alder Bank (Alex is closing the account) | ACL change, consent record | H3 revoked | The rule is removed |
-| 9 | wallet / Address | Correct the unit number | W `profile/address` | – | Five organisations read the correction. Alder's request is refused (403) and its record is now stale |
-| 10 | Journey ledger | Read | – | – | One resource, six organisations, eleven reads, no forms |
+| 1 | `address` | wallet | Alex opens the record; it still holds the old address | – | One address record, kept by Alex, and nobody can read it yet |
+| 2 | `change` | wallet | Alex saves the new address but leaves "Apt 3" from the old flat. The wallet checks the street, not the unit, against the deed receipt | The recorded deed is what the street is checked against | One write. The deed it is checked against was already in the vault |
+| 3 | `who` | wallet | One Approve for six organisations. Bank, payroll and servicer read at once | H1–H6: read `profile/address` until withdrawn | Six permissions to read one record |
+| 4 | `driver-services` | state | Reads the address and the deed receipt; signs a new licence | Licence re-issued; old one withdrawn | The state read the address and the deed receipt, and wrote back a new licence |
+| 5 | `treasurer` | county | Reads on opening. Queries the unit: this parcel is a house | – | Tax bills will go to the right house. No form |
+| 6 | `insurer` | insurer | Reads on opening. Premium unchanged, same ZIP code | – | The policy has the new address. Its rating area and premium did not change |
+| 7 | `readers` | wallet | The log: six organisations have read the record | – | Six organisations read one record. No forms |
+| 8 | `revoke-bank` | wallet | Alex is closing the account and withdraws Alder Bank's access | H3 withdrawn | Alder Bank's permission is removed |
+| 9 | `correction` | wallet | A week later Alex removes "Apt 3". Five read again; Alder is refused | – | Five organisations read the correction. Alder Bank is refused, and marks its copy out of date |
+| 10 | `ledger` | wallet | Eleven reads, one refusal | – | One record, six organisations, eleven reads, no forms |
 
 - **Revoke moment:** steps 8 and 9. The refused read is triggered by the next change, so the viewer sees that revocation
-  has a consequence for the organisation, not only for Alex.
-- **Engine reuse:** all of it. New engine feature: change notification. The runtime tells subscribed organisation
-  agents that a resource changed; the Lens labels it "notified by the demo runtime; the Solid Notifications Protocol in
-  production".
-- **Apps:** one new (`state`), plus small sections in `county`, `insurer`, `bank`, `payroll`, `servicer` that show the
-  address they hold and where it came from.
+  has a consequence for the organisation, not only for Alex: Alder still holds "Apt 3" and knows it is out of date.
+- **Change notification:** the demo runtime tells subscribed organisation agents that a record changed; in production
+  that is the Solid Notifications Protocol.
 
 ## 3. Business KYB with LEI
 
-Northwind Logistics LLC (fictional) opens a business account and a credit line. Jordan Blake is managing member.
-Owners: Jordan 42%, Priya 28%, Marcus 18%, Dana 12%. Design of record for the domain: `docs/research/kyb-demo-design.md`.
+Northwind Logistics LLC (fictional) opens a business account and asks a second bank for a credit line. Jordan Blake is
+managing member. Owners: Jordan 42%, Priya 28%, Marcus 18%, Dana 12%. Design of record for the domain:
+`docs/research/kyb-demo-design.md`.
 
-- **Pod:** `northwind:` (an organisation's pod, operated by Jordan). `credentials/` holds organisational identity,
-  officer authorisation, beneficial ownership.
+- **Pod:** `northwind:` (an organisation's pod, operated by Jordan). `credentials/` holds company identity, signing
+  authority and ownership, all signed by Halyard, the business register.
+- **Assumption to state:** customers usually certify their own owners to each bank. A register that signs them is this
+  demo's assumption.
 - **Standards shown:** LEI (ISO 17442) with illustrative, never-issued identifiers; FIBO Business Entities
   (LegalEntities, OwnershipAndControl); the FinCEN customer due diligence rule (31 CFR 1010.230) as the test being
   run; VC 2.0; Bitstring Status List; a zero-knowledge threshold proof.
 
-| # | App | Visitor action | Pod | Grant / credential | Lens headline |
+| # | Step id | App | What happens | Grant / credential | Lens headline |
 |---|---|---|---|---|---|
-| 1 | wallet (business) / Home | Open | R `northwind:` | – | A business has a pod too. It is empty |
-| 2 | registry / Entity record | Issue organisational identity | A `credentials/` | Organisational identity credential (illustrative LEI, legal form) | Issued once, by the party that knows |
-| 3 | registry / Officers | Issue officer authorisation | A `credentials/` | Officer authorisation (Jordan may act) | Who may sign is a credential, not a board minute in a PDF |
-| 4 | registry / Ownership | Issue beneficial ownership | A `credentials/` | Beneficial ownership (four owners, basis points) | The full cap table is in the pod and nowhere else |
-| 5 | bank / Business onboarding | Apply; approve the request in the wallet | W policy, consent, ACL | K1: Alder reads identity and ownership, purpose "customer due diligence", 1 year | A scoped grant replaces the document pack |
-| 6 | bank / Due diligence | Run the check | R two credentials | Signature and status checked | Owners at or above 25% and the control person, read from signed data. Account opened |
-| 7 | business-lender / Pre-decision | Ask for a proof; prove in the wallet | A `brackenridge:/inbox/` | Threshold proof: no undisclosed owner holds 25% or more | The lender learns the answer, not the cap table |
-| 8 | business-lender / Deal sheet | Request the due diligence record; approve | W policy, consent, ACL | K2: Brackenridge reads the two credentials | Once a decision is made the rule needs real values, so the proof gives way to a grant |
-| 9 | registry / Ownership | Record Marcus selling 18% to Jordan; re-issue | A `credentials/`; status list updated | New ownership credential; old one revoked | A change is a re-issue. Stale data is marked as stale at the source |
-| 10 | Lens / This step | Read | R by both banks' agents | – | Both banks read the new ownership through the grants they already have. Nobody re-onboards |
-| 11 | wallet / Sharing | Revoke Alder Bank; then bank / Due diligence: read again | ACL change; refused read | K1 revoked | 403. The bank keeps the due diligence record it must keep; it cannot refresh it |
-| 12 | Journey ledger / Examiner view | Read | – | – | Each due diligence obligation, with the grant and the reads that met it |
+| 1 | `vault` | wallet | Jordan opens Northwind's vault; no records in it yet | – | A data vault the company controls, not a bank |
+| 2 | `org-identity` | registry | Signs name, legal form, address and LEI | Company identity | The register signs who the company is |
+| 3 | `officer` | registry | Signs that Jordan may act | Signing authority | Who may act for the company, signed by the register |
+| 4 | `ownership` | registry | Signs the table of four owners | Ownership record | The ownership table, signed once by the register |
+| 5 | `onboarding-consent` | wallet | Jordan approves Alder Bank | K1: read the three records, due diligence, 1 year | Alder Bank may read three records, for due diligence, for a year |
+| 6 | `due-diligence` | bank | Reads all three, checks them with the register, finds Jordan and Priya over 25%, opens the account | – | Read from the company's vault, checked with the register |
+| 7 | `proof` | wallet | Brackenridge asks whether anyone not named holds 25% or more; the wallet proves the answer | Threshold proof; Jordan and Priya named, no percentages | A yes-or-no answer, with no owner's share disclosed |
+| 8 | `disclosed-grant` | wallet | To lend, Brackenridge must see the owners; Jordan approves and it reads at once | K2: the same three records, credit decision, 90 days | A second bank reads the same records. Nothing sent twice |
+| 9 | `ownership-change` | registry | Three weeks on, Marcus sells his 18% to Jordan (42% becomes 60%) | New ownership record; old one withdrawn | One change at the register; the old record no longer checks out |
+| 10 | `both-banks` | business-lender | Both banks have read the change under the grants they had | – | Two banks, each up to date from the same record |
+| 11 | `revoke` | wallet | Northwind closes the Alder account; Alder's next read is refused | K1 withdrawn | Access ends. Alder keeps the record it must keep |
+| 12 | `examiner` | wallet | The log, each duty beside the entries that met it | – | Each duty beside the evidence for it |
 
 - **Revoke moment:** step 11.
-- **Engine reuse:** all of it, plus one engine addition: an *examiner view* tab in the journey ledger, driven by a
-  `compliance` list in the demo's content (obligation, rule, the entries that satisfy it). It replaces the old
-  "Examiner View" page and is available to every demo.
-- **Proof:** port `vc-kit` as it is. The lane measures in-browser proving time for the completeness circuit and labels
-  it "proved live" or "proved earlier, verified live" accordingly.
+- **Examiner view:** a tab in the journey ledger, driven by a `compliance` list in the demo's content (obligation, rule,
+  the entries that satisfy it). It is available to every demo.
+- **Proof:** made in the browser with `vc-kit`, during the step.
 
 ## 4. Small-dollar lending
 
@@ -138,132 +139,137 @@ Maya Torres (fictional) needs $2,000 this week for a car repair. Design of recor
 `docs/research/small-dollar-lending-design.md`.
 
 - **Pod:** `maya:`. `credentials/` holds identity, income, cash flow, credit summary, later repayment history.
+- **Figures:** income $2,860 a month before tax, from payroll and delivery work; 13 of 13 paydays on time and no returned
+  payments; illustrative cash-flow score 720; credit score 612 on a 14-month file. Loan $2,000 over 12 months at 32.9%
+  APR: 26 payments of $90.75, $2,359.50 in all, $359.50 of it finance charge.
 - **Standards shown:** FIBO loans; VC 2.0; threshold proof; Reg Z closed-end disclosure and Reg B adverse action notice
-  as documents delivered to the pod; ODRL for the repayment mandate.
+  as documents delivered to the pod.
 
-| # | App | Visitor action | Pod | Grant / credential | Lens headline |
+| # | Step id | App | What happens | Grant / credential | Lens headline |
 |---|---|---|---|---|---|
-| 1 | wallet / Home | Open | R `maya:` | – | An empty pod |
-| 2 | idv / Check | Verify identity | A `credentials/` | Identity credential | Verified once, strongly, and reusable |
-| 3 | payroll / Share verified employment | Send | A `credentials/` | Income credential ($2,860 a month, two income streams) | Same issuer app as the mortgage, different person |
-| 4 | bank / Share cash-flow summary | Send | A `credentials/` | Cash-flow credential (deposits, balances, no returned payments in 90 days, cash-flow score 720) | The bank's data, in Maya's hands |
-| 5 | bureau / Credit file summary | Send | A `credentials/` | Credit summary (612, thin file) | Both views of Maya now sit side by side |
-| 6 | wallet / Prove | Prove to two lenders | A two lender inboxes | Threshold proof: income ≥ $2,200, cash-flow score ≥ 660, no returned payments | Two quotes. Neither lender holds anything about her |
-| 7 | fintech-lender / Apply | Apply; approve in the wallet | W policy, consent, ACL | L1: Finchly reads identity, income, cash flow; 30 days | A grant, with a consent record written before the first read |
-| 8 | fintech-lender / Decision | Look at both models; accept | R three credentials; W `loans/finchly/disclosure` | – | Bureau only: declined. Bureau and cash flow: approved. The disclosure is Maya's to keep |
-| 9 | bank / Personal loans | Look | W `loans/alder/adverse-action` | – | The decline arrives with its reasons, in the pod |
-| 10 | payout / Status | Authorise the payout in the wallet | R `banking/payout-instruction` | L2: Swiftline reads one resource, once | The payment rail saw the instruction and nothing else |
-| 11 | fintech-lender / Servicing | Make the payments (one click) | A `credentials/` | Repayment history credential; furnished to the bureau | On-time payments become a credential that builds her file |
-| 12 | wallet / Sharing | Revoke Finchly; then fintech-lender: read again | ACL change; refused read | L1 revoked | 403. Paid off, access ended |
+| 1 | `vault` | wallet | Maya opens her vault | – | An empty data vault |
+| 2 | `identity` | idv | Trueline checks her ID and adds the result | Add one record; cannot read. Identity | Verified once, strongly, and reusable |
+| 3 | `income` | payroll | Ledgerly adds both sources of pay | Add one record. Income | Payroll signs her income once; she reuses it |
+| 4 | `cash-flow` | bank | Alder Bank adds its summary; no transactions | Add one record. Cash flow | The bank's data, in Maya's hands |
+| 5 | `credit-summary` | bureau | Quillon adds 612 | Add one record. Credit summary | Both views of Maya now sit side by side |
+| 6 | `prove` | wallet | Four yes answers go to Finchly and Alder, without the figures. Finchly quotes; Alder also asks for a credit check | Threshold proofs; A1: Alder's credit check and delivery of its decision | Two quotes, and neither lender has seen a figure |
+| 7 | `apply` | fintech-lender | Maya applies to Finchly | L1: read identity, income and cash flow for 30 days, to decide; a credit check by Quillon | Consent is on record before Finchly reads anything |
+| 8 | `decision` | fintech-lender | Score alone: declined. With income and cash flow: approved. Maya accepts | L3: keep the loan papers in her vault and add her repayment record, 12 months | Score alone: declined. With cash flow: approved. The loan disclosure is Maya's to keep |
+| 9 | `decline-notice` | bank | Alder declines: 612 is under its cut-off of 640 | A1 ends once the notice arrives | The decline arrives with its reasons, in the vault |
+| 10 | `payout` | payout | Swiftline sends $2,000 to her debit card | L2: read one record, once | The payment service saw the instruction and nothing else |
+| 11 | `repayments` | fintech-lender | A year passes, 26 payments on time; reported to Quillon. L1 ran out on day 31 | Repayment history, signed by Finchly | On-time payments build her file, and she holds the proof |
+| 12 | `revoke` | wallet | Maya ends Finchly's other permission; its next request, for the loan papers, is refused. Illustrative score now 668 | L3 withdrawn | Paid off, access ended: Finchly is refused |
 
 - **Revoke moment:** step 12.
-- **Engine reuse:** all of it. `payroll`, `bank` and `bureau` are the mortgage apps with one more section each.
+- **Do not claim** that a lender learns nothing from the proof: it learns who signed the records and which vault the
+  proof came from.
 
 ## 5. Medication handover
 
-Rosa Rivera (fictional, Alex's mother) is discharged from hospital with a changed medication list. Everything clinical
-is fictional and labelled "not clinical guidance".
+Rosa Rivera (fictional, Alex's mother) goes home from hospital with a changed medication list. Everything clinical is
+fictional and labelled "not clinical guidance". The demo is an idealised future: no single organisation could run it today.
 
-- **Pod:** `rosa:`. `health/medications/` (current list and each statement), `health/allergies`, `health/discharge/`.
+- **Pod:** `rosa:`. `medications/` (the list, with provenance, requests and dispenses), `allergies/`, `discharge/`.
 - **Standards shown:** FHIR R5 in RDF (`MedicationStatement`, `MedicationRequest`, `MedicationDispense`,
   `AllergyIntolerance`, `Provenance`); medicine codes as FHIR codings (RxNorm by default; SNOMED CT only with a licence
-  and a healthcare member co-owning, open question 6); VC 2.0 for the clinicians' organisational identity.
+  and a healthcare member co-owning, open question 6).
 - **Pattern difference:** several organisations write to the same record; provenance on every change; delegated access
   for a carer.
 
-| # | App | Visitor action | Pod | Grant / credential | Lens headline |
+| # | Step id | App | What happens | Grant / credential | Lens headline |
 |---|---|---|---|---|---|
-| 1 | wallet (Rosa) / Health | Open | R `health/` | M1 (seeded, given at admission): Riverbend writes `health/` during the stay | Rosa's medication list lives in her pod |
-| 2 | hospital / Discharge medicines | Reconcile: one stopped, one dose changed, one new; sign | W `health/medications/`, `health/discharge/summary` | Provenance on each change (who, when, why) | The ward wrote the list once, with reasons, where everyone else will read it |
-| 3 | wallet / Requests | Approve pharmacy and practice; add Alex as carer | W three policies, consents, ACL | M2: pharmacy reads medicines and allergies. M3: practice reads and writes `health/`. M4: Alex reads medicines | Three grants with three different scopes |
-| 4 | pharmacy / Queue | Open Rosa; dispense | R medicines, allergies; W `health/medications/dispenses/` | – | The pharmacist sees the change against the last supply. No fax, no retyping |
-| 5 | Lens / Not shared | Read | – | – | The pharmacy saw medicines and allergies. Not the discharge summary |
-| 6 | clinic / Consultation | Open Rosa; stop a duplicate; save | R `health/`; W one statement | Provenance | The practice changed the same record. Its own system keeps a pointer, not a copy |
-| 7 | pharmacy / Queue | Refresh | R medicines | – | The pharmacy sees the practice's change on its next read |
-| 8 | wallet (Alex) / Shared with me | Look | R medicines | M4 | A carer sees the current list, read-only |
-| 9 | wallet (Rosa) / Sharing | Change pharmacy: revoke Corner Dispensary; then pharmacy: refresh | ACL change; refused read | M2 revoked | 403. Past dispensing records stay with the pharmacy; the live list does not |
-| 10 | Journey ledger | Read | – | – | One list, three writers, three readers, every change attributed |
+| 1 | `health` | wallet (Rosa) | The list Rosa keeps: four medicines, one allergy | M1 (seeded): the hospital reads and writes during the stay | Rosa's medication list lives in her data vault |
+| 2 | `discharge` | hospital | Imani signs three changes: ibuprofen stops, lisinopril goes up, atorvastatin is new. Missed: the old statin, simvastatin, stays | – | The hospital writes the list once, with reasons, where everyone Rosa chooses will read it |
+| 3 | `grants` | wallet (Rosa) | One Approve; the hospital's access ends | M2: pharmacy reads medicines and allergy. M3: practice reads and updates the health record, discharge summary included. M4: Alex reads medicines | Two organisations and Alex may see the list, each with different access |
+| 4 | `dispense` | pharmacy | Grace finds two statins and calls the hospital prescriber, who confirms atorvastatin replaces simvastatin: two supplies, simvastatin held, Rosa told to take atorvastatin only | – | The pharmacist sees what changed and why, before she dispenses. No retyping |
+| 5 | `not-shared` | pharmacy | What was read, from the log | – | The pharmacy saw medicines and allergies. Not the discharge summary |
+| 6 | `consultation` | clinic | A week later Dr Marsh stops simvastatin on the list, with a reason; the practice files its decision and the list in its own chart | – | The practice changes the same list, and files the decision and the list in its own chart |
+| 7 | `pharmacy-refresh` | pharmacy | Reads the list again; the held refill can be closed | – | The pharmacy sees the practice's change on its next read |
+| 8 | `carer` | wallet (Alex) | Alex reads the list and cannot change it | – | A carer sees the current list, read-only |
+| 9 | `revoke` | wallet (Rosa) | Rosa changes pharmacy; the old one is refused | M2 withdrawn | Refused. The pharmacy keeps its own records; it no longer sees the live list |
+| 10 | `ledger` | wallet (Rosa) | One list, three writers, four readers, four changes, one refusal | – | One list, three writers, every change attributed |
 
 - **Revoke moment:** step 9.
-- **Engine reuse:** all of it. Engine addition: the Lens resource card shows a change history when a resource carries
-  provenance. The wallet gains a "Shared with me" screen (delegation).
 - **No unverified statistics.** The welcome card for this demo gets a quantified anchor only when one is sourced.
 
 ## 6. Small business loan
 
-Northwind Logistics, already onboarded in demo 3, asks Brackenridge Bank for a $150,000 equipment loan.
+Northwind Logistics, whose identity and ownership the register signed in demo 3 (the sale included), asks Brackenridge Bank for a $150,000 loan for two refrigerated trucks.
 
-- **Pod:** `northwind:`. New: `finance/cash-flow` (twelve months of account activity, kept current by the bank),
-  `credentials/tax-compliance`, `loans/brackenridge/`.
+- **Pod:** `northwind:`. New: `finance/cash-flow` (twelve months of account activity, kept current by the bank), the tax
+  clearance, `loans/brackenridge/`.
+- **Its own copy:** each demo starts from its own copy of the records. Here Northwind has banked with Alder since 2016 and
+  does not close the account; step 1 and Alder's page say so.
+- **Figures:** 60 months at 8.25% fixed, $3,059 a month. Cash covers debt payments 1.76 times (the loan needs 1.25);
+  average balance $77,392 (the loan needs $40,000). First quarter's test, January to March 2027 with the new payment
+  counted in all three months: 1.67 times and $139,907.
 - **Standards shown:** FIBO loans and business entities; LEI; VC 2.0; ODRL for a standing monitoring grant; the notice
   of action taken on a business credit application (Reg B) as a document in the pod.
 - **Pattern difference:** live data kept current in the pod by its source, and a standing grant for covenant monitoring.
 
-| # | App | Visitor action | Pod | Grant / credential | Lens headline |
+| # | Step id | App | What happens | Grant / credential | Lens headline |
 |---|---|---|---|---|---|
-| 1 | bank / Business banking | Turn on "Keep my data vault up to date" | W `finance/cash-flow` | S1: Alder writes one resource | The bank publishes the business's own data to the business |
-| 2 | state / Department of Revenue | Issue tax compliance | A `credentials/` | Tax compliance credential (filings up to date, annual turnover band) | A second issuer, a second fact |
-| 3 | business-lender / New application | Apply; approve | W policy, consent, ACL | S2: Brackenridge reads identity, ownership, tax compliance and cash flow; purpose "credit decision"; 30 days | Due diligence from demo 3 is reused. Nothing is re-collected |
-| 4 | business-lender / Deal sheet | Run the assessment | R four resources | Signatures and status checked | Twelve months of cash flow read at source, not from statements |
-| 5 | business-lender / Decision | Approve; send the decision | W `loans/brackenridge/decision`, `loans/brackenridge/terms` | – | The decision and its reasons are written back to the business |
-| 6 | wallet / Requests | Approve covenant monitoring | W policy, consent, ACL | S3: Brackenridge reads cash flow quarterly while the loan is open | A standing grant with a stated frequency and end |
-| 7 | business-lender / Covenants | Advance one quarter (simulated calendar) | R `finance/cash-flow` | S3 | The quarterly check is a read. No covenant certificate |
-| 8 | wallet / Sharing | Loan repaid: revoke; then business-lender: read again | ACL change; refused read | S3 revoked | 403 |
-| 9 | Journey ledger | Read | – | – | Two issuers, one lender, one decision written back |
+| 1 | `publish-cash-flow` | bank | Alder Bank starts writing the monthly summary | S1: write one record, until withdrawn; cannot read it | The bank gives the company its own figures |
+| 2 | `tax-compliance` | state | Signs that returns are filed, with a turnover band | Tax clearance, 180 days | Returns filed, signed by the revenue department |
+| 3 | `apply` | wallet | Jordan approves the lender's request | S2: read identity, ownership, tax clearance and cash flow, and write decision, terms and notice; credit decision; 30 days | Four records, one purpose, thirty days |
+| 4 | `assessment` | business-lender | Tomas reads the four records; three signatures checked | – | Read from the vault: nothing exported, nothing retyped |
+| 5 | `decision` | business-lender | Approves; writes decision, terms and notice | – | The decision and its reasons, written back to the borrower |
+| 6 | `monitoring` | wallet | Jordan approves the quarterly check | S3: read cash flow until repaid, by agreement once a quarter | Access for one purpose, while the loan is open |
+| 7 | `quarter` | business-lender | Three months on, both conditions are met | S2 ends as the page opens | The covenant test is a read, not a certificate |
+| 8 | `revoke` | wallet | Two years later, repaid early; the lender's next read is refused | S3 withdrawn | Repaid, withdrawn, refused |
+| 9 | `ledger` | wallet | Who put data in, who read it, what came back | – | Two issuers, one lender, one decision written back |
 
-- **Revoke moment:** step 8.
-- **Engine reuse:** all of it; no new app.
+- **Revoke moment:** step 8. The lender keeps its own credit file.
+- **Frequency is a term of the agreement, not a lock:** the vault logs every read, so an extra one would show.
 
 ## 7. Motor claim
 
-Alex's car is hit in a car park.
+Someone reverses into Alex's parked car.
 
-- **Pod:** `alex:`. New: `claims/CLM-1/` (incident report, photos, other party's details, damage report, estimate,
-  invoice), `insurance/motor-policy`.
+- **Pod:** `alex:`. New: the claim folder (incident report, photos, other driver's details, damage report, estimate,
+  invoice, settlement letter) and the motor policy.
+- **Figures:** repair $1,716.43. Wrenfield pays $1,216.43; Alex pays the $500 deductible, which Wrenfield will try to
+  recover from the other driver's insurer.
 - **Standards shown:** VC 2.0 for the licence and the policy; schema.org terms plus project terms with a documented
   field mapping to ACORD first-notice-of-loss data. ACORD has no public RDF vocabulary; the mapping is documentation
   until an insurance member co-owns the model (open question 6).
 - **Pattern difference:** the claimant holds the claim file; the insurer and the repairer each see a different slice.
 
-| # | App | Visitor action | Pod | Grant / credential | Lens headline |
+| # | Step id | App | What happens | Grant / credential | Lens headline |
 |---|---|---|---|---|---|
-| 1 | wallet / New claim | Record the incident: photos, other party's details | W `claims/CLM-1/` | – | The claim file starts in Alex's pod |
-| 2 | insurer / Claims | Report the claim; approve | W policy, consent, ACL | C1: Wrenfield reads licence, motor policy and the claim folder; writes `claims/CLM-1/`; until the claim closes | The insurer reads what it needs for this claim |
-| 3 | insurer / Claims desk | Check licence and policy; write the damage report | R licence, policy, claim; W `claims/CLM-1/damage-report` | Signatures and status checked | Licence and cover verified without a phone call |
-| 4 | wallet / Requests | Approve the repairer | W policy, consent, ACL | C2: Anvil reads the damage report and photos only; writes estimate and invoice; until the job is complete | The repairer gets the damage, not the driver |
-| 5 | repairer / Job card | Open the job; write the estimate | R damage report, photos; W `claims/CLM-1/estimate` | – | The workshop read two things |
-| 6 | Lens / Not shared | Read | – | – | Anvil did not see: licence, policy, the other party's details |
-| 7 | insurer / Claims desk | Approve the estimate | R estimate | – | The insurer reads the estimate where the repairer wrote it |
-| 8 | repairer / Job card | Complete; write the invoice | W `claims/CLM-1/invoice` | C2 expires on completion | The grant ended with the job |
-| 9 | repairer / Job card | Open the photos again | Refused read | – | 403 |
-| 10 | wallet / Sharing | Close the claim: revoke Wrenfield's claim access; journey ledger | ACL change | C1 revoked | The policy grant stays. The claim grant is gone |
+| 1 | `new-claim` | wallet | Alex records what happened, two photos, the other driver's details | – | The claim file starts in Alex's data vault |
+| 2 | `report` | insurer | Alex reports the claim, which agrees to the access | C1: read licence and auto policy, read and write the claim file, until the claim closes | The insurer reads what it needs for this claim |
+| 3 | `claims-desk` | insurer | Nadia checks licence and policy; writes the damage report | – | Licence and coverage confirmed without a phone call |
+| 4 | `repairer-consent` | wallet | Alex approves Anvil | C2: read damage report and photos, add estimate and invoice, until the job is complete | The repairer gets the damage, not the driver |
+| 5 | `job-card` | repairer | Sam reads both and writes the estimate | – | The workshop read two things |
+| 6 | `not-shared` | wallet | Who opened what, from the log | – | Anvil did not see the licence, the policy or the other driver's details |
+| 7 | `approve-estimate` | insurer | Nadia reads, checks and approves the estimate | – | The insurer reads the estimate where the repairer wrote it |
+| 8 | `complete` | repairer | Invoice filed and approved; settlement letter delivered | C2 ends with the job | The repairer's access ended with the job |
+| 9 | `refused` | repairer | Someone opens the photos again and is refused | – | The vault refused the repairer |
+| 10 | `close` | wallet | Alex ends Wrenfield's access; Wrenfield's own claim stays open while it recovers the money from Pellmore | C1 withdrawn; the policy grant stays | Wrenfield's claim access ends. Its policy access stays |
 
-- **Revoke moment:** steps 8 to 10: an automatic expiry and a manual revoke.
-- **Engine reuse:** all of it. `state` issues the licence (from demo 2); `insurer` gains a claims desk.
+- **Revoke moment:** steps 8 to 10: an automatic end and a manual one. Both companies keep their own business records.
 
 ## 8. Reusable KYC
 
 Alex, a customer of Alder Bank, applies for a card from Pennant.
 
-- **Pod:** `alex:`. New: `credentials/kyc-attestation`.
-- **Standards shown:** VC 2.0; Bitstring Status List; FIBO parties; a trusted-issuer list published by a fictional
-  scheme. Honest framing: a bank may rely on another institution's identity checks only under conditions, including an
-  agreement between them (31 CFR 1020.220(a)(6); re-check before copy ships). The trusted-issuer list stands for that
-  agreement. "Bank B checks the signature only" would overstate it.
+- **Pod:** `alex:`. New: the signed identity statement.
+- **Standards shown:** VC 2.0; Bitstring Status List; FIBO parties; a list of reliance agreements published by a
+  fictional scheme. Honest framing: a bank may rely on another institution's identity checks only under conditions,
+  including a contract between them (31 CFR 1020.220(a)(6)).
 
-| # | App | Visitor action | Pod | Grant / credential | Lens headline |
+| # | Step id | App | What happens | Grant / credential | Lens headline |
 |---|---|---|---|---|---|
-| 1 | bank / Your identity | Get the attestation | A `credentials/` | KYC attestation (what was checked, how, when; no document images) | Bank A states what it verified |
-| 2 | card-issuer / Apply | Choose "Use verified identity"; approve | W policy, consent, ACL | Y1: Pennant reads one credential, once, within an hour | The narrowest grant in the suite |
-| 3 | card-issuer / Apply | Look | R `credentials/kyc-attestation` | Signature, status, and issuer on the scheme's list | Verified in a second. No documents uploaded |
-| 4 | Lens / Not shared | Read | – | – | Pennant did not see: the ID document, accounts, anything else |
-| 5 | card-issuer / Apply | Refresh | Refused read | Y1 used | 403. A one-time grant is used up |
-| 6 | bank / Your identity | Report the ID lost: revoke and re-issue | Status list updated; A `credentials/` | Old attestation revoked | The issuer can withdraw what it said |
-| 7 | Journey ledger | Read | – | – | One check, two banks, one read |
+| 1 | `attestation` | bank | Alder signs what it checked, how and when; no ID image, no tax number | Identity statement | Alder Bank states what it checked, and signs it |
+| 2 | `card-consent` | card-issuer | Alex chooses "Use verified identity" and approves in the wallet | Y1: read one record, once, within 60 minutes | One record, read once, within an hour |
+| 3 | `card-verify` | card-issuer | Four checks: signed, not withdrawn, about Alex, covered by an agreement. The form fills itself in | Y1 closed after the read | Identity accepted. No documents uploaded |
+| 4 | `not-shared` | card-issuer | Pennant's file: what it relies on, what it still does (tax number, sanctions, credit, monitoring), what it keeps | – | Pennant did not see the ID document, the accounts, or anything else |
+| 5 | `used-up` | card-issuer | Asks again; refused | – | Refused. The one read has been used |
+| 6 | `reissue` | bank | Next day the ID is lost. Alder signs a new statement; Pennant is told and checks its file again | Old statement withdrawn | The bank withdraws what it said, and Pennant learns of it |
+| 7 | `ledger` | wallet | One read, one refusal | – | One set of checks, two institutions, one read |
 
-- **Revoke moment:** step 5 (the grant) and step 6 (the credential). This demo shows both kinds of revocation.
-- **Engine reuse:** all of it. Engine addition: one-time grants (the wallet removes the rule after the first successful
-  read, and the Lens labels it "one-time grant, closed by Alex's wallet").
+- **Revoke moment:** step 5 (the grant) and step 6 (the credential). This demo shows both kinds of withdrawal.
 
 ## 9. The connected story
 

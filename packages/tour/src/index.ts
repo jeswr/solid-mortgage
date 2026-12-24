@@ -3,6 +3,7 @@
  * `@mortgage/tour`: the guided-tour engine and step schema (design.md §d.6). Apps normally use
  * `mountDemo` from `@mortgage/tour/mount`.
  */
+export { PREPARATION_STEP } from "@mortgage/lens/model";
 export { type ActOptions, TourCursor, waitForTarget } from "./cursor.js";
 export {
   parseTourParams,

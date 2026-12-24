@@ -1,39 +1,53 @@
-// AUTHORED-BY Claude Opus 5.5
+// AUTHORED-BY Claude Opus 5.6
 /**
- * Cairn's motor-claim screens (flows.md section 7): Alex's claim file (step 1), the requests for
- * the claim's grants (step 4), who saw which part of the claim file (step 6), and the grants with
- * the claim's closing revoke and the journey ledger (step 10).
+ * Cairn's motor-claim screens (flows.md section 7): Alex's claim file, as a draft and then saved
+ * (step 1), the requests for the claim's grants (step 4), who saw which record (step 6), and the
+ * end of Alex's part: the settlement, who can still open what, the last revoke, the matrix of
+ * who saw what and the access log (step 10).
  *
  * The motor-claim functions take the grant lock themselves (content/mortgage/grant-lock.ts), so
  * they run through `runApart`, outside the wallet's own queue: each grant change waits for the
  * lock on its own, and the page does not hold it while Anvil's back office answers.
  */
 import "./motor-claim.css";
-import type { ClaimFileView } from "@mortgage/content/motor-claim/claim";
-import { CLAIM_NUMBER, DAY, INCIDENT, PATHS, PHOTOS } from "@mortgage/content/motor-claim/facts";
+import { type ClaimFileView, dateLabel } from "@mortgage/content/motor-claim/claim";
+import { usd } from "@mortgage/content/motor-claim/estimate";
+import {
+  CAR,
+  DAY,
+  INCIDENT,
+  OTHER_PARTY,
+  PHOTOS,
+  REPAIR_ORDER,
+} from "@mortgage/content/motor-claim/facts";
 import { MOTOR_CODES, MOTOR_GRANTS, motorGrants } from "@mortgage/content/motor-claim/grants";
 import type { ClaimRequest } from "@mortgage/content/motor-claim/journey";
 import {
+  claimMatrix,
+  type MatrixRow,
   type MotorClaimTotals,
   motorClaimTotals,
   NOT_FOR_THE_REPAIRER,
+  PARTIES,
+  type Party,
+  type Touch,
 } from "@mortgage/content/motor-claim/ledger";
 import { MOTOR_CLAIM_HOLDER, motorClaimLens } from "@mortgage/content/motor-claim/mount";
+import { type PhotoFile, photoFiles } from "@mortgage/content/motor-claim/photos";
 import { TOUR } from "@mortgage/content/motor-claim/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
-import { useEffect, useRef, useState } from "react";
-import { Link } from "wouter";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet, type WalletWorld } from "../../runtime.tsx";
 
 const journey = () => import("@mortgage/content/motor-claim/journey");
 
-const BACK = { href: "/claim", label: `Claim ${CLAIM_NUMBER}` };
+const BACK = { href: "/claim", label: "Car claim" };
 
 /** A world on a fixed day of the claim: the documents carry that day's time. */
 const onDay = (world: WalletWorld, day: number): WalletWorld => ({ ...world, day });
@@ -41,35 +55,17 @@ const onDay = (world: WalletWorld, day: number): WalletWorld => ({ ...world, day
 /** A motor-claim action with its outcome shown, never swallowed (see the module comment). */
 function useRun() {
   const { runApart } = useWallet();
-  const [state, setState] = useState<{ running: boolean; error?: unknown; done?: string }>({
+  const [state, setState] = useState<{ running: boolean; error?: unknown; done?: unknown }>({
     running: false,
   });
-  const go = (label: string, action: (world: WalletWorld) => Promise<unknown>) => {
+  const go = (action: (world: WalletWorld) => Promise<unknown>) => {
     setState({ running: true });
     runApart(action).then(
-      () => setState({ done: label, running: false }),
+      (done) => setState({ done: done ?? true, running: false }),
       (error: unknown) => setState({ error, running: false }),
     );
   };
   return { go, state };
-}
-
-function Nav() {
-  const links: [string, string][] = [
-    ["/claim", "Claim file"],
-    ["/claim/requests", "Requests"],
-    ["/claim/seen", "Who saw what"],
-    ["/claim/sharing", "Grants and ledger"],
-  ];
-  return (
-    <nav aria-label="Motor claim" className="mc-nav">
-      {links.map(([href, label]) => (
-        <Link key={href} href={href}>
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
 }
 
 const photoSrc = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -77,6 +73,8 @@ const photoSrc = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIC
 interface ClaimScreenData {
   file: ClaimFileView;
   photos: { url: string; svg: string; caption: string }[];
+  /** The photos on the draft, with the date of the day they were taken. */
+  draft: PhotoFile[];
 }
 
 async function loadClaim(world: WalletWorld): Promise<ClaimScreenData> {
@@ -88,7 +86,7 @@ async function loadClaim(world: WalletWorld): Promise<ClaimScreenData> {
     const caption = PHOTOS.find((photo) => url.endsWith(photo.file))?.caption ?? "Photo";
     photos.push({ caption, svg: await readPhoto(world, "alex", url), url });
   }
-  return { file, photos };
+  return { draft: photoFiles(dateLabel(world.calendar.clock(DAY.incident))), file, photos };
 }
 
 const dateTime = (date: Date) =>
@@ -100,84 +98,213 @@ const dateTime = (date: Date) =>
     timeZone: "UTC",
   });
 
+function PhotoList({
+  photos,
+  label,
+}: {
+  photos: readonly { svg: string; caption: string }[];
+  label: string;
+}) {
+  return (
+    <ul className="mc-photos" aria-label={label}>
+      {photos.map((photo) => (
+        <li key={photo.caption}>
+          <img src={photoSrc(photo.svg)} alt={photo.caption} />
+          <span>{photo.caption}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What just happened. It scrolls into view when it appears after an action further down. */
+function Result({
+  title,
+  testId,
+  children,
+}: {
+  title: string;
+  testId: string;
+  children: ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.scrollIntoView?.({ block: "center" }), []);
+  return (
+    <div className="notice success" role="status" data-testid={testId} ref={box}>
+      <strong>{title}</strong>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+const UNDATED = photoFiles();
+
+/** Step 1 before it is saved: what Alex has entered, to read and change. */
+function Draft({ photos, ready }: { photos: readonly PhotoFile[]; ready: boolean }) {
+  const { go, state } = useRun();
+  const [what, setWhat] = useState<string>(INCIDENT.description);
+  return (
+    <section className="card" aria-labelledby="mc-new">
+      <div className="mc-draft-head">
+        <h2 id="mc-new">New claim file</h2>
+        <span className="mc-pill mc-pill-none">Draft, not saved</span>
+      </div>
+      <dl className="fields">
+        <div className="field">
+          <dt>Car</dt>
+          <dd>
+            {CAR.color} {CAR.name}
+          </dd>
+        </div>
+        <div className="field">
+          <dt>Where</dt>
+          <dd>{INCIDENT.location}</dd>
+        </div>
+        <div className="field">
+          <dt>When</dt>
+          <dd>Today, 8:40 AM</dd>
+        </div>
+      </dl>
+      <label className="mc-label" htmlFor="mc-what">
+        What happened
+      </label>
+      <textarea
+        id="mc-what"
+        className="mc-text"
+        rows={5}
+        value={what}
+        onChange={(event) => setWhat(event.target.value)}
+      />
+      <PhotoList photos={photos} label="Photos to add" />
+      <h3 className="mc-sub">The other driver</h3>
+      <dl className="fields">
+        <div className="field">
+          <dt>Name</dt>
+          <dd>
+            {OTHER_PARTY.name}, {OTHER_PARTY.telephone}
+          </dd>
+        </div>
+        <div className="field">
+          <dt>Car</dt>
+          <dd>
+            {OTHER_PARTY.vehicle.name}, {OTHER_PARTY.vehicle.plate}
+          </dd>
+        </div>
+        <div className="field">
+          <dt>Insurer</dt>
+          <dd>
+            {OTHER_PARTY.insurerName}, {OTHER_PARTY.policyNumber}
+          </dd>
+        </div>
+      </dl>
+      <button
+        type="button"
+        className="button primary wide"
+        data-tour="wallet-mc-start"
+        disabled={!ready || state.running}
+        onClick={() =>
+          go(async (world) =>
+            (await journey()).startClaimFile(onDay(world, DAY.incident), { description: what }),
+          )
+        }
+      >
+        {ready ? (state.running ? "Saving…" : "Start claim") : "Opening your data vault…"}
+      </button>
+      <p className="muted small">Saves these to your data vault. Nothing is sent to anyone.</p>
+      {state.error !== undefined ? <Problem error={state.error} /> : null}
+    </section>
+  );
+}
+
+/** What the claim has cost, and who pays it: Wrenfield's letter, in Alex's vault. */
+function Settlement({ file }: { file: ClaimFileView | undefined }) {
+  if (file?.settlement === undefined) return null;
+  return (
+    <section className="card" aria-labelledby="mc-letter" data-testid="mc-settlement">
+      <h2 id="mc-letter">Settlement letter from Wrenfield</h2>
+      <p>{file.settlement.description}</p>
+      <p className="muted small">{dateLabel(file.settlement.issued)}. Amounts are illustrative.</p>
+    </section>
+  );
+}
+
+function AddedByOthers({ file }: { file: ClaimFileView }) {
+  const rows: [string, string, string | undefined][] = [
+    ["Damage report", "Wrenfield Mutual", file.damageReport?.damage.join(". ")],
+    [
+      "Repair estimate",
+      "Anvil Collision Repair",
+      file.estimate && `${file.estimate.estimateNumber}, ${usd(file.estimate.totalUsd)}`,
+    ],
+    [
+      "Repair invoice",
+      "Anvil Collision Repair",
+      file.invoice && `${file.invoice.invoiceNumber}, ${usd(file.invoice.totalUsd)}`,
+    ],
+  ];
+  if (rows.every(([, , value]) => value === undefined)) return null;
+  return (
+    <section className="card" aria-labelledby="mc-added">
+      <h2 id="mc-added">Added by others</h2>
+      <ul className="mc-added">
+        {rows.map(([what, who, value]) =>
+          value === undefined ? null : (
+            <li key={what}>
+              <strong>{what}</strong> <span className="muted small">{who}</span>
+              <br />
+              {value}
+            </li>
+          ),
+        )}
+      </ul>
+    </section>
+  );
+}
+
 /** Step 1: the claim file in Alex's pod. */
 export function MotorClaimFile() {
   const { data, error } = usePodData(loadClaim);
-  const { go, state } = useRun();
   const file = data?.file;
-  const started = file?.incident !== undefined;
+  const incident = file?.incident;
+  const alone =
+    file !== undefined && file.damageReport === undefined && file.settlement === undefined;
   return (
-    <Screen title={`Claim ${CLAIM_NUMBER}`} page={`Claim ${CLAIM_NUMBER}`}>
-      <p className="muted small">
-        The claim file lives in your data vault, in <code>/{PATHS.claim}</code>. Organisations read
-        the parts you grant, where they are.
-      </p>
+    <Screen title="Car claim" page="Car claim">
       {error !== undefined ? <Problem error={error} /> : null}
-      {data === undefined && error === undefined ? <Loading what="your claim file" /> : null}
-      {data !== undefined && !started ? (
-        <section className="card" aria-labelledby="mc-new">
-          <h2 id="mc-new">New claim</h2>
-          <dl className="fields">
-            <div className="field">
-              <dt>What happened</dt>
-              <dd>{INCIDENT.description}</dd>
-            </div>
-            <div className="field">
-              <dt>Where</dt>
-              <dd>{INCIDENT.location}</dd>
-            </div>
-            <div className="field">
-              <dt>Photos</dt>
-              <dd>{PHOTOS.map((photo) => photo.caption).join("; ")}</dd>
-            </div>
-          </dl>
-          <button
-            type="button"
-            className="button primary wide"
-            data-tour="wallet-mc-start"
-            disabled={state.running}
-            onClick={() =>
-              go("started", async (world) =>
-                (await journey()).startClaimFile(onDay(world, DAY.incident)),
-              )
-            }
-          >
-            {state.running ? "Saving…" : "Start claim"}
-          </button>
-        </section>
+      {incident === undefined ? (
+        <Draft photos={data?.draft ?? UNDATED} ready={data !== undefined} />
       ) : null}
-      {file?.incident !== undefined ? (
+      {incident !== undefined && alone ? (
+        <Result title="Saved in your data vault" testId="mc-saved">
+          Your report, two photos and the other driver's details. Only you can open them until you
+          say otherwise.
+        </Result>
+      ) : null}
+      <Settlement file={file} />
+      {incident !== undefined ? (
         <section className="card" aria-labelledby="mc-incident" data-testid="mc-incident">
           <h2 id="mc-incident">Incident report</h2>
           <dl className="fields">
             <div className="field">
               <dt>When</dt>
-              <dd>{dateTime(file.incident.occurredAt)}</dd>
+              <dd>{dateTime(incident.occurredAt)}</dd>
             </div>
             <div className="field">
               <dt>Where</dt>
-              <dd>{file.incident.location}</dd>
+              <dd>{incident.location}</dd>
             </div>
             <div className="field">
               <dt>Car</dt>
-              <dd>{file.incident.vehicle.name}</dd>
-            </div>
-            <div className="field">
-              <dt>What happened</dt>
-              <dd>{file.incident.description}</dd>
+              <dd>
+                {incident.vehicle.color} {incident.vehicle.name}
+              </dd>
             </div>
           </dl>
+          <p>{incident.description}</p>
         </section>
       ) : null}
       {data !== undefined && data.photos.length > 0 ? (
-        <ul className="mc-photos" aria-label="Photos in your data vault">
-          {data.photos.map((photo) => (
-            <li key={photo.url}>
-              <img src={photoSrc(photo.svg)} alt={photo.caption} />
-              <span>{photo.caption}</span>
-            </li>
-          ))}
-        </ul>
+        <PhotoList photos={data.photos} label="Photos in your data vault" />
       ) : null}
       {file?.otherParty !== undefined ? (
         <section className="card" aria-labelledby="mc-other">
@@ -185,57 +312,53 @@ export function MotorClaimFile() {
           <dl className="fields">
             <div className="field">
               <dt>Name</dt>
-              <dd>{file.otherParty.name}</dd>
+              <dd>
+                {file.otherParty.name}, {file.otherParty.telephone}
+              </dd>
+            </div>
+            <div className="field">
+              <dt>Car</dt>
+              <dd>
+                {file.otherParty.vehicle.name}, {file.otherParty.vehicle.plate}
+              </dd>
             </div>
             <div className="field">
               <dt>Insurer</dt>
-              <dd>{file.otherParty.insurerName}</dd>
+              <dd>
+                {file.otherParty.insurerName}, {file.otherParty.policyNumber}
+              </dd>
             </div>
           </dl>
         </section>
       ) : null}
-      {file !== undefined && started ? (
-        <section className="card" aria-labelledby="mc-added">
-          <h2 id="mc-added">Added by others</h2>
-          <ul className="mc-added">
-            <li>
-              Damage report (Wrenfield Mutual):{" "}
-              {file.damageReport === undefined ? "not yet" : file.damageReport.damage.join("; ")}
-            </li>
-            <li>
-              Estimate (Anvil Collision Repair):{" "}
-              {file.estimate === undefined
-                ? "not yet"
-                : `${file.estimate.estimateNumber}, $${file.estimate.totalUsd.toFixed(2)} (illustrative)`}
-            </li>
-            <li>
-              Invoice (Anvil Collision Repair):{" "}
-              {file.invoice === undefined ? "not yet" : file.invoice.invoiceNumber}
-            </li>
-          </ul>
-        </section>
-      ) : null}
-      {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done !== undefined ? (
-        <div className="notice success" role="status">
-          <strong>Claim file started</strong>
-          <p>Written to your data vault only. Nobody else can read it until you grant access.</p>
-        </div>
-      ) : null}
-      <Nav />
+      {file !== undefined ? <AddedByOthers file={file} /> : null}
     </Screen>
   );
 }
 
-/** Step 4: the requests for the claim's grants. */
+const STATE_TEXT = {
+  active: "Allowed",
+  expired: "Ended",
+  none: "Not given",
+  pending: "Asking",
+  revoked: "Ended by you",
+} as const;
+
+/** Step 4: the requests for the claim's grants, the one that needs an answer first. */
 export function MotorClaimRequests() {
   const requests = usePodData(async (world) => (await journey()).claimRequests(world));
   const { go, state } = useRun();
+  // The repairer's first: it is the one answered here, and it stays put once given.
+  const rows = [...(requests.data ?? [])].reverse();
   return (
     <Screen title="Requests" page="Claim requests" back={BACK}>
-      <p className="muted small">
-        Each organisation asks for exactly what its part of the claim needs, until that part ends.
-      </p>
+      {state.error !== undefined ? <Problem error={state.error} /> : null}
+      {state.done !== undefined ? (
+        <Result title={`Anvil has opened your repair job, ${REPAIR_ORDER}`} testId="mc-approved">
+          It can read the damage report and the photos until the job is complete. You still sign for
+          the repair itself when you drop the car off.
+        </Result>
+      ) : null}
       {requests.error !== undefined ? <Problem error={requests.error} /> : null}
       {requests.data === undefined && requests.error === undefined ? (
         <Loading what="your requests" />
@@ -244,8 +367,9 @@ export function MotorClaimRequests() {
         <Empty>No requests yet. Report the claim to Wrenfield Mutual first.</Empty>
       ) : null}
       <ul className="mc-list">
-        {(requests.data ?? []).map((row: ClaimRequest) => {
+        {rows.map((row: ClaimRequest) => {
           const spec = MOTOR_GRANTS[row.code];
+          const repairer = row.code === "C2";
           return (
             <li key={row.url} className="card" data-testid={`mc-request-${row.code.toLowerCase()}`}>
               <div className="card-head">
@@ -254,47 +378,50 @@ export function MotorClaimRequests() {
                   <p>
                     <strong>{ORGS[spec.to].organisation}</strong>
                   </p>
-                  <p className="muted small">{spec.description}</p>
+                  <p className="muted small">
+                    {repairer ? "Body shop Wrenfield referred you to" : "Your car insurer"}
+                  </p>
                 </div>
-                <span className="mc-code">{row.code}</span>
+                <span className={`mc-pill mc-pill-${row.state}`}>{STATE_TEXT[row.state]}</span>
               </div>
-              <ul className="mc-perms">
-                {spec.permissions.map((permission) => (
-                  <li key={permission.label}>{permission.label}</li>
-                ))}
-                <li>{spec.endLabel}</li>
-              </ul>
-              {row.state === "pending" && row.code === "C2" ? (
+              {repairer ? (
+                <dl className="mc-terms">
+                  <dt>Can read</dt>
+                  <dd>Damage report, photos</dd>
+                  <dt>Can add</dt>
+                  <dd>Its estimate and its invoice</dd>
+                  <dt>Cannot see</dt>
+                  <dd>Your licence, your policy, your report, the other driver's details</dd>
+                  <dt>Ends</dt>
+                  <dd>When the job is complete</dd>
+                </dl>
+              ) : (
+                <dl className="mc-terms">
+                  <dt>Can read</dt>
+                  <dd>Driver's licence, auto policy, this claim file</dd>
+                  <dt>Can add</dt>
+                  <dd>Its damage report and letters</dd>
+                  <dt>Ends</dt>
+                  <dd>When the claim closes, or when you end it</dd>
+                </dl>
+              )}
+              {row.state === "pending" && repairer ? (
                 <button
                   type="button"
                   className="button primary wide"
                   data-tour="wallet-mc-approve-repairer"
                   disabled={state.running}
                   onClick={() =>
-                    go("approved", async (world) =>
-                      (await journey()).approveRepairer(onDay(world, DAY.desk)),
-                    )
+                    go(async (world) => (await journey()).approveRepairer(onDay(world, DAY.desk)))
                   }
                 >
                   {state.running ? "Approving…" : "Approve"}
                 </button>
-              ) : (
-                <p className="mc-state">
-                  {row.state === "pending" ? "Waiting for you" : `Approved · now ${row.state}`}
-                </p>
-              )}
+              ) : null}
             </li>
           );
         })}
       </ul>
-      {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done !== undefined ? (
-        <div className="notice success" role="status">
-          <strong>Grant C2 given</strong>
-          <p>Anvil can read the damage report and the photos until the job is complete.</p>
-        </div>
-      ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -327,63 +454,74 @@ function useLog(): LensEntry[] {
   return entries;
 }
 
-const PARTS: readonly { label: string; path: string }[] = [
-  { label: "Incident report", path: PATHS.incident },
-  { label: "Other driver's details", path: PATHS.otherParty },
-  { label: "Photos", path: PATHS.photos },
-  { label: "Damage report", path: PATHS.damageReport },
-  { label: "Estimate", path: PATHS.estimate },
-  { label: "Invoice", path: PATHS.invoice },
-];
-
-const READERS = ["insurer", "repairer"] as const;
-
-function readersOf(totals: MotorClaimTotals, path: string): string[] {
-  const found = new Set<string>();
-  for (const [read, who] of Object.entries(totals.readers)) {
-    if (read === `/${path}` || (path.endsWith("/") && read.startsWith(`/${path}`))) {
-      for (const reader of who) found.add(reader);
-    }
-  }
-  return READERS.filter((reader) => found.has(reader));
+/** What a party did with a record in a word, and a second word when the vault refused it once. */
+function touchWords(touch: Touch): string[] {
+  return [
+    ...(touch.wrote ? ["Added"] : touch.read ? ["Read"] : []),
+    ...(touch.refused ? ["Refused"] : []),
+  ];
 }
 
-/** Step 6: who read which part of the claim file, from the log. */
+const PARTY_NAMES: Readonly<Record<Party, string>> = {
+  alex: "Alex",
+  insurer: ORGS.insurer.short,
+  repairer: ORGS.repairer.short,
+};
+
+/** Three parties by record, counted from the vault's log. A record nobody touched yet is left out. */
+function Matrix({ rows }: { rows: readonly MatrixRow[] }) {
+  const shown = rows.filter((row) =>
+    PARTIES.some((party) => touchWords(row.parties[party]).length > 0),
+  );
+  if (shown.length === 0) return <p className="muted">Nothing opened yet.</p>;
+  return (
+    <table className="mc-seen" data-testid="mc-seen">
+      <caption className="mc-sr">Who read or added each record of the claim</caption>
+      <thead>
+        <tr>
+          <th scope="col">Record</th>
+          {PARTIES.map((party) => (
+            <th key={party} scope="col">
+              {PARTY_NAMES[party]}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {shown.map((row) => (
+          <tr key={row.path}>
+            <th scope="row">{row.label}</th>
+            {PARTIES.map((party) => {
+              const words = touchWords(row.parties[party]);
+              return (
+                <td key={party}>
+                  {words.length === 0 ? (
+                    <span className="mc-never">Not seen</span>
+                  ) : (
+                    words.map((word) => (
+                      <span key={word} className={`mc-touch mc-touch-${word.toLowerCase()}`}>
+                        {word}
+                      </span>
+                    ))
+                  )}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Step 6: who opened which record, from the log. */
 export function MotorClaimSeen() {
-  const totals = motorClaimTotals(useLog());
+  const log = useLog();
+  const totals = motorClaimTotals(log);
   return (
     <Screen title="Who saw what" page="Who saw what" back={BACK}>
-      <p className="muted small">
-        From the vault's request log: every read below was checked by the vault against your grants.
-      </p>
-      <table className="mc-seen" data-testid="mc-seen">
-        <caption>Claim {CLAIM_NUMBER}: who read each part</caption>
-        <thead>
-          <tr>
-            <th scope="col">Part</th>
-            {READERS.map((reader) => (
-              <th key={reader} scope="col">
-                {ORGS[reader].short}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {PARTS.map((part) => {
-            const who = readersOf(totals, part.path);
-            return (
-              <tr key={part.path}>
-                <th scope="row">{part.label}</th>
-                {READERS.map((reader) => (
-                  <td key={reader}>{who.includes(reader) ? "Read" : "–"}</td>
-                ))}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
       <section className="card" aria-labelledby="mc-not-seen">
-        <h2 id="mc-not-seen">Anvil did not see</h2>
+        <h2 id="mc-not-seen">Anvil has not seen</h2>
         <ul className="mc-not-seen" data-testid="mc-not-seen">
           {NOT_FOR_THE_REPAIRER.map((item) => (
             <li key={item.path}>
@@ -397,20 +535,26 @@ export function MotorClaimSeen() {
           data-metric="motor-claim.repairer-things"
           data-value={totals.repairerThings}
         >
-          Anvil read {totals.repairerThings} {totals.repairerThings === 1 ? "thing" : "things"}: the
-          damage report and the photos. No rule let it read anything else.
+          {totals.repairerThings === 0
+            ? "Anvil has read nothing yet."
+            : "It read the damage report and the photos, all it needs to price the repair. You have not given it permission for anything else."}
         </p>
       </section>
-      <Nav />
+      <Matrix rows={claimMatrix(log)} />
+      <p className="muted small">
+        Counted from the log this demo keeps of every request to the vault. "Added" means that party
+        put the record there. Your wallet added the licence and the policy when they were issued to
+        you.
+      </p>
     </Screen>
   );
 }
 
 function Totals({ totals }: { totals: MotorClaimTotals }) {
   const items: [string, number, string][] = [
-    ["parties", totals.parties, "parties touched the claim file"],
-    ["grants", totals.claimGrants, "grants, each scoped to one job"],
-    ["denied", totals.denied, totals.denied === 1 ? "refused read" : "refused reads"],
+    ["parties", totals.parties, "parties used the claim file"],
+    ["grants", totals.claimGrants, "permissions, each for one job"],
+    ["denied", totals.denied, totals.denied === 1 ? "request refused" : "requests refused"],
   ];
   return (
     <ul className="mc-totals" aria-label="Totals counted from the log">
@@ -423,24 +567,36 @@ function Totals({ totals }: { totals: MotorClaimTotals }) {
   );
 }
 
-async function loadGrants(world: WalletWorld) {
+async function loadSharing(world: WalletWorld) {
+  const { readClaimFile } = await import("@mortgage/content/motor-claim/claim");
   const records = await motorGrants(world);
-  return MOTOR_CODES.map((code) => ({
+  const file = await readClaimFile(world);
+  const grants = MOTOR_CODES.map((code) => ({
     code,
     state: records.find((record) => record.code === code)?.state ?? ("none" as const),
   }));
+  return { file, grants };
 }
 
-const STATE_TEXT = {
-  active: "Active",
-  expired: "Expired",
-  none: "Not given",
-  revoked: "Withdrawn",
-} as const;
+/** What each permission is for, and what its end leaves behind, in a line. */
+const SHARING: Readonly<Record<(typeof MOTOR_CODES)[number], { what: string; ended: string }>> = {
+  C1: {
+    ended: "Can no longer open the licence or the claim file.",
+    what: "Reads your licence, policy and claim file, for this claim.",
+  },
+  C2: {
+    ended: "Ended when the job was completed. Can no longer open anything of yours.",
+    what: "Reads the damage report and photos, for this repair.",
+  },
+  P1: { ended: "", what: "Keeps your auto policy up to date, while you are insured with it." },
+};
 
-/** Step 10: the grants, the claim's closing revoke, and the journey ledger. */
+/**
+ * Step 10: the grants, the end of Wrenfield's claim access, and the access log. Alex ends the
+ * access; only Wrenfield can close its claim, which stays open while it recovers the money.
+ */
 export function MotorClaimSharing() {
-  const grants = usePodData(loadGrants);
+  const grants = usePodData(loadSharing);
   const { go, state } = useRun();
   const entries = useLog();
   const totals = motorClaimTotals(entries);
@@ -483,16 +639,67 @@ export function MotorClaimSharing() {
     for (const entry of entries.slice(pushed.current)) element.push(entry, { replayed: true });
     pushed.current = entries.length;
   }, [entries]);
-  const c1 = grants.data?.find((row) => row.code === "C1");
+  const c1 = grants.data?.grants.find((row) => row.code === "C1");
+  const ended = c1?.state === "revoked";
+  const whoSaw = (
+    <>
+      <h2 className="mc-heading">Who saw what</h2>
+      <Matrix rows={claimMatrix(entries)} />
+      <Totals totals={totals} />
+      <p className="muted small">
+        Counted from the log this demo keeps of every request to the vault. Your wallet added the
+        licence and the policy when they were issued to you.
+      </p>
+    </>
+  );
   return (
-    <Screen title="Grants and ledger" page="Claim grants and ledger" back={BACK}>
+    <Screen
+      title={ended ? "Wrenfield's access has ended" : "Who can open your claim"}
+      page="Access to your claim"
+      back={BACK}
+    >
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
-        <Loading what="your grants" />
+        <Loading what="your claim" />
       ) : null}
+      {state.error !== undefined ? <Problem error={state.error} /> : null}
+      {ended ? (
+        <Result title="Wrenfield can no longer open your claim file" testId="mc-closed">
+          It keeps its own claim open while it recovers the money from Pellmore, working from its
+          own copies. It can no longer open your licence either, but can still read the policy it
+          issued to you.
+        </Result>
+      ) : null}
+      {ended ? whoSaw : null}
+      <Settlement file={grants.data?.file} />
+      {c1 !== undefined && !ended ? (
+        <>
+          <button
+            type="button"
+            className="button revoke wide"
+            data-tour="wallet-mc-close"
+            disabled={state.running || c1.state !== "active"}
+            onClick={() =>
+              go(async (world) => (await journey()).closeClaim(onDay(world, DAY.close)))
+            }
+          >
+            {state.running ? "Ending…" : "End Wrenfield's access"}
+          </button>
+          <p className="muted small">
+            Wrenfield has approved its share of the bill. It can no longer open the claim file or
+            your licence after this. Its own claim stays open while it recovers the money from
+            Pellmore.
+          </p>
+        </>
+      ) : null}
+      {grants.data === undefined ? null : (
+        <h2 className="mc-heading">Who can still open your records</h2>
+      )}
       <ul className="mc-list">
-        {(grants.data ?? []).map((row) => {
+        {(grants.data?.grants ?? []).map((row) => {
           const spec = MOTOR_GRANTS[row.code];
+          const text = SHARING[row.code];
+          const ended = row.state === "expired" || row.state === "revoked";
           return (
             <li key={row.code} className="card" data-testid={`mc-grant-${row.code.toLowerCase()}`}>
               <div className="card-head">
@@ -500,12 +707,10 @@ export function MotorClaimSharing() {
                 <div>
                   <p>
                     <strong>
-                      {row.code} · {ORGS[spec.to].organisation}
+                      {ORGS[spec.to].short}, {spec.name.toLowerCase()}
                     </strong>
                   </p>
-                  <p className="muted small">
-                    {spec.description} · {spec.endLabel}
-                  </p>
+                  <p className="muted small">{ended ? text.ended : text.what}</p>
                 </div>
                 <span className={`mc-pill mc-pill-${row.state}`}>{STATE_TEXT[row.state]}</span>
               </div>
@@ -513,37 +718,9 @@ export function MotorClaimSharing() {
           );
         })}
       </ul>
-      {c1 !== undefined ? (
-        <button
-          type="button"
-          className="button revoke wide"
-          data-tour="wallet-mc-close"
-          disabled={state.running || c1.state !== "active"}
-          onClick={() =>
-            go("closed", async (world) => (await journey()).closeClaim(onDay(world, DAY.close)))
-          }
-        >
-          {state.running ? "Closing…" : c1.state === "active" ? "Close claim" : "Claim closed"}
-        </button>
-      ) : null}
-      {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done !== undefined ? (
-        <div className="notice success" role="status">
-          <strong>Claim closed</strong>
-          <p>
-            Wrenfield can no longer read the licence or the claim folder. P1 stays: it still keeps
-            your motor policy current.
-          </p>
-        </div>
-      ) : null}
-      <h2 className="mc-heading">Journey ledger</h2>
-      <p className="muted small">
-        Counted from the vault's request log, not typed in: every read of your data vault and the
-        grant that allowed it.
-      </p>
-      <Totals totals={totals} />
+      {ended ? null : whoSaw}
+      <h2 className="mc-heading">Every request, day by day</h2>
       <div ref={mount} className="mc-ledger" data-tour="mc-journey-ledger" />
-      <Nav />
     </Screen>
   );
 }

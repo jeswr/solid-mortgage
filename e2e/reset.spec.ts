@@ -61,12 +61,17 @@ async function restartFromLens(page: Page, firstStepId: string): Promise<void> {
   )
     await confirm.first().click();
 
+  // Step 1 alone does not say the restart has happened: the second restart here starts on step 1,
+  // with step 1 done, and the checks below used to run against the tour it was about to clear.
   await expect
-    .poll(async () => (await tourState(page))?.step, {
-      message: "tour back at step 1",
-      timeout: 30_000,
-    })
-    .toBe(firstStepId);
+    .poll(
+      async () => {
+        const state = await tourState(page);
+        return { done: state?.done, step: state?.step };
+      },
+      { message: "tour back at step 1, with nothing done", timeout: 30_000 },
+    )
+    .toEqual({ done: [], step: firstStepId });
   await waitForRuntime(page, { tour: true });
   await expect
     .poll(

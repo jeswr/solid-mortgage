@@ -1,6 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * `/welcome/journey`: the journey ledger page (design.md §c.5, the tour's last step and the Lens's
+ * `/welcome/journey`: the access log page, "journey ledger" in the code (design.md §c.5, the tour's last step and the Lens's
  * ledger link). The ledger itself is the `<journey-ledger>` element from @mortgage/lens, fed from
  * the pods' request log in this browser; this page owns only the frame around it and the calls to
  * action. `/welcome/ledger` redirects here.
@@ -21,7 +21,7 @@ const STATE_WORDS: Readonly<Record<GrantOnRecord["state"], string>> = {
 };
 
 export function Ledger() {
-  useEffect(() => applyMeta("Journey ledger"), []);
+  useEffect(() => applyMeta("Access log"), []);
   const flagship = DEMOS.find((demo) => demo.tour !== undefined);
   const ledgerRef = useRef<HTMLDivElement>(null);
   const [hasEntries, setHasEntries] = useState(false);
@@ -58,10 +58,10 @@ export function Ledger() {
         </p>
         <header className="page__header">
           <p className="eyebrow">End of the journey</p>
-          <h1>Journey ledger</h1>
+          <h1>Access log</h1>
           <p className="page__lead">
-            Every organisation, every record, every grant, and what each one never saw: counted from
-            the data vault's own log in this browser, never typed in.
+            The mortgage demo ends here: every organisation, every record, every grant, and what
+            each one never saw. Most of the other demos end with a summary of their own.
           </p>
         </header>
 
@@ -74,9 +74,11 @@ export function Ledger() {
         >
           {hasEntries ? null : (
             <div className="ledger-mount__placeholder">
-              <p className="ledger-mount__title">The ledger appears here after you run a demo.</p>
+              <p className="ledger-mount__title">
+                The log appears here after you run the mortgage demo.
+              </p>
               <p>
-                Run the guided tour in this browser, and this page will show who read what, under
+                Take the guided tour in this browser, and this page will show who read what, under
                 which grant, and what never left the vault.
               </p>
             </div>
@@ -132,7 +134,7 @@ export function Ledger() {
             )}
             <li>
               <a href={homeSection("demos")} className="button button--secondary">
-                Watch the other demos
+                See the other demos
               </a>
             </li>
             <li>

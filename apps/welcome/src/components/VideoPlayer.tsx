@@ -2,12 +2,11 @@
 /**
  * A self-hosted narrated video that plays in place of its poster (design.md §e item 2): MP4 with
  * WebVTT captions, `preload="none"` so nothing is fetched until the visitor asks, and a chapter
- * list that seeks. Before a recording is published the poster says "Video coming soon" and the
+ * list that seeks. It sits on the watch page, above its transcript. Before a recording is published the poster says "Video coming soon" and the
  * chapter list points at the transcript instead of offering controls that would do nothing.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "wouter";
 import type { Demo } from "../demos.ts";
 import { formatClock, formatDuration } from "../format.ts";
 import { PlayIcon } from "./icons.tsx";
@@ -90,20 +89,13 @@ function useNearViewport<T extends Element>(
 
 export interface VideoPlayerProps {
   demo: Demo;
-  /** Where chapter titles link while there is no video: the watch page's transcript anchors. */
-  transcriptHref: (chapterId: string) => string;
   /** Overrides the existence check (tests). */
   probe?: (url: string) => Promise<boolean>;
   /** Heading id the chapter list is labelled from. */
   idPrefix: string;
 }
 
-export function VideoPlayer({
-  demo,
-  transcriptHref,
-  probe = probeVideo,
-  idPrefix,
-}: VideoPlayerProps) {
+export function VideoPlayer({ demo, probe = probeVideo, idPrefix }: VideoPlayerProps) {
   const [failed, setFailed] = useState(false);
   const probed = useAvailability(demo, probe);
   const availability: Availability = failed ? "failed" : probed;
@@ -276,13 +268,13 @@ export function VideoPlayer({
                       )}
                     </button>
                   ) : demo.status === "live" ? (
-                    <Link
-                      href={transcriptHref(chapter.id)}
+                    <a
+                      href={`#chapter-${chapter.id}`}
                       className="chapters__item"
                       aria-label={`Read chapter in the transcript: ${chapter.title}`}
                     >
                       <span>{chapter.title}</span>
-                    </Link>
+                    </a>
                   ) : (
                     <span className="chapters__item chapters__item--static">{chapter.title}</span>
                   )}

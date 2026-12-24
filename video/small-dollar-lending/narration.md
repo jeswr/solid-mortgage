@@ -1,81 +1,74 @@
 ---
 title: A small loan, the same afternoon
 script: Small-dollar lending
-target: 3:40 · about 470 words
+target: 2:00 · about 300 words
 steps: vault, identity, income, cash-flow, credit-summary, prove, apply, decision, decline-notice, payout, repayments, revoke
 ---
-<!-- AUTHORED-BY Claude Fable 5.2 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
+<!-- AUTHORED-BY Claude Opus 5.6 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
 <!-- Spoken words must stay equal to docs/rebuild/video-scripts.md: `record.ts --check` compares them. -->
 
 ## Two thousand dollars, this week {#intro}
 
 [do: card title]
-Maya's car has broken down, and she needs two thousand dollars to fix it. Her credit file is thin. Her income and her bank account tell a better story.
+Maya needs two thousand dollars this week to get her car fixed. She's got a steady job and she's never missed a payment, but her credit history is only fourteen months old, and a lender that goes by the score turns her down.
 
 [do: step vault]
-Maya has a data vault: a Solid pod she controls, acting as a vault. It is empty.
+This is her data vault. It's built on Solid, an open web standard. It belongs to her, and lenders only see what she lets them.
 
 ## Filling it {#fill}
 
 [do: step identity]
 [do: act]
-An identity service checks who she is, once, and gives her a credential.
-
 [do: step income]
 [do: act]
-Her employer's payroll provider states her income. This is the same application you saw in the mortgage demo, issuing to a different person.
+The evidence comes signed, from the people who already hold it. Payroll confirms what she earns.
 
 [do: step cash-flow]
 [do: act]
-Her bank summarises her account: regular deposits, and no returned payments in ninety days.
-
-[do: step credit-summary]
-[do: act]
-And the credit bureau adds its view: a score of six hundred and twelve, from a short history.
+Her bank covers what a score never sees. Every payday arrived, and no payment was returned in ninety days.
 
 ## Two quotes, nothing handed over {#shop}
 
-[do: step prove]
+[do: step credit-summary]
 [do: act]
-Maya asks two lenders for a quote. Each receives a proof that she clears its thresholds. Neither receives her name, her income or her transactions.
+[do: step prove]
+Two lenders ask whether she earns enough to qualify.
+
+[do: act]
+Her wallet says yes, with payroll vouching for it, and keeps the figure to itself. Finchly sends back a price.
 
 ## One decision, two models {#decide}
 
 [do: step apply]
 [do: act]
-She picks one and applies. The lender is granted her identity, income and cash-flow records for thirty days, and the consent is recorded before the first read.
+To lend, Finchly needs the detail. It gets three records for thirty days, and her consent is on file before it opens any.
 
 [do: step decision]
-The lender shows both ways of deciding. On the credit score alone, she is declined. With cash flow as well, she is approved.
+Its credit desk runs the application twice. On the score alone, it's a decline. With her pay and her bank record, it's a yes. Every rule shows where its figure came from, so a compliance team can follow it.
 
 [do: act]
-The loan disclosure is written to her vault. It is hers to keep.
+She accepts the offer.
 
 [do: step decline-notice]
-The bank that looked only at the score sends its decline, with reasons, to the same place.
-
-## Paid out {#payout}
-
-[do: step payout]
-[do: act]
-A payment service sends the money to her card. It is granted one record, once: where to pay. It sees nothing else.
+Her own bank only looked at the score, and said no. It has to tell her why, and that letter is in her vault.
 
 ## Repaying, and leaving {#repay}
 
+[do: step payout]
+[do: act]
+The money goes to her card that afternoon.
+
 [do: step repayments]
 [do: act]
-Each payment made on time is added to a repayment credential in her vault, and reported to the bureau. The thin file gets thicker.
+A year later, she's paid it all back on time. Finchly tells the credit bureau, and gives Maya a signed record of her own.
 
 [do: step revoke]
-When the loan is paid off, Maya withdraws the lender's access.
+So she ends the last of its access.
 
 [do: act]
-The lender asks for her bank data again, and the vault refuses.
-
-[do: lens totals]
-Five issuers, two lenders, one payment service. The next time Maya applies for anything, the vault is already full.
+Finchly asks again and is refused, though it keeps its own loan file, as it must. On the score alone, it would have turned her away. Now it has a good customer, and Maya can prove how she pays.
 
 [do: card join]
-Try it from the welcome page, or join us at the EDMA Solid Community of Practice.
+Try the demo yourself, or join us at the EDMA Solid Community of Practice.
 
 [pause: 2.5]

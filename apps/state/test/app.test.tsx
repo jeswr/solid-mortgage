@@ -34,6 +34,13 @@ describe("State Online Services", () => {
     expect(button?.disabled).toBe(true);
   });
 
+  // It used to say "No address on file" and "No licence on record" while the record was opening.
+  it("claims nothing about the record until it has been read", () => {
+    render(<App hook={at("/driver-services")} />);
+    expect(screen.getByRole("status").textContent).toBe("Opening your record…");
+    expect(screen.queryByText(/No address on file|No licence on record/)).toBeNull();
+  });
+
   it("keeps the banner on a not-found route", () => {
     render(<App hook={at("/no-such-page")} />);
     expect(screen.getByRole("heading", { name: "Page not found" })).toBeTruthy();
@@ -60,5 +67,22 @@ describe("the Department of Revenue's business page", () => {
   it("keeps Alex on Driver Services", () => {
     const { container } = render(<App hook={at("/driver-services")} />);
     expect(signedIn(container)).not.toContain("Jordan Blake");
+  });
+});
+
+describe("the band's links", () => {
+  it.each([
+    ["/", ["/", "/driver-services"]],
+    ["/driver-services", ["/", "/driver-services"]],
+    ["/revenue", ["/revenue"]],
+  ])("on %s lead only to pages for whoever is signed in", (path, links) => {
+    const { container } = render(<App hook={at(path)} />);
+    const nav = container.querySelectorAll(".band-nav a");
+    expect([...nav].map((a) => a.getAttribute("href"))).toEqual(links);
+  });
+
+  it("does not send Alex to Northwind's page from the list of services", () => {
+    const { container } = render(<App hook={at("/")} />);
+    expect(container.querySelector('a[href="/revenue"]')).toBeNull();
   });
 });

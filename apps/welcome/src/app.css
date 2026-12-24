@@ -336,6 +336,12 @@ main:focus {
   max-width: 62ch;
 }
 
+.hero__note {
+  margin: 0.9rem 0 0;
+  color: var(--on-night-muted);
+  font-size: 0.9375rem;
+}
+
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
@@ -369,6 +375,10 @@ main:focus {
   padding: clamp(3rem, 7vw, 5rem) 0;
 }
 
+.section--tight {
+  padding-top: 0;
+}
+
 .section--band {
   background: var(--paper-deep);
 }
@@ -394,6 +404,95 @@ main:focus {
   font-weight: 700;
 }
 
+/* --- Finder: which demo is about my work -------------------------------------------------- */
+
+.finder {
+  background: rgb(246 244 239 / 7%);
+  border: 1px solid rgb(201 211 220 / 35%);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+
+.finder__title {
+  font-size: 1.25rem;
+  margin-bottom: 0.9rem;
+}
+
+.finder__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.finder__link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius-small);
+  background: var(--on-night);
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.finder__link:hover {
+  background: #ffffff;
+  color: var(--primary);
+}
+
+.finder__icon {
+  display: grid;
+  color: var(--primary);
+}
+
+.finder__count {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.chips ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1.75rem;
+  padding: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.chip:hover {
+  border-color: var(--primary);
+}
+
+.chip[aria-current] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-night);
+}
+
+#demos-title:focus {
+  outline: none;
+}
+
 /* --- Demo cards -------------------------------------------------------------------------- */
 
 .demo-list {
@@ -401,26 +500,17 @@ main:focus {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
   gap: 1.25rem;
-}
-
-.demo-list__live {
-  grid-column: 1 / -1;
 }
 
 .demo-card {
   height: 100%;
+  display: flex;
+  flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 1.5rem;
-}
-
-.demo-card--live {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 2rem;
   padding: 1.5rem;
   box-shadow: var(--shadow);
 }
@@ -428,63 +518,168 @@ main:focus {
 .demo-card--coming {
   background: transparent;
   border-style: dashed;
+  box-shadow: none;
 }
 
 .demo-card__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
+  gap: 0.3rem 0.75rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+  color: var(--muted);
 }
 
-.demo-card__title {
-  font-size: 1.3rem;
-}
-
-.demo-card--live .demo-card__title {
-  font-size: clamp(1.6rem, 3vw, 2rem);
-  margin-bottom: 0.25rem;
-}
-
-.demo-card__video-title {
+.demo-card__sector {
   color: var(--accent);
   font-weight: 700;
 }
 
-.demo-card__sentence {
-  color: var(--ink-soft);
+.demo-card__length {
+  margin-left: auto;
 }
 
-.demo-card__duration {
-  color: var(--muted);
-  font-size: 0.9375rem;
+.demo-card__title {
+  font-size: 1.5rem;
+}
+
+.demo-card__part {
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-small);
+  background: var(--live-bg);
 }
 
 .demo-card__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
+  align-items: center;
+  gap: 0.6rem 0.75rem;
+  margin-top: auto;
+  padding-top: 1.1rem;
 }
 
-.sectors {
+/* Two ways through one demo: a name and a length each, so the choice is about time. */
+.routes {
   list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
   margin: 0;
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.6rem;
+  width: 100%;
 }
 
-.sector {
-  font-size: 0.8125rem;
+.route {
+  display: grid;
+  gap: 0.1rem;
+  height: 100%;
+  padding: 0.7rem 1rem;
+  border: 2px solid var(--primary);
+  border-radius: var(--radius-small);
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.route:hover {
+  text-decoration: underline;
+}
+
+.route--full {
+  background: var(--primary);
+  color: #fff;
+}
+
+.route__name {
   font-weight: 700;
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  color: var(--ink-soft);
-  background: var(--surface);
+}
+
+.route__name svg {
+  vertical-align: -0.2em;
+}
+
+.route__length {
+  font-size: 0.9375rem;
+}
+
+.demo-card__duration {
+  font-weight: 400;
+}
+
+.demo-card__story {
+  padding: 0.4rem 0;
+}
+
+/* The mortgage opens the list, across its whole width: what it is on one side, how on the other. */
+.demo-card--featured {
+  height: auto;
+  margin-bottom: 3rem;
+  padding: 1.75rem;
+  border-top: 6px solid var(--primary);
+}
+
+.demo-card--featured .demo-card__title {
+  font-size: 1.9rem;
+}
+
+@media (min-width: 1240px) {
+  .demo-card--featured {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    column-gap: 2.5rem;
+  }
+  .demo-card--featured > * {
+    grid-column: 1;
+  }
+  .demo-card--featured .demo-card__actions {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-content: center;
+    margin: 0;
+    padding: 0;
+  }
+  .demo-card--featured .routes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.today-here {
+  margin: 0;
+}
+
+.today-here > div + div {
+  margin-top: 0.6rem;
+}
+
+.today-here dt {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.today-here__here dt {
+  color: var(--live);
+}
+
+.today-here dd {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.today-here__you dt::after {
+  content: " ";
+}
+
+.today-here__you {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.today-here__you dt,
+.today-here__you dd {
+  display: inline;
+  font-size: inherit;
 }
 
 /* --- Player ------------------------------------------------------------------------------ */
@@ -891,7 +1086,16 @@ button.poster:hover .poster__play {
 }
 
 .watch__try {
-  margin: 1.5rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.watch__about {
+  max-width: 46rem;
+  margin-top: 1.5rem;
 }
 
 .transcript {
@@ -1098,15 +1302,11 @@ button.poster:hover .poster__play {
 
 @media (max-width: 960px) {
   .hero__inner,
-  .join__inner,
-  .demo-card--live {
+  .join__inner {
     grid-template-columns: minmax(0, 1fr);
   }
   .hero__figure {
-    max-width: 26rem;
-  }
-  .demo-card--live .demo-card__body {
-    order: -1;
+    max-width: 34rem;
   }
   .sector-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1125,13 +1325,105 @@ button.poster:hover .poster__play {
   .real-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .demo-card--live {
-    padding: 1rem;
-    gap: 1.25rem;
+  .demo-card {
+    padding: 1.1rem;
   }
-  .hero__actions .button,
+  /* The headline, both mortgage buttons and the top of the finder share the first screen. */
+  .hero__inner {
+    padding-top: 1.1rem;
+    padding-bottom: 1.25rem;
+    gap: 1rem;
+  }
+  .hero .eyebrow {
+    display: none;
+  }
+  .hero__title {
+    font-size: 1.7rem;
+    max-width: none;
+  }
+  .hero__explainer {
+    font-size: 1rem;
+    line-height: 1.45;
+    margin-bottom: 0;
+  }
+  .hero__actions {
+    margin-top: 0.9rem;
+    gap: 0.6rem;
+  }
+  .hero__actions .button {
+    flex: 1 1 9rem;
+    padding: 0.5rem 0.8rem;
+    text-align: center;
+  }
+  .hero__note {
+    display: none;
+  }
+  .finder__title {
+    font-size: 1.125rem;
+    margin-bottom: 0.6rem;
+  }
+  .finder__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .finder__link {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 0.6rem;
+    height: 100%;
+    padding: 0.5rem 0.6rem;
+  }
+  .finder__icon {
+    grid-row: 1 / 3;
+  }
+  .chips ul {
+    margin-bottom: 1.25rem;
+  }
+  .demo-card__actions {
+    column-gap: 0.5rem;
+  }
   .demo-card__actions .button {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
+    padding: 0.6rem 0.7rem;
+  }
+  .sector-strip {
+    gap: 0.6rem;
+  }
+  .sector-strip__link {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 0.9rem;
+    padding: 0.9rem;
+  }
+  .sector-strip__icon {
+    grid-row: 1 / 4;
+    margin: 0;
+  }
+  .sector-strip__note {
+    margin: 0;
+  }
+  .finder {
+    padding: 0.9rem;
+  }
+  .primer__item {
+    padding: 0.7rem 1rem;
+  }
+  /* One row per app: monogram, then name and role. */
+  .launcher {
+    gap: 0.5rem;
+  }
+  .tile {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 0.8rem;
+    padding: 0.7rem 0.9rem;
+  }
+  .tile__monogram {
+    grid-row: 1 / 3;
+    align-self: center;
+    margin: 0;
+  }
+  .tile__open {
+    display: none;
   }
 }
 
@@ -1164,6 +1456,22 @@ button.poster:hover .poster__play {
 .primer__item dd {
   margin: 0.35rem 0 0;
   color: var(--ink-soft);
+}
+
+.explainer {
+  margin-top: 1.25rem;
+  max-width: 46rem;
+}
+
+.explainer summary {
+  padding: 0.5rem 0;
+  color: var(--primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.explainer p {
+  margin: 0.5rem 0 0;
 }
 
 /* --- Demo groups: single interactions, then whole journeys -------------------------------- */

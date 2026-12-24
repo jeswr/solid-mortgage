@@ -26,9 +26,13 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
 - `configure(config)` resets the log. `LensConfig` (src/types.ts): `registry`, `holder`
   (`{ id?, name? }`: the registered holder whose pod is the cabinet, default `alex`; `name`
   defaults to the registry's `short`; an unregistered id throws. Other holders appear on the map
-  like organisations, and their pods' ACLs never become this holder's grants), `app`
+  like organisations when they reach this pod, and their pods' ACLs never become this holder's
+  grants; what they do in their own pods is ignored), `app`
   (drawn larger on the map), `drawers` (cabinet order and plain-word labels), `grants` (policy
-  handles keyed by IRI or IRI suffix: `{ label, purpose?, until? }`), `revokeCaveat` (template
+  handles keyed by IRI or IRI suffix: `{ label, purpose?, until?, to?, paths? }`; `to` and
+  `paths` let the Lens name the agreement when an event carries only an access rule), `labels`
+  (plain names: `/path` in the holder's pod, `<pod>:/path` in one organisation's, `*:/path` in
+  any other; a trailing `*` matches a prefix, the longest wins), `revokeCaveat` (template
   with `{org}` and `{holder}`), `recordDrawers` (default `["/inbox/"]`), `calendar`
   (`label(day)`, `dayOf(date)`), `grantsHref`, `ledgerHref`, `loadTurtle`.
 - `push(entry, { replayed })`: replayed entries rebuild state silently; live ones animate and
@@ -37,6 +41,8 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
   once per animation frame for everything pushed since the last one, or on a short timer while
   the page is hidden. `flush()` draws what is pending now.
 - `setStep(step | null)`, `setSteps(outline)`, `setMode("guided" | "free" | "present")`,
+  `setEnd(end | null)` (the card after the last step: `{ title, body, links }`, with facts
+  counted from the log; the first link is the main one), `focusEnd()`,
   `view("step" | "grants" | "not-shared" | "raw" | "ledger" | "examiner")`, `collapsed`,
   `totals()`, `flush()`; `ledgerOptions` (illustrative comparison, calls to action, restart,
   `compliance`). `view("examiner")` opens the ledger on its examiner tab; with `ledgerHref` it
@@ -46,6 +52,21 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
   page should leave free; mount.ts applies it).
 - Layout: a 376 px dock at ≥ 1180 px (52 px rail when collapsed), a bottom sheet with a 64 px
   peek below that, `layout="window"` for pop-out. Escape collapses it; it never traps focus.
+
+## What shows, and what is under "Show the detail"
+
+By default the Lens shows the step (title, text, buttons), then one line under "What Solid does
+here": the step's headline. An expected refusal is added there in a sentence, with the caveat on
+what an ended access does not undo, and on a phone's
+collapsed sheet it takes the step text's place. The practice note, chips, before/after card, map,
+tabbed log and access-log link are behind one disclosure button.
+
+- `detailOpen` reads or sets it. Setting it (as the button does) keeps the visitor's choice in
+  `localStorage` (`solid-lens:detail`), for every step, demo and page on the origin.
+- Without a choice: closed beside a step and beside the ending; open in free play once the log has
+  an entry, and in the popped-out window. Present mode always shows it, and has no button.
+- `view("step" | "grants" | "not-shared" | "raw")` opens it for the page, without making that the
+  visitor's choice. A test that reads the map, chips or log in a browser opens it first.
 
 ## How entries are read (contract interpretations other lanes rely on)
 
@@ -73,8 +94,10 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
   map to organisations by the `/pods/<owner>/profile/card#me` WebID shape. When an
   organisation's last rule is removed, the grant is **expired** if the removing request has
   `actor.viaAgent: true` (the holder's app applying expiry automatically, design.md §b.4) and
-  **withdrawn** otherwise. The wallet must therefore apply expiry through its agent and a
-  visitor's Revoke through a normal request. A rule is identified by agent, resource, scope and
+  **withdrawn** otherwise. An end recorded by the holder says which it was, whoever took the rules
+  away: a record written at `/consents/<id>-expired` or `<id>-used` makes the agreement
+  `/policies/<id>` ended as agreed, and `<id>-withdrawn` makes it withdrawn. Agreements are named
+  in `config.grants`. A rule is identified by agent, resource, scope and
   `acl:origin` limits, and an event lists only the modes it removed, so a rule keeps the modes it
   still has: taking one mode away, or an origin-limited rule beside an unlimited one, narrows a
   grant without ending it, and the entry reads "{holder} narrowed {org}'s access to {resource}"
@@ -98,7 +121,8 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
 - **Refusals** say why from the grant history at that moment: "no grant covers it", "no rule in
   force covers it", or "grant withdrawn 20 seconds ago" / "access ended" after an ending.
 - **Before/after card** (§c.4): a refusal by an organisation whose grant has ended is compared
-  with that organisation's latest successful request for the same method and path.
+  with that organisation's latest successful request for the same method and path. It says
+  "Allowed" and "Refused"; the status codes are in `data-status` and the Raw tab.
 
 - **Runtime notes.** `notified` and `grant-used` notes come from the demo runtime, not an app
   (pod-runtime README, "Runtime services"). They are dashed like app notes but read "Runtime
@@ -106,6 +130,17 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
   runtime; the Solid Notifications Protocol in production". A back-office revoke that follows a
   `grant-used` note for the same organisation is labelled "one-time grant, closed by {holder}'s
   wallet" instead of "expiry applied automatically".
+- **Set-up writes.** An empty place the holder makes for someone else's record (a successful write
+  by the owner with no types, no credential and no file extension) reads "{holder} set up
+  {resource}". It is not an upload, and it evidences no obligation.
+- **Preparation.** Requests tagged with the step `preparation` (`PREPARATION_STEP`) bring the pods
+  to where a demo starts. They are in the log and its totals, but belong to no step: they light no
+  chip and are never the headline. See `@mortgage/tour`'s README for how to tag them.
+- **Chips** light when the entry the step waits for arrives (`LensStep.expects`), not for any entry
+  of the same kind: the page's own reads as it opens light nothing. Where several chips share a
+  kind, or the step names no entry for one, they light when the step is done.
+- **Dates** are said as dates ("Wed, Dec 2, 2026"); a calendar that does not count plain days
+  keeps its own label.
 - **Change history.** A resource card lists every write and delete the pod accepted for that
   resource in this session (writer, created/changed/deleted, back-office or not, time):
   `resourceHistory(model, pod, path)`. It comes from pod entries only, never from what the
@@ -113,7 +148,7 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
 
 ## Examiner view
 
-A tab of the journey ledger ("Journey" | "Examiner view"), available to every demo:
+A tab of the access log ("Journey" | "Examiner view"), available to every demo:
 
 - **Obligations.** `ledgerOptions.compliance` (or `<journey-ledger>`'s options) is a list of
   `{ id, obligation, rule, source?, evidence }`. `evidence` holds entry patterns matched like a
@@ -123,24 +158,27 @@ A tab of the journey ledger ("Journey" | "Examiner view"), available to every de
   evidenced in this session".
 - **Access register.** One row per request a pod answered for an organisation other than its
   owner: when, who (and whether its back-office agent), read / wrote / deleted / refused, which
-  resource, the status, and "under": the policy handle from `grants`, the policy IRI's local
-  name, "a rule in the access list that names no policy", or "none: refused, {reason}". Exports
-  as CSV.
+  record, allowed or refused, and "under": the agreement's label from `grants`, "the access rules
+  of {owner}'s vault" when no one agreement can be named, or "none: refused, {reason}". Exports
+  as CSV, with the paths and status codes the page leaves out.
 - **Changes to access.** Every successful ACL write, in the Lens's own words.
 
 ## Journey ledger totals (the definitions test 13 recomputes)
+
+The page is called "Access log" on screen, and the journey ledger in the code.
 
 Counted over all received entries:
 
 | Total | Definition |
 |---|---|
-| Organisations involved | distinct organisation nodes (an app's `actsAs`) appearing as a pod event's actor or pod owner, an ACL rule's agent, a note's `org`, or an org-to-org note's other party; never the holder |
+| Organisations involved | distinct organisation nodes (an app's `actsAs`) appearing as a pod event's actor or pod owner, an ACL rule's agent, a note's `org`, or an org-to-org note's other party; never a person or business that is a registered holder |
 | Grants active / expired / withdrawn | one per organisation granted access to the holder's pod, by its final state |
+| Permissions in force / ended as agreed / withdrawn (`permissions`) | one per agreement in `config.grants` the holder gave, by its final state; an organisation can hold several |
 | Credentials issued | distinct holder-pod paths written successfully (`kind: "write"`) with `resource.credential` |
 | Reuses of a credential | successful reads of that path by organisations other than the writer and the holder |
 | Documents delivered to the data vault | distinct holder-pod paths written successfully by an organisation, without a credential, outside `recordDrawers`, not `.acl` |
 | Requests refused | pod entries with `kind: "denied"` or status 401/403 |
-| Uploads by the holder | distinct holder-pod paths written successfully by the holder, outside `recordDrawers`, not `.acl` |
+| Uploads by the holder | distinct holder-pod paths written successfully by the holder, outside `recordDrawers`, not `.acl`, not a set-up write |
 
 Pass the holder's bookkeeping drawers (policies, consent records, inbox) as `recordDrawers` so
 they are not counted as uploads.

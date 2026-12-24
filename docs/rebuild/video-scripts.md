@@ -10,16 +10,15 @@ One script per demo, in the format the existing recorder already parses
 - Split it into `video/<demo>/narration.md`, one per `# ` heading below, each with its `title:` front matter.
 - `## Title {#id}` starts a scene and a chapter marker. Each paragraph is one narration clip. `[do: …]` runs as the
   paragraph starts, `[then: …]` after it, `[pause: s]` holds.
-- Voice: the one in `video/voice.json`. British English spelling and phrasing; US mortgage terms keep their US names
-  (Loan Estimate, Closing Disclosure, escrow). Reason: the earlier videos set the voice, and the audience is
-  international.
-- Pace: the suite video ran about 130 words a minute including pauses. Word counts and target lengths are given per
-  script.
+- Voice: one narrator for every demo, the one in `video/voice.json`. British English spelling and phrasing; US mortgage
+  terms keep their US names (Loan Estimate, Closing Disclosure, escrow).
+- Pace: targets for the seven demos after the mortgage assume 158 words a minute including pauses, the pace of the
+  published videos. Remeasure once the new voice has recorded one.
 - Record against `pnpm preview` of the static site with `?present=1` (no step card, larger Lens type), 1280×720 at
   1.5× scale, fresh demo data per recording.
 - Numbers spoken aloud (organisations, grants, reads) must equal the journey ledger's totals. `record.ts --strict`
   reads them from `window.__demo.totals()` and fails on a mismatch.
-- Scripts for demos 5 to 8 are written against `flows.md` and will need a pass once those apps exist.
+- Every sentence must be true of the screen it is spoken over. After an app changes, rehearse and look at the frames again.
 
 ### One `scenes.ts` for every demo
 
@@ -192,75 +191,77 @@ The companies here are invented, but the signatures and the refusal are real, an
 
 ```
 title: Moving house: tell everyone once
-target: 3:00 · about 390 words
+target: 1:50 · about 300 words
 steps: address, change, who, driver-services, treasurer, insurer, readers, revoke-bank, correction, ledger
 ```
 
 ## One address {#intro}
 
 [do: card title]
-Alex has just bought a house. Now six organisations need the new address: the state, the county, the bank, the insurer, the employer's payroll, and the mortgage servicer.
+Alex moved house yesterday. Six organisations still have the old address.
 
 [do: card forms]
-Usually that is six forms, and six copies of an address that slowly drift apart.
+Each one has its own form to key in, and mail keeps going to the old place.
 
 [do: step address]
-In Alex's data vault, a Solid pod that Alex controls, acting as a vault, there is one address. It is described the way a data team would describe a data product: one owner, a stated purpose, and a list of consumers.
+Alex keeps the address in a data vault: a private store online that opens only to those Alex says yes to. It's built on Solid, an open web standard. This time, all six will read it from there.
 
 ## Change it once {#change}
 
 [do: step change]
+So Alex types in the new address, and makes a slip. Apartment three was the old place.
+
 [do: act]
-Alex changes it once. The proof of address is already in the vault: the deed recorded at closing.
+It saves anyway, because the street matches the deed.
 
 [do: step who]
-Then Alex chooses who should know.
+Now Alex picks who should know.
 
 [do: act]
 [then: ring-lens map]
-Six standing grants, all to the same record, each for one purpose: keeping the address current.
+Each organisation may read that one record until Alex says stop. The bank, payroll and mortgage company do it straight away.
 
 ## Everyone reads the same record {#read}
 
 [do: step driver-services]
-The state's driver services reads the address and its evidence.
+The state checks the address against the deed, and queries the apartment number.
 
 [do: act]
-It issues a new licence credential, and withdraws the old one.
+It still signs a new driver's licence, and withdraws the old one.
 
 [do: step treasurer]
-The county treasurer reads it, so tax bills go to the right house.
+The county's records show a single house, so the tax bill leaves the apartment off.
 
 [do: step insurer]
-The insurer reads it, and the car policy follows Alex to the new address.
-
-[do: step readers]
-[do: lens step]
-The bank, the payroll provider and the servicer read the same record. Six readers, one copy, no forms.
+At the car insurer the zip code hasn't changed, so neither has the price.
 
 ## Taking one away {#revoke}
 
+[do: step readers]
 [do: step revoke-bank]
-Alex is closing the old bank account, so the bank no longer needs to know.
+Alex is closing the old bank account.
 
 [do: act]
-Its grant is withdrawn.
+So the bank loses its access, and the other five keep theirs.
 
 [do: step correction]
-[do: act]
-A week later Alex corrects the unit number. Five organisations pick up the correction. The bank asks, and the vault refuses.
+A week later, Alex gets round to that apartment number.
 
-[do: ring-lens last]
-The bank's copy is now out of date, and it knows it is. That is the difference between holding a copy and reading the source.
+[do: act]
+It's fixed once, with nobody to call. Five organisations read the correction and update their files.
+
+The bank asks as well, and the vault turns it down. Its file is still wrong, but at least it's marked out of date.
 
 ## One record, six organisations {#ledger}
 
 [do: step ledger]
 [do: lens totals]
-One record. Six organisations. Eleven reads. Every one of them is listed here with the grant that allowed it.
+That's eleven reads of the address and one refusal, all counted from the log.
+
+If you run one of those teams, the change reached you with nothing to key in. And if your access ends, you know not to trust your copy. Alex typed one address and fixed one mistake.
 
 [do: card join]
-This is the same data vault that carried Alex's mortgage. To build the next sector with us, join the EDMA Solid Community of Practice.
+Come and build the next one with us, in the EDMA Solid Community of Practice.
 
 [pause: 2.5]
 
@@ -270,80 +271,75 @@ This is the same data vault that carried Alex's mortgage. To build the next sect
 
 ```
 title: Know your business, once
-target: 3:40 · about 470 words
+target: 2:00 · about 310 words
 steps: vault, org-identity, officer, ownership, onboarding-consent, due-diligence, proof, disclosed-grant,
        ownership-change, both-banks, revoke, examiner
 ```
 
-## A business has a data vault too {#intro}
+## Who really owns it {#intro}
 
 [do: card title]
-Northwind Logistics is a small freight company. It wants a bank account and a credit line. Both banks must know who the business is, and who owns it.
+Before you open an account for a company, you need to know who really owns it. So you send a form, and you chase the paperwork.
 
 [do: card pack]
-Today that means sending the same formation documents and ownership chart to each bank, and sending them again when anything changes.
+The next bank does it all again. If an owner sells up, you might not hear until the next review.
 
 [do: step vault]
-Here, Northwind has a data vault: a Solid pod the company controls, acting as a vault. It starts empty.
+Northwind, a small freight company, keeps its records in a data vault. That's a private store online, built on Solid, an open web standard.
 
-## Issued once {#issue}
+## Signed by the register {#issue}
 
 [do: step org-identity]
 [do: act]
-A registry issues the company's identity, with its legal entity identifier. The identifier in this demo is illustrative, and is not a real one.
-
 [do: step officer]
 [do: act]
-It states who may act for the company.
+The business register signs a record of who the company is, and another of who can sign for it.
 
 [do: step ownership]
 [do: act]
-And it records the four owners and their shares. The full ownership table now sits in Northwind's vault, and nowhere else.
+It signs the ownership too, which registers don't usually do, so that's our assumption. Two of these four people hold more than a quarter.
 
-## Onboarding from the vault {#onboard}
+## Opening the account {#onboard}
 
 [do: step onboarding-consent]
 [do: act]
-The first bank asks to read the identity and the ownership record, for customer due diligence. Northwind's managing member approves.
+Alder Bank asks to read the records, and Jordan, who runs Northwind, agrees.
 
 [do: step due-diligence]
 [do: act]
-The bank runs the check the rule requires: every owner with a quarter or more, and the person in control. It reads signed data, checks each signature, and opens the account.
+At the bank, Ruth checks each record with the register, and the account's open. Nobody at Northwind has uploaded a thing.
 
-## Proving without disclosing {#prove}
+## One question from a lender {#prove}
 
 [do: step proof]
-The second bank is only quoting for a credit line. It does not need the ownership table yet. It needs one answer: is there any owner above a quarter that we have not been told about?
+Next, Northwind wants a credit line from a second bank, Brackenridge. Its first question is whether there's a big owner nobody's mentioned.
 
 [do: act]
-Northwind answers with a proof. The bank learns the answer, and not the shares.
+Northwind answers with a mathematical proof. The bank learns that Jordan and Priya each hold at least a quarter, and nobody else does. It isn't told the percentages.
+
+## An owner sells up {#fresh}
 
 [do: step disclosed-grant]
 [do: act]
-Once the bank decides to lend, the rule needs the real values. So the proof gives way to a grant.
-
-## Nothing goes stale {#fresh}
-
 [do: step ownership-change]
 [do: act]
-One owner sells his stake. The registry issues a new ownership record and withdraws the old one.
+Brackenridge gets to read the records as well. Then one of the owners sells his share to Jordan, and the register signs a new record.
 
 [do: step both-banks]
-[do: lens step]
-Both banks read the new record through the grants they already have. Nobody starts onboarding again.
+Now look at Brackenridge's file. Jordan's gone from forty-two per cent to sixty. Alder Bank has the change too, and neither bank had to ask Northwind for it.
 
-## Control and audit {#control}
+## Leaving the bank {#control}
 
 [do: step revoke]
 [do: act]
-Northwind closes its account at the first bank and withdraws the grant. The bank's next read is refused. It keeps the due diligence record it must keep. It can no longer refresh it.
+When Northwind leaves Alder Bank, the bank's next read is refused. It keeps the due diligence record the law asks for, and sees nothing new.
 
 [do: step examiner]
 [do: lens examiner]
-For a supervisor, the ledger lists each due diligence obligation beside the grant and the reads that met it.
+Northwind looks after one set of records. Your team hears about a change of ownership when it happens, and can show an examiner how it knew.
 
 [do: card join]
-One set of credentials, two banks, no document packs. If your organisation issues or relies on business identity, we would like you in the Community of Practice.
+If your organisation issues this sort of record, or relies on it, come and join the Community of Practice.
 
 [pause: 2.5]
 
@@ -353,7 +349,7 @@ One set of credentials, two banks, no document packs. If your organisation issue
 
 ```
 title: A small loan, the same afternoon
-target: 3:40 · about 470 words
+target: 2:00 · about 300 words
 steps: vault, identity, income, cash-flow, credit-summary, prove, apply, decision, decline-notice, payout,
        repayments, revoke
 ```
@@ -361,73 +357,66 @@ steps: vault, identity, income, cash-flow, credit-summary, prove, apply, decisio
 ## Two thousand dollars, this week {#intro}
 
 [do: card title]
-Maya's car has broken down, and she needs two thousand dollars to fix it. Her credit file is thin. Her income and her bank account tell a better story.
+Maya needs two thousand dollars this week to get her car fixed. She's got a steady job and she's never missed a payment, but her credit history is only fourteen months old, and a lender that goes by the score turns her down.
 
 [do: step vault]
-Maya has a data vault: a Solid pod she controls, acting as a vault. It is empty.
+This is her data vault. It's built on Solid, an open web standard. It belongs to her, and lenders only see what she lets them.
 
 ## Filling it {#fill}
 
 [do: step identity]
 [do: act]
-An identity service checks who she is, once, and gives her a credential.
-
 [do: step income]
 [do: act]
-Her employer's payroll provider states her income. This is the same application you saw in the mortgage demo, issuing to a different person.
+The evidence comes signed, from the people who already hold it. Payroll confirms what she earns.
 
 [do: step cash-flow]
 [do: act]
-Her bank summarises her account: regular deposits, and no returned payments in ninety days.
-
-[do: step credit-summary]
-[do: act]
-And the credit bureau adds its view: a score of six hundred and twelve, from a short history.
+Her bank covers what a score never sees. Every payday arrived, and no payment was returned in ninety days.
 
 ## Two quotes, nothing handed over {#shop}
 
-[do: step prove]
+[do: step credit-summary]
 [do: act]
-Maya asks two lenders for a quote. Each receives a proof that she clears its thresholds. Neither receives her name, her income or her transactions.
+[do: step prove]
+Two lenders ask whether she earns enough to qualify.
+
+[do: act]
+Her wallet says yes, with payroll vouching for it, and keeps the figure to itself. Finchly sends back a price.
 
 ## One decision, two models {#decide}
 
 [do: step apply]
 [do: act]
-She picks one and applies. The lender is granted her identity, income and cash-flow records for thirty days, and the consent is recorded before the first read.
+To lend, Finchly needs the detail. It gets three records for thirty days, and her consent is on file before it opens any.
 
 [do: step decision]
-The lender shows both ways of deciding. On the credit score alone, she is declined. With cash flow as well, she is approved.
+Its credit desk runs the application twice. On the score alone, it's a decline. With her pay and her bank record, it's a yes. Every rule shows where its figure came from, so a compliance team can follow it.
 
 [do: act]
-The loan disclosure is written to her vault. It is hers to keep.
+She accepts the offer.
 
 [do: step decline-notice]
-The bank that looked only at the score sends its decline, with reasons, to the same place.
-
-## Paid out {#payout}
-
-[do: step payout]
-[do: act]
-A payment service sends the money to her card. It is granted one record, once: where to pay. It sees nothing else.
+Her own bank only looked at the score, and said no. It has to tell her why, and that letter is in her vault.
 
 ## Repaying, and leaving {#repay}
 
+[do: step payout]
+[do: act]
+The money goes to her card that afternoon.
+
 [do: step repayments]
 [do: act]
-Each payment made on time is added to a repayment credential in her vault, and reported to the bureau. The thin file gets thicker.
+A year later, she's paid it all back on time. Finchly tells the credit bureau, and gives Maya a signed record of her own.
 
 [do: step revoke]
-When the loan is paid off, Maya withdraws the lender's access.
+So she ends the last of its access.
 
 [do: act]
-The lender asks for her bank data again, and the vault refuses.
-
-[do: lens totals]
-Five issuers, two lenders, one payment service. The next time Maya applies for anything, the vault is already full.
+Finchly asks again and is refused, though it keeps its own loan file, as it must. On the score alone, it would have turned her away. Now it has a good customer, and Maya can prove how she pays.
 
 [do: card join]
-Try it from the welcome page, or join us at the EDMA Solid Community of Practice.
+Try the demo yourself, or join us at the EDMA Solid Community of Practice.
 
 [pause: 2.5]
 
@@ -437,81 +426,76 @@ Try it from the welcome page, or join us at the EDMA Solid Community of Practice
 
 ```
 title: One medication list, from ward to pharmacy to practice
-target: 3:10 · about 410 words
+target: 1:55 · about 300 words
 steps: health, discharge, grants, dispense, not-shared, consultation, pharmacy-refresh, carer, revoke, ledger
-note: provisional until the apps exist. Every clinical detail is fictional. Add no statistics without a source.
+note: every clinical detail is fictional. Add no statistics without a source.
 ```
 
-## Leaving hospital {#intro}
+## Going home {#intro}
 
 [do: card title]
-This is an idealised future. No single organisation could run it today.
-
-Rosa is going home from hospital. Her medicines have changed: one stopped, one dose raised, one new.
+Rosa's going home from hospital today. One of her medicines has been stopped, one's gone up, and one is new.
 
 [do: card letters]
-Usually that news travels by letter, and is typed again at the pharmacy and at her doctor's practice. Mistakes happen at each retyping.
+Usually that goes out in a letter, and her pharmacy and her doctor each type it in again.
 
 [do: step health]
-Rosa's medication list is in her data vault: a Solid pod she controls, acting as a vault.
+Here, Rosa keeps the list herself, in a data vault that belongs to her. It's built on Solid, an open web standard, and she decides who gets to use it.
 
-## Written once {#discharge}
+## The ward {#discharge}
 
 [do: step discharge]
-[do: act]
-On the ward, the pharmacist records the three changes, with a reason for each. The list is written once, in a standard health format, where everyone else will read it.
+Before she leaves, the ward pharmacist signs off the changes.
 
-## Three grants, three scopes {#grants}
+[do: ring hospital-undecided]
+Have a look at the last line, though. Rosa's on a new statin and nobody has stopped the old one.
+
+[do: act]
+It gets signed anyway, and the changes go straight into Rosa's vault.
+
+## Who gets the list {#grants}
 
 [do: step grants]
-Rosa decides who can see it.
-
 [do: act]
-Rosa lets her pharmacy read her medicines and allergies. She lets her doctor's practice read and update her health record. And she lets her son, Alex, read the list, because he helps with her care.
+Rosa shares the list with her pharmacy, her doctor's practice and her son, Alex. The hospital's access stops, because her stay is over.
 
 ## The pharmacy {#pharmacy}
 
 [do: step dispense]
-The pharmacist opens the list and sees what changed since the last supply.
+Grace, the pharmacist, spots the two statins before she hands anything over. So she calls the hospital doctor.
 
 [do: act]
-They dispense, and record it in the vault.
-
-[do: step not-shared]
-[do: lens not-shared]
-The pharmacy saw medicines and allergies. It did not see the discharge summary.
+He says the new one replaces the old. She holds the old refill, tells Rosa which one to take, and puts a note with the list.
 
 ## The practice {#practice}
 
+[do: step not-shared]
 [do: step consultation]
-A week later, Rosa's doctor opens the same list.
+A week later, Rosa's own doctor opens the same list and finds the pharmacist's note.
 
 [do: act]
-They stop a duplicate. That change is written to the same record, with the doctor's name against it.
+She takes the old statin off and says why.
 
 [do: step pharmacy-refresh]
 [do: act]
-The pharmacy sees it on its next read. The practice and the pharmacy never exchanged a message.
+Next time Grace looks, it's marked as stopped, with the doctor's name on it. The practice never had to send her anything.
 
 [do: step carer]
-And Alex sees the current list in his own wallet, read-only.
+Alex can look up what his mother should be taking, too.
 
-## Changing pharmacy {#revoke}
+## A new pharmacy {#revoke}
 
 [do: step revoke]
-Rosa moves to a pharmacy nearer home, and withdraws the old one's access.
-
 [do: act]
-Its next read is refused. It keeps its own dispensing records, as it must. It no longer sees the live list.
+When Rosa changes pharmacy, she ends the old one's access. It tries the list again and gets refused, but it keeps its own dispensing records.
 
 ## One list {#ledger}
 
 [do: step ledger]
-[do: lens totals]
-One list, three organisations writing to it, every change signed with a name and a reason.
+Grace still had to pick up the phone, but she knew exactly what to ask. And Rosa has one list that's right, whoever she sees next.
 
 [do: card join]
-If your organisation works with health data, help us shape this one. Join the EDMA Solid Community of Practice.
+If medicines are your job, come and help us work this out, in the EDMA Solid Community of Practice.
 
 [pause: 2.5]
 
@@ -521,67 +505,68 @@ If your organisation works with health data, help us shape this one. Join the ED
 
 ```
 title: A business loan from live data
-target: 3:00 · about 390 words
+target: 1:55 · about 300 words
 steps: publish-cash-flow, tax-compliance, apply, assessment, decision, monitoring, quarter, revoke, ledger
-note: provisional until the apps exist.
 ```
 
-## Borrowing to grow {#intro}
+## A year of statements {#intro}
 
 [do: card title]
-Northwind Logistics wants a loan for new equipment. A lender will ask for a year of bank statements, tax records, and the company's ownership.
+To get a loan, a small business exports a year of bank statements, and somebody at the bank types them into a spreadsheet.
 
 [do: card reuse]
-Northwind keeps its data in a data vault: a Solid pod the company controls, acting as a vault. It already proved who it is and who owns it, when it opened its bank account. That work does not need doing twice.
+Northwind Logistics wants a hundred and fifty thousand dollars for two trucks. It keeps its records in a data vault built on Solid, an open web standard, and the business register's signed record of who owns it is already there.
 
-## Data from the source {#source}
+## Figures from the bank {#source}
 
 [do: step publish-cash-flow]
 [do: act]
-Northwind asks its bank to keep a record of its cash flow up to date in the company's data vault. The bank publishes the business's own data to the business.
+Now its bank adds the cash flow, and will keep it up to date every month. The bank can write that one record. When it tries to read it back, the vault says no.
 
 [do: step tax-compliance]
 [do: act]
-The state revenue department confirms that Northwind's tax filings are up to date.
+The state adds a tax clearance, with a turnover band you can check the deposits against.
 
-## The application {#apply}
+## Asking for access {#apply}
 
 [do: step apply]
 [do: act]
-The lender asks for four things: identity, ownership, tax status and cash flow. Northwind approves, for thirty days, for one purpose: a credit decision.
+Brackenridge Bank asks for four records. Jordan, who runs Northwind, says yes, for this decision and for thirty days.
+
+## The credit decision {#decide}
 
 [do: step assessment]
 [do: act]
-The lender reads twelve months of cash flow at source. No statements are exported, and nothing is retyped. Each signature is checked.
+Tomas, the credit officer, hasn't typed in a single figure. The system has checked the signatures and done the sum. Cash covers the payments about one and three-quarter times, and the loan needs one and a quarter.
 
 [do: step decision]
 [do: act]
-The decision, and the reasons for it, are written back to Northwind's vault.
+So he approves it, and the decision goes back into Northwind's vault with the reasons.
 
-## A standing grant {#monitor}
+## Every quarter after that {#monitor}
 
 [do: step monitoring]
-Loans like this come with conditions, checked every quarter.
+Then there's the bit nobody enjoys. The loan has two conditions, and normally the borrower puts together a certificate every quarter to show it's meeting them.
 
 [do: act]
-Northwind grants the lender a quarterly read of its cash flow, for as long as the loan is open. The frequency and the end date are part of the grant.
+Instead, Jordan lets the bank read the cash flow for as long as the loan is open.
 
 [do: step quarter]
 [do: act]
-Three months on, the check is a read. Nobody prepares a certificate.
+Three months later, the new figures are already there. The bank runs its test, and both conditions are met.
 
-## Repaid {#revoke}
+## Paid off {#revoke}
 
 [do: step revoke]
 [do: act]
-When the loan is repaid, Northwind withdraws the grant, and the lender's next read is refused.
+Two years on, the loan's paid off early and Jordan ends the access. The bank tries once more and it's refused.
 
 [do: step ledger]
 [do: lens totals]
-Two issuers, one lender, one decision written back, and a monitoring arrangement the borrower could read and end.
+You get figures straight from the borrower's bank. Northwind has no certificate to prepare, and it can see the one lender that read its records.
 
 [do: card join]
-If you lend to small businesses, or supply data to those who do, join the EDMA Solid Community of Practice.
+If you'd like to work on this with us, come and join the Community of Practice.
 
 [pause: 2.5]
 
@@ -591,70 +576,73 @@ If you lend to small businesses, or supply data to those who do, join the EDMA S
 
 ```
 title: A motor claim where everyone sees only their part
-target: 3:00 · about 390 words
+target: 1:50 · about 300 words
 steps: new-claim, report, claims-desk, repairer-consent, job-card, not-shared, approve-estimate, complete,
        refused, close
-note: provisional until the apps exist.
 ```
 
-## A bump in a car park {#intro}
+## A bump in a parking lot {#intro}
 
 [do: card title]
-Someone has reversed into Alex's car. A claim involves a driver, an insurer and a repairer, and usually a lot of forwarded email.
+Somebody's backed into Alex's parked car. It's a small claim, but the photos and the paperwork usually still get emailed around between Alex, the insurer and the body shop.
 
 [do: step new-claim]
 [do: act]
-Alex keeps a data vault: a Solid pod that Alex controls, acting as a vault. Alex starts the claim there: what happened, photos, and the other driver's details.
+This time the claim file stays with Alex, in a personal data vault built on Solid, an open web standard. The photos go in once.
 
 ## The insurer {#insurer}
 
 [do: step report]
 [do: act]
-Alex reports it to the insurer and grants access to three things: the driving licence, the policy, and this claim.
+The insurer asks to see that file, the driver's licence and the policy. Alex says yes, and the claim's open.
 
 [do: step claims-desk]
-[do: act]
-The claims handler checks the licence and the cover. Both are signed credentials, so there is nobody to ring. Then they write a damage report into the claim.
+Nadia picks it up the next morning.
 
-## The repairer {#repairer}
+[do: act]
+She can tell the licence is genuine without calling anyone, because the state signed it. The car's covered, so her damage report goes into Alex's file.
+
+## The body shop {#repairer}
 
 [do: step repairer-consent]
-The car needs a body shop.
-
 [do: act]
-Alex gives the repairer the damage report and the photos, and nothing more, until the job is done.
+She's referred the car to Anvil, a body shop. Alex lets Anvil see the damage report and the photos until the job's done.
 
 [do: step job-card]
 [do: act]
-The workshop opens the job, reads those two things, and writes its estimate back.
+That's enough for Sam to price the repair, and the estimate goes into the same file.
 
 [do: step not-shared]
-[do: lens not-shared]
-The repairer did not see the licence, the policy, or the other driver's details. It had no reason to.
+Anvil hasn't seen Alex's licence, or the other driver's phone number. It doesn't need them to fix a bumper.
+
+## The estimate {#estimate}
 
 [do: step approve-estimate]
-[do: act]
-The insurer reads the estimate where the repairer wrote it, and approves it.
+Nadia doesn't have to key the estimate in. It's been read from the file, and the sums and hourly rates are already checked.
 
-## When the job ends, so does the access {#revoke}
+[do: act]
+It's a bit over seventeen hundred dollars. She approves it, and Anvil's told straight away.
+
+## When the job's done {#revoke}
 
 [do: step complete]
 [do: act]
-The repair is finished and the invoice is filed. The repairer's grant was for this job, so it ends here.
+Five days later, the car's ready. Anvil files its invoice, and that's the end of its access.
 
 [do: step refused]
 [do: act]
-If the workshop opens the photos again, the vault refuses.
+If anyone there goes back for the photos, they're refused.
 
 [do: step close]
 [do: act]
-Alex closes the claim and withdraws the insurer's access to it. The insurer still reads the policy. It no longer reads the claim.
+Alex ends the insurer's access as well. The insurer still wants its money back from the other driver's insurer, so it carries on with its own copies.
 
-[do: lens totals]
-Three parties, two grants, each scoped to one job.
+## What changed {#ledger}
+
+Nadia got the repair paid for without chasing anybody for a document. And Alex can look back and see who opened what.
 
 [do: card join]
-We are looking for insurers to help shape this model. Join the EDMA Solid Community of Practice.
+If you handle claims, tell us what we've missed. You'll find us in the EDMA Solid Community of Practice.
 
 [pause: 2.5]
 
@@ -664,63 +652,61 @@ We are looking for insurers to help shape this model. Join the EDMA Solid Commun
 
 ```
 title: Verified once, accepted twice
-target: 2:50 · about 370 words
+target: 2:00 · about 300 words
 steps: attestation, card-consent, card-verify, not-shared, used-up, reissue, ledger
-note: provisional until the apps exist. Check the reliance wording against 31 CFR 1020.220(a)(6) before recording.
+note: the reliance wording follows 31 CFR 1020.220(a)(6), which also asks that the reliance be reasonable and that the other bank certify its programme every year.
 ```
 
 ## The same checks, again {#intro}
 
 [do: card title]
-When Alex opened a bank account, the bank checked who they were. Now Alex wants a credit card from another company, which must run its own checks.
+Alex wants a new credit card. Alex's bank has already checked the ID, the address and the tax number, but none of that helps the card issuer.
 
 [do: card twice]
-Usually that means the same passport, the same proof of address, and another copy of both. Here, Alex keeps personal data in a data vault: a Solid pod that Alex controls, acting as a vault.
+So it starts from scratch, and ends up looking after one more copy of somebody's passport.
 
 ## What the bank can say {#attest}
 
 [do: step attestation]
 [do: act]
-Alex asks the bank for a statement of what it verified: which checks, by what method, and when. The statement is signed, and holds no images of documents. It goes into Alex's vault.
+Here, the bank puts its checks in writing. It signs a statement of what it looked at and when, and leaves out any picture of the ID. That goes into Alex's data vault, which is built on Solid, an open web standard. Alex controls it, and nobody else can read it yet.
 
 ## One read {#apply}
 
 [do: step card-consent]
-The card company offers a choice: fill in the form, or use a verified identity.
+Alex could still send the card issuer photos. It's quicker to use what the bank already knows.
 
 [do: act]
-Alex grants it one record, to be read once, within the hour. It is the narrowest grant in these demos.
+Alex approves that in a wallet. The issuer may read the one statement, once, within the hour.
 
 [do: step card-verify]
 [do: act]
-The card company reads the statement and checks three things: the signature, that the statement has not been withdrawn, and that the bank is on its list of issuers it has an agreement with.
-
-[do: ring-lens last]
-That agreement matters. One institution may rely on another's checks only under conditions, and the list stands for those conditions.
+The form fills itself in. Before that, the issuer checked that the bank really signed the statement and hasn't withdrawn it, and that it's about Alex.
 
 [do: step not-shared]
-[do: lens not-shared]
-The card company did not see the identity document, the bank account, or anything else in the vault.
+It also checked for a reliance agreement, because US rules expect a contract before one bank leans on another's checks. The issuer still asks for the tax number, screens for sanctions and makes its own credit decision.
 
 ## Used once {#revoke}
 
 [do: step used-up]
 [do: act]
-If it asks again, the vault refuses. A one-time grant is used up.
+If it tries to look again, the vault says no. Alex only agreed to one read.
 
 [do: step reissue]
-Later, Alex loses the identity document.
+The next day, Alex loses the ID.
 
 [do: act]
-The bank withdraws its statement and issues a new one. Anyone checking the old statement will see that it no longer stands.
+The bank checks the replacement, signs a new statement and withdraws the old one.
+
+[do: open card-issuer /apply]
+The issuer finds out straight away, and holds the application until it has a valid one.
 
 ## Two kinds of withdrawal {#ledger}
 
 [do: step ledger]
-[do: lens totals]
-One set of checks, two institutions, one read. And two ways to take something back: the owner withdraws access, and the issuer withdraws its word.
+So an issuer can identify a customer without asking for a single photo of an ID, and it hears when something changes. For Alex, there's one less copy of that ID out in the world.
 
 [do: card join]
-To work on reusable identity with other EDMA members, join the Solid Community of Practice.
+If you'd like to work on this with other EDMA members, come along to the Solid Community of Practice.
 
 [pause: 2.5]

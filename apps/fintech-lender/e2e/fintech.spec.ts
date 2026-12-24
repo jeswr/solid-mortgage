@@ -30,15 +30,22 @@ test("not-found keeps the banner", async ({ page }) => {
   await expectAccessible(page, OUTSIDE_LENS);
 });
 
-test("before Maya applies, the pod refuses Finchly's reads", async ({ page }) => {
+test("before Maya applies, nothing is shared and the pod refuses Finchly's reads", async ({
+  page,
+}) => {
   await open(page, "./apply");
-  await expect(page.getByTestId("fintech-access")).toContainText(/40[13]/, { timeout: 60_000 });
+  await expect(page.getByTestId("fintech-access")).toContainText("Not shared", {
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId("fintech-access").getByText("Shared", { exact: true })).toHaveCount(
+    0,
+  );
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
 
   await open(page, "./decision");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    /Refused by the vault \(40[13]\)/,
+    "Refused by Maya's data vault. Maya has not applied",
     { timeout: 60_000 },
   );
   await expect(page.getByTestId("fintech-bureau-only")).toHaveCount(0);

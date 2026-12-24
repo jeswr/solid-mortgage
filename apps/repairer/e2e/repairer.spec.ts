@@ -65,6 +65,9 @@ test("before Alex grants anything, the job card can open nothing", async ({ page
   });
   for (const target of ["repairer-write-estimate", "repairer-complete-job", "repairer-open-photos"])
     await expect(page.locator(`[data-tour="${target}"]`)).toBeDisabled();
+  // The card used to say Alex had already shared the report, beside "Waiting for Alex".
+  await expect(page.getByText("Alex has shared Wrenfield's damage report")).toHaveCount(0);
+  await expect(page.getByText("Opens once Alex shares the damage report")).toBeVisible();
   await checkPage(page);
   // Anvil keeps no job record yet, and the pod would refuse it Alex's claims folder.
   expect((await readAs(page, "repairer", "repairer/jobs/CLM-1")).status).toBe(404);
@@ -80,14 +83,18 @@ test("steps 5, 8 and 9 from their tour buttons: estimate, completion, then the p
   // 5. The job card: Anvil reads the damage report and the photos, and writes the estimate.
   await gotoStep(page, "job-card", "/repairer/jobs/CLM-1");
   await expect(page.getByTestId("job-status")).toHaveText("Open", { timeout: 60_000 });
-  await expect(page.getByTestId("job-grant")).toContainText("grant C2 from Alex");
+  await expect(page.getByTestId("job-grant")).toContainText(
+    "Shared by Alex until the job is complete",
+  );
   await checkPage(page);
   await act(page, "job-card");
-  await expect(page.getByTestId("job-damage-items").getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByTestId("job-damage-items").getByRole("listitem")).toHaveCount(3);
   await expect(
     page.getByRole("list", { name: "Photos from Alex's data vault" }).getByRole("img"),
   ).toHaveCount(2);
-  await expect(page.getByTestId("job-estimate")).toContainText("$1,415.50");
+  await expect(page.getByTestId("job-estimate")).toContainText("$1,716.43");
+  await expect(page.getByTestId("job-operations").getByRole("row")).toHaveCount(6);
+  await expect(page.getByTestId("job-status")).toHaveText("Estimate sent");
   await checkPage(page);
   // Read back: the estimate is in Alex's claim folder, written by Anvil; Anvil may not read it.
   const estimate = await readAs(page, "alex", `${CLAIM}/estimate`);
@@ -99,6 +106,10 @@ test("steps 5, 8 and 9 from their tour buttons: estimate, completion, then the p
 
   // 7 at Wrenfield, so the job can be completed against an approved estimate.
   await gotoStep(page, "approve-estimate", "/insurer/claims/desk");
+  // The header used to say "Waiting for estimate" above the estimate itself.
+  await expect(page.getByTestId("mc-case")).toContainText("Estimate to approve", {
+    timeout: 60_000,
+  });
   await act(page, "approve-estimate");
 
   // 8. Complete the job: the invoice is filed and Alex's wallet ends grant C2.
@@ -108,9 +119,17 @@ test("steps 5, 8 and 9 from their tour buttons: estimate, completion, then the p
   });
   await checkPage(page);
   await act(page, "complete");
-  await expect(page.getByTestId("job-invoice")).toContainText("ended grant C2");
+  await expect(page.getByTestId("job-invoice")).toContainText("Wrenfield matched it");
+  await expect(page.getByTestId("job-grant")).toContainText(
+    "Our access to Alex's records has ended.",
+  );
   await expect(page.getByTestId("job-status")).toHaveText("Complete", { timeout: 60_000 });
-  await expect(page.locator('[data-tour="repairer-complete-job"]')).toBeDisabled();
+  await expect(page.locator('[data-tour="repairer-complete-job"]')).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Job progress" })).not.toContainText("To do");
+  await expect(page.getByText("Wrenfield pays", { exact: true }).locator("..")).toContainText(
+    "$1,216.43",
+  );
+  await expect(page.getByText(/^Alex pays at pick-up/).locator("..")).toContainText("$500.00");
   await checkPage(page);
   const invoice = await readAs(page, "alex", `${CLAIM}/invoice`);
   expect(invoice.status).toBe(200);
@@ -124,8 +143,8 @@ test("steps 5, 8 and 9 from their tour buttons: estimate, completion, then the p
   await gotoStep(page, "refused", "/repairer/jobs/CLM-1");
   await act(page, "refused");
   const refused = page.getByTestId("job-refused");
-  await expect(refused).toContainText("403");
-  await expect(refused).toContainText("Refused by Alex's data vault.");
+  await expect(refused).toContainText("Refused");
+  await expect(refused).toContainText("Alex's data vault did not open the photos.");
   await checkPage(page);
   expect((await readAs(page, "repairer", `${CLAIM}/photos/rear-bumper.svg`)).status).toBe(403);
   expect((await readAs(page, "repairer", `${CLAIM}/damage-report`)).status).toBe(403);

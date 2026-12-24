@@ -18,7 +18,7 @@ import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { aclDataset, aclTurtle, SIGNED_IN_APPEND } from "../mortgage/acl.js";
 import { membersOf } from "../mortgage/grants.js";
 import { at, podUrl, put, putResource, statusOf, type World, webid } from "../mortgage/world.js";
-import { ADMISSION_LIST, ALLERGY, DAY, HOLDER, SUPPLY_QUANTITY } from "./facts.js";
+import { ADMISSION_LIST, ALLERGY, DAY, HOLDER, SUPPLY } from "./facts.js";
 import {
   buildAllergyIntolerance,
   buildMedicationDispense,
@@ -104,7 +104,7 @@ async function ensureOwnList(world: World): Promise<void> {
       rosa,
       buildAllergyIntolerance({
         iri: allergy,
-        note: ALLERGY.note,
+        notes: ALLERGY.notes,
         patient: rosaRef(world),
         recordedDate: at(listed, "19:05"),
         substance: ALLERGY,
@@ -137,7 +137,7 @@ async function ensureLastSupply(world: World): Promise<void> {
         iri: url,
         medicine,
         performer: orgRef(world, "pharmacy"),
-        quantity: SUPPLY_QUANTITY,
+        quantity: SUPPLY[medicine.key].quantity,
         subject: rosaRef(world),
         whenHandedOver: at(supplied, "11:30"),
       }),

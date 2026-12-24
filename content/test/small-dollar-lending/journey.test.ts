@@ -24,13 +24,19 @@ import {
   alderDecides,
   applyToFinchly,
   authorisePayout,
+  decisionAccess,
+  EXPIRY_DAYS,
+  endWhatRanOut,
   finchlyDecides,
   finchlyReadsAgain,
+  finchlyTriesBankSummary,
   makePayments,
   openVault,
   proveToTwoLenders,
   readCredentials,
   readDisclosure,
+  readGrants,
+  readUpdatedFile,
   shareCashFlow,
   shareCreditSummary,
   shareIncome,
@@ -51,6 +57,13 @@ const probe = async (owner: Parameters<Harness["host"]["fetchAs"]>[0], path: str
   const before = h.log.length;
   const status = await statusOf(h.host.fetchAs(owner), mayaUrl(h.world(), path));
   // The test's own probes are not the journey's: keep them out of the totals.
+  h.log.splice(before);
+  return status;
+};
+
+const finchlyProbe = async () => {
+  const before = h.log.length;
+  const status = await finchlyTriesBankSummary(h.world());
   h.log.splice(before);
   return status;
 };
@@ -135,7 +148,8 @@ describe("small-dollar lending, step by step", () => {
         ["bank", true],
       ]);
       expect(quotes[0]?.proved).toHaveLength(3);
-      expect(quotes[1]?.proved).toHaveLength(2);
+      // Alder is not asked to be shown what Alder itself vouches for.
+      expect(quotes[1]?.proved.map((p) => p.label)).toEqual(["Monthly income of at least $2,200"]);
     });
     for (const lender of ["fintech-lender", "bank"] as const) {
       expect(await probe(lender, CREDENTIAL_PATHS.income)).toBe(403);
@@ -150,8 +164,17 @@ describe("small-dollar lending, step by step", () => {
     expect(records.map((r) => [r.code, r.state])).toContainEqual(["A1", "active"]);
   }, 240_000);
 
+  test("7. asking where Finchly's access stands, or for the updated file, causes no refusal", async () => {
+    const before = h.log.length;
+    expect(await decisionAccess(h.world())).toBe("none");
+    expect(await readUpdatedFile(h.world())).toBeUndefined();
+    expect(h.log.slice(before).filter((e) => e.source === "pod" && e.status === 403)).toEqual([]);
+    h.log.splice(before);
+  });
+
   test("7. L1: the consent record is written before Finchly's first read", async () => {
     await step(["apply"], () => applyToFinchly(h.world()));
+    expect(await decisionAccess(h.world())).toBe("open");
     const consent = h.log.findIndex(
       (e) => e.source === "pod" && e.path === "/consents/l1-given" && e.kind === "write",
     );
@@ -165,6 +188,8 @@ describe("small-dollar lending, step by step", () => {
     expect(consent).toBeGreaterThan(-1);
     expect(firstRead).toBe(-1);
     expect(await probe("fintech-lender", CREDENTIAL_PATHS.creditSummary)).toBe(403);
+    // Applying opens what the decision needs, and not the loan drawer.
+    expect(await probe("fintech-lender", "loans/finchly/")).toBe(403);
   });
 
   test("8. one decision, two models; the disclosure is Maya's to keep", async () => {
@@ -172,20 +197,51 @@ describe("small-dollar lending, step by step", () => {
       const decision = await finchlyDecides(h.world());
       expect(decision.bureauOnly.approved).toBe(false);
       expect(decision.withCashFlow.approved).toBe(true);
+      expect(decision.affordability.approved).toBe(true);
+      expect(decision.scoreFactors).toHaveLength(2);
       await acceptLoan(h.world());
     });
     const disclosure = await readDisclosure(h.world());
     expect(disclosure?.annualPercentageRate).toBe(LOAN.annualPercentageRate);
     expect(disclosure?.totalOfPaymentsUsd).toBe(LOAN.totalOfPaymentsUsd);
-    expect(disclosure?.numberOfPayments).toBe(2);
+    expect(disclosure?.numberOfPayments).toBe(26);
+    expect(await probe("fintech-lender", "loans/finchly/")).toBe(200);
   }, 60_000);
 
   test("9. Alder's bureau-only model declines, and its notice lands in the pod", async () => {
     await step(["decline-notice"], async () => {
+      // The page closed after the decision, before the permissions ended: opening it again ends
+      // them. The notice used to say they had ended while they still stood.
+      const world = h.world();
+      const closing: typeof world = {
+        ...world,
+        fetchAs: (owner) => (input, init) =>
+          owner === "maya" && new Request(input, init).method !== "GET"
+            ? Promise.reject(new Error("the page closed"))
+            : world.fetchAs(owner)(input, init),
+      };
+      await expect(alderDecides(closing)).rejects.toThrow("the page closed");
+      expect((await lendingGrantRecords(world)).find((r) => r.code === "A1")?.state).toBe("active");
       expect(await alderDecides(h.world())).toBe(mayaUrl(h.world(), DOCUMENT_PATHS.adverseAction));
     });
     expect(await alderDecides(h.world())).toBe(mayaUrl(h.world(), DOCUMENT_PATHS.adverseAction));
-    // Alder may write its decision, never read Maya's records.
+    const notice = await readText(
+      h.host.fetchAs("maya"),
+      mayaUrl(h.world(), DOCUMENT_PATHS.adverseAction),
+    );
+    for (const words of [
+      "public assistance program",
+      "within 60 days",
+      "toll-free",
+      "Alder Square",
+    ]) {
+      expect(notice).toContain(words);
+    }
+    // The notice has arrived, so Alder's permission is over: its delivery and Quillon's read too.
+    const a1 = (await lendingGrantRecords(h.world())).find((r) => r.code === "A1");
+    expect(a1?.state).toBe("expired");
+    expect(await probe("bureau", "consents/a1-credit-report-authorisation")).toBe(403);
+    // Alder could write its decision, never read Maya's records.
     expect(await probe("bank", DOCUMENT_PATHS.adverseAction)).toBe(403);
   }, 60_000);
 
@@ -205,8 +261,23 @@ describe("small-dollar lending, step by step", () => {
   }, 60_000);
 
   test("11. on-time payments become a credential, and are furnished to Quillon", async () => {
-    h.day = DAY.payoff;
-    await step(["repayments"], () => makePayments(h.world()));
+    const l3 = async () => (await lendingGrantRecords(h.world())).find((r) => r.code === "L3");
+    await step(["repayments"], async () => {
+      for (const day of EXPIRY_DAYS) {
+        h.day = day;
+        await endWhatRanOut(h.world());
+      }
+      // Day 31: the records are closed to Finchly, while it still looks after the loan.
+      expect(await probe("fintech-lender", CREDENTIAL_PATHS.identity)).toBe(403);
+      expect(await probe("fintech-lender", CREDENTIAL_PATHS.income)).toBe(403);
+      expect(await finchlyProbe()).toBe(403);
+      expect(await probe("bureau", "consents/l1-credit-report-authorisation")).toBe(403);
+      expect((await l3())?.state).toBe("active");
+      h.day = DAY.payoff;
+      await makePayments(h.world());
+    });
+    // Repaying ends nothing by itself.
+    expect((await l3())?.state).toBe("active");
     const body = await readText(
       h.host.fetchAs("maya"),
       mayaUrl(h.world(), CREDENTIAL_PATHS.repayment),
@@ -226,13 +297,48 @@ describe("small-dollar lending, step by step", () => {
     ).toBe(true);
   }, 60_000);
 
-  test("a withdrawal whose ACL write fails leaves L1 active, to be withdrawn again", async () => {
+  test("11. the permissions whose last day passed have ended; only the loan papers are open", async () => {
+    const states = (await lendingGrantRecords(h.world())).map((g) => [g.code, g.state]);
+    expect(states).toEqual([
+      ["A1", "expired"],
+      ["L1", "expired"],
+      ["L2", "expired"],
+      ["L3", "active"],
+      ["S1", "expired"],
+      ["S2", "expired"],
+      ["S3", "expired"],
+      ["S4", "expired"],
+    ]);
+    // The ended permission is gone from the access rules, not only from the records.
+    const rules = await readText(
+      h.host.fetchAs("maya"),
+      `${mayaUrl(h.world(), CREDENTIAL_PATHS.identity)}.acl`,
+    );
+    expect(rules).not.toContain(podUrl(h.world(), "idv", "profile/card"));
+    expect(rules).not.toContain(podUrl(h.world(), "fintech-lender", "profile/card"));
+    // Each closed on its own day: 7 days after July 6, and 30.
+    const since = Object.fromEntries(
+      (await readGrants(h.world())).map((g) => [g.code, g.since] as const),
+    );
+    expect(since).toMatchObject({ L1: "August 5, 2026", S1: "July 13, 2026", S4: "July 13, 2026" });
+  });
+
+  test("11. Quillon's updated file is Maya's to read, and no lender's", async () => {
+    const before = h.log.length;
+    expect(await readUpdatedFile(h.world())).toContain("Illustrative credit score: 668.");
+    const url = podUrl(h.world(), "bureau", "reports/maya-after-fl-2048");
+    expect(await statusOf(h.host.fetchAs("fintech-lender"), url)).toBe(403);
+    expect(await statusOf(h.host.fetchAs("bank"), url)).toBe(403);
+    h.log.splice(before);
+  });
+
+  test("a withdrawal whose ACL write fails leaves L3 active, to be withdrawn again", async () => {
     const before = h.log.length;
     const failing = failingAcl(h.world(), "maya", "PUT");
-    await expect(withdrawLendingGrant(failing.world, "L1", "16:00")).rejects.toThrow(/503/);
+    await expect(withdrawLendingGrant(failing.world, "L3", "16:00")).rejects.toThrow(/503/);
     expect(failing.failed()).toBe(1);
-    const l1 = (await lendingGrantRecords(h.world())).find((g) => g.code === "L1");
-    expect(l1?.state).toBe("active");
+    const l3 = (await lendingGrantRecords(h.world())).find((g) => g.code === "L3");
+    expect(l3?.state).toBe("active");
     // The test's own attempt is not the journey's.
     h.log.splice(before);
   }, 60_000);
@@ -245,15 +351,15 @@ describe("small-dollar lending, step by step", () => {
     expect(denied).toHaveLength(1);
     expect(denied[0]).toMatchObject({
       actor: { org: "fintech-lender" },
-      path: "/credentials/cash-flow",
+      path: "/loans/finchly/disclosure",
       pod: "maya",
       status: 403,
     });
     const before = h.log.length;
     expect(await finchlyReadsAgain(h.world())).toBe(403);
     h.log.splice(before);
-    const l1 = (await lendingGrantRecords(h.world())).find((r) => r.code === "L1");
-    expect(l1?.state).toBe("revoked");
+    const l3 = (await lendingGrantRecords(h.world())).find((r) => r.code === "L3");
+    expect(l3?.state).toBe("revoked");
   }, 60_000);
 
   test("the totals come from the log: five issuers, two lenders, one payment service", () => {

@@ -9,6 +9,7 @@
 import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { PREPARATION_STEP } from "@mortgage/lens/model";
 import { type ActOptions, TourCursor, waitForTarget } from "./cursor.js";
 import { completesByEntry, completesStep, matchesExpectation } from "./match.js";
 import { memoryStore, type TourMode, type TourState, type TourStore } from "./store.js";
@@ -21,6 +22,8 @@ export interface TourOptions {
   store?: TourStore;
   /** Full navigation to another page (default `location.assign`). */
   navigate?: (url: string) => void;
+  /** Change the address without loading a page (default: leave it as it is). */
+  replaceUrl?: (url: string) => void;
   /** The page URL of a step (default `appUrl(step.app, step.path, params)`). */
   urlFor?: (step: TourStep, params: Record<string, string>) => string;
   /** The current page URL (default `location.href`). */
@@ -81,6 +84,7 @@ export class TourEngine extends EventTarget {
   readonly app: AppSlug;
   private readonly store: TourStore;
   private readonly navigateTo: (url: string) => void;
+  private readonly replaceUrl: (url: string) => void;
   private readonly urlFor: (step: TourStep, params: Record<string, string>) => string;
   private readonly href: () => string;
   private readonly doc: Document;
@@ -103,6 +107,7 @@ export class TourEngine extends EventTarget {
     this.steps = opts.steps;
     this.app = opts.app;
     this.store = opts.store ?? memoryStore();
+    this.replaceUrl = opts.replaceUrl ?? (() => undefined);
     this.navigateTo = opts.navigate ?? ((url) => window.location.assign(url));
     this.urlFor = opts.urlFor ?? ((step, params) => appUrl(step.app, step.path, params));
     this.href = opts.href ?? (() => window.location.href);
@@ -229,11 +234,14 @@ export class TourEngine extends EventTarget {
 
   /**
    * Offer a Lens entry. Live entries can complete the current step; replayed ones only when
-   * tagged with it, so an old entry never completes a new step.
+   * tagged with it, so an old entry never completes a new step. An entry tagged
+   * {@link PREPARATION_STEP} completes nothing.
    */
   ingest(entry: LensEntry, opts: { replayed?: boolean } = {}): boolean {
     const step = this.current;
     if (!step || this.state.mode === "free") return false;
+    // The page bringing the pods to where the demo starts is nobody doing this step.
+    if (entry.source === "pod" && entry.tour?.step === PREPARATION_STEP) return false;
     if (opts.replayed) {
       const tagged =
         entry.source === "pod" && entry.tour?.demo === this.demo && entry.tour.step === step.id;
@@ -329,6 +337,30 @@ export class TourEngine extends EventTarget {
     if (step.mode === "summary" && !step.done.target && !completesByEntry(step))
       await this.markDone(step.id);
     if (!this.onStepPage(step)) this.navigateTo(this.stepUrl(step));
+    else this.keepStepInUrl(step);
+  }
+
+  /** A step on the same page: the address follows it, so a reload does not go back a step. */
+  private keepStepInUrl(step: TourStep): void {
+    const url = new URL(this.href());
+    if (!url.searchParams.has("step") || url.searchParams.get("step") === step.id) return;
+    url.searchParams.set("step", step.id);
+    this.replaceUrl(url.href);
+  }
+
+  /**
+   * Has everything the visitor was asked to do been done, by them or for them? Steps to look at
+   * are not asked for, and nor is one the short version leaves out because nothing depends on it.
+   */
+  get allDone(): boolean {
+    return this.steps.every(
+      (step) =>
+        step.action === undefined ||
+        this.isDone(step.id) ||
+        (this.state.route === "short" &&
+          !this.short.includes(step.id) &&
+          this.runStep?.(step) === undefined),
+    );
   }
 
   /** Go to the next step of the route. While the short version is running steps, a press does nothing. */

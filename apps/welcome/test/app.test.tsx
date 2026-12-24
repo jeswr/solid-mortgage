@@ -1,11 +1,11 @@
 // AUTHORED-BY Claude Opus 5.5
 import { ORG_SLUGS } from "@mortgage/demo-kit/registry";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
 import { App } from "../src/App.tsx";
 import { EXPLAINER, FOOTER_LINE, HEADLINE, HONESTY_STATEMENT, OPENING } from "../src/copy.ts";
-import { DEMOS, JOURNEY_ORDER, SINGLE_ORDER } from "../src/demos.ts";
+import { DEMOS, FEATURED, JOURNEY_ORDER, SINGLE_ORDER } from "../src/demos.ts";
 import { LINKS } from "../src/site.ts";
 
 const at = (path: string) => memoryLocation({ path }).hook;
@@ -17,6 +17,9 @@ vi.mock("../src/guided-tour.ts", () => ({
   readGrantsOnRecord: vi.fn(async () => []),
   startFresh: vi.fn(async () => undefined),
 }));
+
+// jsdom has no layout, so no scrollIntoView; the browser test checks what is on screen.
+Element.prototype.scrollIntoView ??= () => undefined;
 
 afterEach(() => {
   cleanup();
@@ -31,6 +34,7 @@ describe("every route", () => {
     "/watch/motor-claim",
     "/watch/small-dollar-lending",
     "/watch/business-kyb",
+    "/story/mortgage",
     "/honesty",
     "/journey",
     "/nope",
@@ -56,20 +60,39 @@ describe("home", () => {
     expect(screen.getAllByText(/EDMA Solid Community of Practice/).length).toBeGreaterThan(0);
   });
 
-  it("keeps the sections in the order design.md §e gives", () => {
+  it("puts the demos straight after the hero", () => {
     const { container } = render(<App hook={at("/")} probe={missing} />);
     const order = [...container.querySelectorAll("main > section")].map((s) => s.id || "hero");
-    expect(order).toEqual(["hero", "solid", "demos", "adoption", "apps", "real", "join"]);
+    expect(order).toEqual(["hero", "demos", "solid", "adoption", "apps", "real", "join"]);
   });
 
-  it("explains Solid in four ideas before the demos", () => {
+  it("explains Solid in four words, after the demos", () => {
     render(<App hook={at("/")} probe={missing} />);
     const primer = document.getElementById("solid") as HTMLElement;
     const terms = [...primer.querySelectorAll("dt")].map((node) => node.textContent);
     expect(terms).toEqual(["Data vault", "Grant", "Credential", "Audit trail"]);
   });
 
-  it("puts single interactions before whole journeys, every demo in one of them", () => {
+  // Someone sent to see the mortgage had to scroll past the other demos to find it.
+  it("opens the list with the mortgage and its two routes, before every other demo", () => {
+    render(<App hook={at("/")} probe={missing} />);
+    const cards = within(document.getElementById("demos") as HTMLElement).getAllByRole("article");
+    expect(cards[0]?.id).toBe("demo-mortgage");
+    const routes = within(cards[0] as HTMLElement)
+      .getByRole("list", { name: "Two ways to take the Buying a home demo" })
+      .querySelectorAll("a");
+    expect(
+      [...routes].map((a) => [a.getAttribute("href"), a.lastElementChild?.textContent]),
+    ).toEqual([
+      ["/welcome/?tour=mortgage&step=welcome", "24 steps, about 16 min"],
+      [
+        "/welcome/?tour=mortgage&step=welcome&route=short",
+        "10 steps, about 7 min, the rest done for you",
+      ],
+    ]);
+  });
+
+  it("puts single interactions before whole journeys, every other demo in one of them", () => {
     render(<App hook={at("/")} probe={missing} />);
     const single = screen.getByRole("list", { name: "Single interactions" });
     const journeys = screen.getByRole("list", { name: "Whole journeys" });
@@ -82,12 +105,99 @@ describe("home", () => {
         .map((card) => card.id.replace(/^demo-/, "")),
     );
     expect(ids).toEqual([...SINGLE_ORDER, ...JOURNEY_ORDER]);
-    expect([...ids].sort()).toEqual(DEMOS.map((demo) => demo.id).sort());
+    expect([FEATURED, ...ids].sort()).toEqual(DEMOS.map((demo) => demo.id).sort());
+  });
+
+  it("gives each card the problem, the difference, the length, and one main and one second action", () => {
+    render(<App hook={at("/")} probe={missing} />);
     for (const demo of DEMOS) {
-      const card = document.getElementById(`demo-${demo.id}`) as HTMLElement;
-      const parties = within(card).getByRole("list", { name: `Who takes part in ${demo.title}` });
-      expect(within(parties).getAllByRole("listitem")).toHaveLength(demo.parties.length);
+      const card = within(document.getElementById(`demo-${demo.id}`) as HTMLElement);
+      expect(card.getByText(demo.today)).toBeTruthy();
+      expect(card.getByText(demo.here)).toBeTruthy();
+      expect(card.getByText(new RegExp(`^${demo.steps} steps, about \\d+ min$`))).toBeTruthy();
+      const main = card.getAllByRole("link", { name: /^Try it yourself/ });
+      expect(main).toHaveLength(1);
+      expect(main[0]?.textContent).toContain(`Try it yourself: ${demo.title}`);
+      expect(main[0]?.className).toMatch(/button--primary|route--full/);
+      expect(card.getByRole("link", { name: /^Watch/ }).getAttribute("href")).toBe(
+        `/watch/${demo.id}`,
+      );
+      // The video and its chapters are on the watch page, so the list stays short.
+      expect(card.queryByRole("button")).toBeNull();
     }
+  });
+
+  it("keeps the mortgage's two ways in on the hero", () => {
+    render(<App hook={at("/")} probe={missing} />);
+    expect(screen.getByRole("link", { name: "Try the mortgage demo" }).getAttribute("href")).toBe(
+      "/welcome/?tour=mortgage&step=welcome",
+    );
+    expect(screen.getByRole("link", { name: "Take the short version" }).getAttribute("href")).toBe(
+      "/welcome/?tour=mortgage&step=welcome&route=short",
+    );
+  });
+
+  it("shows a visitor the demos about their work, best first, with their part in each", () => {
+    render(<App hook={at("/")} probe={missing} />);
+    const hero = screen.getByRole("navigation", { name: "Find the demo about your work" });
+    const insurer = within(hero).getByRole("link", { name: /^Insurer/ });
+    expect(insurer.getAttribute("href")).toBe(`${import.meta.env.BASE_URL}?for=insurer#demos`);
+    fireEvent.click(insurer);
+    const list = screen.getByRole("list", { name: "Demos for insurers" });
+    const cards = within(list).getAllByRole("article");
+    expect(cards.map((card) => card.id)).toEqual([
+      "demo-motor-claim",
+      "demo-moving-house",
+      "demo-mortgage",
+    ]);
+    expect(within(cards[0] as HTMLElement).getByText("Start here")).toBeTruthy();
+    expect(screen.getAllByText("Start here")).toHaveLength(1);
+    expect(screen.getAllByText("Your part:")).toHaveLength(3);
+    expect(screen.queryByRole("list", { name: "Whole journeys" })).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("Showing 3 of 8 demos, for insurers");
+    expect(window.location.search).toBe("?for=insurer");
+    expect(document.activeElement?.textContent).toBe("Demos for insurers");
+
+    const chips = screen.getByRole("navigation", { name: "Show demos for" });
+    const current = () =>
+      within(chips)
+        .getAllByRole("link")
+        .filter((link) => link.getAttribute("aria-current") === "true")
+        .map((link) => link.textContent);
+    expect(current()).toEqual(["Insurer"]);
+    fireEvent.click(within(chips).getByRole("link", { name: "All demos" }));
+    expect(current()).toEqual(["All demos"]);
+    expect(screen.getAllByRole("article")).toHaveLength(DEMOS.length);
+    expect(window.location.search).toBe("");
+  });
+
+  it("opens on a role's demos from a shared link, and ignores one it does not know", () => {
+    window.history.replaceState(null, "", "/?for=health");
+    render(<App hook={at("/")} probe={missing} />);
+    expect(screen.getAllByRole("article").map((card) => card.id)).toEqual([
+      "demo-medication-handover",
+    ]);
+    cleanup();
+    window.history.replaceState(null, "", "/?for=nobody");
+    render(<App hook={at("/")} probe={missing} />);
+    expect(screen.getAllByRole("article")).toHaveLength(DEMOS.length);
+  });
+
+  it("brings back a card the choice had hidden when the adoption story links to it", () => {
+    window.history.replaceState(null, "", "/?for=health");
+    render(<App hook={at("/")} probe={missing} />);
+    expect(document.getElementById("demo-mortgage")).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: /^Build it for the mortgage/ }));
+    expect(document.getElementById("demo-mortgage")).not.toBeNull();
+  });
+
+  it("keeps the tour's Start button when a visitor on step 1 uses the finder", () => {
+    window.history.replaceState(null, "", "/?tour=mortgage&step=welcome");
+    render(<App hook={at("/")} probe={missing} />);
+    const chips = screen.getByRole("navigation", { name: "Show demos for" });
+    fireEvent.click(within(chips).getByRole("link", { name: "Government" }));
+    expect(screen.getAllByRole("article")).toHaveLength(4);
+    expect(document.querySelector('[data-tour="tour-start"]')).not.toBeNull();
   });
 
   it("frames the medication demo as an idealised future flow", () => {
@@ -124,82 +234,6 @@ describe("home", () => {
       const card = document.getElementById(`demo-${demo.id}`) as HTMLElement;
       expect(within(card).queryByText("Coming next")).toBeNull();
     }
-  });
-
-  it("says Video coming soon while the recording is missing", async () => {
-    render(<App hook={at("/")} probe={missing} />);
-    // One player per live demo card.
-    const placeholders = await screen.findAllByRole("img", { name: /video coming soon/ });
-    expect(placeholders).toHaveLength(DEMOS.filter((demo) => demo.status === "live").length);
-    expect(document.querySelector("video")).toBeNull();
-  });
-
-  it("offers a play button and seekable chapters once the recording exists", async () => {
-    render(<App hook={at("/")} probe={present} />);
-    expect(
-      (await screen.findAllByRole("button", { name: /Play the narrated video/ }))[0],
-    ).toBeTruthy();
-    const mortgage = DEMOS[0];
-    for (const chapter of mortgage?.chapters ?? []) {
-      expect(
-        screen.getByRole("button", { name: `Play from chapter: ${chapter.title}` }),
-      ).toBeTruthy();
-    }
-  });
-
-  it("asks for a card's poster only as the card comes near the viewport", async () => {
-    // Acceptance test 15: native lazy loading would fetch every card's poster on arrival.
-    const watched: Array<{ element: Element; callback: IntersectionObserverCallback }> = [];
-    class FakeObserver {
-      constructor(private readonly callback: IntersectionObserverCallback) {}
-      observe(element: Element) {
-        watched.push({ callback: this.callback, element });
-      }
-      disconnect() {}
-      unobserve() {}
-      takeRecords() {
-        return [];
-      }
-    }
-    vi.stubGlobal("IntersectionObserver", FakeObserver);
-    try {
-      render(<App hook={at("/")} probe={present} />);
-      const buttons = await screen.findAllByRole("button", { name: /Play the narrated video/ });
-      expect(document.querySelectorAll("img.poster__image")).toHaveLength(0);
-      const first = buttons[0] as HTMLElement;
-      const entry = watched.find((w) => w.element === first);
-      expect(entry, "the first card's poster is watched").toBeDefined();
-      act(() =>
-        entry?.callback(
-          [{ isIntersecting: true, target: first } as unknown as IntersectionObserverEntry],
-          {} as IntersectionObserver,
-        ),
-      );
-      const images = document.querySelectorAll("img.poster__image");
-      expect(images).toHaveLength(1);
-      expect(images[0]?.getAttribute("src")).toBe(`/video/${SINGLE_ORDER[0]}/poster.jpg`);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("opens the video in place with captions and preload none", async () => {
-    render(<App hook={at("/")} probe={present} />);
-    // The first single interaction's card comes first.
-    (await screen.findAllByRole("button", { name: /Play the narrated video/ }))[0]?.click();
-    const video = await waitFor(() => {
-      const found = document.querySelector("video");
-      if (found === null) throw new Error("no video yet");
-      return found;
-    });
-    expect(video.getAttribute("preload")).toBe("none");
-    expect(video.getAttribute("poster")).toBe(`/video/${SINGLE_ORDER[0]}/poster.jpg`);
-    const captions = video.querySelector('track[kind="captions"]');
-    expect(captions?.getAttribute("src")).toBe(`/video/${SINGLE_ORDER[0]}/captions.vtt`);
-    expect(captions?.hasAttribute("default")).toBe(true);
-    expect(video.querySelector("source")?.getAttribute("src")).toBe(
-      `/video/${SINGLE_ORDER[0]}/video.mp4`,
-    );
   });
 
   it("tells the adoption story: build it for the mortgage, then reuse it", () => {
@@ -262,6 +296,92 @@ describe("home", () => {
 });
 
 describe("watch pages", () => {
+  it("says what the visitor will see and offers the tour before the video", () => {
+    for (const demo of DEMOS) {
+      const { container, unmount } = render(<App hook={at(`/watch/${demo.id}`)} probe={missing} />);
+      const header = within(container.querySelector(".page__header") as HTMLElement);
+      expect(header.getByText(demo.today)).toBeTruthy();
+      expect(header.getByText(demo.here)).toBeTruthy();
+      expect(header.getByText(demo.youAre)).toBeTruthy();
+      expect(header.getByRole("link", { name: "Try it yourself" }).getAttribute("href")).toMatch(
+        new RegExp(`tour=${demo.id}&step=`),
+      );
+      const parties = screen.getByRole("list", { name: `Who takes part in ${demo.title}` });
+      expect(within(parties).getAllByRole("listitem")).toHaveLength(demo.parties.length);
+      unmount();
+    }
+  });
+
+  it("says Video coming soon while the recording is missing", async () => {
+    render(<App hook={at("/watch/mortgage")} probe={missing} />);
+    expect(await screen.findByRole("img", { name: /video coming soon/ })).toBeTruthy();
+    expect(document.querySelector("video")).toBeNull();
+  });
+
+  it("offers a play button and seekable chapters once the recording exists", async () => {
+    render(<App hook={at("/watch/mortgage")} probe={present} />);
+    expect(
+      (await screen.findAllByRole("button", { name: /Play the narrated video/ }))[0],
+    ).toBeTruthy();
+    const mortgage = DEMOS[0];
+    for (const chapter of mortgage?.chapters ?? []) {
+      expect(
+        screen.getByRole("button", { name: `Play from chapter: ${chapter.title}` }),
+      ).toBeTruthy();
+    }
+  });
+
+  it("asks for the poster only as the player comes near the viewport", async () => {
+    const watched: Array<{ element: Element; callback: IntersectionObserverCallback }> = [];
+    class FakeObserver {
+      constructor(private readonly callback: IntersectionObserverCallback) {}
+      observe(element: Element) {
+        watched.push({ callback: this.callback, element });
+      }
+      disconnect() {}
+      unobserve() {}
+      takeRecords() {
+        return [];
+      }
+    }
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
+    try {
+      render(<App hook={at("/watch/mortgage")} probe={present} />);
+      const buttons = await screen.findAllByRole("button", { name: /Play the narrated video/ });
+      expect(document.querySelectorAll("img.poster__image")).toHaveLength(0);
+      const first = buttons[0] as HTMLElement;
+      const entry = watched.find((w) => w.element === first);
+      expect(entry, "the poster is watched").toBeDefined();
+      act(() =>
+        entry?.callback(
+          [{ isIntersecting: true, target: first } as unknown as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        ),
+      );
+      const images = document.querySelectorAll("img.poster__image");
+      expect(images).toHaveLength(1);
+      expect(images[0]?.getAttribute("src")).toBe(`/video/mortgage/poster.jpg`);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("opens the video in place with captions and preload none", async () => {
+    render(<App hook={at("/watch/mortgage")} probe={present} />);
+    (await screen.findAllByRole("button", { name: /Play the narrated video/ }))[0]?.click();
+    const video = await waitFor(() => {
+      const found = document.querySelector("video");
+      if (found === null) throw new Error("no video yet");
+      return found;
+    });
+    expect(video.getAttribute("preload")).toBe("none");
+    expect(video.getAttribute("poster")).toBe(`/video/mortgage/poster.jpg`);
+    const captions = video.querySelector('track[kind="captions"]');
+    expect(captions?.getAttribute("src")).toBe(`/video/mortgage/captions.vtt`);
+    expect(captions?.hasAttribute("default")).toBe(true);
+    expect(video.querySelector("source")?.getAttribute("src")).toBe(`/video/mortgage/video.mp4`);
+  });
+
   it("gives the mortgage video its transcript, chapter by chapter", () => {
     render(<App hook={at("/watch/mortgage")} probe={missing} />);
     const mortgage = DEMOS[0];
@@ -288,6 +408,19 @@ describe("watch pages", () => {
 });
 
 describe("honesty and ledger", () => {
+  // It said nothing is sent to a server; the feedback page sends what is written there.
+  it("does not promise that nothing at all is sent", () => {
+    expect(HONESTY_STATEMENT).toContain("only the feedback page does");
+  });
+
+  it("says beside the demos that nothing passes from one to another", () => {
+    const { container } = render(<App hook={at("/")} />);
+    expect(container.querySelector("#demos")?.textContent).toContain(
+      "Each demo stands alone and starts from its own fresh copy of the records.",
+    );
+    expect(container.textContent).not.toContain("The vault that closed Alex's loan");
+  });
+
   it("states what is real and what is simulated in the design's words", () => {
     render(<App hook={at("/honesty")} />);
     expect(screen.getByText(HONESTY_STATEMENT)).toBeTruthy();
@@ -309,7 +442,7 @@ describe("honesty and ledger", () => {
     expect(document.querySelector('[data-tour="journey-ledger"]')?.id).toBe("journey-ledger");
     const mount = document.querySelector("[data-journey-ledger-mount]");
     expect(mount?.id).toBe("journey-ledger");
-    expect(screen.getByRole("heading", { level: 1, name: "Journey ledger" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Access log" })).toBeTruthy();
   });
 
   it("lists the grants on record in Alex's pod, read when the page opens", async () => {

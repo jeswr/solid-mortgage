@@ -205,11 +205,124 @@ a {
   color: var(--rx-muted);
 }
 
-.split {
+.lines caption {
+  padding: 0 0 0.35rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+/* The check before supply: one box per check, the ones to act on in red. */
+.checks ul {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
-  gap: 1.5rem;
-  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.checks li {
+  padding: 0.6rem 0.75rem;
+  border: 2px solid var(--rx-line);
+  border-left: 8px solid var(--rx-green);
+  background: var(--rx-paper);
+}
+
+.checks li[data-result="action"] {
+  border-left-color: var(--rx-red);
+  background: var(--rx-red-soft);
+}
+
+.checks p {
+  margin: 0 0 0.25rem;
+}
+
+.check-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.check-action {
+  font-weight: 700;
+}
+
+.receipt,
+.decided {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--rx-line);
+  background: var(--rx-paper);
+}
+
+.decided {
+  border-left: 8px solid var(--rx-green);
+  background: var(--rx-green-soft);
+}
+
+.decided p {
+  margin: 0 0 0.25rem;
+}
+
+.receipt ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.receipt p {
+  margin: 0.5rem 0 0;
+}
+
+.call {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--rx-line);
+  border-left: 8px solid var(--rx-green);
+  background: var(--rx-paper);
+}
+
+.call h3 {
+  margin-top: 0;
+}
+
+.call dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.call dt {
+  font-weight: 700;
+}
+
+.call dd {
+  margin: 0;
+}
+
+.call p {
+  margin: 0;
+}
+
+.scope {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.scope > div {
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--rx-line);
+  background: var(--rx-paper);
+}
+
+.scope ul {
+  margin: 0;
+  padding-left: 1.2rem;
 }
 
 button.primary {
@@ -303,15 +416,12 @@ button.primary:disabled {
     border-bottom: 3px solid var(--rx-line);
   }
 
-  .split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .patient {
     padding: var(--rx-space);
   }
 
   .lines,
+  .lines caption,
   .lines tbody,
   .lines tr,
   .lines td {
@@ -344,5 +454,6 @@ button.primary:disabled {
 
 .labels {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
   gap: 0.75rem;
 }

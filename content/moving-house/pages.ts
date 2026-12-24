@@ -7,6 +7,7 @@
  */
 
 import type { AppSlug } from "@mortgage/demo-kit/registry";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { DEMO } from "./facts.js";
 
 /** The apps with pages in this demo, and the path prefix those pages live under. */
@@ -35,3 +36,7 @@ export function isMovingHousePage(pathname: string, app: AppSlug, search = ""): 
   const inApp = pathname.replace(/^\/[^/]+\/?/, "");
   return inApp === prefix || inApp.startsWith(`${prefix}/`);
 }
+
+/** Step 1, for a page opened before the story has anything to show (an old or shared link). */
+export const movingHouseStart = (): string =>
+  appUrl("wallet", "moving", { step: "address", tour: "moving-house" });

@@ -293,7 +293,7 @@ export async function verifyAtLender(
       about: presentationUrl,
       creator: webid(world, LENDER),
       description: passed
-        ? `Pre-decision: proceed. Proved without disclosure: no owner other than ${names} holds 25% or more, and each of them holds at least 25%. Received: ${1 + presentation.shares.length} proofs and their register anchors. Not received: any share, the other owners' names or a credential.`
+        ? `Pre-decision: proceed. ${names} each hold at least 25%, and no one else does. Checked against the register's signed record. We did not receive any owner's share, the other owners' names, or the ownership record itself.`
         : `Pre-decision: not passed: ${errors.join("; ")}`,
       iri: resultUrl(world),
       issued: at(world, time),
@@ -305,7 +305,7 @@ export async function verifyAtLender(
     org: LENDER,
     refs: [presentationUrl, result],
     text: passed
-      ? `${1 + presentation.shares.length} proofs verified against Halyard's anchors: no undisclosed owner holds 25% or more. Brackenridge learned the names ${names} and nothing else.`
+      ? `${1 + presentation.shares.length} proofs verified against the register's signed record: no undisclosed owner holds 25% or more. Brackenridge learned the names ${names}, and no owner's share.`
       : "The ownership proofs did not verify.",
   });
   return {

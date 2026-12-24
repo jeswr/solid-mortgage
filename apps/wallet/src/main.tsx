@@ -5,53 +5,9 @@ import "@fontsource/nunito-sans/400.css";
 import "@fontsource/nunito-sans/600.css";
 import "@fontsource/nunito-sans/800.css";
 import "./app.css";
-import {
-  BUSINESS_KYB_HOLDER,
-  businessKybLens,
-  businessKybTour,
-  isBusinessKybPage,
-  KYB_COMPLIANCE,
-} from "@mortgage/content/business-kyb/mount";
-import {
-  isMedicationPage,
-  MEDICATION_HOLDER,
-  medicationLens,
-  medicationTour,
-} from "@mortgage/content/medication-handover/mount";
 import { mortgageSeed, stepRunner, trackTourContext } from "@mortgage/content/mortgage/browser";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
-import {
-  isMotorClaimPage,
-  MOTOR_CLAIM_HOLDER,
-  motorClaimLens,
-  motorClaimTour,
-} from "@mortgage/content/motor-claim/mount";
-import {
-  isMovingHousePage,
-  MOVING_HOUSE_HOLDER,
-  movingHouseLens,
-  movingHouseTour,
-} from "@mortgage/content/moving-house/mount";
 import { ORGS } from "@mortgage/content/orgs";
-import {
-  isReusableKycPage,
-  REUSABLE_KYC_HOLDER,
-  reusableKycLens,
-  reusableKycTour,
-} from "@mortgage/content/reusable-kyc/mount";
-import {
-  isSmallBusinessLoanPage,
-  LOAN_COMPLIANCE,
-  SMALL_BUSINESS_LOAN_HOLDER,
-  smallBusinessLoanLens,
-  smallBusinessLoanTour,
-} from "@mortgage/content/small-business-loan/mount";
-import {
-  isSmallDollarPage,
-  SMALL_DOLLAR_HOLDER,
-  smallDollarLens,
-  smallDollarTour,
-} from "@mortgage/content/small-dollar-lending/mount";
 import {
   configure,
   note,
@@ -65,121 +21,115 @@ import {
 import { mountDemo } from "@mortgage/tour/mount";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App.tsx";
+import { App, StartFailed } from "./App.tsx";
 import { initialHolder } from "./holder.ts";
+import { DEMO_HOLDERS, demoOfPage } from "./page-demo.ts";
 import { setDayOne, setWalletDay } from "./runtime.tsx";
 import { linkTour } from "./tour-link.ts";
 
-// A page under moving/ belongs to the moving-house demo (src/sections/moving-house/); a page
-// under kyb/ (or prove/kyb) to the business KYB demo (src/sections/business-kyb/); a page under
-// health/ to the medication handover (src/sections/medication-handover/); a page under loan/ to
-// the small business loan (src/sections/small-business-loan/); a page under kyc/ to the
-// reusable-KYC demo (src/sections/reusable-kyc/).
-const medication = isMedicationPage(location.pathname, "wallet", location.search);
-const loan = !medication && isSmallBusinessLoanPage(location.pathname, "wallet", location.search);
-const kyb = !medication && !loan && isBusinessKybPage(location.pathname, "wallet", location.search);
-const reusableKyc =
-  !medication && !loan && !kyb && isReusableKycPage(location.pathname, "wallet", location.search);
-const movingHouse =
-  !medication &&
-  !loan &&
-  !kyb &&
-  !reusableKyc &&
-  isMovingHousePage(location.pathname, "wallet", location.search);
-// A page under claim/ belongs to the motor claim (src/sections/motor-claim/).
-const motorClaim =
-  !medication &&
-  !loan &&
-  !kyb &&
-  !reusableKyc &&
-  !movingHouse &&
-  isMotorClaimPage(location.pathname, "wallet", location.search);
-
-// A page under lending/ belongs to the small-dollar lending demo (src/sections/small-dollar-lending/).
-const lending = isSmallDollarPage(location.pathname, "wallet", location.search);
-
-// The demo the wallet is mounted for, and the holder it shows first (src/holder.ts).
-const demo = lending
-  ? smallDollarTour()
-  : medication
-    ? medicationTour()
-    : loan
-      ? smallBusinessLoanTour()
-      : kyb
-        ? businessKybTour()
-        : reusableKyc
-          ? reusableKycTour()
-          : movingHouse
-            ? movingHouseTour()
-            : motorClaim
-              ? motorClaimTour()
-              : mortgageTour(stepRunner({ actsAs: "alex", note, podFetch, ready, setDay }));
-const holder = initialHolder(window.location.href, demo.holder);
-
-configure({ app: "wallet", holder, registry: ORGS, seed: mortgageSeed() });
-
-const started = ready().then((info) => {
-  setDayOne(info.dayOne);
-  setWalletDay(info.day, false);
-  return info;
-});
-
-void mountDemo({
-  app: "wallet",
-  holder: lending
-    ? SMALL_DOLLAR_HOLDER
-    : medication
-      ? MEDICATION_HOLDER
-      : loan
-        ? SMALL_BUSINESS_LOAN_HOLDER
-        : kyb
-          ? BUSINESS_KYB_HOLDER
-          : reusableKyc
-            ? REUSABLE_KYC_HOLDER
-            : movingHouse
-              ? MOVING_HOUSE_HOLDER
-              : motorClaim
-                ? MOTOR_CLAIM_HOLDER
-                : MORTGAGE_HOLDER,
-  lens: lending
-    ? smallDollarLens()
-    : medication
-      ? medicationLens()
-      : loan
-        ? smallBusinessLoanLens()
-        : kyb
-          ? businessKybLens()
-          : reusableKyc
-            ? reusableKycLens()
-            : movingHouse
-              ? movingHouseLens()
-              : motorClaim
-                ? motorClaimLens()
-                : mortgageLens(),
-  ...(loan
-    ? { ledger: { compliance: [...LOAN_COMPLIANCE] } }
-    : kyb
-      ? { ledger: { compliance: [...KYB_COMPLIANCE] } }
-      : {}),
-  registry: ORGS,
-  runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-  tour: demo,
-}).then(({ tour }) => {
-  if (tour === undefined) return;
-  linkTour(tour);
-  // In the guided tour the wallet acts on the day of the step the visitor is on.
-  const follow = () => {
-    const day = tour.mode === "free" ? undefined : tour.current?.clock?.day;
-    if (day !== undefined) void started.then(() => setWalletDay(day, true));
+/**
+ * The guide, Lens and holder of the demo this page belongs to (src/page-demo.ts). Each demo loads
+ * only on its own pages, so none adds to the first load of the mortgage's screens (acceptance
+ * test 15).
+ */
+async function demoOptions() {
+  const demo = demoOfPage(window.location.href);
+  if (demo === "small-dollar-lending") {
+    const l = await import("@mortgage/content/small-dollar-lending/mount");
+    return { holder: l.SMALL_DOLLAR_HOLDER, lens: l.smallDollarLens(), tour: l.smallDollarTour() };
+  }
+  if (demo === "medication-handover") {
+    const m = await import("@mortgage/content/medication-handover/mount");
+    return { holder: m.MEDICATION_HOLDER, lens: m.medicationLens(), tour: m.medicationTour() };
+  }
+  if (demo === "small-business-loan") {
+    const b = await import("@mortgage/content/small-business-loan/mount");
+    return {
+      holder: b.SMALL_BUSINESS_LOAN_HOLDER,
+      ledger: { compliance: [...b.LOAN_COMPLIANCE] },
+      lens: b.smallBusinessLoanLens(),
+      tour: b.smallBusinessLoanTour(),
+    };
+  }
+  if (demo === "business-kyb") {
+    const k = await import("@mortgage/content/business-kyb/mount");
+    return {
+      holder: k.BUSINESS_KYB_HOLDER,
+      ledger: { compliance: [...k.KYB_COMPLIANCE] },
+      lens: k.businessKybLens(),
+      tour: k.businessKybTour(),
+    };
+  }
+  if (demo === "reusable-kyc") {
+    const r = await import("@mortgage/content/reusable-kyc/mount");
+    return { holder: r.REUSABLE_KYC_HOLDER, lens: r.reusableKycLens(), tour: r.reusableKycTour() };
+  }
+  if (demo === "moving-house") {
+    const h = await import("@mortgage/content/moving-house/mount");
+    return { holder: h.MOVING_HOUSE_HOLDER, lens: h.movingHouseLens(), tour: h.movingHouseTour() };
+  }
+  if (demo === "motor-claim") {
+    const c = await import("@mortgage/content/motor-claim/mount");
+    return { holder: c.MOTOR_CLAIM_HOLDER, lens: c.motorClaimLens(), tour: c.motorClaimTour() };
+  }
+  return {
+    holder: MORTGAGE_HOLDER,
+    lens: mortgageLens(),
+    tour: mortgageTour(stepRunner({ actsAs: "alex", note, podFetch, ready, setDay })),
   };
-  follow();
-  tour.addEventListener("change", follow);
-});
+}
 
-const root = document.getElementById("root");
-if (root === null) throw new Error("index.html is missing #root");
-createRoot(root).render(
-  <StrictMode>
-    <App started={started} holder={holder} demoHolder={demo.holder} />
-  </StrictMode>,
-);
+/**
+ * Mount the page's demo and the wallet. A function, not a top-level await: the demo's chunk
+ * imports the entry chunk, which would then wait for itself.
+ */
+async function start(): Promise<void> {
+  const demo = await demoOptions();
+  // The holder the wallet shows first (src/holder.ts).
+  const holder = initialHolder(window.location.href, demo.tour.holder);
+
+  configure({ app: "wallet", holder, registry: ORGS, seed: mortgageSeed() });
+
+  const started = ready().then((info) => {
+    setDayOne(info.dayOne);
+    setWalletDay(info.day, false);
+    return info;
+  });
+
+  const mounted = mountDemo({
+    app: "wallet",
+    ...demo,
+    registry: ORGS,
+    runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
+  }).then(async ({ tour }) => {
+    if (tour === undefined) return;
+    linkTour(tour);
+    // In the guided tour the wallet acts on the day of the step the visitor is on.
+    const follow = async () => {
+      const day = tour.mode === "free" ? undefined : tour.current?.clock?.day;
+      if (day === undefined) return;
+      await started;
+      setWalletDay(day, true);
+    };
+    tour.addEventListener("change", () => void follow().catch(() => undefined));
+    await follow();
+  });
+  // If the guide cannot open, the day is the runtime's own.
+  const settled = mounted.catch((error: unknown) => console.error("the guide did not open", error));
+
+  const root = document.getElementById("root");
+  if (root === null) throw new Error("index.html is missing #root");
+  createRoot(root).render(
+    <StrictMode>
+      <App started={started} settled={settled} holder={holder} demoHolder={demo.tour.holder} />
+    </StrictMode>,
+  );
+}
+
+start().catch((error: unknown) => {
+  console.error("wallet: the page did not open", error);
+  const root = document.getElementById("root");
+  if (root === null) return;
+  const [holder] = DEMO_HOLDERS[demoOfPage(window.location.href)];
+  createRoot(root).render(<StartFailed holder={holder} />);
+});

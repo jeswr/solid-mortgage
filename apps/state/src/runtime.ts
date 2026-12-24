@@ -88,6 +88,12 @@ export async function stateWorld(day: number = DAY.moved): Promise<World> {
   return movingHouseWorld({ note, podFetch, ready, setDay }, ACTS_AS, day);
 }
 
+/** The state's own records, without moving the demo clock (looking something up is not a visit). */
+export async function stateRecords(): Promise<World> {
+  await startDemo();
+  return movingHouseWorld({ note, podFetch, ready, setDay }, ACTS_AS);
+}
+
 export const { useAction, usePodState } = createPodHooks<PodOwner>({
   events: { onEvent, onReset },
   refusalOf,

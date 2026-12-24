@@ -2,13 +2,27 @@
 /**
  * Cairn's small-dollar lending screens (flows.md section 4), for Maya: her pod and the credentials
  * the issuers wrote into it, the threshold proofs to two lenders (made on this device), her grants
- * with the withdrawal that ends Finchly's access, and the journey ledger with totals counted from
+ * with the withdrawal that ends Finchly's access, and the access log with totals counted from
  * the pod's request log.
  */
 import "./lending.css";
 import { ORGS } from "@mortgage/content/orgs";
-import { PERSON } from "@mortgage/content/small-dollar-lending/facts";
-import { isLendingGrantCode, LENDING_GRANTS } from "@mortgage/content/small-dollar-lending/grants";
+import {
+  APPLICATION,
+  CREDIT,
+  CREDIT_AFTER,
+  DEMO,
+  LOAN,
+  POLICY,
+  usd,
+} from "@mortgage/content/small-dollar-lending/facts";
+import {
+  CREDENTIAL_PATHS,
+  DOCUMENT_PATHS,
+  type FinchlyGrant,
+  isLendingGrantCode,
+  LENDING_GRANTS,
+} from "@mortgage/content/small-dollar-lending/grants";
 import { type LendingTotals, lendingTotals } from "@mortgage/content/small-dollar-lending/ledger";
 import {
   SMALL_DOLLAR_DRAWERS,
@@ -23,7 +37,6 @@ import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet } from "../../runtime.tsx";
@@ -35,24 +48,23 @@ const BACK = { href: "/lending", label: "Your data vault" };
 
 const orgName = (slug: string) => (isOrgSlug(slug) ? ORGS[slug].organisation : slug);
 
-function Nav() {
-  const links: [string, string][] = [
-    ["/lending", "Your data vault"],
-    ["/lending/sharing", "Grants"],
-    ["/lending/ledger", "Journey ledger"],
-  ];
-  return (
-    <nav aria-label="Small-dollar lending" className="sd-nav">
-      {links.map(([href, label]) => (
-        <Link key={href} href={href}>
-          {label}
-        </Link>
-      ))}
-      {/* The prove screen is served cross-origin isolated: reach it with a full navigation. */}
-      <a href={appUrl("wallet", "lending/prove")}>Prove to lenders</a>
-    </nav>
-  );
-}
+const RECORD_NAMES: Readonly<Record<string, string>> = {
+  [CREDENTIAL_PATHS.cashFlow]: "Bank account summary",
+  [CREDENTIAL_PATHS.creditSummary]: "Credit summary",
+  [CREDENTIAL_PATHS.identity]: "Identity",
+  [CREDENTIAL_PATHS.income]: "Employment and income",
+  [CREDENTIAL_PATHS.repayment]: "Repayment history",
+};
+
+const DRAWER_NOTES: Readonly<Record<string, string>> = {
+  "/banking/": "Where to pay you",
+  "/consents/": "What you agreed to, and when",
+  "/credentials/": "Signed records about you",
+  "/inbox/": "Requests to you",
+  "/loans/": "Offers, decisions, disclosures",
+  "/policies/": "Who may do what",
+  "/profile/": "Your name and public profile",
+};
 
 /** Step 1 (and every issuer step after it): Maya's pod, its drawers and its credentials. */
 export function LendingHome() {
@@ -65,26 +77,28 @@ export function LendingHome() {
   return (
     <Screen title="Your data vault" page="Your data vault">
       {vault.error !== undefined ? <Problem error={vault.error} /> : null}
-      {data === undefined && vault.error === undefined ? <Loading what="your data vault" /> : null}
+      {data === undefined && vault.error === undefined ? <Loading what="your records" /> : null}
       {data !== undefined ? (
         <>
-          <p className="muted small">
-            {PERSON.name}'s data vault. Organisations write into it under a slot you approve;
-            lenders read only what you grant.
-          </p>
-          <section className="card" aria-labelledby="sd-drawers">
-            <h2 id="sd-drawers">Drawers</h2>
-            <ul className="sd-drawers" data-testid="sd-drawers">
-              {SMALL_DOLLAR_DRAWERS.map((drawer) => (
-                <li key={drawer.path}>
-                  {drawer.label}
-                  <span className="muted small">{drawer.path}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {data.cards.length === 0 ? (
+            <section className="card sd-need" aria-labelledby="sd-need">
+              <h2 id="sd-need">What Maya needs</h2>
+              <p>
+                <strong>{usd(LOAN.amountFinancedUsd)} this week</strong> for a{" "}
+                {APPLICATION.purpose.toLowerCase()}. She drives to work.
+              </p>
+              <p className="muted small">
+                Lenders will ask who she is, what she earns, how her account runs and what her
+                credit file says. Four organisations hold the answers. Next, each adds its own.
+              </p>
+            </section>
+          ) : null}
           <section className="card" aria-labelledby="sd-credentials">
-            <h2 id="sd-credentials">Credentials</h2>
+            <h2 id="sd-credentials">
+              {data.cards.length === 0
+                ? "Records in your vault"
+                : `${data.cards.length} records in your vault`}
+            </h2>
             {data.cards.length === 0 ? (
               <Empty>None yet. Your credentials drawer is empty.</Empty>
             ) : (
@@ -93,21 +107,32 @@ export function LendingHome() {
                   <li key={card.path} className="sd-credential">
                     <OrgBadge slug={card.issuer as OrgSlug} />
                     <div>
-                      <strong>{orgName(card.issuer)}</strong>
+                      <strong>{RECORD_NAMES[card.path] ?? "Record"}</strong>
                       {card.lines.map((line) => (
                         <p key={line} className="small">
                           {line}
                         </p>
                       ))}
+                      <p className="small muted">Signed by {orgName(card.issuer)}</p>
                     </div>
                   </li>
                 ))}
               </ul>
             )}
           </section>
+          <section className="card" aria-labelledby="sd-drawers">
+            <h2 id="sd-drawers">Drawers</h2>
+            <ul className="sd-drawers" data-testid="sd-drawers">
+              {SMALL_DOLLAR_DRAWERS.map((drawer) => (
+                <li key={drawer.path}>
+                  {drawer.label}
+                  <span className="muted small">{DRAWER_NOTES[drawer.path]}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         </>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -139,7 +164,6 @@ export function LendingProve() {
   const [proved, setProved] = useState<Record<string, boolean>>({});
   const ready =
     questions.data?.every((row) => row.statements.every((statement) => statement.ready)) === true;
-  const isolated = globalThis.crossOriginIsolated === true;
 
   const prove = async () => {
     setState("proving");
@@ -160,12 +184,12 @@ export function LendingProve() {
   return (
     <Screen title="Prove to two lenders" page="Prove to lenders" back={BACK}>
       <p className="lede">
-        Finchly and Alder Bank each ask a few questions. Cairn answers each with a proof made on
-        this device: a lender learns yes or no and who vouches for it, never the figure.
+        Finchly and Alder Bank ask whether you meet their minimums. Cairn answers yes or no, with a
+        proof made on this device. They learn who vouches for the answer, never the figure.
       </p>
       {questions.error !== undefined ? <Problem error={questions.error} /> : null}
       {questions.data === undefined && questions.error === undefined ? (
-        <Loading what="your proof anchors" />
+        <Loading what="your records" />
       ) : null}
       {questions.data?.map((row) => (
         <section key={row.lender} className="card" aria-labelledby={`sd-asks-${row.lender}`}>
@@ -178,16 +202,17 @@ export function LendingProve() {
                 <span>{statement.label}?</span>
                 <span className="muted small">
                   {statement.ready
-                    ? `Anchor signed by ${orgName(statement.issuer ?? "")}`
-                    : "No anchor in your data vault yet"}
+                    ? `${proved[row.lender] ? "Yes. " : ""}Vouched for by ${orgName(statement.issuer ?? "")}`
+                    : "No record for this in your data vault yet"}
                 </span>
               </li>
             ))}
           </ul>
           {proved[row.lender] ? (
             <p className="sd-yes" data-testid={`sd-proved-${row.lender}`}>
-              Checked by {ORGS[row.lender].short}: yes to every question. Quote kept in its own
-              vault.
+              {row.lender === "fintech-lender"
+                ? `Quote: ${usd(LOAN.amountFinancedUsd)} over ${LOAN.termMonths} months, ${usd(LOAN.paymentAmountUsd, true)} every two weeks, ${LOAN.annualPercentageRate}% APR.`
+                : `Pre-qualified for ${usd(LOAN.amountFinancedUsd)}, subject to a credit check.`}
             </p>
           ) : null}
         </section>
@@ -197,92 +222,209 @@ export function LendingProve() {
         type="button"
         className="button primary wide"
         data-tour="wallet-lending-prove"
-        disabled={!ready || state === "proving" || state === "granting"}
+        disabled={!ready || state !== "idle"}
         onClick={prove}
       >
         {state === "proving"
           ? "Making proofs on this device…"
           : state === "granting"
-            ? "Recording grant A1…"
-            : "Prove to two lenders"}
+            ? "Recording your credit check permission…"
+            : state === "done"
+              ? "✓ Two quotes received"
+              : "Prove to two lenders"}
       </button>
       <p className="small muted" role="status">
         {state === "done"
-          ? `Done. Two quotes, nothing handed over. Grant A1 lets Quillon answer Alder's credit check: ${LENDING_GRANTS.A1.description.toLowerCase()}.`
-          : `This page proves with ${isolated ? "several threads" : "one thread"}.`}
+          ? "Neither lender saw your income, your score or a transaction. Each does know which data vault answered. You also let Quillon answer Alder's credit check, and Alder deliver its decision to your vault."
+          : "Making the proofs takes a few seconds."}
       </p>
-      <Nav />
     </Screen>
   );
 }
 
 type GrantRow = Awaited<ReturnType<Awaited<ReturnType<typeof journey>>["readGrants"]>>[number];
 
-/** Steps 7 to 12 from Maya's side: every grant, and the withdrawal of Finchly's. */
+const STATE_WORDS: Readonly<Record<string, string>> = {
+  active: "Has access",
+  expired: "Ended",
+  revoked: "Withdrawn",
+};
+
+function stateOf(row: GrantRow): string {
+  // A payout permission that ran out unread is "expired" too: only the "used" record says used.
+  if (row.used) return "Used once, closed";
+  if (row.code === "L2" && row.state === "expired") return "Ended, no use on record";
+  if (row.state === "active" && !row.reads) return "Can add, not read";
+  return STATE_WORDS[row.state] ?? row.state;
+}
+
+/** Where Maya stood when she applied, and where she stands now the loan is repaid. */
+function Position() {
+  const rows: [string, string, string][] = [
+    ["Credit score*", String(CREDIT.creditScoreValue), String(CREDIT_AFTER.creditScoreValue)],
+    [
+      `Score-only lender (cut-off ${POLICY.bureauMinimumScore})`,
+      "Declined",
+      CREDIT_AFTER.creditScoreValue >= POLICY.bureauMinimumScore ? "Over the line" : "Declined",
+    ],
+    ["Accounts on her file", String(CREDIT.tradeLines), String(CREDIT_AFTER.tradeLines)],
+    ["Length of history", `${CREDIT.historyMonths} months`, `${CREDIT_AFTER.historyMonths} months`],
+    [
+      "Payments she can prove herself",
+      "None",
+      `${LOAN.numberOfPayments} of ${LOAN.numberOfPayments} on time`,
+    ],
+  ];
+  return (
+    <section className="card sd-position" aria-labelledby="sd-position" data-testid="sd-position">
+      <h2 id="sd-position">Maya, a year on</h2>
+      <table>
+        <thead>
+          <tr>
+            <td />
+            <th scope="col">Applying</th>
+            <th scope="col">Today</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([label, before, after]) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              <td>{before}</td>
+              <td>
+                <strong className="sd-after">{after}</strong>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="small muted">
+        *From Quillon's updated file. Illustrative: a real score can also dip when a loan opens or
+        closes. She paid {usd(LOAN.financeChargeUsd, true)} for the loan.
+      </p>
+    </section>
+  );
+}
+
+/** Has Finchly asked for the loan papers since the withdrawal, and been refused? */
+function useFinchlyRefused(): boolean {
+  return useLog().some(
+    (entry) =>
+      entry.source === "pod" &&
+      entry.pod === SMALL_DOLLAR_HOLDER.id &&
+      entry.kind === "denied" &&
+      entry.actor.org === "fintech-lender" &&
+      entry.path.endsWith(DOCUMENT_PATHS.disclosure),
+  );
+}
+
+const isFinchly = (code: string): code is FinchlyGrant => code === "L1" || code === "L3";
+
+/**
+ * Steps 7 to 12 from Maya's side: every permission, and the withdrawal of Finchly's two: the one to
+ * decide (30 days) and the one to look after the loan.
+ */
 export function LendingSharing() {
   const { run } = useWallet();
   const grants = usePodData(async (world) => (await journey()).readGrants(world));
-  const [state, setState] = useState<{ running: boolean; error?: unknown; done?: boolean }>({
-    running: false,
-  });
+  const refused = useFinchlyRefused();
+  const [state, setState] = useState<{ running: boolean; error?: unknown }>({ running: false });
   const rows: GrantRow[] = grants.data ?? [];
-  const withdraw = () => {
+  const servicing = rows.find((row) => row.code === "L3");
+  const deciding = rows.find((row) => row.code === "L1");
+  const withdrawn = servicing?.state === "revoked";
+  // Quillon has no updated file to show before the loan is repaid, and asking it is refused.
+  const updated = usePodData(
+    async (world) => (withdrawn ? (await journey()).readUpdatedFile(world) : undefined),
+    [withdrawn],
+  );
+  const readers = rows.filter((row) => row.reads && row.state === "active");
+  const others = rows
+    .filter((row) => !readers.includes(row))
+    .sort((a, b) => Number(isFinchly(b.code)) - Number(isFinchly(a.code)));
+  const withdraw = (code: FinchlyGrant) => {
     setState({ running: true });
-    run(async (world) => (await journey()).withdrawFinchly(world)).then(
-      () => setState({ done: true, running: false }),
+    run(async (world) => (await journey()).withdrawFinchly(world, code)).then(
+      () => setState({ running: false }),
       (error: unknown) => setState({ error, running: false }),
     );
   };
+  const card = (row: GrantRow) => {
+    const spec = isLendingGrantCode(row.code) ? LENDING_GRANTS[row.code] : undefined;
+    const to = spec !== undefined && isOrgSlug(spec.to) ? spec.to : undefined;
+    return (
+      <li key={row.code} className="card" data-testid={`sd-grant-${row.code.toLowerCase()}`}>
+        <div className="sd-grant-head">
+          {to === undefined ? null : <OrgBadge slug={to} />}
+          <strong>{to === undefined ? "Organisation" : ORGS[to].organisation}</strong>
+          <span className={`sd-state sd-state-${row.state}`}>{stateOf(row)}</span>
+        </div>
+        <p className="small">{spec?.description}.</p>
+        <p className="small muted">
+          {row.state === "active" ? `${spec?.endLabel}.` : `Closed on ${row.since}.`}
+        </p>
+        {isFinchly(row.code) && row.state === "active" ? (
+          <button
+            type="button"
+            className="button revoke"
+            {...(row.code === "L3" ? { "data-tour": "wallet-lending-revoke-finchly" } : {})}
+            disabled={state.running}
+            onClick={() => isFinchly(row.code) && withdraw(row.code)}
+          >
+            {state.running
+              ? "Withdrawing…"
+              : row.code === "L3"
+                ? "Withdraw Finchly's access"
+                : "Stop Finchly reading these now"}
+          </button>
+        ) : null}
+      </li>
+    );
+  };
   return (
-    <Screen title="Grants" page="Lending grants" back={BACK}>
+    <Screen title="Who has access" page="Who has access" back={BACK}>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
-        <Loading what="your grants" />
+        <Loading what="your permissions" />
       ) : null}
       {grants.data !== undefined && rows.length === 0 ? (
-        <Empty>No organisation holds a grant yet.</Empty>
+        <Empty>
+          You have not shared anything yet.{" "}
+          <a href={appUrl("wallet", "lending", { step: "vault", tour: DEMO })}>
+            Start Maya's story from the beginning
+          </a>
+        </Empty>
       ) : null}
-      <ul className="sd-grants">
-        {rows.map((row) => {
-          const spec = isLendingGrantCode(row.code) ? LENDING_GRANTS[row.code] : undefined;
-          const to = spec !== undefined && isOrgSlug(spec.to) ? spec.to : undefined;
-          return (
-            <li key={row.code} className="card" data-testid={`sd-grant-${row.code.toLowerCase()}`}>
-              <div className="sd-grant-head">
-                {to === undefined ? null : <OrgBadge slug={to} />}
-                <strong>{to === undefined ? row.code : ORGS[to].organisation}</strong>
-                <span className="sd-code">{row.code}</span>
-                <span className={`sd-state sd-state-${row.state}`}>{row.state}</span>
-              </div>
-              <p className="small">
-                {spec?.description} · {spec?.endLabel}
-              </p>
-              {row.code === "L1" && row.state === "active" ? (
-                <button
-                  type="button"
-                  className="button revoke"
-                  data-tour="wallet-lending-revoke-finchly"
-                  disabled={state.running}
-                  onClick={withdraw}
-                >
-                  Withdraw Finchly
-                </button>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-      {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done ? (
-        <div className="notice success" role="status">
-          <strong>Grant withdrawn</strong>
+      {withdrawn ? (
+        <div className="notice success" role="status" data-testid="sd-withdrawn">
+          <strong>
+            {deciding?.state === "active"
+              ? "You withdrew one of Finchly's two permissions"
+              : "Finchly's access has ended"}
+          </strong>
           <p>
-            Finchly Loans can no longer read anything in your data vault. The withdrawal is in your
-            consent records, and Finchly has been told.
+            {refused
+              ? "Finchly's system has already asked for the loan papers again. Your data vault refused."
+              : "Finchly can no longer open the loan papers in your data vault, and has been told."}{" "}
+            {deciding === undefined
+              ? null
+              : deciding.state === "active"
+                ? "It can still read the records it decides on, until that permission ends."
+                : `Its permission to read your identity, income and bank records closed on ${deciding.since}.`}
           </p>
         </div>
       ) : null}
-      <Nav />
+      {withdrawn && updated.data !== undefined ? <Position /> : null}
+      {state.error !== undefined ? <Problem error={state.error} /> : null}
+      {rows.length > 0 ? (
+        <>
+          <h2 className="sd-group">Can open records now</h2>
+          {readers.length === 0 ? <Empty>No organisation.</Empty> : null}
+          <ul className="sd-grants">{readers.map(card)}</ul>
+          <h2 className="sd-group">Everyone else you dealt with</h2>
+          <ul className="sd-grants">{others.map(card)}</ul>
+        </>
+      ) : null}
     </Screen>
   );
 }
@@ -335,7 +477,7 @@ function Totals({ totals }: { totals: LendingTotals }) {
   );
 }
 
-/** The journey ledger, with totals counted from the same log. */
+/** The access log, with totals counted from the same log. */
 export function LendingLedger() {
   const entries = useLog();
   const totals = lendingTotals(entries);
@@ -379,14 +521,13 @@ export function LendingLedger() {
     pushed.current = entries.length;
   }, [entries]);
   return (
-    <Screen title="Journey ledger" page="Lending journey ledger" back={BACK}>
+    <Screen title="Access log" page="Access log" back={BACK}>
       <p className="muted small">
-        Counted from the vault's request log, not typed in: who wrote into your data vault, who read
-        it, and the grant that allowed each read.
+        Counted from the log this demo keeps of every request to the vault: who added to your data
+        vault, who read from it, and the permission that allowed each read.
       </p>
       <Totals totals={totals} />
       <div ref={mount} className="sd-ledger" data-tour="sd-journey-ledger" />
-      <Nav />
     </Screen>
   );
 }

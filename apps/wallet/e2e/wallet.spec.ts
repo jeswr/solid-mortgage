@@ -495,3 +495,61 @@ test("holders: one wallet shows Alex's, Maya's, Rosa's and Northwind's pods, eac
   await expect(page.locator(".drawers > li").filter({ hasText: "Credentials" })).toBeVisible();
   expect(new URL(page.url()).searchParams.has("holder")).toBe(false);
 });
+
+// A demo's screens and guide are separate files. One that did not arrive left an empty page, with
+// no banner to say that Cairn is fictional.
+test("a screen or a guide that cannot be fetched leaves the banner and a Reload button", async ({
+  page,
+}) => {
+  const banner = page.getByRole("region", { name: "About this demo" });
+  for (const [blocked, path] of [
+    ["**/wallet/assets/MotorClaim-*.js", "./claim"],
+    ["**/wallet/assets/mount-*.js", "./lending"],
+  ] as const) {
+    let aborted = 0;
+    await page.route(blocked, (route) => {
+      aborted++;
+      return route.abort();
+    });
+    await page.goto(path);
+    const reload = page.getByRole("button", { name: "Reload" });
+    await expect(reload).toBeVisible();
+    expect(aborted, `${blocked} was asked for`).toBeGreaterThan(0);
+    await expect(banner).toBeVisible();
+    await expectAxeClean(page);
+    await page.unroute(blocked);
+    await reload.click();
+    await expect(reload).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Wallet" })).toBeVisible();
+    await expect(page.locator("solid-lens")).toBeAttached();
+  }
+});
+
+// The menu and the screens followed the link; the guide, the Lens and the holder stayed behind.
+test("a link to another demo's page is a full page load, for that demo's own holder", async ({
+  page,
+}) => {
+  const demo = () =>
+    page.evaluate(
+      () => (window as unknown as { __demo?: { state(): { step: string } } }).__demo?.state()?.step,
+    );
+  await page.goto("./?tour=motor-claim");
+  await expect.poll(demo).toBeDefined();
+  const first = await demo();
+  await page.evaluate(() => Object.assign(window, { __sameLoad: true }));
+  await page.getByRole("link", { name: "Documents" }).click();
+  await expect(page).toHaveURL(/\/wallet\/documents$/);
+  await expect.poll(() => page.evaluate(() => "__sameLoad" in window)).toBe(false);
+  await expect.poll(demo).toBeDefined();
+  expect(await demo()).not.toBe(first);
+  // Within the mortgage the same menu stays in the page.
+  await page.evaluate(() => Object.assign(window, { __sameLoad: true }));
+  await page.getByRole("link", { name: "Inbox" }).click();
+  await expect(page).toHaveURL(/\/wallet\/inbox/);
+  expect(await page.evaluate(() => "__sameLoad" in window)).toBe(true);
+
+  // Maya's demo has only Maya in it, whoever the address names.
+  await page.goto("./lending?holder=alex");
+  await expect(page.getByText("Signed in as Maya Torres").first()).toBeVisible();
+  await expect(page).not.toHaveURL(/holder=/);
+});

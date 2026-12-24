@@ -1,65 +1,62 @@
 ---
 title: Verified once, accepted twice
 script: Reusable KYC
-target: 2:50 · about 370 words
+target: 2:00 · about 300 words
 steps: attestation, card-consent, card-verify, not-shared, used-up, reissue, ledger
-note: provisional until the apps exist. Check the reliance wording against 31 CFR 1020.220(a)(6) before recording.
 ---
-<!-- AUTHORED-BY Claude Fable 5.2 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
+<!-- AUTHORED-BY Claude Opus 5.6 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
 <!-- Spoken words must stay equal to docs/rebuild/video-scripts.md: `record.ts --check` compares them. -->
 
 ## The same checks, again {#intro}
 
 [do: card title]
-When Alex opened a bank account, the bank checked who they were. Now Alex wants a credit card from another company, which must run its own checks.
+Alex wants a new credit card. Alex's bank has already checked the ID, the address and the tax number, but none of that helps the card issuer.
 
 [do: card twice]
-Usually that means the same passport, the same proof of address, and another copy of both. Here, Alex keeps personal data in a data vault: a Solid pod that Alex controls, acting as a vault.
+So it starts from scratch, and ends up looking after one more copy of somebody's passport.
 
 ## What the bank can say {#attest}
 
 [do: step attestation]
 [do: act]
-Alex asks the bank for a statement of what it verified: which checks, by what method, and when. The statement is signed, and holds no images of documents. It goes into Alex's vault.
+Here, the bank puts its checks in writing. It signs a statement of what it looked at and when, and leaves out any picture of the ID. That goes into Alex's data vault, which is built on Solid, an open web standard. Alex controls it, and nobody else can read it yet.
 
 ## One read {#apply}
 
 [do: step card-consent]
-The card company offers a choice: fill in the form, or use a verified identity.
+Alex could still send the card issuer photos. It's quicker to use what the bank already knows.
 
 [do: act]
-Alex grants it one record, to be read once, within the hour. It is the narrowest grant in these demos.
+Alex approves that in a wallet. The issuer may read the one statement, once, within the hour.
 
 [do: step card-verify]
 [do: act]
-The card company reads the statement and checks three things: the signature, that the statement has not been withdrawn, and that the bank is on its list of issuers it has an agreement with.
-
-[do: ring-lens last]
-That agreement matters. One institution may rely on another's checks only under conditions, and the list stands for those conditions.
+The form fills itself in. Before that, the issuer checked that the bank really signed the statement and hasn't withdrawn it, and that it's about Alex.
 
 [do: step not-shared]
-[do: lens not-shared]
-The card company did not see the identity document, the bank account, or anything else in the vault.
+It also checked for a reliance agreement, because US rules expect a contract before one bank leans on another's checks. The issuer still asks for the tax number, screens for sanctions and makes its own credit decision.
 
 ## Used once {#revoke}
 
 [do: step used-up]
 [do: act]
-If it asks again, the vault refuses. A one-time grant is used up.
+If it tries to look again, the vault says no. Alex only agreed to one read.
 
 [do: step reissue]
-Later, Alex loses the identity document.
+The next day, Alex loses the ID.
 
 [do: act]
-The bank withdraws its statement and issues a new one. Anyone checking the old statement will see that it no longer stands.
+The bank checks the replacement, signs a new statement and withdraws the old one.
+
+[do: open card-issuer /apply]
+The issuer finds out straight away, and holds the application until it has a valid one.
 
 ## Two kinds of withdrawal {#ledger}
 
 [do: step ledger]
-[do: lens totals]
-One set of checks, two institutions, one read. And two ways to take something back: the owner withdraws access, and the issuer withdraws its word.
+So an issuer can identify a customer without asking for a single photo of an ID, and it hears when something changes. For Alex, there's one less copy of that ID out in the world.
 
 [do: card join]
-To work on reusable identity with other EDMA members, join the Solid Community of Practice.
+If you'd like to work on this with other EDMA members, come along to the Solid Community of Practice.
 
 [pause: 2.5]

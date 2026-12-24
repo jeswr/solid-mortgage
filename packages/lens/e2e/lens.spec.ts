@@ -30,6 +30,16 @@ const step = (page: Page, id: string, index: number, extra: Record<string, unkno
     extra,
   ] as const);
 
+/** Open the detail (map, chips, log) the way a visitor does; it is closed beside a step. */
+async function openDetail(page: Page) {
+  const toggle = page.getByRole("button", { name: "Show the detail" });
+  await toggle.click();
+  await expect(page.getByRole("button", { name: "Hide the detail" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+}
+
 async function shot(page: Page, info: TestInfo, name: string) {
   await info.attach(name, {
     body: await page.locator("solid-lens").screenshot(),
@@ -57,6 +67,7 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
 
   await step(page, "certify", 1);
   await through(page, 1);
+  await openDetail(page);
   await expect(svg).toHaveAttribute("data-last", "grant");
   await expect(svg.locator('.edge[data-org="payroll"]')).toHaveAttribute("data-state", "active");
   await expect(svg.locator('.drawer[data-path="/certificates/"]')).toHaveAttribute(
@@ -112,8 +123,8 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
 
   await through(page, 17);
   await expect(svg).toHaveAttribute("data-last", "denied");
-  await expect(svg.locator(".wall-403")).toHaveText("403");
-  await expect(thisStep(page).locator('[data-kind="denied"]')).toContainText("refused (403)");
+  await expect(svg.locator(".wall-refused")).toHaveText("refused");
+  await expect(thisStep(page).locator('[data-kind="denied"]')).toContainText("· refused");
   await expect(thisStep(page).locator('[data-kind="denied"]')).toContainText(
     "no rule in force covers it",
   );
@@ -152,15 +163,18 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
   await step(page, "retry", 7);
   await through(page, 21);
   const compare = page.locator('solid-lens [data-pinned="compare"]');
-  await expect(compare.locator(".ok")).toContainText("200");
-  await expect(compare.locator(".ok")).toContainText("Allowed by T2");
-  await expect(compare.locator(".no")).toContainText("403");
+  await expect(compare.locator(".ok")).toContainText("Allowed");
+  await expect(compare.locator(".ok")).toContainText("by T2");
+  await expect(compare.locator('.ok[data-status="200"]')).toHaveCount(1);
+  await expect(compare.locator(".no")).toContainText("Refused");
+  await expect(compare.locator('.no[data-status="403"]')).toHaveCount(1);
+  await expect(compare).not.toContainText(/\b(200|403)\b/);
   await expect(compare.locator(".no")).toContainText(/grant withdrawn (just now|\d+ seconds? ago)/);
-  await expect(compare.locator("[data-caveat]")).toHaveText(
-    "Fernhollow still holds the copies it was given and any records it must keep. What has ended is its access to Alex's data at source.",
+  await expect(page.locator("solid-lens .where [data-caveat]")).toHaveText(
+    "Fernhollow still holds the copies it was given and any records it must keep. What has ended is its access to Alex's data vault.",
   );
   await expect(thisStep(page).locator('[data-kind="denied"]')).toContainText(
-    "Fernhollow tried to read Route plan · refused (403)",
+    "Fernhollow tried to read Route plan · refused",
   );
   await shot(page, info, "revoke beat: before and after");
 });
@@ -178,19 +192,19 @@ test("a host-supplied caveat replaces the default", async ({ page }) => {
   );
 });
 
-test("a refusal shows 403 in text as well as the animation", async ({ page }) => {
+test("a refusal is said in words as well as the animation", async ({ page }) => {
   await open(page);
   await through(page, 16, true);
   await step(page, "cover", 4);
   const before = Number(await map(page).getAttribute("data-travels"));
   await through(page, 17);
-  await expect(thisStep(page).locator('[data-kind="denied"]')).toContainText("403");
-  await expect(page.locator("solid-lens .map-caption")).toHaveText("refused: 403");
+  await expect(thisStep(page).locator('[data-kind="denied"]')).toContainText("refused");
+  await expect(page.locator("solid-lens .map-caption")).toHaveText("refused");
   await expect
     .poll(async () => Number(await map(page).getAttribute("data-travels")))
     .toBeGreaterThan(before);
   await expect(page.locator("solid-lens [aria-live=polite]")).toContainText(
-    "Ridgeline tried to read Wilderness first-aid certificate · refused (403)",
+    "Ridgeline tried to read Wilderness first-aid certificate · refused",
   );
 });
 
@@ -219,6 +233,8 @@ test.describe("accessibility", () => {
     await open(page, "?replay=1&popout=1");
     await step(page, "retry", 7, { done: true });
     await axe(page);
+    await openDetail(page);
+    await axe(page);
     for (const tab of ["Grants", "Not shared", "Raw"]) {
       await page.locator("solid-lens [role=tab]", { hasText: tab }).click();
       await axe(page);
@@ -240,13 +256,15 @@ test.describe("accessibility", () => {
     await expect(lens).toHaveAttribute("layout", "sheet");
     await expect(lens).toHaveAttribute("collapsed", "");
     // Room for the step's whole title and its buttons.
-    expect((await lens.boundingBox())?.height).toBe(158);
+    expect((await lens.boundingBox())?.height).toBe(184);
     await expect(page.locator("solid-lens .peek-title")).toContainText("Step 7 of 7");
     await axe(page);
     await page.locator("solid-lens .bar button[aria-expanded=false]").click();
     await expect(lens).not.toHaveAttribute("collapsed", "");
     const box = await lens.boundingBox();
     expect(box?.width).toBe(390);
+    await axe(page);
+    await openDetail(page);
     await axe(page);
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(width).toBeLessThanOrEqual(390);
@@ -257,6 +275,10 @@ test.describe("accessibility", () => {
   }) => {
     await open(page, "?replay=1");
     await step(page, "permit", 3);
+    const toggle = page.getByRole("button", { name: "Show the detail" });
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Hide the detail" })).toBeFocused();
     await page.locator("solid-lens [role=tab]", { hasText: "This step" }).focus();
     await page.keyboard.press("ArrowRight");
     await expect(page.locator("solid-lens [role=tab][aria-selected=true]")).toHaveText("Grants");
@@ -292,6 +314,7 @@ test.describe("accessibility", () => {
       "aria-label",
       /The Grants tab holds the same information as a table/,
     );
+    await openDetail(page);
     await page.locator("solid-lens .map-alt button").click();
     await expect(page.locator("solid-lens [role=tab][aria-selected=true]")).toHaveText("Grants");
   });
@@ -301,6 +324,7 @@ test("the journey ledger totals equal counts computed in the test, and export as
   page,
 }, info) => {
   await open(page, "?replay=1");
+  await openDetail(page);
   await page.locator("solid-lens .ledger-link").click();
   const dialog = page.locator("solid-lens dialog.ledger-dialog");
   await expect(dialog).toBeVisible();
@@ -377,7 +401,7 @@ test("the journey ledger totals equal counts computed in the test, and export as
   expect(csv).toContain("Itinerary,Route plan,/itinerary/route-plan,");
 
   await axe(page);
-  await dialog.getByRole("button", { name: "Close the ledger" }).click();
+  await dialog.getByRole("button", { name: "Close the log" }).click();
   await expect(dialog).toBeHidden();
 });
 
@@ -419,7 +443,7 @@ test("runtime notices, a one-time closure, change history and the examiner view,
     "true",
   );
   await expect(dialog.locator("table.register")).toBeHidden();
-  await dialog.getByRole("button", { name: "Close the ledger" }).click();
+  await dialog.getByRole("button", { name: "Close the log" }).click();
 });
 
 test("a resource card shows who wrote each version", async ({ page }) => {
@@ -473,6 +497,52 @@ test("the step card emits tour events and reads Skip until the step is done", as
   );
 });
 
+test("the default is the step, its button and one line; the detail stays as the visitor left it", async ({
+  page,
+}, info) => {
+  await open(page);
+  await through(page, 19, true);
+  await step(page, "retry", 7);
+  const lens = page.locator("solid-lens");
+  const refused = lens.locator(".where .lens-refusal");
+  await expect(lens.getByRole("button", { name: "Do it for me" })).toBeVisible();
+  await expect(
+    lens.getByRole("heading", { name: "What Solid does here once this step is done" }),
+  ).toBeVisible();
+  await expect(lens.locator(".headline")).toBeVisible();
+  for (const hidden of [".map-zone", ".chips", "[role=tablist]", ".ledger-link"])
+    await expect(lens.locator(hidden)).toBeHidden();
+  await expect(refused).toHaveCount(0);
+  // The proof the demos turn on needs no detail opened.
+  await through(page, 21);
+  await expect(refused).toBeVisible();
+  await expect(refused).toContainText("Refused. Fernhollow tried to read Route plan");
+  await expect(refused).toBeInViewport({ ratio: 1 });
+  await expect(lens.locator(".where [data-caveat]")).toBeInViewport({ ratio: 1 });
+  await shot(page, info, "refusal, detail closed");
+  await axe(page);
+
+  await openDetail(page);
+  await step(page, "certify", 1);
+  await expect(map(page)).toBeVisible();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
+  await step(page, "permit", 3);
+  await expect(map(page)).toBeVisible();
+  await page.getByRole("button", { name: "Hide the detail" }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
+  await step(page, "permit", 3);
+  await expect(map(page)).toBeHidden();
+  // The recorder and the end-to-end suite ask for a view by name: it shows, and is not a choice.
+  await page.evaluate(() => window.harness.lens.view("grants"));
+  await expect(page.locator("solid-lens [role=tab][aria-selected=true]")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
+  await step(page, "permit", 3);
+  await expect(map(page)).toBeHidden();
+});
+
 test("free play hides the step card and describes the latest activity", async ({ page }) => {
   await open(page, "?replay=1");
   await page.evaluate(() => window.harness.free());
@@ -492,6 +562,7 @@ test("pop-out layout fills its window", async ({ page }) => {
 test("a resource card says what a credential proves and who can read it now", async ({ page }) => {
   await open(page);
   await step(page, "permit", 3);
+  await openDetail(page);
   await through(page, 8);
   await thisStep(page)
     .locator("button.entry", { hasText: "Fernhollow read Wilderness first-aid certificate" })
@@ -507,20 +578,19 @@ test("a resource card says what a credential proves and who can read it now", as
   );
 });
 
-test("the withdrawal card stays for the next step only; the before/after card for its own step", async ({
+test("the withdrawal card and the before/after card each show in their own step only", async ({
   page,
 }) => {
   await open(page);
   await through(page, 19, true);
   await step(page, "withdraw", 6);
+  await openDetail(page);
   await through(page, 20);
   const revoked = page.locator('solid-lens [data-pinned="revoked"]');
   await expect(revoked).toBeVisible();
+  // Over the next step it read as that step's news.
   await step(page, "retry", 7);
-  await expect(revoked).toContainText("Next: see what Fernhollow gets now.");
-  await step(page, "certify", 1);
   await expect(revoked).toHaveCount(0);
-  await step(page, "retry", 7);
   await through(page, 21);
   await expect(page.locator('solid-lens [data-pinned="compare"]')).toBeVisible();
   await step(page, "certify", 1);
@@ -585,4 +655,43 @@ test("a burst of live entries, one per task, is drawn once per frame and loses n
   // ...drawn in far fewer passes than there were entries (once per frame, not once per entry).
   expect(result.rebuilds).toBeGreaterThan(0);
   expect(result.rebuilds).toBeLessThan(burst / 4);
+});
+
+test("the ledger reads comfortably at 390 px: names for records, a card for each request", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "?replay=1");
+  await page.locator("solid-lens .bar button[aria-expanded=false]").click();
+  await openDetail(page);
+  await page.locator("solid-lens .ledger-link").click();
+  const dialog = page.locator("solid-lens dialog.ledger-dialog");
+  const matrix = dialog.locator("table.matrix");
+  await expect(matrix.locator('tbody th[scope="row"]').first()).toBeVisible();
+  // Paths are for the CSV: the table names records, and only a hover tells the path.
+  await expect(matrix).not.toContainText("/certificates/");
+  await expect(matrix.locator('th[title="/certificates/first-aid"]')).toHaveText(
+    "Wilderness first-aid certificate",
+  );
+  const label = await matrix.locator('th[title="/certificates/first-aid"]').boundingBox();
+  expect(label?.width).toBeGreaterThan(110);
+  // The caption stays in view while the columns scroll sideways.
+  const cap = await matrix.locator("caption .cap").boundingBox();
+  expect((cap?.x ?? 0) + (cap?.width ?? 999)).toBeLessThanOrEqual(390);
+
+  await dialog.locator('[data-tab="examiner"]').click();
+  const register = dialog.locator("table.register");
+  const wrap = await register.evaluate((el) => {
+    const box = el.parentElement as HTMLElement;
+    return box.scrollWidth - box.clientWidth;
+  });
+  expect(wrap).toBeLessThanOrEqual(1);
+  await expect(register).toContainText("refused");
+  await expect(register).not.toContainText("/certificates/");
+  await expect(register.getByRole("row").nth(1).getByRole("cell").first()).toBeVisible();
+  await info.attach("examiner view at 390 px", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  await axe(page);
 });

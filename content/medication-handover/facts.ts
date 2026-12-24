@@ -69,7 +69,7 @@ export const ADMISSION_LIST: readonly Medicine[] = Object.freeze([
     rxcui: "29046",
   },
   {
-    dosage: "One tablet up to three times a day when needed for pain",
+    dosage: "One tablet up to three times a day when needed for knee pain",
     ingredient: "ibuprofen",
     key: "ibuprofen",
     product: "Ibuprofen 400 mg tablet",
@@ -101,17 +101,26 @@ export interface MedicineChange {
   readonly why: string;
 }
 
-/** What the ward pharmacist reconciles at discharge (step 2): one stopped, one raised, one new. */
+/**
+ * What the ward pharmacist reconciles at discharge (step 2) against the doctor's orders: one
+ * stopped, one raised, one new. The reasons are written so that Rosa and Alex can read them too.
+ *
+ * The ward misses one thing: atorvastatin was started in place of Rosa's old statin, and nobody
+ * recorded a decision on simvastatin, so both stay on the list. Duplications of this kind at
+ * discharge are documented where a ward drug stands in for a home one (Maxwell et al. 2021,
+ * doi:10.1093/ajhp/zxab219). The pharmacist holds the refill, settles it with the hospital
+ * prescriber the same day and tells Rosa which one to take; the practice stops the old one.
+ */
 export const DISCHARGE_CHANGES: readonly MedicineChange[] = Object.freeze([
   {
     kind: "stopped",
     medicine: ADMISSION_LIST[1] as Medicine,
-    why: "Kidney function fell during the stay. Avoid anti-inflammatory painkillers; use acetaminophen for pain.",
+    why: "Kidney function fell during the stay and recovered once ibuprofen was held. Taken with lisinopril it can harm the kidneys. For pain, use acetaminophen instead.",
   },
   {
     kind: "dose-changed",
     medicine: { ...(ADMISSION_LIST[0] as Medicine), product: "Lisinopril 20 mg tablet" },
-    why: "Blood pressure stayed above target on the ward.",
+    why: "Blood pressure stayed too high on 10 mg. Blood test for kidneys and potassium in 1 to 2 weeks.",
   },
   {
     kind: "new",
@@ -122,9 +131,28 @@ export const DISCHARGE_CHANGES: readonly MedicineChange[] = Object.freeze([
       product: "Atorvastatin 40 mg tablet",
       rxcui: "83367",
     },
-    why: "Started after the cardiac assessment, to lower cholesterol.",
+    why: "Cholesterol was still high on her old statin (LDL 118). This is a stronger one.",
   },
 ]);
+
+/**
+ * The pharmacist's call to the hospital prescriber on the discharge day, before she supplies
+ * anything (step 4). What she then tells Rosa goes with the hold, into Rosa's vault, so nobody
+ * takes both statins in the week before the practice takes the old one off the list.
+ */
+export const PRESCRIBER_CALL = Object.freeze({
+  answer:
+    "Atorvastatin replaces simvastatin. She should not take both. Leaving simvastatin on the list was an oversight.",
+  question: "Two statins are on Rosa's list. Should she take both?",
+  time: "3:40 PM",
+  with: "Dr Paul Adeyemi, hospital physician",
+});
+
+/** What Rosa is told, in the pharmacist's words. */
+export const TOLD_ROSA = "Take atorvastatin only. Do not take simvastatin.";
+
+/** The instruction recorded with a held refill: what to take, and who confirmed it. */
+export const HOLD_INSTRUCTION = `${TOLD_ROSA} Confirmed by phone with ${PRESCRIBER_CALL.with}.`;
 
 /** What the practice changes a week later (step 6): the duplicate statin. */
 export const PRACTICE_CHANGE: MedicineChange = Object.freeze({
@@ -133,24 +161,40 @@ export const PRACTICE_CHANGE: MedicineChange = Object.freeze({
   why: "Duplicate statin: atorvastatin, started in hospital, replaces simvastatin.",
 });
 
-/** The allergy on record. */
+/** The allergy on record, as Rosa describes it: the reaction, then how severe it was. */
 export const ALLERGY = Object.freeze({
   ingredient: "amoxicillin",
   key: "amoxicillin",
-  note: "Rash after a course in 2019.",
+  notes: Object.freeze([
+    "Itchy rash five days into a course, 2019.",
+    "Mild: no swelling, no trouble breathing.",
+  ]),
   product: "Amoxicillin",
   rxcui: "723",
 });
 
-/** The clinicians who sign each change (all fictional). */
+/**
+ * The clinicians behind each change (all fictional). In a US hospital a prescriber orders a
+ * change; the ward pharmacist reconciles the list against those orders and records it. In this
+ * demo the community pharmacist may hold a refill, but only a prescriber takes a medicine off
+ * the list.
+ */
 export const CLINICIANS = Object.freeze({
+  hospitalPrescriber: "Dr Paul Adeyemi, hospital physician",
   hospital: "Imani Brooks, ward pharmacist",
   pharmacy: "Grace Liu, pharmacist",
   clinic: "Dr Lena Marsh, family physician",
 });
 
-/** How many tablets the pharmacy supplies per item (a 28-day supply). */
-export const SUPPLY_QUANTITY = 28;
+/** What the pharmacy supplies per item: tablets, and how many days they last. */
+export const SUPPLY: Readonly<Record<MedicineKey, { quantity: number; days: number }>> =
+  Object.freeze({
+    atorvastatin: { days: 30, quantity: 30 },
+    ibuprofen: { days: 30, quantity: 30 },
+    lisinopril: { days: 30, quantity: 30 },
+    metformin: { days: 90, quantity: 180 },
+    simvastatin: { days: 30, quantity: 30 },
+  });
 
 export function medicineOf(key: MedicineKey): Medicine {
   const listed = ADMISSION_LIST.find((medicine) => medicine.key === key);

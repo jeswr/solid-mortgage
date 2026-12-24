@@ -63,18 +63,21 @@ export interface HolderGrant {
   readonly to: Holder;
   /** The organisation's own words for why it keeps the address. */
   readonly use: string;
+  /** What it may do besides reading the address: said wherever Alex approves or reviews it. */
+  readonly also?: string;
   readonly permissions: readonly { paths: readonly string[]; modes: readonly AccessModeName[] }[];
 }
 
 export const HOLDER_GRANTS: Readonly<Record<HolderCode, HolderGrant>> = Object.freeze({
   H1: {
+    also: "Also reads your deed receipt, to check the address, and replaces your licence",
     code: "H1",
     permissions: [
       { modes: ["Read"], paths: [ADDRESS_PATH, RECEIPT_PATH] },
       { modes: ["Write"], paths: [LICENCE_PATH] },
     ],
     to: "state",
-    use: "Driver licence and state tax records",
+    use: "Driver's licence and state tax records",
   },
   H2: {
     code: "H2",
@@ -92,13 +95,13 @@ export const HOLDER_GRANTS: Readonly<Record<HolderCode, HolderGrant>> = Object.f
     code: "H4",
     permissions: [{ modes: ["Read"], paths: [ADDRESS_PATH] }],
     to: "insurer",
-    use: "Car policy garaging address",
+    use: "Car policy: where the car is kept",
   },
   H5: {
     code: "H5",
     permissions: [{ modes: ["Read"], paths: [ADDRESS_PATH] }],
     to: "payroll",
-    use: "Tax forms and payslips",
+    use: "Tax forms and pay stubs",
   },
   H6: {
     code: "H6",

@@ -64,7 +64,19 @@ const mounted = await mountDemo({
   registry: REGISTRY,
   runtime: fixtureRuntime,
   holder: { name: "Alex" },
-  tour: { demo: "trail", steps: TRAIL_TOUR, sources: ["T-1"] },
+  tour: {
+    demo: "trail",
+    steps: TRAIL_TOUR,
+    sources: ["T-1"],
+    end: {
+      title: "The trip is over",
+      body: "Fernhollow checked one certificate. It asked for nothing else.",
+      links: [
+        { label: "Next: another trip", href: "/payroll/?tour=off" },
+        { label: "All trips", href: "/welcome/ledger?tour=off" },
+      ],
+    },
+  },
   lens: { drawers: [{ path: "/certificates/", label: "Certificates" }] },
 });
 declare global {

@@ -242,28 +242,140 @@ input:disabled {
   gap: 0 0.75rem;
 }
 
-.prefilled {
-  border: 2px solid var(--pn-ok);
-  border-radius: var(--pn-field-radius);
+.accepted {
   background: var(--pn-ok-soft);
-  padding: 0.75rem 1rem;
+  border-left: 5px solid var(--pn-ok);
+  border-radius: 0 var(--pn-field-radius) var(--pn-field-radius) 0;
+  margin: 0 0 1rem;
+  padding: 0.6rem 1rem;
 }
 
-.prefilled summary {
-  cursor: pointer;
-  font-weight: 800;
+.accepted strong {
   color: var(--pn-ok);
 }
 
-.tick {
-  display: inline-grid;
-  place-items: center;
-  width: 1.4rem;
-  height: 1.4rem;
-  border-radius: 50%;
-  background: var(--pn-ok);
-  color: var(--pn-white);
-  font-size: 0.85rem;
+/* Where the application has got to. */
+.progress {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.progress li {
+  border-top: 5px solid var(--pn-line);
+  padding-top: 0.4rem;
+  line-height: 1.3;
+}
+
+.progress strong,
+.progress span {
+  display: block;
+}
+
+.progress span {
+  color: var(--pn-muted);
+  font-size: 0.9rem;
+}
+
+.progress .now {
+  border-color: var(--pn-red);
+}
+
+.progress .done {
+  border-color: var(--pn-ok);
+}
+
+.progress .held {
+  border-color: var(--pn-red-deep);
+}
+
+.claims.receipt {
+  margin: 0.5rem 0 1rem;
+}
+
+/* A less important action beside a primary one. */
+.button.quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--pn-red-deep);
+  padding: 0.3rem 0.2rem;
+  text-decoration: underline;
+}
+
+.choice .already {
+  margin: 0.75rem 0 0;
+}
+
+.long-way {
+  margin: 0 0 1rem;
+}
+
+.long-way summary,
+.liability summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--pn-red-deep);
+}
+
+.long-way .long-form {
+  margin-top: 1rem;
+}
+
+/* The part an applicant would not see: Pennant's own file. */
+.inside {
+  background: var(--pn-mist);
+  border-style: dashed;
+  border-width: 2px;
+}
+
+.inside h3 {
+  margin: 1.25rem 0 0.4rem;
+}
+
+.inside-tag {
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+}
+
+.inside h2 {
+  margin-bottom: 0;
+}
+
+.inside h2 + p {
+  margin: 0 0 1rem;
+}
+
+.facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.facts li {
+  display: grid;
+  grid-template-columns: 15rem 1fr;
+  gap: 0.1rem 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--pn-line);
+}
+
+.facts + p {
+  margin: 0.25rem 0 0;
+}
+
+.liability {
+  margin-top: 1.25rem;
+  background: var(--pn-white);
+  border: 1px solid var(--pn-line);
+  border-radius: var(--pn-field-radius);
+  padding: 0.75rem 1rem;
+}
+
+.ask-again p {
+  margin: 0 0 0.75rem;
 }
 
 .claims {
@@ -283,11 +395,6 @@ input:disabled {
   overflow-wrap: anywhere;
 }
 
-.checks {
-  margin: 0;
-  padding-left: 1.1rem;
-}
-
 .gates {
   list-style: none;
   margin: 0 0 1rem;
@@ -297,6 +404,9 @@ input:disabled {
 }
 
 .gates li {
+  display: grid;
+  grid-template-columns: 14rem 1fr;
+  gap: 0 1rem;
   border-left: 5px solid var(--pn-ok);
   background: var(--pn-ok-soft);
   padding: 0.5rem 0.75rem;
@@ -321,6 +431,10 @@ input:disabled {
   margin: 0;
 }
 
+.alert p + p {
+  margin-top: 0.4rem;
+}
+
 .ok {
   background: var(--pn-ok-soft);
   color: var(--pn-ok);
@@ -341,7 +455,13 @@ code {
   h1 {
     font-size: 1.65rem;
   }
-  .row {
+  .row,
+  .facts li,
+  .gates li,
+  .claims {
     grid-template-columns: 1fr;
+  }
+  .claims dd {
+    margin-bottom: 0.35rem;
   }
 }

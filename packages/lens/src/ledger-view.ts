@@ -1,11 +1,13 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * The journey ledger view (design.md §c.5): totals strip, matrix (a real table with CSV
+ * The access log's view, "journey ledger" in the code (design.md §c.5): totals strip, matrix (a real table with CSV
  * export), timeline, the illustrative "today" comparison and calls to action. Rendered from
  * `computeLedger`, so every number traces back to an entry.
  */
-import { describe } from "./describe.js";
-import { h } from "./dom.js";
+
+import { dayText, whenText } from "./day.js";
+import { COUNTED_FROM, describe, possessive, statusText } from "./describe.js";
+import { type Child, h } from "./dom.js";
 import { type ComplianceItem, type Examination, examine, registerCsv } from "./examiner.js";
 import { computeLedger, type Ledger, ledgerCsv } from "./ledger.js";
 import type { LensModel } from "./model.js";
@@ -50,18 +52,21 @@ export const LEDGER_CSS = `
 .ledger .tile[data-total="uploads"] .n { color: var(--write); }
 .ledger .matrix-wrap { position: relative; overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: 10px; }
 .ledger table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.9em; }
+.ledger { container: ledger / inline-size; }
+.ledger caption .cap { display: block; position: sticky; left: 10px; max-width: calc(100cqw - 24px); }
 .ledger caption { text-align: left; padding: 8px 10px; color: var(--ink-2); caption-side: top; }
 .ledger th, .ledger td { padding: 6px 9px; border-bottom: 1px solid var(--line-2); text-align: left; vertical-align: top; background: var(--paper); }
 .ledger thead th { position: sticky; top: 0; z-index: 2; background: var(--paper-2); font-size: 0.86em; white-space: nowrap; }
 .ledger tbody th[scope="row"] { position: sticky; left: 0; z-index: 1; min-width: 180px; font-weight: 600; }
 .ledger thead th:first-child { left: 0; z-index: 3; }
 .ledger .grp th { background: var(--paper-3); font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
-.ledger .path { display: block; font-family: var(--mono); font-size: 0.78em; color: var(--ink-3); font-weight: 400; }
+.ledger .sub { display: block; font-size: 0.86em; color: var(--ink-3); font-weight: 400; }
+.ledger td.cell .did { display: block; }
 .ledger td.cell { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ledger td.cell[data-state="active"] { background: #efe9fb; }
 .ledger td.cell[data-state="expired"] { background: repeating-linear-gradient(135deg, #f1f2f4 0 6px, #e6e8eb 6px 8px); }
 .ledger td.cell[data-state="revoked"] { background: #fdeceb; }
-.ledger .mark { font-weight: 800; margin-right: 3px; }
+.ledger .mark { display: block; font-weight: 800; line-height: 1.2; }
 .ledger td.cell[data-state="active"] .mark { color: var(--grant); }
 .ledger td.cell[data-state="expired"] .mark { color: var(--expired); }
 .ledger td.cell[data-state="revoked"] .mark { color: var(--denied); }
@@ -104,7 +109,24 @@ export const LEDGER_CSS = `
 .ledger .obligation[data-met="false"] .verdict { color: var(--denied); }
 .ledger .rule { font-family: var(--mono); font-size: 0.84em; color: var(--ink-2); }
 .ledger ul.evidence { margin: 6px 0 0; padding-left: 18px; font-size: 0.9em; }
-.ledger .register td.refused { color: var(--denied); font-weight: 700; }
+.ledger .register .refused { color: var(--denied); font-weight: 700; }
+/* The ledger answers to its own width, not the window's: some pages show it in a phone frame. */
+@container ledger (max-width: 640px) {
+  .ledger table { font-size: 14.5px; }
+  .ledger .totals { grid-template-columns: 1fr 1fr; }
+  .ledger .tile { padding: 8px 10px; }
+  .ledger .tile .n { font-size: 1.6em; }
+  .ledger th, .ledger td { padding: 7px 8px; }
+  .ledger table.matrix tbody th[scope="row"] { min-width: 118px; width: 126px; max-width: 126px; overflow-wrap: break-word; box-shadow: 1px 0 0 var(--line); }
+  .ledger table.matrix thead th:first-child { box-shadow: 1px 0 0 var(--line); }
+  .ledger table.matrix .grp th { white-space: nowrap; }
+  /* Six columns do not fit: each request becomes a card, its headings beside its values. */
+  .ledger table.register, .ledger table.register tbody, .ledger table.register caption { display: block; }
+  .ledger table.register thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ledger table.register tr { display: grid; grid-template-columns: 6.6em 1fr; gap: 2px 8px; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  .ledger table.register td, .ledger table.register th[scope="row"] { display: contents; }
+  .ledger table.register [data-label]::before { content: attr(data-label); color: var(--ink-3); font-weight: 400; }
+}
 `;
 
 const STATE_MARK = { active: "●", expired: "◌", revoked: "✕", never: "" } as const;
@@ -127,9 +149,11 @@ export function renderLedger(
   const t = ledger.totals;
   const holder = model.holderName;
   const titleTag = opts.headingLevel === 1 ? "h1" : "h2";
-  const title = h(titleTag, { class: "title", id: "ledger-title" }, "Journey ledger");
+  const title = h(titleTag, { class: "title", id: "ledger-title" }, "Access log");
   const sec = opts.headingLevel === 1 ? "h2" : "h3";
 
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const given = t.permissions.active + t.permissions.expired + t.permissions.revoked;
   const reuse = t.credentials.reduce((n, c) => n + c.reuses, 0);
   const tile = (key: string, n: number, label: string, detail?: string) =>
     h(
@@ -147,17 +171,17 @@ export function renderLedger(
     h(
       "ul",
       { class: "totals" },
-      tile("organisations", t.organisations, "Organisations involved"),
+      tile("organisations", t.organisations, "Organisations that took part"),
       tile(
         "grants",
         t.grants.active + t.grants.expired + t.grants.revoked,
-        "Organisations given access",
-        `${t.grants.active} active · ${t.grants.expired} ended on schedule · ${t.grants.revoked} withdrawn`,
+        "Given access",
+        `${count(given, "permission", "permissions")}: ${t.permissions.active} in force · ${t.permissions.expired} ended as agreed · ${t.permissions.revoked} withdrawn`,
       ),
       tile(
         "credentials",
         t.credentialsIssued,
-        "Credentials issued",
+        "Signed records issued",
         t.credentialsIssued === 0
           ? undefined
           : `read ${reuse} time${reuse === 1 ? "" : "s"} by organisations other than the one that signed them`,
@@ -175,7 +199,7 @@ export function renderLedger(
     h(
       "tr",
       {},
-      h("th", { scope: "col" }, "Resource"),
+      h("th", { scope: "col" }, "Record"),
       ...ledger.columns.map((c) => h("th", { scope: "col", title: c.name }, c.label)),
     ),
   );
@@ -196,11 +220,13 @@ export function renderLedger(
       h(
         "tr",
         { "data-path": row.path },
-        h("th", { scope: "row" }, row.label, h("span", { class: "path" }, row.path)),
+        // The path is for whoever hovers, and in the CSV: it says nothing to a reader.
+        h("th", { scope: "row", title: row.path }, row.label),
         ...row.cells.map((c, i) => {
-          const bits: string[] = [];
-          if (c.reads) bits.push(`R${c.reads}`);
-          if (c.writes) bits.push(`W${c.writes}`);
+          const did = (n: number, one: string, many: string, cls = "did") =>
+            n === 0
+              ? null
+              : h("span", { class: cls, "aria-hidden": "true" }, `${n} ${n === 1 ? one : many}`);
           const spoken = [
             c.reads ? times(c.reads, "read") : "",
             c.writes ? times(c.writes, "wrote") : "",
@@ -220,10 +246,10 @@ export function renderLedger(
               "data-org": ledger.columns[i]?.key,
             },
             h("span", { class: "mark", "aria-hidden": "true" }, STATE_MARK[c.state]),
-            h("span", { "aria-hidden": "true" }, bits.join(" ") || (c.denied ? "" : "–")),
-            c.denied
-              ? h("span", { class: "refused", "aria-hidden": "true" }, ` ✕${c.denied}`)
-              : null,
+            did(c.reads, "read", "reads"),
+            did(c.writes, "write", "writes"),
+            did(c.denied, "refused", "refused", "did refused"),
+            c.reads + c.writes + c.denied === 0 ? h("span", { "aria-hidden": "true" }, "–") : null,
             h("span", { class: "sr-only" }, spoken),
           );
         }),
@@ -234,7 +260,7 @@ export function renderLedger(
   csvBtn.addEventListener("click", () => {
     const blob = new Blob([ledgerCsv(ledger)], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
-    const a = h("a", { href: url, download: "journey-ledger.csv" });
+    const a = h("a", { href: url, download: "access-log.csv" });
     document.body.append(a);
     a.click();
     a.remove();
@@ -257,7 +283,6 @@ export function renderLedger(
       ),
       h("li", {}, legendSw("#fdeceb"), "✕ access withdrawn"),
       h("li", {}, legendSw("#fff"), "no shading: never granted"),
-      h("li", {}, "R reads · W writes · ✕ refused"),
     ),
     ledger.rows.length === 0
       ? h("p", { class: "src-note" }, "No requests to the data vault yet.")
@@ -267,7 +292,7 @@ export function renderLedger(
             class: "matrix-wrap",
             tabindex: 0,
             role: "region",
-            "aria-label": "Ledger matrix, scrollable",
+            "aria-label": "Who did what with each record, scrollable",
           },
           h(
             "table",
@@ -275,7 +300,11 @@ export function renderLedger(
             h(
               "caption",
               {},
-              "Rows: resources grouped by drawer. Columns: organisations in the order they appeared.",
+              h(
+                "span",
+                { class: "cap" },
+                "What each organisation did with each record. Organisations are in the order they appeared.",
+              ),
             ),
             thead,
             tbody,
@@ -285,8 +314,6 @@ export function renderLedger(
   );
 
   // Timeline.
-  const dayLabel = (d: number | undefined) =>
-    d === undefined ? "" : (model.config.calendar?.label(d) ?? `Day ${d}`);
   const timeline = h(
     "section",
     { "aria-labelledby": "timeline-h" },
@@ -308,7 +335,11 @@ export function renderLedger(
                 { "data-step": st.id },
                 h("strong", {}, st.title),
                 st.day !== undefined
-                  ? h("span", { class: "day" }, ` · ${dayLabel(st.day)} (simulated calendar)`)
+                  ? h(
+                      "span",
+                      { class: "day" },
+                      ` · ${dayText(st.day, model.config.calendar)} (simulated)`,
+                    )
                   : null,
                 h(
                   "span",
@@ -364,7 +395,7 @@ export function renderLedger(
             h(
               "tr",
               {},
-              h("th", { scope: "col" }, "Resource"),
+              h("th", { scope: "col" }, "Record"),
               h("th", { scope: "col" }, "Usually holds a copy today"),
               h("th", { scope: "col" }, "Read it here (from the log)"),
             ),
@@ -435,11 +466,7 @@ export function renderLedger(
   const journeyPanel = h(
     "div",
     { role: "tabpanel", id: "ledger-panel-journey", "aria-labelledby": "ledger-tab-journey" },
-    h(
-      "p",
-      { class: "lede" },
-      `Every number on this page is counted from the log of requests ${holder}'s data vault answered in this session, plus the notes apps added. Nothing is typed in.`,
-    ),
+    h("p", { class: "lede" }, `${COUNTED_FROM} The apps' own notes are in it too, marked as such.`),
     totals,
     seats,
     today,
@@ -452,7 +479,11 @@ export function renderLedger(
     examiner: examinerPanel,
     journey: journeyPanel,
   };
-  const tabs = h("div", { class: "ledger-tabs", role: "tablist", "aria-label": "Ledger views" });
+  const tabs = h("div", {
+    class: "ledger-tabs",
+    role: "tablist",
+    "aria-label": "Views of the log",
+  });
   const buttons = new Map<LedgerTab, HTMLButtonElement>();
   const select = (tab: LedgerTab, focus = false) => {
     for (const [id, button] of buttons) {
@@ -511,6 +542,12 @@ export function renderLedger(
   return { el, ledger, examination };
 }
 
+/** What a request asked to do, by its method. */
+function askedTo(method: string): string {
+  if (method === "GET" || method === "HEAD") return "read";
+  return method === "DELETE" ? "delete" : "write";
+}
+
 function download(name: string, type: string, text: string): void {
   const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
@@ -525,11 +562,6 @@ function download(name: string, type: string, text: string): void {
 function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTMLElement {
   const holder = model.holderName;
   const sub = sec === "h2" ? "h3" : "h4";
-  const when = (at: string) => {
-    const date = at.slice(0, 10);
-    const cal = model.config.calendar;
-    return `${cal ? cal.label(cal.dayOf(date)) : date} ${at.slice(11, 16)}`.trim();
-  };
 
   const obligations =
     x.obligations.length === 0
@@ -578,7 +610,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
                         return h(
                           "li",
                           { "data-entry": `${r.entry.source}:${r.entry.id}` },
-                          `${when(r.entry.at)} · ${s.text}`,
+                          `${whenText(r.entry.at)} · ${s.text}`,
                           s.meta.length ? ` (${s.meta.join(" · ")})` : "",
                         );
                       }),
@@ -588,6 +620,8 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
           ),
         );
 
+  const cell = (label: string, value: Child) =>
+    h("td", { role: "cell", "data-label": label }, h("span", {}, value));
   const csv = h("button", { class: "btn", type: "button" }, "Download the register as CSV");
   csv.addEventListener("click", () =>
     download("access-register.csv", "text/csv", registerCsv(model, x.register)),
@@ -608,7 +642,8 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
           },
           h(
             "table",
-            { class: "register" },
+            // On a phone each row is laid out as a card, which would cost the table its roles.
+            { class: "register", role: "table" },
             h(
               "caption",
               {},
@@ -616,38 +651,62 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
             ),
             h(
               "thead",
-              {},
+              { role: "rowgroup" },
               h(
                 "tr",
-                {},
-                ...["When", "Organisation", "Action", "Resource", "Outcome", "Under"].map((c) =>
-                  h("th", { scope: "col" }, c),
+                { role: "row" },
+                ...["When", "Organisation", "Action", "Record", "Outcome", "Under"].map((c) =>
+                  h("th", { scope: "col", role: "columnheader" }, c),
                 ),
               ),
             ),
             h(
               "tbody",
-              {},
+              { role: "rowgroup" },
               ...x.register.map((r) =>
                 h(
                   "tr",
-                  { "data-entry": r.rec.entry.id, "data-action": r.action, "data-org": r.org },
-                  h("td", {}, when(r.at)),
+                  {
+                    role: "row",
+                    "data-entry": r.rec.entry.id,
+                    "data-action": r.action,
+                    "data-org": r.org,
+                  },
+                  cell("When", whenText(r.at)),
                   h(
                     "th",
-                    { scope: "row" },
-                    r.orgName,
-                    r.viaAgent ? h("span", { class: "path" }, "back-office agent") : null,
+                    { scope: "row", role: "rowheader", "data-label": "Organisation" },
+                    h(
+                      "span",
+                      {},
+                      r.orgName,
+                      r.viaAgent ? h("span", { class: "sub" }, "its back office") : null,
+                    ),
                   ),
-                  h("td", { class: r.action === "refused" ? "refused" : "" }, r.action),
+                  cell(
+                    "Action",
+                    // The Outcome column says it was refused; this one says what was asked for.
+                    r.action === "refused" ? `tried to ${askedTo(r.method)}` : r.action,
+                  ),
                   h(
                     "td",
-                    {},
-                    r.resource,
-                    h("span", { class: "path" }, `${model.nameOf(r.pod)} · ${r.path}`),
+                    { role: "cell", title: r.path, "data-label": "Record" },
+                    h(
+                      "span",
+                      {},
+                      r.resource,
+                      h("span", { class: "sub" }, `${possessive(model.nameOf(r.pod))} vault`),
+                    ),
                   ),
-                  h("td", {}, String(r.status)),
-                  h("td", {}, r.under),
+                  cell(
+                    "Outcome",
+                    h(
+                      "span",
+                      { class: r.action === "refused" ? "refused" : "" },
+                      r.action === "refused" ? statusText(r.status) : "allowed",
+                    ),
+                  ),
+                  cell("Under", r.under),
                 ),
               ),
             ),
@@ -670,7 +729,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
               "li",
               { "data-entry": c.rec.entry.id },
               h("strong", {}, c.text),
-              h("span", { class: "day" }, ` · ${when(c.at)}`),
+              h("span", { class: "day" }, ` · ${whenText(c.at)}`),
               ...c.meta.map((m) => h("span", { class: "clock" }, m)),
             ),
           ),
@@ -683,7 +742,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
     h(
       "p",
       { class: "lede" },
-      `What an examiner would ask of this session: who reached ${holder}'s data and the organisations' data vaults, under which grant, and what evidences each obligation. Built from the same log as the journey view. The access log is the demo's record, not a feature of the Solid protocol.`,
+      `What an examiner would ask of this session: who reached ${holder}'s data and the organisations' data vaults, under which grant, and what evidences each obligation. Built from the same log as the journey view. This demo keeps that log itself: it is not a feature of the Solid protocol.`,
     ),
     obligations,
     register,

@@ -11,6 +11,8 @@ import {
 
 const ROUTES = [
   "./",
+  "./?for=insurer",
+  "./story/mortgage",
   "./watch/mortgage",
   "./watch/moving-house",
   "./watch/motor-claim",
@@ -55,12 +57,18 @@ test("home: title, order, demos, launcher and join-in links", async ({ page }) =
   const sections = await page
     .locator("main > section")
     .evaluateAll((nodes) => nodes.map((n) => n.id || "hero"));
-  expect(sections).toEqual(["hero", "solid", "demos", "adoption", "apps", "real", "join"]);
+  expect(sections).toEqual(["hero", "demos", "solid", "adoption", "apps", "real", "join"]);
 
   await expect(
     page.getByRole("list", { name: "Single interactions" }).getByRole("article").first(),
   ).toHaveAttribute("id", "demo-moving-house");
-  const mortgage = page.locator("#demo-mortgage");
+  // The mortgage opens the list, with its two routes.
+  const mortgage = page.locator("#demos").getByRole("article").first();
+  await expect(mortgage).toHaveAttribute("id", "demo-mortgage");
+  await expect(mortgage.getByRole("link", { name: /^Short version/ })).toHaveAttribute(
+    "href",
+    "/welcome/?tour=mortgage&step=welcome&route=short",
+  );
   await expect(mortgage.getByRole("heading", { level: 3 })).toHaveText("Buying a home");
   await expect(mortgage.getByRole("link", { name: /^Read the story first/ })).toHaveAttribute(
     "href",
@@ -70,10 +78,6 @@ test("home: title, order, demos, launcher and join-in links", async ({ page }) =
     "href",
     "/welcome/?tour=mortgage&step=welcome",
   );
-  for (const card of await page.locator(".demo-card--coming").all()) {
-    await expect(card.getByText("Coming next")).toBeVisible();
-    await expect(card.locator("a, button")).toHaveCount(0);
-  }
 
   const tiles = page.getByRole("list", { name: "Organisation apps" }).getByRole("link");
   // One tile per organisation app in the registry.
@@ -126,8 +130,8 @@ test("without a published recording the player says Video coming soon and fetche
   await page.route("**/video/**", (route) =>
     route.request().method() === "HEAD" ? route.fulfill({ status: 404 }) : route.continue(),
   );
-  await page.goto("./");
-  await expect(page.getByRole("img", { name: /video coming soon/ }).first()).toBeVisible();
+  await page.goto("./watch/mortgage");
+  await expect(page.getByRole("img", { name: /video coming soon/ })).toBeVisible();
   await expect(page.locator("video")).toHaveCount(0);
   // Chapters point at the transcript instead of offering controls that would do nothing.
   await page.getByRole("link", { name: "Read chapter in the transcript: Closing" }).click();
@@ -158,7 +162,7 @@ test("with a published recording the poster plays in place, preload none, with c
     }
     // The MP4 body itself is never needed here: leave it pending.
   });
-  await page.goto("./");
+  await page.goto("./watch/mortgage");
   const play = page.getByRole("button", { name: /Play the narrated video: A mortgage on Solid/ });
   await expect(play).toBeVisible();
   await expect(page.getByRole("button", { name: /Play from chapter: Closing/ })).toBeVisible();
@@ -212,19 +216,83 @@ test("the journey ledger renders the pods' request log", async ({ page }) => {
   const ledger = page.locator("#journey-ledger journey-ledger");
   await expect(ledger).toHaveCount(1, { timeout: 60_000 });
   await expect(ledger.getByRole("heading", { level: 2 }).first()).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText("The ledger appears here after you run a demo.")).toHaveCount(0);
+  await expect(
+    page.getByText("The ledger appears here after you run the mortgage demo."),
+  ).toHaveCount(0);
   await expect(page.locator("solid-lens")).toHaveCount(1);
 });
 
 test.describe("at 390 px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
-  for (const route of ["./", "./watch/mortgage", "./honesty", "./journey"]) {
+  for (const route of [
+    "./",
+    "./?for=bank",
+    "./story/mortgage",
+    "./watch/mortgage",
+    "./honesty",
+    "./journey",
+  ]) {
     test(`${route} fits without horizontal scrolling and passes axe`, async ({ page }) => {
       await page.goto(route);
       await expectNoHorizontalScroll(page);
       await expectAccessible(page, WCAG_21);
     });
   }
+});
+
+test("the finder: a visitor finds the demos about their work, by keyboard, and Back undoes it", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const finder = page.getByRole("navigation", { name: "Find the demo about your work" });
+  // On screen on arrival, without scrolling.
+  await expect(finder).toBeInViewport({ ratio: 1 });
+  await finder.getByRole("link", { name: /^Insurer/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/welcome\/\?for=insurer#demos$/);
+  const title = page.getByRole("heading", { level: 2, name: "Demos for insurers" });
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport();
+  await expect(page.locator("#demos").getByRole("article")).toHaveCount(3);
+  // The next Tab presses go through the choice, then into the first demo.
+  const first = page.getByRole("link", { name: /^Try it yourself.*Motor claim/ });
+  for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
+  await expect(first).toBeFocused();
+  await expectAccessible(page, WCAG_21);
+
+  await page.goBack();
+  await expect(page.locator("#demos").getByRole("article")).toHaveCount(8);
+
+  // A link in the adoption story reaches its card even when the choice hides that demo.
+  await page.goto("./?for=health");
+  await expect(page.locator("#demos").getByRole("article")).toHaveCount(1);
+  await page.getByRole("link", { name: /^Reuse it for a claim/ }).click();
+  await expect(page.locator("#demo-motor-claim")).toBeInViewport();
+});
+
+// It took a quarter of the front page to say that nothing had happened yet.
+test("the Lens is folded away until the visitor is on the tour", async ({ page }) => {
+  test.setTimeout(120_000);
+  const lens = page.locator("solid-lens");
+  await page.goto("./");
+  await expect(lens).toHaveAttribute("collapsed", "", { timeout: 60_000 });
+  await expect(
+    lens.getByRole("button", { name: "Expand the Solid Lens", exact: true }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await page.goto("./?tour=mortgage&step=welcome");
+  await expect(lens.getByRole("button", { name: "Do it for me" })).toBeVisible({ timeout: 60_000 });
+  await expect(lens).not.toHaveAttribute("collapsed", "");
+});
+
+test("the finder starts a role's first demo at its first step", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto("./?for=insurer");
+  await page
+    .locator("#demos")
+    .getByRole("link", { name: /^Try it yourself/ })
+    .first()
+    .click();
+  await page.waitForURL(/\/wallet\/claim\?tour=motor-claim&step=new-claim$/, { timeout: 120_000 });
 });
 
 test("the self-hosted font loads from the app's own origin", async ({ page }) => {

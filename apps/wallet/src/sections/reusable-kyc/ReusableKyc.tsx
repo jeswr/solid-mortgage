@@ -1,10 +1,10 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * Cairn's reusable-KYC screens (flows.md section 8): Alex's verified identity (the statement Alder
- * Bank signed, and who may read it), the consent screen for Pennant's one-time request (Y1), and
- * the journey ledger with totals counted from the log.
+ * Bank signed, and who may read it), the consent screen for Pennant's one-time request, and
+ * the access log with totals counted from the log.
  *
- * Approving Y1 registers a one-time grant with the pod runtime before the grant itself: after
+ * Approving it registers a one-time grant with the pod runtime before the grant itself: after
  * Pennant's first read the runtime closes it, as Alex's wallet. The wallet then writes the consent
  * record that says so (`recordOneTimeUsed`), whenever it next shows these screens.
  */
@@ -12,7 +12,7 @@ import "./reusable-kyc.css";
 import type { World } from "@mortgage/content/mortgage/world";
 import { remove } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
-import { SCHEME } from "@mortgage/content/reusable-kyc/facts";
+import { DEMO, SCHEME } from "@mortgage/content/reusable-kyc/facts";
 import type { OneTimeState } from "@mortgage/content/reusable-kyc/grants";
 import { PURPOSE_TEXT, UNTIL_LABEL } from "@mortgage/content/reusable-kyc/grants";
 import { type ReusableKycTotals, reusableKycTotals } from "@mortgage/content/reusable-kyc/ledger";
@@ -26,7 +26,7 @@ import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, oneTimeGrant, onReset } from "@mortgage/pod-runtime";
 import { TourCursor, waitForTarget } from "@mortgage/tour";
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearch } from "wouter";
+import { useSearch } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { safeReturnUrl } from "../../explain.ts";
@@ -39,21 +39,23 @@ const BACK = { href: "/kyc", label: "Verified identity" };
 const CARD = ORGS["card-issuer"];
 const BANK = ORGS.bank;
 
+/** How long the consent screen stays before the tour presses Approve once: time to read it. */
+const READ_FIRST_MS = 4_000;
+
+/** The page to go back to, told what Alex answered, so it need not guess. */
+function answeredUrl(returnTo: string, answer: "approved" | "declined"): string {
+  const url = new URL(returnTo);
+  url.searchParams.set("answer", answer);
+  return url.href;
+}
+
 const STATE_TEXT: Readonly<Record<OneTimeState, string>> = {
-  ended: "Withdrawn.",
+  ended: "Access has ended.",
   none: "Nobody else can read it.",
   open: "May read it once, within the hour. Your wallet closes it after the first read.",
-  used: "One-time grant, closed by your wallet after Pennant's first read.",
+  unopened: "Cannot read it. Your approval did not go through: approve the request again.",
+  used: "Has read it once. Your wallet then closed its access.",
 };
-
-function Nav() {
-  return (
-    <nav className="kyc-nav" aria-label="Verified identity">
-      <Link href="/kyc">Verified identity</Link>
-      <Link href="/kyc/ledger">Journey ledger</Link>
-    </nav>
-  );
-}
 
 interface IdentityView {
   version?: number;
@@ -96,10 +98,18 @@ function useRecordUsed(sharing: OneTimeState | undefined) {
 }
 
 const METHOD: Readonly<Record<string, string>> = {
-  Documentary: "Documentary",
+  Documentary: "Photo ID",
   GovernmentList: "Government lists",
-  NonDocumentary: "Non-documentary",
+  NonDocumentary: "Address and tax number",
 };
+
+const dayText = (day: string | Date) =>
+  new Date(typeof day === "string" ? `${day}T00:00:00Z` : day).toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+    year: "numeric",
+  });
 
 /** The statement Alex holds, and who may read it. */
 export function KycHome() {
@@ -119,26 +129,22 @@ export function KycHome() {
           <div className="card-head">
             <OrgBadge slug="bank" />
             <div>
-              <h2 id="kyc-statement">KYC attestation</h2>
+              <h2 id="kyc-statement">Identity statement</h2>
               <p className="muted small">
-                Signed by {BANK.organisation} · version {data.version}
-                {data.validUntil === undefined
-                  ? ""
-                  : ` · valid until ${data.validUntil.toISOString().slice(0, 10)}`}
+                Signed by {BANK.organisation}
+                {data.validUntil === undefined ? "" : `, good until ${dayText(data.validUntil)}`}
               </p>
             </div>
           </div>
           <ul className="kyc-checks" data-testid="wallet-kyc-checks">
             {data.checks.map((check) => (
               <li key={`${check.method}-${check.date}`}>
-                <strong>{METHOD[check.method] ?? check.method}</strong>, {check.date}:{" "}
+                <strong>{METHOD[check.method] ?? check.method}</strong>, {dayText(check.date)}:{" "}
                 {check.description}
               </li>
             ))}
           </ul>
-          <p className="small muted">
-            What the bank verified and how. No images of your documents.
-          </p>
+          <p className="small muted">What the bank checked and how. No pictures of your ID.</p>
         </section>
       ) : null}
       {data !== undefined ? (
@@ -148,16 +154,17 @@ export function KycHome() {
             <OrgBadge slug="card-issuer" />
             <div>
               <p>
-                <strong>{CARD.organisation}</strong> · Y1
+                <strong>{CARD.organisation}</strong>
               </p>
               <p className="small" data-testid="wallet-kyc-sharing" data-state={data.sharing}>
-                {data.sharing === "none" ? "No grant." : STATE_TEXT[data.sharing]}
+                {data.sharing === "none"
+                  ? "Cannot read it. You have not been asked."
+                  : STATE_TEXT[data.sharing]}
               </p>
             </div>
           </div>
         </section>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -205,8 +212,9 @@ export function KycConsent() {
       } else {
         await run((world) => remove(world.fetchAs(world.holder), requestUrl));
       }
-      setAnswered(kind === "approve" ? "approved" : "declined");
-      if (returnTo !== undefined) window.location.assign(returnTo);
+      const said = kind === "approve" ? "approved" : "declined";
+      setAnswered(said);
+      if (returnTo !== undefined) window.location.assign(answeredUrl(returnTo, said));
     } catch (caught) {
       setFailure(caught);
     } finally {
@@ -221,12 +229,14 @@ export function KycConsent() {
     data.sharing !== "open" &&
     answered === undefined;
 
-  // Handed over by the tour (or presenting): the tour's cursor presses Approve, once.
+  // Handed over by the tour (or presenting): the tour's cursor presses Approve, once, after the
+  // visitor has had time to read what is being approved.
   const pressed = useRef(false);
   useEffect(() => {
     if (!auto || !approvable || pressed.current) return;
     pressed.current = true;
-    void waitForTarget("wallet-kyc-approve", { timeoutMs: 20_000 })
+    void new Promise((resolve) => setTimeout(resolve, READ_FIRST_MS))
+      .then(() => waitForTarget("wallet-kyc-approve", { timeoutMs: 20_000 }))
       .then((button) => new TourCursor().clickElement(button))
       .catch(() => undefined);
   }, [auto, approvable]);
@@ -244,14 +254,15 @@ export function KycConsent() {
             <OrgBadge slug="card-issuer" />
             <div>
               <h2 id="kyc-request">{CARD.organisation}</h2>
-              <p className="muted">asks to check your identity · Y1</p>
+              <p className="muted">wants to check your identity</p>
             </div>
           </div>
           <dl className="consent-facts">
             <div>
               <dt>What</dt>
               <dd>
-                Read your KYC attestation from {BANK.organisation}. Nothing else in your data vault.
+                Read your identity statement from {BANK.organisation}. Nothing else in your data
+                vault.
               </dd>
             </div>
             <div>
@@ -265,8 +276,8 @@ export function KycConsent() {
             <div>
               <dt>Relies on</dt>
               <dd>
-                {CARD.short} checks that {BANK.organisation} is on the {SCHEME.name} list of issuers
-                it has an agreement with.
+                An agreement with {BANK.organisation} under the {SCHEME.name}. {CARD.short} checks
+                it.
               </dd>
             </div>
           </dl>
@@ -290,7 +301,7 @@ export function KycConsent() {
               <strong>{answered === "approved" ? "Shared once" : "Declined"}</strong>
               <p>
                 {answered === "approved"
-                  ? `${CARD.short} may read your statement once, within the hour. The consent record is in Activity.`
+                  ? `${CARD.short} may read your statement once, within the hour. Your vault has a record of what you agreed.`
                   : `Nothing was shared with ${CARD.short}.`}
                 {returnTo === undefined ? null : " Taking you back…"}
               </p>
@@ -316,6 +327,11 @@ export function KycConsent() {
               </button>
             </div>
           )}
+          {auto && approvable ? (
+            <p className="small muted" role="status">
+              The tour is about to press Approve once for you.
+            </p>
+          ) : null}
           {returnTo !== undefined && answered === undefined ? (
             <p className="small">
               <a href={returnTo}>Back to {CARD.organisation}</a>
@@ -323,7 +339,6 @@ export function KycConsent() {
           ) : null}
         </article>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -362,9 +377,6 @@ function Totals({ totals }: { totals: ReusableKycTotals }) {
     ["institutions", "institutions"],
     ["reads", totals.reads === 1 ? "read of your statement" : "reads of your statement"],
     ["denied", totals.denied === 1 ? "refused read" : "refused reads"],
-    ["accessWithdrawn", "access closed by your wallet"],
-    ["statementsWithdrawn", "statement withdrawn by the bank"],
-    ["withdrawals", "withdrawals in all"],
   ];
   return (
     <ul className="kyc-totals" aria-label="Totals counted from the log">
@@ -377,7 +389,7 @@ function Totals({ totals }: { totals: ReusableKycTotals }) {
   );
 }
 
-/** Step 7: the journey ledger, with totals counted from the same log. */
+/** Step 7: the access log, with totals counted from the same log. */
 export function KycLedger() {
   const entries = useLog();
   const totals = reusableKycTotals(entries);
@@ -423,17 +435,48 @@ export function KycLedger() {
     pushed.current = entries.length;
   }, [entries]);
   return (
-    <Screen title="Journey ledger" page="Journey ledger" back={BACK}>
-      <p className="muted small">
-        Counted from the vault's request log, not typed in: each read of your statement, the refused
-        one, and both kinds of withdrawal.
-      </p>
-      <Totals totals={totals} />
+    <Screen title="Access log" page="Access log" back={BACK}>
+      {totals.checks === 0 ? (
+        <Empty>
+          Nothing has happened yet.{" "}
+          <a href={appUrl("bank", "kyc", { step: "attestation", tour: DEMO })}>
+            Start Alex's story from the beginning
+          </a>
+        </Empty>
+      ) : (
+        <>
+          <p className="muted small">
+            Counted from the log this demo keeps of every request to the vaults, not typed in.
+          </p>
+          <Totals totals={totals} />
+        </>
+      )}
+      <section className="card" aria-labelledby="kyc-two-ways">
+        <h2 id="kyc-two-ways">Two ways to take it back</h2>
+        <p
+          className="muted small"
+          data-metric="reusable-kyc.withdrawals"
+          data-value={totals.withdrawals}
+        >
+          Used so far: {totals.withdrawals}
+        </p>
+        <p data-metric="reusable-kyc.accessWithdrawn" data-value={totals.accessWithdrawn}>
+          <strong>You close access.</strong>{" "}
+          {totals.accessWithdrawn > 0
+            ? `${CARD.short} read your statement once; after that your vault refuses it.`
+            : "Your wallet does that after one read."}
+        </p>
+        <p data-metric="reusable-kyc.statementsWithdrawn" data-value={totals.statementsWithdrawn}>
+          <strong>The bank withdraws its word.</strong>{" "}
+          {totals.statementsWithdrawn > 0
+            ? `${BANK.organisation} withdrew the statement signed on the lost ID. ${CARD.short} was told and checked its file again.`
+            : `${BANK.organisation} can do that if you lose your ID.`}
+        </p>
+        <a className="button primary wide" href={appUrl("card-issuer", "apply")}>
+          See {CARD.short}'s file
+        </a>
+      </section>
       <div ref={mount} className="kyc-ledger" data-tour="kyc-journey-ledger" />
-      <p className="small">
-        <a href={appUrl("card-issuer", "apply")}>Back to {CARD.organisation}</a>
-      </p>
-      <Nav />
     </Screen>
   );
 }

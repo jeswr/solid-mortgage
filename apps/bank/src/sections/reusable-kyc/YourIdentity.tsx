@@ -1,9 +1,11 @@
-// AUTHORED-BY Claude Opus 5.5
+// AUTHORED-BY Claude Opus 5.6
 /**
- * Your identity (reusable-KYC demo, flows.md section 8, steps 1 and 6): what Alder Bank verified
- * when Alex opened the account, as a signed statement for Alex's pod. "Get attestation" signs
- * version 1; "Report ID lost" checks a replacement, signs the next version and withdraws the old
- * one in the bank's status list. The page shows the bank's own records of what it issued.
+ * Your identity (reusable-KYC demo, flows.md section 8, steps 1 and 6): what Alder Bank checked
+ * about Alex, as a signed statement for Alex's data vault. Before anything is signed, the page
+ * shows what the statement will say and one button. Once it is signed, the page shows the
+ * statement in force, every earlier one with its state, and a way to report the ID lost, which
+ * checks a replacement, signs the next statement and withdraws the last. Everything on the page
+ * comes from the bank's own records and the claims it signs.
  */
 import "./reusable-kyc.css";
 import { refusalOf } from "@mortgage/content/mortgage/reads";
@@ -14,6 +16,7 @@ import { ACCOUNT_OPENED, ATTESTATION_VALID_DAYS, DAY } from "@mortgage/content/r
 import { dayOfStep } from "@mortgage/content/reusable-kyc/mount";
 import { createPodHooks } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { note, onEvent, onReset, podFetch, ready, setDay } from "@mortgage/pod-runtime";
 import { useEffect } from "react";
 
@@ -22,14 +25,11 @@ const org = ORGS[BANK];
 
 const { useAction, usePodState } = createPodHooks({ events: { onEvent, onReset }, refusalOf });
 
-/** The day the page reads on: the tour step's day, else the day Alex applies for the card. */
-function readingDay(): number {
-  return (
-    dayOfStep(new URLSearchParams(window.location.search).get("step") ?? undefined) ?? DAY.apply
-  );
-}
+/** The tour step's day, when the tour opened this page; otherwise the clock is left alone. */
+const stepDay = () =>
+  dayOfStep(new URLSearchParams(window.location.search).get("step") ?? undefined);
 
-function bankWorld(day: number): Promise<World> {
+function bankWorld(day?: number): Promise<World> {
   return reusableKycWorld({ note, podFetch, ready, setDay }, BANK, day);
 }
 
@@ -39,35 +39,58 @@ async function journey() {
   return import("@mortgage/content/reusable-kyc/journey");
 }
 
-interface Issued {
-  version: number;
-  issued: Date;
+/** What a statement says: the claims Alder signs, as the page shows them. */
+interface Contents {
+  name: string;
+  birthDate: string;
+  address: string;
   checks: { method: string; date: string; description: string }[];
 }
 
-const METHOD: Readonly<Record<string, string>> = {
-  documentary: "Documentary",
+interface Issued extends Contents {
+  version: number;
+  signed: Date;
+  until: Date;
+}
+
+interface View {
+  /** What the first statement will say, before there is one. */
+  draft: Contents;
+  /** Newest first: only the first is in force. */
+  issued: Issued[];
+}
+
+const WHAT: Readonly<Record<string, string>> = {
+  documentary: "Photo ID",
   "government-list": "Government lists",
-  "non-documentary": "Non-documentary",
+  "non-documentary": "Address and tax number",
 };
 
-async function load(): Promise<Issued[]> {
-  const world = await bankWorld(readingDay());
-  const { checksFor, issuedVersions, readIssuance } = await import(
+async function load(): Promise<View> {
+  const world = await bankWorld(stepDay());
+  const { attestationClaims, issuedVersions, readIssuance } = await import(
     "@mortgage/content/reusable-kyc/attestation"
   );
+  const contents = (day: number, version: number): Contents => {
+    const claims = attestationClaims({ ...world, day }, version);
+    return {
+      address: `${claims.address.streetAddress}, ${claims.address.addressLocality}, ${claims.address.addressRegion} ${claims.address.postalCode}`,
+      birthDate: claims.birthDate,
+      checks: [...claims.checks],
+      name: claims.name,
+    };
+  };
   const issued: Issued[] = [];
   for (const version of await issuedVersions(world)) {
-    const pointer = await readIssuance(world, version);
-    // The checks as they stood on the day that version was signed.
-    const day = world.calendar.dayOf(pointer.asOf);
-    issued.push({
-      checks: checksFor({ ...world, day }, version),
-      issued: pointer.asOf,
+    const signed = (await readIssuance(world, version)).asOf;
+    issued.unshift({
+      ...contents(world.calendar.dayOf(signed), version),
+      signed,
+      until: new Date(signed.getTime() + ATTESTATION_VALID_DAYS * 24 * 60 * 60 * 1000),
       version,
     });
   }
-  return issued;
+  return { draft: contents(DAY.apply, 1), issued };
 }
 
 const when = (date: Date) =>
@@ -80,128 +103,165 @@ const when = (date: Date) =>
     year: "numeric",
   });
 
+const dateOf = (iso: string | Date) =>
+  new Date(typeof iso === "string" ? `${iso}T00:00:00Z` : iso).toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+    year: "numeric",
+  });
+
+function WhatItSays({ contents }: { contents: Contents }) {
+  return (
+    <>
+      <dl className="kyc-says">
+        <dt>Name</dt>
+        <dd>{contents.name}</dd>
+        <dt>Date of birth</dt>
+        <dd>{dateOf(contents.birthDate)}</dd>
+        <dt>Address</dt>
+        <dd>{contents.address}</dd>
+      </dl>
+      <h3>What we checked</h3>
+      <ul className="kyc-checks" aria-label="Checks this statement records">
+        {contents.checks.map((check) => (
+          <li key={check.method}>
+            <strong>{WHAT[check.method] ?? check.method}</strong>
+            <span>{dateOf(check.date)}</span>
+            <span>{check.description}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="kyc-not">
+        <strong>Not in it:</strong> your tax number, a picture of your ID, or anything about your
+        accounts.
+      </p>
+    </>
+  );
+}
+
+function Failed({ state }: { state: { state: string; message?: string } }) {
+  if (state.state !== "refused" && state.state !== "error") return null;
+  return (
+    <p role="alert" className="error">
+      {state.state === "refused"
+        ? "A data vault refused this request, so nothing was changed."
+        : state.message}
+    </p>
+  );
+}
+
 export function YourIdentity() {
   useEffect(() => applyDocumentMeta(org, "Your identity"), []);
-  const { outcome, reload } = usePodState(load, [BANK, "alex"]);
+  const { outcome, reload } = usePodState(load, [BANK]);
   const get = useAction();
   const lost = useAction();
-  const issued = outcome.state === "ok" ? outcome.value : [];
-  const latest = issued.at(-1);
+  const view = outcome.state === "ok" ? outcome.value : undefined;
+  const latest = view?.issued[0];
+  const earlier = view?.issued.slice(1) ?? [];
   const busy = get.outcome.state === "running" || lost.outcome.state === "running";
   return (
     <div className="kyc">
-      <p className="caption">Settings · Identity</p>
       <h1>Your identity</h1>
       <p className="lede">
-        We checked who you are when you opened your account on{" "}
-        {new Date(`${ACCOUNT_OPENED}T00:00:00Z`).toLocaleDateString("en-US", {
-          day: "numeric",
-          month: "long",
-          timeZone: "UTC",
-          year: "numeric",
-        })}
-        . We can sign a statement of those checks for your data vault: which checks, by what method,
-        and when. It holds no images of your documents, and we can withdraw it.
+        We checked who you are when you opened your account on {dateOf(ACCOUNT_OPENED)}. Take a
+        signed statement of our checks to another bank, instead of starting again.
       </p>
       {outcome.state === "loading" ? <p role="status">Reading our records…</p> : null}
-      {outcome.state === "refused" ? (
-        <p role="alert" className="refusal">
-          <strong>Refused by the vault ({outcome.status}).</strong>
-        </p>
-      ) : null}
-      {outcome.state === "error" ? (
-        <p role="alert" className="error">
-          {outcome.message}
-        </p>
+      {outcome.state === "refused" || outcome.state === "error" ? <Failed state={outcome} /> : null}
+
+      {latest !== undefined && earlier.length > 0 ? (
+        <div role="status" className="kyc-ok">
+          <strong>New statement signed. The old one is withdrawn.</strong>
+          <p>
+            We checked your replacement ID. Any organisation that relied on the old statement can
+            see that it no longer stands.{" "}
+            <a href={appUrl("card-issuer", "apply")}>See what Pennant does about it</a>
+          </p>
+        </div>
+      ) : latest !== undefined ? (
+        <div role="status" className="kyc-ok">
+          <strong>Signed, and stored in your data vault.</strong>
+          <p>Nobody else can read it until you say so.</p>
+        </div>
       ) : null}
 
       {latest === undefined ? (
-        outcome.state === "ok" ? (
-          <p>No statement issued yet.</p>
-        ) : null
+        <>
+          <button
+            type="button"
+            className="primary kyc-main"
+            data-tour="bank-kyc-get-attestation"
+            disabled={busy || view === undefined}
+            onClick={() =>
+              void get.run(async () => {
+                const { getAttestation } = await journey();
+                await getAttestation(await bankWorld(DAY.apply));
+                reload();
+              })
+            }
+          >
+            {get.outcome.state === "running" ? "Signing…" : "Get signed statement"}
+          </button>
+          <Failed state={get.outcome} />
+          {view === undefined ? null : (
+            <section className="kyc-statement draft" aria-labelledby="kyc-draft-heading">
+              <h2 id="kyc-draft-heading">What it will say</h2>
+              <WhatItSays contents={view.draft} />
+            </section>
+          )}
+        </>
       ) : (
-        <section className="kyc-statement" aria-labelledby="kyc-statement-heading">
-          <h2 id="kyc-statement-heading">KYC attestation, version {latest.version}</h2>
-          <dl data-testid="bank-kyc-statement">
-            <dt>Signed</dt>
-            <dd>{when(latest.issued)}</dd>
-            <dt>Valid for</dt>
-            <dd>{ATTESTATION_VALID_DAYS} days</dd>
-            <dt>Status</dt>
-            <dd className="status">In force on our status list</dd>
-            <dt>Held in</dt>
-            <dd>Your data vault, under Credentials</dd>
-          </dl>
-          <ul className="kyc-checks" aria-label="Checks this statement records">
-            {latest.checks.map((check) => (
-              <li key={check.method}>
-                <strong>{METHOD[check.method] ?? check.method}</strong> · {check.date} ·{" "}
-                {check.description}
-              </li>
-            ))}
-          </ul>
-          {latest.version > 1 ? (
-            <p className="status status-revoked" data-testid="bank-kyc-withdrawn">
-              Version {latest.version - 1} is withdrawn on our status list.
+        <>
+          {earlier.length > 0 ? null : (
+            <section className="kyc-lost" aria-labelledby="kyc-lost-heading">
+              <div>
+                <h2 id="kyc-lost-heading">Lost your ID?</h2>
+                <p>
+                  We check your replacement, sign a new statement and withdraw the one below, so
+                  nobody relies on an ID that someone else may have.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="quiet"
+                data-tour="bank-kyc-report-lost"
+                disabled={busy}
+                onClick={() =>
+                  void lost.run(async () => {
+                    const { reportDocumentLost } = await journey();
+                    await reportDocumentLost(await bankWorld(DAY.lost));
+                    reload();
+                  })
+                }
+              >
+                {lost.outcome.state === "running" ? "Checking the replacement…" : "Report ID lost"}
+              </button>
+            </section>
+          )}
+          <Failed state={lost.outcome} />
+          <section className="kyc-statement" aria-labelledby="kyc-statement-heading">
+            <h2 id="kyc-statement-heading">Your identity statement</h2>
+            <p className="kyc-state in-force" data-testid="bank-kyc-statement">
+              <strong>In force.</strong> Signed {when(latest.signed)}. Good until{" "}
+              {dateOf(latest.until)}, unless we withdraw it first.
             </p>
-          ) : null}
-        </section>
-      )}
-
-      <div className="kyc-actions">
-        <button
-          type="button"
-          className="primary"
-          data-tour="bank-kyc-get-attestation"
-          disabled={busy || outcome.state !== "ok" || latest !== undefined}
-          onClick={() =>
-            void get.run(async () => {
-              const { getAttestation } = await journey();
-              await getAttestation(await bankWorld(DAY.apply));
-              reload();
-            })
-          }
-        >
-          {get.outcome.state === "running" ? "Signing…" : "Get attestation"}
-        </button>
-        <button
-          type="button"
-          className="quiet"
-          data-tour="bank-kyc-report-lost"
-          disabled={busy || latest === undefined}
-          onClick={() =>
-            void lost.run(async () => {
-              const { reportDocumentLost } = await journey();
-              await reportDocumentLost(await bankWorld(DAY.lost));
-              reload();
-            })
-          }
-        >
-          {lost.outcome.state === "running" ? "Re-issuing…" : "Report ID lost"}
-        </button>
-      </div>
-      {get.outcome.state === "ok" ? (
-        <p role="status" className="kyc-ok">
-          Signed and stored in your data vault. Share it from your wallet with an organisation that
-          relies on our checks.
-        </p>
-      ) : null}
-      {lost.outcome.state === "ok" ? (
-        <p role="status" className="kyc-ok">
-          We checked your replacement document and signed a new statement. The old one is withdrawn:
-          anyone who checks it will see that it no longer stands.
-        </p>
-      ) : null}
-      {[get.outcome, lost.outcome].map((action, index) =>
-        action.state === "refused" ? (
-          <p key={index === 0 ? "get" : "lost"} role="alert" className="refusal">
-            <strong>Refused by the vault ({action.status}).</strong>
-          </p>
-        ) : action.state === "error" ? (
-          <p key={index === 0 ? "get" : "lost"} role="alert" className="error">
-            {action.message}
-          </p>
-        ) : null,
+            <WhatItSays contents={latest} />
+          </section>
+          {earlier.map((statement) => (
+            <section
+              key={statement.version}
+              className="kyc-statement withdrawn"
+              data-testid="bank-kyc-withdrawn"
+              aria-label={`Statement signed ${when(statement.signed)}`}
+            >
+              <p className="kyc-state">
+                <strong>Withdrawn.</strong> Signed {when(statement.signed)}, on the photo ID you
+                have reported lost.
+              </p>
+            </section>
+          ))}
+        </>
       )}
     </div>
   );

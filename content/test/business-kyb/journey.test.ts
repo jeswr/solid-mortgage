@@ -12,7 +12,7 @@ import { verifyCredential } from "@mortgage/vc-kit";
 import { beforeAll, describe, expect, test } from "vitest";
 import { type EvidencePattern, matchesEvidence } from "../../../packages/lens/src/examiner.js";
 import { completesStep, matchesExpectation } from "../../../packages/tour/src/match.js";
-import { cddUrl, readCddRecord } from "../../business-kyb/banks.js";
+import { cddUrl, readCddRecord, readRating } from "../../business-kyb/banks.js";
 import { DAY, ENTITY, HOLDER, PATHS, shareAnchorPath } from "../../business-kyb/facts.js";
 import {
   KYB_GRANTS,
@@ -158,6 +158,8 @@ describe("business KYB, step by step", () => {
     expect(await ensureRequest(h.world(), "K1")).toBe(request);
     const approval = await approveOnboarding(h.world());
     expect(approval.code).toBe("K1");
+    // Asked for again once approved (a page reloading as the approval lands): no second request.
+    expect(await probe(() => ensureRequest(h.world(), "K1"))).toBe(request);
     expect(await pendingRequest(h.world(), "K1")).toBeUndefined();
     const k1 = (await kybGrantRecords(h.world())).find((g) => g.code === "K1");
     expect(k1?.state).toBe("active");
@@ -190,6 +192,21 @@ describe("business KYB, step by step", () => {
     expect(result.record).toBe(cddUrl(h.world()));
     const record = await readCddRecord(h.world());
     expect(record?.decision).toBeDefined();
+    // What the analyst sees: all four owners, the screening and the rating the bank kept.
+    expect(result.owners.map((o) => [o.name, o.bps])).toEqual([
+      ["Jordan Blake", 4200],
+      ["Priya Nandakumar", 2800],
+      ["Marcus Webb", 1800],
+      ["Dana Reyes", 1200],
+    ]);
+    // Screened: the company and the people the bank must identify, not the smaller owners.
+    expect(result.screened.map((s) => [s.name, s.outcome])).toEqual([
+      ["Northwind Logistics LLC", "cleared"],
+      ["Jordan Blake", "clear"],
+      ["Priya Nandakumar", "clear"],
+    ]);
+    expect(result.rating.rating).toBe("low");
+    expect((await probe(() => readRating(h.world())))?.description).toContain("Next review");
     slices.set("due-diligence", [start, h.log.length]);
   }, 60_000);
 
@@ -269,6 +286,11 @@ describe("business KYB, step by step", () => {
     expect(desk.alder?.status).toBe(200);
     expect(desk.alder?.verified).toBe(true);
     expect(desk.alder?.ownership?.beneficialOwners).toEqual(["Jordan Blake", "Priya Nandakumar"]);
+    // Brackenridge kept the signed record it first relied on, so it can show the change.
+    expect(desk.before?.owners.find((o) => o.name === "Jordan Blake")?.bps).toBe(4200);
+    // Alder's review, in Alder's own store: the same owners to identify, none new.
+    expect(desk.alderReview?.description).toContain("No one new to identify");
+    expect(desk.alderReview?.description).toContain("60%");
     // Opening the page again reads, but finds nothing new: no second monitoring read.
     const again = await dealPage(h.world());
     expect(again.changed).toBe(false);

@@ -1,14 +1,14 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * The examiner view of the journey ledger: what a regulator auditing the session would ask. Who
+ * The examiner view of the access log: what a regulator auditing the session would ask. Who
  * accessed what, under which grant, every change to access, and each obligation the demo's
  * content names with the entries that evidence it. Everything is computed from the entries the
  * Lens received; an obligation with no matching entry is shown as not evidenced, never assumed.
  */
 import type { AppNote, PodEvent } from "@mortgage/demo-kit/contracts";
-import { describe, refusalReason } from "./describe.js";
+import { describe, possessive, refusalReason } from "./describe.js";
 import { isDenied, isOk, isPod, type LensModel, type Received } from "./model.js";
-import { isAclPath, localName, nodeOf, podRelative } from "./paths.js";
+import { isAclPath, nodeOf, podRelative } from "./paths.js";
 
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
 
@@ -49,6 +49,7 @@ export interface AccessRow {
   pod: string;
   path: string;
   resource: string;
+  method: string;
   status: number;
   /** The grant the request was made under, in words: a policy handle, a reason for a refusal. */
   under: string;
@@ -109,16 +110,11 @@ function underWords(model: LensModel, rec: Received): { under: string; grant?: s
   const e = rec.entry;
   if (!isPod(e)) return { under: "" };
   if (isDenied(e)) return { under: `none: refused, ${refusalReason(model, rec)}` };
-  if (e.grant !== undefined) {
-    const info = model.grantInfo(e.grant);
-    const words = info
-      ? [info.label, info.purpose, info.until]
-          .filter((x) => x !== undefined && x !== "")
-          .join(" · ")
-      : `policy ${localName(e.grant)}`;
-    return { grant: e.grant, under: words };
-  }
-  return { under: "a rule in the access list that names no policy" };
+  const info = model.grantBehind(rec);
+  const under = info
+    ? [info.label, info.purpose, info.until].filter((x) => x !== undefined && x !== "").join(" · ")
+    : `the access rules of ${possessive(model.nameOf(e.pod))} vault`;
+  return { under, ...(e.grant === undefined ? {} : { grant: e.grant }) };
 }
 
 export function examine(model: LensModel, compliance: ComplianceItem[] = []): Examination {
@@ -148,6 +144,7 @@ export function examine(model: LensModel, compliance: ComplianceItem[] = []): Ex
     register.push({
       action,
       at: e.at,
+      method: e.method,
       org,
       orgName: model.nameOf(org),
       path: podRelative(e.path),
@@ -162,7 +159,8 @@ export function examine(model: LensModel, compliance: ComplianceItem[] = []): Ex
   }
   const obligations = compliance.map((item) => {
     const evidence = item.evidence.map((pattern) => ({
-      matches: model.received.filter((rec) => matchesEvidence(rec, pattern)),
+      // The owner making room for a record is not the record.
+      matches: model.received.filter((rec) => !model.isSetUp(rec) && matchesEvidence(rec, pattern)),
       pattern,
     }));
     return {

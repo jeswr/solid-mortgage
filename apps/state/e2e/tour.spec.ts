@@ -21,20 +21,32 @@ async function checkPage(page: Page): Promise<void> {
   await expectNoSideScroll(page);
 }
 
-/** Poll a pod read until it answers `status` (a back office acts a moment after the event). */
-async function eventually(page: Page, agent: string, path: string, status: number) {
+/**
+ * Poll an organisation's record until it holds `text`: a back office acts a moment after the
+ * event, and until then its record is the old address.
+ */
+async function eventuallyHolds(page: Page, agent: string, path: string, text: string) {
   await expect
-    .poll(async () => (await readAs(page, agent, path)).status, { timeout: 60_000 })
-    .toBe(status);
-  return readAs(page, agent, path);
+    .poll(async () => (await readAs(page, agent, path)).body, { timeout: 60_000 })
+    .toContain(text);
 }
+
+/** An organisation's page shows the address it had, the one it has now and when that changed. */
+async function expectBeforeAndNow(page: Page, before: string, now: string, times: number) {
+  const change = page.getByTestId("mh-held-change");
+  await expect(change).toContainText(now, { timeout: 60_000 });
+  await expect(change.locator("s")).toHaveText(before);
+  await expect(page.getByTestId("mh-held-history").getByRole("listitem")).toHaveCount(times);
+}
+
+const OLD = "208 Fenwick Street, Apt 3";
 
 const metric = (page: Page, key: string) => page.locator(`[data-metric="moving-house.${key}"]`);
 
 test("the moving-house tour, all ten steps, with the pods read back", async ({ page }) => {
   // 1. One address, kept by Alex.
   await startTour(page);
-  await expect(page.getByTestId("mh-consumers")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("mh-consumers")).toHaveText("Only you", { timeout: 60_000 });
   await checkPage(page);
   const before = await readAs(page, "alex", "alex/profile/address");
   expect(before.status).toBe(200);
@@ -42,14 +54,22 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
 
   // 2. Change it once, with the deed.
   await gotoStep(page, "change", "/wallet/moving/address");
+  // The planted mistake: the old flat's unit, marked as carried over. Alex misses it.
+  await expect(page.getByLabel("Unit")).toHaveValue("Apt 3");
+  await expect(page.getByText("Filled in from your old address")).toBeVisible();
   await checkPage(page);
   await act(page, "change");
+  await expect(page.getByText("No organisation has it yet.")).toBeVisible();
+  await expect(page.locator('[data-tour="wallet-mh-correct-unit"]')).toHaveCount(0);
   const saved = await readAs(page, "alex", "alex/profile/address");
   expect(saved.body).toContain("Larch Lane");
   expect(saved.body).toContain("/alex/mortgage/closing/recording-receipt");
 
   // 3. Choose who should know: six standing grants; bank, payroll and servicer read at once.
   await gotoStep(page, "who", "/wallet/moving/who");
+  // The state's permission is the only wider one (deed receipt, licence), and Alex is told so
+  // before approving: it used to be described as reading the address and nothing more.
+  await expect(page.getByText(/^Also reads your deed receipt/)).toHaveCount(1);
   await checkPage(page);
   await act(page, "who");
   for (const code of ["h1", "h2", "h3", "h4", "h5", "h6"]) {
@@ -61,7 +81,7 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
     ["payroll", "payroll/employees/alex-address"],
     ["servicer", "servicer/accounts/alex-address"],
   ] as const) {
-    expect((await eventually(page, holder, copy, 200)).body).toContain("Larch Lane");
+    await eventuallyHolds(page, holder, copy, "Larch Lane");
   }
   // The address's access rules name the six organisations and nobody else. (Read as Alex: a
   // test-side read as an organisation would itself count in the ledger.)
@@ -77,14 +97,23 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
   });
   await checkPage(page);
   await act(page, "driver-services");
-  await expect(page.getByTestId("state-licence")).toContainText("version 2", { timeout: 60_000 });
+  const licences = page.getByTestId("state-licence").getByRole("listitem");
+  await expect(licences).toHaveCount(2, { timeout: 60_000 });
+  await expect(licences.first()).toContainText("Valid");
+  await expect(licences.first()).toContainText("14 Larch Lane");
+  await expect(licences.last()).toContainText("Withdrawn");
+  await expect(licences.last()).toContainText(OLD);
   expect((await readAs(page, "alex", "alex/identity/driver-licence")).body).toContain("Larch Lane");
 
   // 5. The county treasurer reads it.
   await gotoStep(page, "treasurer", "/county/moving/treasurer");
-  await expect(page.getByTestId("mh-held-address")).toContainText("14 Larch Lane", {
-    timeout: 60_000,
-  });
+  await expectBeforeAndNow(page, OLD, "14 Larch Lane, Apt 3", 2);
+  // The treasurer's own parcel record catches the unit: a house has none.
+  await expect(page.getByTestId("mh-held-check")).toContainText("Check the unit: Apt 3");
+  // So the bill goes to the parcel's address, not to a unit it does not have.
+  await expect(page.getByRole("row", { name: /half-year bill/ }).locator("strong")).toHaveText(
+    "14 Larch Lane",
+  );
   await checkPage(page);
   expect((await readAs(page, "county", "county/treasurer/alex-address")).body).toContain(
     "/alex/profile/address",
@@ -92,14 +121,15 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
 
   // 6. The insurer updates the car policy.
   await gotoStep(page, "insurer", "/insurer/moving/policies");
-  await expect(page.getByTestId("mh-held-address")).toContainText("14 Larch Lane", {
-    timeout: 60_000,
-  });
-  await expect(page.getByText(/Premium at the new address.*illustrative/)).toBeVisible();
+  await expectBeforeAndNow(page, OLD, "14 Larch Lane, Apt 3", 2);
+  await expect(page.getByRole("listitem").filter({ hasText: "$1,148 a year" })).toContainText(
+    "No change",
+  );
+  await expect(page.getByText(/Illustrative premium, not a quote/)).toBeVisible();
   await checkPage(page);
   expect((await readAs(page, "insurer", "insurer/policyholders/alex-address")).status).toBe(200);
 
-  // 7. Six readers, one copy.
+  // 7. Six readers, one record.
   await gotoStep(page, "readers", "/wallet/moving/readers");
   await expect(metric(page, "organisations")).toHaveAttribute("data-value", "6", {
     timeout: 60_000,
@@ -118,6 +148,9 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
 
   // 9. Correct the unit, a week later: five read it again; the bank's read is refused (403).
   await gotoStep(page, "correction", "/wallet/moving/address");
+  await expect(
+    page.getByText("The state and the county have both flagged it.", { exact: false }),
+  ).toBeVisible({ timeout: 60_000 });
   await checkPage(page);
   await act(page, "correction");
   for (const copy of [
@@ -131,6 +164,11 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
       .poll(async () => (await readAs(page, copy[0], copy[1])).body, { timeout: 60_000 })
       .not.toContain("Apt 3");
   }
+  // The wallet says who has the correction and who was refused.
+  for (const holder of ["state", "county", "insurer", "payroll", "servicer"])
+    await expect(page.getByTestId(`mh-reach-${holder}`)).toContainText("Updated");
+  await expect(page.getByTestId("mh-reach-bank")).toContainText("Refused");
+  await expect(page.getByTestId("mh-reach-bank")).toContainText("14 Larch Lane, Apt 3");
   const stale = await readAs(page, "bank", "bank/customers/alex-address");
   expect(stale.body).toContain("Apt 3");
   expect(stale.body).toContain("invalidatedAtTime");
@@ -141,6 +179,10 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
   await expect(metric(page, "records")).toHaveAttribute("data-value", "1");
   await expect(metric(page, "organisations")).toHaveAttribute("data-value", "6");
   await expect(metric(page, "denied")).toHaveAttribute("data-value", "1");
+  // The Lens counts every read of the vault: this page says what the twelfth was.
+  await expect(page.getByTestId("mh-all-reads")).toContainText(
+    "12 reads of your vault in all: 11 of your address, and 1 of your deed receipt",
+  );
   await checkPage(page);
 
   // Every step of the tour is done.
@@ -163,6 +205,28 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
   );
 });
 
+// The county and the insurer used to say "the record below is unchanged" over an empty page.
+test("a page opened before the story starts sends the visitor to its first step", async ({
+  page,
+}) => {
+  for (const at of [
+    "/insurer/moving/policies",
+    "/county/moving/treasurer",
+    "/state/driver-services",
+  ]) {
+    await page.goto(at);
+    const start = page.getByTestId("mh-not-started");
+    await expect(start).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(/below is unchanged/)).toHaveCount(0);
+    await expect(start.getByRole("link", { name: "Start in Alex's wallet" })).toHaveAttribute(
+      "href",
+      "/wallet/moving?step=address&tour=moving-house",
+    );
+  }
+  await page.getByRole("link", { name: "Start in Alex's wallet" }).click();
+  await onStep(page, "address");
+});
+
 test("after the tour, the bank's page says its copy is out of date; payroll's is current", async ({
   page,
 }) => {
@@ -174,7 +238,7 @@ test("after the tour, the bank's page says its copy is out of date; payroll's is
     await gotoStep(page, step, at);
     await act(page, step);
   }
-  await eventually(page, "bank", "bank/customers/alex-address", 200);
+  await eventuallyHolds(page, "bank", "bank/customers/alex-address", "Larch Lane");
   await page.goto("/bank/moving/address");
   await expect(page.getByTestId("mh-held-address")).toContainText("14 Larch Lane", {
     timeout: 60_000,
@@ -194,18 +258,22 @@ test("after the tour, the bank's page says its copy is out of date; payroll's is
     })
     .toContain("invalidatedAtTime");
 
-  await page.goto("/bank/moving/address");
+  // From the wallet's list to the bank's own page, as a visitor would.
+  await page.getByRole("link", { name: "See Alder's record" }).click();
+  await page.waitForURL((url) => url.pathname === "/bank/moving/address");
   await expect(page.getByTestId("mh-held-stale")).toBeVisible({ timeout: 60_000 });
+  await expectBeforeAndNow(page, OLD, "14 Larch Lane, Apt 3", 2);
+  await expect(page.getByText("Held until you confirm your address")).toBeVisible();
   await checkPage(page);
   await page.goto("/payroll/moving/address");
   await expect(page.getByTestId("mh-held-address")).not.toContainText("Apt 3", {
     timeout: 60_000,
   });
   await expect(page.getByTestId("mh-held-stale")).toHaveCount(0);
+  await expectBeforeAndNow(page, "14 Larch Lane, Apt 3", "14 Larch Lane", 3);
   await checkPage(page);
   await page.goto("/servicer/moving/address");
-  await expect(page.getByTestId("mh-held-address")).toContainText("14 Larch Lane", {
-    timeout: 60_000,
-  });
+  await expectBeforeAndNow(page, "14 Larch Lane, Apt 3", "14 Larch Lane", 3);
+  await expect(page.getByTestId("mh-held-check")).toContainText("Matches the property");
   await checkPage(page);
 });

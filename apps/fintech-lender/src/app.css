@@ -130,10 +130,9 @@ code {
   opacity: 0.9;
 }
 
-/* The card stack: each card overlaps the one above a little. */
 .stack {
   display: grid;
-  gap: 0;
+  gap: 0.9rem;
   margin: 1.25rem 0 0;
   padding: 0;
   list-style: none;
@@ -148,17 +147,44 @@ code {
   box-shadow: 0 6px 18px rgb(29 20 66 / 8%);
 }
 
-.stack > .card + .card {
-  margin-top: -0.6rem;
-}
-
 .card p {
   margin: 0.25rem 0 0;
 }
 
-.reads {
+.shares {
+  display: grid;
   margin: 0.5rem 0;
-  padding-left: 1.2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.shares li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.tag {
+  flex: none;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--color-line);
+  font-weight: 600;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.tag-yes {
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+}
+
+.tag-no {
+  background: var(--color-decline);
+  color: var(--color-decline-ink);
 }
 
 .cta,
@@ -182,7 +208,14 @@ code {
   color: var(--color-violet-deep);
 }
 
-.cta:disabled,
+.cta:disabled {
+  outline: 2px solid var(--color-mint-ink);
+  outline-offset: -2px;
+  background: transparent;
+  color: var(--color-mint-ink);
+  cursor: default;
+}
+
 .ghost:disabled {
   opacity: 0.6;
   cursor: default;
@@ -213,40 +246,175 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
-.verdict {
-  display: inline-block;
-  padding: 0.2rem 0.8rem;
-  border-radius: 999px;
-  font: 800 1rem var(--font-display);
+/* The moment that matters: two verdicts, large, side by side. */
+.role {
+  display: table;
+  margin: 0 0 0.75rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 14px;
+  background: var(--color-ink);
+  color: #ffffff;
+  font-size: 0.9rem;
 }
 
-.model-yes .verdict {
-  background: var(--color-mint);
-  color: var(--color-mint-ink);
+.verdict-card {
+  padding: 1.1rem 1.3rem 1.2rem;
+  border: 3px solid;
+  border-radius: var(--radius-card);
 }
 
-.model-no .verdict {
+.verdict-no {
+  border-color: var(--color-decline-ink);
   background: var(--color-decline);
   color: var(--color-decline-ink);
 }
 
-.disclosure {
+.verdict-yes {
+  border-color: var(--color-mint-ink);
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+}
+
+.verdict {
+  margin: 0;
+  font: 800 2.1rem / 1.15 var(--font-display);
+}
+
+.why {
+  margin: 0.4rem 0 0;
+  color: var(--color-ink);
+}
+
+.checks {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.checks + .checks {
+  margin-top: 1.25rem;
+}
+
+.checks caption {
+  padding-bottom: 0.25rem;
+  font: 800 1.1rem var(--font-display);
+  text-align: left;
+}
+
+.checks th,
+.checks td {
+  padding: 0.45rem 0.5rem 0.45rem 0;
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.checks thead th {
+  color: var(--color-muted);
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+
+.checks tbody th {
+  font-weight: 500;
+}
+
+.checks small,
+.tila small {
+  display: block;
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.card h3 {
+  margin: 1.25rem 0 0;
+  font: 800 1rem var(--font-display);
+}
+
+.reasons,
+.built,
+details.card ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+details.card {
   margin-top: 1rem;
 }
 
+details.card summary {
+  font: 800 1.05rem var(--font-display);
+  cursor: pointer;
+}
+
+.offer {
+  margin-top: 2rem;
+}
+
+.offer .card {
+  border: 3px solid var(--color-violet);
+}
+
+.tila {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.6rem 0 0.9rem;
+}
+
+.tila > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.7rem 0.9rem;
+  border: 2px solid var(--color-ink);
+  border-radius: 10px;
+}
+
+.tila dt {
+  font-weight: 600;
+}
+
+.tila dd {
+  margin: 0.4rem 0 0;
+  font: 800 1.4rem var(--font-display);
+}
+
+/* The year at a glance: one cell a payment, filled as it is met. */
 .schedule {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.1rem, 1fr));
   gap: 0.4rem;
-  margin: 0.5rem 0 0;
+  margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 .schedule li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem;
+  display: grid;
+  justify-items: center;
+  padding: 0.35rem 0.2rem;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule small {
+  color: var(--color-muted);
+  font-weight: 400;
+  font-size: 0.72rem;
+}
+
+.schedule .met {
+  border-color: var(--color-mint-ink);
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+}
+
+.schedule .met small {
+  color: var(--color-mint-ink);
 }
 
 .num {
@@ -266,4 +434,49 @@ code {
   border-radius: 14px;
   background: var(--color-alert-bg);
   color: var(--color-alert);
+}
+
+/* On a phone the two verdicts sit side by side above the fold, so the contrast is one glance. */
+@media (max-width: 30rem) {
+  .wide-only {
+    display: none;
+  }
+
+  .top {
+    padding-block: 0.6rem;
+  }
+
+  .top-nav a {
+    padding: 0.35rem 0.4rem;
+  }
+
+  .brand {
+    font-size: 1rem;
+  }
+
+  h1 {
+    margin: 0 0 0.75rem;
+    font-size: 1.45rem;
+  }
+
+  .models {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+
+  .verdict-card {
+    padding: 0.8rem 0.75rem;
+  }
+
+  .verdict-card h2 {
+    font-size: 0.95rem;
+  }
+
+  .verdict {
+    font-size: 1.5rem;
+  }
+
+  .why {
+    font-size: 0.9rem;
+  }
 }

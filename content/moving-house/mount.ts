@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * What an app passes to `mountDemo()` on a moving-house page, mirroring `../mortgage/mount.ts`:
- * Alex's drawers, the H grant handles, the bookkeeping drawers, the caveat under a refusal after
+ * Alex's drawers, the names of the six permissions, the bookkeeping drawers, the caveat under a refusal after
  * the revoke, and the tour. `isMovingHousePage` tells an app which demo a page belongs to.
  *
  *   const moving = isMovingHousePage(location.pathname, "county");
@@ -12,8 +12,11 @@
 import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
+import { ORGS } from "../orgs.js";
 import { DEMO } from "./facts.js";
 import { HOLDER_CODES, HOLDER_GRANTS, PURPOSE_TEXT, UNTIL_LABEL } from "./grants.js";
+import { MOVING_HOUSE_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
 
 /** The moving-house demo's holder, from the holder registry: Alex (the mortgage's borrower). */
@@ -27,17 +30,18 @@ export const MOVING_HOUSE_DRAWERS: readonly { path: string; label: string }[] = 
   { label: "Identity", path: "/identity/" },
   { label: "Mortgage", path: "/mortgage/" },
   { label: "Inbox", path: "/inbox/" },
-  { label: "Policies", path: "/policies/" },
+  { label: "Sharing agreements", path: "/policies/" },
   { label: "Consent records", path: "/consents/" },
 ]);
 
 /** The caveat under a refused read after a withdrawal (`{org}` and `{holder}` are filled in). */
 export const MOVING_HOUSE_REVOKE_CAVEAT =
-  "{org} keeps the records it is required to keep. What has ended is its access to {holder}'s address at source.";
+  "{org} keeps the records it is required to keep. What has ended is its access to {holder}'s address in the vault.";
 
 export interface MovingHouseLensOptions {
   drawers: { path: string; label: string }[];
-  grants: Record<string, { label: string; purpose?: string; until?: string }>;
+  labels: Record<string, string>;
+  grants: Record<string, GrantName>;
   recordDrawers: string[];
   revokeCaveat: string;
   grantsHref: string;
@@ -48,14 +52,17 @@ export function movingHouseLens(): MovingHouseLensOptions {
   const grants: MovingHouseLensOptions["grants"] = {};
   for (const code of HOLDER_CODES) {
     grants[`/policies/${code.toLowerCase()}`] = {
-      label: code,
+      label: `the permission given to ${ORGS[HOLDER_GRANTS[code].to].short}`,
       purpose: `${PURPOSE_TEXT}: ${HOLDER_GRANTS[code].use.toLowerCase()}`,
+      paths: grantPaths(HOLDER_GRANTS[code].permissions, HOLDER_GRANTS[code].to),
+      to: HOLDER_GRANTS[code].to,
       until: UNTIL_LABEL,
     };
   }
   return {
     drawers: MOVING_HOUSE_DRAWERS.map((drawer) => ({ ...drawer })),
     grants,
+    labels: { ...MOVING_HOUSE_LABELS },
     grantsHref: appUrl("wallet", "moving/sharing"),
     ledgerHref: appUrl("wallet", "moving/ledger"),
     recordDrawers: ["/inbox/", "/policies/", "/consents/"],
@@ -63,9 +70,22 @@ export function movingHouseLens(): MovingHouseLensOptions {
   };
 }
 
+/** What the Lens says once the tour is over. */
+const END: TourEnd = tourEnd(
+  "moving-house",
+  "wallet",
+  "One change of address, and no forms to key in",
+  "Five organisations read the correction from the same record, each keeping its own customer file. Alder Bank, whose access had ended, was refused and marked its copy out of date.",
+);
+
 /** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function movingHouseTour(): { demo: string; holder: HolderId; steps: TourStep[] } {
-  return { demo: DEMO, holder: MOVING_HOUSE_HOLDER.id, steps: [...TOUR] };
+export function movingHouseTour(): {
+  demo: string;
+  holder: HolderId;
+  steps: TourStep[];
+  end: TourEnd;
+} {
+  return { demo: DEMO, holder: MOVING_HOUSE_HOLDER.id, steps: [...TOUR], end: END };
 }
 
 // Which pages belong to this demo lives in pages.ts, which an app can import without the tour.

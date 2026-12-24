@@ -11,6 +11,7 @@ import {
   buildMotorIncidentReport,
   buildOtherPartyDetails,
   DamageReport,
+  DeliveredDocument,
   MotorIncidentReport,
   OtherPartyDetails,
   RepairEstimate,
@@ -30,14 +31,23 @@ import {
   type World,
   webid,
 } from "../mortgage/world.js";
-import { CAR, CLAIM_NUMBER, DAY, INCIDENT, OTHER_PARTY, PATHS } from "./facts.js";
-import { PHOTO_FILES, PHOTO_TYPE } from "./photos.js";
+import { CAR, CLAIM_FOLDER, DAY, INCIDENT, OTHER_PARTY, PATHS, PHOTOS } from "./facts.js";
+import { PHOTO_TYPE, photoFiles } from "./photos.js";
 
 export const alexUrl = (world: Pick<World, "podOrigin">, path = "") => podUrl(world, "alex", path);
 
 export function photoUrls(world: Pick<World, "podOrigin">): string[] {
-  return PHOTO_FILES.map((photo) => alexUrl(world, `${PATHS.photos}${photo.file}`));
+  return PHOTOS.map((photo) => alexUrl(world, `${PATHS.photos}${photo.file}`));
 }
+
+/** "Dec 2, 2026": a date as the demo's US organisations write it. */
+export const dateLabel = (date: Date): string =>
+  date.toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+    year: "numeric",
+  });
 
 /** Has Alex started the claim file? */
 export async function hasClaimFile(world: World): Promise<boolean> {
@@ -47,15 +57,20 @@ export async function hasClaimFile(world: World): Promise<boolean> {
 /**
  * Step 1. Alex records the incident in Alex's own pod: the photos, the other driver's details and
  * the incident report that links both. Nothing is sent anywhere. Writing it again changes
- * nothing that is already there.
+ * nothing that is already there. `description` is what Alex typed on the form, when that differs
+ * from the story's own words.
  */
-export async function startClaimFile(world: World): Promise<string> {
+export async function startClaimFile(
+  world: World,
+  { description = INCIDENT.description }: { description?: string } = {},
+): Promise<string> {
   const alex = world.fetchAs("alex");
   const report = alexUrl(world, PATHS.incident);
   if (await hasClaimFile(world)) return report;
   // A PUT creates the containers on its path: claims/, claims/CLM-1/ and its photos/.
   const photos = photoUrls(world);
-  for (const [index, photo] of PHOTO_FILES.entries()) {
+  const files = photoFiles(dateLabel(world.calendar.clock(DAY.incident)));
+  for (const [index, photo] of files.entries()) {
     await put(alex, photos[index] as string, photo.svg, PHOTO_TYPE);
   }
   const created = at(world, "09:05");
@@ -75,10 +90,11 @@ export async function startClaimFile(world: World): Promise<string> {
   return putResource(
     alex,
     buildMotorIncidentReport({
-      claimNumber: CLAIM_NUMBER,
+      // No insurer has given it a number yet: the file is known by its own name.
+      claimNumber: CLAIM_FOLDER,
       created,
       creator: webid(world, "alex"),
-      description: INCIDENT.description,
+      description: description.trim() || INCIDENT.description,
       iri: report,
       location: INCIDENT.location,
       name: "Incident report",
@@ -97,6 +113,8 @@ export interface ClaimFileView {
   readonly damageReport?: DamageReport;
   readonly estimate?: RepairEstimate;
   readonly invoice?: RepairInvoice;
+  /** Wrenfield's settlement letter. */
+  readonly settlement?: DeliveredDocument;
   /** The folder's members as the pod lists them. */
   readonly members: readonly string[];
 }
@@ -124,12 +142,13 @@ export async function readClaimFile(world: World): Promise<ClaimFileView> {
     const dataset = await optionalDataset(alex, url(path));
     return dataset === undefined ? undefined : new ctor(url(path), dataset, DataFactory);
   };
-  const [incident, otherParty, damageReport, estimate, invoice] = await Promise.all([
+  const [incident, otherParty, damageReport, estimate, invoice, settlement] = await Promise.all([
     view(PATHS.incident, MotorIncidentReport),
     view(PATHS.otherParty, OtherPartyDetails),
     view(PATHS.damageReport, DamageReport),
     view(PATHS.estimate, RepairEstimate),
     view(PATHS.invoice, RepairInvoice),
+    view(PATHS.settlement, DeliveredDocument),
   ]);
   return {
     members,
@@ -138,6 +157,7 @@ export async function readClaimFile(world: World): Promise<ClaimFileView> {
     ...(damageReport === undefined ? {} : { damageReport }),
     ...(estimate === undefined ? {} : { estimate }),
     ...(invoice === undefined ? {} : { invoice }),
+    ...(settlement === undefined ? {} : { settlement }),
   };
 }
 

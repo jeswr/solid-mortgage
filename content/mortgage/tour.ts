@@ -883,7 +883,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
 ] satisfies TourStep[]);
 
 /**
- * The five-minute version: get a record signed, prove without showing, approve, apply, re-verify,
+ * The short version: get a record signed, prove without showing, approve, apply, re-verify,
  * withdraw, be refused, look back. The steps between are run for the visitor.
  */
 export const SHORT_TOUR: readonly string[] = Object.freeze([

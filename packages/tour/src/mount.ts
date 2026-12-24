@@ -13,6 +13,7 @@ import {
   type LedgerViewOptions,
   type LensCalendar,
   type LensConfig,
+  type LensEnd,
   type LensStep,
   type LensView,
   type SolidLens,
@@ -20,6 +21,7 @@ import {
 import { parseTourParams, TourEngine, type TourParams } from "./engine.js";
 import { type TargetHint, targetHint } from "./hint.js";
 import { demoHolder } from "./holder.js";
+import { namedByStep, namesChipKind, refusedIn } from "./match.js";
 import { validateTour } from "./schema.js";
 import { idbStore, type TourState, type TourStore } from "./store.js";
 
@@ -51,6 +53,8 @@ export interface MountOptions {
     runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
     /** Where each `realWorld.source` id leads: the step card links it. */
     sourceLinks?: Readonly<Record<string, { label: string; href: string }>>;
+    /** What the Lens says once the visitor presses Finish, and where it sends them. */
+    end?: LensEnd;
   };
   /** Lens layout and copy: drawers, grant handles, caveat, record drawers, links. */
   lens?: Omit<LensConfig, "registry" | "app" | "holder" | "calendar">;
@@ -58,6 +62,8 @@ export interface MountOptions {
   calendar?: LensCalendar;
   store?: TourStore;
   navigate?: (url: string) => void;
+  /** Start with the Lens folded away, on a page that is not about a request yet. */
+  folded?: boolean;
   /** Where to put the Lens (default `document.body`). */
   container?: HTMLElement;
   /** URL to parse for tour parameters (default `location.href`). */
@@ -135,6 +141,16 @@ function writeSeen(seen: Seen | null): void {
   }
 }
 
+/** The ending of a tour whose steps were not all done: it may not say what they would have shown. */
+export function endingFor(end: LensEnd, allDone: boolean): LensEnd {
+  if (allDone) return end;
+  return {
+    body: "You skipped some steps, so not everything described here has happened.",
+    links: end.links,
+    title: "You reached the end",
+  };
+}
+
 type SourceLinks = NonNullable<NonNullable<MountOptions["tour"]>["sourceLinks"]>;
 
 function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): LensStep {
@@ -160,6 +176,9 @@ function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): 
     ...(step.clock ? { day: step.clock.day } : {}),
     headline: step.lens.headline,
     chips: step.lens.chips,
+    expects: (entry) => namedByStep(step, entry),
+    expectsKind: (kind) => namesChipKind(step, kind),
+    refusedNext: refusedIn(tour.path[index + 1]),
     canGoBack: index > 0,
   };
 }
@@ -182,6 +201,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   const lens = doc.createElement("solid-lens");
   if (windowMode) lens.setAttribute("layout", "window");
   else lens.setAttribute("popout", "");
+  if (opts.folded && !windowMode) lens.setAttribute("collapsed", "");
   let bottomInset = 0;
   let hint: TargetHint | undefined;
   const onInset = (ev: Event) => {
@@ -224,6 +244,9 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         ...(opts.tour.short ? { short: opts.tour.short } : {}),
         ...(opts.tour.runStep ? { runStep: opts.tour.runStep } : {}),
         ...(opts.navigate ? { navigate: opts.navigate } : {}),
+        ...(opts.href === undefined
+          ? { replaceUrl: (next: string) => history.replaceState(history.state, "", next) }
+          : {}),
         href: () => opts.href ?? window.location.href,
         doc,
       },
@@ -249,6 +272,8 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     hint.inset(bottomInset);
   }
   const show = () => {
+    // Back in the tour (Restart, or a step opened from the page): the ending goes.
+    if (tour && tour.mode !== "free") lens.setEnd(null);
     if (!tour) {
       lens.setMode("free");
       lens.setStep(null);
@@ -271,8 +296,14 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   };
   show();
   tour?.addEventListener("change", show);
-  // Past the last step the visitor is on their own: the Lens stays, the step card goes.
-  tour?.addEventListener("finish", () => void tour?.setMode("free"));
+  // Past the last step the visitor is on their own: the Lens stays, and its step card gives way to
+  // the ending. A reload in free mode does not bring it back.
+  tour?.addEventListener("finish", async () => {
+    const end = opts.tour?.end;
+    if (end) lens.setEnd(endingFor(end, tour?.allDone ?? false));
+    await tour?.setMode("free");
+    if (end) lens.focusEnd();
+  });
 
   // A second window (the popped-out Lens) follows the tour through a broadcast channel.
   const channel =

@@ -11,9 +11,11 @@
  *   gets Append on `credentials/` and Write on the exact resources it issues, and reads nothing.
  * - A1: Alder Bank's pre-qualification includes a credit check. Quillon may read the one
  *   authorisation record; Alder may deliver its decision into `loans/alder/`.
- * - L1: Finchly's application. It reads identity, income and cash flow for 30 days, keeps the
- *   loan documents in `loans/finchly/`, writes the repayment history credential, and Quillon may
- *   read the credit-check authorisation.
+ * - L1: Finchly decides. For 30 days it reads identity, income and cash flow, and Quillon may read
+ *   the credit-check authorisation. Nothing after the decision needs them.
+ * - L3: Finchly looks after the loan. For 12 months from acceptance it keeps the loan documents in
+ *   `loans/finchly/` and writes the repayment history credential. It reads no record about Maya
+ *   that someone else signed.
  * - L2: Swiftline reads `banking/payout-instruction` once. WAC cannot say "once", so the wallet
  *   also marks the rule one-time with the demo runtime, which closes it after the first read.
  */
@@ -51,13 +53,16 @@ import {
   postResource,
   putResource,
   readDataset,
+  statusOf,
   type World,
   webid,
 } from "../mortgage/world.js";
 import { MAYA } from "./facts.js";
 
-export const LENDING_GRANT_CODES = ["S1", "S2", "S3", "S4", "A1", "L1", "L2"] as const;
+export const LENDING_GRANT_CODES = ["S1", "S2", "S3", "S4", "A1", "L1", "L3", "L2"] as const;
 export type LendingGrantCode = (typeof LENDING_GRANT_CODES)[number];
+/** The two permissions Maya gives Finchly: to decide, and to look after the loan. */
+export type FinchlyGrant = "L1" | "L3";
 
 export interface LendingPermissionSpec {
   /** Who may act. Omitted: the grant's main recipient. */
@@ -123,13 +128,15 @@ const slot = (
   to,
 });
 
+/** How long Finchly may read what it decides on. */
+const DECISION_DAYS = 30;
+
 export const LENDING_GRANTS: Readonly<Record<LendingGrantCode, LendingGrantSpec>> = Object.freeze({
   A1: {
     code: "A1",
     days: 30,
-    description:
-      "Pre-qualify for a personal loan with a credit check by Quillon, and deliver the decision",
-    endLabel: "Ends after 30 days",
+    description: "Deliver Alder's loan decision, and let Quillon answer Alder's credit check",
+    endLabel: "Ends when Alder declines, or after 30 days",
     name: "Personal loan pre-qualification",
     permissions: [
       { modes: ["Write"], paths: ["loans/alder/"] },
@@ -140,9 +147,9 @@ export const LENDING_GRANTS: Readonly<Record<LendingGrantCode, LendingGrantSpec>
   },
   L1: {
     code: "L1",
-    days: 30,
+    days: DECISION_DAYS,
     description:
-      "Decide and service a $2,000 loan: read identity, income and cash flow, keep the loan documents, report repayments, and a credit check by Quillon",
+      "Decide on a $2,000 loan: read identity, income and bank summary, and let Quillon answer a credit check",
     endLabel: "Ends after 30 days",
     name: "Loan application",
     permissions: [
@@ -150,10 +157,21 @@ export const LENDING_GRANTS: Readonly<Record<LendingGrantCode, LendingGrantSpec>
         modes: ["Read"],
         paths: [CREDENTIAL_PATHS.identity, CREDENTIAL_PATHS.income, CREDENTIAL_PATHS.cashFlow],
       },
+      { modes: ["Read"], paths: [AUTHORISATIONS.L1], to: "bureau" },
+    ],
+    purpose: DPV.ServiceProvision,
+    to: "fintech-lender",
+  },
+  L3: {
+    code: "L3",
+    days: 365,
+    description: "Look after the loan: keep its papers in your vault and add your repayment record",
+    endLabel: "Ends after 12 months, or when you withdraw it",
+    name: "Loan servicing",
+    permissions: [
       { modes: ["Read", "Write"], paths: ["loans/finchly/"] },
       { modes: ["Append"], paths: ["credentials/"] },
       { modes: ["Write"], paths: [CREDENTIAL_PATHS.repayment] },
-      { modes: ["Read"], paths: [AUTHORISATIONS.L1], to: "bureau" },
     ],
     purpose: DPV.ServiceProvision,
     to: "fintech-lender",
@@ -161,29 +179,29 @@ export const LENDING_GRANTS: Readonly<Record<LendingGrantCode, LendingGrantSpec>
   L2: {
     code: "L2",
     days: 1,
-    description: "Pay out loan FL-2048 to my debit card: read the payout instruction, once",
-    endLabel: "One read, then closed",
+    description: "Pay loan FL-2048 to my debit card: open the payout instruction, once",
+    endLabel: "Closes after one use",
     name: "Payout",
     oneTime: true,
     permissions: [{ modes: ["Read"], paths: [DOCUMENT_PATHS.payoutInstruction] }],
     purpose: DPV.ServiceProvision,
     to: "payout",
   },
-  S1: slot("S1", "idv", "Deliver identity credential", "Deliver a verified identity credential", [
+  S1: slot("S1", "idv", "Deliver identity credential", "Add one identity record; read nothing", [
     CREDENTIAL_PATHS.identity,
   ]),
   S2: slot(
     "S2",
     "payroll",
     "Deliver employment verification",
-    "Deliver a signed statement of employment and income",
+    "Add one signed statement of employment and income; read nothing",
     [CREDENTIAL_PATHS.income, CREDENTIAL_PATHS.incomeAnchor],
   ),
   S3: slot(
     "S3",
     "bank",
     "Deliver cash-flow summary",
-    "Deliver a signed summary of deposits, balances and returned payments",
+    "Add one signed summary of the checking account; read nothing",
     [
       CREDENTIAL_PATHS.cashFlow,
       CREDENTIAL_PATHS.cashFlowAnchor,
@@ -194,7 +212,7 @@ export const LENDING_GRANTS: Readonly<Record<LendingGrantCode, LendingGrantSpec>
     "S4",
     "bureau",
     "Deliver credit summary",
-    "Deliver a signed summary of the credit file",
+    "Add one signed summary of the credit file; read nothing",
     [CREDENTIAL_PATHS.creditSummary],
   ),
 });
@@ -264,12 +282,26 @@ export function requestLendingAccess(
   );
 }
 
+/** The consent records; none when the vault has no such drawer yet (no lending page has run). */
+async function consentRecords(world: World): Promise<string[]> {
+  try {
+    return await membersOf(maya(world), mayaUrl(world, "consents/"));
+  } catch (error) {
+    if (error instanceof PodRequestError && error.status === 404) return [];
+    throw error;
+  }
+}
+
 /** Every grant on record in Maya's pod, with the state its latest consent record gives it. */
 export async function lendingGrantRecords(world: World): Promise<LendingGrantRecord[]> {
   const fetcher = maya(world);
   const latest = new Map<string, ConsentReceipt>();
-  for (const url of await membersOf(fetcher, mayaUrl(world, "consents/"))) {
-    const receipt = new ConsentReceipt(url, await readDataset(fetcher, url), DataFactory);
+  const receipts = await Promise.all(
+    (await consentRecords(world)).map(
+      async (url) => new ConsentReceipt(url, await readDataset(fetcher, url), DataFactory),
+    ),
+  );
+  for (const receipt of receipts) {
     const policy = receipt.policyIri;
     // A credit-check authorisation is an audit record of its own, not a grant's state.
     if (policy === undefined || receipt.purposeIri === DPV.CreditChecking) continue;
@@ -279,10 +311,21 @@ export async function lendingGrantRecords(world: World): Promise<LendingGrantRec
     }
   }
   const records: LendingGrantRecord[] = [];
-  for (const policy of await membersOf(fetcher, mayaUrl(world, "policies/"))) {
+  if (latest.size === 0) return records;
+  const agreements = await Promise.all(
+    (await membersOf(fetcher, mayaUrl(world, "policies/")))
+      .filter((policy) => latest.has(policy))
+      .map(
+        async (policy) =>
+          [
+            policy,
+            new AccessAgreement(policy, await readDataset(fetcher, policy), DataFactory),
+          ] as const,
+      ),
+  );
+  for (const [policy, agreement] of agreements) {
     const receipt = latest.get(policy);
     if (receipt === undefined) continue;
-    const agreement = new AccessAgreement(policy, await readDataset(fetcher, policy), DataFactory);
     const state: GrantState =
       receipt.consentStatus === DPV.ConsentGiven
         ? "active"
@@ -544,9 +587,11 @@ export const approveLendingRequest = locked(async function approveLendingRequest
     }),
   );
   const agreement = new AccessAgreement(policy, await readDataset(fetcher, policy), DataFactory);
+  // Dated after the grant's last record, or a grant ended earlier today would still read as ended.
+  const last = before.find((record) => record.policy === policy)?.since;
   const consent = await writeConsent(
     world,
-    { agreement, code, policy },
+    { agreement, code, policy, ...(last === undefined ? {} : { since: last }) },
     DPV.ConsentGiven,
     "given",
     time,
@@ -624,12 +669,62 @@ export const endLendingGrant = locked(async function endLendingGrant(
   );
 });
 
+/**
+ * Was the one-time grant of `record` really used? Only the "used" consent record says so, and only
+ * while it is the grant's latest record: a grant that ran out unread is "expired" too.
+ */
+export async function wasUsed(world: World, record: LendingGrantRecord): Promise<boolean> {
+  if (record.state !== "expired") return false;
+  const url = mayaUrl(world, `consents/${slugOf(record.code)}-used`);
+  if ((await statusOf(maya(world), url)) !== 200) return false;
+  const used = new ConsentReceipt(url, await readDataset(maya(world), url), DataFactory);
+  return used.issued.getTime() === record.since.getTime();
+}
+
+/** Alder has declined: its notice is in Maya's vault, so its permission has nothing left to do. */
+async function alderDeclined(world: World): Promise<boolean> {
+  return (await statusOf(maya(world), mayaUrl(world, DOCUMENT_PATHS.adverseAction))) === 200;
+}
+
+/** Has the last day of this agreement passed? */
+function hasEnded(record: LendingGrantRecord, now: Date): boolean {
+  return [...record.agreement.permissions].some((permission) => {
+    const end = permission.end;
+    return end !== undefined && "until" in end && end.until.getTime() <= now.getTime();
+  });
+}
+
+/**
+ * Maya's wallet ends every grant whose last day has passed, and Alder's once its decline notice
+ * has arrived: access rules first, then an "expired"
+ * consent record (Web Access Control has no expiry of its own). Returns the codes that ended.
+ */
+export async function applyLendingExpiries(
+  world: World,
+  time: string,
+): Promise<LendingGrantCode[]> {
+  const ended: LendingGrantCode[] = [];
+  for (const record of await lendingGrantRecords(world)) {
+    const { code } = record;
+    if (record.state !== "active" || !isLendingGrantCode(code)) continue;
+    if (!hasEnded(record, at(world, time)) && !(code === "A1" && (await alderDeclined(world)))) {
+      continue;
+    }
+    await endLendingGrant(world, code, DPV.ConsentExpired, "expired", time);
+    ended.push(code);
+  }
+  return ended;
+}
+
 /** The inbox slug of the wallet's withdrawal notice to an organisation. */
 export const WITHDRAWAL_SLUG_PREFIX = "grant-withdrawn-";
 
-export function isWithdrawalNotice(path: string): boolean {
+/** Which of Finchly's grants a message in its inbox says was withdrawn (undefined: none). */
+export function withdrawnGrant(path: string): FinchlyGrant | undefined {
   const name = path.split("?")[0]?.split("/").filter(Boolean).at(-1) ?? "";
-  return name.startsWith(WITHDRAWAL_SLUG_PREFIX);
+  return (["L1", "L3"] as const).find((code) =>
+    name.startsWith(`${WITHDRAWAL_SLUG_PREFIX}${slugOf(code)}`),
+  );
 }
 
 /**

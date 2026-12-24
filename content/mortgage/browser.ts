@@ -250,7 +250,7 @@ export function createBrowserWorld(options: BrowserWorldOptions): World {
   const tour = options.tour ?? currentTourContext;
   const keyFor = keyRing(podOrigin, options.keys ?? sharedKeyStore());
   const fetchers = new Map<PodOwner, typeof fetch>([[options.actsAs, options.podFetch]]);
-  return {
+  const world: World = {
     calendar,
     day: options.day ?? 1,
     fetchAs(owner) {
@@ -264,7 +264,12 @@ export function createBrowserWorld(options: BrowserWorldOptions): World {
     keyFor,
     note: options.note ?? (() => undefined),
     podOrigin,
+    preparing: (demo) => ({
+      ...world,
+      fetchAs: (owner) => crossOwnerFetch(owner, base, () => ({ demo, step: "preparation" })),
+    }),
   };
+  return world;
 }
 
 /** What an agent handler's context (`@mortgage/pod-runtime/agents`) offers, structurally. */
@@ -391,7 +396,7 @@ export interface StepRunnerRuntime {
 }
 
 /**
- * How the five-minute version runs a step it leaves out: the step's journey beats, against the
+ * How the short version runs a step it leaves out: the step's journey beats, against the
  * same pods and under the same access rules as when a visitor does them. The pre-qualification
  * steps have nothing to run: nothing later depends on them, so they are left undone.
  */

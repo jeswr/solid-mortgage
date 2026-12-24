@@ -2,10 +2,11 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { addDays, demoDayOne, isBusinessDay } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { describe, expect, test } from "vitest";
 import { validateTour } from "../../../packages/tour/src/schema.js";
-import { DAY } from "../../reusable-kyc/facts.js";
+import { DAY, SCREENING_LIST, screenName } from "../../reusable-kyc/facts.js";
 import { reusableKycTotals } from "../../reusable-kyc/ledger.js";
 import {
   dayOfStep,
@@ -65,9 +66,46 @@ describe("the reusable-KYC tour", () => {
     expect(dayOfStep("reissue")).toBe(DAY.lost);
   });
 
+  // Was set on Thanksgiving for a visitor in December 2026, with a branch visit the next morning.
+  test("both days are office days, whenever the visitor comes", () => {
+    for (let day = 0; day < 3 * 366; day++) {
+      const dayOne = demoDayOne(addDays("2026-01-01", day));
+      for (const demoDay of [DAY.apply, DAY.lost]) {
+        const date = addDays(dayOne, demoDay - 1);
+        expect(isBusinessDay(date, "general"), date).toBe(true);
+      }
+    }
+  });
+
+  // A phone shows the first two lines of a step.
+  test("a step with a button opens with the button", () => {
+    for (const step of TOUR.filter((s) => s.action))
+      expect(step.body).toMatch(new RegExp(`^Press ${step.action?.label}: `));
+  });
+
   test("action targets are unique and never a POST in a done event", () => {
     expect(new Set(ACTION_TARGETS).size).toBe(ACTION_TARGETS.length);
     for (const step of TOUR) expect(step.done.event?.method).not.toBe("POST");
+  });
+});
+
+describe("words a visitor sees", () => {
+  test("no grant codes, status codes or web jargon in the tour or the Lens", () => {
+    const lens = reusableKycLens();
+    const shown = JSON.stringify([
+      TOUR.map((s) => [s.title, s.body, s.lens, s.realWorld, s.action?.label]),
+      Object.values(lens.labels),
+      Object.values(lens.grants).map((g) => [g.label, g.purpose, g.until]),
+      lens.revokeCaveat,
+    ]);
+    expect(shown).not.toMatch(/\bY1\b|\b40[13]\b|\bresource\b|at source|status list|attestation/i);
+  });
+});
+
+describe("Pennant's simulated screening", () => {
+  test("compares the name with the made-up list, and would report a match", () => {
+    expect(screenName("Alex Rivera")).toEqual({ compared: SCREENING_LIST.length, matches: [] });
+    expect(screenName("Imelda Strand").matches).toEqual(["Imelda Strand-Kovary"]);
   });
 });
 
@@ -76,6 +114,7 @@ describe("the mountDemo options", () => {
     const lens = reusableKycLens();
     expect(Object.keys(lens.grants)).toEqual(["/policies/y1"]);
     expect(lens.grants["/policies/y1"]?.until).toMatch(/^Once/);
+    expect(lens.grants["/policies/y1"]?.label).toBe("the one-time permission for Pennant");
     expect(lens.revokeCaveat).toBe(REUSABLE_KYC_REVOKE_CAVEAT);
     expect(lens.ledgerHref).toBe("/wallet/kyc/ledger");
     expect(reusableKycTour().demo).toBe("reusable-kyc");

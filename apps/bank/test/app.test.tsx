@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { cashFlowScore } from "@mortgage/content/small-dollar-lending/account";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
@@ -39,23 +40,75 @@ describe("who the bank shows as signed in", () => {
     expect(container.querySelector(".masthead .signed-in")?.textContent).toContain("Alex");
   });
 
-  it.each(["/kyb/due-diligence", "/business"])(
-    "names Jordan Blake for Northwind on the business page %s",
-    (path) => {
-      const { container } = render(<App hook={at(path)} />);
-      expect(signedIn(container)).toContain("Jordan Blake");
-      expect(signedIn(container)).toContain("Northwind Logistics LLC");
-      expect(signedIn(container)).not.toContain("Alex");
-      const masthead = container.querySelector(".masthead .signed-in")?.textContent ?? "";
-      expect(masthead).toContain("Jordan Blake");
-      expect(masthead).not.toContain("Alex");
-    },
-  );
+  it("names Jordan Blake for Northwind on the business banking page", () => {
+    const { container } = render(<App hook={at("/business")} />);
+    expect(signedIn(container)).toContain("Jordan Blake");
+    expect(signedIn(container)).toContain("Northwind Logistics LLC");
+    expect(signedIn(container)).not.toContain("Alex");
+    const masthead = container.querySelector(".masthead .signed-in")?.textContent ?? "";
+    expect(masthead).toContain("Jordan Blake");
+    expect(masthead).not.toContain("Alex");
+  });
+
+  it("names the bank's own analyst on the staff page, never the customer", () => {
+    const { container } = render(<App hook={at("/kyb/due-diligence")} />);
+    const masthead = container.querySelector(".masthead .signed-in")?.textContent ?? "";
+    for (const shown of [signedIn(container), masthead]) {
+      expect(shown).toContain("Ruth Adeyemi");
+      expect(shown).not.toContain("Jordan Blake");
+      expect(shown).not.toContain("Alex");
+    }
+    // Staff have no online banking menu.
+    expect(screen.queryByRole("link", { name: "Accounts" })).toBeNull();
+  });
 
   it("names Maya on the small-dollar lending pages", () => {
     const { container } = render(<App hook={at("/lending/cash-flow")} />);
     expect(signedIn(container)).toContain("Maya");
     expect(signedIn(container)).not.toContain("Jordan Blake");
     expect(container.querySelector(".masthead .signed-in")?.textContent).toContain("Maya");
+  });
+});
+
+describe("Maya's bank account summary", () => {
+  it("shows thirteen weeks, the parts that add up to the score, and says it is illustrative", async () => {
+    const { container } = render(<App hook={at("/lending/cash-flow")} />);
+    const score = await screen.findByTestId("bank-lending-score");
+    expect(container.querySelectorAll(".sd-plot > .sd-week")).toHaveLength(13);
+    expect(score.textContent).toContain(String(cashFlowScore()));
+    expect(screen.getByText(/^Illustrative: a simple scorecard/)).toBeTruthy();
+  });
+
+  it("keeps every bar and balance inside the chart", async () => {
+    const { container } = render(<App hook={at("/lending/cash-flow")} />);
+    await screen.findByTestId("bank-lending-score");
+    // The balance line once ran above the top of its own axis.
+    const points = container.querySelector(".sd-line polyline")?.getAttribute("points") ?? "";
+    const heights = points.split(" ").map((point) => Number(point.split(",")[1]));
+    expect(heights).toHaveLength(13);
+    for (const y of heights) {
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(100);
+    }
+  });
+});
+
+/** The page's own links: the visitor stays in the demo the page belongs to. */
+const hrefs = (container: HTMLElement, selector: string) =>
+  [...container.querySelectorAll(`${selector} a`)].map((a) => a.getAttribute("href"));
+
+describe("the header's links", () => {
+  // Alex's Accounts, Share and Connected services used to be offered to Jordan and to Maya.
+  it.each([
+    ["/", ["/", "/", "/share", "/connected"]],
+    ["/kyb", ["/kyb"]],
+    ["/kyb/due-diligence", ["/kyb"]],
+    ["/business", ["/business"]],
+    ["/kyc", ["/kyc"]],
+    ["/moving/address", ["/moving/address"]],
+    ["/lending/loans", ["/lending/cash-flow", "/lending/cash-flow", "/lending/loans"]],
+  ])("on %s stay in that page's demo", (path, links) => {
+    const { container } = render(<App hook={at(path)} />);
+    expect(hrefs(container, ".masthead")).toEqual(links);
   });
 });

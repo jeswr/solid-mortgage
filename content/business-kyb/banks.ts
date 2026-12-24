@@ -8,6 +8,9 @@
  * - Alder Bank's due diligence writes a CDD decision record in Alder's own pod: the credentials
  *   checked, the owners at or above 25 percent, the control person, "account opened". The bank
  *   keeps it after Northwind withdraws K1 (31 CFR 1010.230(i)).
+ *   It screens the names and rates the risk itself (`screening.ts`, simulated) and keeps the result.
+ * - Brackenridge keeps the signed ownership record its deal sheet was built on, so it can show what
+ *   a re-issue changed.
  * - Both banks' back offices re-read the ownership credential when the register re-issues it
  *   (step 10) and Alder's monitoring read after the withdrawal is refused (step 11).
  */
@@ -17,8 +20,10 @@ import {
   BeneficialOwnershipCredential,
   buildCddDecisionRecord,
   buildCredentialPointer,
+  buildDeliveredDocument,
   CddDecisionRecord,
   CredentialPointer,
+  DeliveredDocument,
   type MortgageResourceKind,
   OfficerAuthorisationCredential,
   OrganisationalIdentityCredential,
@@ -32,15 +37,24 @@ import {
   dateOf,
   PodRequestError,
   podUrl,
+  put,
   putResource,
   readDataset,
+  readText,
   statusOf,
   type World,
   webid,
 } from "../mortgage/world.js";
-import { CONTROL_PERSON, ENTITY, HOLDER, THRESHOLD_BPS } from "./facts.js";
+import { CONTROL_PERSON, ENTITY, HOLDER, percent, THRESHOLD_BPS } from "./facts.js";
 import type { KybBank } from "./grants.js";
 import { credentialUrl, type RegisterCredential } from "./register.js";
+import {
+  type RiskRating,
+  rateRisk,
+  SCREENING_LIST,
+  type Screened,
+  screenParties,
+} from "./screening.js";
 
 const KIND: Readonly<Record<RegisterCredential, MortgageResourceKind>> = {
   "beneficial-ownership": "beneficial-ownership-credential",
@@ -49,6 +63,24 @@ const KIND: Readonly<Record<RegisterCredential, MortgageResourceKind>> = {
 };
 
 export const CDD_PATH = "kyb/cdd/northwind";
+
+/** Alder's screening result and risk rating, and its review of a change of ownership. */
+export const RATING_PATH = "kyb/rating/northwind";
+export const REVIEW_PATH = "kyb/reviews/northwind-ownership";
+
+const longDate = (date: Date) =>
+  date.toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+    year: "numeric",
+  });
+
+/** The date the issuer signed a checked credential, if it verified. */
+export function signedOn(check: Pick<SourceCheck, "result">): Date | undefined {
+  const from = check.result.credential?.validFrom;
+  return from === undefined ? undefined : new Date(from);
+}
 
 export function cddUrl(world: Pick<World, "podOrigin">): string {
   return podUrl(world, "bank", CDD_PATH);
@@ -103,7 +135,15 @@ export async function ownershipOf(check: SourceCheck): Promise<OwnershipView> {
 
 export interface DueDiligence {
   readonly checks: readonly CheckedCredential[];
-  readonly decision: "opened" | "declined";
+  readonly decision: "opened" | "declined" | "pending-review";
+  /** What the register says, as read from the credentials. */
+  readonly legalName: string;
+  readonly address: string;
+  readonly officers: readonly { name: string; jobTitle: string }[];
+  readonly owners: readonly { name: string; bps: number }[];
+  /** The bank's own (simulated) screening and rating. */
+  readonly screened: readonly Screened[];
+  readonly rating: RiskRating;
   readonly beneficialOwners: readonly string[];
   readonly controlPerson: string;
   readonly lei: string;
@@ -134,12 +174,35 @@ export async function runDueDiligence(world: World, time = "10:30"): Promise<Due
     byName("officer-authorisation").url,
     await parse(byName("officer-authorisation")),
     DataFactory,
-  ).credentialSubject.officers.map((officer) => officer.personName);
-  const { beneficialOwners } = await ownershipOf(byName("beneficial-ownership"));
+  ).credentialSubject.officers.map((officer) => ({
+    jobTitle: officer.jobTitle,
+    name: officer.personName,
+  }));
+  const { beneficialOwners, owners } = await ownershipOf(byName("beneficial-ownership"));
   const allVerified = checks.every((check) => check.verified);
-  const controlPerson = officers.includes(CONTROL_PERSON) ? CONTROL_PERSON : (officers[0] ?? "");
+  const controlPerson =
+    officers.find((officer) => officer.name === CONTROL_PERSON)?.name ?? officers[0]?.name ?? "";
+  // The people the bank must identify, and no one else: smaller owners are neither kept nor screened.
+  const people = [...new Set([...beneficialOwners, controlPerson])].filter((name) => name !== "");
+  const screened = screenParties([
+    { kind: "company", lei: identity.lei.text, name: identity.legalName },
+    ...people.map((name) => ({ kind: "person", name }) as const),
+  ]);
+  const address = identity.address;
+  const region = `${address.addressLocality}, ${address.addressRegion}, United States`;
+  const rating = rateRisk({
+    business: ENTITY.business,
+    on: dateOf(world, world.day),
+    owners,
+    region,
+    screened,
+  });
   const decision =
-    allVerified && identity.lei.illustrative && controlPerson !== "" ? "opened" : "declined";
+    !allVerified || !identity.lei.illustrative || controlPerson === ""
+      ? "declined"
+      : screened.some((party) => party.outcome === "match")
+        ? "pending-review"
+        : "opened";
   const record = await putResource(
     world.fetchAs("bank"),
     buildCddDecisionRecord({
@@ -154,6 +217,18 @@ export async function runDueDiligence(world: World, time = "10:30"): Promise<Due
       name: `Customer due diligence: ${ENTITY.legalName}`,
     }),
   );
+  const similar = screened.filter((party) => party.outcome === "cleared").length;
+  await putResource(
+    world.fetchAs("bank"),
+    buildDeliveredDocument({
+      about: record,
+      creator: webid(world, "bank"),
+      description: `${screened.length} names screened against a list of ${SCREENING_LIST.length}: ${screened.some((party) => party.outcome === "match") ? "a match is open" : similar > 0 ? `no match, ${similar} similar name cleared` : "no match"}. Next review ${longDate(rating.nextReview)}, or sooner if the register changes the ownership record.`,
+      iri: podUrl(world, "bank", RATING_PATH),
+      issued: at(world, time),
+      name: `${rating.rating[0]?.toUpperCase()}${rating.rating.slice(1)} risk`,
+    }),
+  );
   world.note({
     kind: "verified",
     org: "bank",
@@ -164,12 +239,18 @@ export async function runDueDiligence(world: World, time = "10:30"): Promise<Due
         : "Due diligence did not pass; the account was not opened.",
   });
   return {
+    address: `${address.streetAddress}, ${address.addressLocality}, ${address.addressRegion} ${address.postalCode}`,
     beneficialOwners,
     checks,
     controlPerson,
     decision,
+    legalName: identity.legalName,
     lei: identity.lei.text,
+    officers,
+    owners,
+    rating,
     record,
+    screened,
   };
 }
 
@@ -180,6 +261,22 @@ export async function readCddRecord(world: World): Promise<CddDecisionRecord | u
   if ((await statusOf(fetcher, url)) !== 200) return undefined;
   return new CddDecisionRecord(url, await readDataset(fetcher, url), DataFactory);
 }
+
+async function readNote(
+  world: World,
+  owner: KybBank,
+  path: string,
+): Promise<{ name: string; description: string; issued: Date } | undefined> {
+  const fetcher = world.fetchAs(owner);
+  const url = podUrl(world, owner, path);
+  if ((await statusOf(fetcher, url)) !== 200) return undefined;
+  const document = new DeliveredDocument(url, await readDataset(fetcher, url), DataFactory);
+  return { description: document.description, issued: document.issued, name: document.name };
+}
+
+/** Alder's kept rating, and its review of the ownership change, if it has made them. */
+export const readRating = (world: World) => readNote(world, "bank", RATING_PATH);
+export const readReview = (world: World) => readNote(world, "bank", REVIEW_PATH);
 
 export interface Reread {
   readonly bank: KybBank;
@@ -212,10 +309,47 @@ export async function rereadOwnership(
   }
 }
 
-/** Step 8: Brackenridge's deal sheet: identity and ownership under K2, checked at source. */
+/**
+ * Alder's review of a re-issued ownership record: read it under K1, compare who must be identified
+ * with Alder's own due diligence record, and note the outcome in Alder's file. A refusal is
+ * returned and nothing is noted.
+ */
+export async function reviewOwnership(world: World, time = "10:20"): Promise<Reread> {
+  const reread = await rereadOwnership(world, "bank", time);
+  const cdd = await readCddRecord(world);
+  if (reread.ownership === undefined || cdd === undefined) return reread;
+  const known = new Set(cdd.beneficialOwners);
+  const added = reread.ownership.beneficialOwners.filter((name) => !known.has(name));
+  const outcome =
+    reread.verified !== true
+      ? "The new record did not verify: referred to an analyst."
+      : added.length === 0
+        ? `Owners at 25% or more are still ${reread.ownership.beneficialOwners.join(" and ")}. No one new to identify. Risk rating unchanged.`
+        : `New at 25% or more: ${added.join(" and ")}. To be identified and verified.`;
+  await putResource(
+    world.fetchAs("bank"),
+    buildDeliveredDocument({
+      about: cddUrl(world),
+      creator: webid(world, "bank"),
+      description: `${outcome} Jordan Blake's share now reads ${percent(reread.ownership.owners.find((owner) => owner.name === CONTROL_PERSON)?.bps ?? 0)}.`,
+      iri: podUrl(world, "bank", REVIEW_PATH),
+      issued: at(world, time),
+      name: "Change of ownership reviewed",
+    }),
+  );
+  return reread;
+}
+
+/** Step 8: Brackenridge's deal sheet: the three credentials under K2, checked at source. */
 export async function readDealSheet(world: World, time = "14:10") {
   const identity = await checkCredential(world, "business-lender", "org-identity", time);
+  const officers = await checkCredential(world, "business-lender", "officer-authorisation", time);
   const ownership = await checkCredential(world, "business-lender", "beneficial-ownership", time);
+  const signatories = new OfficerAuthorisationCredential(
+    officers.url,
+    await parse(officers.check),
+    DataFactory,
+  ).credentialSubject.officers;
   const subject = new OrganisationalIdentityCredential(
     identity.url,
     await parse(identity.check),
@@ -225,9 +359,14 @@ export async function readDealSheet(world: World, time = "14:10") {
     identity,
     legalName: subject.legalName,
     lei: subject.lei.text,
+    officers: signatories.map((officer) => ({
+      jobTitle: officer.jobTitle,
+      name: officer.personName,
+    })),
     ownership: await ownershipOf(ownership.check),
     ownershipCheck: ownership,
-    verified: identity.verified && ownership.verified,
+    signed: signedOn(ownership.check),
+    verified: identity.verified && officers.verified && ownership.verified,
   };
 }
 
@@ -240,14 +379,51 @@ export function dealUrl(world: Pick<World, "podOrigin">): string {
   return podUrl(world, "business-lender", DEAL_PATH);
 }
 
-/** Record which ownership credential (by digest) the deal sheet rests on, in Brackenridge's pod. */
+/** The signed ownership records Brackenridge keeps: the one it relies on, and the one before. */
+const HELD_PATH = "kyb/deals/northwind-ownership-held";
+const PREVIOUS_PATH = "kyb/deals/northwind-ownership-previous";
+
+/** A record Brackenridge kept, read back from its own pod. */
+async function readKept(world: World, path: string): Promise<KeptOwnership | undefined> {
+  const lender = world.fetchAs("business-lender");
+  const kept = podUrl(world, "business-lender", path);
+  if ((await statusOf(lender, kept)) !== 200) return undefined;
+  const url = credentialUrl(world, "beneficial-ownership");
+  const credential = new BeneficialOwnershipCredential(
+    url,
+    await parseRdf(await readText(lender, kept), "text/turtle", { baseIRI: url }),
+    DataFactory,
+  );
+  const owners = credential.credentialSubject.ownerships.map((ownership) => ({
+    bps: ownership.bps,
+    name: ownership.owner.personName,
+  }));
+  return { owners, signed: credential.validFrom };
+}
+
+export interface KeptOwnership {
+  readonly owners: readonly { name: string; bps: number }[];
+  readonly signed: Date;
+}
+
+/**
+ * Record which ownership credential (by digest) the deal sheet rests on, in Brackenridge's pod,
+ * with the signed record itself; the one it replaces is kept beside it.
+ */
 export async function recordDealSource(
   world: World,
   check: SourceCheck,
   time = "14:15",
 ): Promise<string> {
+  const lender = world.fetchAs("business-lender");
+  const held = podUrl(world, "business-lender", HELD_PATH);
+  if ((await statusOf(lender, held)) === 200) {
+    const previous = podUrl(world, "business-lender", PREVIOUS_PATH);
+    await put(lender, previous, await readText(lender, held), "text/turtle");
+  }
+  await put(lender, held, check.body, "text/turtle");
   return putResource(
-    world.fetchAs("business-lender"),
+    lender,
     buildCredentialPointer({
       asOf: at(world, time),
       credentialType: RESOURCE_TARGET_CLASSES["beneficial-ownership-credential"],
@@ -263,6 +439,10 @@ export interface DealDesk {
   readonly sheet: DealSheet;
   /** The register re-issued the ownership credential since the deal sheet was built. */
   readonly changed: boolean;
+  /** The signed ownership record the deal sheet was first built on, once it has been replaced. */
+  readonly before?: KeptOwnership;
+  /** Alder Bank's note of its own review of the same change (from Alder's pod). */
+  readonly alderReview?: { name: string; description: string; issued: Date };
   /** Alder Bank's monitoring read of the same re-issue, under K1 (only when it changed). */
   readonly alder?: Reread;
 }
@@ -282,10 +462,17 @@ export async function dealDesk(world: World, time = "10:20"): Promise<DealDesk> 
       ? new CredentialPointer(url, await readDataset(lender, url), DataFactory).sha256
       : undefined;
   const digest = digestOf(sheet.ownershipCheck.check.body);
-  if (seen === digest) return { changed: false, sheet };
+  const history = async () => {
+    const before = await readKept(world, PREVIOUS_PATH);
+    if (before === undefined) return {};
+    const alderReview = await readReview(world);
+    return { before, ...(alderReview === undefined ? {} : { alderReview }) };
+  };
+  if (seen === digest) return { changed: false, sheet, ...(await history()) };
   await recordDealSource(world, sheet.ownershipCheck.check, time);
   if (seen === undefined) return { changed: false, sheet };
-  return { alder: await rereadOwnership(world, "bank", time), changed: true, sheet };
+  const alder = await reviewOwnership(world, time);
+  return { alder, changed: true, sheet, ...(await history()) };
 }
 
 export type { OrgSlug };

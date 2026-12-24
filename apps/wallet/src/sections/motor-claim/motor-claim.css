@@ -1,23 +1,11 @@
 /* AUTHORED-BY Claude Opus 5.5
  * Cairn's motor-claim screens: the wallet's own tokens (tokens.css), a few layouts of their own. */
-.mc-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 18px 4px 8px;
-}
-
-.mc-nav a {
-  color: var(--teal);
-  font-weight: 700;
-}
-
 .mc-photos {
   list-style: none;
   margin: 12px 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   gap: 10px;
 }
 
@@ -30,7 +18,7 @@
 .mc-photos img {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 3 / 2;
   object-fit: cover;
 }
 
@@ -48,15 +36,6 @@
   gap: 10px;
 }
 
-.mc-code,
-.mc-state {
-  flex: none;
-  font-weight: 800;
-  font-size: 0.875rem;
-  color: var(--teal);
-}
-
-.mc-perms,
 .mc-added,
 .mc-not-seen {
   margin: 10px 0 0;
@@ -88,31 +67,116 @@
   color: var(--ink-2);
 }
 
+.mc-pill-pending {
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+
+.mc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.mc-draft-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mc-label,
+.mc-sub {
+  display: block;
+  margin: 14px 0 6px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.mc-text {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--ink-2);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.mc-terms {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 12px 0 0;
+}
+
+.mc-terms dt {
+  color: var(--ink-2);
+}
+
+.mc-terms dd {
+  margin: 0;
+  font-weight: 600;
+}
+
 .mc-seen {
   width: 100%;
   border-collapse: collapse;
-  margin: 12px 0;
   background: var(--card);
   border-radius: var(--radius-s);
   overflow: hidden;
-}
-
-.mc-seen caption {
-  text-align: left;
-  font-weight: 800;
-  padding: 0 4px 8px;
+  font-size: 0.9rem;
 }
 
 .mc-seen th,
 .mc-seen td {
-  padding: 10px 12px;
+  padding: 9px 6px;
   text-align: left;
+  vertical-align: top;
   border-bottom: 1px solid var(--line);
 }
 
-.mc-seen td {
+.mc-seen th:first-child {
+  padding-left: 12px;
+}
+
+.mc-seen tbody th {
   font-weight: 700;
+}
+
+.mc-touch {
+  display: block;
+  width: fit-content;
+  margin-bottom: 3px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.mc-touch-read {
+  background: var(--teal-soft);
   color: var(--teal);
+}
+
+.mc-touch-added {
+  background: var(--teal);
+  color: var(--on-teal);
+}
+
+.mc-touch-refused {
+  background: var(--coral-soft);
+  color: var(--coral-ink);
+  border: 1px solid var(--coral);
+}
+
+.mc-never {
+  color: var(--ink-2);
+  font-size: 0.8rem;
 }
 
 .mc-heading {

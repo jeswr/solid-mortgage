@@ -3,7 +3,7 @@
  * The moving-house scenario's fixed facts (flows.md section 2). Alex closed on 14 Larch Lane in
  * the mortgage demo; this story starts the day after closing. Everything here is fictional.
  */
-import { DAY as MORTGAGE_DAY, PROPERTY } from "../mortgage/facts.js";
+import { ESCROW, DAY as MORTGAGE_DAY, PROPERTY } from "../mortgage/facts.js";
 
 /** The tour's demo id (`?tour=moving-house`, `PodEvent.tour.demo`). */
 export const DEMO = "moving-house";
@@ -58,6 +58,9 @@ export const NEW_ADDRESS_AS_SAVED: AddressValue = Object.freeze({
   unit: OLD_ADDRESS.unit,
 });
 
+/** When the state signed the licence Alex had before the move, soon after moving to the old flat. */
+export const OLD_LICENCE_SIGNED = "2021-07-12T14:20:00Z";
+
 /** The corrected address: 14 Larch Lane has no unit. */
 export const NEW_ADDRESS: AddressValue = Object.freeze({
   country: NEW_ADDRESS_AS_SAVED.country,
@@ -94,6 +97,27 @@ export function sameAddress(a: AddressValue, b: AddressValue): boolean {
   return samePremises(a, b) && (a.unit ?? "") === (b.unit ?? "") && a.country === b.country;
 }
 
+/**
+ * Did an address come from the recorded property but carry a unit? 14 Larch Lane is a single-family
+ * house, so a unit on it is a mistake (the old flat's "Apt 3" carried over).
+ */
+export function hasStrayUnit(address: AddressValue): boolean {
+  return address.unit !== undefined && samePremises(address, NEW_ADDRESS);
+}
+
 /** The recorded deed from the mortgage demo (Marlow County's public register). */
 export const DEED_REFERENCE = "2026-0048113";
 export const MORTGAGE_REFERENCE = "2026-0048114";
+
+/** The parcel's half-year property tax bill (illustrative; the mortgage demo's yearly figure). */
+export const HALF_YEAR_TAX_USD = ESCROW.annualPropertyTaxUsd / 2;
+
+/** Wrenfield's illustrative car premium by rating territory, which it takes from the ZIP code. */
+const CAR_RATES: Readonly<Record<string, { territory: string; annualPremiumUsd: number }>> = {
+  "43004": { annualPremiumUsd: 1148, territory: "Marlow" },
+};
+
+/** The territory and yearly premium for a car kept at `address`, or `undefined` outside the table. */
+export function carRate(address: AddressValue) {
+  return CAR_RATES[address.postalCode.slice(0, 5)];
+}

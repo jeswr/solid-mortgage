@@ -1,82 +1,76 @@
 ---
 title: One medication list, from ward to pharmacy to practice
 script: Medication handover
-target: 3:10 · about 410 words
+target: 1:55 · about 300 words
 steps: health, discharge, grants, dispense, not-shared, consultation, pharmacy-refresh, carer, revoke, ledger
-note: provisional until the apps exist. Every clinical detail is fictional. Add no statistics without a source.
 ---
-<!-- AUTHORED-BY Claude Fable 5.2 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
+<!-- AUTHORED-BY Claude Opus 5.6 (words, from docs/rebuild/video-scripts.md); Claude Opus 5.5 (split for the recorder) -->
 <!-- Spoken words must stay equal to docs/rebuild/video-scripts.md: `record.ts --check` compares them. -->
 
-## Leaving hospital {#intro}
+## Going home {#intro}
 
 [do: card title]
-This is an idealised future. No single organisation could run it today.
-
-Rosa is going home from hospital. Her medicines have changed: one stopped, one dose raised, one new.
+Rosa's going home from hospital today. One of her medicines has been stopped, one's gone up, and one is new.
 
 [do: card letters]
-Usually that news travels by letter, and is typed again at the pharmacy and at her doctor's practice. Mistakes happen at each retyping.
+Usually that goes out in a letter, and her pharmacy and her doctor each type it in again.
 
 [do: step health]
-Rosa's medication list is in her data vault: a Solid pod she controls, acting as a vault.
+Here, Rosa keeps the list herself, in a data vault that belongs to her. It's built on Solid, an open web standard, and she decides who gets to use it.
 
-## Written once {#discharge}
+## The ward {#discharge}
 
 [do: step discharge]
-[do: act]
-On the ward, the pharmacist records the three changes, with a reason for each. The list is written once, in a standard health format, where everyone else will read it.
+Before she leaves, the ward pharmacist signs off the changes.
 
-## Three grants, three scopes {#grants}
+[do: ring hospital-undecided]
+Have a look at the last line, though. Rosa's on a new statin and nobody has stopped the old one.
+
+[do: act]
+It gets signed anyway, and the changes go straight into Rosa's vault.
+
+## Who gets the list {#grants}
 
 [do: step grants]
-Rosa decides who can see it.
-
 [do: act]
-Rosa lets her pharmacy read her medicines and allergies. She lets her doctor's practice read and update her health record. And she lets her son, Alex, read the list, because he helps with her care.
+Rosa shares the list with her pharmacy, her doctor's practice and her son, Alex. The hospital's access stops, because her stay is over.
 
 ## The pharmacy {#pharmacy}
 
 [do: step dispense]
-The pharmacist opens the list and sees what changed since the last supply.
+Grace, the pharmacist, spots the two statins before she hands anything over. So she calls the hospital doctor.
 
 [do: act]
-They dispense, and record it in the vault.
-
-[do: step not-shared]
-[do: lens not-shared]
-The pharmacy saw medicines and allergies. It did not see the discharge summary.
+He says the new one replaces the old. She holds the old refill, tells Rosa which one to take, and puts a note with the list.
 
 ## The practice {#practice}
 
+[do: step not-shared]
 [do: step consultation]
-A week later, Rosa's doctor opens the same list.
+A week later, Rosa's own doctor opens the same list and finds the pharmacist's note.
 
 [do: act]
-They stop a duplicate. That change is written to the same record, with the doctor's name against it.
+She takes the old statin off and says why.
 
 [do: step pharmacy-refresh]
 [do: act]
-The pharmacy sees it on its next read. The practice and the pharmacy never exchanged a message.
+Next time Grace looks, it's marked as stopped, with the doctor's name on it. The practice never had to send her anything.
 
 [do: step carer]
-And Alex sees the current list in his own wallet, read-only.
+Alex can look up what his mother should be taking, too.
 
-## Changing pharmacy {#revoke}
+## A new pharmacy {#revoke}
 
 [do: step revoke]
-Rosa moves to a pharmacy nearer home, and withdraws the old one's access.
-
 [do: act]
-Its next read is refused. It keeps its own dispensing records, as it must. It no longer sees the live list.
+When Rosa changes pharmacy, she ends the old one's access. It tries the list again and gets refused, but it keeps its own dispensing records.
 
 ## One list {#ledger}
 
 [do: step ledger]
-[do: lens totals]
-One list, three organisations writing to it, every change signed with a name and a reason.
+Grace still had to pick up the phone, but she knew exactly what to ask. And Rosa has one list that's right, whoever she sees next.
 
 [do: card join]
-If your organisation works with health data, help us shape this one. Join the EDMA Solid Community of Practice.
+If medicines are your job, come and help us work this out, in the EDMA Solid Community of Practice.
 
 [pause: 2.5]

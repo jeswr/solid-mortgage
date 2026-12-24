@@ -9,6 +9,7 @@
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { completesStep, matchesExpectation } from "../../../packages/tour/src/match.js";
+import { dispensingChecks } from "../../medication-handover/checks.js";
 import { DAY, HOLDER, NOT_CLINICAL } from "../../medication-handover/facts.js";
 import {
   medGrants,
@@ -24,6 +25,7 @@ import {
   dispense,
   dispenseUrl,
   encounterUrl,
+  HELD,
   historyOf,
   openConsultation,
   openDischarge,
@@ -32,9 +34,11 @@ import {
   openSharedWithMe,
   pharmacyReadsList,
   pharmacyRecordUrl,
+  readDispenses,
   readMedicationList,
   readPharmacyRecords,
   readProvenance,
+  readVisitRecord,
   refreshQueue,
   signDischarge,
   statementUrl,
@@ -128,7 +132,9 @@ describe("medication handover, step by step", () => {
     const provenance = await probe(() => readProvenance(h.world(), "rosa"));
     expect(provenance).toHaveLength(3);
     for (const record of provenance) {
-      expect(record.author).toBe("Imani Brooks, ward pharmacist");
+      // The physician ordered it; the ward pharmacist recorded it.
+      expect(record.author).toBe("Dr Paul Adeyemi, hospital physician");
+      expect(record.recordedBy).toBe("Imani Brooks, ward pharmacist");
       expect(record.onBehalfOf.display).toBe("Riverbend General Hospital");
       expect(record.why.length).toBeGreaterThan(10);
     }
@@ -189,15 +195,35 @@ describe("medication handover, step by step", () => {
     });
     const lisinopril = view.lines.find((line) => line.key === "lisinopril");
     expect(lisinopril?.lastSupplied?.product).toBe("Lisinopril 10 mg tablet");
-    expect(lisinopril?.why?.author).toBe("Imani Brooks, ward pharmacist");
+    expect(lisinopril?.why?.author).toBe("Dr Paul Adeyemi, hospital physician");
     expect(view.allergies[0]?.substance.ingredient).toBe("amoxicillin");
-    const written = await dispense(h.world());
+    // The check holds the duplicate statin; the pharmacist cannot take it off the list.
+    const { checks, hold } = dispensingChecks(view);
+    expect(hold).toEqual(HELD);
+    expect(checks.filter((c) => c.result === "action").map((c) => c.id)).toEqual(["duplicates"]);
+    const written = await dispense(h.world(), hold);
     expect(written).toEqual([
+      dispenseUrl(h.world(), "simvastatin", DAY.discharge),
+      pharmacyRecordUrl(h.world(), "simvastatin", DAY.discharge),
       dispenseUrl(h.world(), "lisinopril", DAY.discharge),
       dispenseUrl(h.world(), "atorvastatin", DAY.discharge),
       pharmacyRecordUrl(h.world(), "lisinopril", DAY.discharge),
       pharmacyRecordUrl(h.world(), "atorvastatin", DAY.discharge),
     ]);
+    const recorded = await probe(() => readDispenses(h.world(), "rosa"));
+    expect(
+      Object.fromEntries(recorded.map((d) => [d.medicine.ingredient, [d.status, d.quantity]])),
+    ).toEqual({
+      atorvastatin: ["completed", 30],
+      lisinopril: ["completed", 30],
+      simvastatin: ["declined", 0],
+    });
+    // The hold says which statin to take and who confirmed it, in Rosa's vault, for her and Alex.
+    const heldBack = recorded.find((d) => d.isHeld);
+    expect(heldBack?.dosage).toContain("Take atorvastatin only. Do not take simvastatin.");
+    expect(heldBack?.dosage).toContain("Dr Paul Adeyemi");
+    const list = await probe(() => readMedicationList(h.world(), "rosa"));
+    expect(list.find((s) => s.medicine.ingredient === "simvastatin")?.isActive).toBe(true);
     slices.set("dispense", [start, h.log.length]);
   });
 
@@ -212,13 +238,18 @@ describe("medication handover, step by step", () => {
     slices.set("not-shared", [start, h.log.length]);
   });
 
-  test("6. a week later the practice stops the duplicate statin and keeps a pointer", async () => {
+  test("6. a week later the practice stops the duplicate statin and files the visit", async () => {
     h.day = DAY.consultation;
     const start = h.log.length;
     const view = await openConsultation(h.world());
     expect(view.summary.title).toBe("Discharge summary");
     expect(view.summary.notes).toContain(NOT_CLINICAL);
     expect(view.provenance).toHaveLength(3);
+    expect(view.summary.author).toBe("Dr Paul Adeyemi, hospital physician");
+    // The pharmacy's hold reaches the practice through Rosa's vault.
+    expect(view.dispenses.filter((d) => d.isHeld).map((d) => d.medicine.ingredient)).toEqual([
+      "simvastatin",
+    ]);
     const written = await stopDuplicate(h.world());
     expect(written.at(-1)).toBe(encounterUrl(h.world()));
     const list = await probe(() => readMedicationList(h.world(), "rosa"));
@@ -228,13 +259,19 @@ describe("medication handover, step by step", () => {
     const last = historyOf({ value: statementUrl(h.world(), "simvastatin") }, history).at(-1);
     expect(last?.author).toBe("Dr Lena Marsh, family physician");
     expect(last?.onBehalfOf.display).toBe("Larch Lane Family Practice");
-    // The practice's own record points at Rosa; it holds no copy of her list.
+    // The practice's own chart holds the visit, its decision and the list as it then stood.
     const encounter = await probe(() =>
       h.host.fetchAs("clinic")(encounterUrl(h.world()), { headers: { accept: "text/turtle" } }),
     );
     const body = await encounter.text();
     expect(body).toContain(podUrl(h.world(), "rosa", "profile/card#me"));
-    expect(body).not.toContain("Simvastatin");
+    const visit = await probe(() => readVisitRecord(h.world()));
+    expect(visit.decision.author).toBe("Dr Lena Marsh, family physician");
+    expect(visit.decision.why).toBe(last?.why);
+    expect(visit.list.map((s) => [s.medicine.product, s.dosage, s.isActive])).toEqual(
+      list.map((s) => [s.medicine.product, s.dosage, s.isActive]),
+    );
+    expect(visit.list).toHaveLength(5);
     slices.set("consultation", [start, h.log.length]);
   });
 
@@ -244,6 +281,9 @@ describe("medication handover, step by step", () => {
     const simvastatin = lines.find((line) => line.key === "simvastatin");
     expect(simvastatin?.status).toBe("stopped");
     expect(simvastatin?.why?.author).toBe("Dr Lena Marsh, family physician");
+    expect(simvastatin?.why?.recorded.getTime()).toBeGreaterThan(
+      simvastatin?.heldOn?.getTime() ?? Number.POSITIVE_INFINITY,
+    );
     expect(podEntries(start).at(-1)?.path).toBe("/medications/simvastatin");
     slices.set("pharmacy-refresh", [start, h.log.length]);
   });
@@ -254,6 +294,9 @@ describe("medication handover, step by step", () => {
     expect(view.sharedBy).toEqual([podUrl(h.world(), "rosa", "profile/card#me")]);
     const active = view.statements.filter((s) => s.isActive).map((s) => s.medicine.ingredient);
     expect(active).toEqual(["atorvastatin", "lisinopril", "metformin"]);
+    // He sees why each changed, too: four changes, the last one the practice's.
+    expect(view.provenance.map((r) => r.author).at(-1)).toBe("Dr Lena Marsh, family physician");
+    expect(view.provenance).toHaveLength(4);
     slices.set("carer", [start, h.log.length]);
   });
 
@@ -287,7 +330,7 @@ describe("medication handover, step by step", () => {
     await probe(async () => {
       expect(await pharmacyReadsList(h.world())).toBe(403);
       // The pharmacy still reads its own dispensing records, in its own pod.
-      expect(await readPharmacyRecords(h.world())).toHaveLength(6);
+      expect(await readPharmacyRecords(h.world())).toHaveLength(7);
       // The practice and Alex keep their grants.
       expect(await statusOf(h.host.fetchAs("clinic"), statementUrl(h.world(), "lisinopril"))).toBe(
         200,

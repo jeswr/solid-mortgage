@@ -19,3 +19,20 @@ describe("Marlow County Recorder", () => {
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
   });
 });
+
+describe("the Treasurer's page", () => {
+  it("is the Treasurer's office throughout, with its own clerk", () => {
+    const { container } = render(<App hook={memoryLocation({ path: "/moving/treasurer" }).hook} />);
+    const signedIn = container.querySelector("[data-demo-signed-in]")?.textContent;
+    expect(signedIn).toContain("Denise Falk");
+    expect(container.querySelector(".gov-office")?.textContent).toBe(
+      "Office of the County Treasurer",
+    );
+    expect(container.querySelector(".gov-footer")?.textContent).toContain(
+      "Marlow County Treasurer",
+    );
+    expect(document.title).toContain("Marlow County Treasurer");
+    // It used to be signed in as the Recorder's clerk, under the Recorder's name and links.
+    expect(container.textContent).not.toContain("Recorder");
+  });
+});

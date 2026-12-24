@@ -1,13 +1,15 @@
 // AUTHORED-BY Claude Opus 5.5
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
 import { App } from "../src/App.tsx";
+import { openSections } from "./open-sections.tsx";
 
 const at = (path: string) => memoryLocation({ path }).hook;
 /** The pods never start in jsdom: screens render their frame and wait, reading nothing. */
 const never = new Promise<never>(() => undefined);
 
+beforeAll(() => openSections(), 30_000);
 afterEach(cleanup);
 
 describe("Cairn shell", () => {
@@ -43,13 +45,13 @@ describe("the small business loan screens", () => {
   it.each([
     ["/loan", "Northwind's loan"],
     ["/loan/requests", "Requests"],
-    ["/loan/sharing", "Grants"],
-    ["/loan/ledger", "Journey ledger"],
+    ["/loan/sharing", "Who has access"],
+    ["/loan/ledger", "Access log"],
   ])("%s renders its frame and the trust banner", (path, title) => {
     render(<App hook={at(path)} started={never} holder="northwind" demoHolder="northwind" />);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByRole("navigation", { name: "Equipment loan" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Wallet" })).toBeTruthy();
   });
 
   it("starts the ledger's totals at zero, from the log and nothing else", () => {

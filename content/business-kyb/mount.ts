@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * What an app passes to `mountDemo()` on a business KYB page, mirroring `../moving-house/mount.ts`:
- * Northwind's drawers, the K grant handles, the bookkeeping drawers, the caveat under a refusal
+ * Northwind's drawers, the grant labels, the bookkeeping drawers, the caveat under a refusal
  * after the withdrawal, the tour, and the obligations the examiner view checks against the log.
  *
  *   const kyb = isBusinessKybPage(location.pathname, "registry", location.search);
@@ -13,8 +13,11 @@
 import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
+import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
+import { ORGS } from "../orgs.js";
 import { DEMO, PATHS } from "./facts.js";
 import { KYB_GRANT_CODES, KYB_GRANTS } from "./grants.js";
+import { BUSINESS_KYB_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
 
 /** The business KYB demo's holder, from the holder registry: Northwind Logistics LLC. */
@@ -27,17 +30,18 @@ export const BUSINESS_KYB_DRAWERS: readonly { path: string; label: string }[] = 
   { label: "Profile", path: "/profile/" },
   { label: "Credentials", path: `/${PATHS.credentials}` },
   { label: "Inbox", path: `/${PATHS.inbox}` },
-  { label: "Policies", path: "/policies/" },
+  { label: "Sharing agreements", path: "/policies/" },
   { label: "Consent records", path: "/consents/" },
 ]);
 
 /** The caveat under a refused read after a withdrawal (`{org}` and `{holder}` are filled in). */
 export const BUSINESS_KYB_REVOKE_CAVEAT =
-  "{org} keeps the due diligence records it is required to keep for five years. What has ended is its access to {holder}'s credentials at source.";
+  "{org} keeps its own due diligence record, as the rules require. What has ended is its access to {holder}'s records.";
 
 export interface BusinessKybLensOptions {
   drawers: { path: string; label: string }[];
-  grants: Record<string, { label: string; purpose?: string; until?: string }>;
+  labels: Record<string, string>;
+  grants: Record<string, GrantName>;
   recordDrawers: string[];
   revokeCaveat: string;
   grantsHref: string;
@@ -49,8 +53,10 @@ export function businessKybLens(): BusinessKybLensOptions {
   for (const code of KYB_GRANT_CODES) {
     const spec = KYB_GRANTS[code];
     grants[`/policies/${code.toLowerCase()}`] = {
-      label: code,
+      label: `the grant to ${ORGS[spec.to].short}`,
+      paths: grantPaths([spec], spec.to),
       purpose: spec.purposeText,
+      to: spec.to,
       until: spec.untilLabel,
     };
   }
@@ -58,19 +64,36 @@ export function businessKybLens(): BusinessKybLensOptions {
     drawers: BUSINESS_KYB_DRAWERS.map((drawer) => ({ ...drawer })),
     grants,
     grantsHref: appUrl("wallet", "kyb/sharing"),
+    labels: { ...BUSINESS_KYB_LABELS },
     ledgerHref: appUrl("wallet", "kyb/ledger"),
     recordDrawers: [`/${PATHS.inbox}`, "/policies/", "/consents/"],
     revokeCaveat: BUSINESS_KYB_REVOKE_CAVEAT,
   };
 }
 
+/** What the Lens says once the tour is over. */
+const END: TourEnd = tourEnd(
+  "business-kyb",
+  "wallet",
+  "Due diligence from the source, kept current",
+  "Alder Bank and Brackenridge worked from the registry's signed records. When an owner sold up, each saw the new ownership in the same place, and Alder keeps the file the rules require.",
+);
+
 /** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function businessKybTour(): { demo: string; holder: HolderId; steps: TourStep[] } {
-  return { demo: DEMO, holder: BUSINESS_KYB_HOLDER.id, steps: [...TOUR] };
+export function businessKybTour(): {
+  demo: string;
+  holder: HolderId;
+  steps: TourStep[];
+  end: TourEnd;
+} {
+  return { demo: DEMO, holder: BUSINESS_KYB_HOLDER.id, steps: [...TOUR], end: END };
 }
 
 const CDD_RULE =
   "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1010/subpart-B/section-1010.230";
+/** Who the customer is: a bank's customer identification program. (1010.230 is about its owners.) */
+const CIP_RULE =
+  "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1020/subpart-B/section-1020.220";
 const BSA_RULE =
   "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1020/subpart-B/section-1020.210";
 
@@ -102,8 +125,8 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
     ],
     id: "identify-customer",
     obligation: "Identify and verify the legal entity customer",
-    rule: "31 CFR 1010.230(a)",
-    source: CDD_RULE,
+    rule: "31 CFR 1020.220(a)(2)",
+    source: CIP_RULE,
   },
   {
     evidence: [
@@ -138,7 +161,7 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
   },
   {
     evidence: [
-      { kind: "write", path: "/status/list", pod: "registry" },
+      { kind: "write", path: "/kyb/reviews/northwind-ownership", pod: "bank" },
       {
         actor: { org: "business-lender" },
         kind: "read",

@@ -2,12 +2,16 @@
 /**
  * Cairn's business KYB screens (flows.md section 3): Northwind Logistics' credentials drawer,
  * the two banks' requests (K1, K2), the in-browser ownership proof for Brackenridge, the grants
- * with the closing withdrawal, and the journey ledger with its examiner view. Jordan Blake, the
+ * with the closing withdrawal, and the access log with its examiner view. Jordan Blake, the
  * managing member, operates Northwind's pod in the wallet.
  */
 import "./business-kyb.css";
 import { DAY, ENTITY, percent } from "@mortgage/content/business-kyb/facts";
-import { KYB_GRANTS, type KybGrantCode } from "@mortgage/content/business-kyb/grants";
+import {
+  KYB_GRANTS,
+  type KybGrantCode,
+  type KybGrantRecord,
+} from "@mortgage/content/business-kyb/grants";
 import {
   BUSINESS_KYB_HOLDER,
   businessKybLens,
@@ -18,7 +22,6 @@ import { TOUR } from "@mortgage/content/business-kyb/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ComplianceItem, defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
@@ -57,27 +60,24 @@ function useRun<T>() {
   return { go, state };
 }
 
-function Nav() {
-  const links: [string, string][] = [
-    ["/kyb", "Credentials"],
-    ["/kyb/requests", "Requests"],
-    ["/kyb/sharing", "Grants"],
-    ["/kyb/ledger", "Journey ledger"],
-  ];
-  return (
-    <nav aria-label="Business onboarding" className="kyb-nav">
-      {links.map(([href, label]) => (
-        <Link key={href} href={href}>
-          {label}
-        </Link>
-      ))}
-      {/* The proving page is cross-origin isolated: reach it with a full navigation. */}
-      <a href={appUrl("wallet", "prove/kyb")}>Prove ownership</a>
-    </nav>
-  );
-}
+/** The day a request's access would end, were it approved on the day the bank asks. */
+const endsOn = (code: KybGrantCode) => {
+  const from = code === "K1" ? DAY.onboarding : DAY.credit;
+  const day = createDemoCalendar().date(from + KYB_GRANTS[code].validDays);
+  return dateOnly(new Date(`${day}T00:00:00Z`));
+};
 
-const SHARED = "Organisational identity, officer authorisation, beneficial ownership";
+const SHARED = ["Company identity", "Who may sign", "Ownership record"] as const;
+
+const dateOnly = (date: Date | undefined) =>
+  date === undefined
+    ? "–"
+    : date.toLocaleDateString("en-US", {
+        day: "numeric",
+        month: "short",
+        timeZone: "UTC",
+        year: "numeric",
+      });
 
 // --- Step 1: the credentials drawer -------------------------------------------------------------
 
@@ -92,25 +92,63 @@ export function KybHome() {
   return (
     <Screen title="Northwind" page="Northwind Logistics">
       <p className="muted small">
-        {ENTITY.legalName}'s data vault, operated by Jordan Blake, managing member. The register
-        signs credentials into it; banks read them under a grant.
+        {ENTITY.legalName}, {ENTITY.address.addressLocality}. {ENTITY.business}. This is the
+        company's own data vault, run by Jordan Blake, managing member.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? (
         <Loading what="Northwind's credentials" />
       ) : null}
+      {data !== undefined ? (
+        <section className="card" aria-labelledby="kyb-asked" data-testid="kyb-asked">
+          <h2 id="kyb-asked">What a bank will ask</h2>
+          <ul className="kyb-asked">
+            {(
+              [
+                ["Who is the company?", data.identity],
+                ["Who may sign for it?", data.officers],
+                ["Who owns it?", data.ownership],
+              ] as const
+            ).map(([question, held]) => (
+              <li key={question}>
+                <span>{question}</span>
+                <span className={held === undefined ? "kyb-tag" : "kyb-tag held"}>
+                  {held === undefined ? "Nothing signed yet" : "Signed by the register"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {empty ? (
-        <Empty>
-          The credentials drawer is empty. Halyard LEI Services, the register, issues them.
-        </Empty>
+        <section className="card" aria-labelledby="kyb-plans">
+          <h2 id="kyb-plans">Coming up</h2>
+          <ul className="kyb-plain">
+            <li>Alder Bank: open a business checking account</li>
+            <li>Brackenridge Bank: apply for a credit line</li>
+          </ul>
+          <p className="muted small">
+            The usual way: send formation papers, an ownership form and copies of IDs to each bank,
+            then again when anything changes. Here, the register signs the answers once and
+            Northwind decides which bank reads them.
+          </p>
+        </section>
       ) : null}
       {data?.identity !== undefined ? (
         <section className="card" aria-labelledby="kyb-identity" data-testid="kyb-held-identity">
-          <h2 id="kyb-identity">Organisational identity</h2>
+          <h2 id="kyb-identity">Company identity</h2>
           <dl className="fields">
             <div className="field">
               <dt>Legal name</dt>
               <dd>{data.identity.credentialSubject.legalName}</dd>
+            </div>
+            <div className="field">
+              <dt>Address</dt>
+              <dd>
+                {data.identity.credentialSubject.address.streetAddress},{" "}
+                {data.identity.credentialSubject.address.addressLocality},{" "}
+                {data.identity.credentialSubject.address.addressRegion}
+              </dd>
             </div>
             <div className="field">
               <dt>LEI</dt>
@@ -124,7 +162,7 @@ export function KybHome() {
       ) : null}
       {data?.officers !== undefined ? (
         <section className="card" aria-labelledby="kyb-officers" data-testid="kyb-held-officers">
-          <h2 id="kyb-officers">Officer authorisation</h2>
+          <h2 id="kyb-officers">Who may sign</h2>
           <ul className="kyb-plain">
             {data.officers.credentialSubject.officers.map((officer) => (
               <li key={officer.personName}>
@@ -136,9 +174,11 @@ export function KybHome() {
       ) : null}
       {data?.ownership !== undefined ? (
         <section className="card" aria-labelledby="kyb-ownership" data-testid="kyb-held-ownership">
-          <h2 id="kyb-ownership">Beneficial ownership</h2>
+          <h2 id="kyb-ownership">Ownership</h2>
           <table className="kyb-table">
-            <caption className="muted small">Signed by the register, in basis points</caption>
+            <caption className="muted small">
+              Signed by the register on {dateOnly(data.ownership.validFrom)}
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Owner</th>
@@ -156,7 +196,6 @@ export function KybHome() {
           </table>
         </section>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -191,19 +230,19 @@ async function loadRequests(world: WalletWorld): Promise<RequestsView> {
 export function KybRequests() {
   const { data, error } = usePodData(loadRequests);
   const { go, state } = useRun<KybGrantCode>();
+  // The one just approved goes at once, not when the pods have been read again.
+  const pending = data?.pending.filter(({ code }) => code !== state.done);
   return (
     <Screen title="Requests" page="Requests to read Northwind's credentials" back={BACK}>
       <p className="muted small">
-        A bank asks; Jordan approves for Northwind. A grant lets one bank read three credentials,
-        for one purpose, until a date. Nothing is uploaded.
+        A bank asks; you decide for Northwind. Saying yes lets that one bank read these records, for
+        this purpose, until the date shown. You send nothing.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="Northwind's inbox" /> : null}
-      {data !== undefined && data.pending.length === 0 ? (
-        <Empty>No request is waiting.</Empty>
-      ) : null}
+      {pending?.length === 0 ? <Empty>No request is waiting.</Empty> : null}
       <ul className="kyb-list">
-        {data?.pending.map(({ code }) => {
+        {pending?.map(({ code }) => {
           const spec = KYB_GRANTS[code];
           return (
             <li key={code} className="card" data-testid={`kyb-request-${code.toLowerCase()}`}>
@@ -213,22 +252,28 @@ export function KybRequests() {
                   <p>
                     <strong>{ORGS[spec.to].organisation}</strong>
                   </p>
-                  <p className="muted small">{spec.name}</p>
                 </div>
-                <span className="kyb-code">{code}</span>
               </div>
               <dl className="fields">
                 <div className="field">
                   <dt>Reads</dt>
-                  <dd>{SHARED}</dd>
+                  <dd>
+                    <ul className="kyb-reads">
+                      {SHARED.map((label) => (
+                        <li key={label}>{label}</li>
+                      ))}
+                    </ul>
+                  </dd>
                 </div>
                 <div className="field">
                   <dt>Purpose</dt>
-                  <dd>{spec.purposeText}</dd>
+                  <dd>{spec.name}</dd>
                 </div>
                 <div className="field">
                   <dt>For</dt>
-                  <dd>{spec.untilLabel}</dd>
+                  <dd>
+                    {spec.untilLabel}, to {endsOn(code)}
+                  </dd>
                 </div>
               </dl>
               <button
@@ -254,23 +299,26 @@ export function KybRequests() {
       {state.error !== undefined ? <Problem error={state.error} /> : null}
       {state.done !== undefined ? (
         <div className="notice success" role="status">
-          <strong>Grant {state.done} given</strong>
+          <strong>{ORGS[KYB_GRANTS[state.done].to].organisation} can now read three records</strong>
           <p>
-            {ORGS[KYB_GRANTS[state.done].to].organisation} may read the three credentials. The
-            consent record is in Northwind's vault.
-            {state.done === "K2"
-              ? " Brackenridge's credit desk has read them for its deal sheet."
-              : ""}
+            {state.done === "K1" ? "To do its due diligence" : "To decide on the credit line"},
+            until {endsOn(state.done)}. Northwind's vault keeps the consent record.
+            {state.done === "K2" ? " Its credit desk has already read them." : ""}
           </p>
         </div>
       ) : null}
       {data !== undefined && data.decided.length > 0 ? (
         <p className="muted small">
-          Decided: {data.decided.map((row) => `${row.code} (${row.state})`).join(", ")}.{" "}
-          <Link href="/kyb/sharing">See the grants</Link>
+          Already decided:{" "}
+          {data.decided
+            .map(
+              (row) =>
+                `${ORGS[KYB_GRANTS[row.code].to].organisation} (${row.state === "active" ? "can read" : "access ended"})`,
+            )
+            .join(", ")}
+          . <Link href="/kyb/sharing">See who can read</Link>
         </p>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
@@ -295,7 +343,7 @@ async function loadProve(world: WalletWorld): Promise<ProveView> {
 }
 
 const STAGE_WORDS: Record<string, string> = {
-  completeness: "Proving: no undisclosed owner at 25% or more",
+  completeness: "Proving that no one else holds 25% or more",
 };
 
 /** Step 7: prove to Brackenridge (`prove/kyb`, a cross-origin isolated page). */
@@ -309,7 +357,6 @@ export function KybProve() {
   }>();
   const [error, setError] = useState<unknown>();
   const [proving, setProving] = useState(false);
-  const isolated = globalThis.crossOriginIsolated === true;
 
   // Load the prover while the visitor reads, so the time shown is proving, not downloading.
   useEffect(() => {
@@ -337,26 +384,62 @@ export function KybProve() {
   return (
     <Screen title="Prove ownership" page="Prove ownership to Brackenridge" back={BACK}>
       <p className="lede">
-        Brackenridge Bank asks one question before anything is shared: does any owner hold 25% or
-        more that Northwind has not named? Cairn answers with proofs made on this device.
+        Brackenridge Bank has one question before it goes further. You can answer it without showing
+        the ownership table.
       </p>
       <section className="card" aria-labelledby="kyb-question">
         <h2 id="kyb-question">The question</h2>
         {view.error !== undefined ? <Problem error={view.error} /> : null}
         {view.data === undefined && view.error === undefined ? (
-          <Loading what="Brackenridge's challenge" />
+          <Loading what="Brackenridge's question" />
         ) : null}
-        <p>
-          No undisclosed owner holds 25% or more. Northwind names the owners who do; the others'
-          names and every share stay on this device.
-        </p>
-        <p className="muted small">
-          Proved against the anchors Halyard LEI Services signed into Northwind's vault with the
-          ownership credential.
-        </p>
+        <p>"Name everyone who owns 25% or more. Is there anyone else?"</p>
+        {/* The answer takes the explanation's place, so it is in view where the visitor pressed. */}
+        {result === undefined ? (
+          <dl className="fields">
+            <div className="field">
+              <dt>The bank learns</dt>
+              <dd>
+                That Jordan Blake and Priya Nandakumar each hold at least 25%, and that no one else
+                does
+              </dd>
+            </div>
+            <div className="field">
+              <dt>Stays here</dt>
+              <dd>Every owner's percentage, and the other owners' names</dd>
+            </div>
+            <div className="field">
+              <dt>Why believe it</dt>
+              <dd>
+                The answer is a mathematical proof made from the ownership record the register
+                signed. A false answer would not check out.
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <div data-testid="kyb-answer">
+            <h3 id="kyb-proved">Brackenridge's answer</h3>
+            <p data-testid="kyb-pre-decision">
+              {result.decision.passed
+                ? `Proceed. Brackenridge checked the proof: ${result.decision.disclosed.join(" and ")} each hold 25% or more, and no one else does. It has not seen a single percentage.`
+                : `Brackenridge could not verify the proofs: ${result.decision.errors.join("; ")}`}
+            </p>
+            <p
+              className="muted small"
+              data-testid="kyb-proved-live"
+              data-ms={result.presentation.provedMs}
+            >
+              Proved live in this browser in {seconds(result.presentation.provedMs)} s:{" "}
+              {1 + result.presentation.shares.length} proofs.
+            </p>
+            <p>
+              <Link href="/kyb/requests">See what Brackenridge asks next</Link>
+            </p>
+          </div>
+        )}
         {view.data?.answered === true && result === undefined ? (
           <p className="notice success" role="status">
-            Already answered: Brackenridge has the proofs and has asked for its grant.
+            Answered. Brackenridge has the proof and has asked to read the records.
           </p>
         ) : null}
         {error !== undefined ? <Problem error={error} /> : null}
@@ -367,43 +450,32 @@ export function KybProve() {
           disabled={view.data?.challenge === undefined || proving || result !== undefined}
           onClick={prove}
         >
-          {proving ? "Making proofs on this device…" : "Prove"}
+          {proving
+            ? "Proving on this device…"
+            : result !== undefined || view.data?.answered === true
+              ? "Proved and sent"
+              : "Prove"}
         </button>
         <p className="small muted" role="status" data-testid="kyb-prove-status">
           {proving
-            ? `${stage === undefined ? "Loading the prover" : (STAGE_WORDS[stage] ?? `Proving: ${stage.replace("share:", "")} holds at least 25%`)}. ${isolated ? "Several threads." : "One thread."}`
-            : isolated
-              ? "This page can prove with several threads."
-              : "This page proves with one thread."}
+            ? `${stage === undefined ? "Loading the prover" : (STAGE_WORDS[stage] ?? `Proving: ${stage.replace("share:", "")} holds at least 25%`)}. Usually under a minute.`
+            : result === undefined && view.data?.answered !== true
+              ? "Usually takes under a minute. Nothing leaves this browser until it is done."
+              : null}
         </p>
       </section>
-      {result !== undefined ? (
-        <section className="card" aria-labelledby="kyb-proved">
-          <h2 id="kyb-proved">Proved live</h2>
-          <p data-testid="kyb-proved-live" data-ms={result.presentation.provedMs}>
-            Proved live in this browser in {seconds(result.presentation.provedMs)} s, with{" "}
-            {result.presentation.threads} {result.presentation.threads === 1 ? "thread" : "threads"}
-            : {1 + result.presentation.shares.length} proofs.
-          </p>
-          <p data-testid="kyb-pre-decision">
-            {result.decision.passed
-              ? `Brackenridge verified every proof against Halyard's anchors. It learned the names ${result.decision.disclosed.join(" and ")}, and that no one else holds 25% or more. Not a single share.`
-              : `Brackenridge could not verify the proofs: ${result.decision.errors.join("; ")}`}
-          </p>
-          <p>
-            <Link href="/kyb/requests">Brackenridge's request</Link>
-          </p>
-        </section>
-      ) : null}
-      <p className="small muted">
-        The proofs go to Brackenridge's inbox. No access to Northwind's vault is granted by proving.
-      </p>
-      <Nav />
+      <p className="small muted">Proving gives Brackenridge no access to Northwind's vault.</p>
     </Screen>
   );
 }
 
 // --- Step 11: the grants -----------------------------------------------------------------------
+
+/** The date a grant ends, from the agreement in the vault. */
+function endOf(record: KybGrantRecord): string {
+  const end = record.agreement.permissions[0]?.end;
+  return dateOnly(end !== undefined && "until" in end ? end.until : undefined);
+}
 
 /** Step 11: Northwind's grants; closing the Alder account withdraws K1 (`kyb/sharing`). */
 export function KybSharing() {
@@ -411,13 +483,13 @@ export function KybSharing() {
   const { go, state } = useRun<{ code: KybGrantCode; status?: number }>();
   const shown = grants.data?.filter((row) => row.record !== undefined) ?? [];
   return (
-    <Screen title="Grants" page="Northwind's grants" back={BACK}>
+    <Screen title="Who has access" page="Who can read Northwind's records" back={BACK}>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
-        <Loading what="Northwind's grants" />
+        <Loading what="Northwind's sharing" />
       ) : null}
       {grants.data !== undefined && shown.length === 0 ? (
-        <Empty>No bank can read Northwind's credentials yet.</Empty>
+        <Empty>No bank can read Northwind's records yet.</Empty>
       ) : null}
       <ul className="kyb-list">
         {shown.map(({ code, record, spec }) => (
@@ -429,11 +501,19 @@ export function KybSharing() {
                   <strong>{ORGS[spec.to].organisation}</strong>
                 </p>
                 <p className="muted small">
-                  {spec.purposeText} · {record?.state === "active" ? spec.untilLabel : "Withdrawn"}
+                  {spec.purposeText} ·{" "}
+                  {record?.state === "active"
+                    ? `ends ${endOf(record)}`
+                    : record?.state === "expired"
+                      ? "Ended"
+                      : "Withdrawn"}
                 </p>
               </div>
-              <span className="kyb-code">{code}</span>
             </div>
+            <p className="small">
+              {record?.state === "active" ? "Can read: " : "Could read: "}
+              company identity, who may sign, ownership record
+            </p>
             {record?.state === "active" ? (
               <button
                 type="button"
@@ -464,22 +544,24 @@ export function KybSharing() {
       {state.error !== undefined ? <Problem error={state.error} /> : null}
       {state.done !== undefined ? (
         <div className="notice success" role="status" data-testid="kyb-withdrawn">
-          <strong>Grant {state.done.code} withdrawn</strong>
-          <p>
+          <strong>
             {ORGS[KYB_GRANTS[state.done.code].to].organisation} can no longer read Northwind's
-            credentials. The withdrawal is in Northwind's consent records.
-            {state.done.status !== undefined
-              ? ` Alder Bank's next monitoring read: refused by the vault (${state.done.status}).`
-              : ""}
+            records
+          </strong>
+          {state.done.status !== undefined && state.done.status !== 200 ? (
+            <p>Its next monitoring read, just now, was refused by the vault.</p>
+          ) : null}
+          <p>
+            It keeps its own due diligence record, as the rules require. Northwind's vault keeps the
+            record of the withdrawal.
           </p>
         </div>
       ) : null}
-      <Nav />
     </Screen>
   );
 }
 
-// --- Step 12: the journey ledger and the examiner view -----------------------------------------
+// --- Step 12: the access log and the examiner view -----------------------------------------
 
 /** Every entry of the pods' request log, now and as it grows (a restart empties it). */
 function useLog(): LensEntry[] {
@@ -509,7 +591,7 @@ function useLog(): LensEntry[] {
   return entries;
 }
 
-/** Step 12: the journey ledger, opening on the examiner view (`kyb/ledger`). */
+/** Step 12: the access log, opening on the examiner view (`kyb/ledger`). */
 export function KybLedger() {
   const entries = useLog();
   const mount = useRef<HTMLDivElement>(null);
@@ -554,13 +636,13 @@ export function KybLedger() {
     pushed.current = entries.length;
   }, [entries]);
   return (
-    <Screen title="Journey ledger" page="Journey ledger" back={BACK}>
+    <Screen title="Access log" page="Access log and examiner view" back={BACK}>
       <p className="muted small">
-        From the data vaults' request log, not typed in: every read of Northwind's credentials, the
-        grant that allowed it, and each due diligence obligation beside the entries that meet it.
+        Counted from the log this demo keeps of every request to the vaults. Each due diligence duty
+        sits beside the reads and records that show it was met. In practice the bank would hold this
+        view for its examiner.
       </p>
       <div ref={mount} className="kyb-ledger" data-tour="kyb-journey-ledger" />
-      <Nav />
     </Screen>
   );
 }
