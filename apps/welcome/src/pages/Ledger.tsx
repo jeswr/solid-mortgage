@@ -21,6 +21,8 @@ const STATE_WORDS: Readonly<Record<GrantOnRecord["state"], string>> = {
   revoked: "Withdrawn",
 };
 
+const AND = new Intl.ListFormat("en-GB");
+
 export function Ledger() {
   useEffect(() => applyMeta("Access log"), []);
   const flagship = DEMOS.find((demo) => demo.tour !== undefined);
@@ -51,6 +53,8 @@ export function Ledger() {
       stop?.();
     };
   }, []);
+  // The new servicer is only ever connected after the closing and the sale.
+  const closed = grants.some((grant) => grant.code === "G8");
   const open = grants.filter((grant) => grant.state === "active");
   return (
     <div className="page">
@@ -62,7 +66,7 @@ export function Ledger() {
           <p className="eyebrow">End of the journey</p>
           <h1>Access log</h1>
           <p className="page__lead">
-            {grants.length === 0
+            {!closed
               ? "The mortgage demo ends here"
               : "Alex has the house, and a record of who read what"}
             : every organisation, every record, every grant, and what each one never saw. Most of
@@ -98,7 +102,7 @@ export function Ledger() {
               <strong>
                 Alex gave {grants.length} permissions. {open.length} still{" "}
                 {open.length === 1 ? "stands" : "stand"}
-                {open.length === 0 ? "" : `: ${open.map((grant) => grant.to).join(" and ")}`}.
+                {open.length === 0 ? "" : `: ${AND.format(open.map((grant) => grant.to))}`}.
               </strong>
             </p>
             <p>

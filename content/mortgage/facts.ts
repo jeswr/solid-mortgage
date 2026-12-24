@@ -105,7 +105,7 @@ export const CLOSING_COSTS = [
   { amountUsd: 2285, name: "Title insurance and settlement" },
   { amountUsd: 134, name: "Recording fees" },
   { amountUsd: 1620, name: "First year of homeowner's insurance" },
-  { amountUsd: 666, name: "Prepaid interest to the end of the month (11 days)" },
+  { amountUsd: 666, name: "Prepaid interest" },
   { amountUsd: 1020, name: "Opening deposit in the escrow account (two months)" },
 ] as const;
 
@@ -126,7 +126,7 @@ export const LOAN_ESTIMATE = {
 export const SETTLEMENT_LEDGER = {
   disbursements: [
     { amountUsd: 212_400, name: "Harbourline Savings: payoff of the seller's mortgage" },
-    { amountUsd: 23_800, name: "Seller's costs and property tax to the closing date" },
+    { amountUsd: 23_800, name: "Seller's costs: commission, transfer tax and fees" },
     { amountUsd: 188_800, name: "Jordan Whitfield: the seller's proceeds" },
     { amountUsd: LOAN.closingCostsUsd, name: "Alex's closing costs, paid to each provider" },
   ],

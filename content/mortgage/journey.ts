@@ -884,6 +884,7 @@ async function disclose(
   world: World,
   name:
     | "closing-disclosure"
+    | "initial-escrow-statement"
     | "loan-estimate"
     | "sale-notice"
     | "score-notice"
@@ -1217,7 +1218,6 @@ export const acknowledgeClosingDisclosure = async (world: World): Promise<void> 
 
 /** Step 18. The settlement agent runs the signing and puts Alex's copies in the pod. */
 export const signAtClosing = async (world: World): Promise<void> => {
-  const lender = world.fetchAs("lender");
   const title = world.fetchAs("title");
   await shareInOwnPod(world, "lender", `loans/${LOAN.loanNumber}/decision`, ["title"]);
   const instructions = await deliver(world, {
@@ -1302,12 +1302,11 @@ export const signAtClosing = async (world: World): Promise<void> => {
   });
   await readMessage(world, "lender", confirmation);
   // The initial escrow account statement is given at settlement.
-  await putResource(
-    lender,
+  await disclose(world, "initial-escrow-statement", (iri) =>
     buildEscrowAccountStatement({
       borrower: webid(world, "alex"),
       creator: webid(world, "lender"),
-      iri: alexUrl(world, "mortgage/juniper/initial-escrow-statement"),
+      iri,
       issued: at(world, "15:10"),
       lineItems: [
         { amountUsd: ESCROW.annualPropertyTaxUsd, name: "Property taxes, per year" },

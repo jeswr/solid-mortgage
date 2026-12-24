@@ -12,6 +12,13 @@ import { type DrawerItem, readDrawers, readGrants, readRequests } from "../pod-d
 import { usePodData, useWallet } from "../runtime.tsx";
 
 /** What a drawer holds: a link where the wallet has a page for it. */
+/** The vault's own bookkeeping: these drawers open on the screen that explains them. */
+const EXPLAINED: Readonly<Record<string, readonly [href: string, label: string]>> = {
+  "consents/": ["/activity", "See your consent history"],
+  "inbox/": ["/requests", "See who has asked"],
+  "policies/": ["/sharing", "See who you share with"],
+};
+
 function Contents({ items }: { items: readonly DrawerItem[] }) {
   return items.map((item) => (
     <li key={item.path}>
@@ -70,7 +77,15 @@ export function Home() {
                     </span>
                   </summary>
                   <ul className="drawer-items">
-                    <Contents items={drawer.items} />
+                    {EXPLAINED[drawer.path] === undefined ? (
+                      <Contents items={drawer.items} />
+                    ) : (
+                      <li>
+                        <Link href={EXPLAINED[drawer.path]?.[0] ?? "/"}>
+                          {EXPLAINED[drawer.path]?.[1]}
+                        </Link>
+                      </li>
+                    )}
                     {drawer.subfolders.map((folder) => (
                       <li key={folder.path}>
                         <span className="folder">{folder.label}</span>

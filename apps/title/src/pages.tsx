@@ -460,7 +460,8 @@ export function Ledger({ file }: { file: FileState }) {
         total="Closing costs"
       />
       <p className="muted">
-        {FIGURE_TAG}. Status: {file.closed ? "disbursed at closing" : "not yet funded"}.
+        {FIGURE_TAG}. Simplified: no property tax adjustment between seller and buyer. Status:{" "}
+        {file.closed ? "disbursed at closing" : "not yet funded"}.
       </p>
     </Paper>
   );

@@ -40,8 +40,8 @@ const term = (iri: string | undefined) => {
 export function FiledNote({ show }: { show: boolean | undefined }) {
   return show === true ? (
     <p className="dim" data-testid="filed-record">
-      Alex ended Juniper's access, so the vault refused this read. Shown here: the signed record in
-      Juniper's loan file, which the law requires a lender to keep.
+      Alex ended Juniper's access, so the vault refused this read. Shown here: the copy in Juniper's
+      loan file, which the law requires a lender to keep.
     </p>
   ) : null;
 }

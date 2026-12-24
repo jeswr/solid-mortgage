@@ -356,6 +356,12 @@ test("the loan's papers open from the vault, in plain words", async ({ context, 
   const harness = await openHarness(context);
   await harness.beats(UP_TO_SERVICING);
   await page.goto("inbox");
+  // Every delivery is listed with its page, the appraiser's report among them: its copy here keeps
+  // the appraiser's own IRI, and reading it by its address in the vault broke the whole list.
+  const appraisal = page.getByRole("link", { name: /Appraisal/ });
+  await appraisal.click();
+  await expect(page.locator("main")).toContainText("$428,000");
+  await page.goBack();
   await page.getByRole("link", { name: /Closing Disclosure/ }).click();
   await expect(page).toHaveURL(/papers\/mortgage\/juniper\/closing-disclosure/);
   const paper = page.locator("main");
@@ -369,10 +375,19 @@ test("the loan's papers open from the vault, in plain words", async ({ context, 
   await drawer.getByRole("link", { name: "Settlement statement" }).click();
   await expect(paper).toContainText("Earnest money deposit");
   await expectAxeClean(page);
+  // The bookkeeping drawers lead to the screens that explain them, not to codes and file names.
+  await page.goto("./");
+  await page.locator(".drawers > li").first().waitFor();
+  await page.locator(".drawers details").evaluateAll((all) => {
+    for (const details of all) (details as HTMLDetailsElement).open = true;
+  });
+  await expect(page.getByRole("link", { name: "See who you share with" })).toBeVisible();
+  await expect(page.locator(".drawers")).not.toContainText(/\bG\d\b/i);
+  await expectAxeClean(page);
   // An address that is no paper says so instead of failing.
   await page.goto("papers/no/such-paper");
   await expectTrust(page);
-  await expect(paper).not.toContainText("Something went wrong");
+  await expect(paper).toContainText("There is no page for that document in this vault.");
 });
 
 test("a return URL outside the site is never followed", async ({ context, page }) => {

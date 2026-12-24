@@ -34,6 +34,7 @@ const FILED: Readonly<Record<string, string>> = {
   "employment-income-reverified": "Employment and income, checked again",
   "evidence-of-insurance": "Evidence of insurance",
   identity: "Identity credential",
+  "initial-escrow-statement": "Initial escrow statement",
   "loan-estimate": "Loan Estimate",
   "purchase-confirmation": "Purchase confirmation",
   "sale-notice": "Notice of the loan's sale",

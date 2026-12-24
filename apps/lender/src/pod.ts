@@ -110,6 +110,8 @@ export type Loaded<T> =
       readonly url: string;
       readonly status: number;
       readonly method: string;
+      /** Alex has applied, so the refusal means access was ended, not that it was never given. */
+      readonly submitted?: boolean;
     }
   | { readonly kind: "missing"; readonly resources: readonly MissingResource[] };
 
@@ -174,8 +176,9 @@ export async function isSubmitted(world: World): Promise<boolean> {
 /** Everything the application form shows, read from the pod as Juniper. */
 export async function loadApplication(world: World): Promise<Loaded<ApplicationData>> {
   const lender = world.fetchAs("lender");
+  let submitted = false;
   try {
-    const submitted = await isSubmitted(world);
+    submitted = await isSubmitted(world);
     const profileUrl = alexUrl(world, "profile/card");
     const profile = new AgentProfile(
       profileUrl,
@@ -254,7 +257,7 @@ export async function loadApplication(world: World): Promise<Loaded<ApplicationD
   } catch (error) {
     if (error instanceof Missing) return { kind: "missing", resources: [error.resource] };
     const refused = refusalOf(error);
-    if (refused) return refused;
+    if (refused?.kind === "refused") return { ...refused, submitted };
     throw error;
   }
 }

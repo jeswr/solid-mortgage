@@ -323,7 +323,7 @@ function AlteredRecord({ rows, day }: { rows: readonly Row[]; day: number }) {
   const [outcome, setOutcome] = useState<AlteredCheck | { message: string }>();
   const income = rows
     .map((row) => (row.live?.state === "checked" ? row.live.check : undefined))
-    .find((check) => check?.kind === "employment-income-credential");
+    .find((check) => check?.kind === "employment-income-credential" && check.result.verified);
   if (income === undefined) return null;
   const run = async () => {
     setBusy(true);
@@ -367,7 +367,11 @@ function AlteredRecord({ rows, day }: { rows: readonly Row[]; day: number }) {
             <dd>
               {usd(outcome.alteredUsd)} a month{" "}
               <Mark pass={outcome.result.verified}>
-                {outcome.result.verified ? "signature valid" : "signature does not match"}
+                {outcome.result.verified
+                  ? "signature valid"
+                  : outcome.result.errors.some((error) => error.code === "INVALID_SIGNATURE")
+                    ? "signature does not match"
+                    : checkColumns(outcome.result).codes.join(", ")}
               </Mark>
             </dd>
             <dt>Result</dt>

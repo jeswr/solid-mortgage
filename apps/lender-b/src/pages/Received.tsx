@@ -187,9 +187,9 @@ export function ReceivedPage() {
         </h2>
         <p>
           A proof hides the figure, but we still learn a little: how many digits it has. And a
-          lender willing to test every possible score could work out which one fits. The method is
-          research-grade and has not been audited from outside. A production version would close
-          these gaps.
+          lender willing to test every possible score or income could work out which one fits. The
+          method is research-grade and has not been audited from outside. A production version would
+          need a different design to close these gaps.
         </p>
         <details>
           <summary>Technical detail</summary>

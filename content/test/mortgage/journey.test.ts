@@ -551,6 +551,7 @@ describe("grants are enforced by the pod", () => {
       "evidence-of-insurance",
       "loan-estimate",
       "closing-disclosure",
+      "initial-escrow-statement",
       "score-notice",
       "credit-report",
       "underwriting-findings",

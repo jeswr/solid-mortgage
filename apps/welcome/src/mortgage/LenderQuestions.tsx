@@ -3,21 +3,11 @@
  * What a lender asks after watching the mortgage demo, answered plainly, including what the demo
  * does not settle. Shown where the mortgage ends, on the access log page.
  */
-import { appUrl } from "@mortgage/demo-kit/urls";
-import type { ReactNode } from "react";
 
-const QUESTIONS: readonly { question: string; answer: ReactNode }[] = [
+const QUESTIONS: readonly { question: string; answer: string }[] = [
   {
-    answer: (
-      <>
-        The signature shows who made the record and that nobody has changed it since. Edit one
-        figure and the check fails:{" "}
-        <a href={appUrl("aus", "casefiles/JHL-1001/source-checks")}>
-          try it on the underwriting service's own screen
-        </a>
-        , once the demo has run to that point.
-      </>
-    ),
+    answer:
+      "The signature shows who made the record and that nobody has changed it since. Edit one figure and the check fails: at step 10 of the demo, on the underwriting service's screen, there is a button that tries it.",
     question: "Can a borrower forge or edit a record?",
   },
   {

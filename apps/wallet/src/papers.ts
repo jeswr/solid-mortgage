@@ -4,6 +4,7 @@
  * the vault through the `@mortgage/data-model` wrappers. A paper this file has no reader for is
  * listed without a link, never shown half read.
  */
+import { APPRAISAL } from "@mortgage/content/mortgage/facts";
 import { MORTGAGE_HOLDER } from "@mortgage/content/mortgage/mount";
 import { podUrl, readDataset } from "@mortgage/content/mortgage/world";
 import {
@@ -41,7 +42,7 @@ export interface Paper {
 }
 
 type Written = Omit<Paper, "title"> & { readonly title?: string };
-type Reader = (url: string, dataset: DatasetCore) => Written;
+type Reader = (url: string, dataset: DatasetCore, world: World) => Written;
 
 interface Address {
   readonly streetAddress: string;
@@ -90,7 +91,7 @@ const transfer: Reader = (url, dataset) => {
       ["From", paper.transferorName],
       ["To", paper.transfereeName],
       ["Takes effect", dated(paper.transferEffectiveDate)],
-      ["No late fee until", dated(paper.paymentProtectionEnds)],
+      ["Protection for misdirected payments ends", dated(paper.paymentProtectionEnds)],
       ["Questions", paper.telephone],
     ),
     title: paper.name,
@@ -189,8 +190,13 @@ const READERS: Readonly<Record<string, Reader>> = {
       title: "Loan application",
     };
   },
-  "mortgage/juniper/appraisal": (url, dataset) => {
-    const paper = new AppraisalCredential(url, dataset, DataFactory);
+  "mortgage/juniper/appraisal": (_url, dataset, world) => {
+    // A copy of the appraiser's signed report: it keeps the IRI it has in the appraiser's vault.
+    const paper = new AppraisalCredential(
+      podUrl(world, "appraisal", `orders/${APPRAISAL.orderNumber}/appraisal`),
+      dataset,
+      DataFactory,
+    );
     const property = paper.credentialSubject.subjectProperty;
     return {
       from: paper.issuer,
@@ -244,7 +250,13 @@ const READERS: Readonly<Record<string, Reader>> = {
       from: paper.creatorIri,
       issued: paper.issued,
       note: paper.description,
-      rows: paper.scores.map((entry): Row => [entry.source, String(entry.score)]),
+      rows: [
+        ...paper.scores.map((entry): Row => [entry.source, String(entry.score)]),
+        [
+          "What affected the scores most",
+          [...new Set(paper.scores.flatMap((entry) => [...entry.keyFactors]))].sort().join(". "),
+        ],
+      ],
       title: paper.name,
     };
   },
@@ -292,6 +304,6 @@ export async function readPaper(world: World, path: string): Promise<Paper> {
   if (read === undefined || world.holder !== MORTGAGE_HOLDER.id)
     throw new Error("There is no page for that document.");
   const url = podUrl(world, world.holder, path);
-  const written = read(url, await readDataset(world.fetchAs(world.holder), url));
+  const written = read(url, await readDataset(world.fetchAs(world.holder), url), world);
   return { ...written, title: written.title ?? labelOfPath(path) };
 }

@@ -42,9 +42,11 @@ function consequence(code: string, day: number): string | undefined {
     case "G3":
       return "If you end this, no new version of the record can be delivered. The one you have stays.";
     case "G4":
-      return day >= DAY.sale
+      if (closed && day < DAY.sale)
+        return "Ending this does not change your loan, which has closed. Juniper keeps its loan file, but its next notices to you would have to come another way.";
+      return closed
         ? "Ending this does not change your loan. Juniper keeps the loan file the law requires. If it has to check the loan again, it asks you, or asks your employer and bank directly."
-        : "If you end this before closing, Juniper cannot read your records or deliver documents here, so your application stops until you approve again. It keeps what is already in its file.";
+        : "If you end this before closing, Juniper cannot read your records or deliver documents here, so your application stops. It keeps what is already in its file.";
     case "G5":
     case "G6":
       return closed ? undefined : "If you end this now, the work your loan depends on stops.";
