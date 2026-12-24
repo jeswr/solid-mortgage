@@ -69,6 +69,7 @@ Now look at Brackenridge's file. Dana's gone from twelve per cent to thirty, so 
 When Northwind drops the credit line, Brackenridge's next read is refused. It keeps the records it relied on, and sees nothing new.
 
 [do: step examiner]
+[do: lens examiner]
 Northwind looks after one set of records. Your team hears about a change of ownership when it happens, and can show an examiner how it knew.
 
 [do: card join]
