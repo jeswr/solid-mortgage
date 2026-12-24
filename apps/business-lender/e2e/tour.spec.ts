@@ -7,7 +7,10 @@
  * the pods. Read-backs are made as Northwind or as the organisation in its own pod, so the test's
  * own reads do not add organisation reads of Northwind's credentials to the ledger.
  */
+
+import { DAY } from "@mortgage/content/business-kyb/facts";
 import { expect, type Page, test } from "@playwright/test";
+import { dateOfDay } from "../../../test-support/dates.ts";
 import {
   expectAccessible,
   expectNoSideScroll,
@@ -61,7 +64,9 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   await gotoStep(page, "onboarding-consent", "/wallet/kyb/requests");
   await expect(page.getByTestId("kyb-request-k1")).toBeVisible({ timeout: 60_000 });
   // The page promises "until the date shown", so the request must show a date.
-  await expect(page.getByTestId("kyb-request-k1")).toContainText("1 year, to Dec 3, 2027");
+  await expect(page.getByTestId("kyb-request-k1")).toContainText(
+    `1 year, to ${dateOfDay(DAY.onboarding + 365)}`,
+  );
   // The review is three years off, so the request says how the access keeps up with it.
   await expect(page.getByTestId("kyb-request-k1")).toContainText("renew once a year");
   await checkPage(page);
@@ -133,7 +138,9 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   // 8. K2: Brackenridge reads the credentials for its deal sheet.
   await gotoStep(page, "disclosed-grant", "/wallet/kyb/requests");
   await expect(page.getByTestId("kyb-request-k2")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("kyb-request-k2")).toContainText("90 days, to Mar 7, 2027");
+  await expect(page.getByTestId("kyb-request-k2")).toContainText(
+    `90 days, to ${dateOfDay(DAY.credit + 90)}`,
+  );
   await expect(page.getByTestId("kyb-request-k2")).toContainText(
     "it needs the signed ownership record itself on its credit file",
   );
@@ -191,7 +198,9 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   await act(page, "revoke");
   await expect(page.getByTestId("kyb-withdrawn")).toContainText("refused by the vault");
   // The date the other request promised is the one the vault holds.
-  await expect(page.getByTestId("kyb-grant-k1")).toContainText("ends Dec 3, 2027");
+  await expect(page.getByTestId("kyb-grant-k1")).toContainText(
+    `ends ${dateOfDay(DAY.onboarding + 365)}`,
+  );
   expect(
     (await readAs(page, "business-lender", "northwind/credentials/beneficial-ownership")).status,
   ).toBe(403);
@@ -230,7 +239,7 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
   // to say Northwind "has not let Brackenridge read its records", though it had read all three.
   await page.goto("/business-lender/deal?tour=off");
   await expect(page.getByTestId("lender-ended")).toContainText(
-    "Northwind withdrew our access on Dec 24, 2026",
+    `Northwind withdrew our access on ${dateOfDay(DAY.sale)}`,
     { timeout: 60_000 },
   );
   await expect(page.getByTestId("lender-ended")).toContainText(

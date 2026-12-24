@@ -4,7 +4,10 @@
  * approves S2 and S3 from their tour buttons and withdraws S3 on repayment; each grant is read
  * back from the pod, and the pod refuses Brackenridge before S2 and after the withdrawal.
  */
+
+import { DAY } from "@mortgage/content/small-business-loan/facts";
 import { expect, type Page, test } from "@playwright/test";
+import { dateOfDay } from "../../../test-support/dates.ts";
 import {
   expectAccessible,
   expectNoSideScroll,
@@ -30,7 +33,7 @@ test("steps 3, 6, 8 and 9: Northwind's grants from their tour buttons", async ({
   const request = page.getByTestId("wallet-loan-request-s2");
   await expect(request).toBeVisible({ timeout: 90_000 });
   await expect(request).toContainText("Credit decision");
-  await expect(request).toContainText("30 days, to Feb 5, 2027");
+  await expect(request).toContainText(`30 days, to ${dateOfDay(DAY.apply + 30)}`);
   await expect(request).toContainText("$150,000");
   await checkPage(page);
   expect(
@@ -137,7 +140,9 @@ test("a declined request shares nothing, and withdrawing with the loan open says
     { timeout: 60_000 },
   );
   // The application's 30 days still run and cover the same record, and the page says so.
-  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText("to Feb 5, 2027");
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText(
+    `to ${dateOfDay(DAY.apply + 30)}`,
+  );
   await checkPage(page);
 
   // The lender used to say Northwind "has not let us read its cash flow each quarter".
