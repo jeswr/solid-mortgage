@@ -2,9 +2,9 @@
 /**
  * How each step of this demo is done without its page (`../steps.ts`).
  *
- * No entry: `health` and `not-shared` show what is there, and nothing relies on `ledger` or on
- * `pharmacy-refresh`, the pharmacy's second look. `carer` has one: the last page counts who has
- * read the list, and Alex is one of them.
+ * No entry: `health` and `not-shared` show what is there, and nothing relies on `ledger`. `carer`
+ * has one because the last page counts who has read the list, and `pharmacy-refresh` because the
+ * end card would say that steps were skipped.
  */
 
 import { statusOf, type World } from "../mortgage/world.js";
@@ -22,6 +22,7 @@ import {
   openQueue,
   openSharedWithMe,
   pharmacyRecordUrl,
+  refreshQueue,
   signDischarge,
   stopDuplicate,
   summaryUrl,
@@ -74,6 +75,12 @@ export const STEPS: DemoSteps = {
         await openConsultation(world);
         await stopDuplicate(world);
       },
+    },
+    "pharmacy-refresh": {
+      day: DAY.consultation,
+      // Once Rosa has left the pharmacy, a second look would only be refused.
+      done: (world) => withdrawn(world, ["M2"]),
+      run: (world) => refreshQueue(world),
     },
     carer: {
       day: DAY.consultation,

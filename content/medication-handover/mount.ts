@@ -27,6 +27,7 @@ const DOABLE: readonly string[] = [
   "grants",
   "dispense",
   "consultation",
+  "pharmacy-refresh",
   "carer",
   "revoke",
 ];

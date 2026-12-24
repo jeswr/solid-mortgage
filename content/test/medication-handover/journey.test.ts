@@ -288,7 +288,8 @@ describe("medication handover, step by step", () => {
 
   test("7. the pharmacy sees the practice's change on its next read", async () => {
     const start = h.log.length;
-    const lines = await refreshQueue(h.world());
+    const lines = await probe(() => refreshQueue(h.world()));
+    await play("pharmacy-refresh");
     const simvastatin = lines.find((line) => line.key === "simvastatin");
     expect(simvastatin?.status).toBe("stopped");
     expect(simvastatin?.why?.author).toBe("Dr Lena Marsh, family physician");
