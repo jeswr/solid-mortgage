@@ -212,7 +212,7 @@ export function LendingProve() {
             <p className="sd-yes" data-testid={`sd-proved-${row.lender}`}>
               {row.lender === "fintech-lender"
                 ? `Quote: ${usd(LOAN.amountFinancedUsd)} over ${LOAN.termMonths} months, ${usd(LOAN.paymentAmountUsd, true)} every two weeks, ${LOAN.annualPercentageRate}% APR.`
-                : `Pre-qualified for ${usd(LOAN.amountFinancedUsd)}, subject to a credit check.`}
+                : "You meet its income minimum. It decides after a credit check, so this is not a quote."}
             </p>
           ) : null}
         </section>
@@ -230,7 +230,7 @@ export function LendingProve() {
           : state === "granting"
             ? "Recording your credit check permission…"
             : state === "done"
-              ? "✓ Two quotes received"
+              ? "✓ Both lenders answered"
               : "Prove to two lenders"}
       </button>
       <p className="small muted" role="status">

@@ -44,13 +44,16 @@ export interface GrantName {
   until?: string;
 }
 
-/** Each demo, and the one to suggest after it: one interaction first, whole journeys last. */
+/**
+ * Each demo, and the one to suggest after it: one interaction first, whole journeys last. The car
+ * claim leads an insurer to the change of address, where it is one of the readers.
+ */
 const NEXT = {
   "business-kyb": "small-business-loan",
   "medication-handover": "small-dollar-lending",
   mortgage: "moving-house",
-  "motor-claim": "reusable-kyc",
-  "moving-house": "motor-claim",
+  "motor-claim": "moving-house",
+  "moving-house": "reusable-kyc",
   "reusable-kyc": "medication-handover",
   "small-business-loan": "mortgage",
   "small-dollar-lending": "business-kyb",

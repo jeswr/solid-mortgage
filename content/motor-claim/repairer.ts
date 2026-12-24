@@ -286,8 +286,15 @@ export async function fileInvoice(world: World): Promise<RepairInvoice> {
   return invoice;
 }
 
-/** Anvil closes the job in its own record, with the workshop's log of the days in between. */
-export async function closeJob(world: World, invoice: RepairInvoice): Promise<ClaimCase> {
+/**
+ * Anvil closes the job in its own record, with the workshop's log of the days in between. `paid`:
+ * has Wrenfield approved the payment? It cannot when Alex has ended its access to the claim file.
+ */
+export async function closeJob(
+  world: World,
+  invoice: RepairInvoice,
+  paid: boolean,
+): Promise<ClaimCase> {
   const before = await readJob(world);
   if (before?.completed === true) return before;
   const bill = splitBill(invoice);
@@ -304,10 +311,26 @@ export async function closeJob(world: World, invoice: RepairInvoice): Promise<Cl
         "invoiced",
         `Invoice ${invoice.invoiceNumber} filed: ${usd(bill.insurerUsd)} due from Wrenfield, ${usd(bill.customerUsd)} from Alex at pick-up.`,
       ),
+      paid
+        ? paymentLine(world, "16:02")
+        : entry(
+            world,
+            "16:02",
+            "unpaid",
+            "Wrenfield could not open the invoice. Payment waits for Alex to share the claim file with it again.",
+          ),
     ],
     status: CLAIM_SCHEMA.CompletedActionStatus,
     time: "16:05",
   });
+}
+
+const paymentLine = (world: World, time: string): LogEntry =>
+  entry(world, time, "paid", "Wrenfield approved its payment.");
+
+/** Wrenfield approved a payment that had to wait: Anvil's job record says so. */
+export function recordPayment(world: World): Promise<ClaimCase> {
+  return writeJob(world, { log: [paymentLine(world, "17:10")], time: "17:10" });
 }
 
 /**

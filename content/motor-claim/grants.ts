@@ -8,15 +8,16 @@
  * - P1, standing: Wrenfield keeps the auto policy credential in Alex's `insurance/` drawer
  *   current. Given when Alex took the policy out (before the story), it lasts while the policy is
  *   in force. It is "the policy grant" that stays when the claim closes.
- * - C1, the claim: Wrenfield reads the driver licence and the auto policy, and reads and writes
- *   the claim folder, until the claim closes. Alex withdraws it in step 10.
+ * - C1, the claim: Wrenfield reads the driver licence, the auto policy and the claim folder, and
+ *   adds its damage report and its settlement letter, until the claim closes. Alex withdraws it in
+ *   step 10, or sooner, and can give it again.
  * - C2, the repair job: Anvil reads the damage report and the photos only, and adds its estimate
  *   and its invoice, until the job is complete. The invoice is the evidence: once it is in the
  *   folder, Alex's wallet expires C2 (`applyMotorClaimExpiries`).
  *
- * The slot pattern of the mortgage (Append on the container, Write on exact resources) lets Anvil
- * create its two documents and nothing else: it cannot read the folder, list it, or replace the
- * incident report.
+ * The slot pattern of the mortgage (Append on the container, Write on exact resources) lets each
+ * create its two documents and nothing else. Neither can change the incident report, which is
+ * Alex's own statement, and Anvil cannot even read or list the folder.
  */
 
 import {
@@ -105,7 +106,18 @@ export const MOTOR_GRANTS: Readonly<Record<MotorCode, MotorGrant>> = Object.free
         modes: ["Read"],
         paths: [PATHS.licence, PATHS.policy],
       },
-      { label: "Read and add to the claim file", modes: ["Read", "Write"], paths: [PATHS.claim] },
+      { label: "Read the claim file", modes: ["Read"], paths: [PATHS.claim] },
+      // On its own: beside Read it would be inherited, and Append on Alex's report changes it.
+      {
+        label: "Add documents to the claim file, without changing the others",
+        modes: ["Append"],
+        paths: [PATHS.claim],
+      },
+      {
+        label: "Write the damage report and the settlement letter",
+        modes: ["Write"],
+        paths: [PATHS.damageReport, PATHS.settlement],
+      },
     ],
     to: "insurer",
   },

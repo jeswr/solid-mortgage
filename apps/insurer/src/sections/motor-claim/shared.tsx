@@ -50,7 +50,10 @@ export function ActionProblem({ outcome, what }: { outcome: ActionState; what: s
 /** An action's result. It scrolls into view when it appears, so the visitor sees what happened. */
 export function Result({ title, children }: { title: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.scrollIntoView?.({ block: "center" }), []);
+  // In braces: some browsers return a promise here, which React would take for a clean-up.
+  useEffect(() => {
+    box.current?.scrollIntoView?.({ block: "center" });
+  }, []);
   return (
     <div className="success" role="status" ref={box}>
       <strong>{title}</strong>

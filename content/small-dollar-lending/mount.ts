@@ -21,7 +21,18 @@ import { GRANT_LABELS, SMALL_DOLLAR_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
 
 /** The steps `steps.ts` can do for the visitor: its table is loaded only when they ask. */
-const DOABLE: readonly string[] = [];
+const DOABLE = [
+  "identity",
+  "income",
+  "cash-flow",
+  "credit-summary",
+  "prove",
+  "apply",
+  "decision",
+  "decline-notice",
+  "payout",
+  "repayments",
+];
 
 /** The lending demo's holder, from the holder registry: Maya Torres. */
 export const SMALL_DOLLAR_HOLDER: Readonly<{ id: HolderId; name: string }> = Object.freeze({
@@ -81,7 +92,7 @@ const END: TourEnd = tourEnd(
   "small-dollar-lending",
   "wallet",
   "A small loan, decided on signed records",
-  "Finchly decided from signed records it could read for 30 days. It reported her repayments to the bureau, and Maya ended its last permission once the loan was repaid.",
+  "Alder Bank had Maya's bank record, but its policy for this loan does not use it. She carried it, signed, to a lender whose policy does. Finchly's access has ended.",
 );
 
 /**

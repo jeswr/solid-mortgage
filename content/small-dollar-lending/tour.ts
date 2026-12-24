@@ -60,7 +60,7 @@ const note = (kind: AppNote["kind"], org: AppNote["org"]): Partial<AppNote> => (
 
 export const CHAPTERS = Object.freeze([
   "1 Filling the vault",
-  "2 Two quotes",
+  "2 Two lenders ask",
   "3 One decision",
   "4 Paid out",
   "5 Repaying, and leaving",
@@ -150,7 +150,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Send to my data vault", target: "bank-lending-send" },
     app: "bank",
-    body: "Alder Bank holds the evidence a credit score misses: 13 of 13 paydays on time, no returned payments, and money left over. Its illustrative cash-flow score is 720, with the parts shown. Press Send to my data vault.",
+    body: "Alder Bank, where Maya is paid, holds what a credit score misses: 13 of 13 paydays on time and no returned payments. Other lenders could not see it. Signed, she can carry it to any of them. Press Send to my data vault.",
     chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     done: { event: write("bank", "/issued/maya-returned-payments-anchor", "bank") },
@@ -166,7 +166,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "grant", label: "Alder: add one record" },
         { kind: "credential", label: "Cash flow" },
       ],
-      headline: "The bank's data, in Maya's hands",
+      headline: "Her bank record, signed, and hers to carry",
     },
     mode: "interactive",
     path: "lending/cash-flow",
@@ -206,8 +206,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Prove to two lenders", target: "wallet-lending-prove" },
     app: "wallet",
-    body: "Two lenders ask whether Maya meets their minimums. Press Prove to two lenders: her wallet answers yes, and gives no figures. Alder Bank also wants a credit check, and she agrees.",
-    chapter: "2 Two quotes",
+    body: "Two lenders ask whether Maya meets their minimums. Press Prove to two lenders: her wallet answers yes, and gives no figures. Finchly sends a quote. Alder Bank decides only after a credit check, and she agrees to one.",
+    chapter: "2 Two lenders ask",
     clock: { day: DAY.apply },
     done: { event: grant("/loans/alder/") },
     expect: [
@@ -225,7 +225,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "proof", label: "Four yes answers" },
         { kind: "grant", label: "Alder: credit check, deliver a decision" },
       ],
-      headline: "Two quotes, and neither lender has seen a figure",
+      headline: "Two lenders got a yes, and neither has seen a figure",
       notShared: ["Income", "Cash-flow score", "Credit summary", "Transactions"],
     },
     mode: "interactive",
@@ -234,7 +234,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "A pre-qualification is not an application or a commitment to lend.",
       stage: "Shopping",
     },
-    title: "Two quotes, nothing handed over",
+    title: "Two lenders ask, nothing handed over",
   },
   {
     action: { label: "Apply and share", target: "fintech-apply" },
@@ -270,7 +270,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Accept the loan", target: "fintech-accept" },
     app: "fintech-lender",
-    body: "On the score alone, Finchly would decline Maya. With her income and bank record, it approves. As Maya, press Accept the loan. Finchly may then keep the loan papers in her vault for 12 months.",
+    body: "On the score alone, Finchly would decline Maya. Its policy also counts the signed pay and bank records she brought, so it approves. As Maya, press Accept the loan. Finchly may then keep the loan papers in her vault for 12 months.",
     chapter: "3 One decision",
     clock: { day: DAY.apply },
     done: { event: write("maya", "/loans/finchly/disclosure", "fintech-lender") },
@@ -304,7 +304,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "bank",
-    body: "Alder Bank holds Maya's account, but its final decision looks only at the credit score. 612 is under its 640 cut-off. The notice it owes her is in her vault, and its permission has ended.",
+    body: "Alder Bank has had Maya's bank record all along, but its policy for this loan uses only the credit score. 612 is under its 640 cut-off. The notice it owes her is in her vault, and its permission has ended.",
     chapter: "3 One decision",
     clock: { day: DAY.apply },
     done: {},

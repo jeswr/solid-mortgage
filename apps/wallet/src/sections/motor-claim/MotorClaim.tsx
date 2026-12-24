@@ -128,7 +128,10 @@ function Result({
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.scrollIntoView?.({ block: "center" }), []);
+  // In braces: some browsers return a promise here, which React would take for a clean-up.
+  useEffect(() => {
+    box.current?.scrollIntoView?.({ block: "center" });
+  }, []);
   return (
     <div className="notice success" role="status" data-testid={testId} ref={box}>
       <strong>{title}</strong>
@@ -261,6 +264,65 @@ function AddedByOthers({ file }: { file: ClaimFileView }) {
   );
 }
 
+/** What happened, as Alex wrote it. It is Alex's report, so Alex can change it at any time. */
+function WhatHappened({ description, seen }: { description: string; seen: boolean }) {
+  const { go, state } = useRun();
+  const [text, setText] = useState<string | undefined>();
+  if (text === undefined)
+    return (
+      <>
+        <p>{description}</p>
+        {state.done !== undefined ? (
+          <p className="small" role="status" data-testid="mc-report-changed">
+            <strong>Your change is saved.</strong>{" "}
+            {seen
+              ? "Wrenfield has read the earlier version and keeps a copy of it. It can see that the report has changed."
+              : "Anyone you share the claim file with reads this version."}
+          </p>
+        ) : null}
+        {state.error !== undefined ? <Problem error={state.error} /> : null}
+        <button
+          type="button"
+          className="button ghost"
+          disabled={state.running}
+          onClick={() => setText(description)}
+        >
+          {state.running ? "Saving…" : "Change your report"}
+        </button>
+      </>
+    );
+  return (
+    <>
+      <label className="mc-label" htmlFor="mc-change">
+        What happened
+      </label>
+      <textarea
+        id="mc-change"
+        className="mc-text"
+        rows={5}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+      />
+      <div className="actions">
+        <button type="button" className="button ghost" onClick={() => setText(undefined)}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="button primary"
+          disabled={text.trim() === "" || text.trim() === description}
+          onClick={() => {
+            go(async (world) => (await journey()).changeReport(world, text));
+            setText(undefined);
+          }}
+        >
+          Save change
+        </button>
+      </div>
+    </>
+  );
+}
+
 /** Step 1: the claim file in Alex's pod. */
 export function MotorClaimFile() {
   const { data, error } = usePodData(loadClaim);
@@ -300,7 +362,10 @@ export function MotorClaimFile() {
               </dd>
             </div>
           </dl>
-          <p>{incident.description}</p>
+          <WhatHappened
+            description={incident.description}
+            seen={file?.damageReport !== undefined}
+          />
         </section>
       ) : null}
       {data !== undefined && data.photos.length > 0 ? (
@@ -348,6 +413,7 @@ const STATE_TEXT = {
 export function MotorClaimRequests() {
   const requests = usePodData(async (world) => (await journey()).claimRequests(world));
   const { go, state } = useRun();
+  const [declined, setDeclined] = useState(false);
   // The repairer's first: it is the one answered here, and it stays put once given.
   const rows = [...(requests.data ?? [])].reverse();
   return (
@@ -382,7 +448,11 @@ export function MotorClaimRequests() {
                     {repairer ? "Body shop Wrenfield referred you to" : "Your car insurer"}
                   </p>
                 </div>
-                <span className={`mc-pill mc-pill-${row.state}`}>{STATE_TEXT[row.state]}</span>
+                <span className={`mc-pill mc-pill-${row.state}`}>
+                  {row.state === "pending" && repairer && declined
+                    ? "Declined"
+                    : STATE_TEXT[row.state]}
+                </span>
               </div>
               {repairer ? (
                 <dl className="mc-terms">
@@ -400,23 +470,47 @@ export function MotorClaimRequests() {
                   <dt>Can read</dt>
                   <dd>Driver's licence, auto policy, this claim file</dd>
                   <dt>Can add</dt>
-                  <dd>Its damage report and letters</dd>
+                  <dd>Its damage report and settlement letter</dd>
+                  <dt>Cannot change</dt>
+                  <dd>Your report, your photos or the other driver's details</dd>
                   <dt>Ends</dt>
                   <dd>When the claim closes, or when you end it</dd>
                 </dl>
               )}
               {row.state === "pending" && repairer ? (
-                <button
-                  type="button"
-                  className="button primary wide"
-                  data-tour="wallet-mc-approve-repairer"
-                  disabled={state.running}
-                  onClick={() =>
-                    go(async (world) => (await journey()).approveRepairer(onDay(world, DAY.desk)))
-                  }
-                >
-                  {state.running ? "Approving…" : "Approve"}
-                </button>
+                <>
+                  {declined ? (
+                    <p className="small" role="status" data-testid="mc-declined">
+                      <strong>Not shared.</strong> Anvil can open nothing of yours, so it cannot
+                      price the repair. Its request stays here if you change your mind.
+                    </p>
+                  ) : null}
+                  <div className="actions">
+                    {declined ? null : (
+                      <button
+                        type="button"
+                        className="button ghost"
+                        disabled={state.running}
+                        onClick={() => setDeclined(true)}
+                      >
+                        Decline
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="button primary"
+                      data-tour="wallet-mc-approve-repairer"
+                      disabled={state.running}
+                      onClick={() =>
+                        go(async (world) =>
+                          (await journey()).approveRepairer(onDay(world, DAY.desk)),
+                        )
+                      }
+                    >
+                      {state.running ? "Approving…" : "Approve"}
+                    </button>
+                  </div>
+                </>
               ) : null}
             </li>
           );
@@ -553,7 +647,6 @@ export function MotorClaimSeen() {
 function Totals({ totals }: { totals: MotorClaimTotals }) {
   const items: [string, number, string][] = [
     ["parties", totals.parties, "parties used the claim file"],
-    ["grants", totals.claimGrants, "permissions, each for one job"],
     ["denied", totals.denied, totals.denied === 1 ? "request refused" : "requests refused"],
   ];
   return (
@@ -593,7 +686,9 @@ const SHARING: Readonly<Record<(typeof MOTOR_CODES)[number], { what: string; end
 
 /**
  * Step 10: the grants, the end of Wrenfield's claim access, and the access log. Alex ends the
- * access; only Wrenfield can close its claim, which stays open while it recovers the money.
+ * access; only Wrenfield can close its claim, which stays open while it recovers the money. Before
+ * Wrenfield has settled, which Alex knows from its letter, ending the access stops the claim, and
+ * Alex can share again.
  */
 export function MotorClaimSharing() {
   const grants = usePodData(loadSharing);
@@ -641,6 +736,7 @@ export function MotorClaimSharing() {
   }, [entries]);
   const c1 = grants.data?.grants.find((row) => row.code === "C1");
   const ended = c1?.state === "revoked";
+  const settled = grants.data?.file.settlement !== undefined;
   const whoSaw = (
     <>
       <h2 className="mc-heading">Who saw what</h2>
@@ -663,7 +759,39 @@ export function MotorClaimSharing() {
         <Loading what="your claim" />
       ) : null}
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {ended ? (
+      {c1?.state === "active" && state.done === "shared" ? (
+        <Result title="Shared again with Wrenfield" testId="mc-shared-again">
+          {settled
+            ? "It has checked Anvil's invoice and approved its share."
+            : "It can carry on with your claim."}
+        </Result>
+      ) : null}
+      {ended && !settled ? (
+        <>
+          <Result title="Wrenfield can no longer open your claim file" testId="mc-stopped">
+            Your claim has stopped. Wrenfield keeps what it had already read, but it cannot read the
+            estimate or pay for the repair until you share again.
+          </Result>
+          <button
+            type="button"
+            className="button primary wide"
+            disabled={state.running}
+            onClick={() =>
+              go(async (world) => {
+                await (await journey()).shareAgain(world);
+                return "shared";
+              })
+            }
+          >
+            {state.running ? "Sharing…" : "Share again with Wrenfield"}
+          </button>
+          <p className="muted small">
+            On the same terms: your licence, your policy and this claim file, until the claim closes
+            or you end it.
+          </p>
+        </>
+      ) : null}
+      {ended && settled ? (
         <Result title="Wrenfield can no longer open your claim file" testId="mc-closed">
           It keeps its own claim open while it recovers the money from Pellmore, working from its
           own copies. It can no longer open your licence either, but can still read the policy it
@@ -680,15 +808,17 @@ export function MotorClaimSharing() {
             data-tour="wallet-mc-close"
             disabled={state.running || c1.state !== "active"}
             onClick={() =>
-              go(async (world) => (await journey()).closeClaim(onDay(world, DAY.close)))
+              go(async (world) =>
+                (await journey()).closeClaim(settled ? onDay(world, DAY.close) : world),
+              )
             }
           >
             {state.running ? "Ending…" : "End Wrenfield's access"}
           </button>
           <p className="muted small">
-            Wrenfield has approved its share of the bill. It can no longer open the claim file or
-            your licence after this. Its own claim stays open while it recovers the money from
-            Pellmore.
+            {settled
+              ? "Wrenfield has approved its share of the bill. It can no longer open the claim file or your licence after this. Its own claim stays open while it recovers the money from Pellmore."
+              : "Wrenfield has not finished your claim. If you end its access now, it cannot read the estimate and your claim will stop until you share again."}
           </p>
         </>
       ) : null}

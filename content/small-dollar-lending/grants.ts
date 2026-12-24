@@ -9,7 +9,7 @@
  *
  * - S1 to S4: the four issuer slots (identity, income, cash flow, credit summary). Each issuer
  *   gets Append on `credentials/` and Write on the exact resources it issues, and reads nothing.
- * - A1: Alder Bank's pre-qualification includes a credit check. Quillon may read the one
+ * - A1: Alder Bank decides on the credit score. Quillon may read the one
  *   authorisation record; Alder may deliver its decision into `loans/alder/`.
  * - L1: Finchly decides. For 30 days it reads identity, income and cash flow, and Quillon may read
  *   the credit-check authorisation. Nothing after the decision needs them.
@@ -137,7 +137,7 @@ export const LENDING_GRANTS: Readonly<Record<LendingGrantCode, LendingGrantSpec>
     days: 30,
     description: "Deliver Alder's loan decision, and let Quillon answer Alder's credit check",
     endLabel: "Ends when Alder declines, or after 30 days",
-    name: "Personal loan pre-qualification",
+    name: "Personal loan application",
     permissions: [
       { modes: ["Write"], paths: ["loans/alder/"] },
       { modes: ["Read"], paths: [AUTHORISATIONS.A1], to: "bureau" },

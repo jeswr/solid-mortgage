@@ -21,7 +21,16 @@ import { MOTOR_CLAIM_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
 
 /** The steps `steps.ts` can do for the visitor: its table is loaded only when they ask. */
-const DOABLE: readonly string[] = [];
+const DOABLE = [
+  "new-claim",
+  "report",
+  "claims-desk",
+  "repairer-consent",
+  "job-card",
+  "approve-estimate",
+  "complete",
+  "refused",
+];
 
 /** The motor claim's holder, from the holder registry: Alex. */
 export const MOTOR_CLAIM_HOLDER: Readonly<{ id: HolderId; name: string }> = Object.freeze({

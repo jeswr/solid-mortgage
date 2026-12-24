@@ -15,6 +15,8 @@
  *  8 repairer  completeJob         W invoice; Wrenfield checks it, settles, W settlement; C2 expires
  *  9 repairer  openPhotosAgain     403
  * 10 wallet    closeClaim          C1 withdrawn; P1 stays
+ *
+ * Alex may also end C1 sooner, which stops the claim, and give it again (`shareAgain`).
  */
 
 import { AccessRequest, type ClaimCase, type RepairInvoice } from "@mortgage/data-model";
@@ -22,8 +24,10 @@ import { DataFactory } from "n3";
 import { withGrantLock } from "../mortgage/grant-lock.js";
 import { membersOf } from "../mortgage/grants.js";
 import { answerOrAwait } from "../mortgage/messages.js";
-import { readDataset, type World } from "../mortgage/world.js";
+import { refusalOf } from "../mortgage/reads.js";
+import { readDataset, statusOf, type World } from "../mortgage/world.js";
 import { alexUrl, type ClaimFileView, readClaimFile } from "./claim.js";
+import { PATHS } from "./facts.js";
 import {
   applyMotorClaimExpiries,
   approveClaimGrant,
@@ -37,17 +41,18 @@ import {
   noticeOfGrant,
   withdrawMotorGrant,
 } from "./grants.js";
-import { settleClaim } from "./insurer.js";
+import { readInsurerCase, settleClaim } from "./insurer.js";
 import { prepareMotorClaim } from "./prepare.js";
-import { closeJob, fileInvoice, readJob, takeGrantNotice } from "./repairer.js";
+import { closeJob, fileInvoice, readJob, recordPayment, takeGrantNotice } from "./repairer.js";
 
-export { startClaimFile } from "./claim.js";
+export { changeReport, startClaimFile } from "./claim.js";
 export {
   approveEstimate,
   checkClaim,
   lookAtEstimate,
   readInsurerCase,
   reportClaim,
+  reportNow,
   settleClaim,
 } from "./insurer.js";
 export { openJob, openPhotosAgain, readJob, readOwnPapers, sendEstimate } from "./repairer.js";
@@ -122,25 +127,58 @@ export interface Completion {
  * Wrenfield, which checks it against the estimate it approved and settles the claim; Anvil closes
  * the job; and Alex's wallet sees the end event's evidence (the invoice) and expires C2, which
  * removes Anvil's rules. That expiry is the step's last write, so leaving the page once the tour
- * marks the step done cuts nothing short.
+ * marks the step done cuts nothing short. When Alex has ended Wrenfield's access, Wrenfield cannot
+ * open the invoice: the job still closes, and the claim stays unpaid until Alex shares again.
  */
 export async function completeJob(world: World): Promise<Completion> {
   const invoice = await fileInvoice(world);
-  await settleClaim(world);
-  const job = await closeJob(world, invoice);
+  const paid = await settleClaim(world).then(
+    () => true,
+    (error: unknown) => {
+      if (refusalOf(error) === undefined) throw error;
+      return false;
+    },
+  );
+  const job = await closeJob(world, invoice, paid);
   const expired = await applyMotorClaimExpiries(world, "16:05");
   return { expired, invoice, job };
 }
 
 /**
- * Step 10. Alex ends Wrenfield's access to the claim: the claim grant C1 is withdrawn, so Wrenfield's rules on the
- * licence and the claim folder go. The standing policy grant P1 stays, so Wrenfield still reads
- * and maintains the auto policy. Returns the ACL documents rewritten (none when already ended). The claim itself stays open at Wrenfield while it recovers
- * the money from the other driver's insurer.
+ * Step 10. Alex ends Wrenfield's access to the claim: the claim grant C1 is withdrawn, so
+ * Wrenfield's rules on the licence and the claim folder go. The standing policy grant P1 stays, so
+ * Wrenfield still reads and maintains the auto policy. Returns the ACL documents rewritten (none
+ * when already ended). Once the claim is settled, Wrenfield carries on with its own copies while it
+ * recovers the money; before that, ending the access stops the claim.
  */
 export function closeClaim(world: World): Promise<string[]> {
   return withGrantLock(world, async (held) => {
     if ((await motorGrant(held, "C1"))?.state !== "active") return [];
-    return withdrawMotorGrant(held, "C1", "10:00");
+    // Sooner than step 10, it is the last thing that happens that day.
+    return withdrawMotorGrant(held, "C1", (await isSettled(held)) ? "10:00" : "17:00");
   });
+}
+
+/** Has Wrenfield settled the claim? Alex knows from the letter in the claim folder. */
+export async function isSettled(world: World): Promise<boolean> {
+  return (await statusOf(world.fetchAs("alex"), alexUrl(world, PATHS.settlement))) === 200;
+}
+
+/**
+ * Alex ended Wrenfield's access before the claim was settled, and gives it again on the same
+ * terms: the request Wrenfield made is still in the inbox. An invoice that arrived in between is
+ * then checked and paid.
+ */
+export async function shareAgain(world: World): Promise<void> {
+  await withGrantLock(world, async (held) => {
+    if ((await motorGrant(held, "C1"))?.state === "active") return;
+    const request = await findClaimRequest(held, "C1");
+    if (request === undefined) throw new Error("Wrenfield has not asked for access yet");
+    await approveClaimGrant(held, request, "17:05");
+  });
+  const invoiced = await statusOf(world.fetchAs("alex"), alexUrl(world, PATHS.invoice));
+  if (invoiced === 200 && (await readInsurerCase(world))?.acceptedEstimateIri !== undefined) {
+    await settleClaim(world);
+    await recordPayment(world);
+  }
 }

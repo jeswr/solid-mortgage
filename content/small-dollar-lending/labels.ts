@@ -47,9 +47,10 @@ const bookkeeping = Object.fromEntries(
 export const SMALL_DOLLAR_LABELS: Readonly<Record<string, string>> = Object.freeze({
   ...STORE_LABELS,
   ...bookkeeping,
-  "*:/inbox/prequalification-*": "Maya's proofs for a quote",
-  "*:/prequalification/maya": "Questions for Maya's quote",
+  "*:/inbox/prequalification-*": "Maya's proofs",
+  "*:/prequalification/maya": "Questions for Maya",
   "*:/quotes/maya": "Maya's quote",
+  "bank:/quotes/maya": "Maya's income check",
   "bank:/decisions/": "Loan decisions",
   "bank:/decisions/maya": "Decision on Maya's application",
   "bank:/inbox/scoredelivery-*": "Notice that the credit report is ready",
