@@ -234,13 +234,14 @@ export interface AlteredCheck {
 
 /**
  * "What if someone changed the number?" Takes an income record as it was read, changes the figure
- * in that copy, and puts the copy through the same check. Nothing is written to any vault.
+ * in that copy, and puts the copy through the same check. Nothing is written to any vault. The
+ * new figure is one the record's shape allows, so what fails is the signature and nothing else.
  */
 export async function checkAlteredIncome(
   world: World,
   reader: PodOwner,
   original: Pick<SourceCheck, "body" | "url">,
-  alteredUsd = 11_000,
+  alteredUsd = 9800,
   time = "12:00",
 ): Promise<AlteredCheck> {
   const signedUsd = EMPLOYMENT.monthlyGrossIncomeUsd;

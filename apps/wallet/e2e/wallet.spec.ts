@@ -328,6 +328,7 @@ test("step 7 declined: Juniper does not ask again by itself", async ({ context, 
   const card = page.locator("article.consent").first();
   await card.getByRole("button", { name: "Decline" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Declined" })).toBeVisible();
+  await expect(page.locator("section.handoff")).toContainText("You said no to Juniper Home Loans");
   const askAgain = page.getByRole("button", { name: "Let Juniper Home Loans ask again" });
   await expect(askAgain).toBeVisible();
   await page.goto(url);
@@ -347,6 +348,31 @@ test("step 7 opened before there is anything to share: nobody asks by themselves
   await page.goto("requests?tour=mortgage&step=apply-consent");
   await expect(page.locator("section.handoff")).toContainText("Waiting for Juniper Home Loans");
   await expect(page.locator("article.consent")).toHaveCount(0);
+});
+
+// Alex's vault used to list the loan's papers without a way to open one.
+test("the loan's papers open from the vault, in plain words", async ({ context, page }) => {
+  test.setTimeout(600_000);
+  const harness = await openHarness(context);
+  await harness.beats(UP_TO_SERVICING);
+  await page.goto("inbox");
+  await page.getByRole("link", { name: /Closing Disclosure/ }).click();
+  await expect(page).toHaveURL(/papers\/mortgage\/juniper\/closing-disclosure/);
+  const paper = page.locator("main");
+  await expect(paper).toContainText("$86,350");
+  await expectAxeClean(page);
+  await expectNoSideScroll(page);
+  // And from its drawer on the home screen.
+  await page.goto("./");
+  const drawer = page.locator(".drawers details").filter({ hasText: "Mortgage" });
+  await drawer.locator("summary").first().click();
+  await drawer.getByRole("link", { name: "Settlement statement" }).click();
+  await expect(paper).toContainText("Earnest money deposit");
+  await expectAxeClean(page);
+  // An address that is no paper says so instead of failing.
+  await page.goto("papers/no/such-paper");
+  await expectTrust(page);
+  await expect(paper).not.toContainText("Something went wrong");
 });
 
 test("a return URL outside the site is never followed", async ({ context, page }) => {
@@ -404,6 +430,8 @@ test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Jun
   // agents catch up on every inbox message, and pod reads queue behind them for a while.
   await expect(card).toContainText("Contact details", { timeout: 90_000 });
   await expect(card).toContainText("Autopay instruction");
+  // Approving used to set up autopay without the request saying so.
+  await expect(card).toContainText("You set up autopay: $2,659.03 on the 1st of each month");
   await page.locator('[data-tour="wallet-approve-g8"]').click();
   await expect(page.getByRole("status").filter({ hasText: "Shared" })).toBeVisible({
     timeout: 90_000,
@@ -418,6 +446,7 @@ test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Jun
   await expect(juniper).toContainText("Mortgage application");
   await expect(juniper).toContainText("Castellan Housing Finance may read");
   await expect(juniper).toContainText("Active", { timeout: 60_000 });
+  await expect(juniper.locator(".consequence")).toBeVisible();
   await page.locator('[data-tour="wallet-revoke-juniper"]').click();
   await expect(juniper).toContainText("Withdrawn", { timeout: 60_000 });
   await expect(page.locator('[data-tour="wallet-revoke-juniper"]')).toHaveCount(0);
