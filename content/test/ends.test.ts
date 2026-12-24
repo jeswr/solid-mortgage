@@ -17,10 +17,10 @@ interface Lens {
   grants: Record<string, GrantName>;
 }
 
-/** In the order each suggests the next. */
+/** In the order each suggests the next, except the motor claim: it leads into the round. */
 const DEMOS: [string, { demo: string; end: TourEnd }, Lens][] = [
-  ["moving-house", movingHouseTour(), movingHouseLens()],
   ["motor-claim", motorClaimTour(), motorClaimLens()],
+  ["moving-house", movingHouseTour(), movingHouseLens()],
   ["reusable-kyc", reusableKycTour(), reusableKycLens()],
   ["medication-handover", medicationTour(), medicationLens()],
   ["small-dollar-lending", smallDollarTour(), smallDollarLens()],
@@ -31,7 +31,7 @@ const DEMOS: [string, { demo: string; end: TourEnd }, Lens][] = [
 
 describe.each(DEMOS)("%s", (id, tour, lens) => {
   test("ends with what changed, the next demo, the video, the demos and feedback", () => {
-    const next = DEMOS[(DEMOS.findIndex(([d]) => d === id) + 1) % DEMOS.length]?.[0];
+    const next = (DEMOS[DEMOS.findIndex(([d]) => d === id) + 1] ?? DEMOS[1])?.[0];
     expect(tour.end.title.length).toBeLessThan(60);
     expect(tour.end.body.split(/\s+/).length).toBeLessThanOrEqual(35);
     expect(tour.end.links.map((l) => l.href.replace(/&from=[a-z-]+/, ""))).toEqual([

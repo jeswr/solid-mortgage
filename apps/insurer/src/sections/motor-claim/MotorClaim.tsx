@@ -26,7 +26,7 @@ export { MotorClaimsDesk } from "./Desk.tsx";
 
 /** What the claim permission covers, one line per record, with the reason. */
 const ASKS = [
-  ["Your driver's licence", "To confirm who you are"],
+  ["Your driver's licence", "To confirm who is claiming"],
   ["Your auto policy", "The one we issued you, to confirm the car was covered that day"],
   ["This claim file", "Your report and photos. We add our damage report and letter"],
 ] as const;
@@ -67,8 +67,8 @@ export function MotorClaims() {
             </li>
           </ol>
           <p className="muted">
-            You can end our access to the claim file and your licence at any time in Cairn.{" "}
-            <Link href="/claims/desk">See the claims desk</Link>
+            You can end our access to the claim file and your licence at any time in Cairn. Until we
+            have paid, that stops the claim. <Link href="/claims/desk">See the claims desk</Link>
           </p>
         </section>
       ) : (
@@ -100,8 +100,8 @@ export function MotorClaims() {
             ))}
           </ul>
           <p className="muted">
-            Shared {MOTOR_GRANTS.C1.endLabel.toLowerCase()}, or you end it sooner. When we pay, we
-            file copies of the claim documents we relied on. Reporting the claim agrees to this.
+            Shared {MOTOR_GRANTS.C1.endLabel.toLowerCase()}, or you end it sooner. As we read them,
+            we file copies of the claim documents we rely on. Reporting the claim agrees to this.
           </p>
         </>
       )}

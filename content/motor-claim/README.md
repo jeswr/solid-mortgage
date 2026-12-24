@@ -35,7 +35,7 @@ functions against the real pod server.
 | Code | To | Reads | Writes | Ends |
 |---|---|---|---|---|
 | P1 | Wrenfield | `insurance/motor-policy` | `insurance/motor-policy` | while the policy is in force (given before the story) |
-| C1 | Wrenfield | `identity/driver-licence`, `insurance/motor-policy`, `claims/CLM-1/` | `claims/CLM-1/` | when the claim closes, or when Alex ends it sooner (step 10) |
+| C1 | Wrenfield | `identity/driver-licence`, `insurance/motor-policy`, `claims/CLM-1/` | adds to `claims/CLM-1/`; writes `damage-report` and `settlement` there | when the claim closes, or when Alex ends it sooner (step 10) |
 | C2 | Anvil | `claims/CLM-1/damage-report`, `claims/CLM-1/photos/` | appends `estimate` and `invoice` to `claims/CLM-1/` | when the job is complete: the invoice is the evidence, and Alex's wallet expires it (step 8) |
 
 Anvil can create its estimate and invoice but cannot read them back, list the claim folder, or open

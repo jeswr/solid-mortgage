@@ -118,9 +118,11 @@ describe("the motor claim, from its table", () => {
     expect((await readJob(h.world()))?.completed).toBe(true);
     expect((await motorGrant(h.world(), "C2"))?.state).toBe("expired");
     expect(await logged("paid")).toBeUndefined();
+    expect((await readJob(h.world()))?.description).toContain("[unpaid]");
     expect((await readClaimFile(h.world())).settlement).toBeUndefined();
     await shareAgain(h.world());
     expect(await logged("paid")).toBeDefined();
+    expect((await readJob(h.world()))?.description).toContain("[paid]");
     expect((await readClaimFile(h.world())).settlement?.description).toContain("Pellmore");
     // Paid on the version the desk assessed, whatever the report says by then.
     const copy = insurerFileUrl(h.world(), PATHS.incident);

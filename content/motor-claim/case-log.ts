@@ -35,6 +35,10 @@ export function addToCaseLog(
     .join("\n");
 }
 
+/** A log line as a screen shows it: a document's fingerprint cut to its first eight characters. */
+export const lineText = (entry: LogEntry): string =>
+  entry.text.replace(/\b([0-9a-f]{8})[0-9a-f]{56}\b/g, "$1");
+
 /** The entry with this code, if the event has happened. */
 export function entryOf(log: readonly LogEntry[], code: string): LogEntry | undefined {
   return log.find((entry) => entry.code === code);

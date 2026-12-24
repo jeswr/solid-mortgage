@@ -324,7 +324,7 @@ describe("motor claim, step by step", () => {
       "photos/",
     ]);
     const job = parseCaseLog((await readJob(h.world()))?.description);
-    expect(job.at(-1)?.code).toBe("invoiced");
+    expect(job.at(-1)?.code).toBe("paid");
     expect([...job].sort((a, b) => a.at.getTime() - b.at.getTime())).toEqual(job);
     // The log used to open the car up on a Saturday: the shop's days are weekdays.
     expect(job.filter((line) => [0, 6].includes(line.at.getUTCDay()))).toEqual([]);

@@ -332,6 +332,18 @@
   font-size: 0.825rem;
 }
 
+.mc-changed {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-left: 6px solid var(--sun);
+  border-radius: 8px;
+  background: var(--sun-soft);
+}
+
+.mc-changed p {
+  margin: 0.3rem 0 0;
+}
+
 .mc-keep p {
   font-size: 0.925rem;
 }

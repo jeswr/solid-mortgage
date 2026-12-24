@@ -43,7 +43,7 @@ import {
 } from "./grants.js";
 import { readInsurerCase, settleClaim } from "./insurer.js";
 import { prepareMotorClaim } from "./prepare.js";
-import { closeJob, fileInvoice, readJob, takeGrantNotice } from "./repairer.js";
+import { closeJob, fileInvoice, readJob, recordPayment, takeGrantNotice } from "./repairer.js";
 
 export { changeReport, startClaimFile } from "./claim.js";
 export {
@@ -132,10 +132,14 @@ export interface Completion {
  */
 export async function completeJob(world: World): Promise<Completion> {
   const invoice = await fileInvoice(world);
-  await settleClaim(world).catch((error: unknown) => {
-    if (refusalOf(error) === undefined) throw error;
-  });
-  const job = await closeJob(world, invoice);
+  const paid = await settleClaim(world).then(
+    () => true,
+    (error: unknown) => {
+      if (refusalOf(error) === undefined) throw error;
+      return false;
+    },
+  );
+  const job = await closeJob(world, invoice, paid);
   const expired = await applyMotorClaimExpiries(world, "16:05");
   return { expired, invoice, job };
 }
@@ -173,6 +177,8 @@ export async function shareAgain(world: World): Promise<void> {
     await approveClaimGrant(held, request, "17:05");
   });
   const invoiced = await statusOf(world.fetchAs("alex"), alexUrl(world, PATHS.invoice));
-  if (invoiced === 200 && (await readInsurerCase(world))?.acceptedEstimateIri !== undefined)
+  if (invoiced === 200 && (await readInsurerCase(world))?.acceptedEstimateIri !== undefined) {
     await settleClaim(world);
+    await recordPayment(world);
+  }
 }

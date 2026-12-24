@@ -376,8 +376,9 @@ function JobCard() {
       {completed && own.invoice !== undefined && split !== undefined ? (
         <>
           <p className="ok" role="status" data-testid="job-invoice">
-            Invoice filed in Alex's claim file. Wrenfield matched it to the estimate and approved
-            its share.
+            {entryOf(log, "unpaid") !== undefined && entryOf(log, "paid") === undefined
+              ? "Invoice filed in Alex's claim file. Wrenfield could not open it, because Alex has ended its access, so it has not approved payment yet."
+              : "Invoice filed in Alex's claim file. Wrenfield matched it to the estimate and approved its share."}
           </p>
           <div className="two">
             <div>

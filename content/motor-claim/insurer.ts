@@ -17,6 +17,7 @@ import {
   type CaseStatusIri,
   CLAIM_SCHEMA,
   ClaimCase,
+  CredentialPointer,
   IdentityCredential,
   MORT,
   type MortgageResourceKind,
@@ -271,6 +272,13 @@ async function checkAndKeep(
   return { body: check.body, errors, label, pointer, url, verified: true };
 }
 
+/** Is this policy document, byte for byte, the one Wrenfield's own record says it issued? */
+async function isOurPolicy(world: World, body: string): Promise<boolean> {
+  const url = podUrl(world, "insurer", ORG_PATHS.policyIssuance);
+  const dataset = await readDataset(world.fetchAs("insurer"), url);
+  return new CredentialPointer(url, dataset, DataFactory).sha256 === digestOf(body);
+}
+
 /** What the desk read in the two credentials. */
 export interface DeskFacts {
   readonly driver: { readonly name: string; readonly address: string; readonly validUntil?: Date };
@@ -407,6 +415,8 @@ export async function checkClaim(world: World): Promise<DeskReview> {
         .join("; "),
     );
   }
+  if (!(await isOurPolicy(world, checks[1]?.body ?? "")))
+    throw new Error("The auto policy in the vault is not the one in our policy record");
   const { incident, otherParty, photos } = await readClaimAsInsurer(world);
   // What the assessment rests on, kept as it was read: Alex can change these at any time.
   const report = await fileCopy(world, PATHS.incident);
