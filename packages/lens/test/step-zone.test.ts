@@ -288,3 +288,82 @@ describe("the collapsed sheet on a phone", () => {
     wide = true;
   });
 });
+
+describe("a step whose earlier ones have not happened", () => {
+  const LATE: LensStep = { ...STEP, body: "Press Send.", earlier: { left: 4 } };
+  const button = (root: ShadowRoot, name: string) =>
+    root.querySelector<HTMLButtonElement>(`[data-lens="${name}"]`);
+
+  it("says so before the step's own text, and offers to do them or start over", () => {
+    const { lens, root } = mount(LATE);
+    const text = root.querySelector(".step")?.textContent ?? "";
+    const said = "This step follows on from 4 earlier ones that have not happened yet.";
+    expect(text).toContain(said);
+    expect(text.indexOf(said)).toBeLessThan(text.indexOf("Press Send."));
+    const heard: string[] = [];
+    for (const name of ["lens-earlier", "lens-restart", "lens-act", "lens-next"])
+      lens.addEventListener(name, () => heard.push(name));
+    for (const name of ["earlier", "from-start", "act", "next"]) button(root, name)?.click();
+    expect(heard).toEqual(["lens-earlier", "lens-restart", "lens-act", "lens-next"]);
+    // One button leads.
+    expect([...root.querySelectorAll(".step .primary")].map((b) => b.textContent)).toEqual([
+      "Do them for me",
+    ]);
+    lens.setStep({ ...LATE, earlier: { left: 1 } });
+    lens.flush();
+    expect(root.querySelector(".earlier")?.textContent).toContain(
+      "This step follows on from an earlier one that has not happened yet.",
+    );
+    lens.remove();
+  });
+
+  it("names the one being done, and takes no second press", () => {
+    const { lens, root } = mount(LATE);
+    button(root, "earlier")?.focus();
+    lens.setStep({ ...LATE, earlier: { left: 3, running: "pack" }, running: "Pack the tent" });
+    lens.flush();
+    expect(root.querySelector('.earlier [role="status"]')?.textContent).toBe(
+      "Doing the earlier steps for you: Pack the tent…",
+    );
+    let heard = 0;
+    for (const name of ["lens-earlier", "lens-restart", "lens-act"])
+      lens.addEventListener(name, () => heard++);
+    for (const name of ["earlier", "from-start", "act"]) button(root, name)?.click();
+    expect(heard).toBe(0);
+    expect((root.activeElement as HTMLElement)?.dataset.lens).toBe("earlier");
+    lens.remove();
+  });
+
+  // What the back offices did meanwhile lit the chips of the step on the card.
+  it("does not count what arrives meanwhile as the step's own", () => {
+    const { lens, root } = mount({
+      ...LATE,
+      earlier: { left: 3, running: "pack" },
+      running: "Pack the tent",
+    });
+    const { tour: _, ...untagged } = read(951, "county", "/certificates/first-aid");
+    lens.push(untagged);
+    lens.flush();
+    expect(seen(root)).toEqual([false]);
+    lens.remove();
+  });
+
+  it("then says how many were done", () => {
+    const { lens, root } = mount({ ...STEP, ranEarlier: 4 });
+    expect(root.querySelector(".for-you")?.textContent).toBe("Done for you: 4 earlier steps.");
+    expect(root.querySelector(".earlier")).toBeNull();
+    lens.remove();
+  });
+
+  it("offers it on a phone's collapsed bar, in place of the step's own button", () => {
+    wide = false;
+    const { lens, root } = mount(LATE);
+    lens.collapsed = true;
+    lens.flush();
+    expect(root.querySelector(".peek")?.textContent).toContain("follows on from 4 earlier ones");
+    const labels = [...root.querySelectorAll(".peek-actions button")].map((b) => b.textContent);
+    expect(labels).toEqual(["Do them for me", "‹ Back", "Skip ›"]);
+    wide = true;
+    lens.remove();
+  });
+});
