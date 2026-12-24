@@ -41,7 +41,7 @@ mshape:UnderwritingDecisionShape
       fibo-loan-ln-app:UnderwritingDecision-Refer
       fibo-loan-ln-app:UnderwritingDecision-UnableToDetermine
     ) ;
-    sh:message "the AUS recommendation must be a FIBO UnderwritingDecision named individual" ;
+    sh:message "the AUS recommendation must be a FIBO UnderwritingDecision named individual"@en ;
   ] ;
   sh:property [
     sh:path mort:decisionStatus ;
@@ -54,7 +54,7 @@ mshape:UnderwritingDecisionShape
       mort:DecisionStatus-Denied
       mort:DecisionStatus-Suspended
     ) ;
-    sh:message "decisionStatus must be a concept from mort:DecisionStatusScheme" ;
+    sh:message "decisionStatus must be a concept from mort:DecisionStatusScheme"@en ;
   ] ;
   sh:property [
     sh:path mort:underwritingCondition ;

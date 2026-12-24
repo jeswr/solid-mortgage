@@ -26,7 +26,6 @@ mshape:TrustedIssuerListShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:dateTime ;
-    sh:lessThan schema:validThrough ;
   ] ;
   sh:property [
     sh:path schema:itemListElement ;
@@ -53,12 +52,16 @@ mshape:TrustedIssuerListShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:dateTime ;
-    sh:message "a trusted-issuer list must say until when it is in force" ;
+    sh:message "a trusted-issuer list must say until when it is in force"@en ;
   ] ;
   sh:property [
     sh:path rdf:type ;
     sh:hasValue mort:TrustedIssuerList ;
     sh:in ( mort:TrustedIssuerList schema:ItemList ) ;
+  ] ;
+  sh:property [
+    sh:path schema:datePublished ;
+    sh:lessThan schema:validThrough ;
   ] .
 
 mshape:TrustedIssuerEntryShape
@@ -93,7 +96,6 @@ mshape:TrustedIssuerEntryShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:dateTime ;
-    sh:lessThan schema:validThrough ;
   ] ;
   sh:property [
     sh:path schema:validThrough ;
@@ -105,4 +107,8 @@ mshape:TrustedIssuerEntryShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:hasValue schema:ListItem ;
+  ] ;
+  sh:property [
+    sh:path schema:validFrom ;
+    sh:lessThan schema:validThrough ;
   ] .

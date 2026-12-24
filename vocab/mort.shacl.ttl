@@ -17,7 +17,7 @@
 
 <https://solid-mortgage-vocab.vercel.app/mort/shapes> a owl:Ontology ;
     rdfs:label "SHACL shapes derived from Solid Mortgage Showcase vocabulary and data model (mort)"@en ;
-    dcterms:source <https://solid-mortgage-vocab.vercel.app/mort/1.0.0> .
+    dcterms:source <https://solid-mortgage-vocab.vercel.app/mort/2.0.0> .
 
 #################################################################
 ### Shapes
@@ -33,12 +33,12 @@ mortsh:AccessAgreementShape a sh:NodeShape ;
         [ sh:codeIdentifier "assignee" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <http://www.w3.org/ns/odrl/2/assignee> ] ,
         [ sh:codeIdentifier "assigner" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <http://www.w3.org/ns/odrl/2/assigner> ] ,
         [ sh:codeIdentifier "description" ;
             sh:datatype xsd:string ;
@@ -65,7 +65,7 @@ mortsh:AccessAgreementShape a sh:NodeShape ;
             sh:path schema:name ] ,
         [ sh:codeIdentifier "source" ;
             sh:maxCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:source ] ;
     sh:targetClass mort:AccessAgreement .
 
@@ -84,20 +84,20 @@ mortsh:AccessConsentReceiptShape a sh:NodeShape ;
         [ sh:codeIdentifier "hasDataController" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://w3id.org/dpv#hasDataController> ] ,
         [ sh:codeIdentifier "hasDataSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://w3id.org/dpv#hasDataSubject> ] ,
         [ sh:codeIdentifier "hasPolicy" ;
             sh:maxCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://w3id.org/dpv#hasPolicy> ] ,
         [ sh:codeIdentifier "hasPurpose" ;
             sh:maxCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://w3id.org/dpv#hasPurpose> ] ,
         [ sh:codeIdentifier "issued" ;
             sh:maxCount 1 ;
@@ -106,7 +106,7 @@ mortsh:AccessConsentReceiptShape a sh:NodeShape ;
             sh:path dcterms:issued ] ,
         [ sh:codeIdentifier "target" ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <http://www.w3.org/ns/odrl/2/target> ] ;
     sh:targetClass mort:AccessConsentReceipt .
 
@@ -120,12 +120,12 @@ mortsh:AccessRequestShape a sh:NodeShape ;
         [ sh:codeIdentifier "assignee" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <http://www.w3.org/ns/odrl/2/assignee> ] ,
         [ sh:codeIdentifier "assigner" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <http://www.w3.org/ns/odrl/2/assigner> ] ,
         [ sh:codeIdentifier "description" ;
             sh:datatype xsd:string ;
@@ -163,7 +163,7 @@ mortsh:AddressDataProductShape a sh:NodeShape ;
         [ sh:codeIdentifier "dataProductOwner" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://ekgf.github.io/dprod/dataProductOwner> ] ,
         [ sh:codeIdentifier "description" ;
             sh:datatype xsd:string ;
@@ -172,12 +172,12 @@ mortsh:AddressDataProductShape a sh:NodeShape ;
             sh:minLength 1 ;
             sh:path dcterms:description ] ,
         [ sh:codeIdentifier "hasPolicy" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <http://www.w3.org/ns/odrl/2/hasPolicy> ] ,
         [ sh:codeIdentifier "hasPurpose" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://w3id.org/dpv#hasPurpose> ] ,
         [ sh:codeIdentifier "modified" ;
             sh:maxCount 1 ;
@@ -231,7 +231,7 @@ mortsh:AddressRecordShape a sh:NodeShape ;
             sh:path prov:generatedAtTime ] ,
         [ sh:codeIdentifier "hasPolicy" ;
             sh:maxCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <http://www.w3.org/ns/odrl/2/hasPolicy> ] ,
         [ sh:codeIdentifier "invalidatedAtTime" ;
             sh:maxCount 1 ;
@@ -287,7 +287,7 @@ mortsh:AddressRecordShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:path schema:validFrom ] ,
         [ sh:codeIdentifier "wasDerivedFrom" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path prov:wasDerivedFrom ] ;
     sh:targetClass mort:AddressRecord .
 
@@ -307,7 +307,7 @@ mortsh:AdverseActionNoticeShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "description" ;
             sh:datatype xsd:string ;
@@ -318,7 +318,7 @@ mortsh:AdverseActionNoticeShape a sh:NodeShape ;
         [ sh:codeIdentifier "hasBorrower" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
         [ sh:codeIdentifier "issued" ;
             sh:maxCount 1 ;
@@ -340,6 +340,7 @@ mortsh:AgentProfileShape a sh:NodeShape ;
             sh:codeIdentifier "primaryTopic" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path foaf:primaryTopic ] ;
     sh:targetClass mort:AgentProfile .
 
@@ -355,6 +356,7 @@ mortsh:AppraisalCredentialShape a sh:NodeShape ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:class mort:CredentialStatusEntry ;
             sh:codeIdentifier "credentialStatus" ;
@@ -362,12 +364,12 @@ mortsh:AppraisalCredentialShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:path cred:credentialStatus ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -448,6 +450,7 @@ mortsh:AppraisedPropertyShape a sh:NodeShape ;
     sh:name "Appraised property"@en ;
     sh:property [ sh:class mort:AppraisedDollarValue ;
             sh:codeIdentifier "hasEstimatedValue" ;
+            sh:message "an appraised property must carry its appraised value"@en ;
             sh:minCount 1 ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Assessments/hasEstimatedValue> ] ;
     sh:targetClass mort:AppraisedProperty .
@@ -459,6 +462,7 @@ mortsh:AssetCredentialShape a sh:NodeShape ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:class mort:CredentialStatusEntry ;
             sh:codeIdentifier "credentialStatus" ;
@@ -466,12 +470,12 @@ mortsh:AssetCredentialShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:path cred:credentialStatus ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -518,6 +522,7 @@ mortsh:BeneficialOwnershipCredentialShape a sh:NodeShape ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:class mort:CredentialStatusEntry ;
             sh:codeIdentifier "credentialStatus" ;
@@ -525,12 +530,12 @@ mortsh:BeneficialOwnershipCredentialShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:path cred:credentialStatus ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -549,6 +554,7 @@ mortsh:BeneficialOwnershipSubjectShape a sh:NodeShape ;
     sh:property [ sh:class mort:DirectOwnership ;
             sh:codeIdentifier "hasDirectOwnership" ;
             sh:maxCount 8 ;
+            sh:message "between one and eight direct owners (the completeness circuit has eight slots)"@en ;
             sh:minCount 1 ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/OwnershipParties/hasDirectOwnership> ] ,
         [ sh:codeIdentifier "name" ;
@@ -578,12 +584,8 @@ mortsh:BorrowerProfileShape a sh:NodeShape ;
             sh:path schema:email ;
             sh:pattern "^([^@\\s]+@[^@\\s]+\\.[^@\\s]+)$" ] ,
         [ sh:codeIdentifier "maritalStatus" ;
-            sh:in (
-                    mort:MaritalStatus-Married
-                    mort:MaritalStatus-Separated
-                    mort:MaritalStatus-Unmarried
-                ) ;
             sh:maxCount 1 ;
+            sh:message "maritalStatus must be a concept from mort:MaritalStatusScheme (URLA section 1a)"@en ;
             sh:minCount 1 ;
             sh:path mort:maritalStatus ] ,
         [ sh:codeIdentifier "name" ;
@@ -595,7 +597,14 @@ mortsh:BorrowerProfileShape a sh:NodeShape ;
         [ sh:codeIdentifier "telephone" ;
             sh:datatype xsd:string ;
             sh:maxCount 1 ;
-            sh:path schema:telephone ] ;
+            sh:path schema:telephone ] ,
+        [ sh:in (
+                    mort:MaritalStatus-Married
+                    mort:MaritalStatus-Separated
+                    mort:MaritalStatus-Unmarried
+                ) ;
+            sh:message "maritalStatus must be a concept from mort:MaritalStatusScheme (URLA section 1a)"@en ;
+            sh:path mort:maritalStatus ] ;
     sh:targetClass mort:BorrowerProfile .
 
 mortsh:BusinessLoanTermsShape a sh:NodeShape ;
@@ -618,16 +627,17 @@ mortsh:BusinessLoanTermsShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "hasBorrower" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
         [ sh:codeIdentifier "interestRate" ;
             sh:maxCount 1 ;
             sh:maxInclusive 25.0 ;
+            sh:message "interestRate is the note rate in percent (e.g. 8.25)"@en ;
             sh:minCount 1 ;
             sh:minInclusive 0.0 ;
             sh:or (
@@ -725,7 +735,7 @@ mortsh:CashFlowAssessmentShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "debtServiceCoverageRatio" ;
             sh:maxCount 1 ;
@@ -754,13 +764,15 @@ mortsh:CashFlowAssessmentShape a sh:NodeShape ;
             sh:minLength 1 ;
             sh:path schema:name ] ,
         [ sh:codeIdentifier "source" ;
+            sh:message "the pod resources the measures were taken from"@en ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:source ] ,
         [ sh:codeIdentifier "subject_" ;
             sh:maxCount 1 ;
+            sh:message "the borrower's WebID"@en ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:subject ] ;
     sh:targetClass mort:CashFlowAssessment .
 
@@ -770,7 +782,9 @@ mortsh:CashFlowCredentialShape a sh:NodeShape ;
     sh:property [ sh:class mort:CashFlowSubject ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
+            sh:message "credentialSubject must be the borrower WebID (holder binding)"@en ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:class mort:CredentialStatusEntry ;
             sh:codeIdentifier "credentialStatus" ;
@@ -778,12 +792,12 @@ mortsh:CashFlowCredentialShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:path cred:credentialStatus ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -812,8 +826,9 @@ mortsh:CashFlowRecordShape a sh:NodeShape ;
             sh:pattern "^([0-9]{4})$" ] ,
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
+            sh:message "the bank's WebID"@en ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "issued" ;
             sh:maxCount 1 ;
@@ -828,8 +843,9 @@ mortsh:CashFlowRecordShape a sh:NodeShape ;
             sh:path schema:name ] ,
         [ sh:codeIdentifier "subject_" ;
             sh:maxCount 1 ;
+            sh:message "the account holder's WebID"@en ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:subject ] ;
     sh:targetClass mort:CashFlowRecord .
 
@@ -854,6 +870,7 @@ mortsh:CashFlowSubjectShape a sh:NodeShape ;
         [ sh:codeIdentifier "cashFlowScoreValue" ;
             sh:maxCount 1 ;
             sh:maxInclusive 850 ;
+            sh:message "cashFlowScoreValue must fit its 3-digit ZK budget (300..850)"@en ;
             sh:minCount 1 ;
             sh:minInclusive 300 ;
             sh:or (
@@ -877,6 +894,7 @@ mortsh:CashFlowSubjectShape a sh:NodeShape ;
         [ sh:codeIdentifier "nsf90Count" ;
             sh:maxCount 1 ;
             sh:maxInclusive 99 ;
+            sh:message "nsf90Count must fit its ZK budget (0..99 returned payments)"@en ;
             sh:minCount 1 ;
             sh:minInclusive 0 ;
             sh:or (
@@ -921,12 +939,7 @@ mortsh:CashFlowSubjectShape a sh:NodeShape ;
             sh:path mort:observationMonths ;
             sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
         [ sh:codeIdentifier "scoreModel" ;
-            sh:in (
-                    mort:ScoreModel-CashFlowV1
-                    mort:ScoreModel-ClassicFICO
-                    mort:ScoreModel-FICO8
-                    mort:ScoreModel-VantageScore4
-                ) ;
+            sh:in ( mort:ScoreModel-CashFlowV1 ) ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
             sh:path mort:scoreModel ] ;
@@ -951,7 +964,7 @@ mortsh:CddDecisionRecordShape a sh:NodeShape ;
             sh:path mort:cddDecisionStatus ] ,
         [ sh:codeIdentifier "checkedCredential" ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path mort:checkedCredential ] ,
         [ sh:codeIdentifier "controlPerson" ;
             sh:datatype xsd:string ;
@@ -962,7 +975,7 @@ mortsh:CddDecisionRecordShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "identifiedBeneficialOwner" ;
             sh:datatype xsd:string ;
@@ -976,8 +989,9 @@ mortsh:CddDecisionRecordShape a sh:NodeShape ;
             sh:path schema:name ] ,
         [ sh:codeIdentifier "subject_" ;
             sh:maxCount 1 ;
+            sh:message "the customer entity's WebID"@en ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:subject ] ;
     sh:targetClass mort:CddDecisionRecord .
 
@@ -987,11 +1001,11 @@ mortsh:ClaimCaseShape a sh:NodeShape ;
     sh:property [ sh:codeIdentifier "about" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:about ] ,
         [ sh:codeIdentifier "acceptedOffer" ;
             sh:maxCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:acceptedOffer ] ,
         [ sh:codeIdentifier "actionStatus" ;
             sh:in ( schema:ActiveActionStatus schema:CompletedActionStatus ) ;
@@ -1001,7 +1015,7 @@ mortsh:ClaimCaseShape a sh:NodeShape ;
         [ sh:codeIdentifier "customer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:customer ] ,
         [ sh:codeIdentifier "description" ;
             sh:datatype xsd:string ;
@@ -1010,7 +1024,7 @@ mortsh:ClaimCaseShape a sh:NodeShape ;
             sh:path schema:description ] ,
         [ sh:codeIdentifier "hasPolicy" ;
             sh:maxCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <http://www.w3.org/ns/odrl/2/hasPolicy> ] ,
         [ sh:codeIdentifier "identifier" ;
             sh:datatype xsd:string ;
@@ -1056,6 +1070,7 @@ mortsh:ClosedEndCreditDisclosureShape a sh:NodeShape ;
         [ sh:codeIdentifier "annualPercentageRate" ;
             sh:maxCount 1 ;
             sh:maxInclusive 36.0 ;
+            sh:message "the demo's small-dollar loans stay at or under a 36% APR"@en ;
             sh:minCount 1 ;
             sh:minInclusive 0.0 ;
             sh:or (
@@ -1078,7 +1093,7 @@ mortsh:ClosedEndCreditDisclosureShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "description" ;
             sh:datatype xsd:string ;
@@ -1088,7 +1103,7 @@ mortsh:ClosedEndCreditDisclosureShape a sh:NodeShape ;
         [ sh:codeIdentifier "hasBorrower" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
         [ sh:codeIdentifier "issued" ;
             sh:maxCount 1 ;
@@ -1218,7 +1233,7 @@ mortsh:ClosingDisclosureShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "disbursementDate" ;
             sh:datatype xsd:date ;
@@ -1227,11 +1242,12 @@ mortsh:ClosingDisclosureShape a sh:NodeShape ;
         [ sh:codeIdentifier "hasBorrower" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
         [ sh:codeIdentifier "interestRate" ;
             sh:maxCount 1 ;
             sh:maxInclusive 25.0 ;
+            sh:message "interestRate is the note rate in percent (e.g. 6.5)"@en ;
             sh:minCount 1 ;
             sh:minInclusive 0.0 ;
             sh:or (
@@ -1333,11 +1349,12 @@ mortsh:ClosingRecordShape a sh:NodeShape ;
         [ sh:codeIdentifier "hasBorrower" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
         [ sh:codeIdentifier "interestRate" ;
             sh:maxCount 1 ;
             sh:maxInclusive 25.0 ;
+            sh:message "interestRate is the note rate in percent (e.g. 6.125)"@en ;
             sh:minCount 1 ;
             sh:minInclusive 0.0 ;
             sh:or (
@@ -1437,7 +1454,7 @@ mortsh:CredentialPointerShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "loanNumber" ;
             sh:datatype xsd:string ;
@@ -1461,12 +1478,12 @@ mortsh:CredentialPointerShape a sh:NodeShape ;
         [ sh:codeIdentifier "type_" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:type ] ,
         [ sh:codeIdentifier "url" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:url ] ;
     sh:targetClass mort:CredentialPointer .
 
@@ -1475,12 +1492,14 @@ mortsh:CredentialStatusEntryShape a sh:NodeShape ;
     sh:name "Credential status entry"@en ;
     sh:property [ sh:codeIdentifier "statusListCredential" ;
             sh:maxCount 1 ;
+            sh:message "statusListCredential must be the http(s) IRI of the status list credential"@en ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://www.w3.org/ns/credentials/status#statusListCredential> ] ,
         [ sh:codeIdentifier "statusListIndex" ;
             sh:datatype xsd:string ;
             sh:maxCount 1 ;
+            sh:message "statusListIndex must be a non-negative integer string"@en ;
             sh:minCount 1 ;
             sh:path <https://www.w3.org/ns/credentials/status#statusListIndex> ;
             sh:pattern "^((0|[1-9][0-9]*))$" ] ,
@@ -1488,6 +1507,7 @@ mortsh:CredentialStatusEntryShape a sh:NodeShape ;
             sh:datatype xsd:string ;
             sh:in ( "revocation" "suspension" ) ;
             sh:maxCount 1 ;
+            sh:message "statusPurpose must be revocation or suspension"@en ;
             sh:minCount 1 ;
             sh:path <https://www.w3.org/ns/credentials/status#statusPurpose> ] ;
     sh:targetClass mort:CredentialStatusEntry .
@@ -1503,17 +1523,17 @@ mortsh:CreditReportShape a sh:NodeShape ;
         [ sh:codeIdentifier "authorisedBy" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path mort:authorisedBy ] ,
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "hasBorrower" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
         [ sh:codeIdentifier "identifier" ;
             sh:datatype xsd:string ;
@@ -1574,14 +1594,15 @@ mortsh:CreditScoreCredentialShape a sh:NodeShape ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -1606,7 +1627,7 @@ mortsh:CreditScoreNoticeShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "description" ;
             sh:datatype xsd:string ;
@@ -1616,7 +1637,7 @@ mortsh:CreditScoreNoticeShape a sh:NodeShape ;
         [ sh:codeIdentifier "hasBorrower" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
         [ sh:codeIdentifier "issued" ;
             sh:datatype xsd:date ;
@@ -1643,6 +1664,7 @@ mortsh:CreditScoreSubjectShape a sh:NodeShape ;
     sh:property [ sh:codeIdentifier "creditScoreValue" ;
             sh:maxCount 1 ;
             sh:maxInclusive 850 ;
+            sh:message "creditScoreValue must fit decision 0005's 3-digit budget (300..850)"@en ;
             sh:minCount 1 ;
             sh:minInclusive 300 ;
             sh:or (
@@ -1664,18 +1686,14 @@ mortsh:CreditScoreSubjectShape a sh:NodeShape ;
             sh:path mort:creditScoreValue ;
             sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
         [ sh:codeIdentifier "scoreModel" ;
-            sh:in (
-                    mort:ScoreModel-CashFlowV1
-                    mort:ScoreModel-ClassicFICO
-                    mort:ScoreModel-FICO8
-                    mort:ScoreModel-VantageScore4
-                ) ;
             sh:maxCount 1 ;
+            sh:message "scoreModel must be a concept from mort:ScoreModelScheme"@en ;
             sh:minCount 1 ;
             sh:path mort:scoreModel ] ,
         [ sh:codeIdentifier "totalMonthlyDebtUsd" ;
             sh:maxCount 1 ;
             sh:maxInclusive 9999 ;
+            sh:message "totalMonthlyDebtUsd must fit decision 0005's 4-digit budget (0..9999 whole USD/month)"@en ;
             sh:minCount 1 ;
             sh:minInclusive 0 ;
             sh:or (
@@ -1695,7 +1713,10 @@ mortsh:CreditScoreSubjectShape a sh:NodeShape ;
                     [ sh:datatype xsd:positiveInteger ]
                 ) ;
             sh:path mort:totalMonthlyDebtUsd ;
-            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ;
+            sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
+        [ sh:in ( mort:ScoreModel-FICO8 ) ;
+            sh:message "scoreModel must be a concept from mort:ScoreModelScheme"@en ;
+            sh:path mort:scoreModel ] ;
     sh:targetClass mort:CreditScoreSubject .
 
 mortsh:DamageReportShape a sh:NodeShape ;
@@ -1709,7 +1730,7 @@ mortsh:DamageReportShape a sh:NodeShape ;
         [ sh:codeIdentifier "about" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:about ] ,
         [ sh:codeIdentifier "created" ;
             sh:maxCount 1 ;
@@ -1719,7 +1740,7 @@ mortsh:DamageReportShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "damageItem" ;
             sh:datatype xsd:string ;
@@ -1733,7 +1754,7 @@ mortsh:DamageReportShape a sh:NodeShape ;
             sh:path schema:description ] ,
         [ sh:codeIdentifier "image" ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:image ] ,
         [ sh:codeIdentifier "name" ;
             sh:datatype xsd:string ;
@@ -1752,12 +1773,12 @@ mortsh:DeliveredDocumentShape a sh:NodeShape ;
             sh:path mort:subjectProperty ] ,
         [ sh:codeIdentifier "about" ;
             sh:maxCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:about ] ,
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "description" ;
             sh:datatype xsd:string ;
@@ -1875,10 +1896,12 @@ mortsh:EmploymentIncomeCredentialShape a sh:NodeShape ;
         [ sh:class mort:EmploymentIncomeSubject ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
+            sh:message "credentialSubject must be the borrower WebID (holder binding, decision 0012)"@en ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "evidence" ;
             sh:maxCount 1 ;
@@ -1887,7 +1910,7 @@ mortsh:EmploymentIncomeCredentialShape a sh:NodeShape ;
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -1918,6 +1941,7 @@ mortsh:EmploymentIncomeSubjectShape a sh:NodeShape ;
         [ sh:codeIdentifier "monthlyGrossIncomeUsd" ;
             sh:maxCount 1 ;
             sh:maxInclusive 9999 ;
+            sh:message "monthlyGrossIncomeUsd must fit decision 0005's 4-digit budget (0..9999 whole USD/month)"@en ;
             sh:minCount 1 ;
             sh:minInclusive 0 ;
             sh:or (
@@ -1971,12 +1995,12 @@ mortsh:EscrowAccountStatementShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "hasBorrower" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
         [ sh:codeIdentifier "issued" ;
             sh:datatype xsd:date ;
@@ -2009,9 +2033,10 @@ mortsh:EvidenceOfInsuranceCredentialShape a sh:NodeShape ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "evidence" ;
             sh:maxCount 1 ;
@@ -2020,7 +2045,7 @@ mortsh:EvidenceOfInsuranceCredentialShape a sh:NodeShape ;
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -2201,11 +2226,11 @@ mortsh:GrantPermissionShape a sh:NodeShape ;
         [ sh:codeIdentifier "assignee" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <http://www.w3.org/ns/odrl/2/assignee> ] ,
         [ sh:codeIdentifier "target" ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <http://www.w3.org/ns/odrl/2/target> ] ;
     sh:targetClass mort:GrantPermission .
 
@@ -2346,7 +2371,7 @@ mortsh:IdentityCheckShape a sh:NodeShape ;
     sh:property [ sh:codeIdentifier "checkedAttribute" ;
             sh:maxCount 4 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path mort:checkedAttribute ] ,
         [ sh:codeIdentifier "checkMethod" ;
             sh:in (
@@ -2383,9 +2408,10 @@ mortsh:IdentityCredentialShape a sh:NodeShape ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "evidence" ;
             sh:maxCount 1 ;
@@ -2394,7 +2420,7 @@ mortsh:IdentityCredentialShape a sh:NodeShape ;
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -2429,6 +2455,7 @@ mortsh:IdentitySubjectShape a sh:NodeShape ;
         [ sh:codeIdentifier "taxIdLast4" ;
             sh:datatype xsd:string ;
             sh:maxCount 1 ;
+            sh:message "taxIdLast4 is exactly four digits; the full identifier never enters the pod"@en ;
             sh:minCount 1 ;
             sh:path mort:taxIdLast4 ;
             sh:pattern "^([0-9]{4})$" ] ;
@@ -2440,12 +2467,14 @@ mortsh:IllustrativeLeiShape a sh:NodeShape ;
     sh:property [ sh:codeIdentifier "hasTextValue" ;
             sh:datatype xsd:string ;
             sh:maxCount 1 ;
+            sh:message "an LEI is 20 characters (ISO 17442): 18 alphanumerics and two check digits"@en ;
             sh:minCount 1 ;
             sh:path <https://www.omg.org/spec/Commons/TextDatatype/hasTextValue> ;
             sh:pattern "^([0-9A-Z]{18}[0-9]{2})$" ] ,
         [ sh:codeIdentifier "isIllustrativeLei" ;
             sh:datatype xsd:boolean ;
             sh:maxCount 1 ;
+            sh:message "every LEI in the demo is a flagged illustrative value, never a real GLEIF-issued one"@en ;
             sh:minCount 1 ;
             sh:path mort:isIllustrativeLei ] ;
     sh:targetClass mort:IllustrativeLei .
@@ -2456,11 +2485,11 @@ mortsh:InboxMessageShape a sh:NodeShape ;
     sh:property [ sh:codeIdentifier "actor" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://www.w3.org/ns/activitystreams#actor> ] ,
         [ sh:codeIdentifier "inReplyTo" ;
             sh:maxCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://www.w3.org/ns/activitystreams#inReplyTo> ] ,
         [ sh:codeIdentifier "loanNumber" ;
             sh:datatype xsd:string ;
@@ -2468,7 +2497,7 @@ mortsh:InboxMessageShape a sh:NodeShape ;
             sh:minLength 1 ;
             sh:path mort:loanNumber ] ,
         [ sh:codeIdentifier "object_" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://www.w3.org/ns/activitystreams#object> ] ,
         [ sh:codeIdentifier "published" ;
             sh:maxCount 1 ;
@@ -2482,7 +2511,11 @@ mortsh:InboxMessageShape a sh:NodeShape ;
             sh:minLength 1 ;
             sh:path <https://www.w3.org/ns/activitystreams#summary> ] ,
         [ sh:codeIdentifier "type_" ;
-            sh:in (
+            sh:maxCount 1 ;
+            sh:message "dcterms:type must be a concept from mort:MessageKindScheme"@en ;
+            sh:minCount 1 ;
+            sh:path dcterms:type ] ,
+        [ sh:in (
                     mort:MessageKind-AppraisalDelivery
                     mort:MessageKind-CasefileSubmission
                     mort:MessageKind-ClosingConfirmation
@@ -2507,8 +2540,7 @@ mortsh:InboxMessageShape a sh:NodeShape ;
                     mort:MessageKind-ServiceOrder
                     mort:MessageKind-ServicingBoarding
                 ) ;
-            sh:maxCount 1 ;
-            sh:minCount 1 ;
+            sh:message "dcterms:type must be a concept from mort:MessageKindScheme"@en ;
             sh:path dcterms:type ] ;
     sh:targetClass mort:InboxMessage .
 
@@ -2518,20 +2550,22 @@ mortsh:KycAttestationCredentialShape a sh:NodeShape ;
     sh:property [ sh:class mort:CredentialStatusEntry ;
             sh:codeIdentifier "credentialStatus" ;
             sh:maxCount 1 ;
+            sh:message "a KYC attestation must carry a status entry so its issuer can withdraw it"@en ;
             sh:minCount 1 ;
             sh:path cred:credentialStatus ] ,
         [ sh:class mort:KycAttestationSubject ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -2540,6 +2574,7 @@ mortsh:KycAttestationCredentialShape a sh:NodeShape ;
             sh:path cred:validFrom ] ,
         [ sh:codeIdentifier "validUntil" ;
             sh:maxCount 1 ;
+            sh:message "a KYC attestation must say when it lapses"@en ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ;
@@ -2551,6 +2586,7 @@ mortsh:KycAttestationSubjectShape a sh:NodeShape ;
     sh:property [ sh:class mort:IdentityCheck ;
             sh:codeIdentifier "identityCheck" ;
             sh:maxCount 8 ;
+            sh:message "a KYC attestation names at least one check it ran"@en ;
             sh:minCount 1 ;
             sh:path mort:identityCheck ] ,
         [ sh:class mort:UsPostalAddress ;
@@ -2688,7 +2724,7 @@ mortsh:LoanEstimateShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "expires" ;
             sh:datatype xsd:date ;
@@ -2698,7 +2734,7 @@ mortsh:LoanEstimateShape a sh:NodeShape ;
         [ sh:codeIdentifier "hasBorrower" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
         [ sh:codeIdentifier "intentToProceedDate" ;
             sh:datatype xsd:date ;
@@ -2707,6 +2743,7 @@ mortsh:LoanEstimateShape a sh:NodeShape ;
         [ sh:codeIdentifier "interestRate" ;
             sh:maxCount 1 ;
             sh:maxInclusive 25.0 ;
+            sh:message "interestRate is the note rate in percent (e.g. 6.5)"@en ;
             sh:minCount 1 ;
             sh:minInclusive 0.0 ;
             sh:or (
@@ -2854,7 +2891,7 @@ mortsh:LoanPaymentHistoryShape a sh:NodeShape ;
         [ sh:codeIdentifier "servicedLoan" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path mort:servicedLoan ] ,
         [ sh:codeIdentifier "startDate" ;
             sh:datatype xsd:date ;
@@ -2879,7 +2916,7 @@ mortsh:LoanTransferNoticeShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "description" ;
             sh:datatype xsd:string ;
@@ -2889,7 +2926,7 @@ mortsh:LoanTransferNoticeShape a sh:NodeShape ;
         [ sh:codeIdentifier "hasBorrower" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
         [ sh:codeIdentifier "issued" ;
             sh:datatype xsd:date ;
@@ -2923,13 +2960,16 @@ mortsh:LoanTransferNoticeShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:path mort:transferEffectiveDate ] ,
         [ sh:codeIdentifier "type_" ;
-            sh:in (
+            sh:maxCount 1 ;
+            sh:message "dcterms:type must be a concept from mort:NoticeKindScheme"@en ;
+            sh:minCount 1 ;
+            sh:path dcterms:type ] ,
+        [ sh:in (
                     mort:NoticeKind-OwnershipTransfer
                     mort:NoticeKind-ServicingTransferFromTransferee
                     mort:NoticeKind-ServicingTransferFromTransferor
                 ) ;
-            sh:maxCount 1 ;
-            sh:minCount 1 ;
+            sh:message "dcterms:type must be a concept from mort:NoticeKindScheme"@en ;
             sh:path dcterms:type ] ;
     sh:targetClass mort:LoanTransferNotice .
 
@@ -3047,7 +3087,7 @@ mortsh:MortgageApplicationShape a sh:NodeShape ;
         [ sh:codeIdentifier "isSubmittedBy" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Reporting/isSubmittedBy> ] ,
         [ sh:codeIdentifier "loanTermMonths" ;
             sh:maxCount 1 ;
@@ -3073,7 +3113,11 @@ mortsh:MortgageApplicationShape a sh:NodeShape ;
             sh:path mort:loanTermMonths ;
             sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
         [ sh:codeIdentifier "type_" ;
-            sh:in (
+            sh:maxCount 4 ;
+            sh:message "dcterms:type values must be URLA-aligned FIBO named individuals"@en ;
+            sh:minCount 3 ;
+            sh:path dcterms:type ] ,
+        [ sh:in (
                     <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-adjustableRate>
                     <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-fixedRate>
                     <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-graduatedPayment>
@@ -3094,8 +3138,7 @@ mortsh:MortgageApplicationShape a sh:NodeShape ;
                     <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/PropertyUsage-primaryResidence>
                     <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/PropertyUsage-secondHome>
                 ) ;
-            sh:maxCount 4 ;
-            sh:minCount 3 ;
+            sh:message "dcterms:type values must be URLA-aligned FIBO named individuals"@en ;
             sh:path dcterms:type ] ;
     sh:targetClass mort:MortgageApplication .
 
@@ -3115,7 +3158,7 @@ mortsh:MotorIncidentReportShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "description" ;
             sh:datatype xsd:string ;
@@ -3131,7 +3174,7 @@ mortsh:MotorIncidentReportShape a sh:NodeShape ;
             sh:path schema:identifier ] ,
         [ sh:codeIdentifier "image" ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:image ] ,
         [ sh:codeIdentifier "location" ;
             sh:datatype xsd:string ;
@@ -3152,7 +3195,7 @@ mortsh:MotorIncidentReportShape a sh:NodeShape ;
             sh:path mort:occurredAt ] ,
         [ sh:codeIdentifier "otherParty" ;
             sh:maxCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path mort:otherParty ] ;
     sh:targetClass mort:MotorIncidentReport .
 
@@ -3168,9 +3211,10 @@ mortsh:MotorPolicyCredentialShape a sh:NodeShape ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "evidence" ;
             sh:maxCount 1 ;
@@ -3179,7 +3223,7 @@ mortsh:MotorPolicyCredentialShape a sh:NodeShape ;
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -3263,14 +3307,15 @@ mortsh:OfficerAuthorisationCredentialShape a sh:NodeShape ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -3310,14 +3355,15 @@ mortsh:OrganisationalIdentityCredentialShape a sh:NodeShape ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -3372,7 +3418,7 @@ mortsh:OtherPartyDetailsShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "identifier" ;
             sh:datatype xsd:string ;
@@ -3421,7 +3467,7 @@ mortsh:PaymentMandateShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "debitDayOfMonth" ;
             sh:maxCount 1 ;
@@ -3460,7 +3506,7 @@ mortsh:PaymentMandateShape a sh:NodeShape ;
         [ sh:codeIdentifier "payee" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path mort:payee ] ;
     sh:targetClass mort:PaymentMandate .
 
@@ -3480,13 +3526,14 @@ mortsh:PayoutInstructionShape a sh:NodeShape ;
         [ sh:codeIdentifier "accountLast4" ;
             sh:datatype xsd:string ;
             sh:maxCount 1 ;
+            sh:message "accountLast4 must be exactly four digits; the full card number never enters the pod"@en ;
             sh:minCount 1 ;
             sh:path mort:accountLast4 ;
             sh:pattern "^([0-9]{4})$" ] ,
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "issued" ;
             sh:maxCount 1 ;
@@ -3518,7 +3565,7 @@ mortsh:PodDataServiceShape a sh:NodeShape ;
     sh:property [ sh:codeIdentifier "endpointURL" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcat:endpointURL ] ;
     sh:targetClass mort:PodDataService .
 
@@ -3526,11 +3573,11 @@ mortsh:ProfiledAgentShape a sh:NodeShape ;
     sh:codeIdentifier "ProfiledAgent" ;
     sh:name "Profiled agent"@en ;
     sh:property [ sh:codeIdentifier "assertionMethod" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://w3id.org/security#assertionMethod> ] ,
         [ sh:codeIdentifier "inbox" ;
             sh:maxCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <http://www.w3.org/ns/ldp#inbox> ] ,
         [ sh:codeIdentifier "name" ;
             sh:datatype xsd:string ;
@@ -3540,7 +3587,7 @@ mortsh:ProfiledAgentShape a sh:NodeShape ;
             sh:path schema:name ] ,
         [ sh:codeIdentifier "storage" ;
             sh:maxCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <http://www.w3.org/ns/pim/space#storage> ] ,
         [ sh:codeIdentifier "titleVesting" ;
             sh:datatype xsd:string ;
@@ -3548,7 +3595,7 @@ mortsh:ProfiledAgentShape a sh:NodeShape ;
             sh:minLength 1 ;
             sh:path mort:titleVesting ] ,
         [ sh:codeIdentifier "verificationMethod" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://w3id.org/security#verificationMethod> ] ;
     sh:targetClass mort:ProfiledAgent .
 
@@ -3577,7 +3624,7 @@ mortsh:PurchaseAgreementShape a sh:NodeShape ;
         [ sh:codeIdentifier "buyer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:buyer ] ,
         [ sh:codeIdentifier "closingDate" ;
             sh:datatype xsd:date ;
@@ -3602,7 +3649,7 @@ mortsh:RecordedInstrumentShape a sh:NodeShape ;
     sh:name "Recorded instrument"@en ;
     sh:property [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "grantee" ;
             sh:datatype xsd:string ;
@@ -3649,7 +3696,7 @@ mortsh:RecordingReceiptShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "issued" ;
             sh:maxCount 1 ;
@@ -3664,7 +3711,7 @@ mortsh:RecordingReceiptShape a sh:NodeShape ;
             sh:path schema:name ] ,
         [ sh:codeIdentifier "recordedInstrument" ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path mort:recordedInstrument ] ,
         [ sh:codeIdentifier "recordingReference" ;
             sh:datatype xsd:string ;
@@ -3688,7 +3735,7 @@ mortsh:RepairEstimateShape a sh:NodeShape ;
         [ sh:codeIdentifier "about" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:about ] ,
         [ sh:codeIdentifier "created" ;
             sh:maxCount 1 ;
@@ -3698,7 +3745,7 @@ mortsh:RepairEstimateShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "identifier" ;
             sh:datatype xsd:string ;
@@ -3734,7 +3781,7 @@ mortsh:RepairInvoiceShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "identifier" ;
             sh:datatype xsd:string ;
@@ -3751,7 +3798,7 @@ mortsh:RepairInvoiceShape a sh:NodeShape ;
         [ sh:codeIdentifier "referencesOrder" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:referencesOrder ] ;
     sh:targetClass mort:RepairInvoice .
 
@@ -3767,14 +3814,15 @@ mortsh:RepaymentHistoryCredentialShape a sh:NodeShape ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -3841,7 +3889,6 @@ mortsh:ScoreDisclosureShape a sh:NodeShape ;
             sh:path schema:name ] ,
         [ sh:codeIdentifier "scoreModel" ;
             sh:in (
-                    mort:ScoreModel-CashFlowV1
                     mort:ScoreModel-ClassicFICO
                     mort:ScoreModel-FICO8
                     mort:ScoreModel-VantageScore4
@@ -3856,12 +3903,12 @@ mortsh:ServiceOrderShape a sh:NodeShape ;
     sh:name "Service order record"@en ;
     sh:property [ sh:codeIdentifier "authorisedBy" ;
             sh:maxCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path mort:authorisedBy ] ,
         [ sh:codeIdentifier "customer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:customer ] ,
         [ sh:codeIdentifier "description" ;
             sh:datatype xsd:string ;
@@ -3893,7 +3940,7 @@ mortsh:ServiceOrderShape a sh:NodeShape ;
         [ sh:codeIdentifier "seller" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:seller ] ,
         [ sh:codeIdentifier "type_" ;
             sh:in (
@@ -3943,7 +3990,7 @@ mortsh:SettlementStatementShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "disbursementDate" ;
             sh:datatype xsd:date ;
@@ -3953,7 +4000,7 @@ mortsh:SettlementStatementShape a sh:NodeShape ;
         [ sh:codeIdentifier "hasBorrower" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasBorrower> ] ,
         [ sh:codeIdentifier "identifier" ;
             sh:datatype xsd:string ;
@@ -3992,14 +4039,15 @@ mortsh:TaxComplianceCredentialShape a sh:NodeShape ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -4061,9 +4109,10 @@ mortsh:TitleClearCredentialShape a sh:NodeShape ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "evidence" ;
             sh:maxCount 1 ;
@@ -4072,7 +4121,7 @@ mortsh:TitleClearCredentialShape a sh:NodeShape ;
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -4097,12 +4146,16 @@ mortsh:TitleClearSubjectShape a sh:NodeShape ;
         [ sh:codeIdentifier "searchedThrough" ;
             sh:datatype xsd:date ;
             sh:maxCount 1 ;
+            sh:message "searchedThrough is the effective xsd:date through which public records were searched"@en ;
             sh:minCount 1 ;
             sh:path mort:searchedThrough ] ,
         [ sh:codeIdentifier "titleStatus" ;
-            sh:in ( mort:TitleStatus-Clear mort:TitleStatus-Clouded ) ;
             sh:maxCount 1 ;
+            sh:message "titleStatus must be a concept from mort:TitleStatusScheme"@en ;
             sh:minCount 1 ;
+            sh:path mort:titleStatus ] ,
+        [ sh:in ( mort:TitleStatus-Clear mort:TitleStatus-Clouded ) ;
+            sh:message "titleStatus must be a concept from mort:TitleStatusScheme"@en ;
             sh:path mort:titleStatus ] ;
     sh:targetClass mort:TitleClearSubject .
 
@@ -4118,9 +4171,10 @@ mortsh:TitleCommitmentCredentialShape a sh:NodeShape ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "evidence" ;
             sh:maxCount 1 ;
@@ -4129,7 +4183,7 @@ mortsh:TitleCommitmentCredentialShape a sh:NodeShape ;
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -4207,7 +4261,7 @@ mortsh:TrustedIssuerEntryShape a sh:NodeShape ;
         [ sh:codeIdentifier "item" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:item ] ,
         [ sh:codeIdentifier "name" ;
             sh:datatype xsd:string ;
@@ -4241,7 +4295,7 @@ mortsh:TrustedIssuerListShape a sh:NodeShape ;
         [ sh:codeIdentifier "about" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path schema:about ] ,
         [ sh:codeIdentifier "datePublished" ;
             sh:maxCount 1 ;
@@ -4256,6 +4310,7 @@ mortsh:TrustedIssuerListShape a sh:NodeShape ;
             sh:path schema:name ] ,
         [ sh:codeIdentifier "validThrough" ;
             sh:maxCount 1 ;
+            sh:message "a trusted-issuer list must say until when it is in force"@en ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path schema:validThrough ] ;
@@ -4271,22 +4326,17 @@ mortsh:UnderwritingOutcomeShape a sh:NodeShape ;
         [ sh:codeIdentifier "creator" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path dcterms:creator ] ,
         [ sh:codeIdentifier "decisionStatus" ;
-            sh:in (
-                    mort:DecisionStatus-Approved
-                    mort:DecisionStatus-ApprovedWithConditions
-                    mort:DecisionStatus-Denied
-                    mort:DecisionStatus-Suspended
-                ) ;
             sh:maxCount 1 ;
+            sh:message "decisionStatus must be a concept from mort:DecisionStatusScheme"@en ;
             sh:minCount 1 ;
             sh:path mort:decisionStatus ] ,
         [ sh:codeIdentifier "evaluates" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path <https://spec.edmcouncil.org/fibo/ontology/FND/Relations/Relations/evaluates> ] ,
         [ sh:codeIdentifier "issued" ;
             sh:maxCount 1 ;
@@ -4294,7 +4344,22 @@ mortsh:UnderwritingOutcomeShape a sh:NodeShape ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path dcterms:issued ] ,
         [ sh:codeIdentifier "type_" ;
-            sh:in (
+            sh:maxCount 1 ;
+            sh:message "the AUS recommendation must be a FIBO UnderwritingDecision named individual"@en ;
+            sh:path dcterms:type ] ,
+        [ sh:codeIdentifier "underwritingCondition" ;
+            sh:datatype xsd:string ;
+            sh:minLength 1 ;
+            sh:path mort:underwritingCondition ] ,
+        [ sh:in (
+                    mort:DecisionStatus-Approved
+                    mort:DecisionStatus-ApprovedWithConditions
+                    mort:DecisionStatus-Denied
+                    mort:DecisionStatus-Suspended
+                ) ;
+            sh:message "decisionStatus must be a concept from mort:DecisionStatusScheme"@en ;
+            sh:path mort:decisionStatus ] ,
+        [ sh:in (
                     <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision-Approve>
                     <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision-Deny>
                     <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision-Eligible>
@@ -4302,12 +4367,8 @@ mortsh:UnderwritingOutcomeShape a sh:NodeShape ;
                     <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision-Refer>
                     <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/LoanApplications/UnderwritingDecision-UnableToDetermine>
                 ) ;
-            sh:maxCount 1 ;
-            sh:path dcterms:type ] ,
-        [ sh:codeIdentifier "underwritingCondition" ;
-            sh:datatype xsd:string ;
-            sh:minLength 1 ;
-            sh:path mort:underwritingCondition ] ;
+            sh:message "the AUS recommendation must be a FIBO UnderwritingDecision named individual"@en ;
+            sh:path dcterms:type ] ;
     sh:targetClass mort:UnderwritingOutcome .
 
 mortsh:UsDollarAmountShape a sh:NodeShape ;
@@ -4354,12 +4415,14 @@ mortsh:UsPostalAddressShape a sh:NodeShape ;
         [ sh:codeIdentifier "addressRegion" ;
             sh:datatype xsd:string ;
             sh:maxCount 1 ;
+            sh:message "addressRegion must be a two-letter US state code"@en ;
             sh:minCount 1 ;
             sh:path schema:addressRegion ;
             sh:pattern "^([A-Z]{2})$" ] ,
         [ sh:codeIdentifier "postalCode" ;
             sh:datatype xsd:string ;
             sh:maxCount 1 ;
+            sh:message "postalCode must be a US ZIP or ZIP+4"@en ;
             sh:minCount 1 ;
             sh:path schema:postalCode ;
             sh:pattern "^([0-9]{5}(-[0-9]{4})?)$" ] ,
@@ -4387,6 +4450,7 @@ mortsh:VerifiedDepositAccountShape a sh:NodeShape ;
         [ sh:codeIdentifier "accountLast4" ;
             sh:datatype xsd:string ;
             sh:maxCount 1 ;
+            sh:message "accountLast4 must be exactly four digits"@en ;
             sh:minCount 1 ;
             sh:path mort:accountLast4 ;
             sh:pattern "^([0-9]{4})$" ] ;
@@ -4403,15 +4467,17 @@ mortsh:ZkOperandAnchorShape a sh:NodeShape ;
         [ sh:class mort:ZkOperandAnchorSubject ;
             sh:codeIdentifier "credentialSubject" ;
             sh:maxCount 1 ;
+            sh:message "credentialSubject must be the holder WebID the verifier matches against the DPoP-bound session"@en ;
             sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSubject ] ,
         [ sh:codeIdentifier "credentialSchema" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:credentialSchema ] ,
         [ sh:codeIdentifier "issuer" ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path cred:issuer ] ,
         [ sh:codeIdentifier "validFrom" ;
             sh:maxCount 1 ;
@@ -4429,12 +4495,14 @@ mortsh:ZkOperandAnchorSubjectShape a sh:NodeShape ;
     sh:name "ZK operand anchor subject"@en ;
     sh:property [ sh:codeIdentifier "field" ;
             sh:maxCount 1 ;
+            sh:message "field must be one of decision 0005's ZK scaled-unit field IRIs, or a business KYB ownership field"@en ;
             sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:nodeKind sh:IRI ;
             sh:path mort:field ] ,
         [ sh:codeIdentifier "operandEnc" ;
             sh:datatype xsd:string ;
             sh:maxCount 1 ;
+            sh:message "operandEnc must be a 0x-prefixed lowercase hex field element"@en ;
             sh:minCount 1 ;
             sh:path mort:operandEnc ;
             sh:pattern "^(0x[0-9a-f]{1,64})$" ] ;

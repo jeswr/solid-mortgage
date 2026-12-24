@@ -1,14 +1,6 @@
 # What the Concord release can't say about these records, and notes on why they are as they are.
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
-@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
 
-# banking/payout-instruction: where the borrower wants a loan paid out (flows.md section 4, step
-# 10). The payment service reads it once; the card is named only by its last four digits.
-# dcterms:creator: The borrower's WebID.
-# schema:provider: The bank that issued the card.
-mshape:PayoutInstructionShape
-  sh:property [
-    sh:path mort:accountLast4 ;
-    sh:message "accountLast4 must be exactly four digits; the full card number never enters the pod" ;
-  ] .
+# PayoutInstructionShape: banking/payout-instruction: where the borrower wants a loan paid out
+# (flows.md section 4, step 10). The payment service reads it once; the card is named only by its
+# last four digits. dcterms:creator: The borrower's WebID. schema:provider: The bank that issued the
+# card.

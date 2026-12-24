@@ -6,7 +6,7 @@ One closed shape per SPEC §5 resource plus the ZK operand anchor (decision
 ```
 vocab/mort.shacl.ttl + vocab/mort.ttl   the pinned Concord release, never edited
   + records.json                        which shape, document and target class each record gets
-  + additions/*.ttl                     what the ontology can't say (messages, date order, SPARQL)
+  + additions/*.ttl                     what the ontology can't say (date order, SPARQL, rules about types)
   -> scripts/build-shapes.mjs    ->  *.ttl in this directory
   -> scripts/generate-shapes.mjs ->  src/shapes/shapes.ts
 ```
@@ -19,7 +19,8 @@ The FHIR documents (`fhir-support`, `medication-*`, `allergy-intolerance`, `prov
 1. Start [Concord](https://github.com/standards-concord/standards-concord) (`pnpm dev`) and create
    an ontology from the file `vocab/mort.ttl`, with prefix `mort`, its namespace and the
    Solo maintainer policy.
-2. Make the change there and publish a release.
+2. Make the change there and publish a release. For a link, choose whether its values must have a
+   web address: without that rule a blank node passes. `credentialSubject` always needs it.
 3. In `packages/data-model`: `node scripts/release.mjs pull <address>`, the release's
    address without `.ttl`. This copies both files into `vocab/` and pins them.
 4. A new record needs an entry in `records.json`: `role` is true when data states only its

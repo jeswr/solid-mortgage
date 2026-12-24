@@ -1,23 +1,10 @@
 # What the Concord release can't say about these records, and notes on why they are as they are.
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
-@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
 
-# Resource 8 (vocab.md section 5): the underwriting decision the lender writes back to the pod
-# (scenes 3-4). The lender-facing outcome is the mort:decisionStatus SKOS scheme (approved /
-# approved-with-conditions / denied / suspended - URLA-facing statuses FIBO does not provide); the
-# FIBO UnderwritingDecision-* named individuals are the AUS recommendation codes
-# (Freddie-LPA-modelled gse app, scene 4), attached via dcterms:type.
-# fibo-fnd-rel-rel:evaluates: The loan application this decision evaluates (pod resource IRI).
-# dcterms:creator: The deciding lender (or AUS) WebID.
-mshape:UnderwritingDecisionShape
-  sh:property [
-    sh:path mort:decisionStatus ;
-    sh:message "decisionStatus must be a concept from mort:DecisionStatusScheme" ;
-  ] ;
-  sh:property [
-    # Optional AUS recommendation code (FIBO named individuals).
-    sh:path dcterms:type ;
-    sh:message "the AUS recommendation must be a FIBO UnderwritingDecision named individual" ;
-  ] .
+# UnderwritingDecisionShape: Resource 8 (vocab.md section 5): the underwriting decision the lender
+# writes back to the pod (scenes 3-4). The lender-facing outcome is the mort:decisionStatus SKOS
+# scheme (approved / approved-with-conditions / denied / suspended - URLA-facing statuses FIBO does
+# not provide); the FIBO UnderwritingDecision-* named individuals are the AUS recommendation codes
+# (Freddie-LPA-modelled gse app, scene 4), attached via dcterms:type. fibo-fnd-rel-rel:evaluates:
+# The loan application this decision evaluates (pod resource IRI). dcterms:creator: The deciding
+# lender (or AUS) WebID.
+# dcterms:type: Optional AUS recommendation code (FIBO named individuals).
