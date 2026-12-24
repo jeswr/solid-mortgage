@@ -351,6 +351,9 @@ export async function verifyQuote(
   );
   world.note({
     kind: "proof-verified",
+    ...(qualified
+      ? { learned: `${proved.length} yes answer${proved.length === 1 ? "" : "s"}, no figures` }
+      : {}),
     org: lender as OrgSlug,
     refs: [presentationUrl, record],
     text: qualified

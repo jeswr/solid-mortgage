@@ -154,6 +154,13 @@ describe("small-dollar lending, step by step", () => {
       expect(await probe(lender, CREDENTIAL_PATHS.income)).toBe(403);
       expect(await probe(lender, CREDENTIAL_PATHS.cashFlow)).toBe(403);
     }
+    // What the Lens says each was given.
+    expect(
+      h.log.flatMap((e) => (e.source === "app" && e.learned ? [[e.org, e.learned]] : [])),
+    ).toEqual([
+      ["fintech-lender", "3 yes answers, no figures"],
+      ["bank", "1 yes answer, no figures"],
+    ]);
     // What a lender received holds no value: the presentation carries proofs and anchors only.
     const presented = h.log.filter(
       (e) => e.source === "pod" && e.pod === "fintech-lender" && e.method === "POST",

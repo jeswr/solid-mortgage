@@ -416,8 +416,8 @@ export interface StepRunnerRuntime {
 }
 
 /**
- * How the short version runs a step it leaves out: the step's journey beats, against the
- * same pods and under the same access rules as when a visitor does them. The pre-qualification
+ * How a step is run for the visitor: the step's journey beats that have not happened (`steps.ts`),
+ * against the same pods and under the same access rules as when a visitor does them. The pre-qualification
  * steps have nothing to run: nothing later depends on them, so they are left undone.
  */
 export function stepRunner(
@@ -426,13 +426,12 @@ export function stepRunner(
   return (step) => (SKIPPED_IN_CATCH_UP.has(step.id) ? undefined : () => run(step.id));
 
   async function run(step: string): Promise<void> {
-    const { JOURNEY } = await import("./journey.js");
+    const { beatsOf, playBeat } = await import("./steps.js");
     const { dayOne } = await runtime.ready();
-    for (const beat of JOURNEY) {
-      if (beat.step !== step) continue;
+    for (const beat of beatsOf(step)) {
       await runtime.setDay(beat.day);
       const { actsAs, note, podFetch } = runtime;
-      await beat.run(createBrowserWorld({ actsAs, day: beat.day, dayOne, note, podFetch }));
+      await playBeat(beat, createBrowserWorld({ actsAs, day: beat.day, dayOne, note, podFetch }));
     }
   }
 }

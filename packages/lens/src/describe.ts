@@ -165,7 +165,7 @@ export function describe(model: LensModel, rec: Received): Sentence {
           "proof",
           "app",
           [e.text],
-          [`checked by ${who}`, "answer only: no data shared"],
+          [`checked by ${who}`, e.learned ?? "a proof, not the record"],
         );
       case "org-to-org": {
         const peer = model.peerOf(e);

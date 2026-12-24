@@ -265,6 +265,14 @@ describe("business KYB, step by step", () => {
     for (const secret of ["Marcus Webb", "Dana Reyes", 'ownershipPercentageBps":']) {
       expect(sent).not.toContain(secret);
     }
+    // What the Lens says Brackenridge was given: two of the owners are named, so not "no data".
+    expect(h.log).toContainEqual(
+      expect.objectContaining({
+        kind: "proof-verified",
+        learned: "3 proofs: learned the names Jordan Blake and Priya Nandakumar, no percentages",
+        org: "business-lender",
+      }),
+    );
     // The challenge was burned: it is gone at Brackenridge.
     expect(await challengeIsLive(h.world())).toBe(false);
     const result = await readText(h.host.fetchAs("business-lender"), resultUrl(h.world()));

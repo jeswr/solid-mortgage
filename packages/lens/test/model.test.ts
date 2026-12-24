@@ -147,7 +147,23 @@ suite("LensModel", () => {
     });
     const insurer = m.notShared().find((r) => r.org.key === "insurer");
     expect(insurer?.read).toEqual(["Allergies"]);
-    expect(insurer?.proofs).toBe(1);
+    expect(insurer?.proofs).toEqual(["a proof, not the record"]);
+  });
+
+  it("says what a proof told whoever was given it, in the words of its note", () => {
+    const m = loaded();
+    const proof = EVENTS.find((e) => e.kind === "proof-verified") as Extract<
+      LensEntry,
+      { source: "app" }
+    >;
+    m.push({ ...proof, id: 900, learned: "2 proofs: learned the name Alex, no dates" });
+    m.push({ ...proof, id: 901, learned: "2 proofs: learned the name Alex, no dates" });
+    // It used to be counted as one proof "with no data", whatever it had named.
+    expect(m.notShared().find((r) => r.org.key === "insurer")?.proofs).toEqual([
+      "a proof, not the record",
+      "2 proofs: learned the name Alex, no dates (2)",
+    ]);
+    expect(describe(m, byId(m, 900)).meta).toContain("2 proofs: learned the name Alex, no dates");
   });
 
   it("finds the earlier allowed request for a refusal", () => {

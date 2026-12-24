@@ -576,7 +576,8 @@ export interface PodEvent {
   grant?: string;                    // IRI of the policy that allowed it, when one matches
 }
 export interface AppNote { kind: "verified" | "proof-verified" | "org-to-org" | "no-solid" | "clock" | "notified" | "grant-used";
-                           org: OrgSlug; text: string; refs?: string[] }
+                           org: OrgSlug; text: string; refs?: string[];
+                           learned?: string }   // proof-verified: what org now knows, in a few words
 export type LensEntry = ({ source: "pod" } & PodEvent) | ({ source: "app"; id: number; at: string } & AppNote);
 ```
 
@@ -667,7 +668,7 @@ export const STEPS: DemoSteps = {
 - *Afterwards.* The engine saves after each step, then loads the current step's page again, so pages need no code of their own to catch up. If a step fails, the tour stops on that step and its card asks the visitor to do it by hand.
 - *Tests.* The demo's journey test does each step with `playStep(STEPS, id, world)` and ends by playing every step again, which must change nothing. `content/test/steps.test.ts` checks ids, order, days and `DOABLE`. `e2e/no-dead-ends.spec.ts` picks up every demo whose table has entries. `content/test/<demo>/cut-off.test.ts` cuts each step off before some of its writes, as a reload would, does it again on a new page and expects the state an uninterrupted run leaves. After changing a journey, run it with `CUT_OFF=all`, which cuts before every write.
 
-The mortgage keeps its own runner (`stepRunner` in `content/mortgage/browser.ts`), which each app that opens its tour passes to `mortgageTour()`. It offers every step the runner knows except those in `NOT_RELIED_ON` (`content/mortgage/mount.ts`), which nothing later needs.
+The mortgage keeps its own runner (`stepRunner` in `content/mortgage/browser.ts`), which each app that opens its tour passes to `mortgageTour()`. It offers every step the runner knows except those in `NOT_RELIED_ON` (`content/mortgage/mount.ts`), which nothing later needs. What it does for each is in `content/mortgage/steps.ts`: a check per journey beat of whether it has happened, and how one that a reload cut off is finished.
 
 ### d.7 Demo calendar
 
