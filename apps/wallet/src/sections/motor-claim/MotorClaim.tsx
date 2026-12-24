@@ -128,7 +128,10 @@ function Result({
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.scrollIntoView?.({ block: "center" }), []);
+  // In braces: some browsers return a promise here, which React would take for a clean-up.
+  useEffect(() => {
+    box.current?.scrollIntoView?.({ block: "center" });
+  }, []);
   return (
     <div className="notice success" role="status" data-testid={testId} ref={box}>
       <strong>{title}</strong>
@@ -756,7 +759,7 @@ export function MotorClaimSharing() {
         <Loading what="your claim" />
       ) : null}
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {c1?.state === "active" && state.done !== undefined ? (
+      {c1?.state === "active" && state.done === "shared" ? (
         <Result title="Shared again with Wrenfield" testId="mc-shared-again">
           {settled
             ? "It has checked Anvil's invoice and approved its share."
@@ -773,7 +776,12 @@ export function MotorClaimSharing() {
             type="button"
             className="button primary wide"
             disabled={state.running}
-            onClick={() => go(async (world) => (await journey()).shareAgain(world))}
+            onClick={() =>
+              go(async (world) => {
+                await (await journey()).shareAgain(world);
+                return "shared";
+              })
+            }
           >
             {state.running ? "Sharing…" : "Share again with Wrenfield"}
           </button>
