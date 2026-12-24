@@ -1,89 +1,109 @@
 WEBVTT
 
 1
-00:00:00.350 --> 00:00:02.752
-Someone has reversed into Alex's car.
+00:00:00.351 --> 00:00:02.837
+Somebody's backed into Alex's parked car.
 
 2
-00:00:02.752 --> 00:00:08.657
-A claim involves a driver, an insurer and a repairer, and usually a lot of forwarded email.
+00:00:02.837 --> 00:00:10.721
+It's a small claim, but the photos and the paperwork usually still get emailed around between Alex, the insurer and the body shop.
 
 3
-00:00:09.507 --> 00:00:15.307
-Alex starts the claim in their own pod: what happened, photos, and the other driver's details.
+00:00:11.571 --> 00:00:18.772
+This time the claim file stays with Alex, in a personal data vault built on Solid, an open web standard.
 
 4
-00:00:16.157 --> 00:00:23.314
-Alex reports it to the insurer and grants access to three things: the driving licence, the policy, and this claim.
+00:00:18.772 --> 00:00:20.296
+The photos go in once.
 
 5
-00:00:24.164 --> 00:00:27.284
-The claims handler checks the licence and the cover.
+00:00:21.147 --> 00:00:26.399
+The insurer asks to see that file, the driver's licence and the policy.
 
 6
-00:00:27.284 --> 00:00:30.644
-Both are signed credentials, so there is nobody to ring.
+00:00:26.399 --> 00:00:29.062
+Alex says yes, and the claim's open.
 
 7
-00:00:30.644 --> 00:00:33.464
-Then they write a damage report into the claim.
+00:00:29.914 --> 00:00:32.056
+Nadia picks it up the next morning.
 
 8
-00:00:34.314 --> 00:00:35.908
-The car needs a body shop.
+00:00:32.906 --> 00:00:38.377
+She can tell the licence is genuine without calling anyone, because the state signed it.
 
 9
-00:00:36.758 --> 00:00:42.217
-Alex gives the repairer the damage report and the photos, and nothing more, until the job is done.
+00:00:38.377 --> 00:00:42.232
+The car's covered, so her damage report goes into Alex's file.
 
 10
-00:00:43.067 --> 00:00:47.847
-The workshop opens the job, reads those two things, and writes its estimate back.
+00:00:43.082 --> 00:00:45.957
+She's referred the car to Anvil, a body shop.
 
 11
-00:00:48.706 --> 00:00:53.575
-The repairer did not see the licence, the policy, or the other driver's details.
+00:00:45.957 --> 00:00:50.684
+Alex lets Anvil see the damage report and the photos until the job's done.
 
 12
-00:00:53.575 --> 00:00:54.793
-It had no reason to.
+00:00:51.534 --> 00:00:56.079
+That's enough for Sam to price the repair, and the estimate goes into the same file.
 
 13
-00:00:55.643 --> 00:00:59.692
-The insurer reads the estimate where the repairer wrote it, and approves it.
+00:00:56.929 --> 00:01:01.197
+Anvil hasn't seen Alex's licence, or the other driver's phone number.
 
 14
-00:01:00.542 --> 00:01:03.415
-The repair is finished and the invoice is filed.
+00:01:01.197 --> 00:01:03.486
+It doesn't need them to fix a bumper.
 
 15
-00:01:03.415 --> 00:01:06.707
-The repairer's grant was for this job, so it ends here.
+00:01:04.336 --> 00:01:06.737
+Nadia doesn't have to key the estimate in.
 
 16
-00:01:07.556 --> 00:01:11.004
-If the workshop opens the photos again, the pod refuses.
+00:01:06.737 --> 00:01:11.311
+It's been read from the file, and the sums and hourly rates are already checked.
 
 17
-00:01:11.855 --> 00:01:15.639
-Alex closes the claim and withdraws the insurer's access to it.
+00:01:12.161 --> 00:01:15.111
+It's a bit over seventeen hundred dollars.
 
 18
-00:01:15.639 --> 00:01:17.741
-The insurer still reads the policy.
+00:01:15.111 --> 00:01:18.483
+She approves it, and Anvil's told straight away.
 
 19
-00:01:17.741 --> 00:01:19.483
-It no longer reads the claim.
+00:01:19.334 --> 00:01:21.200
+Five days later, the car's ready.
 
 20
-00:01:20.332 --> 00:01:23.963
-Three parties, two grants, each scoped to one job.
+00:01:21.200 --> 00:01:24.480
+Anvil files its invoice, and that's the end of its access.
 
 21
-00:01:24.812 --> 00:01:28.572
-We are looking for insurers to help shape this model.
+00:01:25.330 --> 00:01:29.196
+If anyone there goes back for the photos, they're refused.
 
 22
-00:01:28.572 --> 00:01:31.552
-Join the EDMA Solid Community of Practice.
+00:01:30.046 --> 00:01:32.483
+Alex ends the insurer's access as well.
+
+23
+00:01:32.483 --> 00:01:39.294
+The insurer still wants its money back from the other driver's insurer, so it carries on with its own copies.
+
+24
+00:01:40.145 --> 00:01:44.543
+Nadia got the repair paid for without chasing anybody for a document.
+
+25
+00:01:44.543 --> 00:01:47.538
+And Alex can look back and see who opened what.
+
+26
+00:01:48.388 --> 00:01:51.833
+If you handle claims, tell us what we've missed.
+
+27
+00:01:51.833 --> 00:01:55.780
+You'll find us in the EDMA Solid Community of Practice.

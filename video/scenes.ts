@@ -452,11 +452,12 @@ export const actions: Record<string, Action> = {
         // "Uploads by Alex" tile): fold it away while the totals are read out.
         if (await page(c).locator("journey-ledger").count()) await lensFold(c);
         await sleep(600);
-        // The ledger's totals strip; a ledger opened on its examiner view has none, and the page
-        // shows the demo's own totals beside it (small-business-loan: `wallet-loan-totals`).
+        // A page that shows the demo's own totals (small-business-loan: `wallet-loan-totals`, moving
+        // house: `moving-house-totals`) rings those: they are the numbers the narration speaks.
+        // Otherwise it is the ledger's totals strip.
         const strip = where.locator(".totals").filter({ visible: true });
         const own = page(c).locator('[data-testid$="-totals"]').filter({ visible: true });
-        const shown = (await strip.count()) > 0 || !(await own.count()) ? strip : own;
+        const shown = (await own.count()) > 0 ? own : strip;
         await ringExact(c, shown, "the ledger totals");
         await checkTotals(c);
         return;

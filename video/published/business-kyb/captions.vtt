@@ -1,133 +1,109 @@
 WEBVTT
 
 1
-00:00:00.350 --> 00:00:03.315
-Northwind Logistics is a small freight company.
+00:00:00.350 --> 00:00:04.231
+Before you open an account for a company, you need to know who really owns it.
 
 2
-00:00:03.315 --> 00:00:05.965
-It wants a bank account and a credit line.
+00:00:04.231 --> 00:00:06.620
+So you send a form, and you chase the paperwork.
 
 3
-00:00:05.965 --> 00:00:09.624
-Both banks must know who the business is, and who owns it.
+00:00:07.470 --> 00:00:09.344
+The next bank does it all again.
 
 4
-00:00:10.473 --> 00:00:17.683
-Today that means sending the same formation documents and ownership chart to each bank, and sending them again when anything changes.
+00:00:09.344 --> 00:00:13.034
+If an owner sells up, you might not hear until the next review.
 
 5
-00:00:18.533 --> 00:00:20.716
-Here, Northwind has a pod.
+00:00:13.884 --> 00:00:18.389
+Northwind, a small freight company, keeps its records in a data vault.
 
 6
-00:00:20.716 --> 00:00:22.060
-It starts empty.
+00:00:18.389 --> 00:00:22.766
+That's a private store online, built on Solid, an open web standard.
 
 7
-00:00:22.909 --> 00:00:27.697
-A registry issues the company's identity, with its legal entity identifier.
+00:00:23.615 --> 00:00:28.552
+The business register signs a record of who the company is, and another of who can sign for it.
 
 8
-00:00:27.697 --> 00:00:31.974
-The identifier in this demo is illustrative, and is not a real one.
+00:00:29.402 --> 00:00:34.329
+It signs the ownership too, which registers don't usually do, so that's our assumption.
 
 9
-00:00:32.825 --> 00:00:34.836
-It states who may act for the company.
+00:00:34.329 --> 00:00:37.160
+Two of these four people hold more than a quarter.
 
 10
-00:00:35.686 --> 00:00:38.710
-And it records the four owners and their shares.
+00:00:38.011 --> 00:00:44.359
+Alder Bank asks to read the records, and Jordan, who runs Northwind, agrees.
 
 11
-00:00:38.710 --> 00:00:43.183
-The full ownership table now sits in Northwind's pod, and nowhere else.
+00:00:45.209 --> 00:00:50.781
+At the bank, Ruth checks each record with the register, and the account's open.
 
 12
-00:00:44.034 --> 00:00:49.901
-The first bank asks to read the identity and the ownership record, for customer due diligence.
+00:00:50.781 --> 00:00:53.673
+Nobody at Northwind has uploaded a thing.
 
 13
-00:00:49.901 --> 00:00:52.210
-Northwind's managing member approves.
+00:00:54.523 --> 00:00:58.389
+Next, Northwind wants a credit line from a second bank, Brackenridge.
 
 14
-00:00:53.060 --> 00:00:59.694
-The bank runs the check the rule requires: every owner with a quarter or more, and the person in control.
+00:00:58.389 --> 00:01:02.255
+Its first question is whether there's a big owner nobody's mentioned.
 
 15
-00:00:59.694 --> 00:01:03.927
-It reads signed data, checks each signature, and opens the account.
+00:01:03.106 --> 00:01:05.813
+Northwind answers with a mathematical proof.
 
 16
-00:01:04.778 --> 00:01:07.848
-The second bank is only quoting for a credit line.
+00:01:05.813 --> 00:01:11.290
+The bank learns that Jordan and Priya each hold at least a quarter, and nobody else does.
 
 17
-00:01:07.848 --> 00:01:10.365
-It does not need the ownership table yet.
+00:01:11.290 --> 00:01:13.137
+It isn't told the percentages.
 
 18
-00:01:10.365 --> 00:01:15.828
-It needs one answer: is there any owner above a quarter that we have not been told about?
+00:01:13.987 --> 00:01:16.900
+Brackenridge gets to read the records as well.
 
 19
-00:01:16.678 --> 00:01:18.619
-Northwind answers with a proof.
+00:01:16.900 --> 00:01:22.346
+Then one of the owners sells his share to Jordan, and the register signs a new record.
 
 20
-00:01:18.619 --> 00:01:21.562
-The bank learns the answer, and not the shares.
+00:01:23.196 --> 00:01:25.305
+Now look at Brackenridge's file.
 
 21
-00:01:22.412 --> 00:01:26.225
-Once the bank decides to lend, the rule needs the real values.
+00:01:25.305 --> 00:01:28.402
+Jordan's gone from forty-two per cent to sixty.
 
 22
-00:01:26.225 --> 00:01:28.316
-So the proof gives way to a grant.
+00:01:28.402 --> 00:01:33.410
+Alder Bank has the change too, and neither bank had to ask Northwind for it.
 
 23
-00:01:29.167 --> 00:01:30.662
-One owner sells his stake.
+00:01:34.260 --> 00:01:38.192
+When Northwind leaves Alder Bank, the bank's next read is refused.
 
 24
-00:01:30.662 --> 00:01:34.627
-The registry issues a new ownership record and withdraws the old one.
+00:01:38.192 --> 00:01:42.541
+It keeps the due diligence record the law asks for, and sees nothing new.
 
 25
-00:01:35.477 --> 00:01:39.765
-Both banks read the new record through the grants they already have.
+00:01:43.391 --> 00:01:45.672
+Northwind looks after one set of records.
 
 26
-00:01:39.765 --> 00:01:41.720
-Nobody starts onboarding again.
+00:01:45.672 --> 00:01:51.124
+Your team hears about a change of ownership when it happens, and can show an examiner how it knew.
 
 27
-00:01:42.571 --> 00:01:47.260
-Northwind closes its account at the first bank and withdraws the grant.
-
-28
-00:01:47.260 --> 00:01:49.373
-The bank's next read is refused.
-
-29
-00:01:49.373 --> 00:01:52.477
-It keeps the due diligence record it must keep.
-
-30
-00:01:52.477 --> 00:01:54.326
-It can no longer refresh it.
-
-31
-00:01:55.177 --> 00:02:01.524
-For a supervisor, the ledger lists each due diligence obligation beside the grant and the reads that met it.
-
-32
-00:02:02.374 --> 00:02:05.748
-One set of credentials, two banks, no document packs.
-
-33
-00:02:05.748 --> 00:02:12.561
-If your organisation issues or relies on business identity, we would like you in the Community of Practice.
+00:01:51.975 --> 00:01:58.323
+If your organisation issues this sort of record, or relies on it, come and join the Community of Practice.

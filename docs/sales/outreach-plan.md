@@ -44,9 +44,9 @@ C4; `one-pagers/mastercard.md` step zero).
 
 ### 1.1 Demo materials in hand (#5a, #8)
 
-- **Narrated recording (#5a).** "A mortgage on Solid: thirteen applications, one data vault",
-  about 4 min 10 s, captioned, with chapters (intro, getting ready, shopping without handing over
-  data, applying, processing, closing, after closing, the whole journey). Watch page:
+- **Narrated recording (#5a).** "A mortgage where nobody asks twice", about 4 min 25 s,
+  captioned, with chapters (the call before closing, signed by whoever knows, a yes without the
+  number, applying, the week before closing, when it's over, what changed). Watch page:
   <https://solid-mortgage.vercel.app/welcome/watch/mortgage>; files in the repo under
   `video/published/mortgage/` (`video.mp4`, `captions.vtt`, `chapters.vtt`, `poster.jpg`),
   served by the site at `/video/mortgage/`. Seven shorter recordings of the other demos sit beside

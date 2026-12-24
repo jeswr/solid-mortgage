@@ -134,9 +134,11 @@ test("without a published recording the player says Video coming soon and fetche
   await expect(page.getByRole("img", { name: /video coming soon/ })).toBeVisible();
   await expect(page.locator("video")).toHaveCount(0);
   // Chapters point at the transcript instead of offering controls that would do nothing.
-  await page.getByRole("link", { name: "Read chapter in the transcript: Closing" }).click();
-  await expect(page).toHaveURL(/\/welcome\/watch\/mortgage#chapter-closing$/);
-  await expect(page.locator("#chapter-closing")).toBeInViewport();
+  await page
+    .getByRole("link", { name: "Read chapter in the transcript: The week before closing" })
+    .click();
+  await expect(page).toHaveURL(/\/welcome\/watch\/mortgage#chapter-week$/);
+  await expect(page.locator("#chapter-week")).toBeInViewport();
   expect(videoGets).toEqual([]);
 });
 
@@ -156,16 +158,20 @@ test("with a published recording the poster plays in place, preload none, with c
       await route.fulfill({
         status: 200,
         headers: { "content-type": "text/vtt" },
-        body: "WEBVTT\n\nintro\n00:00:00.000 --> 00:00:30.000\nThirteen applications, one data vault\n",
+        body: "WEBVTT\n\ncall\n00:00:00.000 --> 00:00:30.000\nThe call before closing\n",
       });
       return;
     }
     // The MP4 body itself is never needed here: leave it pending.
   });
   await page.goto("./watch/mortgage");
-  const play = page.getByRole("button", { name: /Play the narrated video: A mortgage on Solid/ });
+  const play = page.getByRole("button", {
+    name: /Play the narrated video: A mortgage where nobody asks twice/,
+  });
   await expect(play).toBeVisible();
-  await expect(page.getByRole("button", { name: /Play from chapter: Closing/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Play from chapter: The week before closing/ }),
+  ).toBeVisible();
   expect(gets.filter((path) => path.endsWith(".mp4"))).toEqual([]);
   await play.click();
   const video = page.locator("video");
@@ -183,10 +189,8 @@ test("watch page carries the full transcript", async ({ page }) => {
   await page.goto("./watch/mortgage");
   await expect(page).toHaveTitle("Watch: Buying a home · Solid demos for EDMA members");
   await expect(page.getByRole("heading", { name: "Transcript" })).toBeVisible();
-  await expect(page.locator(".transcript__chapter")).toHaveCount(8);
-  await expect(
-    page.getByText("Thirteen applications. Nine grants. No documents uploaded."),
-  ).toBeVisible();
+  await expect(page.locator(".transcript__chapter")).toHaveCount(7);
+  await expect(page.getByText("like holding a twenty up to the light")).toBeVisible();
 });
 
 test("honesty page reports the runtime mode and the fictional organisations", async ({ page }) => {

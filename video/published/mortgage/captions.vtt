@@ -1,241 +1,265 @@
 WEBVTT
 
 1
-00:00:00.350 --> 00:00:05.711
-This is a mortgage, from the first enquiry to the first payment, rebuilt on Solid.
+00:00:00.350 --> 00:00:05.092
+It's a week before closing, and someone at the lender is calling the borrower's employer.
 
 2
-00:00:05.711 --> 00:00:07.738
-Twelve organisations take part.
+00:00:05.092 --> 00:00:06.743
+They checked the job weeks ago.
 
 3
-00:00:07.738 --> 00:00:11.661
-All of them are fictional, and each has its own application.
+00:00:06.743 --> 00:00:08.448
+Now they have to check it again.
 
 4
-00:00:12.511 --> 00:00:17.362
-Today, each of those organisations collects its own copy of the borrower's documents.
+00:00:09.298 --> 00:00:12.067
+If you work in mortgages, you know that call.
 
 5
-00:00:17.362 --> 00:00:23.012
-Here the borrower, Alex, keeps the data in a pod, and each organisation asks for the part it needs.
+00:00:12.067 --> 00:00:13.483
+And it isn't only jobs.
 
 6
-00:00:23.863 --> 00:00:26.290
-The panel on the right is the Solid Lens.
+00:00:13.483 --> 00:00:23.822
+The lender collects the records, the investor checks them again, the servicer asks for some of them once more, and everyone ends up holding copies they have to protect.
 
 7
-00:00:26.290 --> 00:00:30.315
-It shows every read, every write and every permission as it happens.
+00:00:24.672 --> 00:00:30.576
+Now suppose each record was signed once, by the company that knows it's true, and the borrower kept it.
 
 8
-00:00:31.165 --> 00:00:34.509
-Alex starts with the payroll provider their employer uses.
+00:00:32.030 --> 00:00:39.676
+Alex is buying a house, and has a data vault: a private store online that opens only to the companies Alex says yes to.
 
 9
-00:00:35.359 --> 00:00:40.818
-It signs a statement of employment and income, and writes it to the pod as a verifiable credential.
+00:00:39.676 --> 00:00:42.375
+It's built on Solid, an open web standard.
 
 10
-00:00:41.669 --> 00:00:43.654
-The bank does the same for savings.
+00:00:43.225 --> 00:00:45.308
+The panel on the right shows the vault.
 
 11
-00:00:44.504 --> 00:00:47.138
-And the credit bureau, for a credit summary.
+00:00:45.308 --> 00:00:49.207
+When a company reads something, or gets turned away, you'll see it there.
 
 12
-00:00:47.138 --> 00:00:52.524
-Three issuers, one place, and each record can be checked later without calling the issuer.
+00:00:50.057 --> 00:00:54.602
+Alex asks Ledgerly, the payroll company, to confirm the job and the salary.
 
 13
-00:00:53.374 --> 00:00:54.631
-Now Alex shops around.
+00:00:55.452 --> 00:00:58.798
+Ledgerly signs that record and puts it in the vault.
 
 14
-00:00:54.631 --> 00:01:02.569
-Two lenders ask the same thing: is income at least seven thousand dollars a month, and is the credit score at least six hundred and twenty?
+00:00:58.798 --> 00:01:05.233
+Any lender Alex lets in can check that signature on the spot, like holding a twenty up to the light.
 
 15
-00:01:03.421 --> 00:01:05.431
-The wallet answers with a proof.
+00:01:05.233 --> 00:01:06.842
+No need to call Ledgerly.
 
 16
-00:01:05.431 --> 00:01:08.384
-Each lender learns yes or no, and nothing else.
+00:01:07.694 --> 00:01:10.045
+Alex's bank does the same for savings.
 
 17
-00:01:09.234 --> 00:01:13.806
-This is everything the second lender holds: an answer, and who vouches for it.
+00:01:10.895 --> 00:01:14.186
+And the credit bureau signs a summary of Alex's credit.
 
 18
-00:01:14.656 --> 00:01:18.597
-Alex's offer on a house is accepted, so it is time to apply.
+00:01:15.536 --> 00:01:17.568
+Alex asks two lenders for a quote.
 
 19
-00:01:18.597 --> 00:01:27.926
-The lender asks for access, and the wallet shows what is being asked: which records, for what purpose, until when, and who else will see them.
+00:01:17.568 --> 00:01:19.302
+Both want to know two things.
 
 20
-00:01:28.776 --> 00:01:30.384
-Approving creates a grant.
+00:01:19.302 --> 00:01:22.590
+Does Alex earn at least seven thousand dollars a month?
 
 21
-00:01:30.384 --> 00:01:32.486
-You can see it appear in the Lens.
+00:01:22.590 --> 00:01:25.280
+And is the credit score six twenty or better?
 
 22
-00:01:33.336 --> 00:01:35.888
-The application fills itself in from the pod.
+00:01:26.129 --> 00:01:30.004
+Imagine proving you're over twenty-one without showing your birthday.
 
 23
-00:01:35.888 --> 00:01:37.986
-Every field shows where it came from.
+00:01:30.004 --> 00:01:31.745
+Alex can do that with a salary.
 
 24
-00:01:38.835 --> 00:01:44.608
-Once the lender has six key items, US rules give it three business days to send a Loan Estimate.
+00:01:32.595 --> 00:01:38.159
+Each lender gets a yes it can rely on, because it rests on what Ledgerly and the credit bureau signed.
 
 25
-00:01:45.459 --> 00:01:50.823
-On the lender's side, the loan officer pulls a credit report and runs automated underwriting.
+00:01:39.009 --> 00:01:43.193
+Here's everything one of those lenders, Copperfield, ends up with.
 
 26
-00:01:50.823 --> 00:01:55.437
-The lender's own credit report does not come from the pod, and the Lens says so.
+00:01:43.193 --> 00:01:45.602
+Two yeses, and who stands behind them.
 
 27
-00:01:56.288 --> 00:02:01.147
-The underwriting service reads three credentials at source, and checks each signature.
+00:01:45.602 --> 00:01:50.294
+It never sees the salary or the score, so it doesn't have to protect them.
 
 28
-00:02:01.997 --> 00:02:07.065
-The Loan Estimate arrives in the pod the next day, and Alex confirms they want to go ahead.
+00:01:51.743 --> 00:01:53.887
+Alex picks the other lender, Juniper.
 
 29
-00:02:07.957 --> 00:02:12.659
-The processor orders an appraisal, a title search, a flood check and tax transcripts.
+00:01:53.887 --> 00:02:00.781
+Now Juniper needs the real figures, and it has to say which records, what for, until when, and who else will read them.
 
 30
-00:02:13.509 --> 00:02:16.947
-The appraiser is assigned independently of the lender's sales staff.
+00:02:01.632 --> 00:02:02.886
+Alex approves it.
 
 31
-00:02:16.947 --> 00:02:19.778
-They read the property record and the purchase contract.
+00:02:03.736 --> 00:02:08.594
+Most of the application fills itself in, with income and savings already signed for.
 
 32
-00:02:20.628 --> 00:02:23.632
-They never see Alex's income, savings or credit.
+00:02:08.594 --> 00:02:11.024
+Juniper still pulls its own credit report.
 
 33
-00:02:24.483 --> 00:02:29.002
-The title company reads a name and a contract, and writes its commitment to the pod.
+00:02:11.875 --> 00:02:13.884
+If you buy loans, watch this part.
 
 34
-00:02:29.852 --> 00:02:36.461
-The insurer quotes from property facts already in the pod, and writes evidence of insurance once, for the lender to read.
+00:02:13.884 --> 00:02:19.085
+Castellan is the investor, and it doesn't have to take Juniper's word for Alex's income.
 
 35
-00:02:37.310 --> 00:02:42.065
-A month on, the lender must check employment again, within ten business days of closing.
+00:02:19.935 --> 00:02:23.876
+It reads the same signed records itself, and checks the signatures.
 
 36
-00:02:42.915 --> 00:02:47.155
-That is a fresh credential from the payroll provider, not a phone call.
+00:02:23.876 --> 00:02:27.641
+If anyone had changed a number on the way, the check would fail.
 
 37
-00:02:47.155 --> 00:02:48.767
-The loan is clear to close.
+00:02:29.092 --> 00:02:35.022
+Then come a few weeks of ordinary work: the appraisal, the title search, the insurance.
 
 38
-00:02:49.618 --> 00:02:51.892
-The Closing Disclosure lands in the pod.
+00:02:35.872 --> 00:02:39.778
+Each company reads the one or two records its job needs.
 
 39
-00:02:51.892 --> 00:02:54.451
-Three business days must pass before signing.
+00:02:39.778 --> 00:02:42.847
+None of the three ever sees what Alex earns.
 
 40
-00:02:55.301 --> 00:02:57.533
-At the title company, Alex signs.
+00:02:43.697 --> 00:02:49.191
+Now it's a week before closing, and Juniper has to make sure Alex still has the job.
 
 41
-00:02:57.533 --> 00:02:59.428
-Signed copies go to the pod.
+00:02:49.191 --> 00:02:51.873
+This is where that call normally happens.
 
 42
-00:03:00.278 --> 00:03:02.653
-The deed is recorded with the county.
+00:02:52.723 --> 00:02:55.020
+Instead, Juniper sends one request.
 
 43
-00:03:02.653 --> 00:03:06.377
-Solid plays no part here, because land records are public.
+00:02:55.020 --> 00:03:00.205
+Ledgerly signs a new record from today's payroll, and the old one is cancelled.
 
 44
-00:03:06.377 --> 00:03:07.853
-The Lens says that too.
+00:03:00.205 --> 00:03:01.124
+No phone call.
 
 45
-00:03:08.703 --> 00:03:10.309
-The lender sells the loan.
+00:03:01.124 --> 00:03:03.224
+The underwriter clears the loan.
 
 46
-00:03:10.309 --> 00:03:14.816
-That is between organisations, but the notice to Alex arrives in the pod.
+00:03:04.676 --> 00:03:07.315
+Alex signs, and gets the keys.
 
 47
-00:03:15.666 --> 00:03:18.068
-A new company will collect the payments.
+00:03:08.165 --> 00:03:11.404
+A week later, Juniper sells the loan to Castellan.
 
 48
-00:03:18.068 --> 00:03:23.294
-It asks for three things: contact details, the insurance policy, and a payment account.
+00:03:12.254 --> 00:03:15.783
+A new company, Marigold, starts collecting the payments.
 
 49
-00:03:24.144 --> 00:03:27.305
-The original lender no longer needs Alex's live data.
+00:03:15.783 --> 00:03:21.580
+It reads Alex's contact details, proof of insurance and payment instruction, and that's all.
 
 50
-00:03:28.155 --> 00:03:30.088
-So Alex withdraws its access.
+00:03:22.430 --> 00:03:23.980
+But what about Juniper?
 
 51
-00:03:30.938 --> 00:03:35.002
-When the lender tries to read the bank data again, the pod refuses.
+00:03:23.980 --> 00:03:27.957
+It sold the loan, and it can still open Alex's bank record.
 
 52
-00:03:35.002 --> 00:03:38.581
-The lender keeps the loan file the law requires it to keep.
+00:03:27.957 --> 00:03:29.979
+Alex can see that, and end it.
 
 53
-00:03:38.581 --> 00:03:41.857
-What has ended is its access to Alex's data at source.
+00:03:30.829 --> 00:03:31.692
+One button.
 
 54
-00:03:42.709 --> 00:03:50.441
-This is the whole journey on one page: every organisation, every record, every grant, and what each one never saw.
+00:03:32.542 --> 00:03:34.527
+So what happens if Juniper looks again?
 
 55
-00:03:51.292 --> 00:03:53.140
-Thirteen applications.
+00:03:36.777 --> 00:03:37.769
+It's refused.
 
 56
-00:03:53.140 --> 00:03:54.147
-Nine grants.
+00:03:40.220 --> 00:03:43.344
+Juniper still keeps its loan file, as the law requires.
 
 57
-00:03:54.147 --> 00:03:55.994
-No documents uploaded.
+00:03:43.344 --> 00:03:46.071
+What it loses is the way back into Alex's vault.
 
 58
-00:03:56.845 --> 00:04:00.873
-Everything you saw ran in a browser, on open standards.
+00:03:47.526 --> 00:03:51.810
+The vault kept a log of the whole mortgage: who read what, and when.
 
 59
-00:04:00.873 --> 00:04:07.025
-Try it yourself from the welcome page, or join the EDMA Solid Community of Practice.
+00:03:52.660 --> 00:03:55.484
+Nine organisations were given access.
 
 60
-00:04:07.025 --> 00:04:08.417
-We meet every week.
+00:03:55.484 --> 00:03:57.544
+Alex uploaded no documents.
+
+61
+00:03:58.395 --> 00:04:01.073
+Remember that call, a week before closing?
+
+62
+00:04:01.073 --> 00:04:02.667
+Here, it was one request.
+
+63
+00:04:02.667 --> 00:04:06.621
+The lender and the investor worked from the same signed facts.
+
+64
+00:04:06.621 --> 00:04:09.810
+And Alex decided who could look, and when to stop.
+
+65
+00:04:10.660 --> 00:04:17.666
+The companies here are invented, but the signatures and the refusal are real, and it all runs in your browser.
+
+66
+00:04:17.666 --> 00:04:23.016
+Try it yourself, and come and help shape it at the EDMA Solid Community of Practice.

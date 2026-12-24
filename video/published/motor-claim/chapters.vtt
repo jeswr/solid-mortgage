@@ -1,17 +1,25 @@
 WEBVTT
 
 intro
-00:00:00.000 --> 00:00:15.807
-A bump in a car park
+00:00:00.001 --> 00:00:20.797
+A bump in a parking lot
 
 insurer
-00:00:15.807 --> 00:00:33.964
+00:00:20.797 --> 00:00:42.732
 The insurer
 
 repairer
-00:00:33.964 --> 00:01:00.192
-The repairer
+00:00:42.732 --> 00:01:03.986
+The body shop
+
+estimate
+00:01:03.986 --> 00:01:18.984
+The estimate
 
 revoke
-00:01:00.192 --> 00:01:33.052
-When the job ends, so does the access
+00:01:18.984 --> 00:01:39.795
+When the job's done
+
+ledger
+00:01:39.795 --> 00:01:57.280
+What changed
