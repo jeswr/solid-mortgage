@@ -47,6 +47,7 @@ import { PodRequestError, type World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import { HOLDERS } from "@mortgage/demo-kit/holders";
 import type { OrgSlug } from "@mortgage/demo-kit/registry";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
@@ -55,7 +56,6 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
-import { rememberDeclined, takeBackDeclined, wasDeclined } from "../../declined.ts";
 import { usePodData, useWallet } from "../../runtime.tsx";
 
 const journey = () => import("@mortgage/content/medication-handover/journey");

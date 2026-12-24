@@ -365,7 +365,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Make the payments", target: "fintech-pay" },
     app: "fintech-lender",
-    body: "Press Make the payments: a year passes, with 26 payments of $90.75, one every second Monday. Finchly reports the loan to Quillon and gives Maya a signed repayment record of her own.",
+    body: "Press Make the payments: a year passes, with 26 payments of $90.75, one every second Monday. Finchly reports the loan to Quillon and signs a repayment record for Maya's vault, if she still lets it.",
     chapter: "5 Repaying, and leaving",
     clock: { day: DAY.payoff },
     // Written last, also when Maya has ended Finchly's access and her vault takes no record.

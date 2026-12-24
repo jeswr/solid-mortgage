@@ -6,6 +6,7 @@
  */
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
+import { forgetDeclined } from "@mortgage/demo-kit/declined";
 import type { AppSlug, HolderId, OrgRegistry } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import {
@@ -400,6 +401,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       await tour?.stopRun();
       await opts.runtime.resetDemo?.();
       writeSeen(null);
+      forgetDeclined();
       await tour?.restart();
     }),
     on("lens-popout", () => {

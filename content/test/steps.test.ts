@@ -1,7 +1,8 @@
 // AUTHORED-BY Claude Opus 5.6
 /** The shared way of doing a demo's steps for the visitor (`../steps.ts`), and every demo's table. */
 import type { TourStep } from "@mortgage/demo-kit/contracts";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { businessKybTour } from "../business-kyb/mount.js";
 import { STEPS as KYB } from "../business-kyb/steps.js";
 import { TOUR as KYB_TOUR } from "../business-kyb/tour.js";
@@ -139,5 +140,49 @@ describe("doing a step from a page", () => {
     let asked = 0;
     const answer = async (who: string) => who === "quick" || (who === "slow" && ++asked > 2);
     expect(await stillWaiting(["quick", "slow", "never"], answer, 600)).toEqual(["never"]);
+  });
+});
+
+describe("a permission the visitor declined", () => {
+  const stored = new Map<string, string>();
+  beforeEach(() => {
+    vi.stubGlobal("sessionStorage", {
+      getItem: (key: string) => stored.get(key) ?? null,
+      removeItem: (key: string) => stored.delete(key),
+      setItem: (key: string, value: string) => stored.set(key, value),
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    stored.clear();
+  });
+
+  // "Do them for me" used to approve all three of the medication requests Rosa had just declined.
+  test("is not given for them, until they change their mind", async () => {
+    const run = vi.fn(async () => undefined);
+    const table = { demo: "x", prepare: run, steps: { grants: { day: 1, gives: ["M2"], run } } };
+    rememberDeclined("M2");
+    await expect(playStep(table, "grants", {} as Parameters<typeof playStep>[2])).rejects.toThrow(
+      "declined M2",
+    );
+    expect(run).not.toHaveBeenCalled();
+    takeBackDeclined(["M2"]);
+    await playStep(table, "grants", {} as Parameters<typeof playStep>[2]);
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  test("is named by every step that gives one the wallet lets them decline", () => {
+    const gives = [MEDICATION, KYB, LOAN, MOTOR, LENDING, KYC].map(({ demo, steps }) => [
+      demo,
+      Object.values(steps).flatMap((step) => step.gives ?? []),
+    ]);
+    expect(Object.fromEntries(gives)).toEqual({
+      "business-kyb": ["K1", "K2"],
+      "medication-handover": ["M2", "M3", "M4"],
+      "motor-claim": ["C2"],
+      "reusable-kyc": ["one-time-identity"],
+      "small-business-loan": ["S2", "S3"],
+      "small-dollar-lending": ["L1"],
+    });
   });
 });

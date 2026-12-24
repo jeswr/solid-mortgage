@@ -52,6 +52,7 @@ export const STEPS: DemoSteps = {
       run: checkClaim,
     },
     "repairer-consent": {
+      gives: ["C2"],
       day: DAY.desk,
       done: async (world) => (await readJob(world)) !== undefined,
       run: approveRepairer,

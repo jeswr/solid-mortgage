@@ -279,14 +279,16 @@ function AccessEnded({ approved }: { approved: boolean }) {
 }
 
 /** The report in Alex's vault is not the one this desk read: both versions, above the decision. */
-function ReportChanged({ report }: { report: ReportNow | undefined }) {
+function ReportChanged({ approved, report }: { approved: boolean; report: ReportNow | undefined }) {
   if (report?.state !== "changed") return null;
   return (
     <div className="mc-changed" role="status" data-testid="mc-report-now">
       <strong>Alex has changed the report since we read it.</strong>
       <p>
-        Our damage report rests on the version we read, and our file keeps it. Compare the two
-        before you decide.
+        Our damage report rests on the version we read, and our file keeps it.{" "}
+        {approved
+          ? "We approved the estimate on that version."
+          : "Compare the two before you decide."}
       </p>
       <dl>
         <div>
@@ -446,7 +448,7 @@ export function MotorClaimsDesk() {
     <section className="mc-panel" aria-labelledby="mc-approve">
       <h2 id="mc-approve">{approved ? "Repair estimate, approved" : "Repair estimate"}</h2>
       {ended ? <AccessEnded approved={approved} /> : null}
-      {paid ? null : <ReportChanged report={report} />}
+      {paid ? null : <ReportChanged approved={approved} report={report} />}
       {estimate !== undefined && estimate !== "none" && (approved || !ended) ? (
         <EstimateView review={estimate}>{approval}</EstimateView>
       ) : (

@@ -36,6 +36,7 @@ export const STEPS: DemoSteps = {
     officer: { day: DAY.register, run: issueOfficers },
     ownership: { day: DAY.register, run: issueOwnership },
     "onboarding-consent": {
+      gives: ["K1"],
       day: DAY.onboarding,
       done: (world) => kybGrantInForce(world, "K1"),
       run: approveOnboarding,
@@ -47,6 +48,7 @@ export const STEPS: DemoSteps = {
       run: dueDiligence,
     },
     "disclosed-grant": {
+      gives: ["K2"],
       day: DAY.credit,
       // Withdrawn after the sale is step 11: the access was given and used.
       done: async (world) =>

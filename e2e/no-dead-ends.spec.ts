@@ -235,3 +235,26 @@ test.describe("moving-house", () => {
     expect(await doneSteps(page)).toEqual(["change", "who"]);
   });
 });
+
+// Pressing "Do them for me" used to say yes to everyone Rosa had just said no to.
+test("a request the visitor declined is not approved for them", async ({ page }) => {
+  test.setTimeout(3 * 60_000);
+  const tour = await loadDemoTour("medication-handover");
+  const at = (id: string) => tour.steps.find((step) => step.id === id) as TourStep;
+  await open(page, tour, at("grants"));
+  // The hospital has not discharged Rosa yet: that much may be done for her.
+  await catchUp(page, ["discharge"]);
+  await waitForRuntime(page, { tour: true });
+  const declines = page.getByRole("button", { name: /^Decline / });
+  await expect(declines).toHaveCount(3, { timeout: 60_000 });
+  for (let left = 3; left > 0; left--) await declines.first().click();
+  await expect(page.getByTestId("med-declined")).toBeVisible();
+
+  await open(page, tour, at("dispense"));
+  await doThem(page).click();
+  await page.waitForURL(/step=grants/, { timeout: 60_000 });
+  await expect(page.getByTestId("med-declined")).toBeVisible({ timeout: 60_000 });
+  expect(await doneSteps(page)).not.toContain("grants");
+  const log = await podLogSoon(page, 5_000);
+  expect(log.some((entry) => entry.source === "pod" && entry.path === "/policies/m2")).toBe(false);
+});

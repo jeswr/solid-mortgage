@@ -20,7 +20,7 @@ import {
 } from "@mortgage/data-model";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
-import { type DemoSteps, stillWaiting } from "../steps.js";
+import { type DemoSteps, leaveDeclined, stillWaiting } from "../steps.js";
 import { SKIPPED_IN_CATCH_UP } from "./catch-up.js";
 import { DAY, LOAN } from "./facts.js";
 import { GRANTS, type GrantCode, grantRecords, membersOf } from "./grants.js";
@@ -241,6 +241,15 @@ function sentOnce(world: World): World {
 }
 
 /** The beats of step `id`, in order. */
+/** The steps at which the wallet asks for a permission the visitor can decline, and which. */
+const GIVES: Readonly<Record<string, readonly string[]>> = {
+  "apply-consent": ["G4"],
+  "servicer-connect": ["G8"],
+};
+
+/** Throws when the visitor declined what step `id` would give. */
+export const leaveToVisitor = (id: string): void => leaveDeclined(GIVES[id]);
+
 export const beatsOf = (id: string): readonly Beat[] => JOURNEY.filter((beat) => beat.step === id);
 
 /** Do `beat` in `world`, unless it has happened. */

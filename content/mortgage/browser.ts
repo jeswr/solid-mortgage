@@ -426,7 +426,8 @@ export function stepRunner(
   return (step) => (SKIPPED_IN_CATCH_UP.has(step.id) ? undefined : () => run(step.id));
 
   async function run(step: string): Promise<void> {
-    const { beatsOf, playBeat } = await import("./steps.js");
+    const { beatsOf, leaveToVisitor, playBeat } = await import("./steps.js");
+    leaveToVisitor(step);
     const { dayOne } = await runtime.ready();
     for (const beat of beatsOf(step)) {
       await runtime.setDay(beat.day);

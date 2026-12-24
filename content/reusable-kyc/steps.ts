@@ -12,7 +12,7 @@ import { type DemoSteps, isWatching, oneTimeGrantAs, stillWaiting, watchAs } fro
 import { issuedVersions, stillStanding } from "./attestation.js";
 import { hasStatement, readIdentityFile, recheckStatement } from "./card.js";
 import { DAY, DEMO } from "./facts.js";
-import { oneTimeState, openRequest } from "./grants.js";
+import { ONE_TIME_READ, oneTimeState, openRequest } from "./grants.js";
 import {
   applyWithVerifiedIdentity,
   approveOneTimeRead,
@@ -63,6 +63,7 @@ export const STEPS: DemoSteps = {
       run: (world) => getAttestation(world),
     },
     "card-consent": {
+      gives: [ONE_TIME_READ],
       day: DAY.apply,
       // Open: waiting for Pennant's read. Used: Pennant has read, and Alex allowed only that once.
       done: async (world) => ["open", "used"].includes(await oneTimeState(world)),

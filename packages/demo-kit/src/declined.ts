@@ -1,8 +1,9 @@
 // AUTHORED-BY Claude Opus 5.6
 /**
  * Requests this visitor declined during the tour, by grant code. The wallet has the organisation
- * ask as the visitor arrives at a consent step; after a no it must not ask again by itself.
- * Kept for the tab, and forgotten when the tour starts over (tour-link.ts).
+ * ask as the visitor arrives at a consent step; after a no it must not ask again by itself, and no
+ * step is done for the visitor that would say yes instead (content/steps.ts).
+ * Kept for the tab, and forgotten when the tour starts over.
  */
 const KEY = "wallet:declined";
 

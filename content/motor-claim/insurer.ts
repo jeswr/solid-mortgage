@@ -639,6 +639,11 @@ export async function approveEstimate(
     throw new Error(`Estimate not approved: ${failed.map((check) => check.label).join("; ")}`);
   }
   const bill = splitBill(estimate);
+  // Alex may have ended the access and given it again in the meantime: the log stays in order.
+  const usual = at(world, "15:00").getTime();
+  const approvedAt = new Date(Math.max(usual, (await nextMoment(world)).getTime()));
+  const [then, time] = onMoment(world, approvedAt);
+  const [soon, soonTime] = onMoment(world, minutesAfter(approvedAt, 1));
   await fileCopy(world, PATHS.estimate);
   await sendAndAnswer(world, "repairer", {
     answer: (authorisation) => takeAuthorisation(world, authorisation),
@@ -647,12 +652,12 @@ export async function approveEstimate(
       return job?.acceptedEstimateIri === url ? job : undefined;
     },
     send: () =>
-      send(world, {
+      send(then, {
         from: "insurer",
         kind: MORT.MessageKind_RepairAuthorisation,
         objects: [url],
         summary: `Estimate ${estimate.estimateNumber} approved on claim ${CLAIM_NUMBER}. Wrenfield pays ${usd(bill.insurerUsd)}, the customer pays the ${usd(bill.customerUsd)} deductible.`,
-        time: "15:00",
+        time,
         to: "repairer",
       }),
     slug: slugOfKind(MORT.MessageKind_RepairAuthorisation),
@@ -661,19 +666,19 @@ export async function approveEstimate(
     acceptedEstimate: url,
     log: [
       entry(
-        world,
-        "15:00",
+        then,
+        time,
         "approved",
         `Estimate ${estimate.estimateNumber} approved at ${usd(bill.totalUsd)}. Wrenfield pays ${usd(bill.insurerUsd)}, Alex pays ${usd(bill.customerUsd)}.`,
       ),
       entry(
-        world,
-        "15:01",
+        soon,
+        soonTime,
         "reserve-set",
         `Damage reserve changed from ${usd(FIRST_RESERVE_USD)} to ${usd(bill.insurerUsd)}.`,
       ),
     ],
-    time: "15:02",
+    time: minutesAfter(approvedAt, 2),
   });
   return { checks, claim, estimate };
 }

@@ -35,7 +35,7 @@ import {
 } from "../mortgage/world.js";
 import { addToCaseLog, type LogEntry } from "./case-log.js";
 import { alexUrl } from "./claim.js";
-import { onMoment } from "./clock.js";
+import { minutesAfter, onMoment } from "./clock.js";
 import { estimateLines, splitBill, usd } from "./estimate.js";
 import {
   CLAIM_NUMBER,
@@ -186,13 +186,15 @@ export function takeAuthorisation(
     const message = await readMotorMessage(world, "repairer", authorisationUrl);
     const estimate = [...message.objectIris].find((url) => url === alexUrl(world, PATHS.estimate));
     if (estimate === undefined) throw new Error("the authorisation names no estimate of this job");
-    return writeJob(world, {
+    // Usually 3 PM on the day of the estimate; later when Wrenfield had lost its access for a while.
+    const [then, time] = onMoment(world, minutesAfter(message.published, 1));
+    return writeJob(then, {
       acceptedEstimate: estimate,
       log: [
-        entry(world, "15:01", "approved", message.summary ?? "Estimate approved by Wrenfield."),
-        entry(world, "15:01", "parts", "Parts ordered."),
+        entry(then, time, "approved", message.summary ?? "Estimate approved by Wrenfield."),
+        entry(then, time, "parts", "Parts ordered."),
       ],
-      time: "15:01",
+      time,
     });
   });
 }

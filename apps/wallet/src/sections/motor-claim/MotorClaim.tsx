@@ -38,6 +38,7 @@ import { TOUR } from "@mortgage/content/motor-claim/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -413,7 +414,7 @@ const STATE_TEXT = {
 export function MotorClaimRequests() {
   const requests = usePodData(async (world) => (await journey()).claimRequests(world));
   const { go, state } = useRun();
-  const [declined, setDeclined] = useState(false);
+  const [declined, setDeclined] = useState(() => wasDeclined("C2"));
   // The repairer's first: it is the one answered here, and it stays put once given.
   const rows = [...(requests.data ?? [])].reverse();
   return (
@@ -491,7 +492,10 @@ export function MotorClaimRequests() {
                         type="button"
                         className="button ghost"
                         disabled={state.running}
-                        onClick={() => setDeclined(true)}
+                        onClick={() => {
+                          rememberDeclined("C2");
+                          setDeclined(true);
+                        }}
                       >
                         Decline
                       </button>
@@ -502,9 +506,10 @@ export function MotorClaimRequests() {
                       data-tour="wallet-mc-approve-repairer"
                       disabled={state.running}
                       onClick={() =>
-                        go(async (world) =>
-                          (await journey()).approveRepairer(onDay(world, DAY.desk)),
-                        )
+                        go(async (world) => {
+                          takeBackDeclined(["C2"]);
+                          return (await journey()).approveRepairer(onDay(world, DAY.desk));
+                        })
                       }
                     >
                       {state.running ? "Approving…" : "Approve"}

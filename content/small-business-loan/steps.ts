@@ -44,6 +44,7 @@ export const STEPS: DemoSteps = {
       run: taxComplianceStep,
     },
     apply: {
+      gives: ["S2"],
       day: DAY.apply,
       // Ended after its 30 days: it was given, and used for the decision.
       done: async (world) =>
@@ -61,6 +62,7 @@ export const STEPS: DemoSteps = {
       run: decision,
     },
     monitoring: {
+      gives: ["S3"],
       day: DAY.decision,
       // Withdrawn while the loan is open: given again, as the later steps need it.
       done: async (world) => {

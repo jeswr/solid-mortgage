@@ -49,6 +49,7 @@ export const STEPS: DemoSteps = {
       },
     },
     grants: {
+      gives: ["M2", "M3", "M4"],
       day: DAY.discharge,
       // Approving again gives nothing twice, and finishes access rules a reload cut off. It would
       // undo what Rosa has since withdrawn.

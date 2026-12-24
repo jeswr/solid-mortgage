@@ -20,6 +20,7 @@ import {
 import { TOUR } from "@mortgage/content/small-business-loan/tour";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
 import { type ComplianceItem, defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
@@ -205,8 +206,10 @@ export function LoanRequests() {
   const decided = data?.rows.filter((row) => row.record !== undefined) ?? [];
   const answer = (code: "S2" | "S3", kind: "approved" | "declined" | "again") =>
     go(async (world) => {
+      if (kind !== "declined") takeBackDeclined([code]);
       if (kind === "declined") {
         declined.current.add(code);
+        rememberDeclined(code);
         const { declineLoanRequest } = await import("@mortgage/content/small-business-loan/grants");
         await declineLoanRequest(world, code);
       } else if (kind === "again") {

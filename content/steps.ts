@@ -10,6 +10,7 @@
  */
 
 import type { AppNote, TourStep } from "@mortgage/demo-kit/contracts";
+import { wasDeclined } from "@mortgage/demo-kit/declined";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { createBrowserWorld, PATH_MODE_HEADERS } from "./mortgage/browser.js";
 import type { World } from "./mortgage/world.js";
@@ -29,6 +30,11 @@ export interface DemoStep {
    * the step out of the tour, or reloaded the page while it was being run.
    */
   done?(world: World): Promise<boolean>;
+  /**
+   * The codes of the permissions it gives. One the visitor declined is theirs to change: the step
+   * is then left to them.
+   */
+  readonly gives?: readonly string[];
 }
 
 /** A demo's steps. Leave out a step to look at, and one that nothing later relies on. */
@@ -101,11 +107,18 @@ async function runInBrowser(table: DemoSteps, id: string, runtime: StepRuntime):
   await playStep(table, id, createBrowserWorld({ ...options, fetch: pressed }));
 }
 
+/** Throws when the visitor said no to one of `codes`: nobody says yes for them. */
+export function leaveDeclined(codes: readonly string[] = []): void {
+  const declined = codes.filter(wasDeclined);
+  if (declined.length > 0) throw new Error(`the visitor declined ${declined.join(", ")}`);
+}
+
 /** Do step `id` in `world`, unless it has happened. What a journey test calls for each step. */
 export async function playStep(table: DemoSteps, id: string, world: World): Promise<void> {
   const step = table.steps[id];
   if (step === undefined) throw new Error(`${table.demo} has no way to do step ${id}`);
   if (await step.done?.(world)) return;
+  leaveDeclined(step.gives);
   await step.run(world);
 }
 

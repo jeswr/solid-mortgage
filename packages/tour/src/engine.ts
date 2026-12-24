@@ -763,7 +763,12 @@ export class TourEngine extends EventTarget {
       let el = await button();
       if (this.attempt === attempt) this.waitForAnswer(attempt);
       // A page that has just read the vault again may draw its button afresh while the cursor moves.
-      while (!(await this.cursor.clickElement(el, this.doc))) el = await button();
+      const until = Date.now() + (opts.timeoutMs ?? 10_000);
+      while (!(await this.cursor.clickElement(el, this.doc))) {
+        if (this.current?.id !== step.id) return "no-action";
+        if (Date.now() > until) throw new Error("the page kept drawing its button again");
+        el = await button();
+      }
     } catch (error) {
       this.gaveUp(attempt, "no-button");
       throw error;

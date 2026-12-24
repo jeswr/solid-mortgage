@@ -18,6 +18,7 @@ import { TOUR } from "@mortgage/content/business-kyb/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
@@ -228,8 +229,10 @@ export function KybRequests() {
   const decided = data?.rows.filter((row) => row.record !== undefined) ?? [];
   const answer = (code: KybGrantCode, kind: "approved" | "declined" | "again") =>
     go(async (world) => {
+      if (kind !== "declined") takeBackDeclined([code]);
       if (kind === "declined") {
         declined.current.add(code);
+        rememberDeclined(code);
         const { declineKybRequest } = await import("@mortgage/content/business-kyb/grants");
         await declineKybRequest(world, code);
       } else if (kind === "again") {

@@ -6,6 +6,7 @@
  * top of the decision page): one application decided on the score alone and with cash flow, rule by
  * rule, with the affordability check and what a risk officer would ask before using it.
  */
+
 import { podUrl, statusOf } from "@mortgage/content/mortgage/world";
 import {
   APPLICATION,
@@ -20,6 +21,7 @@ import {
   usd,
 } from "@mortgage/content/small-dollar-lending/facts";
 import { LENDING_GRANTS } from "@mortgage/content/small-dollar-lending/grants";
+import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useEffect, useState } from "react";
@@ -159,7 +161,7 @@ const ASKS = [
 function Apply() {
   const { outcome, reload } = usePodState(loadApply, ["fintech-lender", "maya"]);
   const apply = useAction();
-  const [declined, setDeclined] = useState(false);
+  const [declined, setDeclined] = useState(() => wasDeclined("L1"));
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const ended = view?.access === "ended";
   const granted = view?.access === "open" || ended;
@@ -248,6 +250,7 @@ function Apply() {
             disabled={granted || apply.outcome.state === "running"}
             onClick={() =>
               void apply.run(async () => {
+                takeBackDeclined(["L1"]);
                 const { applyToFinchly } = await journey();
                 await applyToFinchly(await appWorld(DAY.apply));
                 reload();
@@ -265,7 +268,10 @@ function Apply() {
               type="button"
               className="ghost"
               disabled={apply.outcome.state === "running"}
-              onClick={() => setDeclined(true)}
+              onClick={() => {
+                rememberDeclined("L1");
+                setDeclined(true);
+              }}
             >
               Decline
             </button>
