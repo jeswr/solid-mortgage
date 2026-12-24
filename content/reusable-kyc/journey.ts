@@ -14,6 +14,8 @@ import {
   attestationUrl,
   issueAttestation,
   issuedVersions,
+  stillStanding,
+  withdrawVersions,
 } from "./attestation.js";
 import { refreshIdentity, type VerifiedIdentity, verifyIdentity } from "./card.js";
 import {
@@ -99,10 +101,20 @@ export function closeUsedGrant(world: World, time = "10:30") {
 /**
  * Step 6. Alex reports the identity document lost: Alder Bank checks a replacement, signs version
  * n+1 (Alex's wallet stores it in place of the old one) and revokes version n in its status list.
+ * When an earlier press was cut off after the signing, this one only finishes the withdrawal and
+ * returns nothing: the statement Alex holds is already the new one.
  */
-export async function reportDocumentLost(world: World, time = "09:30"): Promise<AttestationIssue> {
+export async function reportDocumentLost(
+  world: World,
+  time = "09:30",
+): Promise<AttestationIssue | undefined> {
   if ((await issuedVersions(world)).length === 0) {
     throw new Error("Alder Bank has issued no attestation to withdraw");
+  }
+  const standing = await stillStanding(world, time);
+  if (standing.length > 0) {
+    await withdrawVersions(world, standing, time);
+    return undefined;
   }
   return issueAttestation(world, time);
 }

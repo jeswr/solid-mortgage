@@ -129,8 +129,35 @@ export interface AttestationIssue {
 }
 
 /**
+ * Versions the bank has replaced but not withdrawn: a page closed between the two writes leaves
+ * the old statement standing. Empty when there is one version, and when all is well.
+ */
+export async function stillStanding(world: World, time: string): Promise<number[]> {
+  const earlier = (await issuedVersions(world)).slice(0, -1);
+  if (earlier.length === 0) return [];
+  const list = await statusListOf(world, BANK);
+  const standing: number[] = [];
+  for (const version of earlier) {
+    const index = await attestationStatusIndex(world, version);
+    if (!(await list.readBit(index, { now: at(world, time) }))) standing.push(version);
+  }
+  return standing;
+}
+
+/** Withdraw each of `versions` in the bank's status list. */
+export async function withdrawVersions(
+  world: World,
+  versions: readonly number[],
+  time: string,
+): Promise<void> {
+  const list = await statusListOf(world, BANK);
+  for (const version of versions)
+    await list.revoke(await attestationStatusIndex(world, version), { now: at(world, time) });
+}
+
+/**
  * Sign version n+1 on the current day, have Alex's wallet store it, record the issuance in the
- * bank's pod, then revoke version n. Alex is never left without a statement that stands.
+ * bank's pod, then revoke version n and any before it that still stands. Alex is never left without a statement that stands.
  */
 export async function issueAttestation(world: World, time: string): Promise<AttestationIssue> {
   const versions = await issuedVersions(world);
@@ -156,8 +183,7 @@ export async function issueAttestation(world: World, time: string): Promise<Atte
   await put(alex, credential.credentialId, credential.body, credential.contentType);
   await recordIssuance(world, BANK, issuanceName(version), credential, time);
   if (previous !== undefined) {
-    const list = await statusListOf(world, BANK);
-    await list.revoke(await attestationStatusIndex(world, previous), { now: at(world, time) });
+    await withdrawVersions(world, await stillStanding(world, time), time);
   }
   return {
     credential,

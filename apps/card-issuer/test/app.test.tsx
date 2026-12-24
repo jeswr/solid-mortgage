@@ -70,6 +70,9 @@ describe("Pennant Card", () => {
       expect(screen.getByTestId("card-screening").textContent).toContain("simulated list");
       expect(screen.getByText(/5 years after the account closes or goes dormant/)).toBeTruthy();
       const liability = screen.getByTestId("card-liability").textContent;
+      // The answer itself is not folded away: it was the last thing a visitor thought to open.
+      const answer = screen.getByText(/^Alder answers for its own checks/);
+      expect(answer.closest("details")).toBeNull();
       expect(liability).toContain("KRS-RA-0042");
       expect(liability).toContain("31 CFR 1020.220(a)(6)");
     });
