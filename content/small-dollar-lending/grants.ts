@@ -35,7 +35,7 @@ import {
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
 import type { AclRule } from "../mortgage/acl.js";
-import { locked } from "../mortgage/grant-lock.js";
+import { locked, withGrantLock } from "../mortgage/grant-lock.js";
 import {
   aclSync,
   endedState,
@@ -43,6 +43,7 @@ import {
   managedAgents,
   membersOf,
   notYetInForce,
+  readAcl,
   writeAclDocument,
 } from "../mortgage/grants.js";
 import {
@@ -567,10 +568,34 @@ export const approveLendingRequest = locked(async function approveLendingRequest
   if (before.some((record) => record.policy === policy && record.state === "active")) {
     // Approved before, but what followed the consent record may not have finished: write the
     // credit-check authorisation and the ACL documents again. A one-time grant is not reopened
-    // (only its first approval opens it), so a failed first approval of one stays closed.
+    // once it has been read; one still registered for its read never was open.
     if (code === "A1" || code === "L1") await writeAuthorisation(world, code, spec.to, time);
-    const acls = await syncLendingAcls(world, notYetInForce(before, [policy]), before);
+    const given = before.find((record) => record.policy === policy);
+    const unread =
+      spec.oneTime === true && given !== undefined && (await readPending(world, given));
+    const acls = await syncLendingAcls(
+      world,
+      notYetInForce(before, [policy]),
+      before,
+      unread ? [policy] : [],
+    );
     return { acls, code, consent: mayaUrl(world, `consents/${slugOf(code)}-given`), policy };
+  }
+  // Registered before anything is on record: a one-time grant on record that is not registered any
+  // more has been read.
+  if (spec.oneTime) {
+    for (const permission of request.permissions) {
+      for (const resource of permission.targetIris) {
+        const response = await fetcher(oneTimeServiceUrl(world), {
+          body: JSON.stringify({ agent: permission.assigneeIri, resource }),
+          headers: { "content-type": "application/json" },
+          method: "POST",
+        });
+        if (!response.ok) {
+          throw new PodRequestError("POST", oneTimeServiceUrl(world), response.status);
+        }
+      }
+    }
   }
   await putResource(
     fetcher,
@@ -597,37 +622,108 @@ export const approveLendingRequest = locked(async function approveLendingRequest
     time,
   );
   if (code === "A1" || code === "L1") await writeAuthorisation(world, code, spec.to, time);
-  if (spec.oneTime) {
-    for (const permission of agreement.permissions) {
-      for (const resource of permission.targetIris) {
-        const response = await fetcher(oneTimeServiceUrl(world), {
-          body: JSON.stringify({ agent: permission.assigneeIri, resource }),
-          headers: { "content-type": "application/json" },
-          method: "POST",
-        });
-        if (!response.ok) {
-          throw new PodRequestError("POST", oneTimeServiceUrl(world), response.status);
-        }
-      }
-    }
-  }
   const after = await lendingGrantRecords(world);
   // Only this approval opens a one-time grant's rule; no later recompute does.
   return { acls: await syncLendingAcls(world, before, after, [policy]), code, consent, policy };
 });
 
-/** The organisation asks and Maya approves, in one step (the issuer pages and the lenders). */
+/** Is Swiftline's one read still registered with the pod runtime? Its read takes this away. */
+async function readPending(world: World, record: LendingGrantRecord): Promise<boolean> {
+  const response = await maya(world)(oneTimeServiceUrl(world));
+  if (!response.ok) throw new PodRequestError("GET", oneTimeServiceUrl(world), response.status);
+  const { grants } = (await response.json()) as { grants: { agent: string; path: string }[] };
+  return [...record.agreement.permissions].some((permission) =>
+    grants.some(
+      ({ agent, path }) =>
+        agent === permission.assigneeIri &&
+        permission.targetIris.has(mayaUrl(world, path.slice(1))),
+    ),
+  );
+}
+
+/** Do Maya's access rules say what her grants on record do, for every resource `record` names? */
+async function rulesWritten(
+  world: World,
+  records: readonly LendingGrantRecord[],
+  record: LendingGrantRecord,
+): Promise<boolean> {
+  const targets = targetsOf(records);
+  for (const target of targetsOf([record])) {
+    if ((await statusOf(maya(world), `${target}.acl`)) !== 200) return false;
+    const agents = (await readAcl(maya(world), `${target}.acl`)).flatMap((rule) => [...rule.agent]);
+    const count = (all: readonly string[], agent: string) =>
+      all.filter((each) => each === agent).length;
+    const wanted = rulesFor(records, targets, target, new Set([record.policy]));
+    const named = wanted.map((rule) => rule.agent);
+    if (named.some((agent) => count(agents, agent) < count(named, agent))) return false;
+  }
+  return true;
+}
+
+/** Is `code` active, with its access rules written? */
+export async function isInForce(world: World, code: LendingGrantCode): Promise<boolean> {
+  const records = await lendingGrantRecords(world);
+  const record = records.find((each) => each.code === code && each.state === "active");
+  return record !== undefined && rulesWritten(world, records, record);
+}
+
+/**
+ * What a one-time grant on record as active has come to: `open` for its read, `used`, or
+ * `unopened` (its approval broke off before the access rule was written, so nobody has read).
+ */
+export async function oneTimeState(
+  world: World,
+  code: LendingGrantCode,
+): Promise<"none" | "open" | "used" | "unopened"> {
+  const records = await lendingGrantRecords(world);
+  const record = records.find((each) => each.code === code && each.state === "active");
+  if (record === undefined) return "none";
+  if (await rulesWritten(world, records, record)) return "open";
+  return (await readPending(world, record)) ? "unopened" : "used";
+}
+
+/**
+ * The organisation asks and Maya approves, in one step (the issuer pages and the lenders). What a
+ * closed page left of an earlier try is finished: a request that waits is not sent again, and an
+ * approval on record gets its access rules.
+ */
 export async function askAndApprove(
   world: World,
   code: LendingGrantCode,
   times: readonly [string, string],
 ): Promise<LendingApproval | undefined> {
-  const active = (await lendingGrantRecords(world)).some(
-    (record) => record.code === code && record.state === "active",
-  );
-  if (active) return undefined;
-  const request = await requestLendingAccess(world, code, times[0]);
+  // Under the lock: an approval that is still running has not broken off.
+  const { active, broken } = await withGrantLock(world, async (held) => {
+    const records = await lendingGrantRecords(held);
+    const record = records.find((each) => each.code === code && each.state === "active");
+    if (record === undefined || (await rulesWritten(held, records, record)))
+      return { active: record, broken: false };
+    return {
+      active: record,
+      broken: LENDING_GRANTS[code].oneTime !== true || (await readPending(held, record)),
+    };
+  });
+  if (active !== undefined && !broken) return undefined;
+  const request =
+    active?.agreement.sourceIri ??
+    (await waitingRequest(world, code)) ??
+    (await requestLendingAccess(world, code, times[0]));
   return approveLendingRequest(world, request, times[1]);
+}
+
+/** A request for `code` in Maya's inbox that no consent record has answered. */
+async function waitingRequest(world: World, code: LendingGrantCode): Promise<string | undefined> {
+  const requests = (await membersOf(maya(world), mayaUrl(world, "inbox/"))).filter((url) =>
+    url
+      .split("/")
+      .at(-1)
+      ?.startsWith(`request-${slugOf(code)}`),
+  );
+  if (requests.length === 0) return undefined;
+  // Once a grant has been given and ended, only a request that no agreement names can be new; the
+  // earlier ones are not told apart, so a new one is sent.
+  const answered = (await lendingGrantRecords(world)).some((record) => record.code === code);
+  return answered ? undefined : requests.at(-1);
 }
 
 /** Is grant `code` active now? */

@@ -9,6 +9,7 @@
  * against the real wasm. Copy lives in `tour.ts`.
  */
 
+import { withGrantLock } from "../mortgage/grant-lock.js";
 import { dateOf, type World } from "../mortgage/world.js";
 import {
   cashFlowUrl,
@@ -28,6 +29,7 @@ import {
   type LoanGrantCode,
   type LoanGrantRecord,
   loanGrant,
+  loanGrantInForce,
   loanPolicyUrl,
   pendingRequest,
   requestLoanAccess,
@@ -56,7 +58,7 @@ export async function publishCashFlowStep(world: World) {
   const day = on(world, DAY.cashFlow);
   await prepareSmallBusinessLoan(day);
   let approval: Awaited<ReturnType<typeof approveLoanRequest>> | undefined;
-  if ((await loanGrant(day, "S1"))?.state !== "active") {
+  if (!(await loanGrantInForce(day, "S1"))) {
     const request = await ensureLoanRequest(day, "S1", "09:00");
     approval = await approveLoanRequest(day, request, "09:02");
   }
@@ -87,7 +89,9 @@ export const withdrawnEarly = (world: World, grant: LoanGrantRecord) =>
 async function askOnce(world: World, code: "S2" | "S3", time: string): Promise<string | undefined> {
   const answered = async () => {
     const grant = await loanGrant(world, code);
-    return grant !== undefined && !(code === "S3" && withdrawnEarly(world, grant));
+    if (grant === undefined || (code === "S3" && withdrawnEarly(world, grant))) return false;
+    // On record, but an approval that broke off gave no access: its request is still open.
+    return grant.state !== "active" || withGrantLock(world, (held) => loanGrantInForce(held, code));
   };
   if (await answered()) return undefined;
   const waiting = await pendingRequest(world, code);

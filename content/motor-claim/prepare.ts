@@ -30,7 +30,9 @@ export function policyUrl(world: Pick<World, "podOrigin">): string {
 
 /** Is the story's starting point already in the pods? */
 export async function isPrepared(world: World): Promise<boolean> {
-  return (await statusOf(world.fetchAs("alex"), policyUrl(world))) === 200;
+  // Wrenfield's own record of the policy it issued is the last thing written.
+  const record = podUrl(world, "insurer", ORG_PATHS.policyIssuance);
+  return (await statusOf(world.fetchAs("insurer"), record)) === 200;
 }
 
 /**

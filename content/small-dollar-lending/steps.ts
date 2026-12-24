@@ -10,23 +10,19 @@ import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { podUrl, statusOf, type World } from "../mortgage/world.js";
 import type { DemoSteps } from "../steps.js";
 import { DAY, DEMO, MAYA } from "./facts.js";
-import {
-  CREDENTIAL_PATHS,
-  DOCUMENT_PATHS,
-  type LendingGrantCode,
-  lendingGrantRecords,
-} from "./grants.js";
+import { DOCUMENT_PATHS, isInForce, type LendingGrantCode, lendingGrantRecords } from "./grants.js";
 import {
   acceptLoan,
   alderDecides,
   applyToFinchly,
   authorisePayout,
   decisionAccess,
+  delivered,
   EXPIRY_DAYS,
   endWhatRanOut,
   finchlyDecides,
+  finishProving,
   makePayments,
-  proveToTwoLenders,
   shareCashFlow,
   shareCreditSummary,
   shareIncome,
@@ -40,10 +36,10 @@ const has = async (world: World, owner: PodOwner, path: string): Promise<boolean
 const stateOf = async (world: World, code: LendingGrantCode) =>
   (await lendingGrantRecords(world)).find((record) => record.code === code)?.state;
 
-/** An issuer's delivery: done once Maya holds the record. Its permission to add it runs out later. */
-const delivery = (path: string, run: (world: World) => Promise<unknown>) => ({
+/** An issuer's delivery: done once it is on file there. Its permission to add it runs out later. */
+const delivery = (code: "S1" | "S2" | "S3" | "S4", run: (world: World) => Promise<unknown>) => ({
   day: DAY.apply,
-  done: (world: World) => has(world, MAYA, path),
+  done: (world: World) => delivered(world, code),
   run,
 });
 
@@ -51,15 +47,18 @@ export const STEPS: DemoSteps = {
   demo: DEMO,
   prepare: prepareSmallDollarLending,
   steps: {
-    identity: delivery(CREDENTIAL_PATHS.identity, verifyIdentity),
-    income: delivery(CREDENTIAL_PATHS.income, shareIncome),
-    "cash-flow": delivery(CREDENTIAL_PATHS.cashFlow, shareCashFlow),
-    "credit-summary": delivery(CREDENTIAL_PATHS.creditSummary, shareCreditSummary),
+    identity: delivery("S1", verifyIdentity),
+    income: delivery("S2", shareIncome),
+    "cash-flow": delivery("S3", shareCashFlow),
+    "credit-summary": delivery("S4", shareCreditSummary),
     prove: {
       day: DAY.apply,
       // Alder's permission is the last thing given, and ends once it has decided.
-      done: async (world) => (await stateOf(world, "A1")) !== undefined,
-      run: proveToTwoLenders,
+      done: async (world) => {
+        const given = await stateOf(world, "A1");
+        return given !== undefined && (given !== "active" || (await isInForce(world, "A1")));
+      },
+      run: finishProving,
     },
     apply: {
       day: DAY.apply,
@@ -91,7 +90,7 @@ export const STEPS: DemoSteps = {
     },
     repayments: {
       day: DAY.payoff,
-      done: (world) => has(world, MAYA, CREDENTIAL_PATHS.repayment),
+      done: (world) => delivered(world, "repayment"),
       run: async (world) => {
         // Each permission that runs out in the year of payments ends on its own day.
         for (const day of EXPIRY_DAYS) await endWhatRanOut({ ...world, day });

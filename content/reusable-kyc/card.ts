@@ -159,7 +159,12 @@ export async function verifyIdentity(
   time: string,
   watch?: (topic: string) => Promise<unknown>,
 ): Promise<VerifiedIdentity> {
-  const body = await readAttestation(world);
+  const body = await readAttestation(world).catch(async (error: unknown) => {
+    // The one read may have been made by a page that closed before the check was on file.
+    const filed = (await readCheck(world)) === undefined ? await statementOnFile(world) : undefined;
+    if (filed === undefined) throw error;
+    return filed;
+  });
   const card = world.fetchAs(CARD);
   const result = await verifyBody(world, body, time);
   if (result.verified) await put(card, statementCopyUrl(world), body, "text/turtle");
@@ -196,6 +201,10 @@ async function statementOnFile(world: World): Promise<string | undefined> {
   const card = world.fetchAs(CARD);
   return (await statusOf(card, url)) === 200 ? readText(card, url) : undefined;
 }
+
+/** Has Pennant filed a statement, checked or not? */
+export const hasStatement = async (world: World): Promise<boolean> =>
+  (await statementOnFile(world)) !== undefined;
 
 export interface IdentityFile {
   /** What the signed statement on file says; absent unless the latest check accepted it. */

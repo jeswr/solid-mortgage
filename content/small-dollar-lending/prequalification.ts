@@ -34,6 +34,7 @@ import {
 import type { OrgSlug, PodOwner } from "@mortgage/demo-kit/registry";
 import type { TierAProofJson, TierAStatement } from "@mortgage/vc-kit";
 import { DataFactory } from "n3";
+import { membersOf } from "../mortgage/grants.js";
 import { writeChallenge } from "../mortgage/prequalification.js";
 import { vcKit } from "../mortgage/vc.js";
 import {
@@ -109,6 +110,9 @@ export function statementLabel(statement: TierAStatement): string {
   if (statement.field === MORT.nsf90Count) return "No returned payments in 90 days";
   return `${statement.field} ${statement.op} ${statement.bound}`;
 }
+
+/** What Maya's answer is called in a lender's inbox. */
+const PRESENTATION_SLUG = "prequalification";
 
 export interface LendingChallenge {
   readonly type: "PrequalificationChallenge";
@@ -212,12 +216,32 @@ export async function presentProofs(world: World, lender: PrequalifyingLender): 
   const inbox = podUrl(world, lender, "inbox/");
   const response = await maya(inbox, {
     body: JSON.stringify(presentation),
-    headers: { "content-type": "application/json", slug: "prequalification" },
+    headers: { "content-type": "application/json", slug: PRESENTATION_SLUG },
     method: "POST",
   });
   const location = response.headers.get("location");
   if (!response.ok || location === null) throw new PodRequestError("POST", inbox, response.status);
   return new URL(location, inbox).href;
+}
+
+/** Maya's answer to the lender's open challenge, if it is in the inbox and nobody has read it. */
+export async function unreadPresentation(
+  world: World,
+  lender: PrequalifyingLender,
+): Promise<string | undefined> {
+  const fetcher = world.fetchAs(lender);
+  if ((await statusOf(fetcher, challengeUrl(world, lender))) !== 200) return undefined;
+  const { nonce } = JSON.parse(
+    await readText(fetcher, challengeUrl(world, lender), "application/json"),
+  ) as LendingChallenge;
+  for (const url of await membersOf(fetcher, podUrl(world, lender, "inbox/"))) {
+    if (!url.split("/").at(-1)?.startsWith(PRESENTATION_SLUG)) continue;
+    const answer = JSON.parse(await readText(fetcher, url, "application/json")) as {
+      nonce?: string;
+    };
+    if (answer.nonce === nonce) return url;
+  }
+  return undefined;
 }
 
 export interface LendingQuote {

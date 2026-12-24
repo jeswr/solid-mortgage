@@ -23,6 +23,7 @@ import {
 } from "@mortgage/data-model";
 import type { OrgSlug, PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
+import { membersOf } from "../mortgage/grants.js";
 import { readMessage, shareInOwnPod } from "../mortgage/messages.js";
 import {
   at,
@@ -30,7 +31,6 @@ import {
   postResource,
   putResource,
   readDataset,
-  statusOf,
   type World,
   webid,
 } from "../mortgage/world.js";
@@ -47,13 +47,15 @@ export interface LendingDelivery {
   readonly inReplyTo?: string;
 }
 
+/** What a message of `kind` is called in the inbox it lands in. */
+const slugOf = (kind: MessageKindIri) => kind.slice(kind.lastIndexOf("-") + 1).toLowerCase();
+
 /** Append a delivery to the recipient's inbox. Returns the message URL the server assigned. */
 export async function send(world: World, delivery: LendingDelivery): Promise<string> {
-  const slug = delivery.kind.slice(delivery.kind.lastIndexOf("-") + 1).toLowerCase();
   const url = await postResource(
     world.fetchAs(delivery.from),
     podUrl(world, delivery.to, "inbox/"),
-    slug,
+    slugOf(delivery.kind),
     (iri) =>
       buildInboxMessage({
         actor: webid(world, delivery.from),
@@ -73,6 +75,22 @@ export async function send(world: World, delivery: LendingDelivery): Promise<str
     text: delivery.summary,
   });
   return url;
+}
+
+/** The message of `kind` about `object` in `owner`'s inbox, if one has landed. */
+export async function messageAbout(
+  world: World,
+  owner: LendingDelivery["to"],
+  kind: MessageKindIri,
+  object: string,
+): Promise<string | undefined> {
+  const slug = slugOf(kind);
+  for (const url of await membersOf(world.fetchAs(owner), podUrl(world, owner, "inbox/"))) {
+    if (!url.split("/").at(-1)?.startsWith(slug)) continue;
+    const message = await readMessage(world, owner, url);
+    if (message.messageKind === kind && message.objectIris.has(object)) return url;
+  }
+  return undefined;
 }
 
 export type ScoringLender = "fintech-lender" | "bank";
@@ -176,16 +194,20 @@ export async function inquireScore(
 ): Promise<CreditReport> {
   const fetcher = world.fetchAs(lender);
   const existing = reportUrl(world, lender);
-  // Quillon knows whether it already answered; the lender may read the report only once shared.
-  if ((await statusOf(world.fetchAs("bureau"), existing)) !== 200) {
-    const inquiry = await send(world, {
-      from: lender,
-      kind: MORT.MessageKind_ScoreInquiry,
-      objects: [mayaUrl(world, AUTHORISATIONS[AUTHORISATION_OF[lender]])],
-      summary: `Credit score request for loan ${LOAN.loanNumber}, with Maya's authorisation`,
-      time: times[0],
-      to: "bureau",
-    });
+  // Quillon's delivery is the last thing its answer writes; the lender may read the report by then.
+  if ((await messageAbout(world, lender, MORT.MessageKind_ScoreDelivery, existing)) === undefined) {
+    const authorisation = mayaUrl(world, AUTHORISATIONS[AUTHORISATION_OF[lender]]);
+    // An inquiry that a closed page left unanswered is answered, not sent a second time.
+    const inquiry =
+      (await messageAbout(world, "bureau", MORT.MessageKind_ScoreInquiry, authorisation)) ??
+      (await send(world, {
+        from: lender,
+        kind: MORT.MessageKind_ScoreInquiry,
+        objects: [authorisation],
+        summary: `Credit score request for loan ${LOAN.loanNumber}, with Maya's authorisation`,
+        time: times[0],
+        to: "bureau",
+      }));
     await bureauAnswers(world, inquiry, times[1]);
   }
   return new CreditReport(existing, await readDataset(fetcher, existing), DataFactory);

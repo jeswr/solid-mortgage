@@ -28,7 +28,7 @@ import type { HolderId } from "@mortgage/demo-kit/holders";
 import type { OrgSlug } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
 import type { AclRule } from "../mortgage/acl.js";
-import { locked } from "../mortgage/grant-lock.js";
+import { locked, withGrantLock } from "../mortgage/grant-lock.js";
 import {
   aclSync,
   endGrantInOrder,
@@ -137,7 +137,10 @@ export interface KybGrantRecord {
 
 // --- Requests ---------------------------------------------------------------------------------
 
-/** The bank's open request in the holder's inbox, if one is there and not yet answered. */
+/**
+ * The bank's open request in the holder's inbox, if one is there and not yet answered. A request
+ * whose approval broke off before its access rules were written is still open.
+ */
 export async function pendingRequest(
   world: World,
   code: KybGrantCode,
@@ -146,9 +149,12 @@ export async function pendingRequest(
   const inbox = holderUrl(world, PATHS.inbox);
   if ((await statusOf(holder, inbox)) !== 200) return undefined;
   // A request an agreement on record names as its source has been answered.
-  const answered = new Set(
-    (await kybGrantRecords(world)).map((record) => record.agreement.sourceIri),
-  );
+  const records = await kybGrantRecords(world);
+  const answered = new Set(records.map((record) => record.agreement.sourceIri));
+  const given = records.find((record) => record.code === code && record.state === "active");
+  // Under the lock: an approval that is still running is not one that broke off.
+  if (given !== undefined && !(await withGrantLock(world, (held) => kybGrantInForce(held, code))))
+    answered.delete(given.agreement.sourceIri);
   for (const url of await membersOf(holder, inbox)) {
     if (!url.split("/").pop()?.startsWith(`request-${code.toLowerCase()}`)) continue;
     if (answered.has(url)) continue;

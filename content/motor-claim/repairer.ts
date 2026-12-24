@@ -47,7 +47,7 @@ import {
   WORKSHOP_LOG,
 } from "./facts.js";
 import { findClaimRequest, motorPolicyUrl, readGrantNotice, requestClaimGrant } from "./grants.js";
-import { answerMotorOnce, readMotorMessage, send } from "./messages.js";
+import { answerMotorOnce, messageIn, readMotorMessage, send, slugOfKind } from "./messages.js";
 import { PHOTO_TYPE } from "./photos.js";
 
 export const jobUrl = (world: Pick<World, "podOrigin">): string =>
@@ -273,7 +273,12 @@ export async function fileInvoice(world: World): Promise<RepairInvoice> {
   const invoice = build(url);
   if ((await readJob(world))?.completed === true) return invoice;
   await putResource(world.fetchAs("repairer"), build(ownCopyUrl(world, "invoice")));
-  if (await createOnce(world, invoice)) {
+  // Filed by a page that closed before it told Wrenfield: tell it now.
+  const completion = slugOfKind(MORT.MessageKind_RepairCompletion);
+  if (
+    (await createOnce(world, invoice)) ||
+    (await messageIn(world, "insurer", completion)) === undefined
+  ) {
     await send(world, {
       from: "repairer",
       kind: MORT.MessageKind_RepairCompletion,

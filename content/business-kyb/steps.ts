@@ -8,7 +8,7 @@
 
 import type { World } from "../mortgage/world.js";
 import type { DemoSteps } from "../steps.js";
-import { readCddRecord, readDealFile, readReview } from "./banks.js";
+import { dealIsFiled, readDealFile, readEnded, readRating, readReview } from "./banks.js";
 import { DAY, DEMO } from "./facts.js";
 import { type KybGrantCode, kybGrantInForce, kybGrantRecords } from "./grants.js";
 import {
@@ -27,9 +27,6 @@ import { prepareBusinessKyb } from "./register.js";
 const state = async (world: World, code: KybGrantCode) =>
   (await kybGrantRecords(world)).find((record) => record.code === code)?.state;
 
-/** Brackenridge has read the records and filed the ownership record it relies on. */
-const lenderFiled = async (world: World) => (await readDealFile(world)).held !== undefined;
-
 export const STEPS: DemoSteps = {
   demo: DEMO,
   prepare: prepareBusinessKyb,
@@ -45,26 +42,35 @@ export const STEPS: DemoSteps = {
     },
     "due-diligence": {
       day: DAY.onboarding,
-      done: async (world) => (await readCddRecord(world)) !== undefined,
+      // The rating follows the due diligence record.
+      done: async (world) => (await readRating(world)) !== undefined,
       run: dueDiligence,
     },
     "disclosed-grant": {
       day: DAY.credit,
       // Withdrawn after the sale is step 11: the access was given and used.
       done: async (world) =>
-        (await lenderFiled(world)) &&
+        (await dealIsFiled(world)) &&
         ((await kybGrantInForce(world, "K2")) || (await readReview(world)) !== undefined),
       run: approveCredit,
     },
     "ownership-change": { day: DAY.sale, run: recordSale },
     "both-banks": {
       day: DAY.sale,
-      done: async (world) => (await readDealFile(world)).before !== undefined,
+      // The record before is put aside first, then the new one is filed and the deal sheet follows.
+      done: async (world) => {
+        const { before, held } = await readDealFile(world);
+        if (before === undefined || held?.signed?.getTime() === before.signed?.getTime())
+          return false;
+        return dealIsFiled(world);
+      },
       run: dealPage,
     },
     revoke: {
       day: DAY.sale,
-      done: async (world) => (await state(world, "K2")) === "revoked",
+      // Brackenridge notes the date once it is refused.
+      done: async (world) =>
+        (await state(world, "K2")) === "revoked" && (await readEnded(world)) !== undefined,
       run: (world) => endAccess(world, "K2"),
     },
   },

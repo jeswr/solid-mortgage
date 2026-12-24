@@ -4,7 +4,7 @@
  * is looked at.
  */
 
-import { statusOf, type World } from "../mortgage/world.js";
+import type { World } from "../mortgage/world.js";
 import type { DemoSteps } from "../steps.js";
 import { cashFlowVersions } from "./cash-flow.js";
 import { DAY, DEMO } from "./facts.js";
@@ -22,7 +22,7 @@ import {
 } from "./journey.js";
 import { readAssessment, readCovenantTest, readKeptCopies } from "./lender.js";
 import { prepareSmallBusinessLoan } from "./prepare.js";
-import { taxCredentialUrl } from "./tax.js";
+import { taxVersions } from "./tax.js";
 
 const state = async (world: World, code: LoanGrantCode) => (await loanGrant(world, code))?.state;
 const has = async (record: Promise<unknown>) => (await record) !== undefined;
@@ -39,8 +39,8 @@ export const STEPS: DemoSteps = {
     },
     "tax-compliance": {
       day: DAY.tax,
-      done: async (world) =>
-        (await statusOf(world.fetchAs("northwind"), taxCredentialUrl(world))) === 200,
+      // The state's own record of the credential follows it.
+      done: async (world) => (await taxVersions(world)).length > 0,
       run: taxComplianceStep,
     },
     apply: {

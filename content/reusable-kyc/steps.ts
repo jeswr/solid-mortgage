@@ -6,12 +6,13 @@
  * counts, and asking twice is only refused twice.
  */
 
+import { statusListUrl } from "../mortgage/issuers.js";
 import type { World } from "../mortgage/world.js";
-import { type DemoSteps, oneTimeGrantAs, stillWaiting, watchAs } from "../steps.js";
+import { type DemoSteps, isWatching, oneTimeGrantAs, stillWaiting, watchAs } from "../steps.js";
 import { issuedVersions, stillStanding } from "./attestation.js";
-import { readIdentityFile, recheckStatement } from "./card.js";
+import { hasStatement, readIdentityFile, recheckStatement } from "./card.js";
 import { DAY, DEMO } from "./facts.js";
-import { oneTimeState } from "./grants.js";
+import { oneTimeState, openRequest } from "./grants.js";
 import {
   applyWithVerifiedIdentity,
   approveOneTimeRead,
@@ -24,13 +25,20 @@ import {
 
 /** Pennant asks and Alex's wallet approves, as the page does by way of the wallet. */
 async function consent(world: World): Promise<void> {
-  const request = await applyWithVerifiedIdentity(world);
+  // A request that a closed page left unanswered is answered, not sent a second time.
+  const request = (await openRequest(world)) ?? (await applyWithVerifiedIdentity(world));
   await approveOneTimeRead(world, request, oneTimeGrantAs(world, "alex"));
 }
 
 /** Pennant reads and checks. A statement that does not pass is not filed, and is a failed step. */
 async function check(world: World): Promise<void> {
-  const { result } = await checkVerifiedIdentity(world, undefined, watchAs(world, "card-issuer"));
+  const watch = watchAs(world, "card-issuer");
+  const { check: checked, claims } = await readIdentityFile(world);
+  if (claims !== undefined) return watch(statusListUrl(world, "bank"));
+  // Read, but the page closed before anything was filed: Pennant has to ask for another read.
+  const nothingFiled = checked === undefined && !(await hasStatement(world));
+  if (nothingFiled && (await oneTimeState(world)) === "used") await consent(world);
+  const { result } = await checkVerifiedIdentity(world, undefined, watch);
   if (!result.verified)
     throw new Error(result.errors[0]?.message ?? "Pennant could not accept the statement");
 }
@@ -62,7 +70,10 @@ export const STEPS: DemoSteps = {
     },
     "card-verify": {
       day: DAY.apply,
-      done: async (world) => (await readIdentityFile(world)).claims !== undefined,
+      // Pennant files its check, then asks to be told when Alder's list changes.
+      done: async (world) =>
+        (await readIdentityFile(world)).claims !== undefined &&
+        (await isWatching(world, "card-issuer", statusListUrl(world, "bank"))),
       run: check,
     },
     "used-up": {

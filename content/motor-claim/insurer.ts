@@ -33,7 +33,6 @@ import { DataFactory } from "n3";
 import { withGrantLock } from "../mortgage/grant-lock.js";
 import { membersOf } from "../mortgage/grants.js";
 import { checkAtSource, digestOf } from "../mortgage/issuers.js";
-import { answerOrAwait } from "../mortgage/messages.js";
 import { refusalOf } from "../mortgage/reads.js";
 import {
   at,
@@ -57,7 +56,7 @@ import {
   motorPolicyUrl,
   requestClaimGrant,
 } from "./grants.js";
-import { send } from "./messages.js";
+import { send, sendAndAnswer, slugOfKind } from "./messages.js";
 import { PHOTO_TYPE } from "./photos.js";
 import { readJob, takeAuthorisation, takeReferral } from "./repairer.js";
 
@@ -127,12 +126,13 @@ export async function reportClaim(world: World): Promise<ClaimCase> {
   // Nothing to report yet: a visitor who skipped the start would get an open claim about nothing.
   if ((await statusOf(world.fetchAs("alex"), alexUrl(world, PATHS.incident))) !== 200)
     throw new Error(NOT_STARTED);
-  if ((await motorGrant(world, "C1"))?.state !== "active") {
+  // Without a claim record the approval may have broken off before its access rules: finish it.
+  if (existing === undefined || (await motorGrant(world, "C1"))?.state !== "active") {
     const request =
       (await findClaimRequest(world, "C1")) ?? (await requestClaimGrant(world, "C1", "09:30"));
     await withGrantLock(world, async (held) => {
       // Another tab may have approved it while this one waited for the lock.
-      if ((await motorGrant(held, "C1"))?.state === "active") return;
+      if (existing !== undefined && (await motorGrant(held, "C1"))?.state === "active") return;
       await approveClaimGrant(held, request, "09:32");
     });
   }
@@ -488,19 +488,19 @@ export async function checkClaim(world: World): Promise<DeskReview> {
 
 /** Refer the job to Anvil; resolves once Anvil has asked Alex for grant C2. */
 async function referToRepairer(world: World, damageReport: string): Promise<string> {
-  const referral = await send(world, {
-    from: "insurer",
-    kind: MORT.MessageKind_RepairReferral,
-    objects: [damageReport],
-    summary: `Repair referral for claim ${CLAIM_NUMBER}: ask the policyholder for the damage report and the photos.`,
-    time: "10:25",
-    to: "repairer",
-  });
-  return answerOrAwait(world, {
-    answer: () => takeReferral(world, referral),
-    claimant: "repairer",
+  return sendAndAnswer(world, "repairer", {
+    answer: (referral) => takeReferral(world, referral),
     look: () => findClaimRequest(world, "C2"),
-    messageUrl: referral,
+    send: () =>
+      send(world, {
+        from: "insurer",
+        kind: MORT.MessageKind_RepairReferral,
+        objects: [damageReport],
+        summary: `Repair referral for claim ${CLAIM_NUMBER}: ask the policyholder for the damage report and the photos.`,
+        time: "10:25",
+        to: "repairer",
+      }),
+    slug: slugOfKind(MORT.MessageKind_RepairReferral),
   });
 }
 
@@ -560,22 +560,22 @@ export async function approveEstimate(
   }
   const bill = splitBill(estimate);
   await fileCopy(world, PATHS.estimate);
-  const authorisation = await send(world, {
-    from: "insurer",
-    kind: MORT.MessageKind_RepairAuthorisation,
-    objects: [url],
-    summary: `Estimate ${estimate.estimateNumber} approved on claim ${CLAIM_NUMBER}. Wrenfield pays ${usd(bill.insurerUsd)}, the customer pays the ${usd(bill.customerUsd)} deductible.`,
-    time: "15:00",
-    to: "repairer",
-  });
-  await answerOrAwait(world, {
-    answer: () => takeAuthorisation(world, authorisation),
-    claimant: "repairer",
+  await sendAndAnswer(world, "repairer", {
+    answer: (authorisation) => takeAuthorisation(world, authorisation),
     look: async () => {
       const job = await readJob(world);
       return job?.acceptedEstimateIri === url ? job : undefined;
     },
-    messageUrl: authorisation,
+    send: () =>
+      send(world, {
+        from: "insurer",
+        kind: MORT.MessageKind_RepairAuthorisation,
+        objects: [url],
+        summary: `Estimate ${estimate.estimateNumber} approved on claim ${CLAIM_NUMBER}. Wrenfield pays ${usd(bill.insurerUsd)}, the customer pays the ${usd(bill.customerUsd)} deductible.`,
+        time: "15:00",
+        to: "repairer",
+      }),
+    slug: slugOfKind(MORT.MessageKind_RepairAuthorisation),
   });
   const claim = await writeCase(world, {
     acceptedEstimate: url,

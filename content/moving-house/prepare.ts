@@ -44,7 +44,9 @@ const on = (world: World, day: number): World => ({ ...world, day });
 
 /** Is the story's starting point already in the pods? */
 export async function isPrepared(world: World): Promise<boolean> {
-  return (await statusOf(world.fetchAs("alex"), addressUrl(world))) === 200;
+  // The description of the address is the last thing written.
+  const url = podUrl(world, "alex", ADDRESS_PRODUCT_PATH);
+  return (await statusOf(world.fetchAs("alex"), url)) === 200;
 }
 
 /** The deed and the mortgage in the county's public register, and Alex's recording receipt. */

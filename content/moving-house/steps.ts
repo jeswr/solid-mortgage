@@ -22,11 +22,19 @@ import {
   isGrantNotice,
   tellHolder,
 } from "./grants.js";
-import { fromVault, READ_ON_GRANT, readCopy, takeChange, takeGrantNotice } from "./holders.js";
+import {
+  fromVault,
+  licenceIsCurrent,
+  READ_ON_GRANT,
+  readCopy,
+  takeChange,
+  takeGrantNotice,
+} from "./holders.js";
 import {
   approveWhoShouldKnow,
   correctUnit,
   holderLooks,
+  productIsCurrent,
   revokeBank,
   saveNewAddress,
   stateUpdatesLicence,
@@ -63,8 +71,10 @@ async function approve(world: World): Promise<void> {
 /** Has `holder` taken in Alex's correction, or found that it no longer may? */
 async function tookCorrection(world: World, holder: Holder): Promise<boolean> {
   const copy = await readCopy(world, holder);
+  if (copy === undefined || copy.invalidatedAt !== undefined) return true;
   return (
-    copy === undefined || copy.invalidatedAt !== undefined || sameAddress(copy.address, NEW_ADDRESS)
+    sameAddress(copy.address, NEW_ADDRESS) &&
+    (holder !== "state" || (await licenceIsCurrent(world, "11:05")))
   );
 }
 
@@ -100,6 +110,7 @@ export const STEPS: DemoSteps = {
       day: DAY.moved,
       done: async (world) =>
         (await holderGrants(world)).length === HOLDERS.length &&
+        (await productIsCurrent(world)) &&
         all((holder) => tookUp(world, holder)),
       run: approve,
     },
@@ -121,7 +132,7 @@ export const STEPS: DemoSteps = {
       day: DAY.moved,
       done: async (world) => {
         const bank = (await holderGrants(world)).find((record) => record.code === codeOf("bank"));
-        return bank?.state === "revoked";
+        return bank?.state === "revoked" && productIsCurrent(world);
       },
       run: (world) => revokeBank(world),
     },

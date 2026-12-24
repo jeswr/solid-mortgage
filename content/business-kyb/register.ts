@@ -86,9 +86,9 @@ async function ensureContainer(
   url: string,
   rules: Parameters<typeof aclDataset>[2],
 ): Promise<void> {
-  if ((await statusOf(fetcher, url)) === 200) return;
-  await put(fetcher, url, "", "text/turtle");
-  if (rules.length > 0) {
+  if ((await statusOf(fetcher, url)) !== 200) await put(fetcher, url, "", "text/turtle");
+  // Asked for on its own: a page closed between the two leaves a container without its rules.
+  if (rules.length > 0 && (await statusOf(fetcher, `${url}.acl`)) !== 200) {
     await put(fetcher, `${url}.acl`, await aclTurtle(aclDataset(owner, url, rules)), "text/turtle");
   }
 }

@@ -11,7 +11,7 @@ import { statusOf, type World } from "../mortgage/world.js";
 import type { DemoSteps } from "../steps.js";
 import { dispensingChecks } from "./checks.js";
 import { DAY, DEMO, HOLDER } from "./facts.js";
-import { type MedCode, medGrants } from "./grants.js";
+import { type MedCode, medGrants, tellIfUntold, wasTold } from "./grants.js";
 import {
   approveSharing,
   changePharmacy,
@@ -53,7 +53,11 @@ export const STEPS: DemoSteps = {
       // Approving again gives nothing twice, and finishes access rules a reload cut off. It would
       // undo what Rosa has since withdrawn.
       done: (world) => withdrawn(world, ["M2", "M3", "M4"]),
-      run: (world) => approveSharing(world),
+      run: async (world) => {
+        const { given } = await approveSharing(world);
+        for (const code of ["M2", "M3", "M4"] as const)
+          if (!given.includes(code)) await tellIfUntold(world, code, "14:30");
+      },
     },
     dispense: {
       day: DAY.discharge,
@@ -88,9 +92,11 @@ export const STEPS: DemoSteps = {
     },
     revoke: {
       day: DAY.changePharmacy,
-      done: (world) => withdrawn(world, ["M2"]),
+      done: async (world) =>
+        (await withdrawn(world, ["M2"])) && (await wasTold(world, "M2", "withdrawn")),
       run: async (world) => {
-        await changePharmacy(world);
+        if (await withdrawn(world, ["M2"])) await tellIfUntold(world, "M2", "10:15");
+        else await changePharmacy(world);
         // The pharmacy's back office reads the notice and is refused. Only the vault's log says so,
         // so there is nothing to ask for: leave it the moment that takes before the page changes.
         await new Promise((resolve) => setTimeout(resolve, 1_500));

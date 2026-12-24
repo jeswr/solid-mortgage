@@ -23,7 +23,6 @@ import { AccessRequest, type ClaimCase, type RepairInvoice } from "@mortgage/dat
 import { DataFactory } from "n3";
 import { withGrantLock } from "../mortgage/grant-lock.js";
 import { membersOf } from "../mortgage/grants.js";
-import { answerOrAwait } from "../mortgage/messages.js";
 import { refusalOf } from "../mortgage/reads.js";
 import { readDataset, statusOf, type World } from "../mortgage/world.js";
 import { alexUrl, type ClaimFileView, readClaimFile } from "./claim.js";
@@ -33,6 +32,7 @@ import {
   approveClaimGrant,
   CLAIM_CODES,
   findClaimRequest,
+  GRANT_NOTICE_PREFIX,
   type GrantRecord,
   isMotorCode,
   type MotorCode,
@@ -42,6 +42,7 @@ import {
   withdrawMotorGrant,
 } from "./grants.js";
 import { readInsurerCase, settleClaim } from "./insurer.js";
+import { sendAndAnswer } from "./messages.js";
 import { prepareMotorClaim } from "./prepare.js";
 import { closeJob, fileInvoice, readJob, recordPayment, takeGrantNotice } from "./repairer.js";
 
@@ -96,21 +97,22 @@ export async function claimRequests(world: World): Promise<ClaimRequest[]> {
  */
 export async function approveRepairer(world: World): Promise<ClaimCase> {
   // Under the grant lock, so another tab's approval is seen before this one approves again.
-  const approved = await withGrantLock(world, async (held) => {
-    if ((await motorGrant(held, "C2")) !== undefined) return false;
+  await withGrantLock(world, async (held) => {
+    const grant = await motorGrant(held, "C2");
+    // On record but without a job, the approval may have broken off before its access rules.
+    if (grant !== undefined && (grant.state !== "active" || (await readJob(held)) !== undefined))
+      return;
     const request = await findClaimRequest(held, "C2");
     if (request === undefined) throw new Error("Anvil has not asked for access yet");
     await approveClaimGrant(held, request, "11:00");
-    return true;
   });
   const job = await readJob(world);
-  if (!approved && job !== undefined) return job;
-  const notice = await noticeOfGrant(world, "C2", "11:00");
-  return answerOrAwait(world, {
-    answer: () => takeGrantNotice(world, notice),
-    claimant: "repairer",
+  if (job !== undefined) return job;
+  return sendAndAnswer(world, "repairer", {
+    answer: (notice) => takeGrantNotice(world, notice),
     look: () => readJob(world),
-    messageUrl: notice,
+    send: () => noticeOfGrant(world, "C2", "11:00"),
+    slug: `${GRANT_NOTICE_PREFIX}c2`,
   });
 }
 

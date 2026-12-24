@@ -15,6 +15,7 @@ import {
   ADDRESS_PRODUCT_PATH,
   addressUrl,
   approveHolders,
+  codeOf,
   HOLDERS,
   type Holder,
   holderGrants,
@@ -131,9 +132,24 @@ export function holderLooks(
   return firstLook(world, holder, holder === "county" ? "10:50" : "10:55");
 }
 
-/** Alex withdraws one organisation's standing grant; the data product description follows. */
+/** Does the data product description list the agreements in force, and no other? */
+export async function productIsCurrent(world: World): Promise<boolean> {
+  const url = podUrl(world, "alex", ADDRESS_PRODUCT_PATH);
+  const product = new DataProduct(url, await readDataset(world.fetchAs("alex"), url), DataFactory);
+  const active = (await holderGrants(world)).filter((record) => record.state === "active");
+  return (
+    active.length === product.policies.size &&
+    active.every((record) => product.policies.has(record.policy))
+  );
+}
+
+/**
+ * Alex withdraws one organisation's standing grant; the data product description follows. Pressed
+ * again after a reload between the two, it only brings the description up to date.
+ */
 export async function withdrawAddressGrant(world: World, holder: Holder): Promise<string[]> {
-  const acls = await withdrawHolder(world, holder, "16:40");
+  const record = (await holderGrants(world)).find(({ code }) => code === codeOf(holder));
+  const acls = record?.state === "revoked" ? [] : await withdrawHolder(world, holder, "16:40");
   await refreshProduct(world, "16:41");
   return acls;
 }

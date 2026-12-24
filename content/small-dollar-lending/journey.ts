@@ -38,7 +38,7 @@ import {
   type World,
   webid,
 } from "../mortgage/world.js";
-import { inquireScore, send } from "./exchange.js";
+import { inquireScore, messageAbout, send } from "./exchange.js";
 import {
   APPLICATION,
   CASH_FLOW,
@@ -70,6 +70,7 @@ import {
   type LendingGrantCode,
   lendingGrantRecords,
   mayaUrl,
+  oneTimeState,
   wasUsed,
   withdrawLendingGrant,
 } from "./grants.js";
@@ -79,7 +80,10 @@ import {
   type LendingQuote,
   openChallenge,
   PREQUALIFYING_LENDERS,
+  type PrequalifyingLender,
   presentProofs,
+  readQuote,
+  unreadPresentation,
   verifyQuote,
 } from "./prequalification.js";
 
@@ -109,23 +113,37 @@ export async function openVault(world: World): Promise<VaultView> {
 
 // --- Steps 2 to 5: the issuers -------------------------------------------------------------------
 
+/** What each issuer files last about its delivery to Maya: its record of it (`issued/`). */
+export const LAST_ISSUED = Object.freeze({
+  S1: ["idv", "maya-identity"],
+  S2: ["payroll", "maya-employment-income-anchor"],
+  S3: ["bank", "maya-returned-payments-anchor"],
+  S4: ["bureau", "maya-credit-summary"],
+  repayment: ["fintech-lender", "maya-repayment-history"],
+} as const satisfies Readonly<Record<string, readonly [PodOwner, string]>>);
+
+/** Has an issuer delivered in full: the record, its anchors and what it keeps of them? */
+export function delivered(world: World, delivery: keyof typeof LAST_ISSUED): Promise<boolean> {
+  const [issuer, record] = LAST_ISSUED[delivery];
+  return has(world, issuer, podUrl(world, issuer, `issued/${record}`));
+}
+
 /** One issuer's slot is asked for and approved, then the credential (and its anchors) written. */
 async function deliver(
   world: World,
-  code: LendingGrantCode,
-  path: string,
+  code: "S1" | "S2" | "S3" | "S4",
   times: readonly [string, string, string],
   issue: () => Promise<void>,
 ): Promise<boolean> {
   await askAndApprove(world, code, [times[0], times[1]]);
-  if (await has(world, MAYA, mayaUrl(world, path))) return false;
+  if (await delivered(world, code)) return false;
   await issue();
   return true;
 }
 
 /** Step 2. Trueline Identity checks Maya once and writes an identity credential to her pod. */
 export function verifyIdentity(world: World): Promise<boolean> {
-  return deliver(world, "S1", CREDENTIAL_PATHS.identity, ["09:00", "09:02", "09:05"], async () => {
+  return deliver(world, "S1", ["09:00", "09:02", "09:05"], async () => {
     await issueToMaya(world, {
       claims: {
         address: PERSON.address,
@@ -146,7 +164,7 @@ export function verifyIdentity(world: World): Promise<boolean> {
 
 /** Step 3. Ledgerly states Maya's income, and signs the anchor of its hidden value. */
 export function shareIncome(world: World): Promise<boolean> {
-  return deliver(world, "S2", CREDENTIAL_PATHS.income, ["09:20", "09:22", "09:25"], async () => {
+  return deliver(world, "S2", ["09:20", "09:22", "09:25"], async () => {
     const credential = await issueToMaya(world, {
       claims: {
         employer: { name: EMPLOYMENT.employerName },
@@ -175,7 +193,7 @@ export function shareIncome(world: World): Promise<boolean> {
 
 /** Step 4. Alder Bank summarises Maya's account, and anchors the score and the returned payments. */
 export function shareCashFlow(world: World): Promise<boolean> {
-  return deliver(world, "S3", CREDENTIAL_PATHS.cashFlow, ["09:40", "09:42", "09:45"], async () => {
+  return deliver(world, "S3", ["09:40", "09:42", "09:45"], async () => {
     const credential = await issueToMaya(world, {
       claims: {
         accountLast4: CASH_FLOW.accountLast4,
@@ -217,27 +235,21 @@ export function shareCashFlow(world: World): Promise<boolean> {
 
 /** Step 5. Quillon adds its view: a score of 612 from a thin file. */
 export function shareCreditSummary(world: World): Promise<boolean> {
-  return deliver(
-    world,
-    "S4",
-    CREDENTIAL_PATHS.creditSummary,
-    ["10:00", "10:02", "10:05"],
-    async () => {
-      await issueToMaya(world, {
-        claims: {
-          creditScoreValue: CREDIT.creditScoreValue,
-          kind: "credit-score-credential",
-          totalMonthlyDebtUsd: CREDIT.totalMonthlyDebtUsd,
-        },
-        issuer: "bureau",
+  return deliver(world, "S4", ["10:00", "10:02", "10:05"], async () => {
+    await issueToMaya(world, {
+      claims: {
+        creditScoreValue: CREDIT.creditScoreValue,
         kind: "credit-score-credential",
-        path: CREDENTIAL_PATHS.creditSummary,
-        record: "maya-credit-summary",
-        time: "10:05",
-        validDays: VALID_DAYS.credit,
-      });
-    },
-  );
+        totalMonthlyDebtUsd: CREDIT.totalMonthlyDebtUsd,
+      },
+      issuer: "bureau",
+      kind: "credit-score-credential",
+      path: CREDENTIAL_PATHS.creditSummary,
+      record: "maya-credit-summary",
+      time: "10:05",
+      validDays: VALID_DAYS.credit,
+    });
+  });
 }
 
 // --- Step 6 --------------------------------------------------------------------------------------
@@ -254,17 +266,29 @@ export async function proveToTwoLenders(world: World): Promise<LendingQuote[]> {
   return quotes;
 }
 
+/** Step 6 after a page closed in the middle of it: only what is still missing is done. */
+export async function finishProving(world: World): Promise<void> {
+  for (const lender of PREQUALIFYING_LENDERS)
+    if ((await readQuote(world, lender)) === undefined) await prequalify(world, lender);
+  await authoriseAlderCheck(world);
+}
+
 /** Step 6's proofs and quotes. Grants nothing, so the wallet may run it outside its grant queue. */
 export async function prequalifyWithBoth(world: World): Promise<LendingQuote[]> {
   const quotes: LendingQuote[] = [];
-  for (const [index, lender] of PREQUALIFYING_LENDERS.entries()) {
-    await openChallenge(world, lender);
-    const presentation = await presentProofs(world, lender);
-    const quote = await verifyQuote(world, lender, presentation, index === 0 ? "10:20" : "10:22");
-    if (!quote.qualified) throw new Error(`${lender}: ${quote.errors.join("; ")}`);
-    quotes.push(quote);
-  }
+  for (const lender of PREQUALIFYING_LENDERS) quotes.push(await prequalify(world, lender));
   return quotes;
+}
+
+async function prequalify(world: World, lender: PrequalifyingLender): Promise<LendingQuote> {
+  // An answer the lender has not looked at yet, left by a page that closed, still counts.
+  const answer = await unreadPresentation(world, lender);
+  if (answer === undefined) await openChallenge(world, lender);
+  const presentation = answer ?? (await presentProofs(world, lender));
+  const time = lender === PREQUALIFYING_LENDERS[0] ? "10:20" : "10:22";
+  const quote = await verifyQuote(world, lender, presentation, time);
+  if (!quote.qualified) throw new Error(`${lender}: ${quote.errors.join("; ")}`);
+  return quote;
 }
 
 /** Step 6's grant: A1, so Quillon may answer Alder's credit check and Alder may deliver into `loans/alder/`. */
@@ -599,7 +623,7 @@ export async function alderDecides(world: World): Promise<string | undefined> {
   const score = report.scores[0];
   if (score === undefined) throw new Error("Quillon's report holds no score");
   const approved = score.score >= POLICY.bureauMinimumScore;
-  if (!approved) {
+  if (!approved && !(await has(world, MAYA, notice))) {
     await putResource(
       fetcher,
       buildAdverseActionNotice({
@@ -655,10 +679,13 @@ export interface PayoutOutcome {
 export async function authorisePayout(world: World): Promise<PayoutOutcome> {
   const instruction = mayaUrl(world, DOCUMENT_PATHS.payoutInstruction);
   if (await has(world, "payout", receiptUrl(world))) {
-    // Paid, but the page may have closed before the wallet recorded the end.
+    // Paid, but the page may have closed before Finchly was told, or the wallet recorded the end.
+    const confirmation = await confirmPayout(world);
     await recordPayoutUsed(world);
-    return { instruction, receipt: receiptUrl(world) };
+    return { confirmation, instruction, receipt: receiptUrl(world) };
   }
+  // Swiftline opened the instruction and the page closed before it paid: it has to ask again.
+  if ((await oneTimeState(world, "L2")) === "used") await recordPayoutUsed(world);
   if (!(await has(world, MAYA, instruction))) {
     await putResource(
       maya(world),
@@ -700,17 +727,26 @@ export async function swiftlinePays(world: World): Promise<PayoutOutcome> {
       name: "Payout receipt",
     }),
   );
+  const confirmation = await confirmPayout(world);
+  await recordPayoutUsed(world);
+  return { confirmation, instruction, receipt };
+}
+
+/** Swiftline lets Finchly read the receipt and tells it so, once. Returns the message. */
+async function confirmPayout(world: World): Promise<string> {
+  const receipt = receiptUrl(world);
+  const kind = MORT.MessageKind_PayoutConfirmation;
+  const told = await messageAbout(world, "fintech-lender", kind, receipt);
+  if (told !== undefined) return told;
   await shareInOwnPod(world, "payout", "payouts/fl-2048", ["fintech-lender"]);
-  const confirmation = await send(world, {
+  return send(world, {
     from: "payout",
-    kind: MORT.MessageKind_PayoutConfirmation,
+    kind,
     objects: [receipt],
-    summary: `Loan ${LOAN.loanNumber}: ${usd(read.amountUsd)} paid out to the card ending ${read.accountLast4}`,
+    summary: `Loan ${LOAN.loanNumber}: ${usd(LOAN.amountFinancedUsd)} paid out to the card ending ${PAYOUT.accountLast4}`,
     time: "14:46",
     to: "fintech-lender",
   });
-  await recordPayoutUsed(world);
-  return { confirmation, instruction, receipt };
 }
 
 /**
@@ -809,7 +845,7 @@ export function endWhatRanOut(world: World): Promise<LendingGrantCode[]> {
  * L3) and keeps its pointer.
  */
 export async function makePayments(world: World): Promise<boolean> {
-  if (await has(world, MAYA, mayaUrl(world, CREDENTIAL_PATHS.repayment))) return false;
+  if (await delivered(world, "repayment")) return false;
   await applyLendingExpiries(world, "09:00");
   const start = dateOf(world, DAY.apply);
   const end = dateOf(world, DAY.payoff);
@@ -835,14 +871,16 @@ export async function makePayments(world: World): Promise<boolean> {
     }),
   );
   await shareInOwnPod(world, "fintech-lender", "loans/fl-2048-furnishing", ["bureau"]);
-  await send(world, {
-    from: "fintech-lender",
-    kind: MORT.MessageKind_RepaymentFurnishing,
-    objects: [furnishing],
-    summary: `Loan ${LOAN.loanNumber} paid in full, every payment on time: reported to Quillon`,
-    time: "09:07",
-    to: "bureau",
-  });
+  const kind = MORT.MessageKind_RepaymentFurnishing;
+  if ((await messageAbout(world, "bureau", kind, furnishing)) === undefined)
+    await send(world, {
+      from: "fintech-lender",
+      kind,
+      objects: [furnishing],
+      summary: `Loan ${LOAN.loanNumber} paid in full, every payment on time: reported to Quillon`,
+      time: "09:07",
+      to: "bureau",
+    });
   await quillonFiles(world, furnishing);
   // The credential is written last: its issuance record ends the step.
   await issueToMaya(world, {

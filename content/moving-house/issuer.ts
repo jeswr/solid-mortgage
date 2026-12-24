@@ -110,6 +110,33 @@ export async function readIssuance(world: World, version: number): Promise<Crede
   return new CredentialPointer(url, await readDataset(world.fetchAs(STATE), url), DataFactory);
 }
 
+/** Versions the state has replaced but not revoked: an issue was cut off between the two writes. */
+export async function stillValid(world: World, time: string): Promise<number[]> {
+  const versions = await issuedVersions(world);
+  const [latest, earlier] = [versions.at(-1), versions.slice(0, -1)];
+  if (latest === undefined || earlier.length === 0) return [];
+  // Seen from a day before the latest issue: the list of that day is no longer there to be read.
+  if ((await readIssuance(world, latest)).asOf.getTime() > at(world, time).getTime()) return [];
+  const list = await stateStatusList(world);
+  const valid: number[] = [];
+  for (const version of earlier) {
+    const index = await licenceStatusIndex(world, version);
+    if (!(await list.readBit(index, { now: at(world, time) }))) valid.push(version);
+  }
+  return valid;
+}
+
+/** Revoke each of `versions` in the state's status list. */
+export async function revokeVersions(
+  world: World,
+  versions: readonly number[],
+  time: string,
+): Promise<void> {
+  const list = await stateStatusList(world);
+  for (const version of versions)
+    await list.revoke(await licenceStatusIndex(world, version), { now: at(world, time) });
+}
+
 export interface LicenceIssue {
   readonly version: number;
   readonly credential: IssuedCredential;
@@ -120,7 +147,7 @@ export interface LicenceIssue {
 /**
  * Sign licence version n+1 for `address`, write it to Alex's `identity/driver-licence` (the state
  * may write there under Alex's grant H1, or Alex's wallet writes it during set-up), record the
- * issuance, then revoke version n. The order matters: Alex is never left without a valid licence.
+ * issuance, then revoke version n and any before it that is still valid. The order matters: Alex is never left without a valid licence.
  */
 export async function issueLicence(
   world: World,
@@ -180,7 +207,7 @@ export async function issueLicence(
     }),
   );
   if (previous !== undefined) {
-    await list.revoke(await licenceStatusIndex(world, previous), { now: at(world, options.time) });
+    await revokeVersions(world, await stillValid(world, options.time), options.time);
   }
   return { credential, version, ...(previous === undefined ? {} : { revoked: previous }) };
 }

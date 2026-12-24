@@ -426,6 +426,19 @@ export interface KeptOwnership {
   readonly signed: Date | undefined;
 }
 
+/** Does the deal sheet rest on the signed record on file? A page closed while filing leaves a gap. */
+export async function dealIsFiled(world: World): Promise<boolean> {
+  const lender = world.fetchAs("business-lender");
+  const held = podUrl(world, "business-lender", HELD_PATH);
+  const url = dealUrl(world);
+  if ((await statusOf(lender, url)) !== 200 || (await statusOf(lender, held)) !== 200) return false;
+  const deal = new CredentialPointer(url, await readDataset(lender, url), DataFactory);
+  return deal.sha256 === digestOf(await readText(lender, held));
+}
+
+/** Brackenridge's note that its access ended, if it was ever refused. */
+export const readEnded = (world: World) => readNote(world, "business-lender", ENDED_PATH);
+
 /**
  * Record which ownership credential (by digest) the deal sheet rests on, in Brackenridge's pod,
  * with the signed record itself; the one it replaces is kept beside it.
@@ -465,7 +478,8 @@ export async function recordDealSource(
  * not opened, so a new owner must be identified first (31 CFR 1010.230(b)).
  */
 async function reviewAtLender(world: World, sheet: DealSheet, time: string): Promise<void> {
-  const before = await readKept(world, HELD_PATH);
+  // Cut off while filing the new record, the one the deal sheet was built on is the one before.
+  const before = await readKept(world, (await dealIsFiled(world)) ? HELD_PATH : PREVIOUS_PATH);
   if (before === undefined) return;
   const known = new Set(
     before.owners.filter((owner) => owner.bps >= THRESHOLD_BPS).map((owner) => owner.name),
@@ -518,7 +532,7 @@ export async function keptDeal(world: World, time = "16:05"): Promise<KeptDeal |
   if (held === undefined) return undefined;
   const ends = accessEnds(world, "business-lender", DAY.credit);
   const expired = dateOf(world, world.day).getTime() >= ends.getTime();
-  let ended = await readNote(world, "business-lender", ENDED_PATH);
+  let ended = await readEnded(world);
   if (ended === undefined) {
     await putResource(
       world.fetchAs("business-lender"),
@@ -532,7 +546,7 @@ export async function keptDeal(world: World, time = "16:05"): Promise<KeptDeal |
         name: expired ? "Access ended" : "Access withdrawn",
       }),
     );
-    ended = await readNote(world, "business-lender", ENDED_PATH);
+    ended = await readEnded(world);
   }
   if (ended === undefined) return undefined;
   const before = await readKept(world, PREVIOUS_PATH);

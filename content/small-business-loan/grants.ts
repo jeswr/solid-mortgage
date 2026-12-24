@@ -36,13 +36,14 @@ import type { OrgSlug } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
 import { type KybGrantRecord, kybGrantRecords } from "../business-kyb/grants.js";
 import { type AclRule, aclDataset, aclTurtle, SIGNED_IN_APPEND } from "../mortgage/acl.js";
-import { locked } from "../mortgage/grant-lock.js";
+import { locked, withGrantLock } from "../mortgage/grant-lock.js";
 import {
   aclSync,
   endGrantInOrder,
   managedAgents,
   membersOf,
   notYetInForce,
+  readAcl,
   writeAclDocument,
 } from "../mortgage/grants.js";
 import {
@@ -53,7 +54,6 @@ import {
   put,
   putResource,
   readDataset,
-  readText,
   remove,
   statusOf,
   type World,
@@ -198,8 +198,8 @@ export async function loanGrant(
 export async function ensureInbox(world: World): Promise<void> {
   const holder = world.fetchAs(HOLDER);
   const inbox = holderUrl(world, PATHS.inbox);
-  if ((await statusOf(holder, inbox)) === 200) return;
-  await put(holder, inbox, "", "text/turtle");
+  if ((await statusOf(holder, inbox)) !== 200) await put(holder, inbox, "", "text/turtle");
+  if ((await statusOf(holder, `${inbox}.acl`)) === 200) return;
   await put(
     holder,
     `${inbox}.acl`,
@@ -208,7 +208,10 @@ export async function ensureInbox(world: World): Promise<void> {
   );
 }
 
-/** The organisation's open request in the inbox, if one is there and not yet answered. */
+/**
+ * The organisation's open request in the inbox, if one is there and not yet answered. A request
+ * whose approval broke off before its access rules were written is still open.
+ */
 export async function pendingRequest(
   world: World,
   code: LoanGrantCode,
@@ -216,7 +219,12 @@ export async function pendingRequest(
   const holder = world.fetchAs(HOLDER);
   const inbox = holderUrl(world, PATHS.inbox);
   if ((await statusOf(holder, inbox)) !== 200) return undefined;
-  const answered = new Set((await grantRecords(world)).map((record) => record.agreement.sourceIri));
+  const records = await grantRecords(world);
+  const answered = new Set(records.map((record) => record.agreement.sourceIri));
+  const given = records.find((record) => record.code === code && record.state === "active");
+  // Under the lock: an approval that is still running is not one that broke off.
+  if (given !== undefined && !(await withGrantLock(world, (held) => loanGrantInForce(held, code))))
+    answered.delete(given.agreement.sourceIri);
   for (const url of await membersOf(holder, inbox)) {
     if (!url.split("/").pop()?.startsWith(`request-${code.toLowerCase()}`)) continue;
     if (answered.has(url)) continue;
@@ -237,16 +245,24 @@ export async function declineLoanRequest(world: World, code: LoanGrantCode): Pro
  * writes? A page closed half-way through an approval leaves the first without the second.
  */
 export async function loanGrantInForce(world: World, code: LoanGrantCode): Promise<boolean> {
-  if ((await loanGrant(world, code))?.state !== "active") return false;
+  const records = await grantRecords(world);
+  const policy = loanPolicyUrl(world, code);
+  if (records.find((record) => record.policy === policy)?.state !== "active") return false;
   const { permissions, to } = LOAN_GRANTS[code];
   const last = permissions
     .flatMap((permission) => permission.paths)
     .sort()
     .at(-1);
   const holder = world.fetchAs(HOLDER);
-  const url = `${holderUrl(world, last)}.acl`;
-  if ((await statusOf(holder, url)) !== 200) return false;
-  return (await readText(holder, url)).includes(webid(world, to));
+  const target = holderUrl(world, last);
+  if ((await statusOf(holder, `${target}.acl`)) !== 200) return false;
+  // Two grants may let the same organisation at one record: a rule each.
+  const agent = webid(world, to);
+  const rules = await readAcl(holder, `${target}.acl`);
+  return (
+    rules.filter((rule) => rule.agent.has(agent)).length >=
+    rulesFor(records, target).filter((rule) => rule.agent === agent).length
+  );
 }
 
 /** The organisation asks: an ODRL request appended to Northwind's inbox. Returns its URL. */

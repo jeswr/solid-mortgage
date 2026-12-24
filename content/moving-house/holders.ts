@@ -45,7 +45,13 @@ import {
   RECEIPT_PATH,
   readNotice,
 } from "./grants.js";
-import { issuedVersions, issueLicence, readIssuance } from "./issuer.js";
+import {
+  issuedVersions,
+  issueLicence,
+  readIssuance,
+  revokeVersions,
+  stillValid,
+} from "./issuer.js";
 
 /** Where each organisation keeps its copy, in its own pod. */
 export const COPY_PATHS: Readonly<Record<Holder, string>> = Object.freeze({
@@ -161,9 +167,14 @@ export async function readFile(world: World, holder: Holder): Promise<AddressFil
   };
 }
 
-/** Keep the record being replaced as the next numbered version. */
+/** Keep the record being replaced as the next numbered version, once. */
 async function archive(world: World, holder: Holder, old: AddressRecord): Promise<void> {
-  const n = (await earlierCopies(world, holder)).length + 1;
+  const earlier = await earlierCopies(world, holder);
+  const last = earlier.at(-1);
+  // Kept already, by a read that was cut off before the new copy replaced it.
+  if (last?.modified.getTime() === old.modified.getTime() && sameAddress(last.address, old.address))
+    return;
+  const n = earlier.length + 1;
   await putResource(
     world.fetchAs(holder),
     buildAddressRecord({
@@ -379,9 +390,22 @@ export async function takeChange(
   return { address, holder, status: 200, ...(licence === undefined ? {} : { licence }) };
 }
 
+/** Is Alex's licence as new as the state's copy of the address, with no version before it valid? */
+export async function licenceIsCurrent(world: World, time: string): Promise<boolean> {
+  const latest = (await issuedVersions(world)).at(-1);
+  const copy = await readCopy(world, "state");
+  if (latest === undefined || copy?.generatedAt === undefined) return false;
+  const issued = await readIssuance(world, latest);
+  return (
+    issued.asOf.getTime() >= copy.generatedAt.getTime() &&
+    (await stillValid(world, time)).length === 0
+  );
+}
+
 /**
  * Re-issue Alex's licence for `address` unless the latest version was issued after the state last
- * read the address (then it already carries it). Returns the new version, or `undefined`.
+ * read the address (then it already carries it, and only an earlier version left valid by an
+ * issue that was cut off is revoked). Returns the new version, or `undefined`.
  */
 export async function updateLicence(
   world: World,
@@ -393,7 +417,10 @@ export async function updateLicence(
   const copy = await readCopy(world, "state");
   if (latest !== undefined && copy?.generatedAt !== undefined) {
     const issued = await readIssuance(world, latest);
-    if (issued.asOf.getTime() >= copy.generatedAt.getTime()) return undefined;
+    if (issued.asOf.getTime() >= copy.generatedAt.getTime()) {
+      await revokeVersions(world, await stillValid(world, time), time);
+      return undefined;
+    }
   }
   return (await issueLicence(world, address, { time, writer })).version;
 }

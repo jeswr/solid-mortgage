@@ -208,7 +208,9 @@ export async function endAccess(
   world: World,
   code: KybGrantCode = "K2",
 ): Promise<{ acls: string[]; kept?: KeptDeal; reread: Reread }> {
-  const acls = await withdrawKybGrant(world, code, "16:00");
+  const record = (await kybGrantRecords(world)).find((each) => each.code === code);
+  // Withdrawn already, by a page that closed before the bank was refused: only that is left.
+  const acls = record?.state === "revoked" ? [] : await withdrawKybGrant(world, code, "16:00");
   const reread = await rereadOwnership(world, KYB_GRANTS[code].to, "16:05");
   const kept = code === "K2" && reread.status !== 200 ? await keptDeal(world, "16:05") : undefined;
   return { acls, reread, ...(kept === undefined ? {} : { kept }) };
