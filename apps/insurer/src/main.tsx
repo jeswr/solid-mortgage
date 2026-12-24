@@ -3,7 +3,7 @@ import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-500.css";
 import "@fontsource/dm-sans/latin-700.css";
 import "./app.css";
-import { trackTourContext } from "@mortgage/content/mortgage/browser";
+import { stepRunner, trackTourContext } from "@mortgage/content/mortgage/browser";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
 import {
   isMotorClaimPage,
@@ -55,7 +55,7 @@ mountDemo({
     ? movingHouseTour(STEP_RUNTIME)
     : motorClaim
       ? motorClaimTour(STEP_RUNTIME)
-      : mortgageTour(),
+      : mortgageTour(stepRunner({ actsAs: "insurer", note, podFetch, ready, setDay })),
 }).catch((error: unknown) => console.error("the Lens did not mount", error));
 
 createRoot(root).render(

@@ -285,7 +285,9 @@ export function describe(model: LensModel, rec: Received): Sentence {
           meta,
         );
       }
-      if (model.isSetUp(rec)) {
+      // Only the holder's places are known to be empty: an organisation's own file may have a body
+      // that the log does not describe.
+      if (model.isSetUp(rec) && (onHolder || e.path.endsWith("/"))) {
         return sentence(
           "write",
           "pod",

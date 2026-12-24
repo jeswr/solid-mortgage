@@ -1,6 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 import "./app.css";
-import { trackTourContext } from "@mortgage/content/mortgage/browser";
+import { stepRunner, trackTourContext } from "@mortgage/content/mortgage/browser";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
 import { ORGS } from "@mortgage/content/orgs";
 import {
@@ -55,7 +55,9 @@ startPods(APP).then(
       lens: lending ? smallDollarLens() : mortgageLens(),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-      tour: lending ? smallDollarTour(STEP_RUNTIME) : mortgageTour(),
+      tour: lending
+        ? smallDollarTour(STEP_RUNTIME)
+        : mortgageTour(stepRunner({ actsAs: "bureau", note, podFetch, ready, setDay })),
     });
   },
   (error: unknown) => console.error("bureau: the pods did not start", error),

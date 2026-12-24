@@ -12,6 +12,7 @@ import {
   COUNTED_FROM,
   describe,
   describeRules,
+  listWords,
   possessive,
   refusalReason,
   revokeCaveat,
@@ -23,8 +24,8 @@ import { chipIcon, icon } from "./icons.js";
 import { computeTotals, endFacts, type LedgerTotals } from "./ledger.js";
 import { LEDGER_CSS, type LedgerTab, type LedgerViewOptions, renderLedger } from "./ledger-view.js";
 import { LensMap } from "./map.js";
-import { isDenied, isOk, isPod, LensModel, type Received } from "./model.js";
-import { localName, nodeOf, podRelative } from "./paths.js";
+import { isDenied, isOk, isPod, LensModel, type PartyView, type Received } from "./model.js";
+import { isAclPath, localName, nodeOf, podRelative } from "./paths.js";
 import { LENS_CSS } from "./styles.js";
 import type {
   LensConfig,
@@ -143,6 +144,20 @@ function saveDetailChoice(open: boolean): void {
 }
 
 const DO_THEM = "Do them for me";
+const RESTART = "Restart the demo";
+/** Why "Do it for me" did not work, in plain words. Each is followed by the way on. */
+const STUCK_TEXT: Record<NonNullable<LensStep["stuck"]>, string> = {
+  "no-answer": "The button was pressed, but the step has not happened.",
+  "no-button": "This step's button is not on the page, or cannot be pressed.",
+  refused: "The vault refused a request that this step needs.",
+};
+const STUCK_WHY =
+  "Something it relies on may have changed: a permission withdrawn, for example. Restart the demo to put everything back.";
+const UNDER_WAY = {
+  body: "This page belongs to a different one, so your place is kept.",
+  link: "Back to your step",
+  title: "You are in the middle of a demo",
+};
 const doingEarlier = (title: string) => [
   h("b", {}, "Doing the earlier steps for you: "),
   `${title}…`,
@@ -151,6 +166,32 @@ const earlierText = (left: number) =>
   left === 1
     ? "This step follows on from an earlier one that has not happened yet."
     : `This step follows on from ${left} earlier ones that have not happened yet.`;
+/** How many of the records an organisation did not open are named at once. */
+const NOT_OPENED = 5;
+const ACTING = "Doing it for you…";
+/** What to press in this step, by the name its button has. */
+const pressText = (label: string) => `Press “${label}”.`;
+
+/**
+ * A step's text in two parts for a phone's bar, which has room for only some of it: the story, which
+ * may be cut short, and what to do, which may not. A sentence that only says to press the button
+ * is left out of the story: the button is named beside it.
+ */
+export function barText(st: Pick<LensStep, "actionLabel" | "body">): {
+  story: string;
+  todo: string;
+} {
+  const sentences = (st.body ?? "").split(/(?<=[.?!])\s+(?=[A-Z])/);
+  if (st.actionLabel !== undefined) {
+    const told = sentences.filter((text) => !/^Press [^,;:]+\.$/.test(text));
+    return { story: told.join(" "), todo: pressText(st.actionLabel) };
+  }
+  const last = sentences.at(-1) ?? "";
+  return /^(Look|Open|Compare|Read) /.test(last)
+    ? { story: sentences.slice(0, -1).join(" "), todo: last }
+    : { story: sentences.join(" "), todo: "" };
+}
+
 /** Said beside the links to other demos: they tell one story, but nothing passes between them. */
 const FRESH_START = "Each demo starts from its own fresh copy of the records.";
 
@@ -162,6 +203,8 @@ export class SolidLens extends HTMLElement {
   private steps: TimelineStep[] = [];
   /** The tour is over and this stands where its steps were. */
   private end: LensEnd | null = null;
+  /** Another demo is under way, and this page is not in it: where to go back to. */
+  private underWay: { href: string } | null = null;
   private tab: Exclude<LensView, "ledger" | "examiner"> = "step";
   private pinned: Pinned | null = null;
   private selection: Selection = null;
@@ -174,8 +217,8 @@ export class SolidLens extends HTMLElement {
   private livePending: { rec: Received; sentence: Sentence }[] = [];
   private mql: MediaQueryList | undefined;
   private reducedMql: MediaQueryList | undefined;
-  /** The visitor opened the holder's own reads: keep them open as entries arrive. */
-  private ownOpen = false;
+  /** The folded entries the visitor opened ({@link fold}): keep them open as entries arrive. */
+  private readonly opened = new Set<string>();
   /** The visitor's own choice to show the detail; nothing until they make one. */
   private detailChoice: boolean | undefined;
   /** A view was asked for by name ({@link view}): shown on this page, not kept as a choice. */
@@ -327,6 +370,37 @@ export class SolidLens extends HTMLElement {
     this.end = end;
     this.toggleAttribute("ended", end !== null);
     if (this._model) this.invalidate();
+  }
+
+  /** Say that another demo is under way, with the way back to its step, in the step's place. */
+  setUnderWay(at: { href: string } | null): void {
+    this.underWay = at;
+    this.toggleAttribute("under-way", at !== null);
+    if (this._model) this.invalidate();
+  }
+
+  /** Where the step stands now: a phone's folded bar, or the panel. Nothing when folded away. */
+  private get stepPlace(): HTMLElement | undefined {
+    if (this.guidedBar && this.collapsed) return this.els.peek;
+    return this.collapsed ? undefined : this.els.stepZone;
+  }
+
+  /** Take the keyboard to Next. False when there is no Next to go to yet. */
+  focusNext(): boolean {
+    this.flush();
+    const next = this.stepPlace?.querySelector<HTMLElement>(
+      '[data-lens="next"]:not([aria-disabled="true"]), [data-bar="next"]:not([aria-disabled="true"])',
+    );
+    next?.focus({ preventScroll: true });
+    return next !== null && next !== undefined;
+  }
+
+  /** Take the keyboard (and a screen reader) to the step's title: a new page has opened for it. */
+  focusStep(): void {
+    this.flush();
+    this.stepPlace
+      ?.querySelector<HTMLElement>('[data-lens="title"], [data-bar="title"]')
+      ?.focus({ preventScroll: true });
   }
 
   /** Take the keyboard (and a screen reader) to the ending: the button pressed to get here is gone. */
@@ -707,6 +781,7 @@ export class SolidLens extends HTMLElement {
    */
   private get guidedBar(): boolean {
     if (this.layout !== "sheet") return false;
+    if (this.underWay && !this.end) return true;
     return this.end !== null || (this.step !== null && this.mode !== "free");
   }
 
@@ -881,6 +956,24 @@ export class SolidLens extends HTMLElement {
       );
       return;
     }
+    if (bar && this.underWay) {
+      const { href } = this.underWay;
+      this.keepFocus(this.els.peek, () =>
+        replace(
+          this.els.peek,
+          h("div", { class: "peek-title" }, UNDER_WAY.title),
+          h("div", { class: "peek-why" }, h("p", { class: "peek-story" }, UNDER_WAY.body)),
+          this.collapsed
+            ? h(
+                "div",
+                { class: "peek-actions" },
+                h("a", { class: "btn primary", href, "data-bar": "under-way" }, UNDER_WAY.link),
+              )
+            : null,
+        ),
+      );
+      return;
+    }
     const st = this.step;
     if (bar && st) {
       this.keepFocus(this.els.peek, () =>
@@ -888,7 +981,7 @@ export class SolidLens extends HTMLElement {
           this.els.peek,
           h(
             "div",
-            { class: "peek-title" },
+            { class: "peek-title", tabindex: -1, "data-bar": "title" },
             h("span", { class: "peek-count" }, `Step ${st.index} of ${st.total}`),
             " ",
             st.title,
@@ -913,21 +1006,59 @@ export class SolidLens extends HTMLElement {
 
   /**
    * Under the title on a phone's collapsed sheet: what to do, and once it is done what Solid does here,
-   * a refusal first. The open sheet says all of it.
+   * a refusal first. The open sheet says all of it. What to do is never cut short.
    */
   private peekWhy(st: LensStep): HTMLElement | null {
+    const story = (...text: Child[]) =>
+      h("div", { class: "peek-why" }, h("p", { class: "peek-story" }, ...text));
+    const status = (...text: Child[]) =>
+      h("div", { class: "peek-why", role: "status" }, h("p", { class: "peek-todo" }, ...text));
+    if (st.settling) return status(this.settlingText(st));
+    if (st.stuck && !st.done) return status(h("b", {}, STUCK_TEXT[st.stuck]), " ", STUCK_WHY);
     // Refused because what it relies on has not happened: that comes first, and has a button.
     const refused = st.earlier ? undefined : this.refusal();
     if (refused) return h("div", { class: "peek-why" }, this.refusalLine(refused));
-    if (st.done && !st.summary && st.settling !== true && st.actionLabel !== undefined)
-      return h("div", { class: "peek-why" }, h("b", {}, "What Solid does here: "), st.headline);
+    if (st.done && !st.summary && st.actionLabel !== undefined)
+      return story(h("b", {}, "What Solid does here: "), st.headline);
     if (st.earlier) {
       // In place of the sentence, not beside the buttons: they need the width of a phone.
       return st.running === undefined
-        ? h("div", { class: "peek-why" }, earlierText(st.earlier.left))
-        : h("div", { class: "peek-why", role: "status" }, ...doingEarlier(st.running));
+        ? story(earlierText(st.earlier.left))
+        : status(...doingEarlier(st.running));
     }
-    return st.body ? h("div", { class: "peek-why" }, st.body) : null;
+    const { story: told, todo } = barText(st);
+    return h(
+      "div",
+      { class: "peek-why" },
+      told ? h("p", { class: "peek-story" }, told) : null,
+      st.acting
+        ? h("p", { class: "peek-todo", role: "status" }, ACTING)
+        : todo
+          ? h("p", { class: "peek-todo" }, h("b", {}, todo))
+          : null,
+    );
+  }
+
+  /** The step is done and more that it expects is on its way: say what. */
+  private settlingText(st: LensStep): string {
+    const m = this.model;
+    const what = [
+      ...new Set(
+        (st.awaiting ?? []).map((p) => {
+          if (!("path" in p) || p.path === undefined || p.pod === undefined)
+            return "org" in p && p.org ? `word from ${m.nameOf(m.speaker({ org: p.org }))}` : "";
+          if (isAclPath(p.path)) return "the access rules";
+          return p.path.endsWith("/")
+            ? `a message to ${m.nameOf(p.pod)}`
+            : m.labelOf(p.path, p.pod);
+        }),
+      ),
+    ].filter(Boolean);
+    const more = what.length - 2;
+    const list = more > 0 ? [...what.slice(0, 2), `${more} more`] : what;
+    return list.length === 0
+      ? "Finishing this step…"
+      : `Finishing this step. Still to arrive: ${listWords(list)}.`;
   }
 
   /**
@@ -981,6 +1112,8 @@ export class SolidLens extends HTMLElement {
       ...(st.running === undefined ? {} : { "aria-disabled": "true" }),
     });
     if (st.done) return [next, back];
+    if (st.stuck && attr === "data-bar")
+      return [button("restart", RESTART, true), back, ...(st.mustDo ? [] : [next])];
     // The bar has room for one way on, and this step cannot work before the earlier ones have.
     if (st.earlier && attr === "data-bar")
       return [
@@ -990,9 +1123,9 @@ export class SolidLens extends HTMLElement {
       ];
     return st.actionLabel
       ? [
-          button("act", "Do it for me", st.earlier === undefined, {
+          button("act", st.stuck ? "Try again" : "Do it for me", !st.earlier && !st.stuck, {
             title: st.actionLabel,
-            ...(st.earlier && wait ? { "aria-disabled": "true" } : {}),
+            ...((st.earlier && wait) || st.acting ? { "aria-disabled": "true" } : {}),
           }),
           back,
           ...(st.mustDo ? [] : [next]),
@@ -1031,6 +1164,34 @@ export class SolidLens extends HTMLElement {
         { class: "step-actions" },
         button("earlier", DO_THEM, true, "lens-earlier"),
         button("from-start", "Start from step 1", false, "lens-restart"),
+      ),
+    );
+  }
+
+  /** "Do it for me" did not work: say so, and offer the way on. */
+  private renderStuck(st: LensStep): HTMLElement | null {
+    if (!st.stuck || st.done) return null;
+    const restart = h(
+      "button",
+      { class: "btn primary", type: "button", "data-lens": "stuck-restart" },
+      RESTART,
+    );
+    restart.addEventListener("click", () => this.emit("lens-restart"));
+    return h(
+      "div",
+      { class: "earlier", role: "status" },
+      h("p", {}, h("b", {}, STUCK_TEXT[st.stuck]), " ", STUCK_WHY),
+      h("div", { class: "step-actions" }, restart),
+    );
+  }
+
+  private renderUnderWay(z: HTMLElement, href: string): void {
+    this.keepFocus(z, () =>
+      replace(
+        z,
+        h("h2", { class: "under-way-title" }, UNDER_WAY.title),
+        h("p", {}, UNDER_WAY.body),
+        h("a", { class: "btn primary", href, "data-lens": "under-way" }, UNDER_WAY.link),
       ),
     );
   }
@@ -1109,6 +1270,11 @@ export class SolidLens extends HTMLElement {
       this.renderEnd(z, this.end);
       return;
     }
+    if (this.underWay) {
+      z.hidden = false;
+      this.renderUnderWay(z, this.underWay.href);
+      return;
+    }
     const st = this.step;
     if (!st) {
       z.hidden = true;
@@ -1122,7 +1288,7 @@ export class SolidLens extends HTMLElement {
     const restart = h(
       "button",
       { class: "restart", type: "button", "data-lens": "restart" },
-      "Restart the demo",
+      RESTART,
     );
     restart.addEventListener("click", () => this.emit("lens-restart"));
     this.keepFocus(z, () =>
@@ -1134,8 +1300,9 @@ export class SolidLens extends HTMLElement {
           h("strong", {}, `Step ${st.index} of ${st.total}`),
           day,
         ),
-        h("h3", {}, st.title),
+        h("h3", { tabindex: -1, "data-lens": "title" }, st.title),
         this.renderEarlier(st),
+        this.renderStuck(st),
         st.body ? h("p", {}, st.body) : null,
         st.ranEarlier
           ? h(
@@ -1164,10 +1331,12 @@ export class SolidLens extends HTMLElement {
         st.running !== undefined && !st.earlier
           ? h("p", { class: "step-settling", role: "status" }, `Running: ${st.running}…`)
           : st.settling
-            ? h("p", { class: "step-settling", role: "status" }, "Finishing this step…")
+            ? h("p", { class: "step-settling", role: "status" }, this.settlingText(st))
             : st.done
               ? h("p", { class: "step-done", role: "status" }, "✓ Step done")
-              : null,
+              : st.acting
+                ? h("p", { class: "step-settling", role: "status" }, ACTING)
+                : null,
         h(
           "div",
           { class: "step-actions" },
@@ -1651,9 +1820,13 @@ export class SolidLens extends HTMLElement {
         r.entry.status !== 403 &&
         r.entry.pod === m.holder &&
         r.entry.actor.org === m.holder;
-      const own = all.filter(isOwn);
-      const recs = own.length === all.length ? all : all.filter((r) => !isOwn(r));
-      if (recs === all) own.length = 0;
+      // Nor is an organisation at work in its own vault, unless the step is about just that.
+      const isBehind = (r: Received) =>
+        m.isHousekeeping(r) && this.step?.expects?.(r.entry) !== true;
+      const told = all.filter((r) => !isOwn(r) && !isBehind(r));
+      const recs = told.length === 0 ? all : told;
+      const own = recs === all ? [] : all.filter(isOwn);
+      const behind = recs === all ? [] : all.filter(isBehind);
       replace(
         panel,
         h(
@@ -1670,22 +1843,17 @@ export class SolidLens extends HTMLElement {
         recs.length === 0
           ? h("p", { class: "empty" }, this.step ? "Nothing yet in this step." : "Nothing yet.")
           : this.entryList(recs),
-        own.length > 0
-          ? h(
-              "details",
-              { class: "own", open: this.ownOpen },
-              h(
-                "summary",
-                {},
-                `${possessive(m.holderName)} own app: ${own.length} read${own.length === 1 ? "" : "s"}`,
-              ),
-              this.entryList(own),
-            )
-          : null,
+        this.fold(
+          "own",
+          `${possessive(m.holderName)} own app: ${own.length} read${own.length === 1 ? "" : "s"}`,
+          own,
+        ),
+        this.fold(
+          "behind",
+          `Organisations’ own files and set-up: ${behind.length} request${behind.length === 1 ? "" : "s"}`,
+          behind,
+        ),
       );
-      panel.querySelector("details.own")?.addEventListener("toggle", (ev) => {
-        this.ownOpen = (ev.target as HTMLDetailsElement).open;
-      });
       return;
     }
     if (id === "grants") {
@@ -1796,42 +1964,13 @@ export class SolidLens extends HTMLElement {
                     }),
                     r.org.name,
                   ),
-                  h(
-                    "p",
-                    { class: "ns-row" },
-                    h("span", { class: "lbl" }, "Saw:"),
-                    r.read.length
-                      ? r.read.map((d) => d.label).join(", ")
-                      : "nothing from the vault",
-                  ),
-                  r.wrote.length
-                    ? h(
-                        "p",
-                        { class: "ns-row" },
-                        h("span", { class: "lbl" }, "Added to:"),
-                        r.wrote.map((d) => d.label).join(", "),
-                      )
-                    : null,
-                  r.proofs
-                    ? h(
-                        "p",
-                        { class: "ns-row" },
-                        h("span", { class: "lbl" }, "Proofs:"),
-                        `${r.proofs} answer${r.proofs === 1 ? "" : "s"}, no data`,
-                      )
-                    : null,
-                  h(
-                    "p",
-                    { class: "ns-row not" },
-                    h("span", { class: "lbl" }, "Did not see:"),
-                    r.notSeen.length ? r.notSeen.map((d) => d.label).join(", ") : "–",
-                  ),
+                  ...this.partyRows(r),
                 ),
               ),
               h(
                 "p",
                 { class: "chips-note" },
-                `Computed from the requests ${possessive(m.holderName)} data vault answered, against its drawers.`,
+                `Worked out from the requests ${possessive(m.holderName)} data vault answered. A record is listed once someone has opened or written it here. Access requests, permissions and access rules are left out.`,
               ),
             ),
       );
@@ -1901,13 +2040,79 @@ export class SolidLens extends HTMLElement {
     );
   }
 
-  /** Entries as a list; the same thing said again right after itself is one line with a count. */
+  /** One organisation's part in the "Not shared" view, record by record. */
+  private partyRows(p: PartyView): HTMLElement[] {
+    const row = (label: string, items: string[], cls = "") =>
+      items.length === 0
+        ? []
+        : [
+            h(
+              "p",
+              { class: `ns-row ${cls}` },
+              h("span", { class: "lbl" }, label),
+              items.join(", "),
+            ),
+          ];
+    // Long at the end of a long story: the first few make the point, and the rest are a press away.
+    const shown = p.notOpened.length > NOT_OPENED + 1 ? NOT_OPENED : p.notOpened.length;
+    const rest = p.notOpened.slice(shown);
+    const key = `not-opened:${p.org.key}`;
+    const more = h(
+      "details",
+      { class: "own", open: this.opened.has(key) },
+      h("summary", {}, `${rest.length} more it did not open`),
+      h("p", { class: "ns-row" }, rest.join(", ")),
+    ) as HTMLDetailsElement;
+    more.addEventListener("toggle", () => {
+      if (more.open) this.opened.add(key);
+      else this.opened.delete(key);
+    });
+    const touched = p.read.length + p.wrote.length + p.listed.length + p.signed.length > 0;
+    return [
+      ...(touched ? [] : [h("p", { class: "ns-row" }, "Opened and wrote nothing in the vault.")]),
+      ...row("Read:", p.read),
+      ...row("Saw the list of:", p.listed),
+      ...row("Signed:", p.signed),
+      ...row("Wrote:", p.wrote),
+      ...row("Was refused:", p.refused),
+      ...row(
+        "Was given:",
+        p.proofs ? [`${p.proofs} proof${p.proofs === 1 ? "" : "s"}, with no data`] : [],
+      ),
+      ...row("Did not open:", p.notOpened.slice(0, shown), "not"),
+      ...(rest.length > 0 ? [more] : []),
+    ];
+  }
+
+  /** Entries that are not the story, under one line; open once the visitor has opened it. */
+  private fold(name: string, summary: string, recs: Received[]): HTMLElement | null {
+    if (recs.length === 0) return null;
+    const box = h(
+      "details",
+      { class: `own ${name}`, open: this.opened.has(name) },
+      h("summary", {}, summary),
+      this.entryList(recs),
+    ) as HTMLDetailsElement;
+    box.addEventListener("toggle", () => {
+      if (box.open) this.opened.add(name);
+      else this.opened.delete(name);
+    });
+    return box;
+  }
+
+  /**
+   * Entries as a list. The same thing said again right after itself is one line with a count, and so
+   * is the same record read again later: a page reads what it shows each time it draws itself.
+   */
   private entryList(recs: Received[]): HTMLElement {
     const lines: Array<{ rec: Received; sentence: Sentence; times: number }> = [];
     for (const rec of recs) {
       const sentence = describe(this.model, rec);
-      const last = lines.at(-1);
-      if (last && sentenceKey(last.sentence) === sentenceKey(sentence)) {
+      const key = sentenceKey(sentence);
+      const same = (line: (typeof lines)[number] | undefined) =>
+        line && sentenceKey(line.sentence) === key ? line : undefined;
+      const last = sentence.kind === "read" ? lines.find(same) : same(lines.at(-1));
+      if (last) {
         last.rec = rec;
         last.times++;
       } else lines.push({ rec, sentence, times: 1 });

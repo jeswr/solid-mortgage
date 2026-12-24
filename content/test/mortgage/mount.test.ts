@@ -22,6 +22,14 @@ describe("the mountDemo options every mortgage app shares", () => {
     );
   });
 
+  // A skipped step left later pages with nothing to press, or refused: the other demos offered it.
+  test("the steps later ones rely on are offered to a visitor who missed them", () => {
+    expect(mortgageTour().offerEarlier).toBeUndefined();
+    const { offerEarlier } = mortgageTour(() => async () => undefined);
+    const left = TOUR.filter((step) => !offerEarlier?.(step)).map(({ id }) => id);
+    expect(left).toEqual(["welcome", "aus-source-checks", "denied-read"]);
+  });
+
   test("the tour is the mortgage tour", () => {
     const tour = mortgageTour();
     expect(tour.demo).toBe("mortgage");

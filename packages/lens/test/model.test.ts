@@ -140,11 +140,13 @@ suite("LensModel", () => {
   it("computes what each organisation did not see", () => {
     const m = loaded();
     const county = m.notShared().find((r) => r.org.key === "county");
-    expect(county?.read.map((d) => d.label)).toEqual(["Profile", "Certificates", "Itinerary"]);
-    expect(county?.wrote.map((d) => d.label)).toEqual(["Permits"]);
-    expect(county?.notSeen.map((d) => d.label)).toEqual(["Permits", "Health"]);
+    expect(county).toMatchObject({
+      read: ["Profile card", "Wilderness first-aid certificate", "Route plan"],
+      wrote: ["Backcountry permit"],
+      notOpened: ["Allergies"],
+    });
     const insurer = m.notShared().find((r) => r.org.key === "insurer");
-    expect(insurer?.read.map((d) => d.label)).toEqual(["Health"]);
+    expect(insurer?.read).toEqual(["Allergies"]);
     expect(insurer?.proofs).toBe(1);
   });
 
