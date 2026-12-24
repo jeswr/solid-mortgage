@@ -261,7 +261,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Record the sale", target: "registry-record-sale" },
     app: "registry",
-    body: "Marcus Webb has sold his 18% to Dana: press Record the sale. It is three weeks later, and you are Imani at the register. Halyard signs a new ownership record into Northwind's vault and withdraws the old one.",
+    body: `Marcus Webb has sold his 18% to Dana: press Record the sale. It is ${DAY.sale - DAY.credit} days later, and you are Imani at the register. Halyard signs a new ownership record into Northwind's vault and withdraws the old one.`,
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
     done: { event: write("registry", "/status/list", "registry") },
@@ -314,7 +314,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Withdraw Brackenridge", target: "wallet-kyb-close-alder" },
     app: "wallet",
-    body: "Northwind no longer wants the credit line: as Jordan, press Withdraw Brackenridge. Its access ends, and the vault refuses its next read. It keeps the records it relied on but cannot refresh them. Alder Bank's access stays.",
+    body: "Northwind no longer wants the credit line: as Jordan, press Withdraw Brackenridge. Its access ends, and the vault refuses its next read. It keeps the signed ownership details it relied on but cannot refresh them. Alder Bank's access stays.",
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
     done: {

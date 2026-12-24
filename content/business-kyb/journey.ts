@@ -8,6 +8,7 @@
  * same functions in order against the real wasm. Copy lives in `tour.ts`.
  */
 
+import { withGrantLock } from "../mortgage/grant-lock.js";
 import type { World } from "../mortgage/world.js";
 import {
   type DealDesk,
@@ -16,6 +17,7 @@ import {
   type KeptDeal,
   keptDeal,
   type Reread,
+  readCddRecord,
   readDealSheet,
   recordDealSource,
   rereadOwnership,
@@ -183,8 +185,12 @@ export async function approveCredit(world: World) {
   const request = await ensureRequest(world, "K2");
   const credit = on(world, DAY.credit);
   const approval = await approveKybRequest(credit, request, "14:00");
-  const sheet = await readDealSheet(credit, "14:10");
-  await recordDealSource(credit, sheet.ownershipCheck.check, "14:15");
+  // Read and filed in one go, so the deal page's own reading (`dealDesk`) comes before or after.
+  const sheet = await withGrantLock(credit, async (held) => {
+    const read = await readDealSheet(held, "14:10");
+    await recordDealSource(held, read.ownershipCheck.check, "14:15");
+    return read;
+  });
   return { approval, sheet };
 }
 
@@ -202,18 +208,20 @@ export const dealPage = (world: World): Promise<DealDesk> => dealDesk(on(world, 
 /**
  * Step 11. Northwind no longer wants the credit line and withdraws Brackenridge's access (K2) on
  * the current day. Brackenridge's next read is refused, and it notes the date in its own file.
- * The wallet withdraws Alder's access (K1) the same way.
+ * The wallet withdraws Alder's access (K1) the same way. `onFile`: the bank has a record of its own
+ * to keep (Alder has none before its due diligence).
  */
 export async function endAccess(
   world: World,
   code: KybGrantCode = "K2",
-): Promise<{ acls: string[]; kept?: KeptDeal; reread: Reread }> {
+): Promise<{ acls: string[]; kept?: KeptDeal; onFile: boolean; reread: Reread }> {
   const record = (await kybGrantRecords(world)).find((each) => each.code === code);
   // Withdrawn already, by a page that closed before the bank was refused: only that is left.
   const acls = record?.state === "revoked" ? [] : await withdrawKybGrant(world, code, "16:00");
   const reread = await rereadOwnership(world, KYB_GRANTS[code].to, "16:05");
   const kept = code === "K2" && reread.status !== 200 ? await keptDeal(world, "16:05") : undefined;
-  return { acls, reread, ...(kept === undefined ? {} : { kept }) };
+  const onFile = code === "K2" ? kept !== undefined : (await readCddRecord(world)) !== undefined;
+  return { acls, onFile, reread, ...(kept === undefined ? {} : { kept }) };
 }
 
 /** The grants as the wallet's sharing screen lists them. */

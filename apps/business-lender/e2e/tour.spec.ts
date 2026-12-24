@@ -233,13 +233,58 @@ test("the business KYB tour, all twelve steps, with the pods read back", async (
     "Northwind withdrew our access on Dec 24, 2026",
     { timeout: 60_000 },
   );
-  await expect(page.getByTestId("lender-ended")).toContainText("We keep the records we relied on");
+  await expect(page.getByTestId("lender-ended")).toContainText(
+    "We keep the signed ownership details we relied on",
+  );
   await expect(page.getByTestId("lender-owners")).toContainText("Dana Reyes");
   await expect(page.getByTestId("lender-refused")).toHaveCount(0);
   await checkPage(page);
   // And nothing left the site in the rest of the tour either.
   expect(guard.cdn).toEqual([]);
   expect(guard.outside).toEqual([]);
+});
+
+// The proof cannot be made for the visitor. The page then said "No answer yet" and "Answered" at
+// once, and "No one new" above a table with a new owner (content/test/business-kyb/deal-desk.test.ts).
+test("a link to step 10, with the earlier steps done for the visitor, tells one story", async ({
+  page,
+}) => {
+  await page.goto("/business-lender/deal?tour=business-kyb&step=both-banks");
+  const card = page.locator("solid-lens");
+  await card.getByRole("button", { name: "Do them for me" }).click({ timeout: 90_000 });
+  await expect(card.getByText(/^Done for you/)).toBeVisible({ timeout: 120_000 });
+
+  await expect(page.getByTestId("lender-review")).toContainText("Dana Reyes now holds 30%", {
+    timeout: 60_000,
+  });
+  const dana = page.getByTestId("lender-owners").getByRole("row", { name: /Dana Reyes/ });
+  await expect(dana).toContainText("12%");
+  await expect(page.getByTestId("alder-review")).toContainText("Dana Reyes, now 30%");
+  const unnamed = page.getByTestId("lender-covenants").getByRole("row", { name: /No unnamed/ });
+  await expect(unnamed).toContainText("Met by the record itself");
+  await expect(page.getByText("Northwind did not answer our question")).toBeVisible();
+  await expect(page.getByText(/No answer yet|Answered/)).toHaveCount(0);
+  await checkPage(page);
+
+  // Nor does the wallet say that a proof nobody made was sent.
+  await gotoStep(page, "proof", "/wallet/prove/kyb");
+  await expect(page.getByTestId("kyb-overtaken")).toContainText("No longer needed", {
+    timeout: 60_000,
+  });
+  await expect(page.getByText(/Proved and sent|has the proof/)).toHaveCount(0);
+
+  // Both accesses withdrawn: each bank keeps what it has on file, and no more is claimed.
+  await page.goto("/wallet/kyb/sharing?tour=off");
+  await page.getByRole("button", { name: "Withdraw Brackenridge" }).click({ timeout: 60_000 });
+  const withdrawn = page.getByTestId("kyb-withdrawn");
+  await expect(withdrawn).toContainText("keeps the signed ownership details", { timeout: 60_000 });
+  await page.getByRole("button", { name: "Withdraw Alder" }).click();
+  await expect(withdrawn).toContainText("keeps its own due diligence record", { timeout: 60_000 });
+  await page.goto("/business-lender/deal?tour=off");
+  await expect(page.getByTestId("lender-ended")).toContainText("signed ownership details", {
+    timeout: 60_000,
+  });
+  await expect(page.getByText("No answer yet")).toHaveCount(0);
 });
 
 test("Northwind can decline a bank's request: nothing is shared, and the bank can ask again", async ({

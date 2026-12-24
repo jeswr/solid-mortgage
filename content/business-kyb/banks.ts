@@ -33,6 +33,7 @@ import {
 } from "@mortgage/data-model";
 import type { OrgSlug } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
+import { locked } from "../mortgage/grant-lock.js";
 import { checkAtSource, digestOf, type SourceCheck } from "../mortgage/issuers.js";
 import {
   at,
@@ -230,7 +231,7 @@ export async function runDueDiligence(world: World, time = "10:30"): Promise<Due
     buildDeliveredDocument({
       about: record,
       creator: webid(world, "bank"),
-      description: `${screened.length} names screened against a list of ${SCREENING_LIST.length}: ${matched ? "a match is open" : similar > 0 ? `no match, ${similar} similar name cleared` : "no match"}. Next review ${longDate(rating.nextReview)}, or sooner if the register changes the ownership record. Our access ends ${longDate(accessEnds(world, "bank", world.day))}: we ask Northwind to renew it each year.`,
+      description: `${screened.length} names screened against a list of ${SCREENING_LIST.length}: ${matched ? "a match is open" : similar > 0 ? `no match, ${similar} similar name cleared` : "no match"}. Next review ${longDate(rating.nextReview)}, or sooner if the register changes the ownership record. Our access runs to ${longDate(accessEnds(world, "bank", world.day))} unless Northwind ends it sooner, and we ask to renew it each year.`,
       iri: podUrl(world, "bank", RATING_PATH),
       issued: at(world, time),
       name: `${rating.rating[0]?.toUpperCase()}${rating.rating.slice(1)} risk`,
@@ -478,8 +479,13 @@ export async function recordDealSource(
  * not opened, so a new owner must be identified first (31 CFR 1010.230(b)).
  */
 async function reviewAtLender(world: World, sheet: DealSheet, time: string): Promise<void> {
-  // Cut off while filing the new record, the one the deal sheet was built on is the one before.
-  const before = await readKept(world, (await dealIsFiled(world)) ? HELD_PATH : PREVIOUS_PATH);
+  // Never the new record against itself: once it is on file, the one it replaced is the one before.
+  const lender = world.fetchAs("business-lender");
+  const held = podUrl(world, "business-lender", HELD_PATH);
+  const filed =
+    (await statusOf(lender, held)) === 200 &&
+    (await readText(lender, held)) === sheet.ownershipCheck.check.body;
+  const before = await readKept(world, filed ? PREVIOUS_PATH : HELD_PATH);
   if (before === undefined) return;
   const known = new Set(
     before.owners.filter((owner) => owner.bps >= THRESHOLD_BPS).map((owner) => owner.name),
@@ -540,7 +546,7 @@ export async function keptDeal(world: World, time = "16:05"): Promise<KeptDeal |
         about: dealUrl(world),
         creator: webid(world, "business-lender"),
         description:
-          "Northwind's vault refused our read. We keep the records we relied on and can no longer refresh them.",
+          "Northwind's vault refused our read. We keep the signed ownership details we relied on and can no longer refresh them.",
         iri: podUrl(world, "business-lender", ENDED_PATH),
         issued: expired ? ends : at(world, time),
         name: expired ? "Access ended" : "Access withdrawn",
@@ -584,8 +590,14 @@ export interface DealDesk {
  * no K2, no deal sheet). When the ownership credential is not the one the deal sheet was built
  * on, the register has re-issued it: Brackenridge records the new one, and Alder Bank's
  * monitoring reads it too under K1 (its back office, shown as such in the Lens).
+ *
+ * One reading at a time, and not during a grant change: the page reads again whenever Northwind's
+ * vault changes, and two readings at once compared the new record with itself.
  */
-export async function dealDesk(world: World, time = "10:20"): Promise<DealDesk> {
+export const dealDesk = locked(async function dealDesk(
+  world: World,
+  time: string = "10:20",
+): Promise<DealDesk> {
   const sheet = await readDealSheet(world, time);
   const lender = world.fetchAs("business-lender");
   const url = dealUrl(world);
@@ -594,7 +606,7 @@ export async function dealDesk(world: World, time = "10:20"): Promise<DealDesk> 
       ? new CredentialPointer(url, await readDataset(lender, url), DataFactory).sha256
       : undefined;
   const digest = digestOf(sheet.ownershipCheck.check.body);
-  const history = async () => {
+  const history = async (): Promise<Pick<DealDesk, "alderReview" | "before" | "review">> => {
     const before = await readKept(world, PREVIOUS_PATH);
     if (before === undefined) return {};
     const [review, alderReview] = await Promise.all([
@@ -609,7 +621,14 @@ export async function dealDesk(world: World, time = "10:20"): Promise<DealDesk> 
   };
   if (seen === digest) {
     await clearEnded(world);
-    return { changed: false, sheet, ...(await history()) };
+    const past = await history();
+    if (past.before === undefined || past.review !== undefined) {
+      return { changed: false, sheet, ...past };
+    }
+    // Filed when Northwind gave access anew after the sale: the change is still to be reviewed.
+    await reviewAtLender(world, sheet, time);
+    const alder = await reviewOwnership(world, time);
+    return { alder, changed: true, sheet, ...(await history()) };
   }
   if (seen === undefined) {
     await recordDealSource(world, sheet.ownershipCheck.check, time);
@@ -620,7 +639,7 @@ export async function dealDesk(world: World, time = "10:20"): Promise<DealDesk> 
   const alder = await reviewOwnership(world, time);
   await recordDealSource(world, sheet.ownershipCheck.check, time);
   return { alder, changed: true, sheet, ...(await history()) };
-}
+});
 
 export type { OrgSlug };
 export { at };
