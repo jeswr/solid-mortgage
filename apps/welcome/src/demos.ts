@@ -470,7 +470,7 @@ export const DEMOS: readonly Demo[] = [
       label: "Background",
       text: "Know your business (KYB) is the check a bank runs before it serves a company: who the company is, who may act for it, and who owns 25% or more. Here the register signs those facts once, into the company's own data vault (a Solid pod acting as a vault). Each bank reads them there, checks the signatures, does its own due diligence, and keeps the signed records it relied on, as it must. The vault belongs to the company. Its signatory, Jordan Blake, manages it through a data vault provider, as a finance team would manage a bank account.",
     },
-    durationSeconds: 120,
+    durationSeconds: 121,
     status: "live",
     media: mediaFor("business-kyb"),
     // Step 1 of content/business-kyb/tour.ts: Northwind's credentials drawer in the wallet.
