@@ -78,6 +78,9 @@ function AddressLines({ address }: { address: AddressValue }) {
   );
 }
 
+/** The name on a button: the whole of it, so that no two read alike. */
+const fullName = (holder: Holder) => (holder === "state" ? "the state" : ORGS[holder].organisation);
+
 /** What Alex calls an organisation in a sentence. */
 const nameOf = (holder: Holder) => (holder === "state" ? "the state" : ORGS[holder].short);
 
@@ -596,7 +599,7 @@ export function MovingSharing() {
                     })
                   }
                 >
-                  Share again with {nameOf(row.holder)}
+                  Share again with {fullName(row.holder)}
                 </button>
               </div>
             )}
@@ -612,7 +615,7 @@ export function MovingSharing() {
                   )
                 }
               >
-                Withdraw {nameOf(row.holder)}
+                Withdraw {fullName(row.holder)}
               </button>
             ) : null}
           </li>
