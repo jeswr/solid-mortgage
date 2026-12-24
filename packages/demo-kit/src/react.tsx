@@ -346,6 +346,26 @@ function useTourDone(watch: boolean): readonly string[] {
   return done;
 }
 
+/** How long a screen's "nothing here" has to hold before free play offers a restart. */
+const SETTLE_MS = 600;
+
+/**
+ * True once `value` has held for {@link SETTLE_MS}. A page's first read, and its re-read after a
+ * catch-up, take a moment: an offer to restart the demo must not flash up meanwhile.
+ */
+function useSettled(value: boolean): boolean {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!value) {
+      setSettled(false);
+      return;
+    }
+    const timer = setTimeout(() => setSettled(true), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [value]);
+  return value && settled;
+}
+
 /**
  * Free play: when a screen's step needs earlier steps, offer to restart the demo and run them.
  * `before` names those steps. Nothing is offered to a visitor of the tour who has done them all.
@@ -356,25 +376,29 @@ export function CatchUp({
   label,
   needed,
   before,
+  heading = "Nothing to work on yet",
 }: {
   control: CatchUpControl;
   step: string;
   label: string;
   needed: boolean;
   before: readonly string[];
+  /** For a screen where some of the work is done and this step comes later. */
+  heading?: string | undefined;
 }) {
   const state = control.useCatchUp();
   const done = useTourDone(needed && !state.running);
   const reached = before.length > 0 && before.every((id) => done.includes(id));
-  if ((!needed || reached) && !state.running && state.error === undefined) return null;
+  const offer = useSettled(needed && !reached && !state.running);
+  if (!offer && !state.running && state.error === undefined) return null;
   return (
     <section className="catch-up" aria-labelledby="catch-up-heading">
-      <h2 id="catch-up-heading">{state.running ? "Catching up" : "Nothing to work on yet"}</h2>
+      <h2 id="catch-up-heading">{state.running ? "Catching up" : heading}</h2>
       {state.running ? null : <p>{label}</p>}
       <p className="muted">
-        Exploring on your own? This restarts the demo from its starting data and runs the{" "}
-        {before.length} earlier steps of the journey, in order, against the data vaults in your
-        browser.
+        Exploring on your own? This clears anything done so far, restarts the demo from its starting
+        data and runs the {before.length} earlier steps of the journey, in order, against the data
+        vaults in your browser.
       </p>
       <button
         type="button"
@@ -401,7 +425,12 @@ export function createCatchUpNotice(
   control: CatchUpControl,
   stepsBefore: (step: string) => readonly string[],
 ) {
-  return function CatchUpNotice(props: { step: string; label: string; needed: boolean }) {
+  return function CatchUpNotice(props: {
+    step: string;
+    label: string;
+    needed: boolean;
+    heading?: string | undefined;
+  }) {
     return <CatchUp {...props} control={control} before={stepsBefore(props.step)} />;
   };
 }

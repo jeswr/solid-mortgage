@@ -178,7 +178,7 @@ function Findings() {
       </header>
       <Missing loaded={findings} what="findings" />
       <CatchUp
-        needed={findings?.state === "missing"}
+        needed={id === CASEFILE && findings?.state === "missing"}
         step="aus-source-checks"
         label="Juniper submits the casefile after Alex applies."
       />
@@ -288,7 +288,7 @@ function SourceChecks({ day }: { day: number }) {
       </p>
       <Missing loaded={rows} what="source checks" />
       <CatchUp
-        needed={rows?.state === "missing"}
+        needed={id === CASEFILE && rows?.state === "missing"}
         step="aus-source-checks"
         label="Castellan checks the records once Juniper submits the casefile, after Alex applies."
       />
@@ -478,7 +478,7 @@ function Delivery() {
       </p>
       <Missing loaded={purchase} what="purchase confirmation" />
       <CatchUp
-        needed={purchase?.state === "missing"}
+        needed={id === CASEFILE && purchase?.state === "missing"}
         step="servicer-connect"
         label="Juniper delivers the loan a week after closing."
       />

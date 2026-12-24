@@ -153,4 +153,9 @@ test("free play: the source checks offer to run the earlier steps", async ({ pag
   await expect(page.getByText("valid, key from the issuer's WebID").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Try an altered record" })).toBeVisible();
   await expect(page.locator(".catch-up")).toHaveCount(0);
+  // An id the demo does not have: a restart cannot bring it, so none is offered.
+  await open(page, "casefiles/NOPE-1");
+  await expect(page.getByText("NO FINDINGS ON FILE.")).toBeVisible();
+  await page.waitForTimeout(1000);
+  await expect(page.locator(".catch-up")).toHaveCount(0);
 });

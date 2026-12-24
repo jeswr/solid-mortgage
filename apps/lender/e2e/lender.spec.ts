@@ -182,7 +182,7 @@ test("apply, submit, intend to proceed and acknowledge the Closing Disclosure", 
 test("an application nobody has approved says how to start, and starts there", async ({ page }) => {
   await page.goto("./application?tour=off");
   await expect(
-    page.getByRole("heading", { name: "Juniper cannot see your data vault yet" }),
+    page.getByRole("heading", { name: "Juniper cannot see your data vault" }),
   ).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.getByRole("link", { name: "Go to “Apply with your data vault”" }).click();

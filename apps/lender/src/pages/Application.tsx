@@ -12,6 +12,7 @@ import {
 } from "@mortgage/content/mortgage/journey";
 import { loanEstimateDeadline } from "@mortgage/demo-kit/calendar";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import {
@@ -312,14 +313,15 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
   );
 }
 
-/** Nobody has said yes to Juniper yet: the vault's no is what should happen, so offer the way on. */
+/** No access before an application: the vault's no is what should happen, so offer the way on. */
 function NotYetShared({ status }: { status: number }) {
   return (
     <section className="card" aria-labelledby="not-yet-heading">
-      <h2 id="not-yet-heading">Juniper cannot see your data vault yet</h2>
+      <h2 id="not-yet-heading">Juniper cannot see your data vault</h2>
       <p>
-        You have not approved a request from Juniper, so your vault refused to open anything for it
-        (status {status}). Ask Juniper to send you one, then approve it in your wallet.
+        Juniper has no permission from you at the moment, so your vault refused to open anything for
+        it (status {status}). If its request is waiting,{" "}
+        <a href={appUrl("wallet", "requests")}>approve it in your wallet</a>. If not, start here.
       </p>
       <Link href="/" className="button button-primary">
         Go to “Apply with your data vault”

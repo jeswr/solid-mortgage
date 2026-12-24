@@ -92,7 +92,8 @@ export function ActionBar({
   const [busy, setBusy] = useState(false);
   const catchingUp = useCatchingUp();
   /** The loan file has been read once, so "nothing yet" is known rather than assumed. */
-  const read = useLoanFile().application !== undefined;
+  const { application } = useLoanFile();
+  const read = application !== undefined;
   const [result, setResult] = useState<ActionResult>();
   const click = async () => {
     setBusy(true);
@@ -140,6 +141,7 @@ export function ActionBar({
         <CatchUp
           needed={read && gate.early === true}
           step={step}
+          heading={application?.state === "ok" ? "This step comes later" : undefined}
           label={`“${label}” needs earlier steps of the journey.`}
         />
       )}
