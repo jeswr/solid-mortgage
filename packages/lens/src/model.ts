@@ -168,8 +168,8 @@ export interface PartyView {
   refused: string[];
   /** Records in the pod that it neither read, wrote nor signed. */
   notOpened: string[];
-  /** Answers it was given with no data. */
-  proofs: number;
+  /** What it learned from each proof it was given, as its note says (`AppNote.learned`). */
+  proofs: string[];
 }
 
 export class LensModel {
@@ -869,7 +869,7 @@ export class LensModel {
         {
           listed: new Set<string>(),
           org,
-          proofs: 0,
+          proofs: new Map<string, number>(),
           read: new Set<string>(),
           refused: new Set<string>(),
           signed: new Set<string>(),
@@ -881,7 +881,10 @@ export class LensModel {
       const { entry } = rec;
       if (!isPod(entry)) {
         const party = parties.get(nodeOf(this.registry, entry.org));
-        if (party && entry.kind === "proof-verified") party.proofs++;
+        if (party && entry.kind === "proof-verified") {
+          const learned = entry.learned ?? "a proof, not the record";
+          party.proofs.set(learned, (party.proofs.get(learned) ?? 0) + 1);
+        }
         continue;
       }
       if (entry.pod !== this.holder || isAclPath(entry.path)) continue;
@@ -923,7 +926,7 @@ export class LensModel {
           known.has(label) ? `${times} other${times === 1 ? "" : "s"} named ${label}` : label,
         ),
         org,
-        proofs,
+        proofs: [...proofs].map(([label, times]) => timesText({ label, times })),
         read: names(read).map(timesText),
         refused: names(refused).map(({ label }) => label),
         signed: names([...signed].filter((path) => there.has(path) && !wrote.has(path))).map(

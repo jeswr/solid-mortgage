@@ -307,6 +307,11 @@ export async function verifyAtLender(
   );
   world.note({
     kind: "proof-verified",
+    ...(passed
+      ? {
+          learned: `${1 + presentation.shares.length} proofs: learned the names ${names}, no percentages`,
+        }
+      : {}),
     org: LENDER,
     refs: [presentationUrl, result],
     text: passed

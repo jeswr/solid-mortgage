@@ -362,6 +362,13 @@ describe("the journey runs on real pods", () => {
   );
 });
 
+test("the Lens says what each lender learned from the proofs", () => {
+  expect(host.notes.flatMap(({ learned, org }) => (learned ? [[org, learned]] : []))).toEqual([
+    ["lender-b", "2 yes answers, no figures"],
+    ["lender", "2 yes answers, no figures"],
+  ]);
+});
+
 describe("Alex uploads nothing", () => {
   test("every document Alex writes in the journey is in one of the Lens's record drawers", () => {
     const records = mortgageLens().recordDrawers;

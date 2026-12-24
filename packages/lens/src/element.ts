@@ -2075,10 +2075,7 @@ export class SolidLens extends HTMLElement {
       ...row("Signed:", p.signed),
       ...row("Wrote:", p.wrote),
       ...row("Was refused:", p.refused),
-      ...row(
-        "Was given:",
-        p.proofs ? [`${p.proofs} proof${p.proofs === 1 ? "" : "s"}, with no data`] : [],
-      ),
+      ...row("Was given:", p.proofs),
       ...row("Did not open:", p.notOpened.slice(0, shown), "not"),
       ...(rest.length > 0 ? [more] : []),
     ];

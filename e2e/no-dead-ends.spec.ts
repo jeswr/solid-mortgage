@@ -6,7 +6,7 @@
  * against the same pods, and the visitor carries on to the end.
  *
  * Every demo whose table (`content/<demo>/steps.ts`) has entries is tested, and the mortgage, whose
- * runner is its own (`content/mortgage/browser.ts`).
+ * runner is its own (`content/mortgage/browser.ts`, over `content/mortgage/steps.ts`).
  */
 import { expect, type Page, test } from "@playwright/test";
 import { STEPS as BUSINESS_KYB } from "../content/business-kyb/steps.ts";

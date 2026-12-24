@@ -47,11 +47,15 @@ export interface PodEvent {
  *   `[topic, changed resource, ActivityStreams activity IRI]`.
  * - `grant-used`: a one-time grant was used, and `org` (the holder's wallet) is closing it. `refs`
  *   is `[resource, agent WebID]`; the revoke event that closes it follows.
+ *
+ * `learned` belongs to a `proof-verified` note: what `org` was given and what it now knows from it,
+ * in a few words ("2 yes answers, no figures"). A proof may name something, so the Lens never says by
+ * itself that one gave away nothing.
  */
 // biome-ignore format: kept close to design.md so the two can be compared line by line
 export interface AppNote { kind: "verified" | "proof-verified" | "org-to-org" | "no-solid" | "clock"
                                  | "notified" | "grant-used";
-                           org: OrgSlug; text: string; refs?: string[] }
+                           org: OrgSlug; text: string; refs?: string[]; learned?: string }
 
 // biome-ignore format: kept verbatim from design.md so the two can be compared line by line
 export type LensEntry = ({ source: "pod" } & PodEvent) | ({ source: "app"; id: number; at: string } & AppNote);
