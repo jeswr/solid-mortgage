@@ -163,12 +163,32 @@ export function memoryKeyStore(): KeyStore {
   };
 }
 
-/** A new Ed25519 key pair whose private key cannot be exported. */
+/** Tries before a key that cannot be made is an error. */
+const KEY_TRIES = 5;
+
+/**
+ * A new Ed25519 key pair whose private key cannot be exported.
+ *
+ * Tried again when it fails: WebKit on Linux (2.52, and Playwright's build of it) refuses about
+ * one in a hundred with "OperationError: The operation failed for an operation-specific reason",
+ * at random. The seed makes six keys, so without this about one first visit in twenty never
+ * started.
+ */
 export async function createSigningKey(verificationMethod: string): Promise<KeyPair> {
-  const pair = (await globalThis.crypto.subtle.generateKey({ name: "Ed25519" }, false, [
-    "sign",
-    "verify",
-  ])) as CryptoKeyPair;
+  const create = () =>
+    globalThis.crypto.subtle.generateKey({ name: "Ed25519" }, false, [
+      "sign",
+      "verify",
+    ]) as Promise<CryptoKeyPair>;
+  let pair: CryptoKeyPair | undefined;
+  for (let tries = 1; pair === undefined; tries += 1) {
+    try {
+      pair = await create();
+    } catch (error) {
+      // A browser without Ed25519 says NotSupportedError: trying again cannot help.
+      if (tries === KEY_TRIES || (error as Error).name !== "OperationError") throw error;
+    }
+  }
   return { privateKey: pair.privateKey, publicKey: pair.publicKey, verificationMethod };
 }
 

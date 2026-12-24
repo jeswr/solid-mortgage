@@ -18,11 +18,18 @@ export interface Transport {
   subscribe?(listener: (message: HostMessage) => void): void;
 }
 
+/**
+ * How long a page waits for an answer. The seed is well over a hundred writes, which a slow or busy
+ * device needs time for; giving up on it would fail a start that is going to succeed.
+ */
+const ANSWER_MS = 30_000;
+const SEED_ANSWER_MS = 120_000;
+
 /** Send one control message over a fresh MessageChannel and wait for the reply. */
 export function sendControl(
   target: { postMessage(message: unknown, transfer: Transferable[]): void },
   message: ControlRequest,
-  timeoutMs = 30_000,
+  timeoutMs = message.type === "seed" ? SEED_ANSWER_MS : ANSWER_MS,
 ): Promise<ControlReply & { ok: true }> {
   return new Promise((resolve, reject) => {
     const channel = new MessageChannel();

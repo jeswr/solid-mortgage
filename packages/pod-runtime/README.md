@@ -35,6 +35,9 @@ await podFetch(podUrl("alex", "/inbox/"), { method: "POST", body, headers });
 - `configure({ registry, app, seed?, agents?, swUrl?, mode? })` must be called before anything else.
   - `agents` defaults to the `agents` list in `/site.json`.
   - `mode: "worker"` forces the fallback.
+- `ready()` also tells the visitor when a start goes wrong, in a notice at the top of the page
+  (`src/client/start-notice.ts`): still starting after 20 seconds, failed, no WebAssembly, or no
+  service worker, in which case the tours' cross-organisation steps cannot work.
 - `podFetch` adds `X-Demo-Agent: <app slug>` only to requests for this origin's `/pods/**`. It
   first removes any `X-Demo-*` header the caller set. Every other URL goes to the normal `fetch`.
 - `podUrl(owner, path)` is absolute: the page origin in path mode, `https://pods.<domain>` in host mode.
