@@ -22,8 +22,6 @@ import {
 import {
   acceptLoan,
   alderDecides,
-  applyToFinchly,
-  authorisePayout,
   decisionAccess,
   EXPIRY_DAYS,
   endWhatRanOut,
@@ -37,15 +35,14 @@ import {
   readDisclosure,
   readGrants,
   readUpdatedFile,
-  shareCashFlow,
-  shareCreditSummary,
   shareIncome,
   swiftlineReadsAgain,
-  verifyIdentity,
   withdrawFinchly,
 } from "../../small-dollar-lending/journey.js";
 import { lendingTotals } from "../../small-dollar-lending/ledger.js";
+import { STEPS } from "../../small-dollar-lending/steps.js";
 import { TOUR } from "../../small-dollar-lending/tour.js";
+import { playStep } from "../../steps.js";
 import { failingAcl } from "../failing-acl.js";
 import { createHarness, type Harness } from "./harness.js";
 
@@ -67,6 +64,8 @@ const finchlyProbe = async () => {
   h.log.splice(before);
   return status;
 };
+
+const play = (id: string) => playStep(STEPS, id, h.world());
 
 const trust = (issuer: string) => [`${podUrl(h.world(), issuer as never, "profile/card")}#me`];
 
@@ -106,10 +105,10 @@ describe("small-dollar lending, step by step", () => {
   });
 
   test("2 to 5. four issuers fill the pod through their slots, and each credential verifies", async () => {
-    await step(["identity"], () => verifyIdentity(h.world()));
-    await step(["income"], () => shareIncome(h.world()));
-    await step(["cash-flow"], () => shareCashFlow(h.world()));
-    await step(["credit-summary"], () => shareCreditSummary(h.world()));
+    await step(["identity"], () => play("identity"));
+    await step(["income"], () => play("income"));
+    await step(["cash-flow"], () => play("cash-flow"));
+    await step(["credit-summary"], () => play("credit-summary"));
     expect((await readCredentials(h.world())).map((card) => card.issuer)).toEqual([
       "idv",
       "payroll",
@@ -140,7 +139,7 @@ describe("small-dollar lending, step by step", () => {
     expect(await probe("idv", CREDENTIAL_PATHS.cashFlow)).toBe(403);
   }, 120_000);
 
-  test("6. two quotes from proofs alone: neither lender can read anything in the pod", async () => {
+  test("6. two answers from proofs alone: neither lender can read anything in the pod", async () => {
     await step(["prove"], async () => {
       const quotes = await proveToTwoLenders(h.world());
       expect(quotes.map((q) => [q.lender, q.qualified])).toEqual([
@@ -173,7 +172,7 @@ describe("small-dollar lending, step by step", () => {
   });
 
   test("7. L1: the consent record is written before Finchly's first read", async () => {
-    await step(["apply"], () => applyToFinchly(h.world()));
+    await step(["apply"], () => play("apply"));
     expect(await decisionAccess(h.world())).toBe("open");
     const consent = h.log.findIndex(
       (e) => e.source === "pod" && e.path === "/consents/l1-given" && e.kind === "write",
@@ -246,7 +245,7 @@ describe("small-dollar lending, step by step", () => {
   }, 60_000);
 
   test("10. Swiftline reads one record, once; the runtime closes the grant", async () => {
-    await step(["payout"], () => authorisePayout(h.world()));
+    await step(["payout"], () => play("payout"));
     const reads = h.log.filter(
       (e) =>
         e.source === "pod" && e.actor.org === "payout" && e.pod === "maya" && e.kind === "read",
@@ -362,6 +361,20 @@ describe("small-dollar lending, step by step", () => {
     expect(l3?.state).toBe("revoked");
   }, 60_000);
 
+  test("after the whole story, doing its steps for the visitor changes nothing", async () => {
+    const before = h.log.length;
+    for (const [id, { day }] of Object.entries(STEPS.steps)) {
+      h.day = day;
+      await play(id);
+      await h.runner.idle();
+    }
+    const changes = h.log
+      .slice(before)
+      .filter((e) => e.source !== "pod" || !["read", "denied"].includes(e.kind));
+    expect(changes).toEqual([]);
+    h.log.splice(before);
+  }, 60_000);
+
   test("the totals come from the log: five issuers, two lenders, one payment service", () => {
     const totals = lendingTotals(h.log);
     expect(totals).toMatchObject({
@@ -395,3 +408,26 @@ describe("small-dollar lending, step by step", () => {
     }
   });
 });
+
+// A visitor who opens a late step first has the earlier ones done from the table alone.
+test("a fresh browser: the table alone brings the loan to its last step", async () => {
+  const fresh = await createHarness();
+  try {
+    await STEPS.prepare(fresh.world());
+    for (const [id, { day }] of Object.entries(STEPS.steps)) {
+      fresh.day = day;
+      await playStep(STEPS, id, fresh.world());
+      await fresh.runner.idle();
+    }
+    expect(fresh.errors).toEqual([]);
+    const states = (await lendingGrantRecords(fresh.world())).map((g) => [g.code, g.state]);
+    expect(states.filter(([, state]) => state === "active")).toEqual([["L3", "active"]]);
+    const since = Object.fromEntries(
+      (await readGrants(fresh.world())).map((g) => [g.code, g.since]),
+    );
+    expect(since).toMatchObject({ L1: "August 5, 2026", S1: "July 13, 2026" });
+    expect((await readCredentials(fresh.world())).map((card) => card.issuer)).toHaveLength(5);
+  } finally {
+    fresh.stop();
+  }
+}, 300_000);

@@ -244,9 +244,9 @@ export function shareCreditSummary(world: World): Promise<boolean> {
 
 /**
  * Step 6. Both lenders open a challenge; Maya's wallet proves each lender's thresholds; each lender
- * checks the proofs and keeps a quote in its own pod. Alder's model includes a credit check, so its
- * pre-qualification also carries grant A1 (Quillon may read Maya's authorisation for Alder; Alder
- * may deliver its decision into `loans/alder/`). Returns the two quotes.
+ * checks the proofs and keeps its answer in its own pod. Alder decides on the credit score, so Maya
+ * also gives grant A1 (Quillon may read Maya's authorisation for Alder; Alder
+ * may deliver its decision into `loans/alder/`). Returns the two answers.
  */
 export async function proveToTwoLenders(world: World): Promise<LendingQuote[]> {
   const quotes = await prequalifyWithBoth(world);

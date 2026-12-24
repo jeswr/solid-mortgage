@@ -81,12 +81,13 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
   await act(page, "credit-summary");
   expect((await readAs(page, "maya", "maya/credentials/credit-summary")).status).toBe(200);
 
-  // 6. Two quotes, nothing handed over: proofs made in the wallet, grant A1 for Alder's check.
+  // 6. Two lenders ask, nothing handed over: proofs made in the wallet, grant A1 for Alder's check.
   await gotoStep(page, "prove", "/wallet/lending/prove");
   await checkPage(page);
   await act(page, "prove");
   await expect(page.getByTestId("sd-proved-fintech-lender")).toBeVisible();
-  await expect(page.getByTestId("sd-proved-bank")).toBeVisible();
+  // Alder used to say it had pre-qualified her, then decline her on the score alone.
+  await expect(page.getByTestId("sd-proved-bank")).toContainText("this is not a quote");
   const quote = await readAs(page, "fintech-lender", "fintech-lender/quotes/maya");
   expect(quote.status).toBe(200);
   expect(quote.body).not.toContain("2860");
@@ -106,6 +107,11 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
   await gotoStep(page, "apply", "/fintech-lender/apply");
   await expect(page.getByTestId("fintech-quote")).toContainText("three questions with a yes");
   await expect(page.getByTestId("fintech-access")).toContainText("Not shared");
+  // Declining shares nothing, and leaves the way back open.
+  await page.getByRole("button", { name: "Decline" }).click();
+  await expect(page.getByTestId("fintech-declined")).toContainText("no credit check was made");
+  await expect(page.getByRole("button", { name: "Decline" })).toHaveCount(0);
+  expect((await readAs(page, "maya", "maya/policies/l1")).status).toBe(404);
   await checkPage(page);
   await act(page, "apply");
   const shared = page.getByTestId("fintech-access").getByText("Shared", { exact: true });

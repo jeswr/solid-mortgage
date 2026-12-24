@@ -159,6 +159,7 @@ const ASKS = [
 function Apply() {
   const { outcome, reload } = usePodState(loadApply, ["fintech-lender", "maya"]);
   const apply = useAction();
+  const [declined, setDeclined] = useState(false);
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const ended = view?.access === "ended";
   const granted = view?.access === "open" || ended;
@@ -234,6 +235,12 @@ function Apply() {
             records your consent before we can read anything. We cannot see your credit summary or
             transactions in your vault.
           </p>
+          {declined && !granted ? (
+            <p role="status" data-testid="fintech-declined">
+              <strong>Nothing shared.</strong> We cannot read any of your records, and no credit
+              check was made. Your quote stands. You can still apply below.
+            </p>
+          ) : null}
           <button
             type="button"
             className="cta"
@@ -253,6 +260,16 @@ function Apply() {
                 ? "✓ Applied and shared"
                 : "Apply and share"}
           </button>
+          {view === undefined || granted || declined ? null : (
+            <button
+              type="button"
+              className="ghost"
+              disabled={apply.outcome.state === "running"}
+              onClick={() => setDeclined(true)}
+            >
+              Decline
+            </button>
+          )}
           {apply.outcome.state === "refused" ? (
             <Refused what="The application could not be recorded." />
           ) : null}

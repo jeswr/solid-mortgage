@@ -50,8 +50,8 @@ export function LendingLoans() {
     <div className="sd-section">
       <h1>Your personal loan application</h1>
       <p className="sd-lede">
-        {usd(LOAN.amountFinancedUsd)}, {PERSON.name}. Alder pre-qualified you on income. Its final
-        decision looks only at your credit score, from Quillon.
+        {usd(LOAN.amountFinancedUsd)}, {PERSON.name}. You meet our income minimum. Our policy for
+        this loan then uses one thing: your credit score, from Quillon.
       </p>
       {outcome.state === "loading" ? (
         <p role="status">Asking Quillon for your score, as you authorised…</p>
@@ -59,7 +59,7 @@ export function LendingLoans() {
       {outcome.state === "refused" ? (
         <p role="alert" className="sd-alert">
           <strong>No credit check yet.</strong> Maya has not authorised one for Alder Bank, so
-          Quillon cannot answer. She does that when she asks for a quote.
+          Quillon cannot answer. She does that when she answers our question about her income.
         </p>
       ) : null}
       {outcome.state === "error" ? (
@@ -123,10 +123,17 @@ export function LendingLoans() {
           <section className="sd-card" aria-labelledby="sd-unused">
             <h2 id="sd-unused">What this decision did not use</h2>
             <p>
-              Alder Bank holds this account itself: {CASH_FLOW.observationMonths} months of regular
-              pay, {usd(CASH_FLOW.averageDailyBalanceUsd)} average balance, no returned payments.
-              Its loan policy has no place for any of that, so the answer is the same as for a
-              stranger with a score of {CREDIT.creditScoreValue}.
+              Your account with us shows {CASH_FLOW.observationMonths} months of regular pay,{" "}
+              {usd(CASH_FLOW.averageDailyBalanceUsd)} average balance and no returned payments. Our
+              policy for this loan uses the credit score only, so none of that counted.
+            </p>
+            <p>
+              You hold the same record, signed by us, in your data vault. You can share it with a
+              lender whose policy uses it.
+            </p>
+            <p className="sd-note">
+              If your credit history does not reflect how you repay, you can ask us to consider
+              information that shows it.
             </p>
           </section>
         </>

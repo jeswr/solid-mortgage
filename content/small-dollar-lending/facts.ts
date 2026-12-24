@@ -37,7 +37,7 @@ export const PERSON = Object.freeze({
   birthDate: "1994-03-17",
   name: HOLDERS.maya.name,
   short: HOLDERS.maya.short,
-  taxIdLast4: "4417",
+  taxIdLast4: "2963",
 });
 
 /**
