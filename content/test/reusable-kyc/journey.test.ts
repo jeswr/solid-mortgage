@@ -12,13 +12,14 @@ import { verifyWithTrustList } from "@mortgage/vc-kit";
 import { DataFactory } from "n3";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { completesStep, matchesExpectation } from "../../../packages/tour/src/match.js";
-import { readDataset, readText, statusOf, webid } from "../../mortgage/world.js";
+import { readDataset, readText, statusOf, type World, webid } from "../../mortgage/world.js";
 import {
   ATTESTATION_PATH,
   attestationStatusIndex,
   attestationUrl,
   issuedVersions,
   readIssuance,
+  stillStanding,
 } from "../../reusable-kyc/attestation.js";
 import { readCheck, readIdentityFile } from "../../reusable-kyc/card.js";
 import { DAY } from "../../reusable-kyc/facts.js";
@@ -36,6 +37,7 @@ import {
   closeUsedGrant,
   getAttestation,
   readAttestation,
+  reportDocumentLost,
 } from "../../reusable-kyc/journey.js";
 import { reusableKycTotals } from "../../reusable-kyc/ledger.js";
 import { readTrustedListText, trustedListUrl } from "../../reusable-kyc/scheme.js";
@@ -330,4 +332,44 @@ describe("reusable KYC, step by step", () => {
       }
     }
   });
+});
+
+describe("the reissue step cut off by a reload", () => {
+  let cut: Harness;
+  beforeAll(async () => {
+    cut = await createHarness();
+  }, 180_000);
+  afterAll(() => cut?.stop());
+
+  // Doing it again used to sign a third statement and withdraw only the second: the first, on the
+  // ID that was lost, stood for good.
+  test("after the new statement is signed, doing it again withdraws the old one and signs nothing", async () => {
+    for (const id of ["attestation", "card-consent", "card-verify"])
+      await playStep(STEPS, id, cut.world(DAY.apply));
+    cut.day = DAY.lost;
+    const world = cut.world();
+    const closed: World = {
+      ...world,
+      fetchAs: (owner) => {
+        const real = world.fetchAs(owner);
+        if (owner !== "bank") return real;
+        return (async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = input instanceof Request ? input.url : String(input);
+          const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+          if (method === "PUT" && url.endsWith("/status/list")) throw new Error("page closed");
+          return real(input, init);
+        }) as typeof fetch;
+      },
+    };
+    await expect(reportDocumentLost(closed)).rejects.toThrow("page closed");
+    expect(await issuedVersions(world)).toEqual([1, 2]);
+    expect(await stillStanding(world, "09:30")).toEqual([1]);
+
+    await playStep(STEPS, "reissue", world);
+    await cut.runner.idle();
+    expect(cut.errors).toEqual([]);
+    expect(await issuedVersions(world)).toEqual([1, 2]);
+    expect(await stillStanding(world, "09:30")).toEqual([]);
+    expect((await readIdentityFile(world)).recheck?.statusChecked).toBe(false);
+  }, 120_000);
 });

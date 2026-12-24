@@ -255,8 +255,9 @@ function DriverServices() {
                   <strong>
                     Street matches the deed. The deed shows no unit: please check “{strayUnit}”.
                   </strong>{" "}
-                  Your licence will say {strayUnit} until you correct your address in your data
-                  vault. We then send you a new one.
+                  We sign the address you gave us, because a deed may not list every unit. This
+                  licence is digital: correct your address in your data vault and we replace it at
+                  once.
                 </p>
               )}
               <p className="provenance">

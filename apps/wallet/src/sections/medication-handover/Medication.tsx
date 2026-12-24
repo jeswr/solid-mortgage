@@ -268,6 +268,19 @@ function AllergyCard({ allergy }: { allergy: AllergyIntolerance }) {
   );
 }
 
+function Allergies({ allergies }: { allergies: readonly AllergyIntolerance[] }) {
+  return (
+    <>
+      <h2 className="med-h2">Allergies</h2>
+      <ul className="mh-list">
+        {allergies.map((allergy) => (
+          <AllergyCard key={allergy.value} allergy={allergy} />
+        ))}
+      </ul>
+    </>
+  );
+}
+
 interface HealthData {
   statements: MedicationStatement[];
   allergies: AllergyIntolerance[];
@@ -322,12 +335,7 @@ export function MedHealth() {
       {data !== undefined ? (
         <>
           <TakeList data={data} />
-          <h2 className="med-h2">Allergies</h2>
-          <ul className="mh-list">
-            {data.allergies.map((allergy) => (
-              <AllergyCard key={allergy.value} allergy={allergy} />
-            ))}
-          </ul>
+          <Allergies allergies={data.allergies} />
         </>
       ) : null}
     </Screen>
@@ -646,7 +654,7 @@ function listChanged(history: readonly ProvenanceRecord[]): string {
     : `Last changed ${dateLabel(last.recorded)} by ${nameOnly(last.author)}.`;
 }
 
-/** Step 8: Alex's "Shared with me": Rosa's medicines, read-only, under M4. */
+/** Step 8: Alex's "Shared with me": Rosa's medicines and allergies, read-only, under M4. */
 export function MedSharedWithMe() {
   const { holder } = useWallet();
   const { data, error } = usePodData(async (world) =>
@@ -680,7 +688,7 @@ export function MedSharedWithMe() {
           // biome-ignore lint/a11y/noNoninteractiveTabindex: this page has no link or button, so without a focus stop a keyboard cannot scroll the list
           tabIndex={0}
         >
-          <h2 id="med-shared">{HOLDERS.rosa.name}'s medicines</h2>
+          <h2 id="med-shared">{HOLDERS.rosa.name}'s medicines and allergies</h2>
           <p className="small">Read just now from her data vault. {listChanged(data.provenance)}</p>
           <p className="med-count" data-testid="med-count">
             {countLine({
@@ -689,6 +697,7 @@ export function MedSharedWithMe() {
               statements: data.statements,
             })}
           </p>
+          <Allergies allergies={data.allergies} />
           <TakeList
             data={{
               dispenses: data.dispenses,
@@ -741,7 +750,7 @@ function Totals({ totals }: { totals: MedicationTotals }) {
     ],
     ["readers", totals.readers, plural(totals.readers, "reader", "readers")],
     ["changes", totals.changes, plural(totals.changes, "change", "changes")],
-    ["attributed", totals.attributed, "signed with a name and a reason"],
+    ["attributed", totals.attributed, "recorded with a name and a reason"],
     ["denied", totals.denied, plural(totals.denied, "refused read", "refused reads")],
   ];
   return (

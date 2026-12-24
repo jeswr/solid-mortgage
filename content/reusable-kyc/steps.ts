@@ -8,7 +8,7 @@
 
 import type { World } from "../mortgage/world.js";
 import { type DemoSteps, oneTimeGrantAs, stillWaiting, watchAs } from "../steps.js";
-import { issuedVersions } from "./attestation.js";
+import { issuedVersions, stillStanding } from "./attestation.js";
 import { readIdentityFile, recheckStatement } from "./card.js";
 import { DAY, DEMO } from "./facts.js";
 import { oneTimeState } from "./grants.js";
@@ -41,7 +41,9 @@ async function heard(world: World): Promise<boolean> {
   return claims === undefined || recheck?.statusChecked === false;
 }
 
-const issued = async (world: World) => (await issuedVersions(world)).length;
+/** Is there a new statement, with none of those before it left standing by a reload? */
+const replaced = async (world: World) =>
+  (await issuedVersions(world)).length > 1 && (await stillStanding(world, "09:30")).length === 0;
 
 export const STEPS: DemoSteps = {
   demo: DEMO,
@@ -72,9 +74,10 @@ export const STEPS: DemoSteps = {
     },
     reissue: {
       day: DAY.lost,
-      done: async (world) => (await issued(world)) > 1 && heard(world),
+      done: async (world) => (await replaced(world)) && heard(world),
       run: async (world) => {
-        await reportDocumentLost(world);
+        // Cut off after the withdrawal, only Pennant's check is left to do.
+        if (!(await replaced(world))) await reportDocumentLost(world);
         for (const _ of await stillWaiting(["card-issuer"], () => heard(world)))
           await recheckStatement(world, "09:35");
       },

@@ -19,6 +19,7 @@ import {
   ADMISSION_LIST,
   ALLERGY,
   CLINICIANS,
+  CONTINUED,
   DAY,
   DISCHARGE_CHANGES,
   type MedicineChange,
@@ -294,17 +295,14 @@ function Reconciliation({ view }: { view: DischargeView }) {
               <Dose product={s.medicine.product} dosage={s.dosage} />
             </td>
             <td data-label="Decision">
-              <span className="marker">
-                {s.medicine.ingredient === "metformin" ? "Continue" : "Undecided"}
-              </span>
+              <span className="marker">Continue</span>
             </td>
             <td data-label="Reason" className="small">
               {s.medicine.ingredient === "metformin" ? (
-                "Kidney function back to usual (eGFR 70). No change needed."
+                CONTINUED.metformin
               ) : (
-                <strong className="undecided" data-tour="hospital-undecided">
-                  No decision recorded
-                </strong>
+                // The recorder rings this name (video/medication-handover/narration.md).
+                <span data-tour="hospital-undecided">{CONTINUED.simvastatin}</span>
               )}
             </td>
           </tr>
@@ -344,9 +342,8 @@ function Discharge() {
           <Reconciliation view={state.view} />
           <aside className="aside" data-testid="hospital-missed">
             <p>
-              <strong>Demo note, not on the hospital's screen.</strong> Simvastatin should have
-              stopped: the two statins do the same job. The ward missed it. A real ward system may
-              warn before signing.
+              <strong>Demo note, not on the hospital's screen.</strong> Atorvastatin was meant to
+              replace simvastatin, but the order did not say so. A real system may flag two statins.
             </p>
           </aside>
           <button

@@ -135,7 +135,7 @@ function Lines({ lines, testid }: { lines: readonly QueueLine[]; testid: string 
             </td>
             <td className="small">
               {line.why === undefined
-                ? "On Rosa's own list. No reason given."
+                ? "On Rosa's own list. No change recorded."
                 : `${line.why.text} (${line.why.author}, ${dateLabel(line.why.recorded)})`}
             </td>
           </tr>
@@ -300,6 +300,12 @@ function Receipt({
         Written to Rosa's data vault, where her doctor can see it, and to our own dispensing
         records, which we must keep.
       </p>
+      {held.length > 0 && lines === undefined ? (
+        <p className="small" data-testid="pharmacy-rosa-sees">
+          Rosa's own list now shows it too.{" "}
+          <a href={appUrl("wallet", "health")}>See “On hold: do not take” on Rosa's list</a>
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -390,7 +396,9 @@ function Queue() {
               {station === undefined
                 ? "…"
                 : station.pending
-                  ? "2 prescriptions from Riverbend General Hospital"
+                  ? live === undefined || live.prescriptions.length === 0
+                    ? "No prescription waiting"
+                    : `${live.prescriptions.length} prescriptions from Riverbend General Hospital`
                   : refreshed === undefined
                     ? "2 supplied, 1 refill on hold"
                     : "List read again"}
@@ -420,12 +428,19 @@ function Queue() {
             {checked.hold.includes("simvastatin") ? <PrescriberCall /> : null}
             <Lines lines={live.lines} testid="pharmacy-lines" />
             <h3>Ready to supply</h3>
+            {prescribed.length === 0 ? (
+              <p data-testid="pharmacy-no-prescription">
+                No prescription yet. The hospital has not signed Rosa's discharge medicines.
+              </p>
+            ) : null}
             <Labels lines={prescribed} date={dateOf(DAY.discharge)} />
             <button
               type="button"
               className="primary"
               data-tour="pharmacy-dispense"
-              disabled={!station?.pending || dispense.outcome.state === "running"}
+              disabled={
+                !station?.pending || prescribed.length === 0 || dispense.outcome.state === "running"
+              }
               onClick={() =>
                 void dispense.run(async () => {
                   await (await journey()).dispense(await appWorld(DAY.discharge), checked.hold);
@@ -435,7 +450,7 @@ function Queue() {
             >
               {dispense.outcome.state === "running" ? "Recording…" : "Dispense"}
             </button>
-            <p className="small">
+            <p className="small" hidden={prescribed.length === 0}>
               Records {prescribed.length} supplies
               {checked.hold.length === 0
                 ? ""

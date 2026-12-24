@@ -192,10 +192,6 @@ h2 {
   width: 7.5rem;
 }
 
-.undecided {
-  color: var(--rb-amber);
-}
-
 .results {
   width: auto;
   margin-top: 1rem;

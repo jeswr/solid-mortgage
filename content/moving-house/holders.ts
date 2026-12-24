@@ -253,7 +253,7 @@ export interface NoticeOutcome {
 
 /**
  * The back office takes the wallet's notice: checks that it names this organisation and an H
- * agreement in Alex's pod, subscribes to the address, and (bank, payroll, servicer) reads it.
+ * agreement in Alex's pod, subscribes to the address, and (bank, payroll, servicer, and any whose copy is out of date) reads it.
  */
 export async function takeGrantNotice(
   world: World,
@@ -272,7 +272,9 @@ export async function takeGrantNotice(
   }
   const topic = addressUrl(world);
   await watch(topic);
-  const read = READ_ON_GRANT.includes(holder);
+  // Given access back after a change it was refused: its copy is out of date, so it reads now.
+  const stale = (await readCopy(world, holder))?.invalidatedAt !== undefined;
+  const read = stale || READ_ON_GRANT.includes(holder);
   if (read) await readAndKeep(world, holder, time);
   return { holder, read, subscribed: topic };
 }

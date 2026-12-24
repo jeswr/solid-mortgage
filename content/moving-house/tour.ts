@@ -144,7 +144,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Update licence", target: "state-update-licence" },
     app: "state",
-    body: "Press Update licence: the state signs a new licence and withdraws the old one. You are now on the state's website. It has read Alex's address, matched the street to the deed, and flagged Apt 3, which the deed does not show.",
+    body: "Press Update licence: the state signs a new licence and withdraws the old one. The deed shows no Apt 3, so the state asks Alex to check. It still signs: a deed may not list every unit, and a digital licence is quick to replace.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
     done: { event: write("alex", "/identity/driver-licence", "state") },
@@ -172,7 +172,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "county",
-    body: "You are now at the county: its tax bill will go to 14 Larch Lane. Opening this page read the address from Alex's vault. The parcel is one house, so the treasurer's system leaves Apt 3 off the bill and flags it.",
+    body: "The county read the address when this page opened. Its tax bill will go to 14 Larch Lane, without Apt 3: the parcel is one house.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
     done: {},
@@ -218,7 +218,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "Six organisations have read the one record, and the vault's log shows each of them. You are back in Alex's wallet. Alder Bank, Ledgerly and Marigold read it when Alex approved them; the others when you opened their pages.",
+    body: "The vault's log shows each organisation that has read the one record. You are back in Alex's wallet. Alder Bank, Ledgerly and Marigold read it when Alex approved them; the others when you opened their pages.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
     done: {},
@@ -226,20 +226,20 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     expect: [],
     id: "readers",
     lens: {
-      chips: [{ kind: "pod read", label: "Six readers" }],
-      headline: "Six organisations read one record. No forms",
+      chips: [{ kind: "pod read", label: "Every reader" }],
+      headline: "Every organisation reads the same record. No forms",
     },
     mode: "summary",
     path: "moving/readers",
     realWorld: {
       stage: "After the move",
     },
-    title: "Six readers, one record",
+    title: "Who has read the one record",
   },
   {
-    action: { label: "Withdraw access", target: "wallet-mh-revoke-bank" },
+    action: { label: "Withdraw Alder Bank", target: "wallet-mh-revoke-bank" },
     app: "wallet",
-    body: "Press Withdraw access: Alex is closing the old account, so Alder Bank no longer needs the address. Cairn records it, and the vault stops answering Alder. The bank keeps what it already has on file.",
+    body: "Press Withdraw Alder Bank: Alex is closing the old account, so Alder Bank no longer needs the address. Cairn records it, and the vault stops answering Alder. The bank keeps what it already has on file.",
     chapter: "4 Taking one away",
     clock: { day: DAY.moved },
     // The rule goes first; the withdrawal is recorded once it is gone, and that ends the step.
@@ -260,7 +260,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Save correction", target: "wallet-mh-correct-unit" },
     app: "wallet",
-    body: "Press Save correction: a week later Alex sees that Apt 3 was flagged, and fixes it once. Five organisations read the address again and update their files. Alder Bank asks too, and the vault refuses.",
+    body: "Press Save correction: a week later Alex sees that Apt 3 was flagged, and fixes it once. Every organisation that still has access reads the address again and updates its file. Alder Bank asks too, and the vault refuses.",
     chapter: "4 Taking one away",
     clock: { day: DAY.correction },
     done: {
@@ -283,11 +283,11 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     lens: {
       chips: [
         { kind: "pod write", label: "Your address" },
-        { kind: "pod read", label: "Five readers" },
+        { kind: "pod read", label: "Everyone with access" },
         { kind: "denied", label: "Alder Bank" },
       ],
       headline:
-        "Five organisations read the correction. Alder Bank is refused, and marks its copy out of date",
+        "Everyone with access reads the correction. Alder Bank is refused, and marks its copy out of date",
     },
     mode: "interactive",
     path: "moving/address",
@@ -298,15 +298,15 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "Eleven reads of the address, one of the deed and one refusal, all counted from the vault's log. Open Alder Bank's record from the list: it still says Apt 3, and the bank knows it is out of date.",
+    body: "This page counts, from the vault's log, who read the address and who was refused. Open Alder Bank's record from the list: it still says Apt 3, and the bank knows it is out of date.",
     chapter: "Summary",
     clock: { day: DAY.correction },
     done: {},
     expect: [],
     id: "ledger",
     lens: {
-      chips: [{ kind: "pod read", label: "Eleven reads" }],
-      headline: "One record, six organisations, eleven reads, no forms",
+      chips: [{ kind: "pod read", label: "Every read, counted" }],
+      headline: "One record, read by every organisation Alex chose. No forms",
     },
     mode: "summary",
     path: "moving/ledger",

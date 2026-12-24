@@ -92,3 +92,31 @@ test("step 4 from its tour button: Driver Services reads the address and re-issu
   expect(copy.status).toBe(200);
   expect(copy.body).toContain("/alex/profile/address");
 });
+
+test("on a phone, step 8 goes to Alder Bank, and access ended by mistake can be given back", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await page.setViewportSize({ height: 844, width: 390 });
+  await startTour(page);
+  await gotoStep(page, "change", "/wallet/moving/address");
+  await act(page, "change");
+  await gotoStep(page, "who", "/wallet/moving/who");
+  await act(page, "who");
+  await gotoStep(page, "revoke-bank", "/wallet/moving/sharing");
+  // Six buttons all said "Withdraw access", with the state's first: it was pressed by mistake.
+  const bank = page.getByRole("button", { name: "Withdraw Alder Bank" });
+  await expect(bank).toBeInViewport({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: "Withdraw access" })).toHaveCount(0);
+
+  const state = page.getByTestId("mh-grant-state");
+  await state.getByRole("button", { name: "Withdraw the state" }).click();
+  await state.getByRole("button", { name: "Share again with the state" }).click();
+  await expect(state.getByRole("button", { name: "Withdraw the state" })).toBeVisible({
+    timeout: 60_000,
+  });
+  expect((await readAs(page, "alex", "alex/profile/address.acl")).body).toContain("/pods/state/");
+  await expectAccessible(page, OUTSIDE_LENS);
+  await expectNoSideScroll(page);
+  await act(page, "revoke-bank");
+});
