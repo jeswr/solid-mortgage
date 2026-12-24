@@ -225,6 +225,15 @@ describe("moving house, step by step", () => {
       const copy = await readCopy(h.world(), holder);
       expect(copy?.address).toEqual(NEW_ADDRESS);
       expect(copy?.invalidatedAt).toBeUndefined();
+      // The bank was refused, and reads again after that. The county was up to date all along.
+      if (holder === "bank") {
+        expect(copy?.modified.getTime()).toBeGreaterThan(before);
+        expect(copy?.modified.getTime()).toBeGreaterThan(ended?.getTime() ?? 0);
+        const at = (await readFile(h.world(), holder))?.history.map((change) =>
+          change.at.getTime(),
+        );
+        expect(at).toEqual([...(at ?? [])].sort((a, b) => a - b));
+      }
     }
     const bank = await readCopy(h.world(), "bank");
     expect(bank?.address).toEqual(NEW_ADDRESS_AS_SAVED);
@@ -347,12 +356,18 @@ describe("moving house, step by step", () => {
   });
 
   // Sharing again wrote a consent record older than the withdrawal, so the grant stayed ended.
+  // The new read was also dated 10:25 whatever had happened that day, so the county had "updated" its
+  // record before the refusal that came first.
   test("access ended by mistake can be given back, and a copy that went stale is read again", async () => {
     for (const holder of ["county", "bank"] as const) {
       if (holder === "county") await withdrawAddressGrant(h.world(), holder);
       const stateOf = async () =>
         (await holderGrants(h.world())).find((record) => record.code === codeOf(holder))?.state;
       expect(await stateOf()).toBe("revoked");
+      const before = (await readCopy(h.world(), holder))?.modified.getTime() ?? 0;
+      const ended = (await holderGrants(h.world())).find(
+        ({ code }) => code === codeOf(holder),
+      )?.since;
       await approveWhoShouldKnow(h.world(), [holder]);
       await h.runner.idle();
       expect(await stateOf(), holder).toBe("active");
@@ -360,6 +375,15 @@ describe("moving house, step by step", () => {
       const copy = await readCopy(h.world(), holder);
       expect(copy?.address).toEqual(NEW_ADDRESS);
       expect(copy?.invalidatedAt).toBeUndefined();
+      // The bank was refused, and reads again after that. The county was up to date all along.
+      if (holder === "bank") {
+        expect(copy?.modified.getTime()).toBeGreaterThan(before);
+        expect(copy?.modified.getTime()).toBeGreaterThan(ended?.getTime() ?? 0);
+        const at = (await readFile(h.world(), holder))?.history.map((change) =>
+          change.at.getTime(),
+        );
+        expect(at).toEqual([...(at ?? [])].sort((a, b) => a - b));
+      }
     }
     await withdrawAddressGrant(h.world(), "county");
     expect(await statusOf(h.host.fetchAs("county"), addressUrl(h.world()))).toBe(403);

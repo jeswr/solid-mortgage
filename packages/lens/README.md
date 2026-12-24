@@ -180,8 +180,8 @@ Counted over all received entries:
 | Organisations involved | distinct organisation nodes (an app's `actsAs`) appearing as a pod event's actor or pod owner, an ACL rule's agent, a note's `org`, or an org-to-org note's other party; never a person or business that is a registered holder |
 | Grants active / expired / withdrawn | one per organisation granted access to the holder's pod, by its final state |
 | Permissions in force / ended as agreed / withdrawn (`permissions`) | one per agreement in `config.grants` the holder gave, by its final state; an organisation can hold several |
-| Credentials issued | distinct holder-pod paths written successfully (`kind: "write"`) with `resource.credential` |
-| Reuses of a credential | successful reads of that path by organisations other than the writer and the holder |
+| Credentials issued | successful writes (`kind: "write"`) to the holder's pod with `resource.credential`: a record signed again to replace the last one counts again |
+| Reuses of a credential | successful reads of its path by organisations other than the writer and the holder |
 | Documents delivered to the data vault | distinct holder-pod paths written successfully by an organisation, without a credential, outside `recordDrawers`, not `.acl` |
 | Requests refused | pod entries with `kind: "denied"` or status 401/403 |
 | Uploads by the holder | distinct holder-pod paths written successfully by the holder, outside `recordDrawers`, not `.acl`, not a set-up write |

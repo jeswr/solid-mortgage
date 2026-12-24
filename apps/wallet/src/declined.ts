@@ -25,6 +25,13 @@ export function rememberDeclined(code: string): void {
   }
 }
 
+/** Approved after all: a later request is a new question. */
+export function takeBackDeclined(codes: readonly string[]): void {
+  const left = read().filter((code) => !codes.includes(code));
+  forgetDeclined();
+  for (const code of left) rememberDeclined(code);
+}
+
 export function forgetDeclined(): void {
   try {
     sessionStorage.removeItem(KEY);

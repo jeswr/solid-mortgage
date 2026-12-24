@@ -38,6 +38,7 @@ import {
 } from "../mortgage/world.js";
 import { ORGS } from "../orgs.js";
 import { ATTESTATION_CLASS, attestationUrl } from "./attestation.js";
+import { DAY } from "./facts.js";
 import { readTrustedListText, TRUSTED_LIST_NAME, trustedListUrl } from "./scheme.js";
 
 const CARD = "card-issuer" as const;
@@ -110,6 +111,25 @@ async function claimsOf(world: World, body: string): Promise<StatementClaims> {
   };
 }
 
+/**
+ * The story's clock at the check. A visitor may have the statement replaced (the story's next day)
+ * and then go back to Pennant's step, whose page sets the clock to the day before. Pennant holds a
+ * statement signed on that next day, so that is the day it is. Any other statement dated ahead of
+ * the clock is still refused as not valid yet.
+ */
+export async function onDayOfStatement(world: World, body: string): Promise<World> {
+  const url = attestationUrl(world);
+  try {
+    const dataset = await parseRdf(body, "text/turtle", { baseIRI: url });
+    const { validFrom } = new KycAttestationCredential(url, dataset, DataFactory);
+    const replaced = world.calendar.dayOf(validFrom) === DAY.lost;
+    return replaced && world.day < DAY.lost ? { ...world, day: DAY.lost } : world;
+  } catch {
+    // Not a statement at all: the checks say so.
+    return world;
+  }
+}
+
 /** The three checks, on a statement Pennant holds, as they stand at `time`. */
 async function verifyBody(
   world: World,
@@ -158,6 +178,8 @@ export async function verifyIdentity(
   world: World,
   time: string,
   watch?: (topic: string) => Promise<unknown>,
+  /** Sets the clock for the statement that was read; the demo's pages pass `onDayOfStatement`. */
+  onItsDay: (world: World, body: string) => Promise<World> = async (same) => same,
 ): Promise<VerifiedIdentity> {
   const body = await readAttestation(world).catch(async (error: unknown) => {
     // The one read may have been made by a page that closed before the check was on file.
@@ -166,9 +188,10 @@ export async function verifyIdentity(
     return filed;
   });
   const card = world.fetchAs(CARD);
-  const result = await verifyBody(world, body, time);
+  const today = await onItsDay(world, body);
+  const result = await verifyBody(today, body, time);
   if (result.verified) await put(card, statementCopyUrl(world), body, "text/turtle");
-  await putResource(card, outcomeRecord(world, checkUrl(world), body, result, time));
+  await putResource(card, outcomeRecord(today, checkUrl(world), body, result, time));
   if (result.verified) {
     world.note({
       kind: "verified",

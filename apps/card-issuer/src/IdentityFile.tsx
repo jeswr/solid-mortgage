@@ -58,11 +58,11 @@ export function IdentityFile({
     { key: "signature", label: "Signed by Alder Bank", ok: "Yes. Nobody has altered it" },
     {
       key: "status",
-      label: "Not withdrawn",
-      ok: `Yes, at ${timeText(checkedAt)}`,
+      label: "Still stands",
+      ok: `Yes. Alder had not withdrawn it on ${timeText(checkedAt)}`,
       ...(withdrawnAt === undefined
         ? {}
-        : { failed: `Withdrawn. Found at ${timeText(withdrawnAt)}` }),
+        : { failed: `No. Withdrawn by Alder, found on ${timeText(withdrawnAt)}` }),
     },
     { key: "subject", label: "About this applicant", ok: `Yes: ${claims.name}` },
     {

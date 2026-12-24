@@ -292,7 +292,8 @@ suite("ledger", () => {
     expect(t.denied).toBe(expected.denied);
     expect(t.uploads).toBe(expected.uploads);
     expect(t.documentsDelivered).toBe(expected.documents);
-    expect(t.credentialsIssued).toBe(credentialPaths.size);
+    const signed = pods.filter((e) => e.kind === "write" && ok(e) && e.resource?.credential);
+    expect(t.credentialsIssued).toBe(signed.length);
     expect(t.credentials[0]?.reuses).toBe(expected.reuses);
     expect(t.grants).toEqual({ active: 1, expired: 1, revoked: 1 });
     expect(t).toMatchObject({

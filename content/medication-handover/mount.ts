@@ -51,12 +51,20 @@ export const MEDICATION_DRAWERS: readonly { path: string; label: string }[] = Ob
 export const MEDICATION_REVOKE_CAVEAT =
   "{org} keeps the dispensing records it is required to keep. What has ended is its access to {holder}'s live medication list.";
 
+/** The same for the others, who keep something else, or nothing. */
+export const MEDICATION_REVOKE_CAVEATS: Readonly<Record<string, string>> = Object.freeze({
+  alex: "Alex could only read the list. He can no longer open it.",
+  clinic: "Larch Lane keeps its own chart. It can no longer open her list.",
+  hospital: "Riverbend keeps its own chart of the stay. It can no longer open her list.",
+});
+
 export interface MedicationLensOptions {
   drawers: { path: string; label: string }[];
   labels: Record<string, string>;
   grants: Record<string, GrantName>;
   recordDrawers: string[];
   revokeCaveat: string;
+  revokeCaveats: Record<string, string>;
   grantsHref: string;
   ledgerHref: string;
 }
@@ -80,6 +88,7 @@ export function medicationLens(): MedicationLensOptions {
     ledgerHref: appUrl("wallet", "health/ledger"),
     recordDrawers: ["/inbox/", "/policies/", "/consents/"],
     revokeCaveat: MEDICATION_REVOKE_CAVEAT,
+    revokeCaveats: { ...MEDICATION_REVOKE_CAVEATS },
   };
 }
 

@@ -20,6 +20,7 @@ import { type MouseEvent, useEffect, useState } from "react";
 import { dayText, IdentityFile, timeText } from "./IdentityFile.tsx";
 import { org } from "./org.ts";
 import {
+  applicationDay,
   cardWorld,
   followTo,
   journey,
@@ -426,7 +427,7 @@ export function Apply() {
   }, [showFile]);
   const held = withdrawnAt !== undefined;
   const stage: Stage = claims === undefined ? "identity" : held ? "held" : "credit";
-  const day = held ? DAY.lost : DAY.apply;
+  const day = held ? DAY.lost : applicationDay();
   return (
     <>
       <h1>Apply for the {CARD_NAME}</h1>

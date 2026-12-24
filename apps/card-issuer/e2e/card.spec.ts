@@ -247,3 +247,48 @@ test("the bank withdraws the statement: Pennant is told, holds the application, 
   await expect(page.getByTestId("card-withdrawn")).toHaveCount(0);
   await expect(page.getByTestId("card-record")).toContainText("Replacement government photo ID");
 });
+
+// Reported before Pennant had looked, the new statement was a day ahead of Pennant's check, which
+// answered "credential not valid before …".
+test("the ID cannot be lost before its day on the tour, and at any time off it", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await startTour(page);
+  await act(page, "attestation");
+  const report = page.getByRole("button", { name: "Report ID lost" });
+  await expect(page.getByTestId("bank-kyc-statement")).toBeVisible();
+  await expect(report).toHaveCount(0);
+
+  // On the same page, the step that needs it offers it.
+  await gotoStep(page, "reissue", "/bank/kyc");
+  await expect(report).toBeVisible({ timeout: 60_000 });
+  await gotoStep(page, "attestation", "/bank/kyc");
+  await expect(report).toHaveCount(0);
+
+  // Looking around: lost at once, then the application.
+  await open(page, "/bank/kyc?tour=off");
+  await report.click();
+  await expect(page.getByTestId("bank-kyc-withdrawn")).toBeVisible({ timeout: 60_000 });
+  // The page used to fail here once reloaded: it read the bank's list as on an earlier day.
+  await page.reload();
+  await expect(page.getByTestId("bank-kyc-withdrawn")).toBeVisible({ timeout: 60_000 });
+  await open(page, "/card-issuer/apply?tour=off");
+  await page.locator('[data-tour="card-use-verified-identity"]').click();
+  await page.waitForURL((url) => url.pathname === "/wallet/kyc/consent", { timeout: 60_000 });
+  await page.locator('[data-tour="wallet-kyc-approve"]').click();
+  await page.waitForURL((url) => url.pathname === "/card-issuer/apply", { timeout: 60_000 });
+  await page.getByRole("button", { name: "Check identity" }).click();
+  await expect(page.getByTestId("card-prefilled")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('[data-gate="status"]')).toContainText("Alder had not withdrawn it on");
+
+  // Both of Alder's checks are counted, and both statements that it signed.
+  await open(page, "/wallet/kyc/ledger?tour=off");
+  await expect(page.locator('[data-metric="reusable-kyc.checks"]')).toHaveText("2 sets of checks", {
+    timeout: 60_000,
+  });
+  await expect(page.locator('journey-ledger [data-total="credentials"]')).toHaveAttribute(
+    "data-value",
+    "2",
+  );
+});
