@@ -2,37 +2,59 @@
 /** The shared way of doing a demo's steps for the visitor (`../steps.ts`), and every demo's table. */
 import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { businessKybTour } from "../business-kyb/mount.js";
 import { STEPS as KYB } from "../business-kyb/steps.js";
 import { TOUR as KYB_TOUR } from "../business-kyb/tour.js";
+import { medicationTour } from "../medication-handover/mount.js";
 import { STEPS as MEDICATION } from "../medication-handover/steps.js";
 import { TOUR as MEDICATION_TOUR } from "../medication-handover/tour.js";
+import { motorClaimTour } from "../motor-claim/mount.js";
 import { STEPS as MOTOR } from "../motor-claim/steps.js";
 import { TOUR as MOTOR_TOUR } from "../motor-claim/tour.js";
 import { movingHouseTour } from "../moving-house/mount.js";
 import { STEPS as MOVING } from "../moving-house/steps.js";
 import { TOUR as MOVING_TOUR } from "../moving-house/tour.js";
+import { reusableKycTour } from "../reusable-kyc/mount.js";
 import { STEPS as KYC } from "../reusable-kyc/steps.js";
 import { TOUR as KYC_TOUR } from "../reusable-kyc/tour.js";
+import { smallBusinessLoanTour } from "../small-business-loan/mount.js";
 import { STEPS as LOAN } from "../small-business-loan/steps.js";
 import { TOUR as LOAN_TOUR } from "../small-business-loan/tour.js";
+import { smallDollarTour } from "../small-dollar-lending/mount.js";
 import { STEPS as LENDING } from "../small-dollar-lending/steps.js";
 import { TOUR as LENDING_TOUR } from "../small-dollar-lending/tour.js";
-import { type DemoSteps, playStep, type StepRuntime, stillWaiting, tourSteps } from "../steps.js";
+import {
+  type DemoSteps,
+  playStep,
+  type StepRuntime,
+  stillWaiting,
+  type TourSteps,
+  tourSteps,
+} from "../steps.js";
 
-const TABLES: [DemoSteps, readonly TourStep[]][] = [
-  [KYB, KYB_TOUR],
-  [KYC, KYC_TOUR],
-  [LENDING, LENDING_TOUR],
-  [LOAN, LOAN_TOUR],
-  [MEDICATION, MEDICATION_TOUR],
-  [MOTOR, MOTOR_TOUR],
-  [MOVING, MOVING_TOUR],
+type DemoTour = (runtime?: StepRuntime) => TourSteps;
+
+const TABLES: [DemoSteps, readonly TourStep[], DemoTour][] = [
+  [KYB, KYB_TOUR, businessKybTour],
+  [KYC, KYC_TOUR, reusableKycTour],
+  [LENDING, LENDING_TOUR, smallDollarTour],
+  [LOAN, LOAN_TOUR, smallBusinessLoanTour],
+  [MEDICATION, MEDICATION_TOUR, medicationTour],
+  [MOTOR, MOTOR_TOUR, motorClaimTour],
+  [MOVING, MOVING_TOUR, movingHouseTour],
 ];
 
-describe.each(TABLES)("the table of $demo", (table, tour) => {
+describe.each(TABLES)("the table of $demo", (table, tour, mount) => {
   test("names steps of its tour, in the tour's order, each on the step's day", () => {
     const inTour = tour.filter((s) => table.steps[s.id]).map((s) => [s.id, s.clock?.day]);
     expect(Object.entries(table.steps).map(([id, step]) => [id, step.day])).toEqual(inTour);
+  });
+
+  test("is what the tour's own list (DOABLE in mount.ts) says it can do", () => {
+    const { runStep } = mount(page().runtime);
+    vi.unstubAllGlobals();
+    const doable = tour.filter((step) => runStep?.(step) !== undefined).map(({ id }) => id);
+    expect(doable).toEqual(Object.keys(table.steps));
   });
 });
 
@@ -79,10 +101,12 @@ describe("doing a step from a page", () => {
     },
   });
   const step = (id: string) => ({ id }) as TourStep;
+  const steps = (runtime: StepRuntime | undefined, STEPS = table()) =>
+    tourSteps(["sign"], async () => ({ STEPS }), runtime);
 
   test("acts for each owner as a press on its own page would, under the step's name", async () => {
     const { days, runtime, sent } = page();
-    const { offerEarlier, runStep } = tourSteps(table(), runtime);
+    const { offerEarlier, runStep } = steps(runtime);
     expect(offerEarlier).toBe(true);
     await runStep?.(step("sign"))?.();
     expect(days).toEqual([4]);
@@ -97,14 +121,14 @@ describe("doing a step from a page", () => {
 
   test("leaves a step that has happened as it is", async () => {
     const { runtime, sent } = page();
-    await tourSteps(table({ done: async () => true }), runtime).runStep?.(step("sign"))?.();
+    await steps(runtime, table({ done: async () => true })).runStep?.(step("sign"))?.();
     expect(sent.filter((line) => !line.includes("preparation"))).toEqual([]);
   });
 
   test("has nothing to run for a step the table leaves out, or without a page", async () => {
     const { runtime } = page();
-    expect(tourSteps(table(), runtime).runStep?.(step("look"))).toBeUndefined();
-    expect(tourSteps(table(), undefined)).toEqual({});
+    expect(steps(runtime).runStep?.(step("look"))).toBeUndefined();
+    expect(steps(undefined)).toEqual({});
     expect(movingHouseTour().offerEarlier).toBeUndefined();
     expect(movingHouseTour(runtime).offerEarlier).toBe(true);
     const world = {} as Parameters<typeof playStep>[2];

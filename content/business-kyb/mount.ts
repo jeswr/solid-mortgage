@@ -19,7 +19,6 @@ import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO, PATHS } from "./facts.js";
 import { KYB_GRANT_CODES, KYB_GRANTS } from "./grants.js";
 import { BUSINESS_KYB_LABELS } from "./labels.js";
-import { STEPS } from "./steps.js";
 import { TOUR } from "./tour.js";
 
 /** The business KYB demo's holder, from the holder registry: Northwind Logistics LLC. */
@@ -96,7 +95,7 @@ export function businessKybTour(runtime?: StepRuntime): {
     end: END,
     holder: BUSINESS_KYB_HOLDER.id,
     steps: [...TOUR],
-    ...tourSteps(STEPS, runtime),
+    ...tourSteps(DOABLE, () => import("./steps.js"), runtime),
   };
 }
 
@@ -203,6 +202,9 @@ export {
   BUSINESS_KYB_PROVE_PATH,
   isBusinessKybPage,
 } from "./pages.js";
+
+/** The steps `steps.ts` can do for the visitor: its table is loaded only when they ask. */
+const DOABLE: readonly string[] = [];
 
 /** The simulated day of a tour step (pages follow it in the guided tour). */
 export function dayOfStep(stepId: string | undefined): number | undefined {

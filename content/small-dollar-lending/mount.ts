@@ -18,8 +18,10 @@ import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO } from "./facts.js";
 import { LENDING_GRANT_CODES, LENDING_GRANTS } from "./grants.js";
 import { GRANT_LABELS, SMALL_DOLLAR_LABELS } from "./labels.js";
-import { STEPS } from "./steps.js";
 import { TOUR } from "./tour.js";
+
+/** The steps `steps.ts` can do for the visitor: its table is loaded only when they ask. */
+const DOABLE: readonly string[] = [];
 
 /** The lending demo's holder, from the holder registry: Maya Torres. */
 export const SMALL_DOLLAR_HOLDER: Readonly<{ id: HolderId; name: string }> = Object.freeze({
@@ -97,7 +99,7 @@ export function smallDollarTour(runtime?: StepRuntime): {
     end: END,
     holder: SMALL_DOLLAR_HOLDER.id,
     steps: [...TOUR],
-    ...tourSteps(STEPS, runtime),
+    ...tourSteps(DOABLE, () => import("./steps.js"), runtime),
   };
 }
 

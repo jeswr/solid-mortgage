@@ -21,8 +21,10 @@ import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO, LENDER_PATHS, PATHS } from "./facts.js";
 import { LOAN_GRANT_CODES, LOAN_GRANTS } from "./grants.js";
 import { SMALL_BUSINESS_LOAN_LABELS } from "./labels.js";
-import { STEPS } from "./steps.js";
 import { TOUR } from "./tour.js";
+
+/** The steps `steps.ts` can do for the visitor: its table is loaded only when they ask. */
+const DOABLE: readonly string[] = [];
 
 /** The demo's holder, from the holder registry: Northwind Logistics LLC. */
 export const SMALL_BUSINESS_LOAN_HOLDER: Readonly<{ id: HolderId; name: string }> = Object.freeze({
@@ -101,7 +103,7 @@ export function smallBusinessLoanTour(runtime?: StepRuntime): {
     end: END,
     holder: SMALL_BUSINESS_LOAN_HOLDER.id,
     steps: [...TOUR],
-    ...tourSteps(STEPS, runtime),
+    ...tourSteps(DOABLE, () => import("./steps.js"), runtime),
   };
 }
 

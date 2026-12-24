@@ -2,8 +2,9 @@
 /**
  * Doing a demo's steps for the visitor. Someone who opens a link into the middle of a tour, or
  * skips a step, is offered the earlier steps they missed (`TourEngine.earlier` in
- * `@mortgage/tour`). Each demo says how its steps are done in one table, `<demo>/steps.ts`, and
- * passes it to {@link tourSteps} in its `mount.ts`; the demo's journey test plays the same table.
+ * `@mortgage/tour`). Each demo says how its steps are done in one table, `<demo>/steps.ts`. Its
+ * `mount.ts` names them to {@link tourSteps}, which loads the table only when one is asked for;
+ * the demo's journey test plays the same table.
  *
  * How to write a table is in `docs/rebuild/design.md` §d.6, "Earlier steps that have not happened".
  */
@@ -54,13 +55,21 @@ export interface TourSteps {
   runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
 }
 
-/** Without a runtime (a tour that is only read, in a test or a tool) nothing can be run. */
-export function tourSteps(table: DemoSteps, runtime: StepRuntime | undefined): TourSteps {
+/**
+ * `ids` are the keys of the table that `load` imports: known at once, so that the table and all it
+ * uses stay out of every page's first load. Without a runtime (a tour that is only read, in a test
+ * or a tool) nothing can be run.
+ */
+export function tourSteps(
+  ids: readonly string[],
+  load: () => Promise<{ STEPS: DemoSteps }>,
+  runtime: StepRuntime | undefined,
+): TourSteps {
   if (runtime === undefined) return {};
   return {
     offerEarlier: true,
     runStep: ({ id }) =>
-      Object.hasOwn(table.steps, id) ? () => runInBrowser(table, id, runtime) : undefined,
+      ids.includes(id) ? async () => runInBrowser((await load()).STEPS, id, runtime) : undefined,
   };
 }
 
@@ -73,7 +82,8 @@ const pressed: typeof fetch = (input, init) => {
 };
 
 async function runInBrowser(table: DemoSteps, id: string, runtime: StepRuntime): Promise<void> {
-  const step = table.steps[id] as DemoStep;
+  const step = table.steps[id];
+  if (step === undefined) throw new Error(`${table.demo} has no way to do step ${id}`);
   const { dayOne } = await runtime.ready();
   await runtime.setDay(step.day);
   const { note, podFetch } = runtime;

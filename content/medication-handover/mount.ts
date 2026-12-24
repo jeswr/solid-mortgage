@@ -19,8 +19,10 @@ import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO } from "./facts.js";
 import { M1_UNTIL_LABEL, MED_CODES, MED_GRANTS, UNTIL_WITHDRAWN } from "./grants.js";
 import { GRANT_LABELS, MEDICATION_LABELS } from "./labels.js";
-import { STEPS } from "./steps.js";
 import { TOUR } from "./tour.js";
+
+/** The steps `steps.ts` can do for the visitor: its table is loaded only when they ask. */
+const DOABLE: readonly string[] = [];
 
 /** The demo's holder, from the holder registry: Rosa. */
 export const MEDICATION_HOLDER: Readonly<{ id: HolderId; name: string }> = Object.freeze({
@@ -96,7 +98,7 @@ export function medicationTour(runtime?: StepRuntime): {
     end: END,
     holder: MEDICATION_HOLDER.id,
     steps: [...TOUR],
-    ...tourSteps(STEPS, runtime),
+    ...tourSteps(DOABLE, () => import("./steps.js"), runtime),
   };
 }
 

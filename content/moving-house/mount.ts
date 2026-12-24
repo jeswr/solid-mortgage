@@ -18,8 +18,18 @@ import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO } from "./facts.js";
 import { HOLDER_CODES, HOLDER_GRANTS, PURPOSE_TEXT, UNTIL_LABEL } from "./grants.js";
 import { MOVING_HOUSE_LABELS } from "./labels.js";
-import { STEPS } from "./steps.js";
 import { TOUR } from "./tour.js";
+
+/** The steps `steps.ts` can do for the visitor: its table is loaded only when they ask. */
+const DOABLE: readonly string[] = [
+  "change",
+  "who",
+  "driver-services",
+  "treasurer",
+  "insurer",
+  "revoke-bank",
+  "correction",
+];
 
 /** The moving-house demo's holder, from the holder registry: Alex (the mortgage's borrower). */
 export const MOVING_HOUSE_HOLDER: Readonly<{ id: HolderId; name: string }> = Object.freeze({
@@ -95,7 +105,7 @@ export function movingHouseTour(runtime?: StepRuntime): {
     end: END,
     holder: MOVING_HOUSE_HOLDER.id,
     steps: [...TOUR],
-    ...tourSteps(STEPS, runtime),
+    ...tourSteps(DOABLE, () => import("./steps.js"), runtime),
   };
 }
 

@@ -3,9 +3,10 @@
 
 import type { DemoSteps } from "../steps.js";
 import { DEMO } from "./facts.js";
+import { prepareBusinessKyb } from "./register.js";
 
 export const STEPS: DemoSteps = {
   demo: DEMO,
-  prepare: async (world) => (await import("./register.js")).prepareBusinessKyb(world),
+  prepare: prepareBusinessKyb,
   steps: {},
 };

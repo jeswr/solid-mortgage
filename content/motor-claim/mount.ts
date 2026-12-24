@@ -18,8 +18,10 @@ import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO } from "./facts.js";
 import { MOTOR_CODES, MOTOR_GRANTS, type MotorCode } from "./grants.js";
 import { MOTOR_CLAIM_LABELS } from "./labels.js";
-import { STEPS } from "./steps.js";
 import { TOUR } from "./tour.js";
+
+/** The steps `steps.ts` can do for the visitor: its table is loaded only when they ask. */
+const DOABLE: readonly string[] = [];
 
 /** The motor claim's holder, from the holder registry: Alex. */
 export const MOTOR_CLAIM_HOLDER: Readonly<{ id: HolderId; name: string }> = Object.freeze({
@@ -103,7 +105,7 @@ export function motorClaimTour(runtime?: StepRuntime): {
     end: END,
     holder: MOTOR_CLAIM_HOLDER.id,
     steps: [...TOUR],
-    ...tourSteps(STEPS, runtime),
+    ...tourSteps(DOABLE, () => import("./steps.js"), runtime),
   };
 }
 

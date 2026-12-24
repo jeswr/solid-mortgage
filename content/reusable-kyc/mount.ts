@@ -17,8 +17,16 @@ import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO } from "./facts.js";
 import { POLICY_PATH, PURPOSE_TEXT, UNTIL_LABEL } from "./grants.js";
 import { ONE_TIME_LABEL, REUSABLE_KYC_LABELS } from "./labels.js";
-import { STEPS } from "./steps.js";
 import { TOUR } from "./tour.js";
+
+/** The steps `steps.ts` can do for the visitor: its table is loaded only when they ask. */
+const DOABLE: readonly string[] = [
+  "attestation",
+  "card-consent",
+  "card-verify",
+  "used-up",
+  "reissue",
+];
 
 /** The demo's holder, from the holder registry: Alex. */
 export const REUSABLE_KYC_HOLDER: Readonly<{ id: HolderId; name: string }> = Object.freeze({
@@ -92,7 +100,7 @@ export function reusableKycTour(runtime?: StepRuntime): {
     end: END,
     holder: REUSABLE_KYC_HOLDER.id,
     steps: [...TOUR],
-    ...tourSteps(STEPS, runtime),
+    ...tourSteps(DOABLE, () => import("./steps.js"), runtime),
   };
 }
 
