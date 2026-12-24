@@ -1,13 +1,4 @@
 # What the Concord release can't say about these records, and notes on why they are as they are.
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
-@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
 
-# A servicing transfer notice (12 CFR 1024.33(b)) or an ownership transfer notice (12 CFR 1026.39).
-# dcterms:type says which.
-mshape:LoanTransferNoticeShape
-  sh:property [
-    sh:path dcterms:type ;
-    sh:message "dcterms:type must be a concept from mort:NoticeKindScheme" ;
-  ] .
+# LoanTransferNoticeShape: A servicing transfer notice (12 CFR 1024.33(b)) or an ownership transfer
+# notice (12 CFR 1026.39). dcterms:type says which.

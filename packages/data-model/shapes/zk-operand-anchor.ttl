@@ -38,7 +38,7 @@ mshape:ZkOperandAnchorShape
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
     sh:node mshape:ZkOperandAnchorSubjectShape ;
-    sh:message "credentialSubject must be the holder WebID the verifier matches against the DPoP-bound session" ;
+    sh:message "credentialSubject must be the holder WebID the verifier matches against the DPoP-bound session"@en ;
   ] ;
   sh:property [
     sh:path cred:issuer ;
@@ -51,12 +51,15 @@ mshape:ZkOperandAnchorShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:dateTime ;
-    sh:lessThan cred:validUntil ;
   ] ;
   sh:property [
     sh:path cred:validUntil ;
     sh:maxCount 1 ;
     sh:datatype xsd:dateTime ;
+  ] ;
+  sh:property [
+    sh:path cred:validFrom ;
+    sh:lessThan cred:validUntil ;
   ] .
 
 mshape:ZkOperandAnchorSubjectShape
@@ -68,6 +71,18 @@ mshape:ZkOperandAnchorSubjectShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
+    sh:message "field must be one of decision 0005's ZK scaled-unit field IRIs, or a business KYB ownership field"@en ;
+  ] ;
+  sh:property [
+    sh:path mort:operandEnc ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^(0x[0-9a-f]{1,64})$" ;
+    sh:message "operandEnc must be a 0x-prefixed lowercase hex field element"@en ;
+  ] ;
+  sh:property [
+    sh:path mort:field ;
     sh:in (
       mort:monthlyGrossIncomeUsd
       mort:totalMonthlyDebtUsd
@@ -78,12 +93,4 @@ mshape:ZkOperandAnchorSubjectShape
       mort:beneficialOwnershipArrayCommitment
     ) ;
     sh:message "field must be one of decision 0005's ZK scaled-unit field IRIs, or a business KYB ownership field" ;
-  ] ;
-  sh:property [
-    sh:path mort:operandEnc ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-    sh:datatype xsd:string ;
-    sh:pattern "^(0x[0-9a-f]{1,64})$" ;
-    sh:message "operandEnc must be a 0x-prefixed lowercase hex field element" ;
   ] .

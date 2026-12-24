@@ -478,7 +478,10 @@ describe("ZK digit budgets (decision 0005) stay in lock-step with the shapes", (
   });
 
   test("the anchor's sh:in field list equals the budget table (decision 0012)", () => {
-    const fieldShapes = store.getSubjects(`${SH}path`, MORT.field, null);
+    // How many there are and that it is a link come from Concord, as a property shape beside this.
+    const fieldShapes = store
+      .getSubjects(`${SH}path`, MORT.field, null)
+      .filter((shape) => store.countQuads(shape, `${SH}in`, null, null) > 0);
     expect(fieldShapes.length).toBe(1);
     const fieldShape = fieldShapes[0];
     expect(fieldShape).toBeDefined();
@@ -495,6 +498,24 @@ describe("ZK digit budgets (decision 0005) stay in lock-step with the shapes", (
     }
     expect(anchorable.sort()).toEqual([...ZK_ANCHORABLE_FIELD_IRIS].sort());
   });
+});
+
+// Holder binding (decision 0012): a verifier compares the subject with the authenticated WebID, so a
+// credential about a blank node must never conform. The rule comes from the Concord release.
+test("every credential's subject must have a web address", () => {
+  const store = shapesStore();
+  const CRED = "https://www.w3.org/2018/credentials#";
+  const credentials = store
+    .getSubjects(`${SH}hasValue`, `${CRED}VerifiableCredential`, null)
+    .flatMap((type) => store.getSubjects(`${SH}property`, type, null));
+  expect(credentials.length).toBeGreaterThanOrEqual(17);
+  for (const credential of credentials) {
+    const kinds = store
+      .getObjects(credential, `${SH}property`, null)
+      .filter((p) => store.countQuads(p, `${SH}path`, `${CRED}credentialSubject`, null) > 0)
+      .flatMap((p) => store.getObjects(p, `${SH}nodeKind`, null).map((kind) => kind.value));
+    expect(kinds, credential.value).toContain(`${SH}IRI`);
+  }
 });
 
 // sm-3x0: every credential's cred:credentialStatus must be the W3C Bitstring

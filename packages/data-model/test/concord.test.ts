@@ -103,8 +103,39 @@ describe("building shapes", () => {
     ["a rule it does not know", "sh:maxExclusive 5", /maxExclusive, which this script can't take/],
     ["a link to something undescribed", "sh:class mort:LoanEstimate", /which is not a record/],
     ["the same rule twice", "sh:maxCount 1, 2", /more than one sh:maxCount/],
+    [
+      "a rule about a path",
+      "sh:maxCount 1 ] ; sh:property [ sh:path [ sh:inversePath schema:url ] ; sh:maxCount 1",
+      /about no single property/,
+    ],
   ])("refuses %s", (_, rules, message) => {
     expect(() => build(rules)).toThrow(message);
+  });
+
+  test("keeps the words Concord gives a rule, and gives other rules none", () => {
+    const more = `sh:maxCount 1 ; sh:message "Name it"@en ] ;
+      sh:property [ sh:path schema:name ; sh:minCount 1 ; sh:message "Name it"@en ] ;
+      sh:property [ sh:path schema:name ; sh:datatype xsd:string`;
+    const shapes = build(more)
+      ?.split("sh:property")
+      .filter((text) => text.includes("schema:name"));
+    expect(shapes).toHaveLength(2);
+    const [worded] = shapes?.filter((text) => text.includes('sh:message "Name it"@en')) ?? [];
+    expect(worded).toContain("sh:minCount 1");
+    expect(worded).toContain("sh:maxCount 1");
+    expect(worded).not.toContain("sh:datatype");
+    // The same rule under the same words is a contradiction, not something to choose from.
+    const twice = "sh:maxCount 1 ] ; sh:property [ sh:path schema:name ; sh:maxCount 2";
+    expect(() => build(twice)).toThrow(/more than one sh:maxCount/);
+  });
+
+  test("asks for a web address only where Concord does", () => {
+    expect(build("sh:nodeKind sh:IRI")).toContain("sh:nodeKind sh:IRI");
+    expect(build("sh:nodeKind sh:BlankNodeOrIRI")).toContain("sh:nodeKind sh:BlankNodeOrIRI");
+    const record = build("sh:class mort:ServiceOrder ; sh:nodeKind sh:IRI");
+    expect(record).toContain("sh:node mshape:OrderShape");
+    expect(record).toContain("sh:nodeKind sh:IRI");
+    expect(build("sh:class mort:ServiceOrder")).toContain("sh:nodeKind sh:BlankNodeOrIRI");
   });
 
   test("refuses a record in the release that no document takes", () => {
@@ -138,7 +169,22 @@ describe("building shapes", () => {
     [
       "turn a link into a value",
       "sh:property [ sh:path schema:name ; sh:nodeKind sh:IRIOrLiteral ]",
-      /allows .*IRIOrLiteral/,
+      /sh:nodeKind belongs in Concord/,
+    ],
+    [
+      "give a rule twice, as only one could be kept",
+      "sh:property [ sh:path schema:name ; sh:lessThan schema:url, schema:text ]",
+      /more than one sh:lessThan/,
+    ],
+    [
+      "give a type rule twice",
+      "sh:property [ sh:path <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ; sh:hasValue schema:A, schema:B ]",
+      /more than one sh:hasValue/,
+    ],
+    [
+      "only reword a rule",
+      'sh:property [ sh:path schema:name ; sh:message "Name it" ]',
+      /only a message, which belongs in Concord/,
     ],
   ])("an addition can't %s", (_, rule, message) => {
     const additions = `mshape:OrderShape ${rule} .`;

@@ -49,11 +49,16 @@ const SKIP_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 const UNSERVED_DOCUMENTS = new Set(["https://solid-mortgage-vocab.vercel.app/shapes"]);
 // The documents of the Concord release in vocab/: its version IRI and its shapes. The vocab site
 // serves them from the same commit, so they are live only once it is merged and deployed;
-// apps/vocab/test/serve.test.ts checks that the site answers for both.
+// apps/vocab/test/serve.test.ts checks that the site answers for both. The release also names the
+// one before it, as history: the site serves only the current release.
 const RELEASE = JSON.parse(readFileSync(path.join(ROOT, "vocab", "concord.json"), "utf8"));
+const PRIOR_RELEASE = /owl:priorVersion <([^>\s]+)>/.exec(
+  readFileSync(path.join(ROOT, "vocab", "mort.ttl"), "utf8"),
+)?.[1];
 const RELEASE_DOCUMENTS = new Set([
   `${RELEASE.ontology}/${RELEASE.version}`,
   `${RELEASE.ontology}/shapes`,
+  ...(PRIOR_RELEASE?.startsWith(`${RELEASE.ontology}/`) ? [PRIOR_RELEASE] : []),
 ]);
 
 // Namespaces whose terms are defined by another published document rather than by a namespace

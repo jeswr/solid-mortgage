@@ -89,7 +89,7 @@ mshape:LoanApplicationShape
       fibo-loan-reln-org:PropertyUsage-primaryResidence
       fibo-loan-reln-org:PropertyUsage-secondHome
     ) ;
-    sh:message "dcterms:type values must be URLA-aligned FIBO named individuals" ;
+    sh:message "dcterms:type values must be URLA-aligned FIBO named individuals"@en ;
   ] ;
   sh:property [
     sh:path mort:loanTermMonths ;

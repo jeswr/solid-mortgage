@@ -61,5 +61,5 @@ mshape:BorrowerProfileShape
       mort:MaritalStatus-Separated
       mort:MaritalStatus-Unmarried
     ) ;
-    sh:message "maritalStatus must be a concept from mort:MaritalStatusScheme (URLA section 1a)" ;
+    sh:message "maritalStatus must be a concept from mort:MaritalStatusScheme (URLA section 1a)"@en ;
   ] .

@@ -29,7 +29,7 @@ mshape:PostalAddressShape
     sh:maxCount 1 ;
     sh:datatype xsd:string ;
     sh:pattern "^([A-Z]{2})$" ;
-    sh:message "addressRegion must be a two-letter US state code" ;
+    sh:message "addressRegion must be a two-letter US state code"@en ;
   ] ;
   sh:property [
     sh:path schema:postalCode ;
@@ -37,7 +37,7 @@ mshape:PostalAddressShape
     sh:maxCount 1 ;
     sh:datatype xsd:string ;
     sh:pattern "^([0-9]{5}(-[0-9]{4})?)$" ;
-    sh:message "postalCode must be a US ZIP or ZIP+4" ;
+    sh:message "postalCode must be a US ZIP or ZIP+4"@en ;
   ] ;
   sh:property [
     sh:path schema:streetAddress ;
@@ -139,7 +139,7 @@ mshape:AppraisedPropertyShape
     sh:minCount 1 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:node mshape:AppraisedValueShape ;
-    sh:message "an appraised property must carry its appraised value" ;
+    sh:message "an appraised property must carry its appraised value"@en ;
   ] .
 
 mshape:BitstringStatusListEntryShape
@@ -154,8 +154,7 @@ mshape:BitstringStatusListEntryShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
-    sh:pattern "^https?://" ;
-    sh:message "statusListCredential must be the http(s) IRI of the status list credential" ;
+    sh:message "statusListCredential must be the http(s) IRI of the status list credential"@en ;
   ] ;
   sh:property [
     sh:path status:statusListIndex ;
@@ -163,7 +162,7 @@ mshape:BitstringStatusListEntryShape
     sh:maxCount 1 ;
     sh:datatype xsd:string ;
     sh:pattern "^((0|[1-9][0-9]*))$" ;
-    sh:message "statusListIndex must be a non-negative integer string" ;
+    sh:message "statusListIndex must be a non-negative integer string"@en ;
   ] ;
   sh:property [
     sh:path status:statusPurpose ;
@@ -171,11 +170,16 @@ mshape:BitstringStatusListEntryShape
     sh:maxCount 1 ;
     sh:datatype xsd:string ;
     sh:in ( "revocation" "suspension" ) ;
-    sh:message "statusPurpose must be revocation or suspension" ;
+    sh:message "statusPurpose must be revocation or suspension"@en ;
   ] ;
   sh:property [
     sh:path rdf:type ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:hasValue status:BitstringStatusListEntry ;
+  ] ;
+  sh:property [
+    sh:path status:statusListCredential ;
+    sh:pattern "^https?://" ;
+    sh:message "statusListCredential must be the http(s) IRI of the status list credential" ;
   ] .

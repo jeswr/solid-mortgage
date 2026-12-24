@@ -71,7 +71,7 @@ mshape:ClosedEndCreditDisclosureShape
     sh:datatype xsd:decimal ;
     sh:minInclusive 0.0 ;
     sh:maxInclusive 36.0 ;
-    sh:message "the demo's small-dollar loans stay at or under a 36% APR" ;
+    sh:message "the demo's small-dollar loans stay at or under a 36% APR"@en ;
   ] ;
   sh:property [
     sh:path mort:financeCharge ;

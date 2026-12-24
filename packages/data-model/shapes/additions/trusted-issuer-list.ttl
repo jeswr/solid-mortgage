@@ -17,10 +17,6 @@ mshape:TrustedIssuerListShape
   sh:property [
     sh:path schema:datePublished ;
     sh:lessThan schema:validThrough ;
-  ] ;
-  sh:property [
-    sh:path schema:validThrough ;
-    sh:message "a trusted-issuer list must say until when it is in force" ;
   ] .
 
 # schema:item: The issuer's WebID.
