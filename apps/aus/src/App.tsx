@@ -312,8 +312,8 @@ function SourceChecks({ day }: { day: number }) {
   );
 }
 
-/** The result opens under the button, which can be at the foot of a small screen. */
-const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest" });
+/** The result opens under the button: mid-screen, clear of the tour panel on a phone. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "center" });
 
 const usd = (amount: number) => `$${amount.toLocaleString("en-US")}`;
 

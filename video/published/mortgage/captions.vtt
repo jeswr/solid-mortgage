@@ -13,253 +13,253 @@ They checked the job weeks ago.
 Now they have to check it again.
 
 4
-00:00:09.298 --> 00:00:12.068
+00:00:09.299 --> 00:00:12.069
 If you work in mortgages, you know that call.
 
 5
-00:00:12.068 --> 00:00:13.483
+00:00:12.069 --> 00:00:13.484
 And it isn't only jobs.
 
 6
-00:00:13.483 --> 00:00:23.822
+00:00:13.484 --> 00:00:23.823
 The lender collects the records, the investor checks them again, the servicer asks for some of them once more, and everyone ends up holding copies they have to protect.
 
 7
-00:00:24.680 --> 00:00:30.583
+00:00:24.676 --> 00:00:30.579
 Now suppose each record was signed once, by the company that knows it's true, and the borrower kept it.
 
 8
-00:00:32.033 --> 00:00:39.679
+00:00:32.029 --> 00:00:39.675
 Alex is buying a house, and has a data vault: a private store online that opens only to the companies Alex says yes to.
 
 9
-00:00:39.679 --> 00:00:42.378
+00:00:39.675 --> 00:00:42.374
 It's built on Solid, an open web standard.
 
 10
-00:00:43.229 --> 00:00:45.312
+00:00:43.225 --> 00:00:45.308
 The panel on the right shows the vault.
 
 11
-00:00:45.312 --> 00:00:49.211
+00:00:45.308 --> 00:00:49.207
 When a company reads something, or gets turned away, you'll see it there.
 
 12
-00:00:50.061 --> 00:00:54.607
+00:00:50.057 --> 00:00:54.602
 Alex asks Ledgerly, the payroll company, to confirm the job and the salary.
 
 13
-00:00:55.459 --> 00:00:58.805
+00:00:55.452 --> 00:00:58.798
 Ledgerly signs that record and puts it in the vault.
 
 14
-00:00:58.805 --> 00:01:05.240
+00:00:58.798 --> 00:01:05.233
 Any lender Alex lets in can check that signature on the spot, like holding a twenty up to the light.
 
 15
-00:01:05.240 --> 00:01:06.848
+00:01:05.233 --> 00:01:06.842
 No need to call Ledgerly.
 
 16
-00:01:07.698 --> 00:01:10.049
+00:01:07.692 --> 00:01:10.043
 Alex's bank does the same for savings.
 
 17
-00:01:10.899 --> 00:01:14.191
+00:01:10.893 --> 00:01:14.184
 And the credit bureau signs a summary of Alex's credit.
 
 18
-00:01:15.541 --> 00:01:17.573
+00:01:15.534 --> 00:01:17.566
 Alex asks two lenders for a quote.
 
 19
-00:01:17.573 --> 00:01:19.307
+00:01:17.566 --> 00:01:19.300
 Both want to know two things.
 
 20
-00:01:19.307 --> 00:01:22.594
+00:01:19.300 --> 00:01:22.588
 Does Alex earn at least seven thousand dollars a month?
 
 21
-00:01:22.594 --> 00:01:25.284
+00:01:22.588 --> 00:01:25.278
 And is the credit score six twenty or better?
 
 22
-00:01:26.141 --> 00:01:30.016
+00:01:26.131 --> 00:01:30.006
 Imagine proving you're over twenty-one without showing your birthday.
 
 23
-00:01:30.016 --> 00:01:31.757
+00:01:30.006 --> 00:01:31.747
 Alex can do that with a salary.
 
 24
-00:01:32.611 --> 00:01:38.175
+00:01:32.598 --> 00:01:38.162
 Each lender gets a yes it can rely on, because it rests on what Ledgerly and the credit bureau signed.
 
 25
-00:01:39.025 --> 00:01:43.210
+00:01:39.012 --> 00:01:43.197
 Here's everything one of those lenders, Copperfield, ends up with.
 
 26
-00:01:43.210 --> 00:01:45.619
+00:01:43.197 --> 00:01:45.606
 Two yeses, and who stands behind them.
 
 27
-00:01:45.619 --> 00:01:50.310
+00:01:45.606 --> 00:01:50.297
 It never sees the salary or the score, so it doesn't have to protect them.
 
 28
-00:01:51.760 --> 00:01:53.904
+00:01:51.747 --> 00:01:53.891
 Alex picks the other lender, Juniper.
 
 29
-00:01:53.904 --> 00:02:00.799
+00:01:53.891 --> 00:02:00.786
 Now Juniper needs the real figures, and it has to say which records, what for, until when, and who else will read them.
 
 30
-00:02:01.652 --> 00:02:02.906
+00:02:01.638 --> 00:02:02.892
 Alex approves it.
 
 31
-00:02:03.756 --> 00:02:08.614
+00:02:03.742 --> 00:02:08.601
 Most of the application fills itself in, with income and savings already signed for.
 
 32
-00:02:08.614 --> 00:02:11.044
+00:02:08.601 --> 00:02:11.030
 Juniper still pulls its own credit report.
 
 33
-00:02:11.894 --> 00:02:13.903
+00:02:11.880 --> 00:02:13.889
 If you buy loans, watch this part.
 
 34
-00:02:13.903 --> 00:02:19.104
+00:02:13.889 --> 00:02:19.090
 Castellan is the investor, and it doesn't have to take Juniper's word for Alex's income.
 
 35
-00:02:19.957 --> 00:02:23.898
+00:02:19.942 --> 00:02:23.883
 It reads the same signed records itself, and checks the signatures.
 
 36
-00:02:23.898 --> 00:02:27.663
+00:02:23.883 --> 00:02:27.648
 If anyone had changed a number on the way, the check would fail.
 
 37
-00:02:29.113 --> 00:02:35.043
+00:02:29.098 --> 00:02:35.028
 Then come a few weeks of ordinary work: the appraisal, the title search, the insurance.
 
 38
-00:02:35.893 --> 00:02:39.799
+00:02:35.878 --> 00:02:39.784
 Each company reads the one or two records its job needs.
 
 39
-00:02:39.799 --> 00:02:42.868
+00:02:39.784 --> 00:02:42.853
 None of the three ever sees what Alex earns.
 
 40
-00:02:43.718 --> 00:02:49.212
+00:02:43.703 --> 00:02:49.198
 Now it's a week before closing, and Juniper has to make sure Alex still has the job.
 
 41
-00:02:49.212 --> 00:02:51.894
+00:02:49.198 --> 00:02:51.879
 This is where that call normally happens.
 
 42
-00:02:52.745 --> 00:02:55.042
+00:02:52.733 --> 00:02:55.030
 Instead, Juniper sends one request.
 
 43
-00:02:55.042 --> 00:03:00.227
+00:02:55.030 --> 00:03:00.215
 Ledgerly signs a new record from today's payroll, and the old one is cancelled.
 
 44
-00:03:00.227 --> 00:03:01.146
+00:03:00.215 --> 00:03:01.134
 No phone call.
 
 45
-00:03:01.146 --> 00:03:03.247
+00:03:01.134 --> 00:03:03.235
 The underwriter clears the loan.
 
 46
-00:03:04.697 --> 00:03:07.335
+00:03:04.685 --> 00:03:07.323
 Alex signs, and gets the keys.
 
 47
-00:03:08.685 --> 00:03:11.924
+00:03:08.673 --> 00:03:11.912
 A week later, Juniper sells the loan to Castellan.
 
 48
-00:03:12.774 --> 00:03:16.303
+00:03:12.762 --> 00:03:16.291
 A new company, Marigold, starts collecting the payments.
 
 49
-00:03:16.303 --> 00:03:22.100
+00:03:16.291 --> 00:03:22.088
 It reads Alex's contact details, proof of insurance and payment instruction, and that's all.
 
 50
-00:03:22.950 --> 00:03:24.500
+00:03:22.938 --> 00:03:24.488
 But what about Juniper?
 
 51
-00:03:24.500 --> 00:03:28.477
+00:03:24.488 --> 00:03:28.465
 It sold the loan, and it can still open Alex's bank record.
 
 52
-00:03:28.477 --> 00:03:30.499
+00:03:28.465 --> 00:03:30.487
 Alex can see that, and end it.
 
 53
-00:03:31.350 --> 00:03:32.213
+00:03:31.339 --> 00:03:32.201
 One button.
 
 54
-00:03:33.063 --> 00:03:35.048
+00:03:33.051 --> 00:03:35.036
 So what happens if Juniper looks again?
 
 55
-00:03:37.298 --> 00:03:38.290
+00:03:37.286 --> 00:03:38.279
 It's refused.
 
 56
-00:03:40.744 --> 00:03:43.869
+00:03:40.730 --> 00:03:43.855
 Juniper still keeps its loan file, as the law requires.
 
 57
-00:03:43.869 --> 00:03:46.596
+00:03:43.855 --> 00:03:46.582
 What it loses is the way back into Alex's vault.
 
 58
-00:03:48.046 --> 00:03:52.330
+00:03:48.032 --> 00:03:52.316
 The vault kept a log of the whole mortgage: who read what, and when.
 
 59
-00:03:53.181 --> 00:03:56.005
+00:03:53.167 --> 00:03:55.991
 Nine organisations were given access.
 
 60
-00:03:56.005 --> 00:03:58.066
+00:03:55.991 --> 00:03:58.052
 Alex uploaded no documents.
 
 61
-00:03:58.921 --> 00:04:01.600
+00:03:58.903 --> 00:04:01.582
 Remember that call, a week before closing?
 
 62
-00:04:01.600 --> 00:04:03.194
+00:04:01.582 --> 00:04:03.176
 Here, it was one request.
 
 63
-00:04:03.194 --> 00:04:07.148
+00:04:03.176 --> 00:04:07.130
 The lender and the investor worked from the same signed facts.
 
 64
-00:04:07.148 --> 00:04:10.337
+00:04:07.130 --> 00:04:10.319
 And Alex decided who could look, and when to stop.
 
 65
-00:04:11.189 --> 00:04:18.195
+00:04:11.171 --> 00:04:18.177
 The companies here are invented, but the signatures and the refusal are real, and it all runs in your browser.
 
 66
-00:04:18.195 --> 00:04:23.545
+00:04:18.177 --> 00:04:23.527
 Try it yourself, and come and help shape it at the EDMA Solid Community of Practice.
