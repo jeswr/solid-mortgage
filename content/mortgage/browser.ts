@@ -163,12 +163,32 @@ export function memoryKeyStore(): KeyStore {
   };
 }
 
-/** A new Ed25519 key pair whose private key cannot be exported. */
+/** Tries before a key that cannot be made is an error. */
+const KEY_TRIES = 5;
+
+/**
+ * A new Ed25519 key pair whose private key cannot be exported.
+ *
+ * Tried again when it fails: WebKit on Linux (2.52, and Playwright's build of it) refuses about
+ * one in a hundred with "OperationError: The operation failed for an operation-specific reason",
+ * at random. The seed makes six keys, so without this about one first visit in twenty never
+ * started.
+ */
 export async function createSigningKey(verificationMethod: string): Promise<KeyPair> {
-  const pair = (await globalThis.crypto.subtle.generateKey({ name: "Ed25519" }, false, [
-    "sign",
-    "verify",
-  ])) as CryptoKeyPair;
+  const create = () =>
+    globalThis.crypto.subtle.generateKey({ name: "Ed25519" }, false, [
+      "sign",
+      "verify",
+    ]) as Promise<CryptoKeyPair>;
+  let pair: CryptoKeyPair | undefined;
+  for (let tries = 1; pair === undefined; tries += 1) {
+    try {
+      pair = await create();
+    } catch (error) {
+      // A browser without Ed25519 says NotSupportedError: trying again cannot help.
+      if (tries === KEY_TRIES || (error as Error).name !== "OperationError") throw error;
+    }
+  }
   return { privateKey: pair.privateKey, publicKey: pair.publicKey, verificationMethod };
 }
 
@@ -430,8 +450,8 @@ export interface StepRunnerRuntime {
 }
 
 /**
- * How the short version runs a step it leaves out: the step's journey beats, against the
- * same pods and under the same access rules as when a visitor does them. The pre-qualification
+ * How a step is run for the visitor: the step's journey beats that have not happened (`steps.ts`),
+ * against the same pods and under the same access rules as when a visitor does them. The pre-qualification
  * steps have nothing to run: nothing later depends on them, so they are left undone.
  */
 export function stepRunner(
@@ -440,13 +460,13 @@ export function stepRunner(
   return (step) => (SKIPPED_IN_CATCH_UP.has(step.id) ? undefined : () => run(step.id));
 
   async function run(step: string): Promise<void> {
-    const { JOURNEY } = await import("./journey.js");
+    const { beatsOf, leaveToVisitor, playBeat } = await import("./steps.js");
+    leaveToVisitor(step);
     const { dayOne } = await runtime.ready();
-    for (const beat of JOURNEY) {
-      if (beat.step !== step) continue;
+    for (const beat of beatsOf(step)) {
       await runtime.setDay(beat.day);
       const { actsAs, note, podFetch } = runtime;
-      await beat.run(createBrowserWorld({ actsAs, day: beat.day, dayOne, note, podFetch }));
+      await playBeat(beat, createBrowserWorld({ actsAs, day: beat.day, dayOne, note, podFetch }));
     }
   }
 }

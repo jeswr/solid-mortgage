@@ -267,7 +267,7 @@ Alex, a customer of Alder Bank, applies for a card from Pennant.
 | 4 | `not-shared` | card-issuer | Pennant's file: what it relies on, what it still does (tax number, sanctions, credit, monitoring), what it keeps | – | Pennant did not see the ID document, the accounts, or anything else |
 | 5 | `used-up` | card-issuer | Asks again; refused | – | Refused. The one read has been used |
 | 6 | `reissue` | bank | Next day the ID is lost. Alder signs a new statement; Pennant is told and checks its file again | Old statement withdrawn | The bank withdraws what it said, and Pennant learns of it |
-| 7 | `ledger` | wallet | One read, one refusal | – | One set of checks, two institutions, one read |
+| 7 | `ledger` | wallet | One read, one refusal | – | Two sets of checks, both by Alder. One read, by Pennant |
 
 - **Revoke moment:** step 5 (the grant) and step 6 (the credential). This demo shows both kinds of withdrawal.
 

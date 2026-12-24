@@ -15,7 +15,8 @@ import {
 } from "@mortgage/data-model";
 import type { OrgSlug, PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
-import { handledUrl, releaseClaim } from "../mortgage/messages.js";
+import { membersOf } from "../mortgage/grants.js";
+import { type Answering, answerOrAwait, handledUrl, releaseClaim } from "../mortgage/messages.js";
 import {
   at,
   documentUrl,
@@ -82,6 +83,54 @@ export async function readMotorMessage(
 export function isMessageOf(path: string, kind: string): boolean {
   const name = path.split("?")[0]?.split("/").filter(Boolean).at(-1) ?? "";
   return name.startsWith(slugOfKind(kind));
+}
+
+/** The message whose name starts with `slug` in `owner`'s inbox, if it has landed. */
+export async function messageIn(
+  world: World,
+  owner: MotorOrg,
+  slug: string,
+): Promise<string | undefined> {
+  const inbox = await membersOf(world.fetchAs(owner), podUrl(world, owner, "inbox/"));
+  return inbox.find((url) => (new URL(url).pathname.split("/").at(-1) ?? "").startsWith(slug));
+}
+
+/** How long to leave a message sent by an earlier page to whoever may still be answering it. */
+const STILL_ANSWERING_MS = 5_000;
+
+/**
+ * Send a message to `to` and have it answered, once each. A page closed on the way leaves a message
+ * nobody answers, or one taken in hand by a back office that stopped with the page: that message
+ * is answered here, not sent a second time.
+ */
+export async function sendAndAnswer<T>(
+  world: World,
+  to: MotorOrg,
+  exchange: {
+    readonly slug: string;
+    readonly send: () => Promise<string>;
+    readonly answer: (messageUrl: string) => Promise<T | undefined>;
+    readonly look: () => Promise<T | undefined>;
+  },
+): Promise<T> {
+  const { look } = exchange;
+  const before = await messageIn(world, to, exchange.slug);
+  const messageUrl = before ?? (await exchange.send());
+  const answering: Answering<T> = {
+    answer: () => exchange.answer(messageUrl),
+    claimant: to,
+    look,
+    messageUrl,
+  };
+  if (before === undefined) return answerOrAwait(world, answering);
+  const answered = await look();
+  if (answered !== undefined) return answered;
+  try {
+    return await answerOrAwait(world, answering, { timeoutMs: STILL_ANSWERING_MS });
+  } catch {
+    await releaseClaim(world, to, messageUrl);
+    return answerOrAwait(world, answering);
+  }
 }
 
 async function claim(world: World, owner: MotorOrg, messageUrl: string, time: string) {

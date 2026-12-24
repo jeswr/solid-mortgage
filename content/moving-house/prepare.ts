@@ -44,7 +44,9 @@ const on = (world: World, day: number): World => ({ ...world, day });
 
 /** Is the story's starting point already in the pods? */
 export async function isPrepared(world: World): Promise<boolean> {
-  return (await statusOf(world.fetchAs("alex"), addressUrl(world))) === 200;
+  // The description of the address is the last thing written.
+  const url = podUrl(world, "alex", ADDRESS_PRODUCT_PATH);
+  return (await statusOf(world.fetchAs("alex"), url)) === 200;
 }
 
 /** The deed and the mortgage in the county's public register, and Alex's recording receipt. */
@@ -174,11 +176,22 @@ async function ensureLicence(world: World): Promise<void> {
   });
 }
 
+const underWay = new Map<string, Promise<boolean>>();
+
 /**
  * Bring the pods to the day after closing. Returns `false` when they were already there. Run as
- * the visitor's own browser (every owner's fetch), never by an organisation agent.
+ * the visitor's own browser (every owner's fetch), never by an organisation agent. A page that is
+ * opening and a step done for the visitor on it share one run.
  */
-export async function prepareMovingHouse(world: World): Promise<boolean> {
+export function prepareMovingHouse(world: World): Promise<boolean> {
+  const running = underWay.get(world.podOrigin);
+  if (running !== undefined) return running;
+  const run = prepare(world).finally(() => underWay.delete(world.podOrigin));
+  underWay.set(world.podOrigin, run);
+  return run;
+}
+
+async function prepare(world: World): Promise<boolean> {
   if (await isPrepared(world)) return false;
   // Not a tour step's doing: a visitor who opens a later step has not changed the address yet.
   const moved = on(world.preparing?.(DEMO) ?? world, DAY.moved);

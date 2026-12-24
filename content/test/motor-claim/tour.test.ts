@@ -102,11 +102,15 @@ describe("the grants", () => {
   test("C1 and P1 go to the insurer; only P1 touches the policy for writing", () => {
     expect(MOTOR_GRANTS.C1.to).toBe("insurer");
     expect(MOTOR_GRANTS.P1.to).toBe("insurer");
-    expect(MOTOR_GRANTS.C1.permissions.flatMap((p) => p.paths)).toEqual([
-      "identity/driver-licence",
-      "insurance/motor-policy",
-      "claims/CLM-1/",
-    ]);
+    expect(MOTOR_GRANTS.C1.permissions.map(({ modes, paths }) => [modes.join(), ...paths])).toEqual(
+      [
+        ["Read", "identity/driver-licence", "insurance/motor-policy"],
+        ["Read", "claims/CLM-1/"],
+        // Adding only: nothing here lets Wrenfield change Alex's report.
+        ["Append", "claims/CLM-1/"],
+        ["Write", "claims/CLM-1/damage-report", "claims/CLM-1/settlement"],
+      ],
+    );
     expect(MOTOR_GRANTS.P1.permissions).toEqual([
       expect.objectContaining({ modes: ["Read", "Write"], paths: ["insurance/motor-policy"] }),
     ]);

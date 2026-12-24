@@ -52,8 +52,8 @@ export async function ensureStateIssuer(world: World): Promise<void> {
   const state = world.fetchAs(STATE);
   if ((await statusOf(state, statusListUrl(world, STATE))) === 200) return;
   const status = podUrl(world, STATE, "status/");
-  if ((await statusOf(state, status)) !== 200) {
-    await put(state, status, "", "text/turtle");
+  if ((await statusOf(state, status)) !== 200) await put(state, status, "", "text/turtle");
+  if ((await statusOf(state, `${status}.acl`)) !== 200) {
     await put(
       state,
       `${status}.acl`,

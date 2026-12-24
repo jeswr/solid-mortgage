@@ -12,7 +12,7 @@ import { completesStep, matchesExpectation } from "../../../packages/tour/src/ma
 import { podUrl, readText, statusOf } from "../../mortgage/world.js";
 import { AddressRecord } from "../../moving-house/address.js";
 import { DAY, NEW_ADDRESS, NEW_ADDRESS_AS_SAVED, OLD_ADDRESS } from "../../moving-house/facts.js";
-import { addressUrl, HOLDERS, holderGrants } from "../../moving-house/grants.js";
+import { addressUrl, codeOf, HOLDERS, holderGrants } from "../../moving-house/grants.js";
 import {
   COPY_PATHS,
   FIRST_HEARD,
@@ -23,16 +23,16 @@ import {
 import { issuedVersions, licenceUrl, readIssuance } from "../../moving-house/issuer.js";
 import {
   approveWhoShouldKnow,
-  correctUnit,
   holderLooks,
   openAddress,
-  revokeBank,
-  saveNewAddress,
   stateLooks,
   stateUpdatesLicence,
+  withdrawAddressGrant,
 } from "../../moving-house/journey.js";
 import { changeReach, movingHouseTotals } from "../../moving-house/ledger.js";
+import { STEPS } from "../../moving-house/steps.js";
 import { TOUR } from "../../moving-house/tour.js";
+import { playStep } from "../../steps.js";
 import { createHarness, type Harness } from "./harness.js";
 
 let h: Harness;
@@ -41,6 +41,9 @@ let licenceV1 = "";
 let licenceV2 = "";
 /** The log entries each tour step produced: [first, end). */
 const slices = new Map<string, [number, number]>();
+
+/** A step as the tour does it for a visitor: this test and `runStep` play the same table. */
+const play = (id: string) => playStep(STEPS, id, h.world());
 
 const addressReadsBy = (org: string) =>
   h.log.filter(
@@ -90,7 +93,7 @@ describe("moving house, step by step", () => {
 
   test("2. one write, with the recorded deed as evidence", async () => {
     const start = h.log.length;
-    await saveNewAddress(h.world());
+    await play("change");
     const view = await openAddress(h.world());
     expect(view.record.address).toEqual(NEW_ADDRESS_AS_SAVED);
     expect(view.record.validFrom).toBe(h.calendar.date(DAY.moved));
@@ -102,8 +105,7 @@ describe("moving house, step by step", () => {
 
   test("3. six standing grants; bank, payroll and servicer read at once and keep a copy", async () => {
     const start = h.log.length;
-    const codes = await approveWhoShouldKnow(h.world());
-    expect(codes).toEqual(["H1", "H2", "H3", "H4", "H5", "H6"]);
+    await play("who");
     await h.runner.idle();
     expect(h.errors).toEqual([]);
     const grants = await holderGrants(h.world());
@@ -157,7 +159,8 @@ describe("moving house, step by step", () => {
     await stateLooks(h.world());
     expect(addressReadsBy("state")).toHaveLength(1);
 
-    expect(await stateUpdatesLicence(h.world())).toBe(2);
+    await play("driver-services");
+    expect(await issuedVersions(h.world())).toEqual([1, 2]);
     expect(await stateUpdatesLicence(h.world())).toBeUndefined();
     licenceV2 = await readText(h.host.fetchAs("alex"), licenceUrl(h.world()));
     const now = h.calendar.clock(DAY.moved, "12:00");
@@ -178,8 +181,10 @@ describe("moving house, step by step", () => {
 
   test("5 and 6. the county and the insurer read it when their pages open", async () => {
     const start = h.log.length;
-    expect((await holderLooks(h.world(), "county"))?.address).toEqual(NEW_ADDRESS_AS_SAVED);
-    expect((await holderLooks(h.world(), "insurer"))?.address).toEqual(NEW_ADDRESS_AS_SAVED);
+    await play("treasurer");
+    await play("insurer");
+    expect((await readCopy(h.world(), "county"))?.address).toEqual(NEW_ADDRESS_AS_SAVED);
+    expect((await readCopy(h.world(), "insurer"))?.address).toEqual(NEW_ADDRESS_AS_SAVED);
     await holderLooks(h.world(), "county");
     expect(addressReadsBy("county")).toHaveLength(1);
     for (const id of ["treasurer", "insurer"]) slices.set(id, [start, h.log.length]);
@@ -196,8 +201,11 @@ describe("moving house, step by step", () => {
 
   test("8. withdrawing Alder Bank's grant removes its rule", async () => {
     const start = h.log.length;
-    const acls = await revokeBank(h.world());
-    expect(acls).toEqual([`${addressUrl(h.world())}.acl`]);
+    await play("revoke-bank");
+    const acls = h.log
+      .slice(start)
+      .flatMap((e) => (e.source === "pod" && e.kind === "revoke" ? [e.path] : []));
+    expect([...new Set(acls)]).toEqual(["/profile/address.acl"]);
     const bank = (await holderGrants(h.world())).find((g) => g.code === "H3");
     expect(bank?.state).toBe("revoked");
     const before = h.log.length;
@@ -210,13 +218,22 @@ describe("moving house, step by step", () => {
   test("9. the correction: five read it, the bank is refused and marks its copy stale", async () => {
     const start = h.log.length;
     h.day = DAY.correction;
-    await correctUnit(h.world());
+    await play("correction");
     await h.runner.idle();
     expect(h.errors).toEqual([]);
     for (const holder of ["state", "county", "insurer", "payroll", "servicer"] as const) {
       const copy = await readCopy(h.world(), holder);
       expect(copy?.address).toEqual(NEW_ADDRESS);
       expect(copy?.invalidatedAt).toBeUndefined();
+      // The bank was refused, and reads again after that. The county was up to date all along.
+      if (holder === "bank") {
+        expect(copy?.modified.getTime()).toBeGreaterThan(before);
+        expect(copy?.modified.getTime()).toBeGreaterThan(ended?.getTime() ?? 0);
+        const at = (await readFile(h.world(), holder))?.history.map((change) =>
+          change.at.getTime(),
+        );
+        expect(at).toEqual([...(at ?? [])].sort((a, b) => a - b));
+      }
     }
     const bank = await readCopy(h.world(), "bank");
     expect(bank?.address).toEqual(NEW_ADDRESS_AS_SAVED);
@@ -329,4 +346,47 @@ describe("moving house, step by step", () => {
       }
     }
   });
+
+  test("every step again, after the whole story, changes nothing", async () => {
+    const start = h.log.length;
+    for (const id of Object.keys(STEPS.steps)) await playStep(STEPS, id, h.world());
+    await h.runner.idle();
+    const changes = h.log.slice(start).filter((e) => e.source === "pod" && e.kind !== "read");
+    expect(changes).toEqual([]);
+  });
+
+  // Sharing again wrote a consent record older than the withdrawal, so the grant stayed ended.
+  // The new read was also dated 10:25 whatever had happened that day, so the county had "updated" its
+  // record before the refusal that came first.
+  test("access ended by mistake can be given back, and a copy that went stale is read again", async () => {
+    for (const holder of ["county", "bank"] as const) {
+      if (holder === "county") await withdrawAddressGrant(h.world(), holder);
+      const stateOf = async () =>
+        (await holderGrants(h.world())).find((record) => record.code === codeOf(holder))?.state;
+      expect(await stateOf()).toBe("revoked");
+      const before = (await readCopy(h.world(), holder))?.modified.getTime() ?? 0;
+      const ended = (await holderGrants(h.world())).find(
+        ({ code }) => code === codeOf(holder),
+      )?.since;
+      await approveWhoShouldKnow(h.world(), [holder]);
+      await h.runner.idle();
+      expect(await stateOf(), holder).toBe("active");
+      expect(await statusOf(h.host.fetchAs(holder), addressUrl(h.world())), holder).toBe(200);
+      const copy = await readCopy(h.world(), holder);
+      expect(copy?.address).toEqual(NEW_ADDRESS);
+      expect(copy?.invalidatedAt).toBeUndefined();
+      // The bank was refused, and reads again after that. The county was up to date all along.
+      if (holder === "bank") {
+        expect(copy?.modified.getTime()).toBeGreaterThan(before);
+        expect(copy?.modified.getTime()).toBeGreaterThan(ended?.getTime() ?? 0);
+        const at = (await readFile(h.world(), holder))?.history.map((change) =>
+          change.at.getTime(),
+        );
+        expect(at).toEqual([...(at ?? [])].sort((a, b) => a - b));
+      }
+    }
+    await withdrawAddressGrant(h.world(), "county");
+    expect(await statusOf(h.host.fetchAs("county"), addressUrl(h.world()))).toBe(403);
+    expect(h.errors).toEqual([]);
+  }, 60_000);
 });

@@ -17,12 +17,12 @@ export function Layout({ children }: { children: ReactNode }) {
           <a
             href={appUrl("welcome")}
             className="brand"
-            aria-label="Solid demos for EDMA members, home"
+            aria-label="Solid demos for EDM Association (EDMA) members, home"
           >
             <BrandMark />
             <span className="brand__text">
               <span className="brand__name">Solid demos</span>
-              <span className="brand__for">for EDMA members</span>
+              <span className="brand__for">for EDM Association (EDMA) members</span>
             </span>
           </a>
           <a className="site-header__back" href={appUrl("welcome")}>

@@ -2,8 +2,8 @@
 /**
  * Cairn's business KYB screens (flows.md section 3): Northwind Logistics' credentials drawer,
  * the two banks' requests (K1, K2), the in-browser ownership proof for Brackenridge, the grants
- * with the closing withdrawal, and the access log with its examiner view. Jordan Blake, the
- * managing member, operates Northwind's pod in the wallet.
+ * with the withdrawal of Brackenridge's, and Northwind's own access log. Jordan Blake, the managing
+ * member, operates Northwind's pod in the wallet. (The examiner view is Alder Bank's: `apps/bank`.)
  */
 import "./business-kyb.css";
 import { DAY, ENTITY, percent } from "@mortgage/content/business-kyb/facts";
@@ -12,23 +12,22 @@ import {
   type KybGrantCode,
   type KybGrantRecord,
 } from "@mortgage/content/business-kyb/grants";
-import {
-  BUSINESS_KYB_HOLDER,
-  businessKybLens,
-  KYB_COMPLIANCE,
-} from "@mortgage/content/business-kyb/mount";
+import { BUSINESS_KYB_HOLDER, businessKybLens } from "@mortgage/content/business-kyb/mount";
 import type { KybPresentation, PreDecision } from "@mortgage/content/business-kyb/proof";
 import { TOUR } from "@mortgage/content/business-kyb/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { type ComplianceItem, defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
+import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
+import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet, type WalletWorld } from "../../runtime.tsx";
+import { currentStepId } from "../../tour-link.ts";
+import { AnswerButtons, Declined } from "./RequestAnswer.tsx";
 
 const journey = () => import("@mortgage/content/business-kyb/journey");
 
@@ -202,36 +201,49 @@ export function KybHome() {
 
 // --- Steps 5 and 8: the requests ---------------------------------------------------------------
 
-interface RequestsView {
-  pending: { code: KybGrantCode; url: string }[];
-  decided: { code: KybGrantCode; state: string }[];
-}
+/** What each bank does when Northwind says no. */
+const WITHOUT: Record<KybGrantCode, string> = {
+  K1: "It asks for the company's documents instead, or does not open the account.",
+  K2: "It asks for the ownership record another way, or does not lend.",
+};
 
-async function loadRequests(world: WalletWorld): Promise<RequestsView> {
-  const { ensureRequest, grantRows } = await journey();
-  const { pendingRequest } = await import("@mortgage/content/business-kyb/grants");
-  const rows = await grantRows(world);
-  // Alder Bank asks as soon as Northwind applies for an account: its request is in the inbox.
-  if (rows.find((row) => row.code === "K1")?.record === undefined) {
-    await single("request-k1", () => ensureRequest(world, "K1"));
-  }
-  const pending: RequestsView["pending"] = [];
-  for (const code of ["K1", "K2"] as const) {
-    const url = await pendingRequest(world, code);
-    if (url !== undefined) pending.push({ code, url });
-  }
-  const decided = rows.flatMap((row) =>
-    row.record === undefined ? [] : [{ code: row.code, state: row.record.state }],
-  );
-  return { decided, pending };
-}
+/** The step's own page always has Brackenridge's request, also when the proof was skipped. */
+const skippedProof = () => currentStepId() === "disclosed-grant";
 
 /** Steps 5 and 8: the banks' requests (`kyb/requests`). */
 export function KybRequests() {
-  const { data, error } = usePodData(loadRequests);
-  const { go, state } = useRun<KybGrantCode>();
-  // The one just approved goes at once, not when the pods have been read again.
-  const pending = data?.pending.filter(({ code }) => code !== state.done);
+  // Told no on this page: a bank does not ask again by itself.
+  const declined = useRef(new Set<KybGrantCode>());
+  const { data, error } = usePodData((world) =>
+    single("requests", async () =>
+      (await journey()).requestsWaiting(world, {
+        declined: declined.current,
+        skippedProof: skippedProof(),
+      }),
+    ),
+  );
+  const { go, state } = useRun<{ code: KybGrantCode; answer: "approved" | "declined" | "again" }>();
+  const done = state.done;
+  // The one just answered goes at once, not when the pods have been read again.
+  const pending = data?.pending.filter((code) => done?.answer === "again" || code !== done?.code);
+  const decided = data?.rows.filter((row) => row.record !== undefined) ?? [];
+  const answer = (code: KybGrantCode, kind: "approved" | "declined" | "again") =>
+    go(async (world) => {
+      if (kind !== "declined") takeBackDeclined([code]);
+      if (kind === "declined") {
+        declined.current.add(code);
+        rememberDeclined(code);
+        const { declineKybRequest } = await import("@mortgage/content/business-kyb/grants");
+        await declineKybRequest(world, code);
+      } else if (kind === "again") {
+        declined.current.delete(code);
+      } else {
+        const steps = await journey();
+        if (code === "K1") await steps.approveOnboarding(world);
+        else await steps.approveCredit(world);
+      }
+      return { answer: kind, code };
+    });
   return (
     <Screen title="Requests" page="Requests to read Northwind's credentials" back={BACK}>
       <p className="muted small">
@@ -242,7 +254,7 @@ export function KybRequests() {
       {data === undefined && error === undefined ? <Loading what="Northwind's inbox" /> : null}
       {pending?.length === 0 ? <Empty>No request is waiting.</Empty> : null}
       <ul className="kyb-list">
-        {pending?.map(({ code }) => {
+        {pending?.map((code) => {
           const spec = KYB_GRANTS[code];
           return (
             <li key={code} className="card" data-testid={`kyb-request-${code.toLowerCase()}`}>
@@ -270,50 +282,55 @@ export function KybRequests() {
                   <dd>{spec.name}</dd>
                 </div>
                 <div className="field">
+                  <dt>Why</dt>
+                  <dd>{spec.why}</dd>
+                </div>
+                <div className="field">
                   <dt>For</dt>
                   <dd>
-                    {spec.untilLabel}, to {endsOn(code)}
+                    {spec.untilLabel}, to {endsOn(code)}. {spec.renewal}
                   </dd>
                 </div>
               </dl>
-              <button
-                type="button"
-                className="button primary wide"
-                data-tour={`wallet-kyb-approve-${code.toLowerCase()}`}
-                disabled={state.running}
-                onClick={() =>
-                  go(async (world) => {
-                    const steps = await journey();
-                    if (code === "K1") await steps.approveOnboarding(world);
-                    else await steps.approveCredit(world);
-                    return code;
-                  })
-                }
-              >
-                {state.running ? "Approving…" : "Approve"}
-              </button>
+              <AnswerButtons
+                busy={state.running}
+                onApprove={() => answer(code, "approved")}
+                onDecline={() => answer(code, "declined")}
+                target={`wallet-kyb-approve-${code.toLowerCase()}`}
+              />
             </li>
           );
         })}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done !== undefined ? (
+      {done?.answer === "declined" ? (
+        <Declined
+          busy={state.running}
+          name={ORGS[KYB_GRANTS[done.code].to].organisation}
+          onAskAgain={() => answer(done.code, "again")}
+        >
+          {WITHOUT[done.code]}
+        </Declined>
+      ) : null}
+      {done?.answer === "approved" ? (
         <div className="notice success" role="status">
-          <strong>{ORGS[KYB_GRANTS[state.done].to].organisation} can now read three records</strong>
+          <strong>{ORGS[KYB_GRANTS[done.code].to].organisation} can now read three records</strong>
           <p>
-            {state.done === "K1" ? "To do its due diligence" : "To decide on the credit line"},
-            until {endsOn(state.done)}. Northwind's vault keeps the consent record.
-            {state.done === "K2" ? " Its credit desk has already read them." : ""}
+            {done.code === "K1" ? "To do its due diligence" : "To decide on the credit line"}, until{" "}
+            {endsOn(done.code)}. Northwind's vault keeps the consent record.
+            {done.code === "K2"
+              ? " Its credit desk has already read them and put the signed ownership record on its file."
+              : ""}
           </p>
         </div>
       ) : null}
-      {data !== undefined && data.decided.length > 0 ? (
+      {decided.length > 0 ? (
         <p className="muted small">
           Already decided:{" "}
-          {data.decided
+          {decided
             .map(
               (row) =>
-                `${ORGS[KYB_GRANTS[row.code].to].organisation} (${row.state === "active" ? "can read" : "access ended"})`,
+                `${ORGS[row.spec.to].organisation} (${row.record?.state === "active" ? "can read" : "access ended"})`,
             )
             .join(", ")}
           . <Link href="/kyb/sharing">See who can read</Link>
@@ -328,6 +345,8 @@ export function KybRequests() {
 interface ProveView {
   challenge?: { threshold: number };
   answered: boolean;
+  /** The question went unanswered, and Northwind let Brackenridge read the record itself. */
+  overtaken?: true;
 }
 
 async function loadProve(world: WalletWorld): Promise<ProveView> {
@@ -336,7 +355,9 @@ async function loadProve(world: WalletWorld): Promise<ProveView> {
   // Once Brackenridge has asked for K2 (or holds it), the proof has been answered.
   const k2 = (await grantRows(world)).find((row) => row.code === "K2")?.record;
   if (k2 !== undefined || (await pendingRequest(world, "K2")) !== undefined) {
-    return { answered: true };
+    const { readPreDecision } = await import("@mortgage/content/business-kyb/proof");
+    const answered = (await readPreDecision(world)) !== undefined;
+    return answered ? { answered } : { answered, overtaken: true };
   }
   const challenge = await single("challenge", () => ensureChallenge(world));
   return { answered: false, ...(challenge === undefined ? {} : { challenge }) };
@@ -442,6 +463,12 @@ export function KybProve() {
             Answered. Brackenridge has the proof and has asked to read the records.
           </p>
         ) : null}
+        {view.data?.overtaken === true ? (
+          <p className="notice" role="status" data-testid="kyb-overtaken">
+            No longer needed. Brackenridge asked to read the signed ownership record itself, which
+            names every owner.
+          </p>
+        ) : null}
         {error !== undefined ? <Problem error={error} /> : null}
         <button
           type="button"
@@ -459,7 +486,7 @@ export function KybProve() {
         <p className="small muted" role="status" data-testid="kyb-prove-status">
           {proving
             ? `${stage === undefined ? "Loading the prover" : (STAGE_WORDS[stage] ?? `Proving: ${stage.replace("share:", "")} holds at least 25%`)}. Usually under a minute.`
-            : result === undefined && view.data?.answered !== true
+            : result === undefined && view.data?.answered !== true && view.data?.overtaken !== true
               ? "Usually takes under a minute. Nothing leaves this browser until it is done."
               : null}
         </p>
@@ -477,10 +504,20 @@ function endOf(record: KybGrantRecord): string {
   return dateOnly(end !== undefined && "until" in end ? end.until : undefined);
 }
 
-/** Step 11: Northwind's grants; closing the Alder account withdraws K1 (`kyb/sharing`). */
+/** What a bank keeps once its access is withdrawn, and what it still does. */
+function after(code: KybGrantCode, onFile: boolean): string {
+  if (code === "K1") {
+    return onFile
+      ? "It keeps its own due diligence record. From now on it asks Northwind for the documents instead."
+      : "It had not done its due diligence, so it has no record of Northwind's owners. It asks for the documents instead, or does not open the account.";
+  }
+  return `Northwind's application for the credit line is withdrawn.${onFile ? " The bank keeps the signed ownership details it relied on and cannot refresh them." : ""}`;
+}
+
+/** Step 11: Northwind's grants; withdrawing the credit application ends K2 (`kyb/sharing`). */
 export function KybSharing() {
   const grants = usePodData(async (world) => (await journey()).grantRows(world));
-  const { go, state } = useRun<{ code: KybGrantCode; status?: number }>();
+  const { go, state } = useRun<{ code: KybGrantCode; onFile: boolean; status: number }>();
   const shown = grants.data?.filter((row) => row.record !== undefined) ?? [];
   return (
     <Screen title="Who has access" page="Who can read Northwind's records" back={BACK}>
@@ -518,24 +555,16 @@ export function KybSharing() {
               <button
                 type="button"
                 className="button revoke"
-                data-tour={code === "K1" ? "wallet-kyb-close-alder" : undefined}
+                data-tour={code === "K2" ? "wallet-kyb-close-alder" : undefined}
                 disabled={state.running}
                 onClick={() =>
                   go(async (world) => {
-                    const steps = await journey();
-                    if (code === "K1") {
-                      const { reread } = await steps.closeAccount(world);
-                      return { code, status: reread.status };
-                    }
-                    const { withdrawKybGrant } = await import(
-                      "@mortgage/content/business-kyb/grants"
-                    );
-                    await withdrawKybGrant({ ...world, day: DAY.sale }, code, "16:10");
-                    return { code };
+                    const { onFile, reread } = await (await journey()).endAccess(world, code);
+                    return { code, onFile, status: reread.status };
                   })
                 }
               >
-                {code === "K1" ? "Close account and withdraw" : `Withdraw ${ORGS[spec.to].short}`}
+                Withdraw {ORGS[spec.to].short}
               </button>
             ) : null}
           </li>
@@ -548,12 +577,12 @@ export function KybSharing() {
             {ORGS[KYB_GRANTS[state.done.code].to].organisation} can no longer read Northwind's
             records
           </strong>
-          {state.done.status !== undefined && state.done.status !== 200 ? (
-            <p>Its next monitoring read, just now, was refused by the vault.</p>
+          {state.done.status !== 200 ? (
+            <p>Its next read, just now, was refused by the vault.</p>
           ) : null}
           <p>
-            It keeps its own due diligence record, as the rules require. Northwind's vault keeps the
-            record of the withdrawal.
+            {after(state.done.code, state.done.onFile)} Northwind's vault keeps the record of the
+            withdrawal.
           </p>
         </div>
       ) : null}
@@ -561,7 +590,7 @@ export function KybSharing() {
   );
 }
 
-// --- Step 12: the access log and the examiner view -----------------------------------------
+// --- The access log ------------------------------------------------------------------------
 
 /** Every entry of the pods' request log, now and as it grows (a restart empties it). */
 function useLog(): LensEntry[] {
@@ -591,7 +620,7 @@ function useLog(): LensEntry[] {
   return entries;
 }
 
-/** Step 12: the access log, opening on the examiner view (`kyb/ledger`). */
+/** Northwind's own access log: every request to the vaults, step by step (`kyb/ledger`). */
 export function KybLedger() {
   const entries = useLog();
   const mount = useRef<HTMLDivElement>(null);
@@ -610,7 +639,6 @@ export function KybLedger() {
         registry: ORGS,
       },
       {
-        compliance: KYB_COMPLIANCE.map((item) => ({ ...item }) as ComplianceItem),
         headingLevel: 2,
         steps: TOUR.map((step) => ({
           chapter: step.chapter,
@@ -618,7 +646,7 @@ export function KybLedger() {
           title: step.title,
           ...(step.clock ? { day: step.clock.day } : {}),
         })),
-        view: "examiner",
+        view: "journey",
       },
     );
     mount.current?.append(element);
@@ -636,13 +664,12 @@ export function KybLedger() {
     pushed.current = entries.length;
   }, [entries]);
   return (
-    <Screen title="Access log" page="Access log and examiner view" back={BACK}>
+    <Screen title="Access log" page="Access log" back={BACK}>
       <p className="muted small">
-        Counted from the log this demo keeps of every request to the vaults. Each due diligence duty
-        sits beside the reads and records that show it was met. In practice the bank would hold this
-        view for its examiner.
+        Counted from the log this demo keeps of every request to the vaults: who read Northwind's
+        records, and with what permission.
       </p>
-      <div ref={mount} className="kyb-ledger" data-tour="kyb-journey-ledger" />
+      <div ref={mount} className="kyb-ledger" />
     </Screen>
   );
 }

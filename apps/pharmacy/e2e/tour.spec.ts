@@ -50,6 +50,11 @@ test("the medication-handover tour, all ten steps, with the pods read back", asy
   // 3. Rosa approves the pharmacy, the practice and Alex; the ward's stay grant has ended.
   await gotoStep(page, "grants", "/wallet/health/requests");
   await expect(page.locator('[data-tour="wallet-med-approve"]')).toBeEnabled({ timeout: 60_000 });
+  await expect(page.locator(".med-carer")).toContainText(/Add .* as my carer/);
+  await expect(page.locator(".med-carer")).toContainText(
+    "what the pharmacy supplied and the reason for each change",
+  );
+  await expect(page.getByTestId("med-request-M2")).toContainText("prescriptions");
   await checkPage(page);
   await act(page, "grants");
   await expect(page.getByTestId("med-approved")).toContainText("Corner Dispensary");
@@ -105,6 +110,8 @@ test("the medication-handover tour, all ten steps, with the pods read back", asy
   await expect(page.getByTestId("med-stopped")).toContainText("Duplicate statin");
   await expect(page.getByTestId("med-take-now")).toContainText("Atorvastatin");
   await expect(page.getByTestId("med-take-now")).not.toContainText("Simvastatin");
+  // A carer has to know what she must not be given: her allergy used to be left out of his access.
+  await expect(page.getByTestId("allergy-amoxicillin")).toContainText("Itchy rash");
   await checkPage(page);
 
   // 9. Rosa changes pharmacy: M2 withdrawn, and the pharmacy's next read is refused.
@@ -127,6 +134,7 @@ test("the medication-handover tour, all ten steps, with the pods read back", asy
   await expect(metric(page, "readers")).toHaveAttribute("data-value", "4");
   await expect(metric(page, "changes")).toHaveAttribute("data-value", "4");
   await expect(metric(page, "attributed")).toHaveAttribute("data-value", "4");
+  await expect(metric(page, "attributed")).toContainText("recorded with a name and a reason");
   await expect(metric(page, "denied")).toHaveAttribute("data-value", "1");
   await checkPage(page);
 });

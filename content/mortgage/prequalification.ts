@@ -316,6 +316,7 @@ export async function verifyPresentation(
   );
   world.note({
     kind: "proof-verified",
+    ...(qualified ? { learned: `${live?.statements.length} yes answers, no figures` } : {}),
     org: lender as OrgSlug,
     refs: [presentationUrl, result],
     text: qualified

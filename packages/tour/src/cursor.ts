@@ -51,8 +51,11 @@ export class TourCursor {
     return dot;
   }
 
-  /** Move to the centre of `el` (animated unless reduced motion), then click it. */
-  async clickElement(el: HTMLElement, doc: Document = document): Promise<void> {
+  /**
+   * Move to the centre of `el` (animated unless reduced motion), then click it. Resolves to false,
+   * with nothing clicked, when the page took the button away or disabled it meanwhile.
+   */
+  async clickElement(el: HTMLElement, doc: Document = document): Promise<boolean> {
     el.scrollIntoView({ block: "center", inline: "nearest" });
     const dot = this.ensure(doc);
     const r = el.getBoundingClientRect();
@@ -76,6 +79,10 @@ export class TourCursor {
     }
     this.x = tx;
     this.y = ty;
+    if (!el.isConnected || isDisabled(el)) {
+      dot.classList.remove("on");
+      return false;
+    }
     const ring = dot.querySelector(".ring");
     ring?.classList.remove("go");
     void (ring as HTMLElement | null)?.offsetWidth;
@@ -83,6 +90,7 @@ export class TourCursor {
     el.focus({ preventScroll: true });
     el.click();
     setTimeout(() => dot.classList.remove("on"), 900);
+    return true;
   }
 
   remove(): void {
@@ -92,6 +100,9 @@ export class TourCursor {
   }
 }
 
+const isDisabled = (el: HTMLElement): boolean =>
+  el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true";
+
 /** Wait for `[data-tour="<name>"]` to exist and be enabled. */
 export async function waitForTarget(name: string, opts: ActOptions = {}): Promise<HTMLElement> {
   const doc = opts.doc ?? document;
@@ -99,9 +110,7 @@ export async function waitForTarget(name: string, opts: ActOptions = {}): Promis
   const selector = `[data-tour="${CSS.escape(name)}"]`;
   for (;;) {
     const el = doc.querySelector<HTMLElement>(selector);
-    const disabled =
-      el && (el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true");
-    if (el && !disabled) return el;
+    if (el && !isDisabled(el)) return el;
     if (Date.now() > deadline) {
       throw new Error(
         el

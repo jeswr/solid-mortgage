@@ -30,6 +30,42 @@
   ],
   "rewrites": [
     {
+      "source": "/welcome/questions",
+      "destination": "/welcome/questions/index.html"
+    },
+    {
+      "source": "/welcome/watch/mortgage",
+      "destination": "/welcome/watch/mortgage/index.html"
+    },
+    {
+      "source": "/welcome/watch/moving-house",
+      "destination": "/welcome/watch/moving-house/index.html"
+    },
+    {
+      "source": "/welcome/watch/medication-handover",
+      "destination": "/welcome/watch/medication-handover/index.html"
+    },
+    {
+      "source": "/welcome/watch/motor-claim",
+      "destination": "/welcome/watch/motor-claim/index.html"
+    },
+    {
+      "source": "/welcome/watch/business-kyb",
+      "destination": "/welcome/watch/business-kyb/index.html"
+    },
+    {
+      "source": "/welcome/watch/small-dollar-lending",
+      "destination": "/welcome/watch/small-dollar-lending/index.html"
+    },
+    {
+      "source": "/welcome/watch/small-business-loan",
+      "destination": "/welcome/watch/small-business-loan/index.html"
+    },
+    {
+      "source": "/welcome/watch/reusable-kyc",
+      "destination": "/welcome/watch/reusable-kyc/index.html"
+    },
+    {
       "source": "/:app(wallet|payroll|bank|bureau|lender|lender-desk|lender-b|aus|appraisal|title|insurer|county|servicer|state|idv|fintech-lender|payout|registry|business-lender|hospital|pharmacy|clinic|card-issuer|repairer|welcome|feedback|_template)/:path((?!assets/).*)",
       "destination": "/:app/index.html"
     }

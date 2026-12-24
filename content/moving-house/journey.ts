@@ -8,13 +8,15 @@
 
 import { RecordingReceipt } from "@mortgage/data-model";
 import { DataFactory } from "n3";
-import { podUrl, putResource, readDataset, type World } from "../mortgage/world.js";
+import { at, podUrl, putResource, readDataset, type World } from "../mortgage/world.js";
 import { AddressRecord, buildAddressRecord, DataProduct } from "./address.js";
 import { type AddressValue, NEW_ADDRESS, NEW_ADDRESS_AS_SAVED } from "./facts.js";
 import {
   ADDRESS_PRODUCT_PATH,
   addressUrl,
   approveHolders,
+  codeOf,
+  following,
   HOLDERS,
   type Holder,
   holderGrants,
@@ -52,6 +54,12 @@ export async function openAddress(world: World): Promise<AddressView> {
 export async function readReceipt(world: World): Promise<RecordingReceipt> {
   const url = podUrl(world, "alex", RECEIPT_PATH);
   return new RecordingReceipt(url, await readDataset(world.fetchAs("alex"), url), DataFactory);
+}
+
+/** The address in Alex's vault, read as Alex. */
+async function currentAddress(world: World): Promise<AddressRecord> {
+  const url = addressUrl(world);
+  return new AddressRecord(url, await readDataset(world.fetchAs("alex"), url), DataFactory);
 }
 
 /** Write Alex's address, effective `validFrom`, with the recording receipt as its evidence. */
@@ -93,8 +101,18 @@ export async function approveWhoShouldKnow(
   world: World,
   holders: readonly Holder[] = HOLDERS,
 ): Promise<string[]> {
-  const { approvals } = await approveHolders(world, holders, "10:20");
-  await refreshProduct(world, "10:22");
+  // Sharing again comes after the withdrawal, and after the last change of the address: ten minutes,
+  // so that an organisation refused that change has been refused by then.
+  const codes = holders.map((holder) => codeOf(holder) as string);
+  const withdrawn = (await holderGrants(world)).filter(
+    ({ code, state }) => state !== "active" && codes.includes(code),
+  );
+  const changed = withdrawn.length === 0 ? undefined : (await currentAddress(world)).modified;
+  const since = withdrawn.map((record) => record.since);
+  const now = following(world, "10:20", 10, changed, ...since);
+  const { approvals } = await approveHolders(now.world, holders, now.time);
+  const after = following(now.world, "10:22", 2, at(now.world, now.time));
+  await refreshProduct(after.world, after.time);
   return approvals.map((approval) => approval.code);
 }
 
@@ -131,10 +149,27 @@ export function holderLooks(
   return firstLook(world, holder, holder === "county" ? "10:50" : "10:55");
 }
 
-/** Alex withdraws one organisation's standing grant; the data product description follows. */
+/** Does the data product description list the agreements in force, and no other? */
+export async function productIsCurrent(world: World): Promise<boolean> {
+  const url = podUrl(world, "alex", ADDRESS_PRODUCT_PATH);
+  const product = new DataProduct(url, await readDataset(world.fetchAs("alex"), url), DataFactory);
+  const active = (await holderGrants(world)).filter((record) => record.state === "active");
+  return (
+    active.length === product.policies.size &&
+    active.every((record) => product.policies.has(record.policy))
+  );
+}
+
+/**
+ * Alex withdraws one organisation's standing grant; the data product description follows. Pressed
+ * again after a reload between the two, it only brings the description up to date.
+ */
 export async function withdrawAddressGrant(world: World, holder: Holder): Promise<string[]> {
-  const acls = await withdrawHolder(world, holder, "16:40");
-  await refreshProduct(world, "16:41");
+  const record = (await holderGrants(world)).find(({ code }) => code === codeOf(holder));
+  const acls = record?.state === "revoked" ? [] : await withdrawHolder(world, holder, "16:40");
+  const ended = (await holderGrants(world)).find(({ code }) => code === codeOf(holder))?.since;
+  const after = following(world, "16:41", 1, ended);
+  await refreshProduct(after.world, after.time);
   return acls;
 }
 
@@ -145,10 +180,6 @@ export function revokeBank(world: World): Promise<string[]> {
 
 /** Step 9. A week later Alex corrects the unit: 14 Larch Lane has none. */
 export async function correctUnit(world: World): Promise<string> {
-  const current = new AddressRecord(
-    addressUrl(world),
-    await readDataset(world.fetchAs("alex"), addressUrl(world)),
-    DataFactory,
-  );
+  const current = await currentAddress(world);
   return writeAddress(world, NEW_ADDRESS, current.validFrom, "11:00");
 }

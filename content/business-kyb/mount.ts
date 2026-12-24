@@ -10,11 +10,12 @@
  *       ledger: { compliance: [...KYB_COMPLIANCE] } } : mortgage) });
  */
 
-import type { TourStep } from "@mortgage/demo-kit/contracts";
+import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
 import { ORGS } from "../orgs.js";
+import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO, PATHS } from "./facts.js";
 import { KYB_GRANT_CODES, KYB_GRANTS } from "./grants.js";
 import { BUSINESS_KYB_LABELS } from "./labels.js";
@@ -36,7 +37,7 @@ export const BUSINESS_KYB_DRAWERS: readonly { path: string; label: string }[] = 
 
 /** The caveat under a refused read after a withdrawal (`{org}` and `{holder}` are filled in). */
 export const BUSINESS_KYB_REVOKE_CAVEAT =
-  "{org} keeps its own due diligence record, as the rules require. What has ended is its access to {holder}'s records.";
+  "{org} keeps what is already on its own file, as its rules require. What has ended is its access to {holder}'s vault.";
 
 export interface BusinessKybLensOptions {
   drawers: { path: string; label: string }[];
@@ -76,17 +77,26 @@ const END: TourEnd = tourEnd(
   "business-kyb",
   "wallet",
   "Due diligence from the source, kept current",
-  "Alder Bank and Brackenridge worked from the registry's signed records. When an owner sold up, each saw the new ownership in the same place, and Alder keeps the file the rules require.",
+  "Two banks worked from the register's signed records. When Dana's share grew to 30%, each saw that she must now be identified, and neither waited for a form or the next review.",
 );
 
-/** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function businessKybTour(): {
+/**
+ * The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. Given the page's
+ * runtime, the step card can do the steps a visitor missed (`steps.ts`).
+ */
+export function businessKybTour(runtime?: StepRuntime): {
   demo: string;
   holder: HolderId;
   steps: TourStep[];
   end: TourEnd;
-} {
-  return { demo: DEMO, holder: BUSINESS_KYB_HOLDER.id, steps: [...TOUR], end: END };
+} & TourSteps {
+  return {
+    demo: DEMO,
+    end: END,
+    holder: BUSINESS_KYB_HOLDER.id,
+    steps: [...TOUR],
+    ...tourSteps(DOABLE, () => import("./steps.js"), runtime),
+  };
 }
 
 const CDD_RULE =
@@ -98,8 +108,8 @@ const BSA_RULE =
   "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1020/subpart-B/section-1020.210";
 
 /**
- * The obligations the examiner view (step 12) checks against the log. Each is evidenced only by
- * entries the pods and the banks actually produced; one with no matching entry shows as not
+ * The obligations Alder Bank's examiner view (step 12) checks against Alder's own entries in the
+ * log. Each is evidenced only by entries the pods and the bank actually produced; one with no matching entry shows as not
  * evidenced. Patterns are `EvidencePattern`s from `@mortgage/lens` (typed structurally here so
  * content does not depend on the Lens package).
  */
@@ -110,6 +120,32 @@ export interface KybComplianceItem {
   source?: string;
   evidence: Record<string, unknown>[];
 }
+
+/**
+ * Does a log entry belong on `bank`'s own examiner screen? Its requests, its store and its notes
+ * do, and so does Northwind's permission to it: the agreement, the consent and the access rules
+ * that name it alone. Another bank's activity never does.
+ */
+export function onBanksFile(entry: LensEntry, bank: "bank" | "business-lender"): boolean {
+  if (entry.source === "app") return entry.org === bank;
+  if (entry.actor.org === bank || entry.pod === bank) return true;
+  if (entry.pod !== BUSINESS_KYB_HOLDER.id || entry.kind === "read") return false;
+  const code = KYB_GRANT_CODES.find((each) => KYB_GRANTS[each].to === bank)?.toLowerCase();
+  if (entry.path === `/policies/${code}` || entry.path.startsWith(`/consents/${code}-`))
+    return true;
+  const named = [...(entry.acl?.granted ?? []), ...(entry.acl?.revoked ?? [])]
+    .map((rule) => /\/pods\/([^/]+)\/profile\/card#me$/.exec(rule.agent)?.[1])
+    .filter((owner) => owner !== BUSINESS_KYB_HOLDER.id);
+  return named.length > 0 && named.every((owner) => owner === bank);
+}
+
+/** The steps that happen at Alder Bank, for its examiner screen's timeline. */
+export const ALDER_STEPS: readonly string[] = Object.freeze([
+  "onboarding-consent",
+  "due-diligence",
+  "both-banks",
+  "examiner",
+]);
 
 export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
   {
@@ -160,15 +196,24 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
     source: CDD_RULE,
   },
   {
+    // Nothing in this demo writes such a record, so the row says it is not evidenced: this is the
+    // check the account still waits for.
+    evidence: [{ kind: "write", path: "/kyb/identities/", pod: "bank" }],
+    id: "verify-people",
+    obligation: "Verify the identity of each of those people (not shown in this demo)",
+    rule: "31 CFR 1010.230(b)(2)",
+    source: CDD_RULE,
+  },
+  {
     evidence: [
-      { kind: "write", path: "/kyb/reviews/northwind-ownership", pod: "bank" },
       {
-        actor: { org: "business-lender" },
+        actor: { org: "bank" },
         kind: "read",
         path: `/${PATHS.ownership}`,
         pod: "northwind",
         status: 200,
       },
+      { kind: "write", path: "/kyb/reviews/northwind-ownership", pod: "bank" },
     ],
     id: "monitoring",
     obligation: "Keep beneficial ownership information current",
@@ -178,10 +223,16 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
   {
     evidence: [
       { kind: "write", path: "/kyb/cdd/northwind", pod: "bank" },
-      { actor: { org: "bank" }, kind: "denied", pod: "northwind" },
+      {
+        actor: { org: "bank" },
+        kind: "read",
+        path: "/kyb/cdd/northwind",
+        pod: "bank",
+        status: 200,
+      },
     ],
     id: "retention",
-    obligation: "Keep the due diligence record after the account closes",
+    obligation: "Keep a due diligence record of our own, for five years after the account closes",
     rule: "31 CFR 1010.230(i)",
     source: CDD_RULE,
   },
@@ -192,6 +243,19 @@ export {
   BUSINESS_KYB_PROVE_PATH,
   isBusinessKybPage,
 } from "./pages.js";
+
+/** The steps `steps.ts` can do for the visitor: its table is loaded only when they ask. */
+const DOABLE: readonly string[] = [
+  "org-identity",
+  "officer",
+  "ownership",
+  "onboarding-consent",
+  "due-diligence",
+  "disclosed-grant",
+  "ownership-change",
+  "both-banks",
+  "revoke",
+];
 
 /** The simulated day of a tour step (pages follow it in the guided tour). */
 export function dayOfStep(stepId: string | undefined): number | undefined {

@@ -28,6 +28,9 @@ import {
 } from "./paths.js";
 import { type DrawerSpec, type GrantInfo, type LensConfig, PREPARATION_STEP } from "./types.js";
 
+/** Where every vault keeps its owner's public profile. */
+const PROFILE = "/profile/card";
+
 export type PodEntry = { source: "pod" } & PodEvent;
 export type AppEntry = { source: "app"; id: number; at: string } & AppNote;
 
@@ -150,6 +153,23 @@ function withModes(rules: AccessRule[], added: AccessRule): AccessRule[] {
   return rules.map((r) =>
     r === existing ? { ...r, modes: [...new Set<AccessMode>([...r.modes, ...added.modes])] } : r,
   );
+}
+
+/** What one organisation did with the holder's records, each by its name. */
+export interface PartyView {
+  org: OrgNode;
+  read: string[];
+  wrote: string[];
+  /** Records it signed that someone else put in the pod: it knows what they say. */
+  signed: string[];
+  /** Containers it listed: it saw the names of what is in them. */
+  listed: string[];
+  /** What it asked for and was refused, at least once. */
+  refused: string[];
+  /** Records in the pod that it neither read, wrote nor signed. */
+  notOpened: string[];
+  /** What it learned from each proof it was given, as its note says (`AppNote.learned`). */
+  proofs: string[];
 }
 
 export class LensModel {
@@ -536,6 +556,25 @@ export class LensModel {
   }
 
   /**
+   * An organisation busy with its own vault, which says nothing about anyone's data: it reads its
+   * own files, or sets its vault up (an empty list, its public profile, who may see them).
+   */
+  isHousekeeping(rec: Received): boolean {
+    const e = rec.entry;
+    if (!isPod(e) || isDenied(e) || e.pod === this.holder) return false;
+    if (nodeOf(this.registry, e.actor.org) !== nodeOf(this.registry, e.pod)) return false;
+    if (e.kind === "read") return true;
+    if (isAclPath(e.path))
+      return [...(e.acl?.granted ?? []), ...(e.acl?.revoked ?? [])].every(
+        (rule) => ownerOfWebid(this.registry, rule.agent) === undefined,
+      );
+    return (
+      e.kind === "write" &&
+      (this.isSetUp(rec) || podRelative(e.path) === PROFILE || !isOk(e.status))
+    );
+  }
+
+  /**
    * The organisations an access change took something from but that still have rules in the
    * same ACL document afterwards (one mode removed, or one of two rules): narrowed, not ended.
    */
@@ -603,7 +642,9 @@ export class LensModel {
   /** Short name for a slug, `holderName` for the holder. */
   nameOf(slug: string): string {
     if (nodeOf(this.registry, slug) === this.holder) return this.holderName;
-    return this.node(slug)?.label ?? humanise(slug);
+    const record = isOrgSlug(slug) ? this.registry[slug] : undefined;
+    // An organisation the Lens has not met yet still goes by its own name.
+    return this.node(slug)?.label ?? record?.short ?? humanise(slug);
   }
 
   /** The app that acts for holders (the holder's own data app, the wallet), for "applied by …". */
@@ -726,9 +767,18 @@ export class LensModel {
     const named = this.grantInfo(e.grant);
     if (named || e.pod !== this.holder) return named;
     const found = this.agreements(e.actor.org, rec.seq).filter(
-      (info) => info.paths === undefined || info.paths.some((p) => within(podRelative(e.path), p)),
+      (info) =>
+        !this.hadEnded(info, rec.seq) &&
+        (info.paths === undefined || info.paths.some((p) => within(podRelative(e.path), p))),
     );
     return found.length === 1 ? found[0] : undefined;
+  }
+
+  /** Had the holder recorded the end of this agreement, as last given, before entry `seq`? */
+  private hadEnded(info: GrantInfo, seq: number): boolean {
+    const key = Object.entries(this.config.grants ?? {}).find(([, each]) => each === info)?.[0];
+    const end = key === undefined ? undefined : this.recordedEnd.get(key);
+    return end !== undefined && end.seq < seq && end.seq > (this.agreedAt.get(key ?? "") ?? 0);
   }
 
   /**
@@ -805,42 +855,98 @@ export class LensModel {
   }
 
   /**
-   * What each organisation saw of the holder's pod, computed from successful requests:
-   * drawers it read, drawers it added to, and known drawers it never read.
+   * What each organisation did with each record in the holder's pod, by the records' names, from the
+   * requests the pod answered. `notOpened` holds the records known to be there that it neither read,
+   * wrote nor signed: a record counts as there once anyone has read it or put something in it.
+   * Of the bookkeeping (access requests, agreements) only what someone read is told.
    */
-  notShared(): Array<{
-    org: OrgNode;
-    read: Drawer[];
-    wrote: Drawer[];
-    notSeen: Drawer[];
-    proofs: number;
-  }> {
-    const drawers = this.drawers().filter((d) => !this.isRecordDrawer(d.path));
-    return this.orgs().map((org) => {
-      const read = new Set<string>();
-      const wrote = new Set<string>();
-      let proofs = 0;
-      for (const { entry } of this.received) {
-        if (isPod(entry)) {
-          if (entry.pod !== this.holder || !isOk(entry.status) || isDenied(entry)) continue;
-          if (nodeOf(this.registry, entry.actor.org) !== org.key || isAclPath(entry.path)) continue;
-          const dp = drawerPathOf(entry.path);
-          if (entry.kind === "read") read.add(dp);
-          else if (entry.kind === "write" || entry.kind === "delete") wrote.add(dp);
-        } else if (
-          entry.kind === "proof-verified" &&
-          nodeOf(this.registry, entry.org) === org.key
-        ) {
-          proofs++;
+  notShared(): PartyView[] {
+    const there = new Set<string>();
+    const reserved = new Set<string>();
+    const parties = new Map(
+      this.orgs().map((org) => [
+        org.key,
+        {
+          listed: new Set<string>(),
+          org,
+          proofs: new Map<string, number>(),
+          read: new Set<string>(),
+          refused: new Set<string>(),
+          signed: new Set<string>(),
+          wrote: new Set<string>(),
+        },
+      ]),
+    );
+    for (const rec of this.received) {
+      const { entry } = rec;
+      if (!isPod(entry)) {
+        const party = parties.get(nodeOf(this.registry, entry.org));
+        if (party && entry.kind === "proof-verified") {
+          const learned = entry.learned ?? "a proof, not the record";
+          party.proofs.set(learned, (party.proofs.get(learned) ?? 0) + 1);
         }
+        continue;
       }
+      if (entry.pod !== this.holder || isAclPath(entry.path)) continue;
+      const path = podRelative(entry.path);
+      const party = parties.get(nodeOf(this.registry, entry.actor.org));
+      if (this.isRecordDrawer(path)) {
+        if (entry.kind === "read" && isOk(entry.status) && !path.endsWith("/"))
+          party?.read.add(path);
+        continue;
+      }
+      if (isDenied(entry)) {
+        party?.refused.add(path);
+        continue;
+      }
+      if (!isOk(entry.status)) continue;
+      if (path.endsWith("/")) {
+        if (entry.kind === "read") party?.listed.add(path);
+        continue;
+      }
+      const issuer = this.orgOfAgent(entry.resource?.credential?.issuer ?? "");
+      if (issuer !== undefined) parties.get(issuer)?.signed.add(path);
+      if (entry.kind === "read") party?.read.add(path);
+      else if (entry.kind === "write" || entry.kind === "delete") party?.wrote.add(path);
+      // A place made ready for a record is not one yet, though its owner may have looked there.
+      if (entry.kind === "write" && this.isSetUp(rec)) reserved.add(path);
+      else if (entry.kind === "write") reserved.delete(path);
+      if (entry.kind === "delete") there.delete(path);
+      else if ((entry.kind === "read" || entry.kind === "write") && !reserved.has(path))
+        there.add(path);
+    }
+    const names = (paths: Iterable<string>) => this.countNames(paths);
+    return [...parties.values()].map(({ listed, org, proofs, read, refused, signed, wrote }) => {
+      const mine = new Set([...read, ...wrote, ...signed]);
+      const known = new Set(names(mine).map(({ label }) => label));
       return {
+        listed: names(listed).map(({ label }) => label),
+        // Records of one name cannot be told apart: a few more of them are "others".
+        notOpened: names([...there].filter((path) => !mine.has(path))).map(({ label, times }) =>
+          known.has(label) ? `${times} other${times === 1 ? "" : "s"} named ${label}` : label,
+        ),
         org,
-        read: drawers.filter((d) => read.has(d.path)),
-        wrote: drawers.filter((d) => wrote.has(d.path)),
-        notSeen: drawers.filter((d) => !read.has(d.path)),
-        proofs,
+        proofs: [...proofs].map(([label, times]) => timesText({ label, times })),
+        read: names(read).map(timesText),
+        refused: names(refused).map(({ label }) => label),
+        signed: names([...signed].filter((path) => there.has(path) && !wrote.has(path))).map(
+          timesText,
+        ),
+        wrote: names(wrote).map(timesText),
       };
     });
   }
+
+  /** The names of records, each once, with how many records have it. */
+  private countNames(paths: Iterable<string>): Array<{ label: string; times: number }> {
+    const times = new Map<string, number>();
+    for (const path of paths) {
+      const label = this.labelOf(path);
+      times.set(label, (times.get(label) ?? 0) + 1);
+    }
+    return [...times].map(([label, n]) => ({ label, times: n }));
+  }
 }
+
+const timesText = ({ label, times }: { label: string; times: number }) =>
+  times === 1 ? label : `${label} (${times})`;

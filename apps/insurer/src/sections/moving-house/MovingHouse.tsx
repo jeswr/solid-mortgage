@@ -24,9 +24,8 @@ function File({ file }: { file: OrgFile }) {
             <strong>This address is out of date.</strong>
           </p>
           <p>
-            You changed it on {file.staleSince}. We asked your data vault for the new address and it
-            refused, because you withdrew our access. Tell us where the car is kept so your cover
-            stays right.
+            We asked your data vault for your address on {file.staleSince} and it refused, so we
+            treat this one as out of date. Tell us where the car is kept so your cover stays right.
           </p>
         </div>
       )}

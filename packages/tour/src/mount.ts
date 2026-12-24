@@ -6,7 +6,9 @@
  */
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
+import { forgetDeclined } from "@mortgage/demo-kit/declined";
 import type { AppSlug, HolderId, OrgRegistry } from "@mortgage/demo-kit/registry";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import {
   defineSolidLens,
   type LedgerTotals,
@@ -18,12 +20,14 @@ import {
   type LensView,
   type SolidLens,
 } from "@mortgage/lens";
-import { parseTourParams, TourEngine, type TourParams } from "./engine.js";
+import { parseTourParams, TourEngine, type TourOptions, type TourParams } from "./engine.js";
+import { focusKeeper, focusLost } from "./focus.js";
 import { type TargetHint, targetHint } from "./hint.js";
 import { demoHolder } from "./holder.js";
 import { namedByStep, namesChipKind, refusedIn } from "./match.js";
 import { validateTour } from "./schema.js";
 import { idbStore, type TourState, type TourStore } from "./store.js";
+import { arriveByTour, arrivedByTour, demoUnderWay, leaveDemo, rememberDemo } from "./visit.js";
 
 /** What mount needs from the pod runtime (design.md §d.2 contract names). */
 export interface DemoRuntime {
@@ -51,6 +55,8 @@ export interface MountOptions {
     /** The short version: which steps it keeps, and how to run the ones it leaves out. */
     short?: readonly string[];
     runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
+    /** On a step whose earlier ones have not happened, offer to run them with `runStep`. */
+    offerEarlier?: TourOptions["offerEarlier"];
     /** Where each `realWorld.source` id leads: the step card links it. */
     sourceLinks?: Readonly<Record<string, { label: string; href: string }>>;
     /** What the Lens says once the visitor presses Finish, and where it sends them. */
@@ -151,12 +157,19 @@ export function endingFor(end: LensEnd, allDone: boolean): LensEnd {
   };
 }
 
+/** Is this the app's own front page (`/<app>/`), not a page of any demo in it? */
+const isFrontPage = (url: URL, app: AppSlug) =>
+  app !== "welcome" &&
+  url.pathname.replace(/\/+$/, "") === new URL(appUrl(app), url).pathname.replace(/\/+$/, "");
+
 type SourceLinks = NonNullable<NonNullable<MountOptions["tour"]>["sourceLinks"]>;
 
 function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): LensStep {
   const { stage, rule, source: sourceId } = step.realWorld;
   const source = sourceId === undefined ? undefined : links[sourceId];
   const index = tour.path.indexOf(step);
+  const { earlier, runningStep } = tour;
+  const ranEarlier = tour.ranEarlierAt(step.id);
   return {
     id: step.id,
     chapter: step.chapter,
@@ -164,12 +177,19 @@ function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): 
     body: step.body,
     index: index + 1,
     total: tour.path.length,
-    ...(tour.runningStep ? { running: tour.runningStep.title } : {}),
+    ...(runningStep ? { running: runningStep.title } : {}),
+    ...(earlier.length > 0
+      ? { earlier: { left: earlier.length, ...(runningStep ? { running: runningStep.id } : {}) } }
+      : {}),
+    ...(ranEarlier > 0 ? { ranEarlier } : {}),
     doneForYou: tour.doneForVisitor(step).map((s) => s.title),
     ...(tour.mustDo ? { mustDo: true } : {}),
     ...(tour.couldNotRun(step.id) ? { couldNotRun: true } : {}),
+    ...(tour.isActing ? { acting: true } : {}),
+    ...(tour.stuck ? { stuck: tour.stuck } : {}),
     done: tour.isDone(step.id),
     settling: tour.isSettling(step.id),
+    awaiting: tour.awaiting,
     summary: step.mode === "summary",
     realWorld: { stage, ...(rule ? { rule } : {}), ...(source ? { source } : {}) },
     ...(step.action ? { actionLabel: step.action.label } : {}),
@@ -229,8 +249,16 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   lens.ledgerOptions = { ...opts.ledger };
 
   // Tour.
+  // The front page of an app opened in the middle of another demo (from a list of the apps, or a
+  // link back to the start) starts nothing: the visitor is told where they were, and stays there.
+  const elsewhere =
+    opts.tour && !windowMode && !params.demo && !params.free && isFrontPage(url, opts.app)
+      ? demoUnderWay(opts.tour.demo)
+      : undefined;
+  if (elsewhere) lens.setUnderWay(elsewhere);
+  const arrived = arrivedByTour();
   let tour: TourEngine | undefined;
-  if (opts.tour) {
+  if (opts.tour && !elsewhere) {
     const steps = validateTour(
       opts.tour.steps,
       opts.tour.sources ? { sources: opts.tour.sources } : {},
@@ -243,7 +271,12 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         store: opts.store ?? idbStore(),
         ...(opts.tour.short ? { short: opts.tour.short } : {}),
         ...(opts.tour.runStep ? { runStep: opts.tour.runStep } : {}),
-        ...(opts.navigate ? { navigate: opts.navigate } : {}),
+        ...(opts.tour.offerEarlier ? { offerEarlier: opts.tour.offerEarlier } : {}),
+        navigate: (to: string) => {
+          arriveByTour();
+          if (opts.navigate) opts.navigate(to);
+          else window.location.assign(to);
+        },
         ...(opts.href === undefined
           ? { replaceUrl: (next: string) => history.replaceState(history.state, "", next) }
           : {}),
@@ -285,10 +318,17 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       tour.mode === "free" || !step ? null : toLensStep(tour, step, opts.tour?.sourceLinks),
     );
     hint?.show(
-      tour.mode !== "free" && step && !tour.isDone(step.id) && !tour.runningStep
+      tour.mode !== "free" &&
+        step &&
+        !tour.isDone(step.id) &&
+        !tour.runningStep &&
+        tour.earlier.length === 0
         ? step.action?.target
         : undefined,
     );
+    if (tour.mode === "free") leaveDemo(tour.demo);
+    // A Lens that starts folded away is on a page that has begun no demo.
+    else if (step && !windowMode && !opts.folded) rememberDemo(tour.demo, tour.stepUrl(step));
     const tagged = tour.runningStep ?? step;
     opts.runtime.setTourContext?.(
       tagged && tour.mode !== "free" ? { demo: tour.demo, step: tagged.id } : null,
@@ -304,6 +344,11 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     await tour?.setMode("free");
     if (end) lens.focusEnd();
   });
+
+  // The keyboard's place on the page: a step's button goes when it has been pressed, and a new page
+  // starts at its top. Both would leave a keyboard visitor to find the way on again.
+  const keepFocus = tour && !windowMode ? focusKeeper(doc, tour, lens) : undefined;
+  if (tour && arrived && !params.act && focusLost(doc)) lens.focusStep();
 
   // A second window (the popped-out Lens) follows the tour through a broadcast channel.
   const channel =
@@ -340,15 +385,23 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     lens.addEventListener(name, h);
     return () => lens.removeEventListener(name, h);
   };
+  /** On the page it left, the pressed button is another by now ("Next" is "Skip"): start at the title. */
+  const move = async (go: () => Promise<void> | undefined) => {
+    const from = tour?.current?.id;
+    await go();
+    if (tour?.current && tour.mode !== "free" && tour.current.id !== from) lens.focusStep();
+  };
   const offs = [
-    on("lens-act", () => tour?.act()),
-    on("lens-next", () => tour?.next()),
-    on("lens-back", () => tour?.back()),
+    on("lens-act", () => tour?.doIt()),
+    on("lens-earlier", () => tour?.runEarlier()),
+    on("lens-next", () => move(() => tour?.next())),
+    on("lens-back", () => move(() => tour?.back())),
     on("lens-restart", async () => {
       // Before the pods are cleared: a step still being run would write into the fresh ones.
       await tour?.stopRun();
       await opts.runtime.resetDemo?.();
       writeSeen(null);
+      forgetDeclined();
       await tour?.restart();
     }),
     on("lens-popout", () => {
@@ -394,6 +447,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       lens.removeEventListener("lens-inset", onInset);
       tour?.dispose();
       hint?.remove();
+      keepFocus?.();
       channel?.close();
       lens.remove();
       if (window.__demo === api) delete window.__demo;

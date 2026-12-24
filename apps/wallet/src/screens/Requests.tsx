@@ -5,6 +5,7 @@ import type { World } from "@mortgage/content/mortgage/world";
 import { remove } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import type { AccessRequest } from "@mortgage/data-model";
+import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import { isAppSlug, type OrgSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { useEffect, useRef, useState } from "react";
@@ -12,7 +13,6 @@ import { Link, useSearch } from "wouter";
 import { Screen } from "../App.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../components/ui.tsx";
-import { rememberDeclined, wasDeclined } from "../declined.ts";
 import {
   endOfPermissions,
   explainEnd,
@@ -380,7 +380,7 @@ export function Requests() {
         setAsked(undefined);
         return;
       }
-    }
+    } else takeBackDeclined([next.code]);
     // Back to the organisation that asked: only to an app of this site (safeReturnUrl).
     if (returnTo !== undefined) window.location.assign(returnTo);
   };

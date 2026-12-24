@@ -8,6 +8,7 @@
   "include": [
     "orgs.ts",
     "lens-kit.ts",
+    "steps.ts",
     "vite.ts",
     "mortgage/**/*.ts",
     "moving-house/**/*.ts",

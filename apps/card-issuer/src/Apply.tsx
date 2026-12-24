@@ -20,7 +20,9 @@ import { type MouseEvent, useEffect, useState } from "react";
 import { dayText, IdentityFile, timeText } from "./IdentityFile.tsx";
 import { org } from "./org.ts";
 import {
+  applicationDay,
   cardWorld,
+  followTo,
   journey,
   onReset,
   presenting,
@@ -250,6 +252,7 @@ function ProveIdentity({
 
   const checkIdentity = () =>
     void check.run(async () => {
+      if (!again) await followTo("card-verify");
       const { checkVerifiedIdentity } = await journey();
       const { result } = await checkVerifiedIdentity(await cardWorld(day), undefined, watch);
       rememberAsked(undefined);
@@ -376,6 +379,7 @@ function AskAgain({ day }: { day: number }) {
   useEffect(() => onReset(() => setAnswer(undefined)), []);
   const ask = () =>
     void refresh.run(async () => {
+      await followTo("used-up");
       const { askAgain } = await journey();
       setAnswer(await askAgain(await cardWorld(day)));
     });
@@ -423,7 +427,7 @@ export function Apply() {
   }, [showFile]);
   const held = withdrawnAt !== undefined;
   const stage: Stage = claims === undefined ? "identity" : held ? "held" : "credit";
-  const day = held ? DAY.lost : DAY.apply;
+  const day = held ? DAY.lost : applicationDay();
   return (
     <>
       <h1>Apply for the {CARD_NAME}</h1>

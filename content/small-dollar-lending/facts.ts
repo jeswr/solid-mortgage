@@ -37,7 +37,7 @@ export const PERSON = Object.freeze({
   birthDate: "1994-03-17",
   name: HOLDERS.maya.name,
   short: HOLDERS.maya.short,
-  taxIdLast4: "4417",
+  taxIdLast4: "2963",
 });
 
 /**
@@ -261,5 +261,15 @@ export function shortDate(day: number): string {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
+  });
+}
+
+/** "Friday, September 11": Brightline's payday before Maya applies. Day 1 is a Monday. */
+export function lastPayday(): string {
+  return new Date(calendar.clock(1).getTime() - 3 * 86_400_000).toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+    weekday: "long",
   });
 }

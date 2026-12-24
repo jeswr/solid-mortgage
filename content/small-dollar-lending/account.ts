@@ -6,6 +6,8 @@
  * and lowest balance, returned payments and the cash-flow score. All simulated.
  */
 
+import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
+
 export interface AccountWeek {
   /** The Monday the week starts on. */
   readonly start: string;
@@ -22,7 +24,8 @@ export interface AccountWeek {
 /** Take-home pay per payday, after tax and deductions. */
 export const TAKE_HOME_PER_PAYDAY_USD = 900;
 const OPENING_BALANCE_USD = 663.4;
-const FIRST_MONDAY = Date.UTC(2026, 2, 16);
+/** The weeks end the day before Maya applies, whichever day the demo calendar puts that on. */
+const FIRST_MONDAY = createDemoCalendar().clock(1, "00:00").getTime() - 26 * 7 * 86_400_000;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const DELIVERY = [

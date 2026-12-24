@@ -1,12 +1,20 @@
 // AUTHORED-BY Claude Opus 5.5
 import "fake-indexeddb/auto";
-import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
 import { PREPARATION_STEP } from "@mortgage/lens/model";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as cursor from "../src/cursor.js";
 import { parseTourParams, TourEngine, type TourOptions } from "../src/engine.js";
 import { idbStore, memoryStore } from "../src/store.js";
 import { TRAIL_TOUR } from "./fixtures/trail-tour.js";
 
+// Node has the browser's Web Locks from version 24, for the whole process: a test that leaves a step
+// running would hold up every later one. The test of the locks brings its own.
+beforeEach(() => {
+  vi.stubGlobal("navigator", {});
+});
+
+const settle = () => new Promise((r) => setTimeout(r));
 const BASE = "https://trail.example";
 
 function options(overrides: Partial<TourOptions> = {}): TourOptions & { visits: string[] } {
@@ -381,5 +389,348 @@ describe("TourEngine", () => {
   it("free mode never completes a step", async () => {
     const t = await TourEngine.create(options(), { free: true });
     expect(t.ingest(write)).toBe(false);
+  });
+});
+
+describe("earlier steps that have not happened", () => {
+  /** The last step opened by a link; `certify` and `permit` can be run, unless `runs` says not. */
+  async function late(
+    overrides: Partial<TourOptions> = {},
+    runs: Record<string, () => Promise<void>> = {},
+    step = "finish",
+  ) {
+    const ran: string[] = [];
+    const o = options({
+      app: "welcome",
+      href: () => `${BASE}/welcome/ledger?tour=trail&step=${step}`,
+      offerEarlier: true,
+      runStep: ({ id }) =>
+        id === "finish"
+          ? undefined
+          : async () => {
+              await runs[id]?.();
+              ran.push(id);
+            },
+      ...overrides,
+    });
+    return { o, ran, t: await TourEngine.create(o, { demo: "trail", step }) };
+  }
+  const ids = (t: TourEngine) => t.earlier.map((s) => s.id);
+
+  // A link into the middle of a tour opened a step whose records did not exist.
+  it("are offered, not run", async () => {
+    const { t, ran, o } = await late();
+    expect(ids(t)).toEqual(["certify", "permit"]);
+    await settle();
+    expect(ran).toEqual([]);
+    expect(t.snapshot().done).toEqual([]);
+    expect(o.visits).toEqual([]);
+  });
+
+  it("are run in order when asked, then the step's page is loaded again", async () => {
+    const { t, ran, o } = await late();
+    const seen: (string | undefined)[] = [];
+    t.addEventListener("change", () => seen.push(t.runningStep?.id));
+    await t.runEarlier();
+    expect(ran).toEqual(["certify", "permit"]);
+    expect(seen).toEqual(["certify", "certify", "permit", undefined]);
+    expect(t.current?.id).toBe("finish");
+    expect(t.snapshot().done).toEqual(["certify", "permit"]);
+    expect(t.ranEarlierAt("finish")).toBe(2);
+    expect(o.visits).toEqual(["/welcome/ledger?tour=trail&step=finish"]);
+  });
+
+  it("come first when the step itself is asked for, which the next page then does", async () => {
+    const { t, ran, o } = await late();
+    await t.doIt();
+    expect(ran).toEqual(["certify", "permit"]);
+    expect(o.visits).toEqual(["/welcome/ledger?tour=trail&step=finish&act=1"]);
+  });
+
+  it("are only those not done, and none once the step is done", async () => {
+    const { t } = await late();
+    await t.markDone("certify");
+    expect(ids(t)).toEqual(["permit"]);
+    await t.markDone("finish");
+    expect(ids(t)).toEqual([]);
+  });
+
+  it("are not offered in free play, on the first step, or unless the demo asks for it", async () => {
+    const { t } = await late();
+    await t.setMode("free");
+    expect(ids(t)).toEqual([]);
+    expect(ids((await late({}, {}, "certify")).t)).toEqual([]);
+    expect(ids((await late({ offerEarlier: false })).t)).toEqual([]);
+  });
+
+  it("are only those the demo says are relied on", async () => {
+    const { t } = await late({ offerEarlier: ({ id }) => id !== "certify" });
+    expect(ids(t)).toEqual(["permit"]);
+  });
+
+  it("are not run by opening the page in present mode", async () => {
+    const { o, ran } = await late();
+    const t = await TourEngine.create(o, { demo: "trail", present: true, step: "finish" });
+    await settle();
+    expect(t.mode).toBe("present");
+    expect(ran).toEqual([]);
+  });
+
+  it("can be skipped past", async () => {
+    const { t, o } = await late({}, {}, "permit");
+    expect(ids(t)).toEqual(["certify"]);
+    await t.next();
+    expect(t.current?.id).toBe("finish");
+    expect(ids(t)).toEqual(["certify", "permit"]);
+    expect(o.visits).toEqual([]);
+  });
+
+  it("hand the visitor the one that could not be run", async () => {
+    const { t, o } = await late({}, { permit: () => Promise.reject(new Error("refused")) });
+    await t.doIt();
+    expect(t.current?.id).toBe("permit");
+    expect(t.couldNotRun("permit")).toBe(true);
+    expect(t.isDone("certify")).toBe(true);
+    expect(t.isDone("permit")).toBe(false);
+    expect(o.visits).toEqual(["/county/permit?tour=trail&step=permit"]);
+  });
+
+  it("leave the rest on offer when the page is reloaded half-way", async () => {
+    const store = memoryStore();
+    const { t } = await late({ store }, { permit: () => new Promise(() => undefined) });
+    void t.runEarlier();
+    await settle();
+    expect(t.runningStep?.id).toBe("permit");
+    expect(ids((await late({ store })).t)).toEqual(["permit"]);
+  });
+
+  it("are run by one window at a time", async () => {
+    // The browser's Web Locks, which this environment lacks.
+    let held: Promise<unknown> = Promise.resolve();
+    const request = (_: string, fn: () => Promise<unknown>) => {
+      const mine = held.then(fn);
+      held = mine;
+      return mine;
+    };
+    vi.stubGlobal("navigator", { locks: { request } });
+    const store = memoryStore();
+    let finish = () => {};
+    const slow = { certify: () => new Promise<void>((r) => (finish = r)) };
+    const a = await late({ store }, slow);
+    const b = await late({ store });
+    const first = a.t.runEarlier();
+    await settle();
+    const second = b.t.runEarlier();
+    await settle();
+    expect(b.ran).toEqual([]);
+    finish();
+    await Promise.all([first, second]);
+    vi.unstubAllGlobals();
+    expect(a.ran).toEqual(["certify", "permit"]);
+    expect(b.ran).toEqual([]);
+    expect(b.t.isDone("permit")).toBe(true);
+  });
+
+  it("run once however often the button is pressed", async () => {
+    const { t, ran } = await late();
+    await Promise.all([t.runEarlier(), t.runEarlier(), t.doIt()]);
+    expect(ran).toEqual(["certify", "permit"]);
+  });
+
+  // An earlier step can write the very record the current one waits for.
+  it("do not complete the current step with what they do", async () => {
+    const again: TourStep = {
+      ...(TRAIL_TOUR[0] as TourStep),
+      id: "renew",
+      title: "Renew the certificate",
+    };
+    const steps = [...TRAIL_TOUR.slice(0, 2), again];
+    let t: TourEngine | undefined;
+    const made = await late(
+      { steps, href: () => `${BASE}/payroll/?tour=trail&step=renew` },
+      {
+        certify: async () => {
+          expect(t?.ingest(write)).toBe(false);
+          // A back office's answer, which names no step.
+          const { tour: _, ...untagged } = write;
+          expect(t?.ingest({ ...untagged, id: 2 })).toBe(false);
+        },
+      },
+      "renew",
+    );
+    t = made.t;
+    await t.runEarlier();
+    // Late, or replayed on the next page.
+    expect(t.ingest({ ...write, id: 3 })).toBe(false);
+    expect(t.isDone("renew")).toBe(false);
+    expect(t.ingest({ ...write, id: 4, tour: { demo: "trail", step: "renew" } })).toBe(true);
+  });
+
+  it("keep a step to look at from being done until they have happened", async () => {
+    const [certify, permit, finish] = TRAIL_TOUR as [TourStep, TourStep, TourStep];
+    const { action: _, ...rest } = finish;
+    const look: TourStep = { ...rest, done: {}, mode: "summary" };
+    const store = memoryStore();
+    const steps = [certify, permit, look];
+    const { t } = await late({ steps, store });
+    expect(t.isDone("finish")).toBe(false);
+    await t.goto("finish");
+    expect(t.isDone("finish")).toBe(false);
+    await t.runEarlier();
+    // The page loaded again: reached by its address, with everything it shows in place.
+    expect((await late({ steps, store })).t.isDone("finish")).toBe(true);
+  });
+
+  it("reload a window that shows the step when another window ran them", async () => {
+    const { t } = await late();
+    const other = await late();
+    await t.runEarlier();
+    other.t.adopt(t.snapshot());
+    expect(other.o.visits).toEqual(["/welcome/ledger?tour=trail&step=finish"]);
+    other.t.adopt(t.snapshot());
+    expect(other.o.visits).toHaveLength(1);
+  });
+
+  // Restarting one demo clears every vault: another demo's finished steps are then not so.
+  it("are known to be missing after another demo was restarted", async () => {
+    for (const store of [memoryStore(), idbStore()]) {
+      await store.save({ demo: "other", done: ["a"], mode: "guided", stepId: "b" });
+      const { t } = await late({ store });
+      await t.restart();
+      expect(await store.load("other")).toBeUndefined();
+      expect((await store.load("trail"))?.stepId).toBe("certify");
+    }
+  });
+});
+
+describe("an app note that comes just before the page changes", () => {
+  const readIt: LensEntry = {
+    ...write,
+    kind: "read",
+    method: "GET",
+    status: 200,
+    tour: { demo: "trail", step: "permit" },
+  };
+  const note = (kind: "verified" | "proof-verified", id: number) =>
+    ({
+      source: "app",
+      id,
+      at: "2026-08-31T09:00:00.000Z",
+      kind,
+      org: "county",
+      text: "Checked.",
+    }) as LensEntry;
+  /** A step that is done by its write, and also expects a read and the note. */
+  const at = async () => {
+    const [first, permit, last] = TRAIL_TOUR as [TourStep, TourStep, TourStep];
+    const steps = [
+      first,
+      { ...permit, done: { event: { kind: "write", pod: "alex" } } } as TourStep,
+      last,
+    ];
+    return TourEngine.create(options({ steps, settleMs: 60_000 }), {
+      demo: "trail",
+      step: "permit",
+    });
+  };
+  const done: LensEntry = { ...write, tour: { demo: "trail", step: "permit" } };
+
+  // Its replay carries no step, so it was never counted, and Next stayed grey for eight seconds.
+  it("counts when replayed after the step's first request", async () => {
+    const t = await at();
+    t.ingest(readIt, { replayed: true });
+    t.ingest(note("verified", 7), { replayed: true });
+    expect(t.ingest(done)).toBe(true);
+    await settle();
+    expect(t.isDone("permit")).toBe(true);
+    expect(t.isSettling("permit")).toBe(false);
+    t.dispose();
+  });
+
+  it("does not count when it is older than the step, which then says what it awaits", async () => {
+    const t = await at();
+    t.ingest(note("verified", 7), { replayed: true });
+    t.ingest(readIt, { replayed: true });
+    t.ingest(done);
+    expect(t.isSettling("permit")).toBe(true);
+    expect(t.awaiting).toEqual([{ kind: "verified", org: "county" }]);
+    t.ingest(note("verified", 8));
+    expect(t.isSettling("permit")).toBe(false);
+    expect(t.awaiting).toEqual([]);
+    t.dispose();
+  });
+
+  it("never completes a step", async () => {
+    const t = await TourEngine.create(options(), { demo: "trail", step: "permit" });
+    t.ingest(readIt, { replayed: true });
+    expect(t.ingest(note("verified", 7), { replayed: true })).toBe(false);
+    await settle();
+    expect(t.isDone("permit")).toBe(false);
+  });
+});
+
+describe("“Do it for me” that does not work", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  /** A page with the step's button on it, or without. */
+  async function page(button: boolean) {
+    const el = {
+      click: () => undefined,
+      getAttribute: () => null,
+      hasAttribute: () => false,
+      matches: () => false,
+    } as unknown as HTMLElement;
+    const t = await TourEngine.create(options({ answerMs: { press: 60, refusal: 20 } }));
+    vi.spyOn(cursor.TourCursor.prototype, "clickElement").mockResolvedValue(true);
+    const wait = vi.spyOn(cursor, "waitForTarget");
+    if (button) wait.mockResolvedValue(el as never);
+    else wait.mockRejectedValue(new Error("no such button"));
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    return t;
+  }
+
+  it("because its button is not there", async () => {
+    const t = await page(false);
+    await t.doIt();
+    expect(t.stuck).toBe("no-button");
+    expect(t.isActing).toBe(false);
+  });
+
+  // A click on a button the page had just replaced was lost, and the step never happened.
+  it("is not said when the page drew its button again before the press", async () => {
+    const t = await page(true);
+    const click = vi.spyOn(cursor.TourCursor.prototype, "clickElement");
+    click.mockResolvedValueOnce(false);
+    await t.doIt();
+    expect(click).toHaveBeenCalledTimes(2);
+    expect(cursor.waitForTarget).toHaveBeenCalledTimes(2);
+  });
+
+  it("because nothing came of the press", async () => {
+    const t = await page(true);
+    await t.doIt();
+    expect(t.isActing).toBe(true);
+    await vi.waitFor(() => expect(t.stuck).toBe("no-answer"));
+    await t.markDone("certify");
+    expect(t.stuck).toBeUndefined();
+  });
+
+  it("because the vault refused what it needs", async () => {
+    const t = await page(true);
+    await t.doIt();
+    t.ingest({ ...write, kind: "denied", status: 403 });
+    await vi.waitFor(() => expect(t.stuck).toBe("refused"));
+    await t.goto("permit");
+    expect(t.stuck).toBeUndefined();
+  });
+
+  it("is not said of one that did", async () => {
+    const t = await page(true);
+    await t.doIt();
+    t.ingest(write);
+    await new Promise((r) => setTimeout(r, 90));
+    expect(t.isDone("certify")).toBe(true);
+    expect(t.stuck).toBeUndefined();
   });
 });

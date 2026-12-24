@@ -6,7 +6,7 @@
  * its covenant table. Before K2, the desk holds only the ownership pre-decision it reached from
  * Northwind's zero-knowledge proofs, and the pod refuses its read.
  */
-import type { DealDesk } from "@mortgage/content/business-kyb/banks";
+import type { DealDesk, KeptDeal, KeptOwnership } from "@mortgage/content/business-kyb/banks";
 import { ENTITY, percent, THRESHOLD_BPS } from "@mortgage/content/business-kyb/facts";
 import { PodRequestError } from "@mortgage/content/mortgage/world";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
@@ -14,7 +14,7 @@ import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useEffect } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
 import { org } from "./org.ts";
-import { journey, lenderWorld, proof, usePodState } from "./runtime.ts";
+import { banks, journey, lenderWorld, proof, usePodState } from "./runtime.ts";
 import { sections } from "./sections/index.ts";
 
 /** The router base: Vite's `base` without its trailing slash ("/business-lender"). */
@@ -73,6 +73,8 @@ interface DealView {
   pre?: { description: string; issued: Date };
   desk?: DealDesk;
   refused?: number;
+  /** What we keep from before our access ended. */
+  kept?: KeptDeal;
 }
 
 async function loadDeal(): Promise<DealView> {
@@ -83,7 +85,12 @@ async function loadDeal(): Promise<DealView> {
     return { desk, ...(pre === undefined ? {} : { pre }) };
   } catch (error) {
     if (error instanceof PodRequestError) {
-      return { refused: error.status, ...(pre === undefined ? {} : { pre }) };
+      const kept = await (await banks()).keptDeal(world);
+      return {
+        refused: error.status,
+        ...(kept === undefined ? {} : { kept }),
+        ...(pre === undefined ? {} : { pre }),
+      };
     }
     throw error;
   }
@@ -105,6 +112,10 @@ function Badge({ status, children }: { status: Status; children: ReactNode }) {
   return <span className={`status status-${status}`}>{children}</span>;
 }
 
+/** The names at 25 percent or more. */
+const over = (owners: KeptOwnership["owners"]) =>
+  owners.filter((owner) => owner.bps >= THRESHOLD_BPS).map((owner) => owner.name);
+
 function Covenants({ view }: { view: DealView }) {
   const proved = view.pre?.description.startsWith("Pre-decision: proceed") === true;
   const sheet = view.desk?.sheet;
@@ -112,14 +123,33 @@ function Covenants({ view }: { view: DealView }) {
   /** A row that rests on the records: waiting for access, failed its checks, or met. */
   const fromRecords = (words: string): { status: Status; words: string } => ({
     status: checked ? "met" : "pending",
-    words: sheet === undefined ? "Awaiting access" : checked ? words : "Did not check out",
+    words:
+      sheet !== undefined
+        ? checked
+          ? words
+          : "Did not check out"
+        : view.kept !== undefined
+          ? "Our access has ended"
+          : "Awaiting access",
   });
+  const changed = view.desk?.before !== undefined;
+  const known = new Set(over(view.desk?.before?.owners ?? []));
+  /** We never had the answer, but we have the record itself, which names every owner. */
+  const unanswered = view.pre === undefined && (sheet !== undefined || view.kept !== undefined);
+  const added = changed ? over(sheet?.ownership.owners ?? []).filter((n) => !known.has(n)) : [];
   const rows: { covenant: string; basis: string; status: Status; words: string }[] = [
     {
-      basis: "Northwind's answer, checked against the register's signature before we saw the table",
+      basis: unanswered
+        ? "Ownership record, which names every owner"
+        : "Northwind's answer, checked against the register's signature before we saw the table",
       covenant: "No unnamed owner at 25% or more",
-      status: proved ? "met" : "pending",
-      words: proved ? "Met" : "Awaiting answer",
+      ...(unanswered
+        ? fromRecords("Met by the record itself")
+        : changed
+          ? { status: "met", words: "Answered, now replaced by the new record" }
+          : proved
+            ? { status: "met", words: "Met" }
+            : { status: "pending", words: "Awaiting answer" }),
     },
     {
       basis: "Ownership record, checked with the register",
@@ -135,10 +165,14 @@ function Covenants({ view }: { view: DealView }) {
       basis: "The register is asked at every read",
       covenant: "Ownership record up to date",
       ...fromRecords(
-        view.desk?.before === undefined
-          ? "Met: not withdrawn"
-          : "Met: replaced by the register, new one read",
+        changed ? "Met: replaced by the register, new one read" : "Met: not withdrawn",
       ),
+    },
+    {
+      basis: "Date of birth, address and taxpayer number (not shown in this demo)",
+      covenant: "Each of those owners identified and verified",
+      status: "pending",
+      words: added.length === 0 ? "Before we lend" : `Before we lend, now with ${added.join(", ")}`,
     },
   ];
   return (
@@ -196,16 +230,28 @@ function MeanwhileAtAlder({ review }: { review: NonNullable<DealDesk["alderRevie
 
 function Borrower({ view }: { view: DealView }) {
   const sheet = view.desk?.sheet;
-  const before = view.desk?.before;
+  const kept = view.kept;
+  const before = view.desk?.before ?? kept?.before;
+  /** The ownership we rely on: read just now, or kept from before our access ended. */
+  const owned: KeptOwnership | undefined =
+    sheet === undefined ? kept?.held : { owners: sheet.ownership.owners, signed: sheet.signed };
   const names = [
-    ...new Set(
-      [...(before?.owners ?? []), ...(sheet?.ownership.owners ?? [])].map((owner) => owner.name),
-    ),
+    ...new Set([...(owned?.owners ?? []), ...(before?.owners ?? [])].map((owner) => owner.name)),
   ];
   return (
     <section className="pane" aria-labelledby="borrower-heading">
       <h2 id="borrower-heading">The borrower</h2>
-      {view.refused !== undefined ? (
+      {kept !== undefined ? (
+        <p role="alert" className="alert" data-testid="lender-ended">
+          <strong>
+            {kept.expired
+              ? `Our access ended on ${dateOnly(kept.ended.issued)}, as agreed.`
+              : `Northwind withdrew our access on ${dateOnly(kept.ended.issued)}.`}
+          </strong>{" "}
+          We keep the signed ownership details we relied on. We cannot refresh them, so they may be
+          out of date. The application goes no further unless Northwind lets us read again.
+        </p>
+      ) : view.refused !== undefined ? (
         <p role="alert" className="alert" data-testid="lender-refused">
           <strong>Refused by the vault.</strong> Northwind has not let Brackenridge read its
           records.{" "}
@@ -214,13 +260,20 @@ function Borrower({ view }: { view: DealView }) {
             : "We hold only its answer to our ownership question."}
         </p>
       ) : null}
-      {sheet !== undefined ? (
+      {view.desk?.review !== undefined ? (
+        <div className="note" data-testid="lender-review">
+          <p>
+            <strong>{view.desk.review.name}.</strong> {view.desk.review.description}
+          </p>
+        </div>
+      ) : null}
+      {owned !== undefined ? (
         <>
-          <h3>Ownership</h3>
+          <h3>{kept === undefined ? "Ownership" : "Ownership, as we last read it"}</h3>
           <div className="table-wrap">
             <table className="table" data-testid="lender-owners">
               <caption>
-                Signed by Halyard {dateOnly(sheet.signed)}
+                Signed by Halyard {dateOnly(owned.signed)}
                 {before === undefined
                   ? ""
                   : `, replacing the record of ${dateOnly(before.signed)} we first relied on`}
@@ -235,7 +288,7 @@ function Borrower({ view }: { view: DealView }) {
               </thead>
               <tbody>
                 {names.map((name) => {
-                  const now = shareOf(sheet.ownership.owners, name);
+                  const now = shareOf(owned.owners, name);
                   const was = before === undefined ? now : shareOf(before.owners, name);
                   return (
                     <tr key={name} className={was === now ? undefined : "changed"}>
@@ -251,6 +304,10 @@ function Borrower({ view }: { view: DealView }) {
               </tbody>
             </table>
           </div>
+        </>
+      ) : null}
+      {sheet !== undefined ? (
+        <>
           <h3>The company</h3>
           <dl className="terms">
             <dt>Legal name</dt>
@@ -312,12 +369,19 @@ function Deal() {
                 <dd>$100,000</dd>
                 <dt>Term</dt>
                 <dd>3 years</dd>
+                <dt>Our access</dt>
+                <dd>
+                  {view.kept === undefined
+                    ? "90 days from Northwind's approval, to decide. If the line opens, we ask again at each yearly review."
+                    : "Ended"}
+                </dd>
               </dl>
               <h3>First answer, before we saw the ownership</h3>
               {view.pre === undefined ? (
                 <p className="muted">
-                  We have asked Northwind whether anyone it has not named owns 25% or more. No
-                  answer yet.
+                  {view.desk !== undefined || view.kept !== undefined
+                    ? "Northwind did not answer our question about unnamed owners. It let us read the signed ownership record itself instead."
+                    : "We have asked Northwind whether anyone it has not named owns 25% or more. No answer yet."}
                 </p>
               ) : (
                 <p className="note" data-testid="lender-pre-decision">

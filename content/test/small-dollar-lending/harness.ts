@@ -28,6 +28,7 @@ import type { World } from "../../mortgage/world.js";
 import { ORGS } from "../../orgs.js";
 import { lendingInbox } from "../../small-dollar-lending/agents.js";
 import { DAY } from "../../small-dollar-lending/facts.js";
+import type { Resume } from "../cut-off.js";
 
 export const ORIGIN = "https://pods.demo.test";
 /** A fixed Monday, so the run does not depend on today's date. */
@@ -46,19 +47,22 @@ export interface Harness {
   stop(): void;
 }
 
-export async function createHarness(): Promise<Harness> {
+/** New pods, or those of `resume`: what a page finds after a reload. */
+export async function createHarness(resume?: Resume): Promise<Harness> {
   const calendar = createDemoCalendar(DAY_ONE);
-  const keys = memoryKeyStore();
+  const keys = resume?.keys ?? memoryKeyStore();
   const identities: Record<string, PodOwner> = {};
   for (const record of Object.values(ORGS)) identities[record.slug] = record.actsAs;
   const state = { day: DAY.apply };
-  const host = createNodePodHost({
+  const made = createNodePodHost({
     clock: () => calendar.time(state.day, "12:00"),
     identities,
     origin: ORIGIN,
     owners: podOwners(ORGS),
     seed: mortgageSeed({ dayOne: DAY_ONE, keys }),
+    ...(resume === undefined ? {} : { storage: resume.storage }),
   });
+  const host = resume?.wrap(made) ?? made;
   await host.ready;
   const log: LensEntry[] = [];
   host.subscribe((message) => {

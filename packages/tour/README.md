@@ -88,6 +88,22 @@ enabled, scrolls it into view, moves a visible cursor to it (no travel under red
 and calls the element's own `click()`. On another page it navigates there with `act=1`, and
 mount acts on arrival.
 
+`engine.stuck` says why a press by the card did not do the step: `no-button`, `refused` (the vault
+refused something the step does not expect to be refused) or `no-answer` (`answerMs`). The card
+then says so in words and offers to restart, or to try again.
+
+## The keyboard
+
+A step's button usually goes when it has been pressed. `focusKeeper` then moves focus to Next, and
+a page opened from the card starts at the step's title. Focus is only picked up where it was
+dropped (on the body, or on a disabled control): it is never taken from a field or a button.
+
+## An app opened in the middle of another demo
+
+The tab remembers the demo under way (`visit.ts`). The front page of an app that belongs to another
+tour then starts none: the Lens says so, with a link back to the step. A `?tour=` or `?guided=1`
+link, or a first visit, starts the tour as usual.
+
 ## The short route
 
 `tour.short` in `mountDemo` lists the step ids of a shorter version, opened with `?route=short`.
@@ -95,6 +111,18 @@ Between two of them the engine runs the skipped steps with `tour.runStep(id)`, t
 with their own step, and lists them on the next card ("Done for you"). A kept step has no Skip,
 because later ones rely on the visitor's own choice. Restart and `goto` wait for a run to stop
 first, and a Web Lock stops two windows running the same step.
+
+## Earlier steps that have not happened
+
+With `tour.offerEarlier` (`true`, or a function that says which steps are relied on), the card of a step that is not done offers the earlier steps that are
+neither done nor missing from `tour.runStep` (`engine.earlier`). `engine.runEarlier()` does them in
+order under the same Web Lock, saves after each, then loads the step's page again. "Do it for me"
+in the card does them first (`engine.doIt()`); `__demo.act()` does not. Present mode has no card,
+so nothing is offered or run there. A step that fails becomes the current one and its card asks
+for it by hand. A `summary` step without a completion is then done on arrival only once nothing
+earlier is missing. How a demo writes its steps: design.md §d.6.
+
+Restart forgets every demo's saved progress, because it empties every pod.
 
 ## Where the button is
 

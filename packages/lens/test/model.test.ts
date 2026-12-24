@@ -140,12 +140,30 @@ suite("LensModel", () => {
   it("computes what each organisation did not see", () => {
     const m = loaded();
     const county = m.notShared().find((r) => r.org.key === "county");
-    expect(county?.read.map((d) => d.label)).toEqual(["Profile", "Certificates", "Itinerary"]);
-    expect(county?.wrote.map((d) => d.label)).toEqual(["Permits"]);
-    expect(county?.notSeen.map((d) => d.label)).toEqual(["Permits", "Health"]);
+    expect(county).toMatchObject({
+      read: ["Profile card", "Wilderness first-aid certificate", "Route plan"],
+      wrote: ["Backcountry permit"],
+      notOpened: ["Allergies"],
+    });
     const insurer = m.notShared().find((r) => r.org.key === "insurer");
-    expect(insurer?.read.map((d) => d.label)).toEqual(["Health"]);
-    expect(insurer?.proofs).toBe(1);
+    expect(insurer?.read).toEqual(["Allergies"]);
+    expect(insurer?.proofs).toEqual(["a proof, not the record"]);
+  });
+
+  it("says what a proof told whoever was given it, in the words of its note", () => {
+    const m = loaded();
+    const proof = EVENTS.find((e) => e.kind === "proof-verified") as Extract<
+      LensEntry,
+      { source: "app" }
+    >;
+    m.push({ ...proof, id: 900, learned: "2 proofs: learned the name Alex, no dates" });
+    m.push({ ...proof, id: 901, learned: "2 proofs: learned the name Alex, no dates" });
+    // It used to be counted as one proof "with no data", whatever it had named.
+    expect(m.notShared().find((r) => r.org.key === "insurer")?.proofs).toEqual([
+      "a proof, not the record",
+      "2 proofs: learned the name Alex, no dates (2)",
+    ]);
+    expect(describe(m, byId(m, 900)).meta).toContain("2 proofs: learned the name Alex, no dates");
   });
 
   it("finds the earlier allowed request for a refusal", () => {
@@ -290,7 +308,8 @@ suite("ledger", () => {
     expect(t.denied).toBe(expected.denied);
     expect(t.uploads).toBe(expected.uploads);
     expect(t.documentsDelivered).toBe(expected.documents);
-    expect(t.credentialsIssued).toBe(credentialPaths.size);
+    const signed = pods.filter((e) => e.kind === "write" && ok(e) && e.resource?.credential);
+    expect(t.credentialsIssued).toBe(signed.length);
     expect(t.credentials[0]?.reuses).toBe(expected.reuses);
     expect(t.grants).toEqual({ active: 1, expired: 1, revoked: 1 });
     expect(t).toMatchObject({

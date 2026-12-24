@@ -9,6 +9,7 @@ import { mortgageSeed, stepRunner, trackTourContext } from "@mortgage/content/mo
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
 import { ORGS } from "@mortgage/content/orgs";
 import {
+  actingAs,
   configure,
   note,
   onEvent,
@@ -27,6 +28,9 @@ import { DEMO_HOLDERS, demoOfPage } from "./page-demo.ts";
 import { setDayOne, setWalletDay } from "./runtime.tsx";
 import { linkTour } from "./tour-link.ts";
 
+/** What the step card needs to do missed steps for the visitor. */
+const STEP_RUNTIME = { actingAs, note, podFetch, ready, setDay };
+
 /**
  * The guide, Lens and holder of the demo this page belongs to (src/page-demo.ts). Each demo loads
  * only on its own pages, so none adds to the first load of the mortgage's screens (acceptance
@@ -36,11 +40,19 @@ async function demoOptions() {
   const demo = demoOfPage(window.location.href);
   if (demo === "small-dollar-lending") {
     const l = await import("@mortgage/content/small-dollar-lending/mount");
-    return { holder: l.SMALL_DOLLAR_HOLDER, lens: l.smallDollarLens(), tour: l.smallDollarTour() };
+    return {
+      holder: l.SMALL_DOLLAR_HOLDER,
+      lens: l.smallDollarLens(),
+      tour: l.smallDollarTour(STEP_RUNTIME),
+    };
   }
   if (demo === "medication-handover") {
     const m = await import("@mortgage/content/medication-handover/mount");
-    return { holder: m.MEDICATION_HOLDER, lens: m.medicationLens(), tour: m.medicationTour() };
+    return {
+      holder: m.MEDICATION_HOLDER,
+      lens: m.medicationLens(),
+      tour: m.medicationTour(STEP_RUNTIME),
+    };
   }
   if (demo === "small-business-loan") {
     const b = await import("@mortgage/content/small-business-loan/mount");
@@ -48,7 +60,7 @@ async function demoOptions() {
       holder: b.SMALL_BUSINESS_LOAN_HOLDER,
       ledger: { compliance: [...b.LOAN_COMPLIANCE] },
       lens: b.smallBusinessLoanLens(),
-      tour: b.smallBusinessLoanTour(),
+      tour: b.smallBusinessLoanTour(STEP_RUNTIME),
     };
   }
   if (demo === "business-kyb") {
@@ -57,20 +69,32 @@ async function demoOptions() {
       holder: k.BUSINESS_KYB_HOLDER,
       ledger: { compliance: [...k.KYB_COMPLIANCE] },
       lens: k.businessKybLens(),
-      tour: k.businessKybTour(),
+      tour: k.businessKybTour(STEP_RUNTIME),
     };
   }
   if (demo === "reusable-kyc") {
     const r = await import("@mortgage/content/reusable-kyc/mount");
-    return { holder: r.REUSABLE_KYC_HOLDER, lens: r.reusableKycLens(), tour: r.reusableKycTour() };
+    return {
+      holder: r.REUSABLE_KYC_HOLDER,
+      lens: r.reusableKycLens(),
+      tour: r.reusableKycTour(STEP_RUNTIME),
+    };
   }
   if (demo === "moving-house") {
     const h = await import("@mortgage/content/moving-house/mount");
-    return { holder: h.MOVING_HOUSE_HOLDER, lens: h.movingHouseLens(), tour: h.movingHouseTour() };
+    return {
+      holder: h.MOVING_HOUSE_HOLDER,
+      lens: h.movingHouseLens(),
+      tour: h.movingHouseTour(STEP_RUNTIME),
+    };
   }
   if (demo === "motor-claim") {
     const c = await import("@mortgage/content/motor-claim/mount");
-    return { holder: c.MOTOR_CLAIM_HOLDER, lens: c.motorClaimLens(), tour: c.motorClaimTour() };
+    return {
+      holder: c.MOTOR_CLAIM_HOLDER,
+      lens: c.motorClaimLens(),
+      tour: c.motorClaimTour(STEP_RUNTIME),
+    };
   }
   return {
     holder: MORTGAGE_HOLDER,

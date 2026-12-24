@@ -7,6 +7,8 @@
  *
  * - Every app lives under `/<slug>/` with a single-page fallback to its own `index.html`.
  * - `/` redirects to the front door; `/<slug>` redirects to `/<slug>/`.
+ * - The front door's pages with a link preview of their own (`apps/welcome/src/page-meta.ts`) are
+ *   static files, served before the fallback.
  * - `noindex` on everything; hashed assets cached for a year; `pods-sw.js` may control `/`.
  * - Cross-origin isolation only on the wallet's two prove screens, `/wallet/prove` and
  *   `/wallet/lending/prove` (multithreaded proving).
@@ -17,6 +19,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { PAGE_META } from "../apps/welcome/src/page-meta.ts";
 import { APP_SLUGS } from "../packages/demo-kit/src/registry.ts";
 import { CRS_FILES, CRS_PATH } from "../packages/vc-kit/src/zk/crs-pins.ts";
 
@@ -27,6 +30,11 @@ export const SITE_SLUGS = Object.freeze([...APP_SLUGS, "_template"]);
 
 /** The front door. */
 export const HOME_SLUG = "welcome";
+
+/** Front-door routes with their own HTML file, `<route>/index.html`: exact paths. */
+export const STATIC_PAGES = Object.freeze(
+  PAGE_META.filter((page) => page.path !== "").map((page) => `/${HOME_SLUG}/${page.path}`),
+);
 
 /** Routes that get cross-origin isolation headers (SharedArrayBuffer for the prover). */
 export const ISOLATED_PATHS = Object.freeze(["/wallet/prove", "/wallet/lending/prove"]);
@@ -100,6 +108,7 @@ export function vercelConfig() {
       { source: `/:app(${SLUG_ALTERNATION})`, destination: "/:app/", permanent: false },
     ],
     rewrites: [
+      ...STATIC_PAGES.map((source) => ({ source, destination: `${source}/index.html` })),
       {
         source: `/:app(${SLUG_ALTERNATION})/:path((?!assets/).*)`,
         destination: "/:app/index.html",
@@ -138,6 +147,10 @@ export function resolveRequest(pathname, exists) {
   const segments = pathname.split("/");
   const slug = segments[1] ?? "";
   if (SITE_SLUGS.includes(slug) && segments.length === 2) return { redirect: `/${slug}/` };
+  const page = pathname.replace(/\/$/, "");
+  if (STATIC_PAGES.includes(page) && exists(`${page.slice(1)}/index.html`)) {
+    return { fallback: false, file: `${page.slice(1)}/index.html` };
+  }
   const direct = pathname.endsWith("/") ? `${pathname}index.html` : pathname;
   const relative = direct.replace(/^\/+/, "");
   if (exists(relative)) return { fallback: false, file: relative };

@@ -117,7 +117,7 @@ export const DEMOS: readonly Demo[] = [
     title: "Buying a home",
     videoTitle: "A mortgage where nobody asks twice",
     today:
-      "Lenders, insurers, title agents and servicers each collect their own copies of the borrower's pay stubs, statements and forms.",
+      "The lender, the investor and the servicer each collect and check the same records, and the insurer and the title agent ask the borrower for details again.",
     here: "Each one asks the borrower's data vault for the part it needs. Nobody uploads a document, and the borrower can end a lender's access.",
     youAre: "the borrower, the loan officer, the processor, the appraiser and the title agent",
     steps: 24,
@@ -315,7 +315,7 @@ export const DEMOS: readonly Demo[] = [
     framing: {
       label: "An idealised future flow",
       onCard: true,
-      text: "No single organisation could run this today: it needs hospitals, pharmacies and practices to agree to read and write one record the patient holds, and the rules to allow it. It shows where Solid could lead, not a near-term project.",
+      text: "No single organisation could run this today: it needs hospitals, pharmacies and practices to agree to read and write one record the patient holds, and the rules to allow it. It shows where Solid could lead, not a near-term project. The list itself is made of HL7 FHIR release 5 records (MedicationStatement, AllergyIntolerance and MedicationDispense). US hospital systems mostly exchange release 4, so a real one would need a mapping.",
     },
     durationSeconds: 117,
     status: "live",
@@ -534,7 +534,7 @@ export const DEMOS: readonly Demo[] = [
     videoTitle: "A small loan, the same afternoon",
     today:
       "A short credit file can mean a low score and a decline, however well someone manages their money.",
-    here: "The borrower shares signed income and bank records with the lender she picks, for the life of the loan, and is approved. She can end that access.",
+    here: "The lender she picks may read her signed identity, income and bank records for 30 days, to decide, and approves her. After that it can open only its own loan papers, until she ends that too.",
     youAre: "the borrower, with a look at how two lenders decide",
     steps: 12,
     sectors: ["Finance"],
@@ -572,7 +572,7 @@ export const DEMOS: readonly Demo[] = [
       },
       {
         id: "shop",
-        title: "Two quotes, nothing handed over",
+        title: "Two lenders ask, nothing handed over",
         transcript: [
           "Two lenders ask whether she earns enough to qualify.",
           "Her wallet says yes, with payroll vouching for it, and keeps the figure to itself. Finchly sends back a price.",
@@ -615,7 +615,7 @@ export const DEMOS: readonly Demo[] = [
     parties: ["Business", "Bank", "Tax authority", "Business lender"],
     framing: {
       label: "Background",
-      text: "This picks up Northwind Logistics after the business register has signed its identity and ownership records into its data vault (a Solid pod acting as a vault). The vault belongs to the company, not to an employee: its signatory manages it through a data vault provider, and could hand that role to a finance team, an accountant or the company's own server. Its bank keeps twelve months of cash flow up to date there. A lender may read it for 30 days to decide on a loan, then each quarter until the loan is repaid.",
+      text: "Northwind Logistics also appears in the business KYB demo, but this one starts from its own fresh records: the business register's signed identity and ownership records are already in the company's data vault (a Solid pod acting as a vault). The vault belongs to the company, not to an employee: its signatory manages it through a data vault provider, and could hand that role to a finance team, an accountant or the company's own server. Its bank keeps twelve months of cash flow up to date there. A lender may read it for 30 days to decide on a loan, then each quarter until the loan is repaid.",
     },
     durationSeconds: 109,
     status: "live",
@@ -759,6 +759,26 @@ export const FEATURED = "mortgage";
 export function demosOfScale(scale: DemoScale): readonly Demo[] {
   const order: readonly string[] = scale === "single" ? SINGLE_ORDER : JOURNEY_ORDER;
   return order.map((id) => demoById(id)).filter((demo): demo is Demo => demo?.scale === scale);
+}
+
+/**
+ * The demo a watch page suggests next: one about the same kind of work where there is one. The one
+ * healthcare demo has none, so its page asks the visitor to pass it on. Business KYB does not lead
+ * to the small business loan: the two share a company, not a story, and read as one if chained.
+ */
+const NEXT_DEMO: Readonly<Record<string, string>> = {
+  "business-kyb": "mortgage",
+  mortgage: "moving-house",
+  "motor-claim": "moving-house",
+  "moving-house": "motor-claim",
+  "reusable-kyc": "small-dollar-lending",
+  "small-business-loan": "mortgage",
+  "small-dollar-lending": "business-kyb",
+};
+
+export function nextDemo(demo: Demo): Demo | undefined {
+  const id = NEXT_DEMO[demo.id];
+  return id === undefined ? undefined : demoById(id);
 }
 
 /** The demo with this id, if any. */

@@ -135,6 +135,32 @@ export function addressUrl(world: Pick<World, "podOrigin">): string {
   return alexUrl(world, ADDRESS_PATH);
 }
 
+/** A moment of the story: the day and "HH:MM" that the journey's functions take. */
+export interface Moment {
+  readonly world: World;
+  readonly time: string;
+}
+
+/**
+ * `time` on the world's day, or `minutes` after the latest of `earlier` when it is before that. The
+ * journey's times of day are fixed, and a visitor may do its steps in another order: what happens
+ * next must never be dated before what it follows.
+ */
+export function following(
+  world: World,
+  time: string,
+  minutes: number,
+  ...earlier: readonly (Date | undefined)[]
+): Moment {
+  const latest = Math.max(...earlier.map((date) => date?.getTime() ?? 0));
+  if (at(world, time).getTime() >= latest) return { time, world };
+  const moment = new Date(latest + minutes * 60_000);
+  return {
+    time: moment.toISOString().slice(11, 16),
+    world: { ...world, day: world.calendar.dayOf(moment) },
+  };
+}
+
 /** The inbox slug of the wallet's notice to a holder. */
 export const NOTICE_SLUG_PREFIX = "address-grant-";
 
@@ -198,34 +224,53 @@ export const approveHolders = locked(async function approveHolders(
       }),
     );
     const agreement = new AccessAgreement(policy, await readDataset(alex, policy), DataFactory);
-    await writeConsent(world, { agreement, code, policy }, DPV.ConsentGiven, "given", time);
+    // Shared again after a withdrawal: the new record must be the later one, or the grant stays ended.
+    const since = before.find((record) => record.policy === policy)?.since;
+    await writeConsent(
+      world,
+      { agreement, code, policy, ...(since === undefined ? {} : { since }) },
+      DPV.ConsentGiven,
+      "given",
+      time,
+    );
     added.push({ agreement, code, policy });
   }
   const acls = await syncAcls(world, notYetInForce(before, again), await grantRecords(world));
   const approvals: HolderApproval[] = [];
   for (const { agreement, code, policy } of added) {
-    const holder = HOLDER_GRANTS[code].to;
-    const notice = await postResource(
-      alex,
-      podUrl(world, holder, "inbox/"),
-      `${NOTICE_SLUG_PREFIX}${code.toLowerCase()}`,
-      (iri) =>
-        buildAccessAgreement({
-          assignee: agreement.assigneeIri,
-          assigner: agreement.assignerIri,
-          description: agreement.description,
-          grantCode: code,
-          iri,
-          issued: agreement.issued,
-          name: agreement.name,
-          permissions: permissionInits(agreement),
-          source: policy,
-        }),
-    );
-    approvals.push({ code, notice, policy });
+    approvals.push({ code, notice: await tell(world, code, agreement), policy });
   }
   return { acls, approvals };
 });
+
+/** Alex's wallet tells an organisation of its permission: a copy of the agreement in its inbox. */
+function tell(world: World, code: HolderCode, agreement: AccessAgreement): Promise<string> {
+  return postResource(
+    world.fetchAs("alex"),
+    podUrl(world, HOLDER_GRANTS[code].to, "inbox/"),
+    `${NOTICE_SLUG_PREFIX}${code.toLowerCase()}`,
+    (iri) =>
+      buildAccessAgreement({
+        assignee: agreement.assigneeIri,
+        assigner: agreement.assignerIri,
+        description: agreement.description,
+        grantCode: code,
+        iri,
+        issued: agreement.issued,
+        name: agreement.name,
+        permissions: permissionInits(agreement),
+        source: holderPolicyUrl(world, code),
+      }),
+  );
+}
+
+/** Tell `holder` again: the page closed after Alex approved it and before it was told. */
+export async function tellHolder(world: World, holder: Holder): Promise<string> {
+  const code = codeOf(holder);
+  const policy = holderPolicyUrl(world, code);
+  const dataset = await readDataset(world.fetchAs("alex"), policy);
+  return tell(world, code, new AccessAgreement(policy, dataset, DataFactory));
+}
 
 /** Alex withdraws one organisation's grant: a "withdrawn" consent record and the ACL change. */
 export function withdrawHolder(world: World, holder: Holder, time = "16:40"): Promise<string[]> {

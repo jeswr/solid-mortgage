@@ -76,5 +76,5 @@ export const MEDICATION_LABELS: Readonly<Record<string, string>> = Object.freeze
 /** What the pharmacy can and cannot see of Rosa's record, in words (grant M2's scope). */
 export const PHARMACY_SEES = Object.freeze({
   no: ["The discharge summary", "The hospital's account of the stay"],
-  yes: ["Her medicines, and the reason for each change", "Her allergy"],
+  yes: ["Her medicines, and the reason for each change", "Her prescriptions", "Her allergy"],
 });

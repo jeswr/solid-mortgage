@@ -116,7 +116,9 @@ describe("the grants", () => {
       "alex",
     ]);
     expect(MED_GRANTS.M2.permissions.flatMap((p) => p.paths)).not.toContain("discharge/");
-    expect(MED_GRANTS.M4.permissions).toEqual([{ modes: ["Read"], paths: ["medications/"] }]);
+    expect(MED_GRANTS.M4.permissions).toEqual([
+      { modes: ["Read"], paths: ["medications/", "allergies/"] },
+    ]);
     expect(codeFor("pharmacy")).toBe("M2");
     expect(() => codeFor("bank" as never)).toThrow();
   });

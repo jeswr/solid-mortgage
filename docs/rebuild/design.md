@@ -434,8 +434,8 @@ Zones, top to bottom:
    - *This step*: the entries for the current step in plain English ("Juniper read Employment and income · allowed by
      G4 · mortgage origination · until 120 days after closing").
    - *Grants*: a table of who, what, purpose, until, state; each row links to the wallet's Sharing screen.
-   - *Not shared*: a running list per organisation of what it saw and what it did not ("Plumbline saw: property,
-     contract. Did not see: income, assets, credit"), computed from the events against the pod's drawers.
+   - *Not shared*: per organisation, what it read, wrote or signed, and which records it did not open, by record name,
+     computed from the events. A record is listed once someone has opened or written it.
    - *Raw*: method, path, status, the ACL diff, and the resource as Turtle, for technical viewers.
 
 Clicking any entry or drawer opens a resource card: path, type (the FIBO or schema.org class, linked), who can read it
@@ -576,7 +576,8 @@ export interface PodEvent {
   grant?: string;                    // IRI of the policy that allowed it, when one matches
 }
 export interface AppNote { kind: "verified" | "proof-verified" | "org-to-org" | "no-solid" | "clock" | "notified" | "grant-used";
-                           org: OrgSlug; text: string; refs?: string[] }
+                           org: OrgSlug; text: string; refs?: string[];
+                           learned?: string }   // proof-verified: what org now knows, in a few words
 export type LensEntry = ({ source: "pod" } & PodEvent) | ({ source: "app"; id: number; at: string } & AppNote);
 ```
 
@@ -641,6 +642,33 @@ export interface TourStep {
 - Every actionable element carries `data-tour="<name>"`; the names are part of each app's contract with the tour.
 - `window.__demo` exposes `goto(stepId)`, `act()`, `lens(view)` and `present(on)` for the video recorder and e2e.
 - Modes: guided (step card visible), free play (Lens only), present (`?present=1`: no step card, larger Lens type).
+
+**Earlier steps that have not happened.** A visitor can open a link into the middle of a tour, or skip a step. The step card then says how many earlier steps have not happened, before the step's own text, and offers "Do them for me" and "Start from step 1". Nothing runs without a press. The steps come from one table per demo, `content/<demo>/steps.ts`, with the helper in `content/steps.ts`:
+
+```ts
+export const STEPS: DemoSteps = {
+  demo: DEMO,
+  prepare: (world) => …,                       // the demo's starting records; does nothing when they are there
+  steps: {                                     // keyed by tour step id, in the tour's order
+    who: {
+      day: DAY.moved,                          // the tour step's own clock.day
+      done: async (world) => …,                // optional: has it already happened?
+      run: async (world) => …,                 // the journey functions the step's page calls
+    },
+  },
+};
+```
+
+- *Wiring.* The table is loaded only when a visitor asks for it, so it imports journey modules in the ordinary way and costs a page's first load nothing. `content/<demo>/mount.ts` therefore lists the table's keys itself, in `DOABLE`, and spreads `...tourSteps(DOABLE, () => import("./steps.js"), runtime)` into its tour. Each app passes `STEP_RUNTIME = { actingAs, note, podFetch, ready, setDay }`: `movingHouseTour(STEP_RUNTIME)`. That is in place for all seven demos: a new table needs only `steps.ts` and `DOABLE`. With an empty list nothing is offered.
+- *What gets an entry.* A step with an action that a later step, or a later page's facts, relies on. Leave out a step to look at and one nothing relies on. Leave out a proof that needs the cross-origin isolated page, unless a later step needs its result.
+- *The world.* `world.fetchAs(owner)` acts for any owner, as a press on that owner's page would, tagged with the step being run. So the log, the counts and "done" stay truthful. `prepare` runs before every step with the preparation tag. The helper sets the clock to `day` first; `run` never sets it.
+- *Once only.* A step may be run again after a reload in the middle, or after the visitor did it out of the tour. Give it a `done` wherever a second `run` would throw, write twice or undo a later step. Check the outcome later steps rely on, back offices' answers included, and not only the first write.
+- *Back offices.* Agents run on the page and answer by themselves, so `run` waits for them with `stillWaiting(items, check)`. It returns those that never answered, because a reload stops an agent for good; `run` then does that organisation's part. Let each organisation check its own records: a read of somebody else's vault would be counted.
+- *For another owner.* The page's own `watch` and `oneTimeGrant` act for the page's organisation. Use `watchAs(world, org)` and `oneTimeGrantAs(world, owner)`.
+- *Afterwards.* The engine saves after each step, then loads the current step's page again, so pages need no code of their own to catch up. If a step fails, the tour stops on that step and its card asks the visitor to do it by hand.
+- *Tests.* The demo's journey test does each step with `playStep(STEPS, id, world)` and ends by playing every step again, which must change nothing. `content/test/steps.test.ts` checks ids, order, days and `DOABLE`. `e2e/no-dead-ends.spec.ts` picks up every demo whose table has entries. `content/test/<demo>/cut-off.test.ts` cuts each step off before some of its writes, as a reload would, does it again on a new page and expects the state an uninterrupted run leaves. After changing a journey, run it with `CUT_OFF=all`, which cuts before every write.
+
+The mortgage keeps its own runner (`stepRunner` in `content/mortgage/browser.ts`), which each app that opens its tour passes to `mortgageTour()`. It offers every step the runner knows except those in `NOT_RELIED_ON` (`content/mortgage/mount.ts`), which nothing later needs. What it does for each is in `content/mortgage/steps.ts`: a check per journey beat of whether it has happened, and how one that a reload cut off is finished.
 
 ### d.7 Demo calendar
 

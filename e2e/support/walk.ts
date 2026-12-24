@@ -12,7 +12,7 @@
 import type { Page } from "@playwright/test";
 import { describeEntry, describeExpectation, matchesExpectation } from "./match.ts";
 import { type LensEntry, podLogSoon } from "./pod.ts";
-import { evaluateSoon, isControlled, openApp, waitForRuntime } from "./site.ts";
+import { appPath, evaluateSoon, isControlled, openApp, waitForRuntime } from "./site.ts";
 import type { MortgageTour, TourStep } from "./tour-content.ts";
 
 export interface StepWindow {
@@ -101,6 +101,12 @@ export async function lookAt(page: Page, target: string): Promise<void> {
   await region.click({ position: { x: 4, y: 4 } });
 }
 
+/** Is `page` at the step's own path (whatever its query)? */
+function onPathOf(page: Page, step: TourStep): boolean {
+  const path = (url: string) => new URL(url, "http://site").pathname.replace(/\/$/, "");
+  return path(page.url()) === path(appPath(step.app, step.path));
+}
+
 async function gotoStep(page: Page, id: string): Promise<void> {
   await evaluateSoon(
     page,
@@ -153,10 +159,12 @@ export async function walkTour(
           tour: true,
         });
       }
-      // Reach the step: the tour must report it as current.
+      // Reach the step: the tour must report it as current, on the step's own page. The page
+      // being left already names the new step while the browser is still moving (for longest in
+      // Firefox), and a click made there is lost with it.
       let reached = await waitFor(
         page,
-        async () => (await tourState(page))?.step === step.id,
+        async () => onPathOf(page, step) && (await tourState(page))?.step === step.id,
         Math.min(5_000, reachTimeout),
       );
       if (!reached) {

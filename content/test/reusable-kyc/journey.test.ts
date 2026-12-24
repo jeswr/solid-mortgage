@@ -12,13 +12,14 @@ import { verifyWithTrustList } from "@mortgage/vc-kit";
 import { DataFactory } from "n3";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { completesStep, matchesExpectation } from "../../../packages/tour/src/match.js";
-import { readDataset, readText, statusOf, webid } from "../../mortgage/world.js";
+import { readDataset, readText, statusOf, type World, webid } from "../../mortgage/world.js";
 import {
   ATTESTATION_PATH,
   attestationStatusIndex,
   attestationUrl,
   issuedVersions,
   readIssuance,
+  stillStanding,
 } from "../../reusable-kyc/attestation.js";
 import { readCheck, readIdentityFile } from "../../reusable-kyc/card.js";
 import { DAY } from "../../reusable-kyc/facts.js";
@@ -40,14 +41,18 @@ import {
 } from "../../reusable-kyc/journey.js";
 import { reusableKycTotals } from "../../reusable-kyc/ledger.js";
 import { readTrustedListText, trustedListUrl } from "../../reusable-kyc/scheme.js";
+import { STEPS } from "../../reusable-kyc/steps.js";
 import { TOUR } from "../../reusable-kyc/tour.js";
+import { playStep } from "../../steps.js";
 import { createHarness, type Harness } from "./harness.js";
 
 let h: Harness;
-let requestUrl = "";
 let statementV1 = "";
 /** The log entries each tour step produced: [first, end). */
 const slices = new Map<string, [number, number]>();
+
+/** A step as the tour does it for a visitor: this test and `runStep` play the same table. */
+const play = (id: string) => playStep(STEPS, id, h.world());
 
 const verifyAs = async (body: string, day: number) =>
   verifyWithTrustList(body, {
@@ -78,8 +83,7 @@ describe("reusable KYC, step by step", () => {
 
   test("1. Alder Bank signs the statement and Alex's wallet stores it", async () => {
     const start = h.log.length;
-    const issued = await getAttestation(h.world());
-    expect(issued?.version).toBe(1);
+    await play("attestation");
     expect(await issuedVersions(h.world())).toEqual([1]);
     const view = await readAttestation(h.world());
     expect(view.credential?.issuer).toBe(webid(h.world(), "bank"));
@@ -104,14 +108,13 @@ describe("reusable KYC, step by step", () => {
 
   test("2. Pennant asks for Y1 and Alex's wallet approves a one-time read", async () => {
     const start = h.log.length;
-    requestUrl = await applyWithVerifiedIdentity(h.world());
+    await play("card-consent");
     await h.runner.idle();
     expect(h.errors).toEqual([]);
-    const { reason } = await readOneTimeRequest(h.world(), requestUrl);
-    expect(reason).toBeUndefined();
-    const result = await approveOneTimeRead(h.world(), requestUrl, h.grantOneTime);
-    expect(result.code).toBe("Y1");
-    expect(result.acls).toEqual([`${attestationUrl(h.world())}.acl`]);
+    const acls = h.log
+      .slice(start)
+      .flatMap((e) => (e.source === "pod" && e.kind === "grant" ? [e.path] : []));
+    expect(acls).toEqual([`/${ATTESTATION_PATH}.acl`]);
     const agreement = new AccessAgreement(
       policyUrl(h.world()),
       await readDataset(h.host.fetchAs("alex"), policyUrl(h.world())),
@@ -175,19 +178,17 @@ describe("reusable KYC, step by step", () => {
 
   test("3. Pennant reads once and verifies against the scheme's list; the runtime closes Y1", async () => {
     const start = h.log.length;
-    const verified = await checkVerifiedIdentity(h.world(), "10:22", h.watch);
-    expect(verified.result.errors).toEqual([]);
-    expect(verified.result.verified).toBe(true);
-    expect(verified.result.gates).toEqual({
+    await play("card-verify");
+    const { errors, gates, entry } = await verifyAs(statementV1, DAY.apply);
+    expect(errors).toEqual([]);
+    expect(gates).toEqual({
       content: true,
       list: true,
       listed: true,
       signature: true,
       status: true,
     });
-    expect(verified.result.entry?.name).toBe("Alder Bank");
-    expect(verified.claims?.name).toBe("Alex Rivera");
-    expect(verified.claims?.address).toBe("14 Larch Lane, Marlow, OH 43004");
+    expect(entry?.name).toBe("Alder Bank");
     // The runtime closed the grant: no rule for Pennant, nothing pending.
     expect(await pennantHasRule(h.world())).toBe(false);
     expect(await h.pendingOneTime()).toEqual([]);
@@ -197,7 +198,8 @@ describe("reusable KYC, step by step", () => {
     expect(check?.statusChecked).toBe(true);
     // Pennant files the statement it relied on: a bank must keep the identifying information.
     const file = await readIdentityFile(h.world());
-    expect(file.claims).toEqual(verified.claims);
+    expect(file.claims?.name).toBe("Alex Rivera");
+    expect(file.claims?.address).toBe("14 Larch Lane, Marlow, OH 43004");
     expect(file.recheck).toBeUndefined();
     const used = h.log.filter((e) => e.source === "app" && e.kind === "grant-used");
     expect(used).toHaveLength(1);
@@ -207,7 +209,7 @@ describe("reusable KYC, step by step", () => {
 
   test("5. asking again is refused by the pod: 403", async () => {
     const start = h.log.length;
-    expect(await askAgain(h.world())).toBe(403);
+    await play("used-up");
     const denied = h.log.slice(start).filter((e) => e.source === "pod" && e.kind === "denied");
     expect(denied).toEqual([
       expect.objectContaining({
@@ -238,10 +240,7 @@ describe("reusable KYC, step by step", () => {
   test("6. the ID is lost: Alder re-issues and withdraws the old statement at source", async () => {
     h.day = DAY.lost;
     const start = h.log.length;
-    const issued = await reportDocumentLost(h.world());
-    expect(issued.version).toBe(2);
-    expect(issued.revoked).toBe(1);
-    expect(issued.previousBody).toBe(statementV1);
+    await play("reissue");
     // Pennant is told that the bank's list changed and checks its file, without reading the vault.
     await h.runner.idle();
     expect(h.errors).toEqual([]);
@@ -264,12 +263,12 @@ describe("reusable KYC, step by step", () => {
     slices.set("reissue", [start, h.log.length]);
   }, 60_000);
 
-  test("7. the totals come from the log: one set of checks, two institutions, one read", () => {
+  test("7. the totals come from the log: two sets of checks, two institutions, one read", () => {
     const start = h.log.length;
     const totals = reusableKycTotals(h.log);
     expect(totals).toEqual({
       accessWithdrawn: 1,
-      checks: 1,
+      checks: 2,
       denied: 1,
       institutions: 2,
       reads: 1,
@@ -278,6 +277,17 @@ describe("reusable KYC, step by step", () => {
     });
     slices.set("ledger", [start, h.log.length]);
   });
+
+  test("every step again, after the whole story, changes nothing", async () => {
+    const before = h.log.length;
+    for (const id of Object.keys(STEPS.steps)) await play(id);
+    await h.runner.idle();
+    const changes = h.log
+      .slice(before)
+      .filter((e) => e.source === "pod" && e.kind !== "read" && e.kind !== "denied");
+    expect(changes).toEqual([]);
+    h.log.length = before;
+  }, 60_000);
 
   test("afterwards Alex can let Pennant read the new statement, once more", async () => {
     const before = h.log.length;
@@ -322,4 +332,44 @@ describe("reusable KYC, step by step", () => {
       }
     }
   });
+});
+
+describe("the reissue step cut off by a reload", () => {
+  let cut: Harness;
+  beforeAll(async () => {
+    cut = await createHarness();
+  }, 180_000);
+  afterAll(() => cut?.stop());
+
+  // Doing it again used to sign a third statement and withdraw only the second: the first, on the
+  // ID that was lost, stood for good.
+  test("after the new statement is signed, doing it again withdraws the old one and signs nothing", async () => {
+    for (const id of ["attestation", "card-consent", "card-verify"])
+      await playStep(STEPS, id, cut.world(DAY.apply));
+    cut.day = DAY.lost;
+    const world = cut.world();
+    const closed: World = {
+      ...world,
+      fetchAs: (owner) => {
+        const real = world.fetchAs(owner);
+        if (owner !== "bank") return real;
+        return (async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = input instanceof Request ? input.url : String(input);
+          const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+          if (method === "PUT" && url.endsWith("/status/list")) throw new Error("page closed");
+          return real(input, init);
+        }) as typeof fetch;
+      },
+    };
+    await expect(reportDocumentLost(closed)).rejects.toThrow("page closed");
+    expect(await issuedVersions(world)).toEqual([1, 2]);
+    expect(await stillStanding(world, "09:30")).toEqual([1]);
+
+    await playStep(STEPS, "reissue", world);
+    await cut.runner.idle();
+    expect(cut.errors).toEqual([]);
+    expect(await issuedVersions(world)).toEqual([1, 2]);
+    expect(await stillStanding(world, "09:30")).toEqual([]);
+    expect((await readIdentityFile(world)).recheck?.statusChecked).toBe(false);
+  }, 120_000);
 });

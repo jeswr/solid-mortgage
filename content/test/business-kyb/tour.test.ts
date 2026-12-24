@@ -63,6 +63,13 @@ describe("the business KYB tour", () => {
     expect(dayOfStep("nope")).toBeUndefined();
   });
 
+  // It said "three weeks later", which was 17 days. A date would go wrong as the calendar moves on.
+  test("the sale comes as many days after the credit line as its step says", () => {
+    const body = TOUR.find((step) => step.id === "ownership-change")?.body;
+    expect(body).toContain("It is 17 days later");
+    expect(DAY.sale - DAY.credit).toBe(17);
+  });
+
   test("each step opens with what to press, in plain words, for the phone's two-line card", () => {
     for (const step of TOUR) {
       const first = step.body.split(/(?<=[.?]) /)[0] ?? "";
@@ -86,12 +93,12 @@ describe("the business KYB tour", () => {
 });
 
 describe("the story's facts", () => {
-  test("two owners at 25% or more before the sale, two after; shares add up", () => {
+  test("two owners at 25% or more before the sale, three after; shares add up", () => {
     const total = (owners: typeof OWNERS_BEFORE) => owners.reduce((sum, o) => sum + o.bps, 0);
     expect(total(OWNERS_BEFORE)).toBe(10000);
     expect(total(OWNERS_AFTER)).toBe(10000);
     expect(OWNERS_BEFORE.filter((o) => o.bps >= THRESHOLD_BPS)).toHaveLength(2);
-    expect(OWNERS_AFTER.filter((o) => o.bps >= THRESHOLD_BPS)).toHaveLength(2);
+    expect(OWNERS_AFTER.filter((o) => o.bps >= THRESHOLD_BPS)).toHaveLength(3);
   });
 });
 

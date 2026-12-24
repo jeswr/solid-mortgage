@@ -123,7 +123,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Check and assess", target: "insurer-mc-check" },
     app: "insurer",
-    body: "As Nadia Ferris, claims handler at Wrenfield, check the coverage and assess the damage. Press Check and assess: the desk confirms the licence and policy are genuine, reads Alex's report and photos, sets a reserve and writes a damage report.",
+    body: "As Nadia Ferris, claims handler at Wrenfield, check the coverage and assess the damage. Press Check and assess: the desk checks the state's signature on the licence, matches the policy to its own record, reads Alex's report and photos, and writes a damage report.",
     chapter: "2 The insurer",
     clock: { day: DAY.desk },
     done: { event: write("insurer", "/claims/CLM-1", "insurer") },
@@ -328,7 +328,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     path: "claim/sharing",
     realWorld: {
       rule: "Insurers must be able to show regulators how they handled a claim, so Wrenfield keeps the documents it relied on.",
-      stage: "Repair paid, recovery open",
+      stage: "Payment approved, recovery open",
     },
     title: "Alex ends the insurer's access",
   },

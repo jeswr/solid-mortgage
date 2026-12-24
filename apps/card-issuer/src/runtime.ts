@@ -9,15 +9,18 @@ import { refusalOf } from "@mortgage/content/mortgage/reads";
 import type { World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { reusableKycWorld } from "@mortgage/content/reusable-kyc/browser";
+import { DAY } from "@mortgage/content/reusable-kyc/facts";
 import {
   REUSABLE_KYC_HOLDER,
   reusableKycLens,
   reusableKycTour,
 } from "@mortgage/content/reusable-kyc/mount";
+import { TOUR } from "@mortgage/content/reusable-kyc/tour";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { createPodHooks } from "@mortgage/demo-kit/react";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import {
+  actingAs,
   configure,
   note,
   onEvent,
@@ -32,14 +35,19 @@ import {
 import { mountDemo } from "@mortgage/tour/mount";
 import { useSyncExternalStore } from "react";
 
+/** What the step card needs to do missed steps for the visitor. */
+const STEP_RUNTIME = { actingAs, note, podFetch, ready, setDay };
+
 export const APP = "card-issuer" as const;
 export const ACTS_AS: PodOwner = "card-issuer";
 
 export type { Outcome } from "@mortgage/demo-kit/react";
 
 let started: Promise<string> | undefined;
+let openedOn = 1;
 let tourMode: () => string | undefined = () => undefined;
 let tourStep: () => string | undefined = () => undefined;
+let tourFollow: (step: string) => Promise<void> = async () => undefined;
 const stepListeners = new Set<() => void>();
 
 /** Configure the runtime and mount the demo, once per page. Resolves with the demo's day 1. */
@@ -47,6 +55,7 @@ export function startDemo(): Promise<string> {
   started ??= (async () => {
     configure({ app: APP, registry: ORGS, seed: mortgageSeed() });
     const info = await ready();
+    openedOn = info.day;
     const calendar = createDemoCalendar(info.dayOne);
     const { tour } = await mountDemo({
       app: APP,
@@ -55,11 +64,19 @@ export function startDemo(): Promise<string> {
       lens: reusableKycLens(),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-      tour: reusableKycTour(),
+      tour: reusableKycTour(STEP_RUNTIME),
     });
     if (tour !== undefined) {
       tourMode = () => tour.mode;
       tourStep = () => (tour.mode === "free" ? undefined : tour.current?.id);
+      tourFollow = async (id) => {
+        const { current, steps } = tour;
+        if (current === undefined || tour.mode === "free") return;
+        const from = steps.indexOf(current);
+        const to = steps.findIndex((step) => step.id === id);
+        if (from < to && (current.action === undefined || tour.isDone(current.id)))
+          await tour.goto(id);
+      };
       const tell = () => {
         for (const listener of stepListeners) listener();
       };
@@ -81,6 +98,25 @@ export function useTourStep(): string | undefined {
     () => tourStep(),
     () => undefined,
   );
+}
+
+/**
+ * The visitor pressed the page's own button for `step`, with the step card still on one before it
+ * that is finished. The engine marks only the step it is on, and does not go back over the log,
+ * so the card has to move first or the step can never be done.
+ */
+export function followTo(step: string): Promise<void> {
+  return tourFollow(step);
+}
+
+/**
+ * The day of the application. The tour's steps have their own. For someone looking around, who may
+ * have reported the ID lost before coming here, it is the day the story had reached.
+ */
+export function applicationDay(): number {
+  const step = tourStep();
+  const onTour = step !== undefined && step !== TOUR[0]?.id;
+  return !onTour && openedOn >= DAY.lost ? DAY.lost : DAY.apply;
 }
 
 /** Is the tour presenting (the recorder's mode)? Then the wallet hand-off approves by itself. */

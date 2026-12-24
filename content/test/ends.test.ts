@@ -17,23 +17,46 @@ interface Lens {
   grants: Record<string, GrantName>;
 }
 
-/** In the order each suggests the next. */
+/** In the order each suggests the next, except the first two, which lead into the round. */
 const DEMOS: [string, { demo: string; end: TourEnd }, Lens][] = [
-  ["moving-house", movingHouseTour(), movingHouseLens()],
   ["motor-claim", motorClaimTour(), motorClaimLens()],
+  ["business-kyb", businessKybTour(), businessKybLens()],
+  ["moving-house", movingHouseTour(), movingHouseLens()],
   ["reusable-kyc", reusableKycTour(), reusableKycLens()],
   ["medication-handover", medicationTour(), medicationLens()],
   ["small-dollar-lending", smallDollarTour(), smallDollarLens()],
-  ["business-kyb", businessKybTour(), businessKybLens()],
   ["small-business-loan", smallBusinessLoanTour(), smallBusinessLoanLens()],
   ["mortgage", mortgageTour(), mortgageLens()],
 ];
 
+/** Where a demo outside the round leads. */
+const ENTRY: Record<string, string> = {
+  "business-kyb": "reusable-kyc",
+  "motor-claim": "moving-house",
+};
+
+test("does not follow one story about Northwind with the other: their histories differ", () => {
+  expect(businessKybTour().end.links[0]?.href).not.toContain("small-business-loan");
+  expect(smallBusinessLoanTour().end.links[0]?.href).not.toContain("business-kyb");
+});
+
 describe.each(DEMOS)("%s", (id, tour, lens) => {
   test("ends with what changed, the next demo, the video, the demos and feedback", () => {
-    const next = DEMOS[(DEMOS.findIndex(([d]) => d === id) + 1) % DEMOS.length]?.[0];
+    const next = ENTRY[id] ?? (DEMOS[DEMOS.findIndex(([d]) => d === id) + 1] ?? DEMOS[2])?.[0];
     expect(tour.end.title.length).toBeLessThan(60);
     expect(tour.end.body.split(/\s+/).length).toBeLessThanOrEqual(35);
+    if (id === "medication-handover") {
+      // Someone who works with medicines is asked to join in or send it on, before a small loan.
+      expect(tour.end.links.map((l) => l.href.replace(/&from=[a-z-]+/, ""))).toEqual([
+        "/welcome/#join",
+        expect.stringMatching(/^mailto:\?.*welcome%2Fwatch%2Fmedication-handover$/),
+        `/welcome/watch/${id}`,
+        `/feedback/?demo=${id}`,
+        "/welcome/",
+        `/welcome/watch/${next}`,
+      ]);
+      return;
+    }
     expect(tour.end.links.map((l) => l.href.replace(/&from=[a-z-]+/, ""))).toEqual([
       `/welcome/watch/${next}`,
       `/welcome/watch/${id}`,

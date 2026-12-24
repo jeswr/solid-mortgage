@@ -7,7 +7,8 @@
  *   when Rosa next approves something.
  * - M2: Corner Dispensary reads her medicines and allergies, and records what it supplies.
  * - M3: Larch Lane Family Practice reads and updates her health record.
- * - M4: Alex, her son and carer, reads her medicines.
+ * - M4: Alex, her son and carer, reads her medicines and allergies, with all that the medicines
+ *   drawer holds: prescriptions, what the pharmacy supplied and the reasons for changes.
  *
  * A grant is written as the mortgage writes one (`../mortgage/grants.ts`): an ODRL agreement in
  * `policies/`, a DPV consent record in `consents/`, and the ACL documents recomputed from every
@@ -109,7 +110,8 @@ export const MED_GRANTS: Readonly<Record<MedCode, MedGrant>> = Object.freeze({
       { modes: ["Write"], paths: [PATHS.dispenses] },
     ],
     purpose: "Dispensing my medicines",
-    scope: "Read medicines and allergies, and record what it supplies. Not the discharge summary",
+    scope:
+      "Read medicines, prescriptions and allergies, and record what it supplies. Not the discharge summary",
     to: "pharmacy",
   },
   M3: {
@@ -122,10 +124,11 @@ export const MED_GRANTS: Readonly<Record<MedCode, MedGrant>> = Object.freeze({
   },
   M4: {
     code: "M4",
-    name: "Alex can see my medicines",
-    permissions: [{ modes: ["Read"], paths: [PATHS.medications] }],
+    name: "Alex can see my medicines and allergies",
+    permissions: [{ modes: ["Read"], paths: [PATHS.medications, PATHS.allergies] }],
     purpose: "Helping me with my care",
-    scope: "Read medicines. Cannot change anything",
+    scope:
+      "Read medicines, prescriptions, allergies, what the pharmacy supplied and the reason for each change. Cannot change anything",
     to: CARER,
   },
 });
@@ -417,14 +420,19 @@ async function writeAgreement(
   return new AccessAgreement(policy, await readDataset(rosa, policy), DataFactory);
 }
 
-/** M1, given at admission (the start state, written by `prepare.ts`). */
+/**
+ * M1, given at admission (the start state, written by `prepare.ts`). Given already, only its access
+ * rules are written again: a page may have closed before they were.
+ */
 export const giveAdmissionGrant = locked(async function giveAdmissionGrant(
   world: World,
   time: string,
 ): Promise<string[]> {
   const before = await medGrants(world);
-  const agreement = await writeAgreement(world, "M1", time);
   const policy = medPolicyUrl(world, "M1");
+  if (before.some((record) => record.policy === policy))
+    return syncMedAcls(world, notYetInForce(before, [policy]), before);
+  const agreement = await writeAgreement(world, "M1", time);
   await putResource(
     world.fetchAs(HOLDER),
     consentFor(world, { agreement, code: "M1", policy }, DPV.ConsentGiven, "given", time),
@@ -495,7 +503,7 @@ export interface MedApproval {
 /**
  * Rosa approves the waiting requests and adds Alex as her carer, in one press:
  *
- * 1. any grant whose end has passed (M1, once the stay is over) is ended: its rules leave the ACL
+ * 1. any grant whose end has passed (M1, once the discharge is signed) is ended: its rules leave the ACL
  *    documents first and its "expired" consent record follows, so a grant is never recorded as
  *    ended while its access is still in force;
  * 2. one agreement and one consent record per new grant (M2 and M3 answer the requests in her
@@ -510,7 +518,15 @@ export const approveMedGrants = locked(async function approveMedGrants(
 ): Promise<MedApproval> {
   const rosa = world.fetchAs(HOLDER);
   const before = await medGrants(world);
-  const { acls, expired, records: base } = await endPassedGrants(world, before, time);
+  // The hospital's access outlasts its end time while the discharge is not signed (expireMedGrants).
+  const home = (await statusOf(rosa, rosaUrl(world, PATHS.summary))) === 200;
+  const {
+    acls,
+    expired,
+    records: base,
+  } = home
+    ? await endPassedGrants(world, before, time)
+    : { acls: [], expired: [], records: before };
   const requests = await pendingRequests(world);
   const given: { code: MedCode; agreement: AccessAgreement }[] = [];
   const again: string[] = [];
@@ -523,38 +539,92 @@ export const approveMedGrants = locked(async function approveMedGrants(
     }
     const request = requests.find((candidate) => candidate.grantCode === code);
     const agreement = await writeAgreement(world, code, time, request?.value);
+    // Given again after a withdrawal: the new record must be the later one, or the grant stays ended.
+    const since = before.find((record) => record.policy === policy)?.since;
     await putResource(
       rosa,
-      consentFor(world, { agreement, code, policy }, DPV.ConsentGiven, "given", time),
+      consentFor(
+        world,
+        { agreement, code, policy, ...(since === undefined ? {} : { since }) },
+        DPV.ConsentGiven,
+        "given",
+        time,
+      ),
     );
     given.push({ agreement, code });
   }
   const notices: string[] = [];
   for (const { agreement, code } of given) {
-    const policy = medPolicyUrl(world, code);
-    notices.push(
-      await postResource(
-        rosa,
-        podUrl(world, MED_GRANTS[code].to, PATHS.inbox),
-        `${GRANT_NOTICE_PREFIX}${slugOf(code)}`,
-        (iri) =>
-          buildAccessAgreement({
-            assignee: agreement.assigneeIri,
-            assigner: agreement.assignerIri,
-            description: agreement.description,
-            grantCode: code,
-            iri,
-            issued: agreement.issued,
-            name: agreement.name,
-            permissions: permissionInits(agreement),
-            source: policy,
-          }),
-      ),
-    );
+    notices.push(await tell(world, code, agreement));
   }
   acls.push(...(await syncMedAcls(world, notYetInForce(base, again), await medGrants(world))));
   return { acls, expired, given: given.map((entry) => entry.code), notices };
 });
+
+/** Rosa's wallet tells a grantee of its permission: a copy of the agreement in its inbox. */
+function tell(world: World, code: MedCode, agreement: AccessAgreement): Promise<string> {
+  return postResource(
+    world.fetchAs(HOLDER),
+    podUrl(world, MED_GRANTS[code].to, PATHS.inbox),
+    `${GRANT_NOTICE_PREFIX}${slugOf(code)}`,
+    (iri) =>
+      buildAccessAgreement({
+        assignee: agreement.assigneeIri,
+        assigner: agreement.assignerIri,
+        description: agreement.description,
+        grantCode: code,
+        iri,
+        issued: agreement.issued,
+        name: agreement.name,
+        permissions: permissionInits(agreement),
+        source: medPolicyUrl(world, code),
+      }),
+  );
+}
+
+/** Rosa's wallet tells a grantee that its permission has ended: a copy of the consent record. */
+function tellWithdrawn(world: World, record: GrantRecord, time: string): Promise<string> {
+  const to = isMedCode(record.code) ? MED_GRANTS[record.code].to : undefined;
+  if (to === undefined) throw new Error(`${record.code} is not a grant of this story`);
+  return postResource(
+    world.fetchAs(HOLDER),
+    podUrl(world, to, PATHS.inbox),
+    `${WITHDRAWAL_NOTICE_PREFIX}${slugOf(record.code)}`,
+    (iri) => consentFor(world, record, DPV.ConsentWithdrawn, "withdrawn", time, iri),
+  );
+}
+
+/**
+ * The page closed after Rosa gave or withdrew a permission and before she told the organisation:
+ * tell it now, unless its inbox shows that it was told. Rosa may only add to that inbox, so the
+ * organisation looks for itself.
+ */
+export async function tellIfUntold(world: World, code: MedCode, time: string): Promise<void> {
+  const record = (await medGrants(world)).find((candidate) => candidate.code === code);
+  if (record === undefined || record.state === "expired") return;
+  const active = record.state === "active";
+  if (await wasTold(world, code, active ? "given" : "withdrawn")) return;
+  if (active) await tell(world, code, record.agreement);
+  // With the date of the consent record it is a copy of.
+  else
+    await tellWithdrawn(
+      world,
+      { ...record, since: new Date(record.since.getTime() - 60_000) },
+      time,
+    );
+}
+
+/** Is there a notice in the grantee's inbox that `code` was given, or withdrawn? */
+export async function wasTold(
+  world: World,
+  code: MedCode,
+  what: "given" | "withdrawn",
+): Promise<boolean> {
+  const { to } = MED_GRANTS[code];
+  const prefix = what === "given" ? GRANT_NOTICE_PREFIX : WITHDRAWAL_NOTICE_PREFIX;
+  const inbox = await membersOf(world.fetchAs(to), podUrl(world, to, PATHS.inbox));
+  return inbox.some((url) => nameOf(url).startsWith(`${prefix}${slugOf(code)}`));
+}
 
 /**
  * Rosa withdraws a grant: the ACL change, then (once it is written) a "withdrawn" consent record, then a copy of the
@@ -581,13 +651,7 @@ export const withdrawMedGrant = locked(async function withdrawMedGrant(
     () => putResource(rosa, consent),
     () => medGrants(world),
   );
-  const notice = await postResource(
-    rosa,
-    podUrl(world, MED_GRANTS[code].to, PATHS.inbox),
-    `${WITHDRAWAL_NOTICE_PREFIX}${slugOf(code)}`,
-    (iri) => consentFor(world, record, DPV.ConsentWithdrawn, "withdrawn", time, iri),
-  );
-  return { acls, notice };
+  return { acls, notice: await tellWithdrawn(world, record, time) };
 });
 
 /** A grantee reads the copy of its agreement from its own inbox. */

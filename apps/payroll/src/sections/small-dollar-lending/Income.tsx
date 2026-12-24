@@ -15,6 +15,7 @@ import {
   DAY,
   EMPLOYMENT,
   INCOME_STREAMS,
+  lastPayday,
   longDate,
   PERSON,
   usd,
@@ -100,7 +101,7 @@ export function LendingIncome() {
           </tfoot>
         </table>
         <p className="sd-note">
-          Latest Brightline pay, Friday September 11: {usd(GROSS, true)} before tax,{" "}
+          Latest Brightline pay, {lastPayday()}: {usd(GROSS, true)} before tax,{" "}
           {usd(GROSS - TAKE_HOME_PER_PAYDAY_USD, true)} tax and deductions,{" "}
           {usd(TAKE_HOME_PER_PAYDAY_USD, true)} paid.
         </p>

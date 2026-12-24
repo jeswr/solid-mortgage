@@ -194,7 +194,7 @@ export function registerCsv(model: LensModel, rows: AccessRow[]): string {
   for (const r of rows) {
     lines.push(
       [
-        r.at,
+        r.at.slice(0, 10),
         r.orgName,
         r.viaAgent ? "yes" : "no",
         r.action,

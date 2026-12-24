@@ -9,6 +9,8 @@
  * - the standing grant P1 lets Wrenfield keep the auto policy current;
  * - Wrenfield signs the auto policy credential, which Alex's wallet stores in `insurance/`.
  *
+ * The policy and its grant date from the day the policy began, not from the day of the loss.
+ *
  * Each part checks the pod first, so running it twice changes nothing.
  */
 
@@ -28,7 +30,9 @@ export function policyUrl(world: Pick<World, "podOrigin">): string {
 
 /** Is the story's starting point already in the pods? */
 export async function isPrepared(world: World): Promise<boolean> {
-  return (await statusOf(world.fetchAs("alex"), policyUrl(world))) === 200;
+  // Wrenfield's own record of the policy it issued is the last thing written.
+  const record = podUrl(world, "insurer", ORG_PATHS.policyIssuance);
+  return (await statusOf(world.fetchAs("insurer"), record)) === 200;
 }
 
 /**
@@ -89,7 +93,8 @@ export async function prepareMotorClaim(world: World): Promise<boolean> {
   const morning = on(world, DAY.incident);
   await ensureState(morning);
   await ensureLicence(morning);
-  await ensurePolicyGrant(morning, "07:30");
-  await ensurePolicyCredential(morning);
+  const policyBegan = on(world, MOTOR_POLICY.startDay);
+  await ensurePolicyGrant(policyBegan, "07:30");
+  await ensurePolicyCredential(policyBegan);
   return true;
 }

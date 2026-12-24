@@ -5,19 +5,32 @@ import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-600.css";
 import "./app.css";
 import { isBusinessKybPage } from "@mortgage/content/business-kyb/pages";
-import { trackTourContext } from "@mortgage/content/mortgage/browser";
+import { stepRunner, trackTourContext } from "@mortgage/content/mortgage/browser";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
 import { isMovingHousePage } from "@mortgage/content/moving-house/pages";
 import { ORGS } from "@mortgage/content/orgs";
 import { isReusableKycPage } from "@mortgage/content/reusable-kyc/pages";
 import { isSmallBusinessLoanPage } from "@mortgage/content/small-business-loan/pages";
 import { isSmallDollarPage } from "@mortgage/content/small-dollar-lending/pages";
-import { onEvent, resetDemo, setTourContext } from "@mortgage/pod-runtime";
+import {
+  actingAs,
+  note,
+  onEvent,
+  podFetch,
+  ready,
+  resetDemo,
+  setDay,
+  setTourContext,
+} from "@mortgage/pod-runtime";
 import { mountDemo } from "@mortgage/tour/mount";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { PodsProvider, startPods } from "./pods.tsx";
+import { linkTour } from "./tour-step.ts";
+
+/** What the step card needs to do missed steps for the visitor. */
+const STEP_RUNTIME = { actingAs, note, podFetch, ready, setDay };
 
 const APP = "bank";
 // A page under moving/ belongs to the moving-house demo (src/sections/moving-house/).
@@ -52,7 +65,7 @@ async function demoOptions() {
       holder: b.SMALL_BUSINESS_LOAN_HOLDER,
       ledger: { compliance: [...b.LOAN_COMPLIANCE] },
       lens: b.smallBusinessLoanLens(),
-      tour: b.smallBusinessLoanTour(),
+      tour: b.smallBusinessLoanTour(STEP_RUNTIME),
     };
   }
   if (kyb) {
@@ -61,26 +74,38 @@ async function demoOptions() {
       holder: k.BUSINESS_KYB_HOLDER,
       ledger: { compliance: [...k.KYB_COMPLIANCE] },
       lens: k.businessKybLens(),
-      tour: k.businessKybTour(),
+      tour: k.businessKybTour(STEP_RUNTIME),
     };
   }
   if (reusableKyc) {
     const r = await import("@mortgage/content/reusable-kyc/mount");
-    return { holder: r.REUSABLE_KYC_HOLDER, lens: r.reusableKycLens(), tour: r.reusableKycTour() };
+    return {
+      holder: r.REUSABLE_KYC_HOLDER,
+      lens: r.reusableKycLens(),
+      tour: r.reusableKycTour(STEP_RUNTIME),
+    };
   }
   if (lending) {
     const l = await import("@mortgage/content/small-dollar-lending/mount");
-    return { holder: l.SMALL_DOLLAR_HOLDER, lens: l.smallDollarLens(), tour: l.smallDollarTour() };
+    return {
+      holder: l.SMALL_DOLLAR_HOLDER,
+      lens: l.smallDollarLens(),
+      tour: l.smallDollarTour(STEP_RUNTIME),
+    };
   }
   if (movingHouse) {
     const moving = await import("@mortgage/content/moving-house/mount");
     return {
       holder: moving.MOVING_HOUSE_HOLDER,
       lens: moving.movingHouseLens(),
-      tour: moving.movingHouseTour(),
+      tour: moving.movingHouseTour(STEP_RUNTIME),
     };
   }
-  return { holder: MORTGAGE_HOLDER, lens: mortgageLens(), tour: mortgageTour() };
+  return {
+    holder: MORTGAGE_HOLDER,
+    lens: mortgageLens(),
+    tour: mortgageTour(stepRunner({ actsAs: "bank", note, podFetch, ready, setDay })),
+  };
 }
 
 startPods(APP).then(
@@ -92,12 +117,13 @@ startPods(APP).then(
         </PodsProvider>
       </StrictMode>,
     );
-    void mountDemo({
+    const { tour } = await mountDemo({
       app: APP,
       ...(await demoOptions()),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
     });
+    if (tour !== undefined) linkTour(tour);
   },
   (error: unknown) => console.error("bank: the pods did not start", error),
 );

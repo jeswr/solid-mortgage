@@ -1,6 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 import { ORG_SLUGS } from "@mortgage/demo-kit/registry";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
   expectAccessible,
   expectNoHorizontalScroll,
@@ -20,6 +20,7 @@ const ROUTES = [
   "./watch/business-kyb",
   "./watch/medication-handover",
   "./watch/reusable-kyc",
+  "./questions",
   "./honesty",
   "./journey",
   "./nope",
@@ -233,6 +234,8 @@ test.describe("at 390 px", () => {
     "./?for=bank",
     "./story/mortgage",
     "./watch/mortgage",
+    "./watch/medication-handover",
+    "./questions",
     "./honesty",
     "./journey",
   ]) {
@@ -242,6 +245,130 @@ test.describe("at 390 px", () => {
       await expectAccessible(page, WCAG_21);
     });
   }
+});
+
+// Five links used to take two rows, and push the demos down the first screen.
+test("at 360 px the header's links share one row", async ({ page }) => {
+  await page.setViewportSize({ height: 800, width: 360 });
+  await page.goto("./");
+  const links = page.getByRole("navigation", { name: "Site" }).getByRole("link");
+  await expect(links).toHaveCount(5);
+  await page.evaluate(() => document.fonts.ready);
+  const middles = await links.evaluateAll((all) =>
+    all.map((a) => {
+      const box = a.getBoundingClientRect();
+      return Math.round(box.top + box.height / 2);
+    }),
+  );
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(8);
+});
+
+// The app renders after the browser has looked for #join and given up, so these links opened the
+// home page at its top.
+for (const [device, viewport] of [
+  ["desktop", { height: 800, width: 1280 }],
+  ["phone", { height: 844, width: 390 }],
+] as const) {
+  test.describe(`links into a section, ${device}`, () => {
+    test.use({ viewport });
+
+    for (const [link, id] of [
+      ["Demos", "demos"],
+      ["Apps", "apps"],
+      ["Join in", "join"],
+    ] as const) {
+      test(`${link} in the header opens that section from another page`, async ({ page }) => {
+        await page.goto("./honesty");
+        await page
+          .getByRole("navigation", { name: "Site" })
+          .getByRole("link", { exact: true, name: link })
+          .click();
+        await expect(page).toHaveURL(new RegExp(`/welcome/#${id}$`));
+        await expectAtSection(page, id);
+      });
+    }
+
+    test("a shared link to one kind of visitor's demos opens at the list", async ({ page }) => {
+      await page.goto("./?for=bank#demos");
+      await expect(
+        page.getByRole("heading", { name: "Demos for banks and lenders" }),
+      ).toBeVisible();
+      await expectAtSection(page, "demos");
+    });
+  });
+}
+
+/** The section's top is at the top of the window, or as near as the end of the page allows. */
+async function expectAtSection(page: Page, id: string): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  await expect
+    .poll(() =>
+      page.evaluate((name) => {
+        const top = document.getElementById(name)?.getBoundingClientRect().top ?? Number.NaN;
+        const root = document.documentElement;
+        const atEnd = window.scrollY + window.innerHeight >= root.scrollHeight - 2;
+        return window.scrollY > 0 && (Math.abs(top) < 20 || (atEnd && top < window.innerHeight));
+      }, id),
+    )
+    .toBe(true);
+}
+
+test("a page opened from the foot of another starts at its top", async ({ page }) => {
+  await page.goto("./");
+  const link = page.getByRole("contentinfo").getByRole("link", { name: /Questions your boss/ });
+  await link.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Questions your boss will ask");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test("a forwarded link says what its page is, without running any script", async ({ request }) => {
+  const tag = (html: string, name: string) =>
+    new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`).exec(html)?.[1];
+  const titles = new Set<string>();
+  const ids = ["mortgage", "moving-house", "motor-claim", "medication-handover", "reusable-kyc"];
+  ids.push("small-dollar-lending", "business-kyb", "small-business-loan");
+  for (const path of ["", "questions", ...ids.map((id) => `watch/${id}`)]) {
+    const response = await request.get(`./${path}`);
+    expect(response.headers()["x-robots-tag"]).toMatch(/noindex/);
+    const html = await response.text();
+    const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "";
+    titles.add(title);
+    expect(tag(html, "og:title"), path).toBe(title);
+    expect(tag(html, "og:url")).toBe(`https://solid-mortgage.vercel.app/welcome/${path}`);
+    expect(tag(html, "og:description")).toBe(tag(html, "description"));
+    expect(tag(html, "twitter:card")).toBe("summary_large_image");
+    expect(tag(html, "robots")).toBe("noindex, nofollow");
+    const image = new URL(tag(html, "og:image") ?? "");
+    expect(image.origin).toBe("https://solid-mortgage.vercel.app");
+    const picture = await request.get(image.pathname);
+    expect(picture.status(), image.pathname).toBe(200);
+  }
+  expect(titles.size).toBe(ids.length + 2);
+});
+
+test("questions: short answers, the detail one click away, and a way back to the demos", async ({
+  page,
+}) => {
+  await page.goto("./questions#cost");
+  await expectAtSection(page, "cost");
+  await expect(page.getByText("This is not legal advice.")).toBeVisible();
+  const maturity = page.getByRole("region", { name: /how mature is it/ });
+  const source = maturity.getByRole("link", { name: /working group charter/i });
+  await expect(source).toBeHidden();
+  await maturity.getByText("More detail").click();
+  await expect(source).toBeVisible();
+  await expectAccessible(page, WCAG_21);
+});
+
+test("a watch page copies its own link for a colleague", async ({ context, page }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("./watch/medication-handover#chapter-ward");
+  await page.getByRole("button", { name: "Copy the link for a colleague" }).click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(copied).pathname + new URL(copied).hash).toBe(
+    "/welcome/watch/medication-handover",
+  );
 });
 
 test("the finder: a visitor finds the demos about their work, by keyboard, and Back undoes it", async ({

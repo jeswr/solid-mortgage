@@ -8,7 +8,7 @@
 
 import { MORT } from "@mortgage/data-model";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createBrowserWorld,
   createSigningKey,
@@ -189,6 +189,30 @@ describe("the browser world", () => {
     const store = memoryKeyStore();
     const first = await store.add("bank", await createSigningKey("urn:a"));
     expect(await store.add("bank", await createSigningKey("urn:b"))).toBe(first);
+  });
+
+  // WebKit on Linux refuses about one new key in a hundred, at random; one refusal used to stop
+  // the seed, and with it the whole demo.
+  test("a key the browser fails to make is asked for again, but not for ever", async () => {
+    const generate = vi.spyOn(globalThis.crypto.subtle, "generateKey");
+    try {
+      const refused = new DOMException("operation-specific reason", "OperationError");
+      generate.mockRejectedValueOnce(refused).mockRejectedValueOnce(refused);
+      expect((await createSigningKey("urn:a")).privateKey.type).toBe("private");
+      expect(generate).toHaveBeenCalledTimes(3);
+
+      generate.mockReset().mockRejectedValue(refused);
+      await expect(createSigningKey("urn:a")).rejects.toBe(refused);
+      expect(generate).toHaveBeenCalledTimes(5);
+
+      // A browser without Ed25519 is not asked again.
+      const missing = new DOMException("no Ed25519", "NotSupportedError");
+      generate.mockReset().mockRejectedValue(missing);
+      await expect(createSigningKey("urn:a")).rejects.toBe(missing);
+      expect(generate).toHaveBeenCalledTimes(1);
+    } finally {
+      generate.mockRestore();
+    }
   });
 });
 

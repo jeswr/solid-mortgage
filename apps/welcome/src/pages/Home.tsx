@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { Link } from "wouter";
 import { useSearch } from "wouter/use-browser-location";
+import { QuestionsLink } from "../components/Answers.tsx";
 import { DemoCard } from "../components/DemoCard.tsx";
 import { DEMOS_TITLE_ID, HeroFinder, ListFinder, showCard } from "../components/Finder.tsx";
 import {
@@ -99,7 +100,7 @@ function FiveMinutes({ href }: { href: string }) {
 }
 
 export function Home() {
-  useEffect(() => applyMeta(), []);
+  useEffect(() => applyMeta(undefined, ""), []);
   const flagship = demoById(FEATURED);
   // The finder changes the query in place, so the page reads it as state.
   const search = useSearch();
@@ -330,16 +331,21 @@ export function Home() {
   );
 }
 
-/** The demos about one kind of visitor's work, best first. */
+/** The demos about one kind of visitor's work, best first, then what their boss will ask. */
 function RoleDemos({ role }: { role: Role }) {
   return (
-    <ul className="demo-list" aria-label={`Demos for ${role.plural}`}>
-      {demosFor(role).map(({ demo, part }, index) => (
-        <li key={demo.id}>
-          <DemoCard demo={demo} part={part} first={index === 0} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="demo-list" aria-label={`Demos for ${role.plural}`}>
+        {demosFor(role).map(({ demo, part }, index) => (
+          <li key={demo.id}>
+            <DemoCard demo={demo} part={part} first={index === 0} />
+          </li>
+        ))}
+      </ul>
+      <p className="section__more">
+        <QuestionsLink />
+      </p>
+    </>
   );
 }
 

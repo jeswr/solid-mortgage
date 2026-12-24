@@ -3,7 +3,9 @@
  * Wrenfield Mutual's claims desk (steps 2, 3 and 7). Every read of Alex's pod is made as the
  * insurer, so the pod decides it under grant C1; the insurer's own records are written in its own
  * pod: the claim case with its log, the pointers to the credentials it checked (never a copy of
- * those), and the claim file it must keep to show how it handled the claim (`fileCopy`).
+ * those), and the claim file it must keep to show how it handled the claim (`fileCopy`). Alex can
+ * change the incident report at any time, so the desk copies it as it reads it, logs its digest,
+ * and can tell later whether it has changed (`reportNow`).
  */
 
 import { parseRdf } from "@jeswr/fetch-rdf";
@@ -15,6 +17,7 @@ import {
   type CaseStatusIri,
   CLAIM_SCHEMA,
   ClaimCase,
+  CredentialPointer,
   IdentityCredential,
   MORT,
   type MortgageResourceKind,
@@ -27,10 +30,10 @@ import {
 } from "@mortgage/data-model";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
-import { withGrantLock } from "../mortgage/grant-lock.js";
+import { locked, withGrantLock } from "../mortgage/grant-lock.js";
 import { membersOf } from "../mortgage/grants.js";
 import { checkAtSource, digestOf } from "../mortgage/issuers.js";
-import { answerOrAwait } from "../mortgage/messages.js";
+import { refusalOf } from "../mortgage/reads.js";
 import {
   at,
   podUrl,
@@ -42,8 +45,9 @@ import {
   type World,
   webid,
 } from "../mortgage/world.js";
-import { addToCaseLog, entryOf, type LogEntry, parseCaseLog } from "./case-log.js";
+import { addToCaseLog, entryOf, type LogEntry, lastOf, parseCaseLog } from "./case-log.js";
 import { alexUrl, dateLabel } from "./claim.js";
+import { minutesAfter, nextMoment, onMoment } from "./clock.js";
 import { checkEstimate, type EstimateCheck, splitBill, usd } from "./estimate.js";
 import { CLAIM_NUMBER, DAMAGE, FIRST_RESERVE_USD, HANDLER, ORG_PATHS, PATHS } from "./facts.js";
 import {
@@ -53,7 +57,7 @@ import {
   motorPolicyUrl,
   requestClaimGrant,
 } from "./grants.js";
-import { send } from "./messages.js";
+import { send, sendAndAnswer, slugOfKind } from "./messages.js";
 import { PHOTO_TYPE } from "./photos.js";
 import { readJob, takeAuthorisation, takeReferral } from "./repairer.js";
 
@@ -74,15 +78,21 @@ const entry = (world: World, time: string, code: string, text: string): LogEntry
   text,
 });
 
-/** Write the claim record: what changed, and the new lines of its log. */
-async function writeCase(
+interface CaseChange {
+  readonly status?: CaseStatusIri;
+  readonly acceptedEstimate?: string;
+  readonly log: readonly LogEntry[];
+  /** When it is written: a time on the world's day, or a moment. */
+  readonly time: string | Date;
+}
+
+/**
+ * Write the claim record: what changed, and the new lines of its log. One writer at a time: the
+ * desk notes a changed report while it looks, and must not write over an approval.
+ */
+const writeCase = locked(async function writeCase(
   world: World,
-  fields: {
-    status?: CaseStatusIri;
-    acceptedEstimate?: string;
-    log: readonly LogEntry[];
-    time: string;
-  },
+  fields: CaseChange,
 ): Promise<ClaimCase> {
   const current = await readInsurerCase(world);
   const acceptedEstimate = fields.acceptedEstimate ?? current?.acceptedEstimateIri;
@@ -95,7 +105,7 @@ async function writeCase(
       customer: webid(world, "alex"),
       description: addToCaseLog(current?.description, fields.log),
       iri: insurerCaseUrl(world),
-      modified: at(world, fields.time),
+      modified: typeof fields.time === "string" ? at(world, fields.time) : fields.time,
       policy: motorPolicyUrl(world, "C1"),
       status:
         fields.status ??
@@ -105,6 +115,31 @@ async function writeCase(
     }),
   );
   return new ClaimCase(url, await readDataset(world.fetchAs("insurer"), url), DataFactory);
+});
+
+const ACCESS_CODES = ["access-ended", "access-restored"] as const;
+
+/**
+ * Alex ended Wrenfield's access to the claim file, or gave it again: a line in the claim log.
+ * Nothing is written before there is a claim, or when the log says so already.
+ */
+export async function logAccess(
+  world: World,
+  change: "ended" | "restored",
+  moment: Date,
+): Promise<void> {
+  const current = await readInsurerCase(world);
+  if (current === undefined) return;
+  const log = parseCaseLog(current.description);
+  const ended = lastOf(log, ACCESS_CODES)?.code === "access-ended";
+  if (ended === (change === "ended")) return;
+  const text =
+    change === "restored"
+      ? "Alex gave us access to the claim file again."
+      : entryOf(log, "paid") === undefined
+        ? "Alex ended our access to the claim file. The claim waits until Alex shares it again."
+        : "Alex ended our access to the claim file. We carry on from our own copies.";
+  await writeCase(world, { log: [{ at: moment, code: `access-${change}`, text }], time: moment });
 }
 
 /** What reporting answers before there is a claim file. */
@@ -123,14 +158,19 @@ export async function reportClaim(world: World): Promise<ClaimCase> {
   // Nothing to report yet: a visitor who skipped the start would get an open claim about nothing.
   if ((await statusOf(world.fetchAs("alex"), alexUrl(world, PATHS.incident))) !== 200)
     throw new Error(NOT_STARTED);
-  if ((await motorGrant(world, "C1"))?.state !== "active") {
+  // Without a claim record the approval may have broken off before its access rules: finish it.
+  if (existing === undefined || (await motorGrant(world, "C1"))?.state !== "active") {
     const request =
       (await findClaimRequest(world, "C1")) ?? (await requestClaimGrant(world, "C1", "09:30"));
-    await withGrantLock(world, async (held) => {
+    const again = await withGrantLock(world, async (held) => {
       // Another tab may have approved it while this one waited for the lock.
-      if ((await motorGrant(held, "C1"))?.state === "active") return;
-      await approveClaimGrant(held, request, "09:32");
+      if (existing !== undefined && (await motorGrant(held, "C1"))?.state === "active") return;
+      const moment = existing === undefined ? at(held, "09:32") : await nextMoment(held);
+      const [then, time] = onMoment(held, moment);
+      await approveClaimGrant(then, request, time);
+      return moment;
     });
+    if (existing !== undefined && again !== undefined) await logAccess(world, "restored", again);
   }
   if (existing !== undefined) return existing;
   const incident = await readIncident(world);
@@ -159,11 +199,104 @@ async function readIncident(world: World): Promise<MotorIncidentReport | undefin
   return new MotorIncidentReport(url, await readDataset(insurer, url), DataFactory);
 }
 
-/** Keep a document Wrenfield relied on in its own claim file, as it read it. */
-async function fileCopy(world: World, path: string, type = "text/turtle"): Promise<void> {
+/**
+ * Keep a document Wrenfield relied on in its own claim file, as it read it. A copy already there
+ * stays: a later version of the document is not the one the desk worked from. Returns what it filed.
+ */
+async function fileCopy(world: World, path: string, type = "text/turtle"): Promise<string> {
   const insurer = world.fetchAs("insurer");
+  const copy = insurerFileUrl(world, path);
+  if ((await statusOf(insurer, copy)) === 200) return readText(insurer, copy, type);
   const body = await readText(insurer, alexUrl(world, path), type);
-  await put(insurer, insurerFileUrl(world, path), body, type);
+  await put(insurer, copy, body, type);
+  return body;
+}
+
+/** The path in Alex's vault of a photo named by its address. */
+const photoPath = (world: World, url: string) => url.slice(alexUrl(world).length);
+
+/** The log line of the desk's reading of the report, and the digest it carries. */
+const REPORT_READ = "report-read";
+const REPORT_CHANGED = "report-changed";
+const digestIn = (text: string | undefined) => /\b[0-9a-f]{64}\b/.exec(text ?? "")?.[0];
+
+/** The incident report in Alex's vault, compared with the version the desk worked from. */
+export type ReportNow =
+  /** It says what it said, whatever was changed and changed back in between. */
+  | { readonly state: "same" }
+  /** Alex has ended Wrenfield's access, so the desk cannot tell. */
+  | { readonly state: "ended" }
+  | {
+      readonly state: "changed";
+      /** When the desk read the version it worked from. */
+      readonly readAt: Date;
+      /** The date on the version in Alex's vault now. */
+      readonly savedAt: Date;
+      /** What happened, in the version the desk filed. */
+      readonly read: string;
+      /** What happened, in the version in Alex's vault now. */
+      readonly now: string;
+    };
+
+/**
+ * While the claim is open, the desk looks at the report again: is it still the one it read? What
+ * it finds goes into the claim log, once: a new version, and access that has ended or come back.
+ * `undefined` before the desk has read it, and once the payment is approved, when Wrenfield
+ * works from its own copies.
+ */
+export async function reportNow(world: World): Promise<ReportNow | undefined> {
+  const log = parseCaseLog((await readInsurerCase(world))?.description);
+  const read = entryOf(log, REPORT_READ);
+  if (read === undefined || entryOf(log, "paid") !== undefined) return undefined;
+  const url = alexUrl(world, PATHS.incident);
+  let body: string;
+  try {
+    body = await readText(world.fetchAs("insurer"), url, "text/turtle");
+  } catch (error) {
+    if (refusalOf(error) === undefined) throw error;
+    await logAccess(world, "ended", deskMoment(world, log));
+    return { state: "ended" };
+  }
+  await logAccess(world, "restored", deskMoment(world, log));
+  const digest = digestOf(body);
+  if (digest === digestIn(read.text)) return { state: "same" };
+  const report = async (turtle: string) =>
+    new MotorIncidentReport(
+      url,
+      await parseRdf(turtle, "text/turtle", { baseIRI: url }),
+      DataFactory,
+    );
+  const now = await report(body);
+  const filed = await report(
+    await readText(world.fetchAs("insurer"), insurerFileUrl(world, PATHS.incident), "text/turtle"),
+  );
+  const same = now.description === filed.description;
+  if (digestIn(lastOf(log, [REPORT_CHANGED])?.text) !== digest) {
+    const moment = deskMoment(world, log, now.created);
+    const text = same
+      ? "Alex changed the report back to what we read."
+      : "Alex changed the report after we read it. Our file keeps the version we read.";
+    await writeCase(world, {
+      log: [{ at: moment, code: REPORT_CHANGED, text: `${text} New fingerprint ${digest}.` }],
+      time: moment,
+    });
+  }
+  if (same) return { state: "same" };
+  return {
+    now: now.description,
+    read: filed.description,
+    readAt: read.at,
+    savedAt: now.created,
+    state: "changed",
+  };
+}
+
+/** When the desk notices something: after its last line, and after what it noticed. */
+function deskMoment(world: World, log: readonly LogEntry[], noticed?: Date): Date {
+  const before = [log.at(-1)?.at, noticed].flatMap((moment) =>
+    moment === undefined ? [] : [minutesAfter(moment, 1).getTime()],
+  );
+  return new Date(Math.max(at(world, "09:00").getTime(), ...before));
 }
 
 /** Where Wrenfield's claim file keeps its copy of a document of Alex's claim folder. */
@@ -217,6 +350,13 @@ async function checkAndKeep(
     text: `${label}: the signature, the issuer and whether it was cancelled, all checked. Wrenfield keeps a record of the check, not a copy.`,
   });
   return { body: check.body, errors, label, pointer, url, verified: true };
+}
+
+/** Is this policy document, byte for byte, the one Wrenfield's own record says it issued? */
+async function isOurPolicy(world: World, body: string): Promise<boolean> {
+  const url = podUrl(world, "insurer", ORG_PATHS.policyIssuance);
+  const dataset = await readDataset(world.fetchAs("insurer"), url);
+  return new CredentialPointer(url, dataset, DataFactory).sha256 === digestOf(body);
 }
 
 /** What the desk read in the two credentials. */
@@ -355,7 +495,13 @@ export async function checkClaim(world: World): Promise<DeskReview> {
         .join("; "),
     );
   }
+  if (!(await isOurPolicy(world, checks[1]?.body ?? "")))
+    throw new Error("The auto policy in the vault is not the one in our policy record");
   const { incident, otherParty, photos } = await readClaimAsInsurer(world);
+  // What the assessment rests on, kept as it was read: Alex can change these at any time.
+  const report = await fileCopy(world, PATHS.incident);
+  if (otherParty !== undefined) await fileCopy(world, PATHS.otherParty);
+  for (const photo of photos) await fileCopy(world, photoPath(world, photo.url), PHOTO_TYPE);
   const { cover, facts } = await deskFacts(world, checks, incident);
   const uncovered = cover.filter((answer) => !answer.ok);
   if (uncovered.length > 0) {
@@ -392,7 +538,13 @@ export async function checkClaim(world: World): Promise<DeskReview> {
         world,
         "10:01",
         "checked",
-        "Driver's licence and auto policy checked. Both genuine and current.",
+        "Driver's licence checked: signed by the state and current. Auto policy matches our policy record.",
+      ),
+      entry(
+        world,
+        "10:05",
+        REPORT_READ,
+        `Read Alex's report and filed a copy as read. Fingerprint ${digestOf(report)}.`,
       ),
       entry(
         world,
@@ -416,19 +568,19 @@ export async function checkClaim(world: World): Promise<DeskReview> {
 
 /** Refer the job to Anvil; resolves once Anvil has asked Alex for grant C2. */
 async function referToRepairer(world: World, damageReport: string): Promise<string> {
-  const referral = await send(world, {
-    from: "insurer",
-    kind: MORT.MessageKind_RepairReferral,
-    objects: [damageReport],
-    summary: `Repair referral for claim ${CLAIM_NUMBER}: ask the policyholder for the damage report and the photos.`,
-    time: "10:25",
-    to: "repairer",
-  });
-  return answerOrAwait(world, {
-    answer: () => takeReferral(world, referral),
-    claimant: "repairer",
+  return sendAndAnswer(world, "repairer", {
+    answer: (referral) => takeReferral(world, referral),
     look: () => findClaimRequest(world, "C2"),
-    messageUrl: referral,
+    send: () =>
+      send(world, {
+        from: "insurer",
+        kind: MORT.MessageKind_RepairReferral,
+        objects: [damageReport],
+        summary: `Repair referral for claim ${CLAIM_NUMBER}: ask the policyholder for the damage report and the photos.`,
+        time: "10:25",
+        to: "repairer",
+      }),
+    slug: slugOfKind(MORT.MessageKind_RepairReferral),
   });
 }
 
@@ -487,55 +639,73 @@ export async function approveEstimate(
     throw new Error(`Estimate not approved: ${failed.map((check) => check.label).join("; ")}`);
   }
   const bill = splitBill(estimate);
+  // Alex may have ended the access and given it again in the meantime: the log stays in order.
+  const usual = at(world, "15:00").getTime();
+  const approvedAt = new Date(Math.max(usual, (await nextMoment(world)).getTime()));
+  const [then, time] = onMoment(world, approvedAt);
+  const [soon, soonTime] = onMoment(world, minutesAfter(approvedAt, 1));
   await fileCopy(world, PATHS.estimate);
-  const authorisation = await send(world, {
-    from: "insurer",
-    kind: MORT.MessageKind_RepairAuthorisation,
-    objects: [url],
-    summary: `Estimate ${estimate.estimateNumber} approved on claim ${CLAIM_NUMBER}. Wrenfield pays ${usd(bill.insurerUsd)}, the customer pays the ${usd(bill.customerUsd)} deductible.`,
-    time: "15:00",
-    to: "repairer",
-  });
-  await answerOrAwait(world, {
-    answer: () => takeAuthorisation(world, authorisation),
-    claimant: "repairer",
+  await sendAndAnswer(world, "repairer", {
+    answer: (authorisation) => takeAuthorisation(world, authorisation),
     look: async () => {
       const job = await readJob(world);
       return job?.acceptedEstimateIri === url ? job : undefined;
     },
-    messageUrl: authorisation,
+    send: () =>
+      send(then, {
+        from: "insurer",
+        kind: MORT.MessageKind_RepairAuthorisation,
+        objects: [url],
+        summary: `Estimate ${estimate.estimateNumber} approved on claim ${CLAIM_NUMBER}. Wrenfield pays ${usd(bill.insurerUsd)}, the customer pays the ${usd(bill.customerUsd)} deductible.`,
+        time,
+        to: "repairer",
+      }),
+    slug: slugOfKind(MORT.MessageKind_RepairAuthorisation),
   });
   const claim = await writeCase(world, {
     acceptedEstimate: url,
     log: [
       entry(
-        world,
-        "15:00",
+        then,
+        time,
         "approved",
         `Estimate ${estimate.estimateNumber} approved at ${usd(bill.totalUsd)}. Wrenfield pays ${usd(bill.insurerUsd)}, Alex pays ${usd(bill.customerUsd)}.`,
       ),
       entry(
-        world,
-        "15:01",
+        soon,
+        soonTime,
         "reserve-set",
         `Damage reserve changed from ${usd(FIRST_RESERVE_USD)} to ${usd(bill.insurerUsd)}.`,
       ),
     ],
-    time: "15:02",
+    time: minutesAfter(approvedAt, 2),
   });
   return { checks, claim, estimate };
 }
 
-/** The documents of Alex's claim folder Wrenfield keeps in its own claim file at settlement. */
-const FILED = [PATHS.incident, PATHS.otherParty, PATHS.damageReport, PATHS.invoice] as const;
+/** What Wrenfield adds to its own claim file at settlement. The rest it filed as it read it. */
+const FILED = [PATHS.damageReport, PATHS.invoice] as const;
+
+/** The other driver's details as the desk filed them, if Alex gave any. */
+async function filedOtherParty(world: World): Promise<OtherPartyDetails | undefined> {
+  const insurer = world.fetchAs("insurer");
+  const copy = insurerFileUrl(world, PATHS.otherParty);
+  if ((await statusOf(insurer, copy)) !== 200) return undefined;
+  const url = alexUrl(world, PATHS.otherParty);
+  return new OtherPartyDetails(url, await readDataset(insurer, copy), DataFactory);
+}
 
 /**
  * Step 8, Wrenfield's part. Anvil has filed its invoice: Wrenfield reads it, checks it against the
  * estimate it approved, files the documents it must keep, writes Alex a settlement letter, and
  * records the payment and the recovery it opens against the other driver's insurer. Does nothing
- * when the claim was settled before.
+ * when the claim was settled before. When Alex has ended Wrenfield's access, the vault refuses the
+ * invoice and the claim stays unpaid ({@link PodRequestError}). `from` is when the desk starts.
  */
-export async function settleClaim(world: World): Promise<ClaimCase | undefined> {
+export async function settleClaim(
+  world: World,
+  from: Date = at(world, "16:01"),
+): Promise<ClaimCase | undefined> {
   const current = await readInsurerCase(world);
   if (current === undefined) return undefined;
   if (entryOf(parseCaseLog(current.description), "paid") !== undefined) return current;
@@ -554,17 +724,8 @@ export async function settleClaim(world: World): Promise<ClaimCase | undefined> 
   ) {
     throw new Error(`Invoice ${invoice.invoiceNumber} does not match the approved estimate`);
   }
-  const { incident, otherParty, photos } = await readClaimAsInsurer(world);
+  const otherParty = await filedOtherParty(world);
   for (const path of FILED) await fileCopy(world, path);
-  for (const photo of photos) {
-    const name = photo.url.slice(alexUrl(world, PATHS.claim).length);
-    await put(
-      world.fetchAs("insurer"),
-      insurerFileUrl(world, `${PATHS.claim}${name}`),
-      photo.svg,
-      PHOTO_TYPE,
-    );
-  }
   const bill = splitBill(invoice);
   const recovery =
     otherParty === undefined
@@ -573,40 +734,37 @@ export async function settleClaim(world: World): Promise<ClaimCase | undefined> 
   await putResource(
     world.fetchAs("insurer"),
     buildDeliveredDocument({
-      about: incident.value,
+      about: alexUrl(world, PATHS.incident),
       creator: webid(world, "insurer"),
       description: `The repair cost ${usd(bill.totalUsd)}. You pay Anvil your ${usd(bill.customerUsd)} deductible. We pay Anvil the other ${usd(bill.insurerUsd)}.${recovery}`,
       identifier: CLAIM_NUMBER,
       iri: alexUrl(world, PATHS.settlement),
-      issued: at(world, "16:03"),
+      issued: minutesAfter(from, 2),
       name: "Settlement letter",
     }),
   );
   return writeCase(world, {
     log: [
-      entry(
-        world,
-        "16:01",
-        "invoice",
-        `Invoice ${invoice.invoiceNumber} for ${usd(bill.totalUsd)} matches the approved estimate.`,
-      ),
-      entry(
-        world,
-        "16:02",
-        "paid",
-        `Payment of ${usd(bill.insurerUsd)} to Anvil approved. Settlement letter sent to Alex.`,
-      ),
+      {
+        at: from,
+        code: "invoice",
+        text: `Invoice ${invoice.invoiceNumber} for ${usd(bill.totalUsd)} matches the approved estimate.`,
+      },
+      {
+        at: minutesAfter(from, 1),
+        code: "paid",
+        text: `Payment of ${usd(bill.insurerUsd)} to Anvil approved. Settlement letter sent to Alex.`,
+      },
       ...(otherParty === undefined
         ? []
         : [
-            entry(
-              world,
-              "16:04",
-              "recovery",
-              `Recovery opened against ${otherParty.insurerName}: ${usd(bill.totalUsd)}, including Alex's ${usd(bill.customerUsd)} deductible.`,
-            ),
+            {
+              at: minutesAfter(from, 3),
+              code: "recovery",
+              text: `Recovery opened against ${otherParty.insurerName}: ${usd(bill.totalUsd)}, including Alex's ${usd(bill.customerUsd)} deductible.`,
+            },
           ]),
     ],
-    time: "16:04",
+    time: minutesAfter(from, 3),
   });
 }

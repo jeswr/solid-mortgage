@@ -3,10 +3,17 @@
  * Wrenfield's claims desk (steps 3 and 7), as a claims handler sees it: the claim's header, the
  * open decision, the task list and the claim's own log. The header, the tasks and the log come
  * from Wrenfield's claim record. Alex's pod is read when the handler checks the claim, and when an
- * estimate is waiting for a decision; both under the claim grant, so the pod decides.
+ * estimate is waiting for a decision; both under the claim grant, so the pod decides. Until the
+ * payment is approved the desk also looks again at Alex's report: it is Alex's to change, and the access
+ * is Alex's to end, and the handler has to know of either.
  */
 import "./motor-claim.css";
-import { entryOf, type LogEntry, parseCaseLog } from "@mortgage/content/motor-claim/case-log";
+import {
+  entryOf,
+  type LogEntry,
+  lineText,
+  parseCaseLog,
+} from "@mortgage/content/motor-claim/case-log";
 import { groupLines, splitBill, splitDetail, usd } from "@mortgage/content/motor-claim/estimate";
 import {
   CAR,
@@ -16,7 +23,7 @@ import {
   HANDLER,
   MOTOR_POLICY,
 } from "@mortgage/content/motor-claim/facts";
-import type { DeskReview, EstimateReview } from "@mortgage/content/motor-claim/insurer";
+import type { DeskReview, EstimateReview, ReportNow } from "@mortgage/content/motor-claim/insurer";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { Link } from "wouter";
@@ -44,13 +51,17 @@ const TASKS: readonly { readonly code: string; readonly task: string }[] = [
   { code: "assessed", task: "Assess the damage" },
   { code: "referred", task: "Refer to a repairer" },
   { code: "approved", task: "Approve the estimate" },
-  { code: "paid", task: "Check the invoice and pay" },
+  { code: "paid", task: "Check the invoice and approve payment" },
   { code: "recovery", task: "Open recovery from the other insurer" },
 ];
 
-/** The claim's status. `estimateIn`: the desk has just read an estimate that waits for a decision. */
-function statusOf(log: readonly LogEntry[], estimateIn: boolean): string {
-  if (entryOf(log, "paid")) return "Repair paid, recovery open";
+/**
+ * The claim's status. `estimateIn`: the desk has just read an estimate that waits for a decision.
+ * `ended`: Alex's vault has just refused the desk.
+ */
+function statusOf(log: readonly LogEntry[], estimateIn: boolean, ended: boolean): string {
+  if (entryOf(log, "paid")) return "Payment approved, recovery open";
+  if (ended) return "Stopped: access ended";
   if (entryOf(log, "approved")) return "In repair";
   if (entryOf(log, "assessed")) return estimateIn ? "Estimate to approve" : "Waiting for estimate";
   return "New";
@@ -58,10 +69,12 @@ function statusOf(log: readonly LogEntry[], estimateIn: boolean): string {
 
 function Header({
   claimNumber,
+  ended,
   estimateIn,
   log,
 }: {
   claimNumber: string;
+  ended: boolean;
   estimateIn: boolean;
   log: readonly LogEntry[];
 }) {
@@ -89,7 +102,7 @@ function Header({
         <h1>
           <span className="mc-kind">Car claim</span> {claimNumber}
         </h1>
-        <span className="mc-status">{statusOf(log, estimateIn)}</span>
+        <span className="mc-status">{statusOf(log, estimateIn, ended)}</span>
       </div>
       <dl>
         {fields.map(([name, value]) => (
@@ -134,9 +147,9 @@ function Log({ log }: { log: readonly LogEntry[] }) {
       <h2 id="mc-log">Claim log</h2>
       <ol className="mc-log">
         {[...log].reverse().map((entry) => (
-          <li key={entry.code}>
+          <li key={`${entry.code} ${entry.at.toISOString()}`}>
             <time dateTime={entry.at.toISOString()}>{dayAndTime(entry.at)}</time>
-            {entry.text}
+            {lineText(entry)}
           </li>
         ))}
       </ol>
@@ -146,7 +159,8 @@ function Log({ log }: { log: readonly LogEntry[] }) {
 
 function Review({ review }: { review: DeskReview }) {
   const { driver, policy } = review.facts;
-  const source = ["Signed by State Online Services", "Signed by Wrenfield Mutual"];
+  const source = ["Signed by State Online Services", "Issued by us"];
+  const found = ["✓ Genuine and not cancelled", "✓ Matches our policy record"];
   const read = [
     `${driver.name}, ${driver.address}${driver.validUntil === undefined ? "" : `. Valid to ${day(driver.validUntil)}`}`,
     `${policy.number}, ${policy.car}. ${policy.coverages.join(", ")}. In force ${day(policy.start)} to ${day(policy.end)}`,
@@ -162,9 +176,7 @@ function Review({ review }: { review: DeskReview }) {
         {review.checks.map((check, index) => (
           <li key={check.url}>
             <strong>{check.label}</strong>
-            <span className="mc-ok">
-              {check.verified ? "✓ Genuine and not cancelled" : "Failed"}
-            </span>
+            <span className="mc-ok">{check.verified ? found[index] : "Failed"}</span>
             <p>{read[index]}</p>
             <p className="muted">{source[index]}. We keep a record of this check, not a copy.</p>
           </li>
@@ -251,6 +263,47 @@ function EstimateView({ review, children }: { review: EstimateReview; children: 
   );
 }
 
+/** Alex has ended the access before the claim was paid: what stops, and what would start it again. */
+function AccessEnded({ approved }: { approved: boolean }) {
+  return (
+    <div className="refusal" role="status" data-testid="mc-access-ended">
+      <strong>Alex has ended our access to the claim file.</strong>
+      <p>
+        {approved
+          ? "We cannot open the repair invoice, so we cannot pay it."
+          : "We cannot read the estimate."}{" "}
+        Ask Alex to share it again.
+      </p>
+    </div>
+  );
+}
+
+/** The report in Alex's vault is not the one this desk read: both versions, above the decision. */
+function ReportChanged({ approved, report }: { approved: boolean; report: ReportNow | undefined }) {
+  if (report?.state !== "changed") return null;
+  return (
+    <div className="mc-changed" role="status" data-testid="mc-report-now">
+      <strong>Alex has changed the report since we read it.</strong>
+      <p>
+        Our damage report rests on the version we read, and our file keeps it.{" "}
+        {approved
+          ? "We approved the estimate on that version."
+          : "Compare the two before you decide."}
+      </p>
+      <dl>
+        <div>
+          <dt>What we read, {dayAndTime(report.readAt)}</dt>
+          <dd>{report.read}</dd>
+        </div>
+        <div>
+          <dt>What it says now, saved {dayAndTime(report.savedAt)}</dt>
+          <dd>{report.now}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
 /** Steps 3 and 7: the claims desk. */
 export function MotorClaimsDesk() {
   const { outcome, reload } = usePodState(loadCase, [ME]);
@@ -258,22 +311,52 @@ export function MotorClaimsDesk() {
   const approve = useAction();
   const [review, setReview] = useState<DeskReview | undefined>();
   const [estimate, setEstimate] = useState<EstimateReview | "none" | undefined>();
+  const [report, setReport] = useState<ReportNow | undefined>();
   const claim = outcome.state === "ok" ? outcome.value : undefined;
   const log = parseCaseLog(claim?.description);
   const assessed = entryOf(log, "assessed") !== undefined;
   const approved = claim?.acceptedEstimateIri !== undefined;
+  const paid = entryOf(log, "paid") !== undefined;
+  const ended = !paid && report?.state === "ended";
   const busy = check.outcome.state === "running" || approve.outcome.state === "running";
   useEffect(() => applyDocumentMeta(org, "Claims desk"), []);
 
+  // Asked when the handler opens an assessed claim, and each time they come back to this window:
+  // Alex may have changed the report, or ended the access, or shared it again.
+  const watching = assessed && !paid && !busy;
+  const justRead = review !== undefined;
+  useEffect(() => {
+    if (!watching) return;
+    let live = true;
+    const lookAgain = () => {
+      void (async () => {
+        const found = await (await journey()).reportNow(await insurerWorld());
+        if (!live) return;
+        setReport(found);
+        setEstimate((now) => (now === "none" ? undefined : now));
+      })().catch(console.error);
+    };
+    if (!justRead) lookAgain();
+    window.addEventListener("focus", lookAgain);
+    return () => {
+      live = false;
+      window.removeEventListener("focus", lookAgain);
+    };
+  }, [watching, justRead]);
+
   // An estimate waiting for a decision is opened when the handler opens an assessed claim. Not
   // straight after the assessment, when Anvil cannot have written one yet.
-  const look = assessed && review === undefined && estimate === undefined && !busy;
+  const allowed = approved || (report !== undefined && !ended);
+  const look = assessed && review === undefined && estimate === undefined && allowed && !busy;
   useEffect(() => {
     if (!look) return;
     void (async () => {
       const found = await (await journey()).lookAtEstimate(await insurerWorld(), approved);
       setEstimate(found ?? "none");
-    })().catch(() => setEstimate("none"));
+    })().catch((error: unknown) => {
+      console.error(error);
+      setEstimate("none");
+    });
   }, [look, approved]);
 
   const assessment = (
@@ -287,7 +370,7 @@ export function MotorClaimsDesk() {
             const line = entryOf(log, code);
             return line === undefined ? null : (
               <li key={code}>
-                {line.text} <small>{dayAndTime(line.at)}</small>
+                {lineText(line)} <small>{dayAndTime(line.at)}</small>
               </li>
             );
           })}
@@ -296,8 +379,9 @@ export function MotorClaimsDesk() {
         <>
           <p>This will:</p>
           <ol className="mc-will">
-            <li>Check that Alex's driver's licence and policy are genuine and current</li>
-            <li>Read Alex's report, photos and the other driver's details</li>
+            <li>Check the state's signature on Alex's licence, to confirm who is claiming</li>
+            <li>Match Alex's auto policy to our own policy record</li>
+            <li>Read, and file as read, Alex's report, photos and the other driver's details</li>
             <li>Confirm coverage and set a reserve</li>
             <li>Write the damage report and refer the car to a repairer</li>
           </ol>
@@ -317,7 +401,15 @@ export function MotorClaimsDesk() {
           </button>
         </>
       )}
-      <ActionProblem outcome={check.outcome} what="Our access to this claim has ended." />
+      {assessed && report?.state === "same" ? (
+        <p className="muted" data-testid="mc-report-now">
+          Alex's report says the same as when we read it.
+        </p>
+      ) : null}
+      <ActionProblem
+        outcome={check.outcome}
+        what="Alex has ended our access to the claim file. We cannot assess the claim. Ask Alex to share it again."
+      />
     </section>
   );
 
@@ -333,7 +425,7 @@ export function MotorClaimsDesk() {
           type="button"
           className="cta"
           data-tour="insurer-mc-approve-estimate"
-          disabled={busy || estimate === undefined || estimate === "none"}
+          disabled={busy || ended || estimate === undefined || estimate === "none"}
           onClick={() =>
             void approve.run(async () => {
               setEstimate(
@@ -346,20 +438,27 @@ export function MotorClaimsDesk() {
           {approve.outcome.state === "running" ? "Approving…" : "Approve estimate"}
         </button>
       )}
-      <ActionProblem outcome={approve.outcome} what="Our access to this claim has ended." />
+      <ActionProblem
+        outcome={approve.outcome}
+        what="Alex has ended our access to the claim file. We cannot read the estimate. Ask Alex to share it again."
+      />
     </>
   );
   const decision = (
     <section className="mc-panel" aria-labelledby="mc-approve">
       <h2 id="mc-approve">{approved ? "Repair estimate, approved" : "Repair estimate"}</h2>
-      {estimate !== undefined && estimate !== "none" ? (
+      {ended ? <AccessEnded approved={approved} /> : null}
+      {paid ? null : <ReportChanged approved={approved} report={report} />}
+      {estimate !== undefined && estimate !== "none" && (approved || !ended) ? (
         <EstimateView review={estimate}>{approval}</EstimateView>
       ) : (
         <>
           <p className="muted">
-            {assessed
-              ? "Waiting for Anvil. It writes its estimate straight into Alex's claim file, and we read it there."
-              : "Opens once the damage is assessed."}
+            {ended
+              ? "An estimate can be approved once we can read it."
+              : assessed
+                ? "Waiting for Anvil. It writes its estimate straight into Alex's claim file, and we read it there."
+                : "Opens once the damage is assessed."}
           </p>
           {approval}
         </>
@@ -387,6 +486,7 @@ export function MotorClaimsDesk() {
         {claim !== undefined ? (
           <Header
             claimNumber={claim.claimNumber}
+            ended={ended}
             estimateIn={estimate !== undefined && estimate !== "none"}
             log={log}
           />
@@ -417,8 +517,10 @@ export function MotorClaimsDesk() {
               <h2 id="mc-keep">What this claim file holds</h2>
               <p>
                 {entryOf(log, "paid")
-                  ? "Our own copies of the report, photos, damage report, estimate and invoice, so we can show how we handled the claim. No copy of the licence."
-                  : "Our log and our checks. The documents stay in Alex's vault. We file copies of the ones we rely on when we approve and pay."}
+                  ? "Our own copies of the report, photos, the other driver's details, damage report, estimate and invoice, so we can show how we handled the claim. No copy of the licence."
+                  : assessed
+                    ? "Our log, our checks, and Alex's report, photos and the other driver's details as we read them, so we can show what we decided on. No copy of the licence."
+                    : "Our log. We file a copy of each document we rely on when we read it. The licence is only checked."}
               </p>
             </section>
           </div>

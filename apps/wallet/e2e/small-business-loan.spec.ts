@@ -4,7 +4,10 @@
  * approves S2 and S3 from their tour buttons and withdraws S3 on repayment; each grant is read
  * back from the pod, and the pod refuses Brackenridge before S2 and after the withdrawal.
  */
+
+import { DAY } from "@mortgage/content/small-business-loan/facts";
 import { expect, type Page, test } from "@playwright/test";
+import { dateOfDay } from "../../../test-support/dates.ts";
 import {
   expectAccessible,
   expectNoSideScroll,
@@ -30,7 +33,7 @@ test("steps 3, 6, 8 and 9: Northwind's grants from their tour buttons", async ({
   const request = page.getByTestId("wallet-loan-request-s2");
   await expect(request).toBeVisible({ timeout: 90_000 });
   await expect(request).toContainText("Credit decision");
-  await expect(request).toContainText("30 days, to Feb 5, 2027");
+  await expect(request).toContainText(`30 days, to ${dateOfDay(DAY.apply + 30)}`);
   await expect(request).toContainText("$150,000");
   await checkPage(page);
   expect(
@@ -101,5 +104,51 @@ test("steps 3, 6, 8 and 9: Northwind's grants from their tour buttons", async ({
     { timeout: 60_000 },
   );
   await expect(page.getByTestId("wallet-loan-cash-flow")).toContainText("months");
+  await checkPage(page);
+});
+
+test("a declined request shares nothing, and withdrawing with the loan open says what follows", async ({
+  page,
+}) => {
+  await playLoanUpTo(page, "monitoring");
+  const request = page.getByTestId("wallet-loan-request-s3");
+  await expect(request).toBeVisible({ timeout: 90_000 });
+  await expect(request).toContainText("compliance certificate");
+  await request.getByRole("button", { name: "Decline" }).click();
+  await expect(page.getByTestId("wallet-declined")).toContainText(
+    "Nothing was shared with Brackenridge Bank",
+    { timeout: 60_000 },
+  );
+  expect((await readAs(page, "northwind", "northwind/policies/s3")).status).toBe(404);
+  await checkPage(page);
+  await page.getByRole("button", { name: "Let it ask again" }).click();
+  await expect(request).toBeVisible({ timeout: 60_000 });
+  await actStep(page, "monitoring");
+  await expect(page.getByTestId("wallet-loan-approved")).toBeVisible({ timeout: 60_000 });
+
+  // The loan is open: the page used to offer "Loan repaid: withdraw" on it.
+  await page.goto("/wallet/loan/sharing?tour=off");
+  const grant = page.getByTestId("wallet-loan-grant-s3");
+  await expect(grant.getByTestId("wallet-loan-open")).toContainText("The loan is still open", {
+    timeout: 60_000,
+  });
+  await expect(page.getByText("Loan repaid")).toHaveCount(0);
+  await checkPage(page);
+  await grant.getByRole("button", { name: "Withdraw the quarterly read" }).click();
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText(
+    "a signed compliance certificate each quarter",
+    { timeout: 60_000 },
+  );
+  // The application's 30 days still run and cover the same record, and the page says so.
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText(
+    `to ${dateOfDay(DAY.apply + 30)}`,
+  );
+  await checkPage(page);
+
+  // The lender used to say Northwind "has not let us read its cash flow each quarter".
+  await page.goto("/business-lender/loan/covenants?tour=off");
+  const ended = page.getByTestId("lender-monitoring-ended");
+  await expect(ended).toContainText("Northwind withdrew our access on Jan", { timeout: 60_000 });
+  await expect(ended).toContainText("signed compliance certificate each quarter");
   await checkPage(page);
 });

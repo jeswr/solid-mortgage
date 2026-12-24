@@ -165,7 +165,7 @@ export function describe(model: LensModel, rec: Received): Sentence {
           "proof",
           "app",
           [e.text],
-          [`checked by ${who}`, "answer only: no data shared"],
+          [`checked by ${who}`, e.learned ?? "a proof, not the record"],
         );
       case "org-to-org": {
         const peer = model.peerOf(e);
@@ -285,7 +285,9 @@ export function describe(model: LensModel, rec: Received): Sentence {
           meta,
         );
       }
-      if (model.isSetUp(rec)) {
+      // Only the holder's places are known to be empty: an organisation's own file may have a body
+      // that the log does not describe.
+      if (model.isSetUp(rec) && (onHolder || e.path.endsWith("/"))) {
         return sentence(
           "write",
           "pod",
@@ -512,6 +514,7 @@ function groupByOrg(model: LensModel, rules: AccessRule[]): Map<string, AccessRu
 /** The pinned caveat under a refusal that follows a withdrawal. */
 export function revokeCaveat(model: LensModel, org: string): string {
   const template =
+    model.config.revokeCaveats?.[org] ??
     model.config.revokeCaveat ??
     "{org} still holds the copies it was given and any records it must keep. What has ended is its access to {holder}'s data vault.";
   return template.replaceAll("{org}", model.nameOf(org)).replaceAll("{holder}", model.holderName);

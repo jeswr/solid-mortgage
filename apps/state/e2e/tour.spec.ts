@@ -173,6 +173,15 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
   expect(stale.body).toContain("Apt 3");
   expect(stale.body).toContain("invalidatedAtTime");
 
+  // The bank says what happened: it asked, and was refused. It used to say when Alex moved, which
+  // it could not know.
+  await page.goto("/bank/moving/address");
+  await expect(page.getByTestId("mh-held-stale")).toContainText(
+    /We asked your data vault for your address on .* and it refused, so we treat this one as out of date/,
+    { timeout: 60_000 },
+  );
+  await checkPage(page);
+
   // 10. The journey ledger: totals counted from the log.
   await gotoStep(page, "ledger", "/wallet/moving/ledger");
   await expect(metric(page, "reads")).toHaveAttribute("data-value", "11", { timeout: 60_000 });

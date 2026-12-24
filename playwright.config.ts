@@ -15,6 +15,8 @@ process.env.SITE_E2E_PORT ??= execFileSync(process.execPath, ["-e", FREE_PORT], 
 });
 const origin = `http://127.0.0.1:${process.env.SITE_E2E_PORT}`;
 
+const OTHER_BROWSERS = /other-browsers\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -33,5 +35,19 @@ export default defineConfig({
     url: `${origin}/_template/`,
     reuseExistingServer: false,
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // The other engines walk each demo once (e2e/other-browsers.spec.ts); everything else runs in
+  // Chromium.
+  projects:
+    process.env.E2E_BROWSERS === "other"
+      ? [
+          { name: "webkit", testMatch: OTHER_BROWSERS, use: { ...devices["Desktop Safari"] } },
+          { name: "firefox", testMatch: OTHER_BROWSERS, use: { ...devices["Desktop Firefox"] } },
+        ]
+      : [
+          {
+            name: "chromium",
+            testIgnore: OTHER_BROWSERS,
+            use: { ...devices["Desktop Chrome"] },
+          },
+        ],
 });

@@ -21,21 +21,46 @@ export function parseCaseLog(description: string | undefined): LogEntry[] {
   });
 }
 
-/** The description with `entries` added. A code already there is not written twice. */
+/** Lines that can happen more than once: each set takes turns, and a repeat of the last is dropped. */
+const REPEATING: readonly (readonly string[])[] = [
+  ["access-ended", "access-restored"],
+  ["report-changed"],
+];
+
+const plain = (text: string) => text.replace(/\s+/g, " ");
+
+/** Does the log already say this? Of a repeating line, does its last one? */
+function alreadySaid(log: readonly LogEntry[], entry: LogEntry): boolean {
+  const turns = REPEATING.find((codes) => codes.includes(entry.code));
+  if (turns === undefined) return entryOf(log, entry.code) !== undefined;
+  const last = lastOf(log, turns);
+  return last?.code === entry.code && (turns.length > 1 || last.text === plain(entry.text));
+}
+
+/** The description with `entries` added. What the log already says is not written twice. */
 export function addToCaseLog(
   description: string | undefined,
   entries: readonly LogEntry[],
 ): string {
   const log = parseCaseLog(description);
   for (const entry of entries) {
-    if (!log.some((existing) => existing.code === entry.code)) log.push(entry);
+    if (!alreadySaid(log, entry)) log.push(entry);
   }
   return log
-    .map((entry) => `${entry.at.toISOString()} [${entry.code}] ${entry.text.replace(/\s+/g, " ")}`)
+    .map((entry) => `${entry.at.toISOString()} [${entry.code}] ${plain(entry.text)}`)
     .join("\n");
 }
+
+/** A log line as a screen shows it: a document's fingerprint cut to its first eight characters. */
+export const lineText = (entry: LogEntry): string =>
+  entry.text.replace(/\b([0-9a-f]{8})[0-9a-f]{56}\b/g, "$1");
 
 /** The entry with this code, if the event has happened. */
 export function entryOf(log: readonly LogEntry[], code: string): LogEntry | undefined {
   return log.find((entry) => entry.code === code);
+}
+
+/** The last entry with any of these codes. */
+export function lastOf(log: readonly LogEntry[], codes: readonly string[]): LogEntry | undefined {
+  return log.filter((entry) => codes.includes(entry.code)).at(-1);
 }

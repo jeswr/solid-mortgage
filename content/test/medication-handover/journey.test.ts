@@ -12,6 +12,8 @@ import { completesStep, matchesExpectation } from "../../../packages/tour/src/ma
 import { dispensingChecks } from "../../medication-handover/checks.js";
 import { DAY, HOLDER, NOT_CLINICAL } from "../../medication-handover/facts.js";
 import {
+  approveMedGrants,
+  MED_GRANTS,
   medGrants,
   PATHS,
   pendingRequests,
@@ -21,14 +23,12 @@ import {
 import {
   allergyUrl,
   approveSharing,
-  changePharmacy,
-  dispense,
   dispenseUrl,
   encounterUrl,
+  FOLLOW_UP,
   HELD,
   historyOf,
   openConsultation,
-  openDischarge,
   openHealth,
   openQueue,
   openSharedWithMe,
@@ -40,21 +40,25 @@ import {
   readProvenance,
   readVisitRecord,
   refreshQueue,
-  signDischarge,
   statementUrl,
-  stopDuplicate,
   summaryUrl,
 } from "../../medication-handover/journey.js";
 import { medicationTotals } from "../../medication-handover/ledger.js";
+import { medicationLens } from "../../medication-handover/mount.js";
 import { isPrepared, prepareMedicationHandover } from "../../medication-handover/prepare.js";
+import { STEPS } from "../../medication-handover/steps.js";
 import { TOUR } from "../../medication-handover/tour.js";
 import { podUrl, statusOf } from "../../mortgage/world.js";
+import { playStep } from "../../steps.js";
 import { failingAcl } from "../failing-acl.js";
 import { createHarness, type Harness } from "./harness.js";
 
 let h: Harness;
 /** The log entries each tour step produced: [first, end). */
 const slices = new Map<string, [number, number]>();
+
+/** A step as the tour does it for a visitor: this test and `runStep` play the same table. */
+const play = (id: string) => playStep(STEPS, id, h.world());
 
 const podEntries = (from = 0) =>
   h.log.slice(from).filter((e): e is Extract<LensEntry, { source: "pod" }> => e.source === "pod");
@@ -118,10 +122,8 @@ describe("medication handover, step by step", () => {
 
   test("2. the ward signs three changes, each with a provenance record, and the summary", async () => {
     const start = h.log.length;
-    const view = await openDischarge(h.world());
-    expect(view.statements).toHaveLength(4);
-    const written = await signDischarge(h.world());
-    expect(written.at(-1)).toBe(summaryUrl(h.world()));
+    await play("discharge");
+    expect(await probe(() => statusOf(h.host.fetchAs("rosa"), summaryUrl(h.world())))).toBe(200);
     const list = await probe(() => readMedicationList(h.world(), "rosa"));
     const byKey = Object.fromEntries(list.map((s) => [s.medicine.ingredient, s]));
     expect(byKey.ibuprofen?.adherence).toBe("stopped-as-directed");
@@ -146,12 +148,9 @@ describe("medication handover, step by step", () => {
 
   test("3. Rosa approves M2, M3 and M4; the wallet ends M1; three different scopes", async () => {
     const start = h.log.length;
-    const approval = await approveSharing(h.world());
+    await play("grants");
     await h.runner.idle();
     expect(h.errors).toEqual([]);
-    expect(approval.expired).toEqual(["M1"]);
-    expect(approval.given).toEqual(["M2", "M3", "M4"]);
-    expect(approval.acls.at(-1)).toBe(`${rosaUrl(h.world(), PATHS.dispenses)}.acl`);
     const states = (await probe(() => medGrants(h.world()))).map((g) => [g.code, g.state]);
     expect(states).toEqual([
       ["M1", "expired"],
@@ -167,9 +166,10 @@ describe("medication handover, step by step", () => {
       expect(await statusOf(h.host.fetchAs("pharmacy"), summaryUrl(w))).toBe(403);
       // M3: the whole record.
       expect(await statusOf(h.host.fetchAs("clinic"), summaryUrl(w))).toBe(200);
-      // M4: medicines only, read-only.
+      // M4: medicines and allergies, read-only. Not the discharge summary.
       expect(await statusOf(h.host.fetchAs("alex"), statementUrl(w, "lisinopril"))).toBe(200);
-      expect(await statusOf(h.host.fetchAs("alex"), allergyUrl(w))).toBe(403);
+      expect(await statusOf(h.host.fetchAs("alex"), allergyUrl(w))).toBe(200);
+      expect(await statusOf(h.host.fetchAs("alex"), summaryUrl(w))).toBe(403);
       const write = await h.host.fetchAs("alex")(statementUrl(w, "lisinopril"), {
         body: "",
         headers: { "content-type": "text/turtle" },
@@ -184,7 +184,8 @@ describe("medication handover, step by step", () => {
 
   test("4. the pharmacy sees the change against its last supply, and dispenses", async () => {
     const start = h.log.length;
-    const view = await openQueue(h.world());
+    const view = await probe(() => openQueue(h.world()));
+    expect(view.prescriptions).toEqual(["atorvastatin", "lisinopril"]);
     const status = Object.fromEntries(view.lines.map((line) => [line.key, line.status]));
     expect(status).toEqual({
       atorvastatin: "new",
@@ -201,7 +202,21 @@ describe("medication handover, step by step", () => {
     const { checks, hold } = dispensingChecks(view);
     expect(hold).toEqual(HELD);
     expect(checks.filter((c) => c.result === "action").map((c) => c.id)).toEqual(["duplicates"]);
-    const written = await dispense(h.world(), hold);
+    await play("dispense");
+    const asPharmacy = podEntries(start).filter((e) => e.actor.org === "pharmacy");
+    // It opens each prescription in Rosa's vault before it supplies anything against it.
+    const firstWrite = asPharmacy.findIndex((e) => e.kind === "write");
+    for (const key of view.prescriptions) {
+      const opened = asPharmacy.findIndex(
+        (e) => e.kind === "read" && e.path === `/medications/requests/${key}`,
+      );
+      expect(opened, key).toBeGreaterThanOrEqual(0);
+      expect(opened, key).toBeLessThan(firstWrite);
+    }
+    const origin = new URL(rosaUrl(h.world())).origin;
+    const written = asPharmacy
+      .filter((e) => e.kind === "write")
+      .map((e) => `${origin}/pods/${e.pod}${e.path}`);
     expect(written).toEqual([
       dispenseUrl(h.world(), "simvastatin", DAY.discharge),
       pharmacyRecordUrl(h.world(), "simvastatin", DAY.discharge),
@@ -241,7 +256,7 @@ describe("medication handover, step by step", () => {
   test("6. a week later the practice stops the duplicate statin and files the visit", async () => {
     h.day = DAY.consultation;
     const start = h.log.length;
-    const view = await openConsultation(h.world());
+    const view = await probe(() => openConsultation(h.world()));
     expect(view.summary.title).toBe("Discharge summary");
     expect(view.summary.notes).toContain(NOT_CLINICAL);
     expect(view.provenance).toHaveLength(3);
@@ -250,8 +265,7 @@ describe("medication handover, step by step", () => {
     expect(view.dispenses.filter((d) => d.isHeld).map((d) => d.medicine.ingredient)).toEqual([
       "simvastatin",
     ]);
-    const written = await stopDuplicate(h.world());
-    expect(written.at(-1)).toBe(encounterUrl(h.world()));
+    await play("consultation");
     const list = await probe(() => readMedicationList(h.world(), "rosa"));
     const simvastatin = list.find((s) => s.medicine.ingredient === "simvastatin");
     expect(simvastatin?.adherence).toBe("stopped-as-directed");
@@ -277,7 +291,8 @@ describe("medication handover, step by step", () => {
 
   test("7. the pharmacy sees the practice's change on its next read", async () => {
     const start = h.log.length;
-    const lines = await refreshQueue(h.world());
+    const lines = await probe(() => refreshQueue(h.world()));
+    await play("pharmacy-refresh");
     const simvastatin = lines.find((line) => line.key === "simvastatin");
     expect(simvastatin?.status).toBe("stopped");
     expect(simvastatin?.why?.author).toBe("Dr Lena Marsh, family physician");
@@ -290,7 +305,9 @@ describe("medication handover, step by step", () => {
 
   test("8. Alex sees the current list in his own wallet, from the notice in his inbox", async () => {
     const start = h.log.length;
-    const view = await openSharedWithMe(h.world());
+    const view = await probe(() => openSharedWithMe(h.world()));
+    await play("carer");
+    expect(view.allergies.map((a) => a.substance.product)).toEqual(["Amoxicillin"]);
     expect(view.sharedBy).toEqual([podUrl(h.world(), "rosa", "profile/card#me")]);
     const active = view.statements.filter((s) => s.isActive).map((s) => s.medicine.ingredient);
     expect(active).toEqual(["atorvastatin", "lisinopril", "metformin"]);
@@ -314,8 +331,10 @@ describe("medication handover, step by step", () => {
   test("9. Rosa withdraws M2; the pharmacy's next read is refused (403), its records stay", async () => {
     h.day = DAY.changePharmacy;
     const start = h.log.length;
-    const { acls } = await changePharmacy(h.world());
-    expect(acls).toContain(`${rosaUrl(h.world(), PATHS.medications)}.acl`);
+    await play("revoke");
+    expect(
+      podEntries(start).some((e) => e.kind === "revoke" && e.path === `/${PATHS.medications}.acl`),
+    ).toBe(true);
     await h.runner.idle();
     expect(h.errors).toEqual([]);
     const denied = podEntries(start).filter((e) => e.kind === "denied");
@@ -381,4 +400,65 @@ describe("medication handover, step by step", () => {
       }
     }
   });
+
+  test("every step again, after the whole story, changes nothing", async () => {
+    const start = h.log.length;
+    for (const id of Object.keys(STEPS.steps)) await play(id);
+    await h.runner.idle();
+    expect(podEntries(start).filter((e) => e.kind !== "read")).toEqual([]);
+  });
+
+  // The new consent record was older than the withdrawal, so Approve did nothing.
+  test("Alex's access can be given back after Rosa has withdrawn it", async () => {
+    await withdrawMedGrant(h.world(), "M4", "10:15");
+    expect(await statusOf(h.host.fetchAs("alex"), allergyUrl(h.world()))).toBe(403);
+    await approveMedGrants(h.world(DAY.discharge), ["M4"], "14:30");
+    expect(await statusOf(h.host.fetchAs("alex"), allergyUrl(h.world()))).toBe(200);
+  });
+});
+
+describe("what each party is told", () => {
+  test("the practice is asked to see her, not to see itself", () => {
+    expect(FOLLOW_UP[0]).toBe("See her within a week");
+  });
+
+  test("Alex's access is described by everything the folder holds", () => {
+    expect(MED_GRANTS.M4.permissions).toEqual([
+      { modes: ["Read"], paths: [PATHS.medications, PATHS.allergies] },
+    ]);
+    for (const held of ["prescriptions", "what the pharmacy supplied", "reason for each change"])
+      expect(MED_GRANTS.M4.scope).toContain(held);
+  });
+
+  // Each was told that it keeps the dispensing records it must keep. Only the pharmacy has any.
+  test("the note under a refusal says what that party keeps", () => {
+    const { revokeCaveat, revokeCaveats } = medicationLens();
+    expect(revokeCaveats.alex).toMatch(/could only read/);
+    expect(revokeCaveats.clinic).toContain("own chart");
+    expect(revokeCaveat).toContain("dispensing records");
+  });
+});
+
+describe("with the discharge skipped", () => {
+  let late: Harness;
+  beforeAll(async () => {
+    late = await createHarness();
+    await prepareMedicationHandover(late.world(DAY.discharge));
+  }, 180_000);
+  afterAll(() => late?.stop());
+
+  // The approval used to end the hospital's access whether or not it had signed, so the ward could
+  // never sign, and the pharmacy dispensed two prescriptions that did not exist.
+  test("the hospital can still sign after Rosa has approved, and the pharmacy has nothing to supply until then", async () => {
+    late.day = DAY.discharge;
+    expect((await approveSharing(late.world())).expired).toEqual([]);
+    expect((await openQueue(late.world())).prescriptions).toEqual([]);
+    for (const id of ["discharge", "dispense", "consultation", "carer"]) {
+      late.day = STEPS.steps[id]?.day ?? late.day;
+      await playStep(STEPS, id, late.world());
+    }
+    await late.runner.idle();
+    expect(late.errors).toEqual([]);
+    expect(await statusOf(late.host.fetchAs("clinic"), encounterUrl(late.world()))).toBe(200);
+  }, 60_000);
 });

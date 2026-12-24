@@ -5,7 +5,7 @@
  * order, labels) or copy the host supplies; none of it creates an entry.
  */
 
-import type { Chip, LensEntry } from "@mortgage/demo-kit/contracts";
+import type { AppNote, Chip, LensEntry, PodEvent } from "@mortgage/demo-kit/contracts";
 import type { AppSlug, OrgRegistry } from "@mortgage/demo-kit/registry";
 
 /** A top-level container of the holder's pod, drawn as one drawer of the cabinet. */
@@ -65,6 +65,8 @@ export interface LensConfig {
    * replaced. Defaults to a domain-neutral sentence.
    */
   revokeCaveat?: string;
+  /** Another caveat for one party, by the key the Lens knows it by (`clinic`, a holder's id). */
+  revokeCaveats?: Record<string, string>;
   /**
    * Drawer paths whose writes are bookkeeping rather than documents (access requests, policy
    * and consent records). They are left out of "documents delivered" and "uploads". Default
@@ -108,8 +110,21 @@ export interface LensStep {
   realWorld?: { stage: string; rule?: string; source?: { label: string; href: string } };
   /** The step's done signal arrived and what follows from it is still arriving. */
   settling?: boolean;
+  /** While it settles: what the step expects that has not arrived yet, as entry patterns. */
+  awaiting?: readonly (Partial<PodEvent> | Partial<AppNote>)[];
+  /** "Do it for me" was asked for, and the step is not done yet. */
+  acting?: boolean;
+  /** "Do it for me" did not do the step, and why. */
+  stuck?: "no-button" | "refused" | "no-answer";
   /** The title of a step being run for the visitor on the way to the next one. */
   running?: string;
+  /**
+   * Earlier steps this one may rely on that have not happened and can be run for the visitor: how
+   * many are left, and the id of the one being run now, once they have asked.
+   */
+  earlier?: { left: number; running?: string };
+  /** How many earlier steps were just run for the visitor at this step. */
+  ranEarlier?: number;
   /** The step cannot be skipped: later ones on this route depend on it. */
   mustDo?: boolean;
   /** The step was to be run for the visitor and could not be. */

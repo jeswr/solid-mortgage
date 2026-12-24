@@ -6,7 +6,10 @@
  * accessibility and phone width, and each step's effect read back from the pods, ending with the
  * refusal after Maya withdraws Finchly's grant and the journey ledger's totals.
  */
+
+import { DAY } from "@mortgage/content/small-dollar-lending/facts";
 import { expect, type Page, test } from "@playwright/test";
+import { dateOfDay } from "../../../test-support/dates.ts";
 import {
   expectAccessible,
   expectNoSideScroll,
@@ -81,12 +84,13 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
   await act(page, "credit-summary");
   expect((await readAs(page, "maya", "maya/credentials/credit-summary")).status).toBe(200);
 
-  // 6. Two quotes, nothing handed over: proofs made in the wallet, grant A1 for Alder's check.
+  // 6. Two lenders ask, nothing handed over: proofs made in the wallet, grant A1 for Alder's check.
   await gotoStep(page, "prove", "/wallet/lending/prove");
   await checkPage(page);
   await act(page, "prove");
   await expect(page.getByTestId("sd-proved-fintech-lender")).toBeVisible();
-  await expect(page.getByTestId("sd-proved-bank")).toBeVisible();
+  // Alder used to say it had pre-qualified her, then decline her on the score alone.
+  await expect(page.getByTestId("sd-proved-bank")).toContainText("this is not a quote");
   const quote = await readAs(page, "fintech-lender", "fintech-lender/quotes/maya");
   expect(quote.status).toBe(200);
   expect(quote.body).not.toContain("2860");
@@ -106,6 +110,11 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
   await gotoStep(page, "apply", "/fintech-lender/apply");
   await expect(page.getByTestId("fintech-quote")).toContainText("three questions with a yes");
   await expect(page.getByTestId("fintech-access")).toContainText("Not shared");
+  // Declining shares nothing, and leaves the way back open.
+  await page.getByRole("button", { name: "Decline" }).click();
+  await expect(page.getByTestId("fintech-declined")).toContainText("no credit check was made");
+  await expect(page.getByRole("button", { name: "Decline" })).toHaveCount(0);
+  expect((await readAs(page, "maya", "maya/policies/l1")).status).toBe(404);
   await checkPage(page);
   await act(page, "apply");
   const shared = page.getByTestId("fintech-access").getByText("Shared", { exact: true });
@@ -157,7 +166,9 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
   await gotoStep(page, "payout", "/payout/status");
   await checkPage(page);
   await act(page, "payout");
-  await expect(page.getByTestId("payout-receipt")).toContainText("September 14, 2026, 2:45 PM");
+  await expect(page.getByTestId("payout-receipt")).toContainText(
+    `${dateOfDay(DAY.apply, "long")}, 2:45 PM`,
+  );
   expect((await readAs(page, "payout", "payout/payouts/fl-2048")).status).toBe(200);
   expect((await readAs(page, "maya", "maya/consents/l2-used")).status).toBe(200);
   await page.getByRole("button", { name: "Try to open it again" }).click();
@@ -208,8 +219,12 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
   await expect(page.getByTestId("sd-withdrawn")).toContainText("Your data vault refused.", {
     timeout: 60_000,
   });
-  await expect(page.getByTestId("sd-withdrawn")).toContainText("closed on October 14, 2026");
-  await expect(page.getByTestId("sd-grant-l1")).toContainText("Closed on October 14, 2026.");
+  await expect(page.getByTestId("sd-withdrawn")).toContainText(
+    `closed on ${dateOfDay(DAY.apply + 30, "long")}`,
+  );
+  await expect(page.getByTestId("sd-grant-l1")).toContainText(
+    `Closed on ${dateOfDay(DAY.apply + 30, "long")}.`,
+  );
   const position = page.getByTestId("sd-position");
   await expect(position.getByRole("row", { name: /Credit score/ })).toContainText("668");
   await expect(page.getByText("No organisation.")).toBeVisible();

@@ -35,6 +35,7 @@ import {
 } from "../mortgage/world.js";
 import { addToCaseLog, type LogEntry } from "./case-log.js";
 import { alexUrl } from "./claim.js";
+import { minutesAfter, onMoment } from "./clock.js";
 import { estimateLines, splitBill, usd } from "./estimate.js";
 import {
   CLAIM_NUMBER,
@@ -47,7 +48,7 @@ import {
   WORKSHOP_LOG,
 } from "./facts.js";
 import { findClaimRequest, motorPolicyUrl, readGrantNotice, requestClaimGrant } from "./grants.js";
-import { answerMotorOnce, readMotorMessage, send } from "./messages.js";
+import { answerMotorOnce, messageIn, readMotorMessage, send, slugOfKind } from "./messages.js";
 import { PHOTO_TYPE } from "./photos.js";
 
 export const jobUrl = (world: Pick<World, "podOrigin">): string =>
@@ -185,13 +186,15 @@ export function takeAuthorisation(
     const message = await readMotorMessage(world, "repairer", authorisationUrl);
     const estimate = [...message.objectIris].find((url) => url === alexUrl(world, PATHS.estimate));
     if (estimate === undefined) throw new Error("the authorisation names no estimate of this job");
-    return writeJob(world, {
+    // Usually 3 PM on the day of the estimate; later when Wrenfield had lost its access for a while.
+    const [then, time] = onMoment(world, minutesAfter(message.published, 1));
+    return writeJob(then, {
       acceptedEstimate: estimate,
       log: [
-        entry(world, "15:01", "approved", message.summary ?? "Estimate approved by Wrenfield."),
-        entry(world, "15:01", "parts", "Parts ordered."),
+        entry(then, time, "approved", message.summary ?? "Estimate approved by Wrenfield."),
+        entry(then, time, "parts", "Parts ordered."),
       ],
-      time: "15:01",
+      time,
     });
   });
 }
@@ -273,7 +276,12 @@ export async function fileInvoice(world: World): Promise<RepairInvoice> {
   const invoice = build(url);
   if ((await readJob(world))?.completed === true) return invoice;
   await putResource(world.fetchAs("repairer"), build(ownCopyUrl(world, "invoice")));
-  if (await createOnce(world, invoice)) {
+  // Filed by a page that closed before it told Wrenfield: tell it now.
+  const completion = slugOfKind(MORT.MessageKind_RepairCompletion);
+  if (
+    (await createOnce(world, invoice)) ||
+    (await messageIn(world, "insurer", completion)) === undefined
+  ) {
     await send(world, {
       from: "repairer",
       kind: MORT.MessageKind_RepairCompletion,
@@ -286,8 +294,15 @@ export async function fileInvoice(world: World): Promise<RepairInvoice> {
   return invoice;
 }
 
-/** Anvil closes the job in its own record, with the workshop's log of the days in between. */
-export async function closeJob(world: World, invoice: RepairInvoice): Promise<ClaimCase> {
+/**
+ * Anvil closes the job in its own record, with the workshop's log of the days in between. `paid`:
+ * has Wrenfield approved the payment? It cannot when Alex has ended its access to the claim file.
+ */
+export async function closeJob(
+  world: World,
+  invoice: RepairInvoice,
+  paid: boolean,
+): Promise<ClaimCase> {
   const before = await readJob(world);
   if (before?.completed === true) return before;
   const bill = splitBill(invoice);
@@ -304,10 +319,30 @@ export async function closeJob(world: World, invoice: RepairInvoice): Promise<Cl
         "invoiced",
         `Invoice ${invoice.invoiceNumber} filed: ${usd(bill.insurerUsd)} due from Wrenfield, ${usd(bill.customerUsd)} from Alex at pick-up.`,
       ),
+      paid
+        ? paymentLine(at(world, "16:02"))
+        : entry(
+            world,
+            "16:02",
+            "unpaid",
+            "Wrenfield could not open the invoice. Payment waits for Alex to share the claim file with it again.",
+          ),
     ],
     status: CLAIM_SCHEMA.CompletedActionStatus,
     time: "16:05",
   });
+}
+
+const paymentLine = (moment: Date): LogEntry => ({
+  at: moment,
+  code: "paid",
+  text: "Wrenfield approved its payment.",
+});
+
+/** Wrenfield approved a payment that had to wait: Anvil's job record says so. */
+export function recordPayment(world: World, moment: Date): Promise<ClaimCase> {
+  const [then, time] = onMoment(world, moment);
+  return writeJob(then, { log: [paymentLine(moment)], time });
 }
 
 /**

@@ -8,7 +8,7 @@ import {
   open,
   readAs,
 } from "../../../test-support/e2e.ts";
-import { act, gotoStep, throughGrants } from "./demo.ts";
+import { act, gotoStep, startTour, throughGrants } from "./demo.ts";
 
 test("before Rosa shares anything, the pod refuses the queue's read of her medicines", async ({
   page,
@@ -84,6 +84,11 @@ test("steps 4 and 7 from their tour buttons, then the refusal after Rosa changes
   const own = await readAs(page, "pharmacy", "pharmacy/dispensing/rosa-atorvastatin-day-53");
   expect(own.status).toBe(200);
 
+  await expect(page.getByTestId("pharmacy-scope")).toContainText("Her prescriptions");
+  await expect(
+    page.getByRole("link", { name: "See “On hold: do not take” on Rosa's list" }),
+  ).toHaveAttribute("href", /\/wallet\/health$/);
+
   // Rosa's own list: the held statin is no longer among what to take.
   await gotoStep(page, "health", "/wallet/health");
   await expect(page.getByTestId("med-held")).toContainText("Do not take simvastatin", {
@@ -131,4 +136,71 @@ test("steps 4 and 7 from their tour buttons, then the refusal after Rosa changes
     (await readAs(page, "pharmacy", "pharmacy/dispensing/rosa-atorvastatin-day-53")).status,
   ).toBe(200);
   await expectAccessible(page, OUTSIDE_LENS);
+});
+
+// She could only approve all of them, or leave.
+test("Rosa can decline the pharmacy, the practice and her son, and approve one later", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await page.setViewportSize({ height: 844, width: 390 });
+  await startTour(page);
+  await gotoStep(page, "discharge", "/hospital/discharge");
+  await act(page, "discharge");
+  await gotoStep(page, "grants", "/wallet/health/requests");
+  for (const who of [/^Decline Corner/, /^Decline Larch/, /^Decline Alex$/])
+    await page.getByRole("button", { name: who }).click();
+  await expect(page.getByTestId("med-declined").getByRole("listitem")).toHaveCount(3);
+  await expect(page.locator('[data-tour="wallet-med-approve"]')).toHaveCount(0);
+  for (const code of ["m2", "m3", "m4"])
+    expect((await readAs(page, "rosa", `rosa/policies/${code}`)).status, code).toBe(404);
+  await expectAccessible(page, OUTSIDE_LENS);
+  await expectNoSideScroll(page);
+
+  // The answers outlast a reload, and the practice's can be changed.
+  await page.reload();
+  const declined = page.getByTestId("med-declined");
+  await expect(declined.getByRole("listitem")).toHaveCount(3, { timeout: 60_000 });
+  await declined.getByRole("button", { name: /^Approve Larch/ }).click();
+  await expect(page.getByTestId("med-approved")).toContainText("Larch Lane", { timeout: 60_000 });
+  await expect(declined.getByRole("listitem")).toHaveCount(2);
+  expect((await readAs(page, "clinic", "rosa/medications/lisinopril")).status).toBe(200);
+  expect((await readAs(page, "pharmacy", "rosa/medications/lisinopril")).status).toBe(403);
+  expect((await readAs(page, "alex", "rosa/medications/lisinopril")).status).toBe(403);
+  await expectAccessible(page, OUTSIDE_LENS);
+  await expectNoSideScroll(page);
+  await page.goto("/wallet/health/shared?holder=alex&tour=off");
+  await expect(page.getByText("Nothing is shared with you yet.")).toBeVisible({ timeout: 60_000 });
+});
+
+// The son was told that he "keeps the dispensing records", with a "(403)", and the withdrawal was
+// dated the day after it was made.
+test("access that Rosa ends early is dated that day, and each party is told what it keeps", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await throughGrants(page);
+  await gotoStep(page, "consultation", "/clinic/consultation");
+  await expect(page.getByTestId("clinic-summary")).toContainText("See her within a week", {
+    timeout: 60_000,
+  });
+  await act(page, "consultation");
+  const visit = (await readAs(page, "rosa", "rosa/medications/provenance/simvastatin-day-60")).body;
+  const day = /\d{4}-\d\d-\d\d(?=T)/.exec(visit)?.[0];
+  await page.goto("/wallet/health/sharing?tour=medication-handover&step=carer");
+  await page.getByRole("button", { name: /^Withdraw Alex$/ }).click();
+  await expect(page.getByText("Alex could only read your list.")).toBeVisible({ timeout: 60_000 });
+  expect(day).toBeDefined();
+  expect((await readAs(page, "rosa", "rosa/consents/m4-withdrawn")).body).toContain(`${day}T`);
+  await page.getByRole("button", { name: /^Withdraw Larch/ }).click();
+  await expect(page.getByText(/It keeps its own chart/)).toBeVisible({ timeout: 60_000 });
+
+  await page.goto("/wallet/health/shared?holder=alex&tour=off");
+  const ended = page.getByTestId("med-ended");
+  await expect(ended).toContainText("Rosa has ended your access to her list.", { timeout: 60_000 });
+  await expect(page.getByRole("main")).not.toContainText("403");
+  await expect(page.locator("solid-lens")).toContainText(
+    "Alex could only read the list. He can no longer open it.",
+  );
+  await expect(page.locator("solid-lens")).not.toContainText("dispensing records it is required");
 });

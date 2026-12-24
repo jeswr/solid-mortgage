@@ -1341,8 +1341,17 @@ button.poster:hover .poster__play {
     padding-top: 0.6rem;
     padding-bottom: 0.6rem;
   }
+  /* Five links on one row at 360 px. */
+  .site-nav ul {
+    gap: 0;
+    margin: 0 -0.4rem;
+  }
   .site-nav a {
-    padding: 0.45rem 0.55rem;
+    padding: 0.45rem 0.25rem;
+    font-size: 0.8125rem;
+  }
+  .site-nav .site-nav__cta {
+    padding-inline: 0.45rem;
   }
   .sector-strip,
   .real-grid {
@@ -1447,6 +1456,16 @@ button.poster:hover .poster__play {
   }
   .tile__open {
     display: none;
+  }
+}
+
+/* "Government" needs the icon's room on the narrowest phones. */
+@media (max-width: 380px) {
+  .finder__icon {
+    display: none;
+  }
+  .finder__link {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1647,4 +1666,116 @@ button.poster:hover .poster__play {
 
 .story-takeaways li + li {
   margin-top: 0.5rem;
+}
+
+/* --- Questions: the page, and the block on each watch page --------------------------------- */
+
+.question-index {
+  margin-top: 1.75rem;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.question-index ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.question-index a {
+  display: block;
+  padding: 0.3rem 0;
+}
+
+.answer {
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 0.5rem;
+}
+
+.answer h2 {
+  font-size: 1.35rem;
+  margin: 0;
+}
+
+.answer__short {
+  margin: 0.6rem 0 0;
+  font-size: 1.05rem;
+}
+
+.answer__see {
+  margin: 0.5rem 0 0;
+}
+
+.answer .explainer {
+  margin-top: 0.5rem;
+}
+
+.answer__sources {
+  margin: 0.6rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.95rem;
+}
+
+.question-more {
+  margin-top: 2rem;
+}
+
+.job-questions,
+.what-next {
+  max-width: 46rem;
+  margin-top: 2.25rem;
+}
+
+.job-questions h2,
+.what-next h2 {
+  font-size: 1.5rem;
+  margin: 0 0 0.75rem;
+}
+
+.job-questions__list {
+  margin: 0;
+}
+
+.job-questions__item {
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.job-questions__item dt {
+  font-weight: 700;
+}
+
+.job-questions__item dd {
+  margin: 0.25rem 0 0;
+}
+
+.job-questions__item dd p {
+  margin: 0;
+}
+
+.job-questions__item dd .answer__see {
+  margin-top: 0.35rem;
+}
+
+.what-next {
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.what-next p {
+  margin: 0.5rem 0 0;
+}
+
+.what-next__actions {
+  margin-top: 0.9rem;
+}
+
+.what-next__url {
+  overflow-wrap: anywhere;
 }

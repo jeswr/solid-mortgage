@@ -26,12 +26,16 @@ import {
 } from "@mortgage/data-model";
 import type { Authorization } from "@solid/object";
 import { DataFactory } from "n3";
+import { locked } from "../mortgage/grant-lock.js";
 import {
   type ApprovalResult,
   approveRequest,
   type GrantRecord,
   grantRecords,
+  membersOf,
+  notYetInForce,
   readAcl,
+  syncAcls,
   writeConsent,
 } from "../mortgage/grants.js";
 import {
@@ -50,6 +54,9 @@ import { GRANT_CODE, GRANT_WINDOW_MINUTES } from "./facts.js";
 const CARD = "card-issuer" as const;
 
 /** The Lens handle of the grant's agreement. */
+/** The one-time read, as a request that may be declined (`@mortgage/demo-kit/declined`). */
+export const ONE_TIME_READ = "one-time-identity";
+
 export const POLICY_PATH = `policies/${GRANT_CODE.toLowerCase()}`;
 /** The consent record the wallet writes once Pennant's one read has closed the grant. */
 const USED_RECORD_PATH = `consents/${GRANT_CODE.toLowerCase()}-used`;
@@ -143,13 +150,46 @@ export async function approveVerifiedIdentity(
   // An earlier one-time grant that was used up is closed on record first; otherwise it would still
   // count as given, and this approval would open nothing.
   await recordOneTimeUsed(world, time);
-  // So is one whose approval broke off before its rule was written: this approval starts afresh.
+  const register = () =>
+    grantOneTime({ agent: webid(world, CARD), resource: attestationUrl(world) });
+  // An approval of this very request that broke off before its rule was written is finished: nobody
+  // has read yet, so it still opens one read. One of an earlier request ends, and this starts afresh.
   const record = await oneTimeRecord(world);
   if (record !== undefined && (await stateOf(world, record)) === "unopened") {
+    if (record.agreement.sourceIri === requestUrl) {
+      await register();
+      return finishApproval(world, record);
+    }
     await writeConsent(world, record, DPV.ConsentExpired, "expired", time);
   }
-  await grantOneTime({ agent: webid(world, CARD), resource: attestationUrl(world) });
+  await register();
   return approveRequest(world, requestUrl, time, { registerOneTime: grantOneTime });
+}
+
+/** Write the rule of an approval that is on record, and registered as one-time. */
+const finishApproval = locked(async function finishApproval(
+  world: World,
+  { code, policy }: GrantRecord,
+): Promise<ApprovalResult> {
+  const records = await grantRecords(world);
+  const acls = await syncAcls(world, notYetInForce(records, [policy]), records, [policy]);
+  const consent = podUrl(world, "alex", `consents/${GRANT_CODE.toLowerCase()}-given`);
+  return { acls, code, consent, policy };
+});
+
+/**
+ * Pennant's request in Alex's inbox that is still to be answered: none of its approvals has got as
+ * far as opening the read.
+ */
+export async function openRequest(world: World): Promise<string | undefined> {
+  const alex = world.fetchAs("alex");
+  const inbox = await membersOf(alex, podUrl(world, "alex", "inbox/"));
+  const requests = inbox.filter((url) =>
+    url.split("/").at(-1)?.startsWith(`request-${GRANT_CODE.toLowerCase()}`),
+  );
+  if (requests.length === 0) return undefined;
+  // Only the latest approval is on record: once one has opened, every request so far is answered.
+  return ["none", "unopened"].includes(await oneTimeState(world)) ? requests.at(-1) : undefined;
 }
 
 /** Y1 as the pod records it, if it has been approved. */

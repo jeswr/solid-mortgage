@@ -19,6 +19,7 @@ import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { note, onEvent, onReset, podFetch, ready, setDay } from "@mortgage/pod-runtime";
 import { useEffect } from "react";
+import { useTourStep } from "../../tour-step.ts";
 
 const BANK = "bank" as const;
 const org = ORGS[BANK];
@@ -58,6 +59,8 @@ interface View {
   draft: Contents;
   /** Newest first: only the first is in force. */
   issued: Issued[];
+  /** Replaced, but not withdrawn: the page was closed between the two. */
+  standing: number[];
 }
 
 const WHAT: Readonly<Record<string, string>> = {
@@ -68,7 +71,7 @@ const WHAT: Readonly<Record<string, string>> = {
 
 async function load(): Promise<View> {
   const world = await bankWorld(stepDay());
-  const { attestationClaims, issuedVersions, readIssuance } = await import(
+  const { attestationClaims, issuedVersions, readIssuance, stillStanding } = await import(
     "@mortgage/content/reusable-kyc/attestation"
   );
   const contents = (day: number, version: number): Contents => {
@@ -90,7 +93,13 @@ async function load(): Promise<View> {
       version,
     });
   }
-  return { draft: contents(DAY.apply, 1), issued };
+  return {
+    draft: contents(DAY.apply, 1),
+    issued,
+    // Asked on the day the ID is lost at the earliest: before it, the list of withdrawn records that
+    // was signed that day is not valid yet, and this page would show an error instead.
+    standing: await stillStanding({ ...world, day: Math.max(world.day, DAY.lost) }, "09:30"),
+  };
 }
 
 const when = (date: Date) =>
@@ -154,12 +163,23 @@ function Failed({ state }: { state: { state: string; message?: string } }) {
 export function YourIdentity() {
   useEffect(() => applyDocumentMeta(org, "Your identity"), []);
   const { outcome, reload } = usePodState(load, [BANK]);
+  // On the tour the ID is lost the day after the application: reported sooner, the later steps would
+  // work on the replacement. Someone looking around by themselves may report it at any time.
+  const today = dayOfStep(useTourStep());
+  const mayBeLost = today === undefined || today >= DAY.lost;
   const get = useAction();
   const lost = useAction();
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const latest = view?.issued[0];
   const earlier = view?.issued.slice(1) ?? [];
+  const unfinished = view !== undefined && view.standing.length > 0;
   const busy = get.outcome.state === "running" || lost.outcome.state === "running";
+  const reportLost = () =>
+    void lost.run(async () => {
+      const { reportDocumentLost } = await journey();
+      await reportDocumentLost(await bankWorld(DAY.lost));
+      reload();
+    });
   return (
     <div className="kyc">
       <h1>Your identity</h1>
@@ -170,7 +190,7 @@ export function YourIdentity() {
       {outcome.state === "loading" ? <p role="status">Reading our records…</p> : null}
       {outcome.state === "refused" || outcome.state === "error" ? <Failed state={outcome} /> : null}
 
-      {latest !== undefined && earlier.length > 0 ? (
+      {latest !== undefined && earlier.length > 0 && !unfinished ? (
         <div role="status" className="kyc-ok">
           <strong>New statement signed. The old one is withdrawn.</strong>
           <p>
@@ -213,7 +233,22 @@ export function YourIdentity() {
         </>
       ) : (
         <>
-          {earlier.length > 0 ? null : (
+          {unfinished && !busy ? (
+            <section className="kyc-lost" data-testid="bank-kyc-unfinished">
+              <div>
+                <h2>The old statement still stands</h2>
+                <p>Your new statement is signed. Withdrawing the old one was interrupted.</p>
+              </div>
+              <button
+                type="button"
+                className="quiet"
+                data-tour="bank-kyc-report-lost"
+                onClick={reportLost}
+              >
+                Withdraw the old one
+              </button>
+            </section>
+          ) : earlier.length > 0 || !mayBeLost ? null : (
             <section className="kyc-lost" aria-labelledby="kyc-lost-heading">
               <div>
                 <h2 id="kyc-lost-heading">Lost your ID?</h2>
@@ -227,13 +262,7 @@ export function YourIdentity() {
                 className="quiet"
                 data-tour="bank-kyc-report-lost"
                 disabled={busy}
-                onClick={() =>
-                  void lost.run(async () => {
-                    const { reportDocumentLost } = await journey();
-                    await reportDocumentLost(await bankWorld(DAY.lost));
-                    reload();
-                  })
-                }
+                onClick={reportLost}
               >
                 {lost.outcome.state === "running" ? "Checking the replacement…" : "Report ID lost"}
               </button>
@@ -256,8 +285,10 @@ export function YourIdentity() {
               aria-label={`Statement signed ${when(statement.signed)}`}
             >
               <p className="kyc-state">
-                <strong>Withdrawn.</strong> Signed {when(statement.signed)}, on the photo ID you
-                have reported lost.
+                <strong>
+                  {view?.standing.includes(statement.version) ? "Not withdrawn yet." : "Withdrawn."}
+                </strong>{" "}
+                Signed {when(statement.signed)}, on the photo ID you have reported lost.
               </p>
             </section>
           ))}

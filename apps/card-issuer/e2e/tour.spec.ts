@@ -12,7 +12,16 @@ import {
   OUTSIDE_LENS,
   readAs,
 } from "../../../test-support/e2e.ts";
-import { act, actThroughWallet, gotoStep, PENNANT, STATEMENT, startTour } from "./demo.ts";
+import {
+  act,
+  actThroughWallet,
+  gotoStep,
+  onStep,
+  PENNANT,
+  STATEMENT,
+  startTour,
+  stepDone,
+} from "./demo.ts";
 
 test.setTimeout(600_000);
 
@@ -89,7 +98,7 @@ test("the reusable-KYC tour, all seven steps, with the pods read back", async ({
   await expect(page.locator("journey-ledger")).toBeVisible({ timeout: 60_000 });
   const expected: Record<string, number> = {
     accessWithdrawn: 1,
-    checks: 1,
+    checks: 2,
     denied: 1,
     institutions: 2,
     reads: 1,
@@ -136,4 +145,24 @@ test("the access log opened first says nothing has happened, and where to start"
   await expect(page.getByRole("button", { name: "Get signed statement" })).toBeEnabled({
     timeout: 60_000,
   });
+});
+
+test("the page's own buttons keep the step card up, for a visitor who never presses Next", async ({
+  page,
+}) => {
+  await startTour(page);
+  await act(page, "attestation");
+  await gotoStep(page, "card-consent", "/card-issuer/apply");
+  await actThroughWallet(page, "card-consent");
+  // Back from the wallet the card is still on the step just done. Pressing the page's own button
+  // before Next used to leave step 3 undone for good: its card offered "Do it for me" beside an
+  // accepted identity, and the end card said that steps had been skipped.
+  await onStep(page, "card-consent");
+  await page.getByRole("button", { name: "Check identity" }).click();
+  await stepDone(page, "card-verify");
+  await onStep(page, "card-verify");
+  await expect(page.locator(".gates li.pass")).toHaveCount(4, { timeout: 60_000 });
+  await page.getByRole("button", { name: "Ask again" }).click();
+  await stepDone(page, "used-up");
+  await onStep(page, "used-up");
 });

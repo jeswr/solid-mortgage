@@ -49,7 +49,7 @@ test("before Northwind approves S2, the pod refuses the assessment", async ({ pa
 test("steps 4, 5 and 7 from their tour buttons, with the refusals after S2 and S3 end", async ({
   page,
 }) => {
-  // 4. The assessment: three credentials checked at source, twelve months measured.
+  // 4. The assessment: four signatures checked at source, twelve months measured.
   await playLoanUpTo(page, "assessment");
   await checkPage(page);
   await actStep(page, "assessment");
@@ -155,4 +155,70 @@ test("the quarterly page, opened before there is a loan, does not say a test is 
   await page.goto("/business-lender/loan/covenants?tour=small-business-loan&step=quarter");
   await expect(page.getByText("There is no loan to test yet.")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("Quarter 1 test is due")).toHaveCount(0);
+});
+
+/** The page's log, as the examiner view lists it: the rows about reads of the cash flow. */
+const cashFlowReads = (page: Page) =>
+  page
+    .locator("journey-ledger tr")
+    .filter({ hasText: "Brackenridge" })
+    .filter({ hasText: "read" })
+    .filter({ hasText: "Cash flow record" });
+
+test("declined and then approved, the quarterly read names its grant in the examiner view", async ({
+  page,
+}) => {
+  await playLoanUpTo(page, "monitoring");
+  const request = page.getByTestId("wallet-loan-request-s3");
+  await request.getByRole("button", { name: "Decline" }).click({ timeout: 60_000 });
+  await expect(page.getByTestId("wallet-declined")).toBeVisible({ timeout: 60_000 });
+
+  // At the bank meanwhile: no read of the record is promised, and none is allowed later either.
+  await openStep(page, "quarter");
+  await expect(page.getByText(/We test this quarter from its signed certificate/)).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByText(/prepares no certificate/)).toHaveCount(0);
+
+  await openStep(page, "monitoring");
+  await actStep(page, "monitoring");
+  await openStep(page, "quarter");
+  await expect(page.getByText(/prepares no certificate/)).toBeVisible({ timeout: 60_000 });
+  await actStep(page, "quarter");
+  await openStep(page, "revoke");
+  await actStep(page, "revoke");
+  await openStep(page, "ledger");
+  // It said only "the access rules of Northwind's vault".
+  await expect(cashFlowReads(page).filter({ hasText: "the quarterly grant" })).toHaveCount(1, {
+    timeout: 60_000,
+  });
+  await expect(cashFlowReads(page).filter({ hasText: "the access rules of" })).toHaveCount(0);
+});
+
+test("withdrawn early, the quarter's test waits for a certificate and says nothing else", async ({
+  page,
+}) => {
+  await playLoanUpTo(page, "monitoring");
+  await actStep(page, "monitoring");
+  // The step is done on the agreement; the access follows it.
+  await expect(page.getByTestId("wallet-loan-approved")).toBeVisible({ timeout: 60_000 });
+  await page.goto("/wallet/loan/sharing");
+  await page.getByRole("button", { name: "Withdraw the quarterly read" }).click({
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toBeVisible({ timeout: 60_000 });
+
+  await page.goto("/business-lender/loan/covenants?tour=small-business-loan&step=quarter");
+  await expect(page.getByTestId("lender-monitoring-ended")).toContainText(
+    "signed compliance certificate",
+    { timeout: 60_000 },
+  );
+  await expect(page.getByText(/We test this quarter from its signed certificate/)).toBeVisible();
+  // Under a banner that asks for certificates, the page said "Northwind prepares no certificate."
+  await expect(page.getByText(/prepares no certificate/)).toHaveCount(0);
+  await page.locator('[data-tour="lender-loan-quarter"]').click();
+  await expect(page.getByTestId("lender-refused")).toContainText("signed certificate", {
+    timeout: 60_000,
+  });
+  await checkPage(page);
 });

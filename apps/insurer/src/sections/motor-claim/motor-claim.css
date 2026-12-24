@@ -332,6 +332,35 @@
   font-size: 0.825rem;
 }
 
+.mc-changed {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-left: 6px solid var(--sun);
+  border-radius: 8px;
+  background: var(--sun-soft);
+}
+
+.mc-changed p {
+  margin: 0.3rem 0 0;
+}
+
+.mc-changed dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0.75rem 0 0;
+}
+
+.mc-changed dt {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.mc-changed dd {
+  margin: 0.15rem 0 0;
+  overflow-wrap: anywhere;
+}
+
 .mc-keep p {
   font-size: 0.925rem;
 }

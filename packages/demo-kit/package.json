@@ -18,6 +18,10 @@
       "types": "./dist/contracts/index.d.ts",
       "import": "./dist/contracts/index.js"
     },
+    "./declined": {
+      "types": "./dist/declined.d.ts",
+      "import": "./dist/declined.js"
+    },
     "./holders": {
       "types": "./dist/holders.d.ts",
       "import": "./dist/holders.js"

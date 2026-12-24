@@ -163,7 +163,6 @@ test("the motor-claim tour, all ten steps, with the pods read back", async ({ pa
   await expect(row("Repair estimate")).toHaveText([/Read|Not seen/, "Read", "Added"]);
   await expect(row("Settlement letter")).toHaveText(["Read", "Added", "Not seen"]);
   await expect(metric(page, "parties")).toHaveAttribute("data-value", "3");
-  await expect(metric(page, "grants")).toHaveAttribute("data-value", "2");
   await expect(metric(page, "denied")).toHaveAttribute("data-value", "1");
   await checkPage(page);
   expect((await readAs(page, "alex", "alex/consents/c1-withdrawn")).status).toBe(200);

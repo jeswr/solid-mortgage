@@ -13,6 +13,7 @@ import { completesStep, matchesExpectation } from "../../../packages/tour/src/ma
 import { podUrl, readText, statusOf } from "../../mortgage/world.js";
 import { DAY, LOAN } from "../../small-dollar-lending/facts.js";
 import {
+  applyLendingExpiries,
   CREDENTIAL_PATHS,
   DOCUMENT_PATHS,
   lendingGrantRecords,
@@ -22,14 +23,14 @@ import {
 import {
   acceptLoan,
   alderDecides,
-  applyToFinchly,
-  authorisePayout,
   decisionAccess,
   EXPIRY_DAYS,
+  endedBeforePayoff,
   endWhatRanOut,
   finchlyDecides,
   finchlyReadsAgain,
   finchlyTriesBankSummary,
+  loanRepaid,
   makePayments,
   openVault,
   proveToTwoLenders,
@@ -37,15 +38,14 @@ import {
   readDisclosure,
   readGrants,
   readUpdatedFile,
-  shareCashFlow,
-  shareCreditSummary,
   shareIncome,
   swiftlineReadsAgain,
-  verifyIdentity,
   withdrawFinchly,
 } from "../../small-dollar-lending/journey.js";
 import { lendingTotals } from "../../small-dollar-lending/ledger.js";
+import { STEPS } from "../../small-dollar-lending/steps.js";
 import { TOUR } from "../../small-dollar-lending/tour.js";
+import { playStep } from "../../steps.js";
 import { failingAcl } from "../failing-acl.js";
 import { createHarness, type Harness } from "./harness.js";
 
@@ -67,6 +67,8 @@ const finchlyProbe = async () => {
   h.log.splice(before);
   return status;
 };
+
+const play = (id: string) => playStep(STEPS, id, h.world());
 
 const trust = (issuer: string) => [`${podUrl(h.world(), issuer as never, "profile/card")}#me`];
 
@@ -106,10 +108,10 @@ describe("small-dollar lending, step by step", () => {
   });
 
   test("2 to 5. four issuers fill the pod through their slots, and each credential verifies", async () => {
-    await step(["identity"], () => verifyIdentity(h.world()));
-    await step(["income"], () => shareIncome(h.world()));
-    await step(["cash-flow"], () => shareCashFlow(h.world()));
-    await step(["credit-summary"], () => shareCreditSummary(h.world()));
+    await step(["identity"], () => play("identity"));
+    await step(["income"], () => play("income"));
+    await step(["cash-flow"], () => play("cash-flow"));
+    await step(["credit-summary"], () => play("credit-summary"));
     expect((await readCredentials(h.world())).map((card) => card.issuer)).toEqual([
       "idv",
       "payroll",
@@ -140,7 +142,7 @@ describe("small-dollar lending, step by step", () => {
     expect(await probe("idv", CREDENTIAL_PATHS.cashFlow)).toBe(403);
   }, 120_000);
 
-  test("6. two quotes from proofs alone: neither lender can read anything in the pod", async () => {
+  test("6. two answers from proofs alone: neither lender can read anything in the pod", async () => {
     await step(["prove"], async () => {
       const quotes = await proveToTwoLenders(h.world());
       expect(quotes.map((q) => [q.lender, q.qualified])).toEqual([
@@ -155,6 +157,13 @@ describe("small-dollar lending, step by step", () => {
       expect(await probe(lender, CREDENTIAL_PATHS.income)).toBe(403);
       expect(await probe(lender, CREDENTIAL_PATHS.cashFlow)).toBe(403);
     }
+    // What the Lens says each was given.
+    expect(
+      h.log.flatMap((e) => (e.source === "app" && e.learned ? [[e.org, e.learned]] : [])),
+    ).toEqual([
+      ["fintech-lender", "3 yes answers, no figures"],
+      ["bank", "1 yes answer, no figures"],
+    ]);
     // What a lender received holds no value: the presentation carries proofs and anchors only.
     const presented = h.log.filter(
       (e) => e.source === "pod" && e.pod === "fintech-lender" && e.method === "POST",
@@ -173,7 +182,7 @@ describe("small-dollar lending, step by step", () => {
   });
 
   test("7. L1: the consent record is written before Finchly's first read", async () => {
-    await step(["apply"], () => applyToFinchly(h.world()));
+    await step(["apply"], () => play("apply"));
     expect(await decisionAccess(h.world())).toBe("open");
     const consent = h.log.findIndex(
       (e) => e.source === "pod" && e.path === "/consents/l1-given" && e.kind === "write",
@@ -246,7 +255,7 @@ describe("small-dollar lending, step by step", () => {
   }, 60_000);
 
   test("10. Swiftline reads one record, once; the runtime closes the grant", async () => {
-    await step(["payout"], () => authorisePayout(h.world()));
+    await step(["payout"], () => play("payout"));
     const reads = h.log.filter(
       (e) =>
         e.source === "pod" && e.actor.org === "payout" && e.pod === "maya" && e.kind === "read",
@@ -362,6 +371,20 @@ describe("small-dollar lending, step by step", () => {
     expect(l3?.state).toBe("revoked");
   }, 60_000);
 
+  test("after the whole story, doing its steps for the visitor changes nothing", async () => {
+    const before = h.log.length;
+    for (const [id, { day }] of Object.entries(STEPS.steps)) {
+      h.day = day;
+      await play(id);
+      await h.runner.idle();
+    }
+    const changes = h.log
+      .slice(before)
+      .filter((e) => e.source !== "pod" || !["read", "denied"].includes(e.kind));
+    expect(changes).toEqual([]);
+    h.log.splice(before);
+  }, 60_000);
+
   test("the totals come from the log: five issuers, two lenders, one payment service", () => {
     const totals = lendingTotals(h.log);
     expect(totals).toMatchObject({
@@ -395,3 +418,87 @@ describe("small-dollar lending, step by step", () => {
     }
   });
 });
+
+// A visitor who opens a late step first has the earlier ones done from the table alone.
+test("a fresh browser: the table alone brings the loan to its last step", async () => {
+  const fresh = await createHarness();
+  try {
+    await STEPS.prepare(fresh.world());
+    for (const [id, { day }] of Object.entries(STEPS.steps)) {
+      fresh.day = day;
+      await playStep(STEPS, id, fresh.world());
+      await fresh.runner.idle();
+    }
+    expect(fresh.errors).toEqual([]);
+    const states = (await lendingGrantRecords(fresh.world())).map((g) => [g.code, g.state]);
+    expect(states.filter(([, state]) => state === "active")).toEqual([["L3", "active"]]);
+    const since = Object.fromEntries(
+      (await readGrants(fresh.world())).map((g) => [g.code, g.since]),
+    );
+    expect(since).toMatchObject({ L1: "August 5, 2026", S1: "July 13, 2026" });
+    expect((await readCredentials(fresh.world())).map((card) => card.issuer)).toHaveLength(5);
+  } finally {
+    fresh.stop();
+  }
+}, 300_000);
+
+// Finchly's payments used to stop at "Refused by Maya's data vault", with 0 of 26 paid.
+test("Maya ends Finchly's access before repaying: the loan is still repaid and reported", async () => {
+  const early = await createHarness();
+  try {
+    const world = () => early.world();
+    await STEPS.prepare(world());
+    await expect(makePayments(early.world(DAY.payoff))).rejects.toThrow(
+      "There is no loan to repay",
+    );
+    for (const [id, { day }] of Object.entries(STEPS.steps)) {
+      early.day = day;
+      if (id === "repayments") {
+        early.day = DAY.apply;
+        await withdrawFinchly(world());
+        await early.runner.idle();
+        expect(await endedBeforePayoff(world())).toBe(false);
+        early.day = day;
+      }
+      await playStep(STEPS, id, world());
+      await early.runner.idle();
+    }
+    expect(early.errors).toEqual([]);
+    expect(await loanRepaid(world())).toBe(true);
+    const status = (owner: "bureau" | "maya" | "fintech-lender", path: string) =>
+      statusOf(early.host.fetchAs(owner), podUrl(world(), owner, path));
+    expect(await status("maya", CREDENTIAL_PATHS.repayment)).toBe(404);
+    expect(await status("fintech-lender", "issued/maya-repayment-history")).toBe(404);
+    expect(await status("bureau", "reports/maya-after-fl-2048")).toBe(200);
+    // The step completes, so the tour goes on.
+    const step = TOUR.find(({ id }) => id === "repayments");
+    expect(early.log.some((entry) => step !== undefined && completesStep(step, entry))).toBe(true);
+    // Nothing is left to withdraw: the wallet lets Finchly try instead, which ends the last step.
+    expect(await endedBeforePayoff(world())).toBe(true);
+    expect(await finchlyReadsAgain(world())).toBe(403);
+    expect(await makePayments(world())).toBe(false);
+  } finally {
+    early.stop();
+  }
+}, 300_000);
+
+// A late link opened the wallet first on the last day, which dated every permission's end that day.
+test("permissions that ran out unseen are dated the day they ran out", async () => {
+  const late = await createHarness();
+  try {
+    await STEPS.prepare(late.world());
+    for (const [id, { day }] of Object.entries(STEPS.steps)) {
+      if (id === "repayments") break;
+      late.day = day;
+      await playStep(STEPS, id, late.world());
+    }
+    late.day = DAY.payoff;
+    await applyLendingExpiries(late.world(), "09:00");
+    const since = Object.fromEntries(
+      (await readGrants(late.world())).map((g) => [g.code, g.since]),
+    );
+    expect(since).toMatchObject({ L1: "August 5, 2026", S1: "July 13, 2026", S4: "July 13, 2026" });
+  } finally {
+    late.stop();
+  }
+}, 300_000);

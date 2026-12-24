@@ -20,6 +20,7 @@ import {
 import { TOUR } from "@mortgage/content/small-business-loan/tour";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
 import { type ComplianceItem, defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
@@ -27,6 +28,7 @@ import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet, type WalletWorld } from "../../runtime.tsx";
+import { AnswerButtons, Declined } from "../business-kyb/RequestAnswer.tsx";
 
 const journey = () => import("@mortgage/content/small-business-loan/journey");
 
@@ -141,7 +143,7 @@ export function LoanHome() {
           <p data-testid="wallet-loan-cash-flow">
             {data.months === undefined || data.months === 0
               ? "Empty: Alder Bank has not written it yet."
-              : `${data.months} months, written by Alder Bank from its own ledger.`}
+              : `${data.months} months, signed by Alder Bank from its own ledger.`}
           </p>
         </section>
       ) : null}
@@ -184,73 +186,41 @@ export function LoanHome() {
 
 // --- Steps 3 and 6: the requests ---------------------------------------------------------------
 
-interface RequestsView {
-  pending: { code: LoanGrantCode; url: string }[];
-  decided: { code: LoanGrantCode; state: string }[];
-}
-
-async function loadRequests(world: WalletWorld): Promise<RequestsView> {
-  const steps = await journey();
-  // Brackenridge's application request waits in the inbox from the start; its monitoring
-  // request arrives with the decision.
-  await single("request-s2", () => steps.ensureApplication(world));
-  const delivered = await steps.readDelivered(world);
-  if (delivered.decision !== undefined) {
-    await single("request-s3", () => steps.ensureMonitoringRequest(world));
-  }
-  const pending: RequestsView["pending"] = [];
-  for (const code of ["S2", "S3"] as const) {
-    const url = await steps.pendingRequest(world, code);
-    if (url !== undefined) pending.push({ code, url });
-  }
-  const rows = await steps.loanGrantRows(world);
-  const decided = rows.flatMap((row) =>
-    row.record === undefined ? [] : [{ code: row.code, state: row.record.state }],
-  );
-  return { decided, pending };
-}
-
-function ApproveButton({
-  code,
-  disabled,
-  onClick,
-  running,
-}: {
-  code: "S2" | "S3";
-  disabled: boolean;
-  onClick: () => void;
-  running: boolean;
-}) {
-  const label = running ? "Approving…" : "Approve";
-  return code === "S2" ? (
-    <button
-      type="button"
-      className="button primary wide"
-      data-tour="wallet-loan-approve-s2"
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {label}
-    </button>
-  ) : (
-    <button
-      type="button"
-      className="button primary wide"
-      data-tour="wallet-loan-approve-s3"
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {label}
-    </button>
-  );
-}
+/** What Brackenridge does when Northwind says no. */
+const WITHOUT: Record<"S2" | "S3", string> = {
+  S2: "It asks for bank statements and documents instead, or does not lend.",
+  S3: "Under the loan agreement, Northwind sends a signed compliance certificate each quarter instead.",
+};
 
 /** Steps 3 and 6: Brackenridge's requests (`loan/requests`). */
 export function LoanRequests() {
-  const { data, error } = usePodData(loadRequests);
-  const { go, state } = useRun<LoanGrantCode>();
-  // The one just approved goes at once, not when the pods have been read again.
-  const pending = data?.pending.filter(({ code }) => code !== state.done);
+  // Told no on this page: Brackenridge does not ask again by itself.
+  const declined = useRef(new Set<LoanGrantCode>());
+  const { data, error } = usePodData((world) =>
+    single("requests", async () => (await journey()).requestsWaiting(world, declined.current)),
+  );
+  const { go, state } = useRun<{ code: "S2" | "S3"; answer: "approved" | "declined" | "again" }>();
+  const done = state.done;
+  // The one just answered goes at once, not when the pods have been read again.
+  const pending = data?.pending.filter((code) => done?.answer === "again" || code !== done?.code);
+  const decided = data?.rows.filter((row) => row.record !== undefined) ?? [];
+  const answer = (code: "S2" | "S3", kind: "approved" | "declined" | "again") =>
+    go(async (world) => {
+      if (kind !== "declined") takeBackDeclined([code]);
+      if (kind === "declined") {
+        declined.current.add(code);
+        rememberDeclined(code);
+        const { declineLoanRequest } = await import("@mortgage/content/small-business-loan/grants");
+        await declineLoanRequest(world, code);
+      } else if (kind === "again") {
+        declined.current.delete(code);
+      } else {
+        const steps = await journey();
+        if (code === "S2") await steps.approveApplication(world);
+        else await steps.approveMonitoring(world);
+      }
+      return { answer: kind, code };
+    });
   return (
     <Screen title="Requests" page="Requests to use Northwind's data" back={BACK}>
       <p className="muted small">
@@ -261,9 +231,8 @@ export function LoanRequests() {
       {data === undefined && error === undefined ? <Loading what="Northwind's inbox" /> : null}
       {pending?.length === 0 ? <Empty>No request is waiting.</Empty> : null}
       <ul className="sbl-list">
-        {pending?.map(({ code }) => {
+        {pending?.map((code) => {
           const spec = LOAN_GRANTS[code];
-          if (code === "S1") return null;
           return (
             <li
               key={code}
@@ -303,47 +272,55 @@ export function LoanRequests() {
                     </dd>
                   </div>
                 )}
+                {code === "S3" ? (
+                  <div className="field">
+                    <dt>If you say no</dt>
+                    <dd>You send a signed compliance certificate each quarter instead.</dd>
+                  </div>
+                ) : null}
               </dl>
-              <ApproveButton
-                code={code}
-                disabled={state.running}
-                running={state.running}
-                onClick={() =>
-                  go(async (world) => {
-                    const steps = await journey();
-                    if (code === "S2") await steps.approveApplication(world);
-                    else await steps.approveMonitoring(world);
-                    return code;
-                  })
-                }
+              <AnswerButtons
+                busy={state.running}
+                onApprove={() => answer(code, "approved")}
+                onDecline={() => answer(code, "declined")}
+                target={`wallet-loan-approve-${code.toLowerCase()}`}
               />
             </li>
           );
         })}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done !== undefined ? (
+      {done?.answer === "declined" ? (
+        <Declined
+          busy={state.running}
+          name={ORGS["business-lender"].organisation}
+          onAskAgain={() => answer(done.code, "again")}
+        >
+          {WITHOUT[done.code]}
+        </Declined>
+      ) : null}
+      {done?.answer === "approved" ? (
         <div className="notice success" role="status" data-testid="wallet-loan-approved">
           <strong>
-            {state.done === "S2"
+            {done.code === "S2"
               ? "Brackenridge Bank can read four records for 30 days"
               : "Brackenridge Bank can read the cash flow record while the loan is open"}
           </strong>
           <p>
-            {state.done === "S2"
+            {done.code === "S2"
               ? "Only to decide on this loan. It can also deliver three documents: its decision, the loan terms and the notice."
               : "It has agreed to read it once a quarter, to test the loan's two conditions. The vault logs every read, so an extra one would show. You end the access when the loan is repaid."}{" "}
             Northwind's vault keeps the consent record.
           </p>
         </div>
       ) : null}
-      {data !== undefined && data.decided.length > 0 ? (
+      {decided.length > 0 ? (
         <p className="muted small">
           Already decided:{" "}
-          {data.decided
+          {decided
             .map(
               (row) =>
-                `${ORGS[LOAN_GRANTS[row.code].to].short}, ${LOAN_GRANTS[row.code].purposeText.toLowerCase()} (${row.state === "active" ? "active" : "ended"})`,
+                `${ORGS[row.spec.to].short}, ${row.spec.purposeText.toLowerCase()} (${row.record?.state === "active" ? "active" : "ended"})`,
             )
             .join("; ")}
           . <Link href="/loan/sharing">See who can read</Link>
@@ -361,10 +338,15 @@ const STATE_WORDS: Record<string, string> = {
   revoked: "Withdrawn",
 };
 
-/** Step 8: Northwind's loan grants; repaying the loan withdraws S3 (`loan/sharing`). */
+/**
+ * Step 8: Northwind's loan grants (`loan/sharing`). Repaying the loan withdraws S3. Before that day
+ * Northwind may withdraw it too, and the card says what it must then do instead.
+ */
 export function LoanSharing() {
   const grants = usePodData(async (world) => (await journey()).loanGrantRows(world));
-  const { go, state } = useRun<{ status: number }>();
+  const { day } = useWallet();
+  const repaid = day >= DAY.repaid;
+  const { go, state } = useRun<{ early: boolean; status: number }>();
   // What is in force comes before what has ended; the loan's own check stays first once withdrawn.
   const rank = (row: { code: LoanGrantCode; record?: { state: string } | undefined }) =>
     row.code === "S3" ? 0 : row.record?.state === "active" ? 1 : 2;
@@ -404,24 +386,48 @@ export function LoanSharing() {
             <dl className="fields">
               <Covers code={code} ended={record !== undefined && record.state !== "active"} />
             </dl>
+            {code === "S3" && record?.state === "active" && !repaid ? (
+              <p className="small" data-testid="wallet-loan-open">
+                <strong>The loan is still open.</strong> You can withdraw at any time. The loan
+                agreement then has Northwind send a signed compliance certificate each quarter
+                instead.
+              </p>
+            ) : null}
             {code === "S3" && record?.state === "active" ? (
               <button
                 type="button"
                 className="button revoke"
-                data-tour="wallet-loan-withdraw-s3"
+                data-tour={repaid ? "wallet-loan-withdraw-s3" : undefined}
                 disabled={state.running}
                 onClick={() =>
                   go(async (world) => {
-                    const { reread } = await (await journey()).repaidStep(world);
-                    return { status: reread.status };
+                    const steps = await journey();
+                    const { reread } = repaid
+                      ? await steps.repaidStep(world)
+                      : await steps.withdrawMonitoring(world);
+                    return { early: !repaid, status: reread.status };
                   })
                 }
               >
-                Loan repaid: withdraw
+                {repaid ? "Loan repaid: withdraw" : "Withdraw the quarterly read"}
               </button>
             ) : null}
             {/* Where the button was, so the visitor sees what pressing it did. */}
-            {code === "S3" && state.done !== undefined ? (
+            {code === "S3" && record?.state !== "active" && state.done?.early === true ? (
+              <div className="notice success" role="status" data-testid="wallet-loan-withdrawn">
+                <strong>Brackenridge Bank's quarterly read has ended</strong>
+                <p>
+                  {state.done.status === 200
+                    ? `Its 30-day access for the application still runs, to ${endsOn(LOAN_GRANTS.S2.validDays ?? 0)}. `
+                    : "Its next read, just now, was refused by the vault. "}
+                  The loan is still open, so Northwind now sends Brackenridge a signed compliance
+                  certificate each quarter. A certificate that does not arrive in time can be a
+                  default. Changed your mind? <Link href="/loan/requests">See its new request</Link>
+                  .
+                </p>
+              </div>
+            ) : null}
+            {code === "S3" && state.done?.early === false ? (
               <div className="notice success" role="status" data-testid="wallet-loan-withdrawn">
                 <strong>Brackenridge Bank can no longer read Northwind's cash flow</strong>
                 <p>

@@ -27,7 +27,6 @@ import {
 import {
   giveAdmissionGrant,
   isMedicationRequest,
-  medPolicyUrl,
   PATHS,
   requestMedAccess,
   rosaUrl,
@@ -56,20 +55,19 @@ export const ROSA_CONTAINERS: readonly string[] = Object.freeze([
   PATHS.consents,
 ]);
 
-async function ensureContainer(world: World, owner: PodOwner, url: string): Promise<boolean> {
+async function ensureContainer(world: World, owner: PodOwner, url: string): Promise<void> {
   const fetcher = world.fetchAs(owner);
-  if ((await statusOf(fetcher, url)) === 200) return false;
-  await put(fetcher, url, "", "text/turtle");
-  return true;
+  if ((await statusOf(fetcher, url)) !== 200) await put(fetcher, url, "", "text/turtle");
 }
 
 /** Rosa's drawers, and her inbox's ACL. */
 async function ensureDrawers(world: World): Promise<void> {
   const rosa = world.fetchAs(HOLDER);
   for (const path of ROSA_CONTAINERS) {
-    const created = await ensureContainer(world, HOLDER, rosaUrl(world, path));
-    if (created && path === PATHS.inbox) {
-      const inbox = rosaUrl(world, PATHS.inbox);
+    await ensureContainer(world, HOLDER, rosaUrl(world, path));
+    if (path !== PATHS.inbox) continue;
+    const inbox = rosaUrl(world, PATHS.inbox);
+    if ((await statusOf(rosa, `${inbox}.acl`)) !== 200) {
       await put(
         rosa,
         `${inbox}.acl`,
@@ -111,16 +109,6 @@ async function ensureOwnList(world: World): Promise<void> {
       }),
     );
   }
-}
-
-/** M1, given when Rosa was admitted. */
-async function ensureAdmissionGrant(world: World): Promise<void> {
-  const rosa = world.fetchAs(HOLDER);
-  if ((await statusOf(rosa, rosaUrl(world, `${PATHS.consents}m1-given`))) === 200) return;
-  if ((await statusOf(rosa, medPolicyUrl(world, "M1"))) === 200) {
-    throw new Error("M1 is on record without its consent record");
-  }
-  await giveAdmissionGrant(on(world, DAY.admission), "15:20");
 }
 
 /** The pharmacy's own record of its last supply to Rosa, before the admission. */
@@ -176,7 +164,8 @@ export async function prepareMedicationHandover(world: World): Promise<boolean> 
   }
   await ensureDrawers(world);
   await ensureOwnList(world);
-  await ensureAdmissionGrant(world);
+  // M1, given when Rosa was admitted.
+  await giveAdmissionGrant(on(world, DAY.admission), "15:20");
   await ensureLastSupply(world);
   await ensureRequests(world);
   return true;

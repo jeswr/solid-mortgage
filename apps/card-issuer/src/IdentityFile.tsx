@@ -58,11 +58,11 @@ export function IdentityFile({
     { key: "signature", label: "Signed by Alder Bank", ok: "Yes. Nobody has altered it" },
     {
       key: "status",
-      label: "Not withdrawn",
-      ok: `Yes, at ${timeText(checkedAt)}`,
+      label: "Still stands",
+      ok: `Yes. Alder had not withdrawn it on ${timeText(checkedAt)}`,
       ...(withdrawnAt === undefined
         ? {}
-        : { failed: `Withdrawn. Found at ${timeText(withdrawnAt)}` }),
+        : { failed: `No. Withdrawn by Alder, found on ${timeText(withdrawnAt)}` }),
     },
     { key: "subject", label: "About this applicant", ok: `Yes: ${claims.name}` },
     {
@@ -149,32 +149,46 @@ export function IdentityFile({
         </li>
       </ul>
 
-      <details className="liability" data-testid="card-liability">
-        <summary>If Alder got it wrong, who answers?</summary>
+      <section
+        className="liability"
+        data-testid="card-liability"
+        aria-labelledby="liability-heading"
+      >
+        <h3 id="liability-heading">If Alder got it wrong, who answers?</h3>
         <p>
-          A bank may rely on another institution's identity checks if relying on them is reasonable,
-          the other institution is federally regulated and runs an anti-money-laundering program,
-          and a contract makes it certify every year that it does the checks. Then, the regulators
-          said when they adopted the rule, the relying bank is not held responsible for the other's
-          failure. If any of that is missing, Pennant answers for it alone.
+          <strong>
+            Alder answers for its own checks, and Pennant is not held responsible, if relying on
+            them was reasonable and their contract and yearly certificate are in place.
+          </strong>
         </p>
-        <dl className="claims">
-          <dt>Contract</dt>
-          <dd>
-            {SCHEME.agreement}, {SCHEME.name} (fictional)
-          </dd>
-          <dt>Alder's last certificate</dt>
-          <dd>{dayText(certifiedOn)}, due every year (fictional)</dd>
-          <dt>Rule</dt>
-          <dd>
-            <a href={RELIANCE.ruleUrl}>{RELIANCE.rule}</a>
-          </dd>
-        </dl>
-        <p className="small muted">
-          In this story Pennant and Alder are both federally regulated banks. This is a
-          demonstration, not legal advice.
-        </p>
-      </details>
+        <details>
+          <summary>The rule, the contract and the certificate</summary>
+          <p>
+            A bank may rely on another institution's identity checks if relying on them is
+            reasonable, the other institution is federally regulated and runs an
+            anti-money-laundering program, and a contract makes it certify every year that it does
+            the checks. Then, the regulators said when they adopted the rule, the relying bank is
+            not held responsible for the other's failure. If any of that is missing, Pennant answers
+            for it alone.
+          </p>
+          <dl className="claims">
+            <dt>Contract</dt>
+            <dd>
+              {SCHEME.agreement}, {SCHEME.name} (fictional)
+            </dd>
+            <dt>Alder's last certificate</dt>
+            <dd>{dayText(certifiedOn)}, due every year (fictional)</dd>
+            <dt>Rule</dt>
+            <dd>
+              <a href={RELIANCE.ruleUrl}>{RELIANCE.rule}</a>
+            </dd>
+          </dl>
+          <p className="small muted">
+            In this story Pennant and Alder are both federally regulated banks. This is a
+            demonstration, not legal advice.
+          </p>
+        </details>
+      </section>
       {children}
     </section>
   );

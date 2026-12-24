@@ -339,7 +339,7 @@ function Ownership() {
   const versions = outcome.state === "ok" ? outcome.value : undefined;
   const latest = versions?.at(-1) ?? 0;
   const owners = latest >= 2 ? OWNERS_AFTER : OWNERS_BEFORE;
-  // The sale is filed three weeks later: the tour's first visit to this page does not show it.
+  // The sale is filed later in the story: the tour's first visit to this page does not show it.
   const beforeSale =
     new URLSearchParams(globalThis.location?.search ?? "").get("step") === "ownership";
   return (
@@ -379,7 +379,7 @@ function Ownership() {
           <h2 id="transfer-heading">
             {latest > 1 ? "Sale recorded" : "Sale waiting to be recorded"}
           </h2>
-          <p>Marcus Webb sold his whole share to Jordan Blake.</p>
+          <p>Marcus Webb sold his whole share to Dana Reyes.</p>
           <table className="table" data-testid="registry-sale">
             <thead>
               <tr>

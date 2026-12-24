@@ -212,7 +212,7 @@ export function LendingProve() {
             <p className="sd-yes" data-testid={`sd-proved-${row.lender}`}>
               {row.lender === "fintech-lender"
                 ? `Quote: ${usd(LOAN.amountFinancedUsd)} over ${LOAN.termMonths} months, ${usd(LOAN.paymentAmountUsd, true)} every two weeks, ${LOAN.annualPercentageRate}% APR.`
-                : `Pre-qualified for ${usd(LOAN.amountFinancedUsd)}, subject to a credit check.`}
+                : "You meet its income minimum. It decides after a credit check, so this is not a quote."}
             </p>
           ) : null}
         </section>
@@ -230,7 +230,7 @@ export function LendingProve() {
           : state === "granting"
             ? "Recording your credit check permission…"
             : state === "done"
-              ? "✓ Two quotes received"
+              ? "✓ Both lenders answered"
               : "Prove to two lenders"}
       </button>
       <p className="small muted" role="status">
@@ -338,6 +338,18 @@ export function LendingSharing() {
     async (world) => (withdrawn ? (await journey()).readUpdatedFile(world) : undefined),
     [withdrawn],
   );
+  const early = usePodData(async (world) => (await journey()).endedBeforePayoff(world));
+  const [tried, setTried] = useState<number | undefined>();
+  const letFinchlyTry = () => {
+    setState({ running: true });
+    run(async (world) => (await journey()).finchlyReadsAgain(world)).then(
+      (status) => {
+        setTried(status);
+        setState({ running: false });
+      },
+      (error: unknown) => setState({ error, running: false }),
+    );
+  };
   const readers = rows.filter((row) => row.reads && row.state === "active");
   const others = rows
     .filter((row) => !readers.includes(row))
@@ -413,6 +425,29 @@ export function LendingSharing() {
                 : `Its permission to read your identity, income and bank records closed on ${deciding.since}.`}
           </p>
         </div>
+      ) : null}
+      {withdrawn && early.data === true ? (
+        <section className="card" aria-labelledby="sd-early" data-testid="sd-ended-early">
+          <h2 id="sd-early">Nothing left to withdraw</h2>
+          <p>
+            You ended Finchly's access on {servicing?.since}, before the loan was repaid. See that
+            it still holds.
+          </p>
+          <button
+            type="button"
+            className="button"
+            data-tour="wallet-lending-revoke-finchly"
+            disabled={state.running}
+            onClick={letFinchlyTry}
+          >
+            Let Finchly try the loan papers now
+          </button>
+          {tried === undefined ? null : (
+            <p role="status" data-testid="sd-tried">
+              {tried === 200 ? "Opened." : "Refused by your data vault. The access is still ended."}
+            </p>
+          )}
+        </section>
       ) : null}
       {withdrawn && updated.data !== undefined ? <Position /> : null}
       {state.error !== undefined ? <Problem error={state.error} /> : null}

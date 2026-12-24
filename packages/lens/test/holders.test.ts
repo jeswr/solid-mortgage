@@ -115,7 +115,7 @@ suite("holders as data", () => {
     expect(denied?.kind).toBe("denied");
     // The bank read Maya's credentials once, and only from Maya's pod.
     const shared = m.notShared().find((row) => row.org.key === "bank");
-    expect(shared?.read.map((d) => d.path)).toEqual(["/credentials/"]);
+    expect(shared?.read).toEqual(["Income"]);
     const totals = computeTotals(m);
     expect(totals.uploads).toBe(1);
     expect(totals.denied).toBe(1);
@@ -187,12 +187,7 @@ suite("holders, on entries the real host emitted", () => {
     expect(
       m.received.filter((r) => r.entry.source === "pod" && r.entry.kind === "denied"),
     ).toHaveLength(1);
-    expect(
-      m
-        .notShared()
-        .find((row) => row.org.key === "bank")
-        ?.read.map((d) => d.path),
-    ).toEqual(["/credentials/"]);
+    expect(m.notShared().find((row) => row.org.key === "bank")?.read).toEqual(["Income"]);
     expect(computeTotals(m)).toMatchObject({ denied: 1, uploads: 1 });
   });
 

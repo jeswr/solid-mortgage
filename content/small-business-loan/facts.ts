@@ -7,7 +7,8 @@
  * The story starts after demo 3's sale: Northwind already holds the register's identity, officer
  * and ownership credentials, the last as re-issued on the sale. `prepare.ts` puts them there. One
  * thing differs from demo 3, which each demo's own copy of the records allows and step 1 says:
- * here Northwind has banked with Alder since `ACCOUNT_OPENED`, and never closes the account.
+ * here Northwind has banked with Alder since `ACCOUNT_OPENED`. Demo 3 has it opening an account
+ * there now. The two are separate stories, and neither suggests the other (`../lens-kit.ts`).
  */
 
 import type { CovenantInit, TurnoverBand } from "@mortgage/data-model";
@@ -57,6 +58,7 @@ export const PATHS = Object.freeze({
 
 /** Where Brackenridge keeps its own credit file (its pod, not Northwind's). */
 export const LENDER_PATHS = Object.freeze({
+  accessEnded: "credit/northwind/access-ended",
   assessment: "credit/northwind/assessment",
   covenantTest: (quarter: number) => `credit/northwind/covenant-test-q${quarter}`,
   credit: "credit/",
@@ -71,6 +73,9 @@ export const LENDER_PATHS = Object.freeze({
 export const ACCOUNT_LAST4 = "2210";
 /** Since when, in this demo, Northwind has had it. */
 export const ACCOUNT_OPENED = "2016";
+
+/** How long Alder's signature on the cash flow record lasts: until after the next month's update. */
+export const CASH_FLOW_VALID_DAYS = 45;
 
 /** What the Department of Revenue attests. */
 export const TAX = Object.freeze({

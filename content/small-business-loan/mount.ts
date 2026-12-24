@@ -17,10 +17,23 @@ import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
+import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
 import { DEMO, LENDER_PATHS, PATHS } from "./facts.js";
 import { LOAN_GRANT_CODES, LOAN_GRANTS } from "./grants.js";
 import { SMALL_BUSINESS_LOAN_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
+
+/** The steps `steps.ts` can do for the visitor: its table is loaded only when they ask. */
+const DOABLE: readonly string[] = [
+  "publish-cash-flow",
+  "tax-compliance",
+  "apply",
+  "assessment",
+  "decision",
+  "monitoring",
+  "quarter",
+  "revoke",
+];
 
 /** The demo's holder, from the holder registry: Northwind Logistics LLC. */
 export const SMALL_BUSINESS_LOAN_HOLDER: Readonly<{ id: HolderId; name: string }> = Object.freeze({
@@ -81,17 +94,26 @@ const END: TourEnd = tourEnd(
   "small-business-loan",
   "wallet",
   "A business loan, decided on records from the source",
-  "Brackenridge decided from cash flow written by the borrower's own bank, and records the register and the state signed. One covenant test read the same cash flow. Once the loan was repaid, its access ended.",
+  "Brackenridge decided from cash flow the borrower's own bank signed, and records the register and the state signed. One covenant test read the same cash flow. Once the loan was repaid, its access ended.",
 );
 
-/** The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. */
-export function smallBusinessLoanTour(): {
+/**
+ * The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. Given the page's
+ * runtime, the step card can do the steps a visitor missed (`steps.ts`).
+ */
+export function smallBusinessLoanTour(runtime?: StepRuntime): {
   demo: string;
   holder: HolderId;
   steps: TourStep[];
   end: TourEnd;
-} {
-  return { demo: DEMO, holder: SMALL_BUSINESS_LOAN_HOLDER.id, steps: [...TOUR], end: END };
+} & TourSteps {
+  return {
+    demo: DEMO,
+    end: END,
+    holder: SMALL_BUSINESS_LOAN_HOLDER.id,
+    steps: [...TOUR],
+    ...tourSteps(DOABLE, () => import("./steps.js"), runtime),
+  };
 }
 
 const REG_B = "https://www.ecfr.gov/current/title-12/chapter-X/part-1002/section-1002.9";

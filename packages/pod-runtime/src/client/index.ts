@@ -34,6 +34,7 @@ import {
   watchResource,
 } from "../runtime-api.js";
 import { siteAgents, spawnAgentWorker } from "./agents.js";
+import { watchStart } from "./start-notice.js";
 import { serviceWorkerTransport, type Transport, workerTransport } from "./transport.js";
 
 export interface RuntimeConfig {
@@ -199,8 +200,12 @@ async function startAgents(
   });
 }
 
-/** Start the runtime (once per page) and resolve when the pods are seeded and controlled. */
+/**
+ * Start the runtime (once per page) and resolve when the pods are seeded and controlled. When that
+ * takes long, fails, or has to do without a service worker, the page says so (`start-notice.ts`).
+ */
 export function ready(): Promise<RuntimeInfo> {
+  const starting = started === undefined;
   started ??= (async () => {
     const current = requireConfig();
     ensureChannel();
@@ -236,9 +241,16 @@ export function ready(): Promise<RuntimeInfo> {
     await startAgents(transport, current, listed);
     return { info, transport };
   })();
-  started.catch(() => {
-    started = undefined;
-  });
+  if (starting) {
+    // Say so on the page when the pods are slow to start, or do not; a caller sees only `started`.
+    const asked = config?.mode === "worker";
+    watchStart(
+      started.then(({ transport }) => ({ limited: transport.mode === "worker" && !asked })),
+    );
+    started.catch(() => {
+      started = undefined;
+    });
+  }
   return started.then(({ info }) => info);
 }
 

@@ -14,12 +14,13 @@ import { remove } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { DEMO, SCHEME } from "@mortgage/content/reusable-kyc/facts";
 import type { OneTimeState } from "@mortgage/content/reusable-kyc/grants";
-import { PURPOSE_TEXT, UNTIL_LABEL } from "@mortgage/content/reusable-kyc/grants";
+import { ONE_TIME_READ, PURPOSE_TEXT, UNTIL_LABEL } from "@mortgage/content/reusable-kyc/grants";
 import { type ReusableKycTotals, reusableKycTotals } from "@mortgage/content/reusable-kyc/ledger";
 import { REUSABLE_KYC_HOLDER, reusableKycLens } from "@mortgage/content/reusable-kyc/mount";
 import { TOUR } from "@mortgage/content/reusable-kyc/tour";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
 import { isAppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
@@ -212,6 +213,8 @@ export function KycConsent() {
       } else {
         await run((world) => remove(world.fetchAs(world.holder), requestUrl));
       }
+      if (kind === "approve") takeBackDeclined([ONE_TIME_READ]);
+      else rememberDeclined(ONE_TIME_READ);
       const said = kind === "approve" ? "approved" : "declined";
       setAnswered(said);
       if (returnTo !== undefined) window.location.assign(answeredUrl(returnTo, said));

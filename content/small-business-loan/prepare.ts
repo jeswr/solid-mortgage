@@ -14,8 +14,8 @@
  * - the sale of demo 3's step 9, recorded and the ownership credential re-issued, so the owners
  *   and the date Brackenridge sees are the ones demo 3 ends with.
  *
- * Demo 3's grants, due diligence record and account closure are not replayed: the loan reuses the
- * credentials, not the earlier banks' access. A visitor who played demo 3 first keeps its state;
+ * Demo 3's grants and due diligence record are not replayed: the loan reuses the credentials, not
+ * the earlier banks' access. A visitor who played demo 3 first keeps its state;
  * each part checks the pod first, so running this twice changes nothing.
  */
 

@@ -76,7 +76,8 @@ async function container(
   const fetcher = world.fetchAs(owner);
   const url = podUrl(world, owner, path);
   if ((await statusOf(fetcher, url)) !== 200) await put(fetcher, url, "", "text/turtle");
-  if (rules === undefined) return;
+  // Checked on its own: a page may have closed between the drawer and its access rules.
+  if (rules === undefined || (await statusOf(fetcher, `${url}.acl`)) === 200) return;
   await put(
     fetcher,
     `${url}.acl`,
@@ -94,11 +95,7 @@ async function ensureOrganisations(world: World): Promise<void> {
     PodOwner,
     readonly Drawer[],
   ][]) {
-    for (const drawer of drawers) {
-      const fetcher = world.fetchAs(owner);
-      if ((await statusOf(fetcher, podUrl(world, owner, drawer.path))) === 200) continue;
-      await container(world, owner, drawer.path, drawerRules(drawer));
-    }
+    for (const drawer of drawers) await container(world, owner, drawer.path, drawerRules(drawer));
   }
   for (const issuer of NEW_ISSUERS) await publishLendingIssuer(world, issuer, "07:50");
 }
@@ -122,7 +119,6 @@ async function ensureMaya(world: World): Promise<void> {
   }
   for (const drawer of MAYA_DRAWERS) {
     if (drawer === "profile/") continue;
-    if ((await statusOf(fetcher, mayaUrl(world, drawer))) === 200) continue;
     await container(world, MAYA, drawer, drawer === "inbox/" ? [SIGNED_IN_APPEND] : undefined);
   }
 }

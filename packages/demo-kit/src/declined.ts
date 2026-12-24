@@ -1,8 +1,9 @@
 // AUTHORED-BY Claude Opus 5.6
 /**
  * Requests this visitor declined during the tour, by grant code. The wallet has the organisation
- * ask as the visitor arrives at a consent step; after a no it must not ask again by itself.
- * Kept for the tab, and forgotten when the tour starts over (tour-link.ts).
+ * ask as the visitor arrives at a consent step; after a no it must not ask again by itself, and no
+ * step is done for the visitor that would say yes instead (content/steps.ts).
+ * Kept for the tab, and forgotten when the tour starts over.
  */
 const KEY = "wallet:declined";
 
@@ -23,6 +24,13 @@ export function rememberDeclined(code: string): void {
   } catch {
     // No storage (private mode): the answer is remembered on this page only.
   }
+}
+
+/** Approved after all: a later request is a new question. */
+export function takeBackDeclined(codes: readonly string[]): void {
+  const left = read().filter((code) => !codes.includes(code));
+  forgetDeclined();
+  for (const code of left) rememberDeclined(code);
 }
 
 export function forgetDeclined(): void {

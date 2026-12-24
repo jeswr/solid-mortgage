@@ -228,14 +228,14 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "ledger",
     lens: {
       chips: [{ kind: "pod read", label: "One read" }],
-      headline: "One set of checks, two institutions, one read",
+      headline: "Two sets of checks, both by Alder. One read, by Pennant",
     },
     mode: "summary",
     path: "kyc/ledger",
     realWorld: {
       stage: "After the application",
     },
-    title: "Checked once, relied on once",
+    title: "Alder checks, Pennant relies on it",
   },
 ]);
 

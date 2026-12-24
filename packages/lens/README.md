@@ -42,7 +42,8 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
   the page is hidden. `flush()` draws what is pending now.
 - `setStep(step | null)`, `setSteps(outline)`, `setMode("guided" | "free" | "present")`,
   `setEnd(end | null)` (the card after the last step: `{ title, body, links }`, with facts
-  counted from the log; the first link is the main one), `focusEnd()`,
+  counted from the log; the first link is the main one), `setUnderWay({ href } | null)` (another
+  demo is under way), `focusEnd()`, `focusNext()`, `focusStep()`,
   `view("step" | "grants" | "not-shared" | "raw" | "ledger" | "examiner")`, `collapsed`,
   `totals()`, `flush()`; `ledgerOptions` (illustrative comparison, calls to action, restart,
   `compliance`). `view("examiner")` opens the ledger on its examiner tab; with `ledgerHref` it
@@ -54,6 +55,11 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
   peek below that, `layout="window"` for pop-out. Escape collapses it; it never traps focus.
 
 ## What shows, and what is under "Show the detail"
+
+On a phone, the collapsed bar shows the step's text cut to three lines, and under it, never cut, what
+to press. In the log, the holder's own reads and the organisations' own files and set-up are each
+folded into one line with a count. "Not shared" lists records by name: what each party read, wrote,
+signed, was refused and did not open.
 
 By default the Lens shows the step (title, text, buttons), then one line under "What Solid does
 here": the step's headline. An expected refusal is added there in a sentence, with the caveat on
@@ -174,8 +180,8 @@ Counted over all received entries:
 | Organisations involved | distinct organisation nodes (an app's `actsAs`) appearing as a pod event's actor or pod owner, an ACL rule's agent, a note's `org`, or an org-to-org note's other party; never a person or business that is a registered holder |
 | Grants active / expired / withdrawn | one per organisation granted access to the holder's pod, by its final state |
 | Permissions in force / ended as agreed / withdrawn (`permissions`) | one per agreement in `config.grants` the holder gave, by its final state; an organisation can hold several |
-| Credentials issued | distinct holder-pod paths written successfully (`kind: "write"`) with `resource.credential` |
-| Reuses of a credential | successful reads of that path by organisations other than the writer and the holder |
+| Credentials issued | successful writes (`kind: "write"`) to the holder's pod with `resource.credential`: a record signed again to replace the last one counts again |
+| Reuses of a credential | successful reads of its path by organisations other than the writer and the holder |
 | Documents delivered to the data vault | distinct holder-pod paths written successfully by an organisation, without a credential, outside `recordDrawers`, not `.acl` |
 | Requests refused | pod entries with `kind: "denied"` or status 401/403 |
 | Uploads by the holder | distinct holder-pod paths written successfully by the holder, outside `recordDrawers`, not `.acl`, not a set-up write |

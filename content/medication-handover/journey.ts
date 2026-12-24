@@ -51,6 +51,7 @@ import {
   DischargeSummary,
   EncounterRecord,
   MedicationDispense,
+  MedicationRequest,
   MedicationStatement,
   type MedicineCode,
   ProvenanceRecord,
@@ -256,7 +257,7 @@ export async function openDischarge(world: World): Promise<DischargeView> {
 
 /** What the hospital asks the practice to do, as the summary's follow-up sections. */
 export const FOLLOW_UP: readonly string[] = Object.freeze([
-  "See the family practice within a week",
+  "See her within a week",
   "Blood test for creatinine and potassium 1 to 2 weeks after the lisinopril increase",
   "Cholesterol test 4 to 12 weeks after the new statin",
 ]);
@@ -439,14 +440,31 @@ export function compareWithLastSupply(
 export interface QueueView {
   readonly lines: QueueLine[];
   readonly allergies: AllergyIntolerance[];
+  /** What the prescriptions it read are for. None when the ward has not signed. */
   readonly prescriptions: readonly MedicineKey[];
 }
 
+/** The discharge prescriptions in Rosa's vault, read as `reader`. */
+export async function readPrescriptions(
+  world: World,
+  reader: PodOwner,
+): Promise<MedicationRequest[]> {
+  const fetcher = world.fetchAs(reader);
+  const container = rosaUrl(world, PATHS.requests);
+  if ((await statusOf(fetcher, container)) === 404) return [];
+  const requests: MedicationRequest[] = [];
+  for (const url of (await membersOf(fetcher, container)).filter(isDocument)) {
+    requests.push(new MedicationRequest(url, await readDataset(fetcher, url), DataFactory));
+  }
+  return requests;
+}
+
 /**
- * Step 4: the pharmacist opens Rosa. Under M2 it reads the reasons, the list and the allergies
- * from Rosa's pod, and its own supply records from its own pod.
+ * Step 4: the pharmacist opens Rosa. Under M2 it reads the prescriptions, the reasons, the
+ * list and the allergies from Rosa's pod, and its own supply records from its own pod.
  */
 export async function openQueue(world: World): Promise<QueueView> {
+  const requests = await readPrescriptions(world, "pharmacy");
   const provenance = await readProvenance(world, "pharmacy");
   const statements = await readMedicationList(world, "pharmacy");
   const allergies = await readAllergies(world, "pharmacy");
@@ -454,7 +472,7 @@ export async function openQueue(world: World): Promise<QueueView> {
   return {
     allergies,
     lines: compareWithLastSupply(statements, supplies, provenance),
-    prescriptions: PRESCRIBED,
+    prescriptions: requests.map((request) => keyOf(request.value)).filter(isMedicineKey),
   };
 }
 
@@ -635,15 +653,15 @@ export interface CarerView {
   /** Whose records are shared with Alex, from the notices in his inbox. */
   readonly sharedBy: string[];
   readonly statements: MedicationStatement[];
+  readonly allergies: AllergyIntolerance[];
   /** Who changed what, and why. */
   readonly provenance: ProvenanceRecord[];
   readonly dispenses: MedicationDispense[];
 }
 
 /**
- * Alex's "Shared with me": the grant notices in his own inbox, then the reasons, what the
- * pharmacy supplied and Rosa's list under M4 (all of it is in her medicines drawer). The
- * step completes on the last statement read.
+ * Alex's "Shared with me": the grant notices in his own inbox, then Rosa's allergy, the
+ * reasons, what the pharmacy supplied and her list under M4. The step completes on the last statement read.
  */
 export async function openSharedWithMe(world: World): Promise<CarerView> {
   const alex = world.fetchAs(CARER);
@@ -653,9 +671,13 @@ export async function openSharedWithMe(world: World): Promise<CarerView> {
     const notice = await readGrantNotice(world, CARER, url);
     sharedBy.push(notice.assignerIri);
   }
+  if (sharedBy.length === 0)
+    return { allergies: [], dispenses: [], provenance: [], sharedBy, statements: [] };
+  const allergies = await readAllergies(world, CARER);
   const provenance = await readProvenance(world, CARER);
   const dispenses = await readDispenses(world, CARER);
   return {
+    allergies,
     dispenses,
     provenance,
     sharedBy: [...new Set(sharedBy)],

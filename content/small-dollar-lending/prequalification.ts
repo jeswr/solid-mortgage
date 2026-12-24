@@ -1,13 +1,14 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * Two quotes, nothing handed over (tour step 6), ported from the mortgage's pre-qualification by
+ * Two lenders ask, nothing handed over (tour step 6), ported from the mortgage's pre-qualification by
  * proof (`../mortgage/prequalification.ts`) to two lenders with different models:
  *
  * - Finchly (fintech-lender) asks for three statements: monthly income of at least $2,200, a
  *   cash-flow score of at least 660, and no returned payments in 90 days (`eq 0`, proved on the
  *   one-digit circuit member).
  * - Alder Bank asks for one: the income threshold. (It holds her account, so it would not ask her
- *   to prove something it vouches for itself.) Its model also checks the credit file, which it may only do with Maya's authorisation (grant A1, `journey.ts`).
+ *   to prove something it vouches for itself.) It gives no quote: it decides on the credit score,
+ *   which it may ask for only with Maya's authorisation (grant A1, `journey.ts`).
  *
  * Each lender publishes a challenge (a fresh nonce and its statements) in its own pod. Maya's
  * wallet reads her credentials and the issuers' operand anchors, proves each statement bound to
@@ -33,6 +34,7 @@ import {
 import type { OrgSlug, PodOwner } from "@mortgage/demo-kit/registry";
 import type { TierAProofJson, TierAStatement } from "@mortgage/vc-kit";
 import { DataFactory } from "n3";
+import { membersOf } from "../mortgage/grants.js";
 import { writeChallenge } from "../mortgage/prequalification.js";
 import { vcKit } from "../mortgage/vc.js";
 import {
@@ -108,6 +110,9 @@ export function statementLabel(statement: TierAStatement): string {
   if (statement.field === MORT.nsf90Count) return "No returned payments in 90 days";
   return `${statement.field} ${statement.op} ${statement.bound}`;
 }
+
+/** What Maya's answer is called in a lender's inbox. */
+const PRESENTATION_SLUG = "prequalification";
 
 export interface LendingChallenge {
   readonly type: "PrequalificationChallenge";
@@ -211,12 +216,32 @@ export async function presentProofs(world: World, lender: PrequalifyingLender): 
   const inbox = podUrl(world, lender, "inbox/");
   const response = await maya(inbox, {
     body: JSON.stringify(presentation),
-    headers: { "content-type": "application/json", slug: "prequalification" },
+    headers: { "content-type": "application/json", slug: PRESENTATION_SLUG },
     method: "POST",
   });
   const location = response.headers.get("location");
   if (!response.ok || location === null) throw new PodRequestError("POST", inbox, response.status);
   return new URL(location, inbox).href;
+}
+
+/** Maya's answer to the lender's open challenge, if it is in the inbox and nobody has read it. */
+export async function unreadPresentation(
+  world: World,
+  lender: PrequalifyingLender,
+): Promise<string | undefined> {
+  const fetcher = world.fetchAs(lender);
+  if ((await statusOf(fetcher, challengeUrl(world, lender))) !== 200) return undefined;
+  const { nonce } = JSON.parse(
+    await readText(fetcher, challengeUrl(world, lender), "application/json"),
+  ) as LendingChallenge;
+  for (const url of await membersOf(fetcher, podUrl(world, lender, "inbox/"))) {
+    if (!url.split("/").at(-1)?.startsWith(PRESENTATION_SLUG)) continue;
+    const answer = JSON.parse(await readText(fetcher, url, "application/json")) as {
+      nonce?: string;
+    };
+    if (answer.nonce === nonce) return url;
+  }
+  return undefined;
 }
 
 export interface LendingQuote {
@@ -229,11 +254,11 @@ export interface LendingQuote {
   readonly proved: readonly { label: string; proved: boolean }[];
 }
 
-/** The quote each lender gives when every statement is proved. */
+/** What each lender answers when every statement is proved: Finchly a quote, Alder only the next step. */
 export function quoteText(lender: PrequalifyingLender): string {
   return lender === "fintech-lender"
     ? `Pre-qualified: ${usd(LOAN.amountFinancedUsd)} over ${LOAN.termMonths} months, ${scheduleText()}, ${LOAN.annualPercentageRate}% APR. Not a commitment to lend.`
-    : `Pre-qualified on income: ${usd(LOAN.amountFinancedUsd)}, subject to a credit check. Not a commitment to lend.`;
+    : `Meets our income minimum for a ${usd(LOAN.amountFinancedUsd)} loan. We decide after a credit check. This is not a quote or a commitment to lend.`;
 }
 
 /**
@@ -318,14 +343,17 @@ export async function verifyQuote(
       creator: webid(world, lender),
       description: qualified
         ? `${quoteText(lender)} ${received}`
-        : `Not pre-qualified: ${errors.join("; ")}`,
+        : `Not every answer was a yes: ${errors.join("; ")}`,
       iri: quoteUrl(world, lender),
       issued: at(world, time),
-      name: "Pre-qualification quote",
+      name: lender === "bank" ? "Income check" : "Pre-qualification quote",
     }),
   );
   world.note({
     kind: "proof-verified",
+    ...(qualified
+      ? { learned: `${proved.length} yes answer${proved.length === 1 ? "" : "s"}, no figures` }
+      : {}),
     org: lender as OrgSlug,
     refs: [presentationUrl, record],
     text: qualified
