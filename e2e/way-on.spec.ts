@@ -91,7 +91,10 @@ test.describe("on a phone", () => {
         }, step.id);
         const todo = card(page).locator(".peek-todo");
         await expect(todo, `step ${i + 1}`).toHaveText(`Press “${step.action.label}”.`);
-        expect(await shownWhole(todo), `step ${i + 1} is not cut short`).toBe(true);
+        // The bar slides in.
+        await expect
+          .poll(() => shownWhole(todo), { message: `step ${i + 1} is not cut short` })
+          .toBe(true);
       }
     });
   }
@@ -110,6 +113,7 @@ test("a visitor with only a keyboard goes on from step to step", async ({ page }
       await page.locator(`[data-tour="${step.done.target}"]`).first().click();
     } else {
       const button = page.locator(`[data-tour="${step.action.target}"]`).first();
+      await expect(button).toBeEnabled({ timeout: 30_000 });
       await button.focus();
       await page.keyboard.press("Enter");
     }
@@ -157,7 +161,9 @@ test("“Do it for me” says so when access was withdrawn, and Restart puts it 
   expect(await doneSteps(page)).not.toContain(step.id);
   await card(page).locator('[data-lens="stuck-restart"]').click();
   await expect.poll(() => doneSteps(page), { timeout: 60_000 }).toEqual([]);
-  expect((await tourState(page))?.step).toBe(tour.steps[0]?.id);
+  await expect
+    .poll(async () => (await tourState(page))?.step, { timeout: 30_000 })
+    .toBe(tour.steps[0]?.id);
 });
 
 test("an app's front page opened during another demo keeps the visitor's place", async ({
