@@ -202,7 +202,7 @@ function StatinTrail({ view }: { view: ConsultationView }) {
       {change !== undefined ? (
         <li>
           <strong>{dateLabel(change.recorded)}, the hospital</strong> started atorvastatin 40 mg: “
-          {change.why}” It left simvastatin on the list.
+          {change.why}” It continued simvastatin too: the order did not say to stop it.
         </li>
       ) : null}
       {hold !== undefined ? (

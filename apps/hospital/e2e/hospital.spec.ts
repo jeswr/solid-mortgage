@@ -43,13 +43,15 @@ test("step 2 from its tour button, then the pod refuses the ward once the stay's
   await expect(changes.locator('tr[data-change="stopped"]')).toContainText("Ibuprofen");
   await expect(changes.locator('tr[data-change="dose-changed"]')).toContainText("20 mg");
   await expect(changes.locator('tr[data-change="new"]')).toContainText("Atorvastatin");
-  // The old statin is left on the list, and the page says so.
-  await expect(changes.locator('tr[data-change="none"]').last()).toContainText(
-    "No decision recorded",
+  // The old statin is continued: no order says to stop it. It used to be signed "Undecided", which
+  // a real system would not let through. The note says what went wrong.
+  const simvastatin = changes.locator('tr[data-change="none"]').last();
+  await expect(simvastatin).toContainText("Continue");
+  await expect(simvastatin).toContainText("Home medicine, no change ordered");
+  await expect(changes).not.toContainText("Undecided");
+  await expect(page.getByTestId("hospital-missed")).toContainText(
+    "meant to replace simvastatin, but the order did not say so",
   );
-  // It used to be marked "Continue", as if somebody had decided to keep it.
-  await expect(changes.locator('tr[data-change="none"]').last()).toContainText("Undecided");
-  await expect(page.getByTestId("hospital-missed")).toContainText("Simvastatin");
   await expect(page.getByTestId("hospital-missed")).toContainText("not on the hospital's screen");
   await expect(page.getByTestId("hospital-results")).toContainText("Creatinine");
   await expectAccessible(page, OUTSIDE_LENS);

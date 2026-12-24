@@ -34,6 +34,18 @@ describe.each(DEMOS)("%s", (id, tour, lens) => {
     const next = DEMOS[(DEMOS.findIndex(([d]) => d === id) + 1) % DEMOS.length]?.[0];
     expect(tour.end.title.length).toBeLessThan(60);
     expect(tour.end.body.split(/\s+/).length).toBeLessThanOrEqual(35);
+    if (id === "medication-handover") {
+      // Someone who works with medicines is asked to join in or send it on, before a small loan.
+      expect(tour.end.links.map((l) => l.href.replace(/&from=[a-z-]+/, ""))).toEqual([
+        "/welcome/#join",
+        expect.stringMatching(/^mailto:\?.*welcome%2Fwatch%2Fmedication-handover$/),
+        `/welcome/watch/${id}`,
+        `/feedback/?demo=${id}`,
+        "/welcome/",
+        `/welcome/watch/${next}`,
+      ]);
+      return;
+    }
     expect(tour.end.links.map((l) => l.href.replace(/&from=[a-z-]+/, ""))).toEqual([
       `/welcome/watch/${next}`,
       `/welcome/watch/${id}`,

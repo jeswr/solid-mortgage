@@ -105,8 +105,9 @@ export interface MedicineChange {
  * What the ward pharmacist reconciles at discharge (step 2) against the doctor's orders: one
  * stopped, one raised, one new. The reasons are written so that Rosa and Alex can read them too.
  *
- * The ward misses one thing: atorvastatin was started in place of Rosa's old statin, and nobody
- * recorded a decision on simvastatin, so both stay on the list. Duplications of this kind at
+ * The ward misses one thing: atorvastatin was meant to replace Rosa's old statin, but the order did
+ * not say so. Simvastatin has no order against it, so it is signed as continued and both stay on the
+ * list. Duplications of this kind at
  * discharge are documented where a ward drug stands in for a home one (Maxwell et al. 2021,
  * doi:10.1093/ajhp/zxab219). The pharmacist holds the refill, settles it with the hospital
  * prescriber the same day and tells Rosa which one to take; the practice stops the old one.
@@ -131,7 +132,7 @@ export const DISCHARGE_CHANGES: readonly MedicineChange[] = Object.freeze([
       product: "Atorvastatin 40 mg tablet",
       rxcui: "83367",
     },
-    why: "Cholesterol was still high on her old statin (LDL 118). This is a stronger one.",
+    why: "LDL cholesterol was still too high (118), so the doctor ordered a strong statin.",
   },
 ]);
 
@@ -141,11 +142,16 @@ export const DISCHARGE_CHANGES: readonly MedicineChange[] = Object.freeze([
  * takes both statins in the week before the practice takes the old one off the list.
  */
 export const PRESCRIBER_CALL = Object.freeze({
-  answer:
-    "Atorvastatin replaces simvastatin. She should not take both. Leaving simvastatin on the list was an oversight.",
+  answer: "No. Atorvastatin was meant to replace simvastatin. My order should have said so.",
   question: "Two statins are on Rosa's list. Should she take both?",
   time: "3:40 PM",
   with: "Dr Paul Adeyemi, hospital physician",
+});
+
+/** The decision the ward signs for each home medicine that no order touches (step 2). */
+export const CONTINUED = Object.freeze({
+  metformin: "Kidney function back to usual (eGFR 70). No change needed.",
+  simvastatin: "Home medicine, no change ordered.",
 });
 
 /** What Rosa is told, in the pharmacist's words. */
@@ -158,7 +164,7 @@ export const HOLD_INSTRUCTION = `${TOLD_ROSA} Confirmed by phone with ${PRESCRIB
 export const PRACTICE_CHANGE: MedicineChange = Object.freeze({
   kind: "stopped",
   medicine: ADMISSION_LIST[3] as Medicine,
-  why: "Duplicate statin: atorvastatin, started in hospital, replaces simvastatin.",
+  why: "Duplicate statin: atorvastatin, started in hospital, was meant to replace simvastatin.",
 });
 
 /** The allergy on record, as Rosa describes it: the reaction, then how severe it was. */

@@ -84,6 +84,11 @@ test("steps 4 and 7 from their tour buttons, then the refusal after Rosa changes
   const own = await readAs(page, "pharmacy", "pharmacy/dispensing/rosa-atorvastatin-day-53");
   expect(own.status).toBe(200);
 
+  await expect(page.getByTestId("pharmacy-scope")).toContainText("Her prescriptions");
+  await expect(
+    page.getByRole("link", { name: "See “On hold: do not take” on Rosa's list" }),
+  ).toHaveAttribute("href", /\/wallet\/health$/);
+
   // Rosa's own list: the held statin is no longer among what to take.
   await gotoStep(page, "health", "/wallet/health");
   await expect(page.getByTestId("med-held")).toContainText("Do not take simvastatin", {

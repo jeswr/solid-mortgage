@@ -109,7 +109,8 @@ export const MED_GRANTS: Readonly<Record<MedCode, MedGrant>> = Object.freeze({
       { modes: ["Write"], paths: [PATHS.dispenses] },
     ],
     purpose: "Dispensing my medicines",
-    scope: "Read medicines and allergies, and record what it supplies. Not the discharge summary",
+    scope:
+      "Read medicines, prescriptions and allergies, and record what it supplies. Not the discharge summary",
     to: "pharmacy",
   },
   M3: {
@@ -122,10 +123,10 @@ export const MED_GRANTS: Readonly<Record<MedCode, MedGrant>> = Object.freeze({
   },
   M4: {
     code: "M4",
-    name: "Alex can see my medicines",
-    permissions: [{ modes: ["Read"], paths: [PATHS.medications] }],
+    name: "Alex can see my medicines and allergies",
+    permissions: [{ modes: ["Read"], paths: [PATHS.medications, PATHS.allergies] }],
     purpose: "Helping me with my care",
-    scope: "Read medicines. Cannot change anything",
+    scope: "Read medicines and allergies. Cannot change anything",
     to: CARER,
   },
 });
@@ -495,7 +496,7 @@ export interface MedApproval {
 /**
  * Rosa approves the waiting requests and adds Alex as her carer, in one press:
  *
- * 1. any grant whose end has passed (M1, once the stay is over) is ended: its rules leave the ACL
+ * 1. any grant whose end has passed (M1, once the discharge is signed) is ended: its rules leave the ACL
  *    documents first and its "expired" consent record follows, so a grant is never recorded as
  *    ended while its access is still in force;
  * 2. one agreement and one consent record per new grant (M2 and M3 answer the requests in her
@@ -510,7 +511,15 @@ export const approveMedGrants = locked(async function approveMedGrants(
 ): Promise<MedApproval> {
   const rosa = world.fetchAs(HOLDER);
   const before = await medGrants(world);
-  const { acls, expired, records: base } = await endPassedGrants(world, before, time);
+  // The hospital's access outlasts its end time while the discharge is not signed (expireMedGrants).
+  const home = (await statusOf(rosa, rosaUrl(world, PATHS.summary))) === 200;
+  const {
+    acls,
+    expired,
+    records: base,
+  } = home
+    ? await endPassedGrants(world, before, time)
+    : { acls: [], expired: [], records: before };
   const requests = await pendingRequests(world);
   const given: { code: MedCode; agreement: AccessAgreement }[] = [];
   const again: string[] = [];

@@ -93,7 +93,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Sign", target: "hospital-sign-discharge" },
     app: "hospital",
-    body: "As Imani Brooks, ward pharmacist, sign the doctor's three changes to Rosa's list. Ibuprofen stops, lisinopril goes up, atorvastatin is new. One thing is missed: Rosa's old statin, simvastatin, stays on the list. Press Sign to write the changes to her vault.",
+    body: "As Imani Brooks, ward pharmacist, sign the doctor's three changes to Rosa's list. Ibuprofen stops, lisinopril goes up, atorvastatin is new. One thing is missed: atorvastatin was meant to replace simvastatin, but the order did not say so, and both are signed. Press Sign.",
     chapter: "1 Leaving hospital",
     clock: { day: DAY.discharge },
     done: { event: write("rosa", "/discharge/summary", "hospital") },
@@ -157,11 +157,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Dispense", target: "pharmacy-dispense" },
     app: "pharmacy",
-    body: "As pharmacist Grace Liu, you find two statins on Rosa's list, so you call the hospital doctor. He confirms atorvastatin replaces simvastatin. You hold the old refill and tell Rosa to take atorvastatin only. Press Dispense.",
+    body: "As pharmacist Grace Liu, you find two statins on Rosa's list, so you call the hospital doctor. He confirms atorvastatin replaces simvastatin. You hold the old refill and tell Rosa. Press Dispense.",
     chapter: "2 The pharmacy",
     clock: { day: DAY.discharge },
     done: { event: write("pharmacy", "/dispensing/rosa-atorvastatin-day-53", "pharmacy") },
     expect: [
+      read("rosa", "/medications/requests/atorvastatin", "pharmacy"),
       read("rosa", "/medications/lisinopril", "pharmacy"),
       read("rosa", "/allergies/amoxicillin", "pharmacy"),
       write("rosa", "/medications/dispenses/simvastatin-day-53", "pharmacy"),
@@ -171,7 +172,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "dispense",
     lens: {
       chips: [
-        { kind: "pod read", label: "Medicines and allergies" },
+        { kind: "pod read", label: "Medicines, prescriptions, allergy" },
         { kind: "pod write", label: "Two supplies, one hold, what Rosa was told" },
       ],
       headline: "The pharmacist sees what changed and why, before she dispenses. No retyping",
@@ -186,15 +187,16 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "pharmacy",
-    body: "Corner Dispensary read Rosa's medicines and allergy, but not the discharge summary. Rosa did not share it with them. Open Not shared in this panel: it is worked out from what was really read.",
+    body: "Rosa's own list already says of simvastatin: “On hold: do not take”. The page links to it. The pharmacy read her medicines, prescriptions and allergy, not the discharge summary: open Not shared in this panel.",
     chapter: "2 The pharmacy",
     clock: { day: DAY.discharge },
     done: {},
     expect: [],
     id: "not-shared",
     lens: {
-      chips: [{ kind: "pod read", label: "Medicines and allergies only" }],
-      headline: "The pharmacy saw medicines and allergies. Not the discharge summary",
+      chips: [{ kind: "pod read", label: "Medicines, prescriptions, allergy" }],
+      headline:
+        "The pharmacy saw medicines, prescriptions and allergies. Not the discharge summary",
       notShared: ["The discharge summary", "The hospital's notes on the stay"],
     },
     mode: "summary",
@@ -261,18 +263,19 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "As Alex, Rosa's son, you see in your own wallet what she should take now, and what has stopped. It is the list the doctor and the pharmacy use, with the reason for each change. You can read it. You cannot change it.",
+    body: "As Alex, Rosa's son, you see in your own wallet what she should take now, what has stopped, and her allergy. It is the list the doctor and the pharmacy use, with the reason for each change. You cannot change it.",
     chapter: "3 The practice",
     clock: { day: DAY.consultation },
     done: { event: read("rosa", "/medications/simvastatin", "alex") },
     expect: [
       read("alex", "/inbox/"),
+      read("rosa", "/allergies/amoxicillin", "alex"),
       read("rosa", "/medications/provenance/simvastatin-day-60", "alex"),
       read("rosa", "/medications/simvastatin", "alex"),
     ],
     id: "carer",
     lens: {
-      chips: [{ kind: "pod read", label: "Medicines, read-only" }],
+      chips: [{ kind: "pod read", label: "Medicines and allergy, read-only" }],
       headline: "A carer sees the current list, read-only",
     },
     mode: "summary",
@@ -313,7 +316,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "One list, three organisations writing to it, and every change signed with a reason. The demo's log of every request shows who read the list and the one read the vault refused.",
+    body: "One list, three organisations writing to it, and every change recorded with a name and a reason. The demo's log of every request shows who read the list and the one read the vault refused.",
     chapter: "Summary",
     clock: { day: DAY.changePharmacy },
     done: {},
