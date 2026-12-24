@@ -58,6 +58,7 @@ export const ACTION_ARITY: Record<string, [number, number]> = {
   offstage: [1, -1],
   ring: [1, 1],
   lens: [1, 1],
+  press: [1, 1],
   "ring-lens": [1, 1],
   chip: [0, -1],
   open: [1, 2],

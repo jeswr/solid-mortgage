@@ -195,7 +195,7 @@ permission is opened only by its first approval, so a failed first approval of o
 | G1 | Ledgerly | write `credentials/employment-income` and its anchor | at closing |
 | G2 | Alder Bank | write `credentials/assets` | after 7 days |
 | G3 | Quillon | write `credentials/credit-summary` and its anchor | after 7 days |
-| G4 | Juniper | read `profile/`, `identity/`, `credentials/`, `property/`, `insurance/`; read and write `mortgage/juniper/`. Castellan may read income and assets. Quillon may read the credit-report authorisation | 60 days after closing, or on revoke (step 22) |
+| G4 | Juniper | read `profile/`, `identity/`, `credentials/`, `property/`, `insurance/`; read and write `mortgage/juniper/`. Castellan may read income and assets. Quillon may read the credit-report authorisation | 120 days after closing, or on revoke (step 22) |
 | G5 | Plumbline | read `property/subject-property`, `property/purchase-agreement` | when the report is delivered |
 | G6 | Sextant | read `profile/card`, `property/purchase-agreement`; write `mortgage/closing/` | when the owner's policy is issued |
 | G7 | Wrenfield | read `property/subject-property`, `mortgage/juniper/appraisal`; write `insurance/` | when the policy lapses |

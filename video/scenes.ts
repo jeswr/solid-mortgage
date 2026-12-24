@@ -475,6 +475,15 @@ export const actions: Record<string, Action> = {
     await ringApp(c, page(c).locator(`[data-tour="${name}"]`), `[data-tour="${name}"]`);
   },
 
+  /** Presses a button that is no tour step's action (`data-demo="name"`), such as a test on a page. */
+  async press(c, name) {
+    await c.d.clearHighlight();
+    const button = page(c).locator(`[data-demo="${name}"]`);
+    await clearTheWay(c, button.first());
+    await c.d.click(button, `[data-demo="${name}"]`, { settle: false });
+    await c.d.settle();
+  },
+
   async lens(c, view) {
     await c.d.clearHighlight();
     await lensOpen(c);

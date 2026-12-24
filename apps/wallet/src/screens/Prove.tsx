@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { COPPERFIELD_QUOTE, FIGURE_TAG, LOAN } from "@mortgage/content/mortgage/facts";
 import { podUrl, statusOf } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { MORT } from "@mortgage/data-model";
@@ -8,11 +9,23 @@ import { useSearch } from "wouter";
 import { Screen } from "../App.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Loading, OrgBadge, Problem } from "../components/ui.tsx";
-import { labelOfPath, safeReturnUrl, slugOfReturnUrl } from "../explain.ts";
+import { labelOfPath, safeReturnUrl, slugOfReturnUrl, usd } from "../explain.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
 
 /** The two lenders that ask for pre-qualification, in the order the journey answers them. */
 const LENDERS = ["lender-b", "lender"] as const;
+
+const quote = (terms: { rate: number; monthly: number }) =>
+  `${terms.rate}% fixed for 30 years, about ${usd(Math.round(terms.monthly))} a month`;
+
+/** What each lender offers once it has its yes. Alex applies to the cheaper one in step 7. */
+const QUOTES: Readonly<Record<(typeof LENDERS)[number], string>> = {
+  lender: quote({ monthly: LOAN.monthlyPrincipalAndInterestUsd, rate: LOAN.interestRatePercent }),
+  "lender-b": quote({
+    monthly: COPPERFIELD_QUOTE.monthlyPrincipalAndInterestUsd,
+    rate: COPPERFIELD_QUOTE.ratePercent,
+  }),
+};
 
 const FIELD_WORDS: Readonly<Record<string, { label: string; format: (n: number) => string }>> = {
   [MORT.creditScoreValue]: { format: (n) => String(n), label: "Credit score" },
@@ -130,9 +143,16 @@ export function Prove() {
                   <Icon name="check" /> Checked: yes
                 </span>
               ) : null}
+              {state === "done" ? <span className="quote small">{QUOTES[slug]}</span> : null}
             </li>
           ))}
         </ul>
+        {state === "done" ? (
+          <p className="small muted">
+            Two quotes to compare, and neither lender has seen a document. {FIGURE_TAG}, on a loan
+            of {usd(LOAN.principalUsd)}. Principal and interest only.
+          </p>
+        ) : null}
         {error !== undefined ? <Problem error={error} /> : null}
         <button
           type="button"

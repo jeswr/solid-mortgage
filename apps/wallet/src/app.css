@@ -299,18 +299,13 @@ code {
   font-weight: 600;
 }
 
-.drawers,
-.subfolders {
+.drawers {
   list-style: none;
   margin: 10px 0 0;
   padding: 0;
 }
 
 .drawers > li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 8px;
-  padding: 12px 0;
   border-top: 1px solid var(--line);
 }
 
@@ -318,7 +313,38 @@ code {
   border-top: 0;
 }
 
+.drawers summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.drawers summary::-webkit-details-marker {
+  display: none;
+}
+
+.drawers summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px;
+  border: solid var(--ink-2);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.drawers details[open] > summary::after {
+  transform: rotate(225deg);
+}
+
 .drawer-label {
+  flex: 1;
   font-weight: 700;
 }
 
@@ -327,17 +353,25 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
-.subfolders {
-  grid-column: 1 / -1;
-  margin: 4px 0 0 12px;
+.drawer-items,
+.drawer-items ul {
+  list-style: none;
+  margin: 0 0 8px 12px;
+  padding: 0;
 }
 
-.subfolders li {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.9rem;
+.drawer-items li {
+  padding: 6px 0;
+}
+
+.drawer-items .folder {
   color: var(--ink-2);
-  padding: 2px 0;
+}
+
+.consequence {
+  margin: 12px 0 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--line);
 }
 
 .prove-card {
@@ -701,6 +735,11 @@ code {
   gap: 10px;
   flex-wrap: wrap;
   font-weight: 700;
+}
+
+.lenders .quote {
+  flex-basis: 100%;
+  font-weight: 400;
 }
 
 /* --- Notices ---------------------------------------------------------------------------- */

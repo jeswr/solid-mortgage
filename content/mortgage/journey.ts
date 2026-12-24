@@ -61,8 +61,10 @@ import {
   DAY,
   EMPLOYMENT,
   ESCROW,
+  ESCROW_OPENING_DEPOSIT_USD,
   INSURANCE,
   LOAN,
+  LOAN_ESTIMATE,
   PROPERTY,
   RATIOS,
   SELLER_NAME,
@@ -169,6 +171,11 @@ export const UNDERWRITTEN = Object.freeze(["employment-income", "assets"] as con
 /** Keep a signed record, as received, in Juniper's own loan file. */
 const fileRecord = (world: World, name: string, body: string): Promise<unknown> =>
   put(world.fetchAs("lender"), loanFile(world, `records/${name}`), body, "text/turtle");
+
+/** Read a record another organisation holds, and keep a copy in Juniper's loan file. */
+async function readAndFile(world: World, url: string, name: string): Promise<void> {
+  await fileRecord(world, name, await readText(world.fetchAs("lender"), url));
+}
 
 /** A pointer the reader keeps in its own store after checking a credential at source. */
 async function keepPointer(
@@ -810,24 +817,22 @@ export const orderCreditReport = async (world: World): Promise<string> => {
   );
   const [reportUrl] = [...(await readMessage(world, "lender", delivery)).objectIris];
   if (reportUrl === undefined) throw new Error("the bureau delivered no report");
-  await readDataset(lender, reportUrl);
+  await readAndFile(world, reportUrl, "credit-report");
   await putResource(lender, serviceOrder(world, "credit-report", SCHEMA.OrderDelivered));
   return reportUrl;
 };
 
 /** Step 9. The loan officer pulls credit and runs automated underwriting. */
 export const pullCreditAndRunAus = async (world: World): Promise<void> => {
-  const lender = world.fetchAs("lender");
   const reportUrl = await orderCreditReport(world);
   // The scores the lender used, disclosed to the applicant: this does land in the pod.
-  await putResource(
-    lender,
+  await disclose(world, "score-notice", (iri) =>
     buildCreditScoreNotice({
       borrower: webid(world, "alex"),
       creator: webid(world, "lender"),
       description:
         "Notice to the Home Loan Applicant. Juniper Home Loans obtained these credit scores in connection with your application. The lender uses the middle of the three.",
-      iri: alexUrl(world, "mortgage/juniper/score-notice"),
+      iri,
       issued: at(world, "11:10"),
       loanNumber: LOAN.loanNumber,
       name: "Credit score disclosure",
@@ -862,7 +867,7 @@ export const pullCreditAndRunAus = async (world: World): Promise<void> => {
     agents.ausRunCasefile(world, casefile),
   );
   for (const object of (await readMessage(world, "lender", findings)).objectIris) {
-    await readDataset(lender, object);
+    await readAndFile(world, object, "underwriting-findings");
   }
 };
 
@@ -874,10 +879,16 @@ export const ausSourceChecks = async (world: World): Promise<void> => {
   await readDataset(aus, `${casefile}findings`);
 };
 
-/** One copy to the borrower's vault, one in Juniper's own file: it must be able to show both. */
+/** One copy to the borrower's vault, one in Juniper's own file: it must be able to show what it sent. */
 async function disclose(
   world: World,
-  name: "loan-estimate" | "closing-disclosure",
+  name:
+    | "closing-disclosure"
+    | "initial-escrow-statement"
+    | "loan-estimate"
+    | "sale-notice"
+    | "score-notice"
+    | "servicing-transfer-notice",
   build: (iri: string) => Parameters<typeof putResource>[1],
 ): Promise<void> {
   const lender = world.fetchAs("lender");
@@ -898,6 +909,7 @@ function loanEstimate(world: World, iri: string, intent: boolean) {
     loanNumber: LOAN.loanNumber,
     name: "Loan Estimate",
     ...TERMS,
+    ...LOAN_ESTIMATE,
     ...(intent ? { intentToProceedDate: dateOf(world, world.day) } : {}),
   });
 }
@@ -1066,7 +1078,7 @@ export const issueTitleCommitment = async (world: World): Promise<void> => {
   });
   const lender = world.fetchAs("lender");
   for (const object of (await readMessage(world, "lender", delivery)).objectIris) {
-    await readText(lender, object);
+    await readAndFile(world, object, "title-commitment");
   }
   await putResource(lender, serviceOrder(world, "title", SCHEMA.OrderDelivered));
 };
@@ -1206,7 +1218,6 @@ export const acknowledgeClosingDisclosure = async (world: World): Promise<void> 
 
 /** Step 18. The settlement agent runs the signing and puts Alex's copies in the pod. */
 export const signAtClosing = async (world: World): Promise<void> => {
-  const lender = world.fetchAs("lender");
   const title = world.fetchAs("title");
   await shareInOwnPod(world, "lender", `loans/${LOAN.loanNumber}/decision`, ["title"]);
   const instructions = await deliver(world, {
@@ -1291,16 +1302,16 @@ export const signAtClosing = async (world: World): Promise<void> => {
   });
   await readMessage(world, "lender", confirmation);
   // The initial escrow account statement is given at settlement.
-  await putResource(
-    lender,
+  await disclose(world, "initial-escrow-statement", (iri) =>
     buildEscrowAccountStatement({
       borrower: webid(world, "alex"),
       creator: webid(world, "lender"),
-      iri: alexUrl(world, "mortgage/juniper/initial-escrow-statement"),
+      iri,
       issued: at(world, "15:10"),
       lineItems: [
         { amountUsd: ESCROW.annualPropertyTaxUsd, name: "Property taxes, per year" },
         { amountUsd: ESCROW.annualInsuranceUsd, name: "Homeowner's insurance, per year" },
+        { amountUsd: ESCROW_OPENING_DEPOSIT_USD, name: "Opening deposit at closing (two months)" },
       ],
       loanNumber: LOAN.loanNumber,
       monthlyEscrowPaymentUsd: LOAN.monthlyEscrowPaymentUsd,
@@ -1393,18 +1404,17 @@ export const deliverLoan = async (world: World): Promise<void> => {
     agents.ausPurchaseLoan(world, delivery),
   );
   for (const object of (await readMessage(world, "lender", purchase)).objectIris) {
-    await readDataset(lender, object);
+    await readAndFile(world, object, "purchase-confirmation");
   }
   // The new owner must tell the borrower within 30 days. Juniper still services the loan and
   // has the drawer, so the owner's notice reaches Alex through it.
-  await putResource(
-    lender,
+  await disclose(world, "sale-notice", (iri) =>
     buildLoanTransferNotice({
       borrower: webid(world, "alex"),
       creator: webid(world, "aus"),
       description:
         "Castellan Housing Finance now owns your loan. Nothing about your payments changes: Juniper Home Loans still services the loan. This notice is required within 30 days of the sale.",
-      iri: alexUrl(world, "mortgage/juniper/sale-notice"),
+      iri,
       issued: at(world, "14:30"),
       loanNumber: LOAN.loanNumber,
       name: "Notice of sale of your mortgage loan",
@@ -1437,13 +1447,12 @@ export const announceServicingTransfer = async (world: World): Promise<void> => 
   if (DAY.servicingTransfer - world.day < 15) {
     throw new Error("the transferor's notice must be sent at least 15 days before the transfer");
   }
-  await putResource(
-    world.fetchAs("lender"),
+  await disclose(world, "servicing-transfer-notice", (iri) =>
     buildLoanTransferNotice({
       borrower: webid(world, "alex"),
       creator: webid(world, "lender"),
       description: `From ${effective}, Marigold Loan Servicing will collect your payments. Juniper Home Loans stops accepting payments on that date. For 60 days after it, a payment sent to Juniper on time is not late.`,
-      iri: alexUrl(world, "mortgage/juniper/servicing-transfer-notice"),
+      iri,
       issued: at(world, "09:00"),
       loanNumber: LOAN.loanNumber,
       name: "Notice of servicing transfer",
@@ -1538,6 +1547,7 @@ export const completeServicerConnection = async (world: World): Promise<void> =>
       lineItems: [
         { amountUsd: ESCROW.annualPropertyTaxUsd, name: "Property taxes, per year" },
         { amountUsd: ESCROW.annualInsuranceUsd, name: "Homeowner's insurance, per year" },
+        { amountUsd: ESCROW_OPENING_DEPOSIT_USD, name: "Balance transferred from Juniper" },
       ],
       loanNumber: LOAN.loanNumber,
       monthlyEscrowPaymentUsd: LOAN.monthlyEscrowPaymentUsd,

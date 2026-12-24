@@ -319,7 +319,7 @@ alex:/
 | G1 | Ledgerly | Append `credentials/`; may re-issue on Juniper's request | Deliver employment verification | Closing | Expired |
 | G2 | Alder Bank | Append `credentials/` | Deliver asset verification | 7 days | Expired |
 | G3 | Quillon | Append `credentials/` | Deliver credit summary | 7 days | Expired |
-| G4 | Juniper; onward: Castellan (income and assets only); Quillon (the credit-report authorisation only) | Read `profile/`, `identity/`, `credentials/`, `property/`, `insurance/`; read and write `mortgage/juniper/` | Mortgage origination and underwriting | 60 days after closing (quality control) | **Revoked by Alex** |
+| G4 | Juniper; onward: Castellan (income and assets only); Quillon (the credit-report authorisation only) | Read `profile/`, `identity/`, `credentials/`, `property/`, `insurance/`; read and write `mortgage/juniper/` | Mortgage origination and underwriting | 120 days after closing (quality control) | **Revoked by Alex** |
 | G5 | Plumbline | Read two `property/` resources | Appraisal | Report delivered | Expired |
 | G6 | Sextant | Read `profile/card`, purchase agreement; write `mortgage/closing/` | Title and settlement | Policy issued | Expired |
 | G7 | Wrenfield | Read property facts; write `insurance/` | Insurance quote and policy | While the policy is in force | Active |
@@ -432,7 +432,7 @@ Zones, top to bottom:
    sit only the organisations met so far; the current one is drawn larger with its own colour. Edges are grants.
 4. **Inspector.** Four tabs:
    - *This step*: the entries for the current step in plain English ("Juniper read Employment and income · allowed by
-     G4 · mortgage origination · until 60 days after closing").
+     G4 · mortgage origination · until 120 days after closing").
    - *Grants*: a table of who, what, purpose, until, state; each row links to the wallet's Sharing screen.
    - *Not shared*: a running list per organisation of what it saw and what it did not ("Plumbline saw: property,
      contract. Did not see: income, assets, credit"), computed from the events against the pod's drawers.

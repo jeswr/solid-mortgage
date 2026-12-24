@@ -13,7 +13,7 @@ const asStatement = (url: string, dataset: DatasetCore) =>
   new EscrowAccountStatement(url, dataset, DataFactory);
 
 function Statement({ statement }: { statement: EscrowAccountStatement }) {
-  const { rows, yearly } = escrowRows(statement);
+  const { balances, rows, yearly } = escrowRows(statement);
   return (
     <section className="panel" aria-labelledby="escrow-heading">
       <p className="kicker">Delivered to your data vault · {longDate(statement.issued)}</p>
@@ -49,6 +49,14 @@ function Statement({ statement }: { statement: EscrowAccountStatement }) {
           </tfoot>
         </table>
       </div>
+      {balances.map((balance) => (
+        <p key={balance.name}>
+          {balance.name}: <strong>{usd(balance.amountUsd)}</strong>, two months of payments.
+        </p>
+      ))}
+      <p className="small">
+        A summary. The full statement also projects the account month by month for the year ahead.
+      </p>
     </section>
   );
 }

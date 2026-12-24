@@ -138,8 +138,8 @@ export const GRANTS: Readonly<Record<GrantCode, GrantSpec>> = Object.freeze({
     code: "G4",
     description:
       "Mortgage origination and underwriting, including a credit report from Quillon and automated underwriting by Castellan",
-    end: { daysAfterClosing: 60 },
-    endLabel: "Ends 60 days after closing (quality control)",
+    end: { daysAfterClosing: 120 },
+    endLabel: "Ends 120 days after closing (quality control)",
     name: "Mortgage application",
     permissions: [
       {

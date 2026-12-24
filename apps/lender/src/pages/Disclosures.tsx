@@ -9,7 +9,7 @@
  * Both documents are read back from Alex's drawer `mortgage/juniper/` and shown with their TRID
  * dates on the demo calendar.
  */
-import { DAY } from "@mortgage/content/mortgage/facts";
+import { CLOSING_COSTS, DAY, LOAN, LOAN_ESTIMATE } from "@mortgage/content/mortgage/facts";
 import {
   acknowledgeClosingDisclosure,
   deliverClosingDisclosure,
@@ -26,7 +26,10 @@ import { org } from "../org.ts";
 import { addressLine, type DisclosureState, loadDisclosures, refusalOf } from "../pod.ts";
 import { act, calendar, worldOn } from "../runtime.ts";
 import { usePod } from "../usePod.ts";
-import { closingDisclosureRows, type DateRow, loanEstimateRows, termRows } from "../view.ts";
+import { closingDisclosureRows, type DateRow, loanEstimateRows, termRows, usd } from "../view.ts";
+
+/** What moved between the estimate and the final figures. */
+const RECORDING_CHANGE = LOAN.closingCostsUsd - LOAN_ESTIMATE.closingCostsUsd;
 
 /** First beats in flight, so a re-render or a second mount does not deliver twice. */
 const delivering = new Map<string, Promise<void>>();
@@ -215,6 +218,21 @@ function ClosingCard({ state, reload }: { state: DisclosureState; reload: () => 
           {state.estimate === undefined ? null : (
             <Terms estimate={state.estimate} closing={closing} />
           )}
+          <p>
+            Recording fees came out {usd(RECORDING_CHANGE)} higher than the estimate: within the 10%
+            the rules allow for that group of charges. Nothing else changed.
+          </p>
+          <table className="terms">
+            <caption>What the closing costs are</caption>
+            <tbody>
+              {CLOSING_COSTS.map((cost) => (
+                <tr key={cost.name}>
+                  <th scope="row">{cost.name}</th>
+                  <td>{usd(cost.amountUsd)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           <p className="fine">
             You must have this at least three business days before closing, so the date you receive
             it matters.

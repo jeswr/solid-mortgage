@@ -134,7 +134,7 @@ test("every screen: trust banner, axe clean, no horizontal scroll at 390 px", as
   await page.setViewportSize({ height: 844, width: 390 });
   const routes: [string, RegExp][] = [
     ["./", /Drawers/],
-    ["documents", /Employment and income verification/],
+    ["documents", /Employment and income/],
     ["documents/employment-income", /Signature, issuer key, validity and status all check out/],
     ["requests", /Juniper Home Loans/],
     ["sharing", /Ledgerly Payroll/],
@@ -158,7 +158,7 @@ test("home reads the drawers from the pod", async ({ context, page }) => {
   await harness.beats(["share-employment"]);
   await page.goto("./");
   const drawers = page.locator(".drawers > li");
-  await expect(drawers.filter({ hasText: "Credentials" })).toContainText("2 items");
+  await expect(drawers.filter({ hasText: "Signed records" })).toContainText("2 items");
   await expect(drawers.filter({ hasText: "Identity" })).toContainText("1 item");
 });
 
@@ -328,7 +328,8 @@ test("step 7 declined: Juniper does not ask again by itself", async ({ context, 
   const card = page.locator("article.consent").first();
   await card.getByRole("button", { name: "Decline" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Declined" })).toBeVisible();
-  const askAgain = page.getByRole("button", { name: "Have Juniper Home Loans ask now" });
+  await expect(page.locator("section.handoff")).toContainText("You said no to Juniper Home Loans");
+  const askAgain = page.getByRole("button", { name: "Let Juniper Home Loans ask again" });
   await expect(askAgain).toBeVisible();
   await page.goto(url);
   await expect(askAgain).toBeVisible();
@@ -347,6 +348,46 @@ test("step 7 opened before there is anything to share: nobody asks by themselves
   await page.goto("requests?tour=mortgage&step=apply-consent");
   await expect(page.locator("section.handoff")).toContainText("Waiting for Juniper Home Loans");
   await expect(page.locator("article.consent")).toHaveCount(0);
+});
+
+// Alex's vault used to list the loan's papers without a way to open one.
+test("the loan's papers open from the vault, in plain words", async ({ context, page }) => {
+  test.setTimeout(600_000);
+  const harness = await openHarness(context);
+  await harness.beats(UP_TO_SERVICING);
+  await page.goto("inbox");
+  // Every delivery is listed with its page, the appraiser's report among them: its copy here keeps
+  // the appraiser's own IRI, and reading it by its address in the vault broke the whole list.
+  const appraisal = page.getByRole("link", { name: /Appraisal/ });
+  await appraisal.click();
+  await expect(page.locator("main")).toContainText("$428,000");
+  await page.goBack();
+  await page.getByRole("link", { name: /Closing Disclosure/ }).click();
+  await expect(page).toHaveURL(/papers\/mortgage\/juniper\/closing-disclosure/);
+  const paper = page.locator("main");
+  await expect(paper).toContainText("$86,350");
+  await expectAxeClean(page);
+  await expectNoSideScroll(page);
+  // And from its drawer on the home screen.
+  await page.goto("./");
+  const drawer = page.locator(".drawers details").filter({ hasText: "Mortgage" });
+  await drawer.locator("summary").first().click();
+  await drawer.getByRole("link", { name: "Settlement statement" }).click();
+  await expect(paper).toContainText("Earnest money deposit");
+  await expectAxeClean(page);
+  // The bookkeeping drawers lead to the screens that explain them, not to codes and file names.
+  await page.goto("./");
+  await page.locator(".drawers > li").first().waitFor();
+  await page.locator(".drawers details").evaluateAll((all) => {
+    for (const details of all) (details as HTMLDetailsElement).open = true;
+  });
+  await expect(page.getByRole("link", { name: "See who you share with" })).toBeVisible();
+  await expect(page.locator(".drawers")).not.toContainText(/\bG\d\b/i);
+  await expectAxeClean(page);
+  // An address that is no paper says so instead of failing.
+  await page.goto("papers/no/such-paper");
+  await expectTrust(page);
+  await expect(paper).toContainText("There is no page for that document in this vault.");
 });
 
 test("a return URL outside the site is never followed", async ({ context, page }) => {
@@ -404,6 +445,8 @@ test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Jun
   // agents catch up on every inbox message, and pod reads queue behind them for a while.
   await expect(card).toContainText("Contact details", { timeout: 90_000 });
   await expect(card).toContainText("Autopay instruction");
+  // Approving used to set up autopay without the request saying so.
+  await expect(card).toContainText("You set up autopay: $2,659.03 on the 1st of each month");
   await page.locator('[data-tour="wallet-approve-g8"]').click();
   await expect(page.getByRole("status").filter({ hasText: "Shared" })).toBeVisible({
     timeout: 90_000,
@@ -418,6 +461,7 @@ test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Jun
   await expect(juniper).toContainText("Mortgage application");
   await expect(juniper).toContainText("Castellan Housing Finance may read");
   await expect(juniper).toContainText("Active", { timeout: 60_000 });
+  await expect(juniper.locator(".consequence")).toBeVisible();
   await page.locator('[data-tour="wallet-revoke-juniper"]').click();
   await expect(juniper).toContainText("Withdrawn", { timeout: 60_000 });
   await expect(page.locator('[data-tour="wallet-revoke-juniper"]')).toHaveCount(0);
@@ -448,10 +492,12 @@ test("holders: one wallet shows Alex's, Maya's, Rosa's and Northwind's pods, eac
   expect(await harness.status("alex", "maya", "notes/repair-quote")).toBe(403);
   expect(await harness.status("maya", "alex", "credentials/")).toBe(403);
 
+  expect(await harness.write("maya", "maya", "policies/loan", "an agreement")).toBe(201);
+
   // The mortgage demo names no holder: Alex, as before, with no parameter in the address.
   await page.goto("./");
   await expect(page.locator("main")).toContainText("Alex, everything below");
-  await expect(page.locator(".drawers > li").filter({ hasText: "Credentials" })).toBeVisible();
+  await expect(page.locator(".drawers > li").filter({ hasText: "Signed records" })).toBeVisible();
   await expect(page.getByText("Signed in as Alex Rivera").first()).toBeVisible();
   expect(new URL(page.url()).searchParams.has("holder")).toBe(false);
 
@@ -461,7 +507,13 @@ test("holders: one wallet shows Alex's, Maya's, Rosa's and Northwind's pods, eac
   const drawers = page.locator(".drawers > li");
   await expect(drawers.filter({ hasText: "Notes" })).toContainText("1 item");
   await expect(drawers.filter({ hasText: "Profile" })).toBeVisible();
-  await expect(drawers.filter({ hasText: "Credentials" })).toHaveCount(0);
+  // Sharing and Requests read the mortgage, so they said Maya shared nothing while she did.
+  const agreements = drawers.filter({ hasText: "Sharing agreements" });
+  await agreements.locator("summary").click();
+  await expect(agreements.locator(".drawer-items li")).toHaveCount(1);
+  await expect(agreements.getByRole("link", { name: "See who you share with" })).toHaveCount(0);
+  await expect(page.locator(".tiles")).toHaveCount(0);
+  await expect(drawers.filter({ hasText: "Signed records" })).toHaveCount(0);
   await expect(page.getByText("Signed in as Maya Torres").first()).toBeVisible();
   await expect(page.locator('[data-tour="wallet-holder-maya"]')).toHaveAttribute(
     "aria-pressed",
@@ -492,7 +544,7 @@ test("holders: one wallet shows Alex's, Maya's, Rosa's and Northwind's pods, eac
   await expect(page.locator("main")).toContainText("Rosa, everything below");
   await page.locator('[data-tour="wallet-holder-alex"]').click();
   await expect(page.locator("main")).toContainText("Alex, everything below");
-  await expect(page.locator(".drawers > li").filter({ hasText: "Credentials" })).toBeVisible();
+  await expect(page.locator(".drawers > li").filter({ hasText: "Signed records" })).toBeVisible();
   expect(new URL(page.url()).searchParams.has("holder")).toBe(false);
 });
 

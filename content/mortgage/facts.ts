@@ -65,8 +65,8 @@ export const CREDIT = {
   consumerSummaryScore: 742,
   /** The three scores on the lender's tri-merge report. The lender uses the middle one. */
   triMerge: [
-    { score: 748, source: "Quillon Credit Bureau" },
-    { score: 742, source: "Repository B (fictional)" },
+    { score: 742, source: "Quillon Credit Bureau" },
+    { score: 748, source: "Repository B (fictional)" },
     { score: 735, source: "Repository C (fictional)" },
   ],
   totalMonthlyDebtUsd: 1180,
@@ -95,6 +95,48 @@ export const LOAN = {
   purchasePriceUsd: 425_000,
 } as const;
 
+/**
+ * What the closing costs are made of, in the order of the Closing Disclosure. They add up to
+ * `LOAN.closingCostsUsd`; `recordingFee` is the one that moved after the estimate.
+ */
+export const CLOSING_COSTS = [
+  { amountUsd: 3400, name: "Juniper's origination charges" },
+  { amountUsd: 725, name: "Appraisal, credit report and flood determination" },
+  { amountUsd: 2285, name: "Title insurance and settlement" },
+  { amountUsd: 134, name: "Recording fees" },
+  { amountUsd: 1620, name: "First year of homeowner's insurance" },
+  { amountUsd: 666, name: "Prepaid interest" },
+  { amountUsd: 1020, name: "Opening deposit in the escrow account (two months)" },
+] as const;
+
+/** The opening escrow deposit collected at closing, which moves to the new servicer. */
+export const ESCROW_OPENING_DEPOSIT_USD = 1020;
+
+/**
+ * The Loan Estimate, four weeks before closing. Recording fees came out $40 higher than estimated:
+ * inside the 10% tolerance the disclosure rule allows for that group of charges.
+ */
+const RECORDING_FEE_INCREASE_USD = 40;
+export const LOAN_ESTIMATE = {
+  cashToCloseUsd: LOAN.cashToCloseUsd - RECORDING_FEE_INCREASE_USD,
+  closingCostsUsd: LOAN.closingCostsUsd - RECORDING_FEE_INCREASE_USD,
+} as const;
+
+/** The settlement agent's escrow ledger: what came in and what went out, which must agree. */
+export const SETTLEMENT_LEDGER = {
+  disbursements: [
+    { amountUsd: 212_400, name: "Harbourline Savings: payoff of the seller's mortgage" },
+    { amountUsd: 23_800, name: "Seller's costs: commission, transfer tax and fees" },
+    { amountUsd: 188_800, name: "Jordan Whitfield: the seller's proceeds" },
+    { amountUsd: LOAN.closingCostsUsd, name: "Alex's closing costs, paid to each provider" },
+  ],
+  receipts: [
+    { amountUsd: LOAN.principalUsd, name: "Juniper Home Loans: loan funds, by wire" },
+    { amountUsd: LOAN.earnestMoneyDepositUsd, name: "Earnest money deposit, already held" },
+    { amountUsd: LOAN.cashToCloseUsd, name: "Alex Rivera: cash to close, by wire" },
+  ],
+} as const;
+
 const percent = (part: number, whole: number) => Math.round((part / whole) * 100);
 
 /** The two ratios an underwriter looks for first, from the figures above. */
@@ -117,7 +159,11 @@ export const TRANSCRIPTS = {
 } as const;
 
 /** The other lender's example quote, on the same loan, so the two can be compared. */
-export const COPPERFIELD_QUOTE = { months: 360, ratePercent: 6.75 } as const;
+export const COPPERFIELD_QUOTE = {
+  monthlyPrincipalAndInterestUsd: 2205.23,
+  months: 360,
+  ratePercent: 6.75,
+} as const;
 
 export const APPRAISAL = {
   appraisedValueUsd: 428_000,

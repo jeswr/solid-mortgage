@@ -112,17 +112,26 @@ export interface EscrowRow {
   readonly monthly: number;
 }
 
-/** The statement's line items with each one's monthly share, and the yearly total. */
+/** What the statement says the account pays out in a year; every other line is a balance. */
+const PER_YEAR = /, per year$/;
+
+/** The bills the account pays, with each one's monthly share, the yearly total, and any balance. */
 export function escrowRows(statement: EscrowAccountStatement): {
   rows: EscrowRow[];
   yearly: number;
+  balances: { name: string; amountUsd: number }[];
 } {
-  const rows = statement.lineItems.map((item) => ({
+  const items = [...statement.lineItems];
+  const bills = items.filter((item) => PER_YEAR.test(item.name));
+  const balances = items
+    .filter((item) => !PER_YEAR.test(item.name))
+    .map((item) => ({ amountUsd: item.amountUsd, name: item.name }));
+  const rows = bills.map((item) => ({
     monthly: Math.round((item.amountUsd / 12) * 100) / 100,
-    name: item.name,
+    name: item.name.replace(PER_YEAR, ""),
     yearly: item.amountUsd,
   }));
-  return { rows, yearly: rows.reduce((sum, row) => sum + row.yearly, 0) };
+  return { balances, rows, yearly: rows.reduce((sum, row) => sum + row.yearly, 0) };
 }
 
 /** True when the mandate lets Marigold collect (its payee is Marigold's WebID). */

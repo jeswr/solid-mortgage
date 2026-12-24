@@ -551,6 +551,14 @@ describe("grants are enforced by the pod", () => {
       "evidence-of-insurance",
       "loan-estimate",
       "closing-disclosure",
+      "initial-escrow-statement",
+      "score-notice",
+      "credit-report",
+      "underwriting-findings",
+      "title-commitment",
+      "purchase-confirmation",
+      "sale-notice",
+      "servicing-transfer-notice",
     ]) {
       expect(await readText(lender, file(name)), name).not.toBe("");
     }

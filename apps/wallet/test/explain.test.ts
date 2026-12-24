@@ -43,7 +43,7 @@ describe("who", () => {
 
 describe("what", () => {
   it("labels pod paths in plain words and humanises unknown ones", () => {
-    expect(labelOfPath("credentials/assets")).toBe("Asset verification");
+    expect(labelOfPath("credentials/assets")).toBe("Bank account summary");
     expect(labelOfPath("/mortgage/juniper/")).toBe("Loan documents from Juniper");
     expect(labelOfPath("mortgage/closing/settlement-statement")).toBe("Settlement statement");
   });
@@ -80,7 +80,7 @@ describe("what", () => {
     expect(sentences.map((s) => `${s.who} ${s.text}`)).toEqual([
       "Juniper Home Loans may read Identity and Property",
       "Juniper Home Loans may add and replace documents in Loan documents from Juniper",
-      "Castellan Housing Finance may read Asset verification",
+      "Castellan Housing Finance may read Bank account summary",
       "Castellan Housing Finance may read https://elsewhere.test/x",
     ]);
     expect(sentences.map((s) => s.onward)).toEqual([false, false, true, true]);

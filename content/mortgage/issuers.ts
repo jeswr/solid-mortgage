@@ -22,7 +22,7 @@ import type {
 import { sha256 } from "@mortgage/vc-kit/sha256";
 import type { Quad } from "@rdfjs/types";
 import { ORGS } from "../orgs.js";
-import { STATUS_LIST_LIFETIME_DAYS } from "./facts.js";
+import { EMPLOYMENT, STATUS_LIST_LIFETIME_DAYS } from "./facts.js";
 import { vcKit } from "./vc.js";
 import { at, podUrl, put, putResource, readText, type World, webid } from "./world.js";
 
@@ -198,10 +198,24 @@ export async function checkAtSource(
   time = "12:00",
   holder: PodOwner = holderOfPod(world, url),
 ): Promise<SourceCheck> {
+  const body = await readText(world.fetchAs(reader), url);
+  const result = await verifyCopy(world, reader, body, kind, trustedIssuers, time, holder);
+  return { body, kind, result, url };
+}
+
+/** The check itself, on a record already in hand: signature, issuer, status, dates and shape. */
+async function verifyCopy(
+  world: World,
+  reader: PodOwner,
+  body: string,
+  kind: MortgageResourceKind,
+  trustedIssuers: readonly PodOwner[],
+  time: string,
+  holder: PodOwner,
+): Promise<VerifyCredentialResult> {
   const fetcher = world.fetchAs(reader);
-  const body = await readText(fetcher, url);
   const { verifyCredential } = await vcKit();
-  const result = await verifyCredential(body, {
+  return verifyCredential(body, {
     expectShape: kind,
     expectSubject: webid(world, holder),
     now: at(world, time),
@@ -209,5 +223,39 @@ export async function checkAtSource(
     trustedIssuers: trustedIssuers.map((issuer) => webid(world, issuer)),
     webIdFetch: fetcher,
   });
-  return { body, kind, result, url };
+}
+
+export interface AlteredCheck {
+  /** Monthly income as the issuer signed it, and as the altered copy says. */
+  readonly signedUsd: number;
+  readonly alteredUsd: number;
+  readonly result: VerifyCredentialResult;
+}
+
+/**
+ * "What if someone changed the number?" Takes an income record as it was read, changes the figure
+ * in that copy, and puts the copy through the same check. Nothing is written to any vault. The
+ * new figure is one the record's shape allows, so what fails is the signature and nothing else.
+ */
+export async function checkAlteredIncome(
+  world: World,
+  reader: PodOwner,
+  original: Pick<SourceCheck, "body" | "url">,
+  alteredUsd = 9800,
+  time = "12:00",
+): Promise<AlteredCheck> {
+  const signedUsd = EMPLOYMENT.monthlyGrossIncomeUsd;
+  const body = original.body.replace(new RegExp(`\\b${signedUsd}\\b`, "g"), String(alteredUsd));
+  if (body === original.body) throw new Error("the income figure was not found in the record");
+  const holder = holderOfPod(world, original.url);
+  const result = await verifyCopy(
+    world,
+    reader,
+    body,
+    "employment-income-credential",
+    ["payroll"],
+    time,
+    holder,
+  );
+  return { alteredUsd, result, signedUsd };
 }
