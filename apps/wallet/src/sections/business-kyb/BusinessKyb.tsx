@@ -342,6 +342,8 @@ export function KybRequests() {
 interface ProveView {
   challenge?: { threshold: number };
   answered: boolean;
+  /** The question went unanswered, and Northwind let Brackenridge read the record itself. */
+  overtaken?: true;
 }
 
 async function loadProve(world: WalletWorld): Promise<ProveView> {
@@ -350,7 +352,9 @@ async function loadProve(world: WalletWorld): Promise<ProveView> {
   // Once Brackenridge has asked for K2 (or holds it), the proof has been answered.
   const k2 = (await grantRows(world)).find((row) => row.code === "K2")?.record;
   if (k2 !== undefined || (await pendingRequest(world, "K2")) !== undefined) {
-    return { answered: true };
+    const { readPreDecision } = await import("@mortgage/content/business-kyb/proof");
+    const answered = (await readPreDecision(world)) !== undefined;
+    return answered ? { answered } : { answered, overtaken: true };
   }
   const challenge = await single("challenge", () => ensureChallenge(world));
   return { answered: false, ...(challenge === undefined ? {} : { challenge }) };
@@ -456,6 +460,12 @@ export function KybProve() {
             Answered. Brackenridge has the proof and has asked to read the records.
           </p>
         ) : null}
+        {view.data?.overtaken === true ? (
+          <p className="notice" role="status" data-testid="kyb-overtaken">
+            No longer needed. Brackenridge asked to read the signed ownership record itself, which
+            names every owner.
+          </p>
+        ) : null}
         {error !== undefined ? <Problem error={error} /> : null}
         <button
           type="button"
@@ -473,7 +483,7 @@ export function KybProve() {
         <p className="small muted" role="status" data-testid="kyb-prove-status">
           {proving
             ? `${stage === undefined ? "Loading the prover" : (STAGE_WORDS[stage] ?? `Proving: ${stage.replace("share:", "")} holds at least 25%`)}. Usually under a minute.`
-            : result === undefined && view.data?.answered !== true
+            : result === undefined && view.data?.answered !== true && view.data?.overtaken !== true
               ? "Usually takes under a minute. Nothing leaves this browser until it is done."
               : null}
         </p>
@@ -491,16 +501,20 @@ function endOf(record: KybGrantRecord): string {
   return dateOnly(end !== undefined && "until" in end ? end.until : undefined);
 }
 
-/** What a bank still does once its access is withdrawn. */
-const AFTER: Record<KybGrantCode, string> = {
-  K1: "It keeps its own due diligence record, as the rules require. While Northwind banks there, it will ask for the documents instead.",
-  K2: "Northwind's application for the credit line is withdrawn. The bank keeps the records it relied on and cannot refresh them.",
-};
+/** What a bank keeps once its access is withdrawn, and what it still does. */
+function after(code: KybGrantCode, onFile: boolean): string {
+  if (code === "K1") {
+    return onFile
+      ? "It keeps its own due diligence record. From now on it asks Northwind for the documents instead."
+      : "It had not done its due diligence, so it has no record of Northwind's owners. It asks for the documents instead, or does not open the account.";
+  }
+  return `Northwind's application for the credit line is withdrawn.${onFile ? " The bank keeps the signed ownership details it relied on and cannot refresh them." : ""}`;
+}
 
 /** Step 11: Northwind's grants; withdrawing the credit application ends K2 (`kyb/sharing`). */
 export function KybSharing() {
   const grants = usePodData(async (world) => (await journey()).grantRows(world));
-  const { go, state } = useRun<{ code: KybGrantCode; status: number }>();
+  const { go, state } = useRun<{ code: KybGrantCode; onFile: boolean; status: number }>();
   const shown = grants.data?.filter((row) => row.record !== undefined) ?? [];
   return (
     <Screen title="Who has access" page="Who can read Northwind's records" back={BACK}>
@@ -542,8 +556,8 @@ export function KybSharing() {
                 disabled={state.running}
                 onClick={() =>
                   go(async (world) => {
-                    const { reread } = await (await journey()).endAccess(world, code);
-                    return { code, status: reread.status };
+                    const { onFile, reread } = await (await journey()).endAccess(world, code);
+                    return { code, onFile, status: reread.status };
                   })
                 }
               >
@@ -563,7 +577,10 @@ export function KybSharing() {
           {state.done.status !== 200 ? (
             <p>Its next read, just now, was refused by the vault.</p>
           ) : null}
-          <p>{AFTER[state.done.code]} Northwind's vault keeps the record of the withdrawal.</p>
+          <p>
+            {after(state.done.code, state.done.onFile)} Northwind's vault keeps the record of the
+            withdrawal.
+          </p>
         </div>
       ) : null}
     </Screen>

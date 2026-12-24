@@ -239,7 +239,9 @@ describe("business KYB, step by step", () => {
     const rating = (await probe(() => readRating(h.world())))?.description;
     // The review is three years off and the access one: the bank says how it bridges them.
     expect(rating).toMatch(/Next review \w+ \d+, 2029/);
-    expect(rating).toMatch(/access ends \w+ \d+, 2027: we ask Northwind to renew it each year/);
+    expect(rating).toMatch(
+      /access runs to \w+ \d+, 2027 unless Northwind ends it sooner, and we ask to renew it/,
+    );
     slices.set("due-diligence", [start, h.log.length]);
   }, 60_000);
 

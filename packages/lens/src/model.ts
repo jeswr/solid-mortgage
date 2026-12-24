@@ -767,9 +767,18 @@ export class LensModel {
     const named = this.grantInfo(e.grant);
     if (named || e.pod !== this.holder) return named;
     const found = this.agreements(e.actor.org, rec.seq).filter(
-      (info) => info.paths === undefined || info.paths.some((p) => within(podRelative(e.path), p)),
+      (info) =>
+        !this.hadEnded(info, rec.seq) &&
+        (info.paths === undefined || info.paths.some((p) => within(podRelative(e.path), p))),
     );
     return found.length === 1 ? found[0] : undefined;
+  }
+
+  /** Had the holder recorded the end of this agreement, as last given, before entry `seq`? */
+  private hadEnded(info: GrantInfo, seq: number): boolean {
+    const key = Object.entries(this.config.grants ?? {}).find(([, each]) => each === info)?.[0];
+    const end = key === undefined ? undefined : this.recordedEnd.get(key);
+    return end !== undefined && end.seq < seq && end.seq > (this.agreedAt.get(key ?? "") ?? 0);
   }
 
   /**

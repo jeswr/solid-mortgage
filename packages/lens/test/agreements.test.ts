@@ -149,6 +149,25 @@ suite("the agreement behind a request", () => {
     expect(g && names(m.agreementsNow(g))).toEqual(["the search plan"]);
   });
 
+  // A lender's quarterly read named no grant: its application's, for the same record, had run out.
+  it("is the one still in force when another for the same record has ended", () => {
+    const grants: LensConfig["grants"] = {
+      "/policies/a": { label: "the permit", paths: [A], to: "county" },
+      "/policies/b": { label: "the search plan", paths: [A], to: "county" },
+    };
+    const read = () => pod("county", "alex", A, { grant: RULE });
+    const m = lens([agree("a"), share(rules("county", A)), agree("b"), read()], { grants });
+    expect(m.grantBehind(last(m))).toBeUndefined();
+    m.push(record("a-expired"));
+    m.push(read());
+    const later = last(m);
+    expect(m.grantBehind(later)?.label).toBe("the search plan");
+    expect(examine(m).register.at(-1)?.under).toContain("the search plan");
+    // Its own end says nothing about a read made before it.
+    m.push(record("b-withdrawn"));
+    expect(m.grantBehind(later)?.label).toBe("the search plan");
+  });
+
   it("two agreements with one organisation are both listed while both are in force", () => {
     const m = lens([agree("a"), agree("b"), share(rules("county", A, B))]);
     const g = m.grant("county");

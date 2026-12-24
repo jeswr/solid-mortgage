@@ -134,16 +134,22 @@ function Covenants({ view }: { view: DealView }) {
   });
   const changed = view.desk?.before !== undefined;
   const known = new Set(over(view.desk?.before?.owners ?? []));
+  /** We never had the answer, but we have the record itself, which names every owner. */
+  const unanswered = view.pre === undefined && (sheet !== undefined || view.kept !== undefined);
   const added = changed ? over(sheet?.ownership.owners ?? []).filter((n) => !known.has(n)) : [];
   const rows: { covenant: string; basis: string; status: Status; words: string }[] = [
     {
-      basis: "Northwind's answer, checked against the register's signature before we saw the table",
+      basis: unanswered
+        ? "Ownership record, which names every owner"
+        : "Northwind's answer, checked against the register's signature before we saw the table",
       covenant: "No unnamed owner at 25% or more",
-      ...(changed
-        ? { status: "met", words: "Answered, now replaced by the new record" }
-        : proved
-          ? { status: "met", words: "Met" }
-          : { status: "pending", words: "Awaiting answer" }),
+      ...(unanswered
+        ? fromRecords("Met by the record itself")
+        : changed
+          ? { status: "met", words: "Answered, now replaced by the new record" }
+          : proved
+            ? { status: "met", words: "Met" }
+            : { status: "pending", words: "Awaiting answer" }),
     },
     {
       basis: "Ownership record, checked with the register",
@@ -242,8 +248,8 @@ function Borrower({ view }: { view: DealView }) {
               ? `Our access ended on ${dateOnly(kept.ended.issued)}, as agreed.`
               : `Northwind withdrew our access on ${dateOnly(kept.ended.issued)}.`}
           </strong>{" "}
-          We keep the records we relied on. We cannot refresh them, so this ownership may be out of
-          date. The application goes no further unless Northwind lets us read again.
+          We keep the signed ownership details we relied on. We cannot refresh them, so they may be
+          out of date. The application goes no further unless Northwind lets us read again.
         </p>
       ) : view.refused !== undefined ? (
         <p role="alert" className="alert" data-testid="lender-refused">
@@ -373,8 +379,9 @@ function Deal() {
               <h3>First answer, before we saw the ownership</h3>
               {view.pre === undefined ? (
                 <p className="muted">
-                  We have asked Northwind whether anyone it has not named owns 25% or more. No
-                  answer yet.
+                  {view.desk !== undefined || view.kept !== undefined
+                    ? "Northwind did not answer our question about unnamed owners. It let us read the signed ownership record itself instead."
+                    : "We have asked Northwind whether anyone it has not named owns 25% or more. No answer yet."}
                 </p>
               ) : (
                 <p className="note" data-testid="lender-pre-decision">

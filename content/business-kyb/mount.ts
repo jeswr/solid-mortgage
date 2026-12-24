@@ -37,7 +37,7 @@ export const BUSINESS_KYB_DRAWERS: readonly { path: string; label: string }[] = 
 
 /** The caveat under a refused read after a withdrawal (`{org}` and `{holder}` are filled in). */
 export const BUSINESS_KYB_REVOKE_CAVEAT =
-  "{org} keeps the records it relied on, as its rules require. What has ended is its access to {holder}'s vault.";
+  "{org} keeps what is already on its own file, as its rules require. What has ended is its access to {holder}'s vault.";
 
 export interface BusinessKybLensOptions {
   drawers: { path: string; label: string }[];

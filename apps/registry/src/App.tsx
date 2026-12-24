@@ -339,7 +339,7 @@ function Ownership() {
   const versions = outcome.state === "ok" ? outcome.value : undefined;
   const latest = versions?.at(-1) ?? 0;
   const owners = latest >= 2 ? OWNERS_AFTER : OWNERS_BEFORE;
-  // The sale is filed three weeks later: the tour's first visit to this page does not show it.
+  // The sale is filed later in the story: the tour's first visit to this page does not show it.
   const beforeSale =
     new URLSearchParams(globalThis.location?.search ?? "").get("step") === "ownership";
   return (

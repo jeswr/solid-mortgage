@@ -653,6 +653,8 @@ interface CovenantView {
   test?: CashFlowAssessment;
   /** When Northwind withdrew the quarterly read with the loan still open. */
   ended?: Date;
+  /** The quarter has come and Northwind never allowed the quarterly read. */
+  notAllowed?: true;
 }
 
 /** Is the visitor on the tour's quarterly step (and not looking around by themselves)? */
@@ -662,20 +664,22 @@ let arriving: Promise<unknown> | undefined;
 
 /**
  * The tour opens this page a quarter later: the calendar moves on, our 30-day access ends and the
- * bank adds its new months before anyone presses anything. Once per page.
+ * bank adds its new months before anyone presses anything. Once per page. False when Northwind has
+ * not allowed the quarterly read.
  */
-async function arriveAtQuarter(): Promise<void> {
+async function arriveAtQuarter(): Promise<boolean> {
   const steps = await journey();
-  if (!(await steps.loanIsOpen(await world()))) return;
+  if (!(await steps.loanIsOpen(await world()))) return false;
   arriving ??= (async () => steps.quarterArrives(await world(DAY.quarter)))().catch((error) => {
     arriving = undefined;
     throw error;
   });
   await arriving;
+  return true;
 }
 
 async function loadCovenants(): Promise<CovenantView> {
-  if (onQuarterStep()) await arriveAtQuarter();
+  const allowed = !onQuarterStep() || (await arriveAtQuarter());
   const here = await world();
   const { accessEndedOn, readAssessment, readCovenantTest } = await lender();
   const [origin, test, ended] = await Promise.all([
@@ -687,6 +691,7 @@ async function loadCovenants(): Promise<CovenantView> {
     ...(origin === undefined ? {} : { origin }),
     ...(test === undefined ? {} : { test }),
     ...(ended === undefined ? {} : { ended }),
+    ...(allowed ? {} : { notAllowed: true as const }),
   };
 }
 
@@ -788,8 +793,9 @@ export function LoanCovenants() {
         )}
         {test === undefined && !noLoan ? (
           <p className="muted small">
-            We read the last three months of the cash flow record, which Alder Bank keeps up to date
-            and signs. We check the signature first. Northwind prepares no certificate.
+            {view?.ended !== undefined || view?.notAllowed === true
+              ? "Northwind does not let us read its cash flow each quarter. We test this quarter from its signed certificate, which this demo does not show."
+              : "We read the last three months of the cash flow record, which Alder Bank keeps up to date and signs. We check the signature first. Northwind prepares no certificate."}
           </p>
         ) : null}
         {result === undefined ? null : <MonthsTested rows={result.months} />}
@@ -832,7 +838,7 @@ export function LoanCovenants() {
           refused={
             view?.ended === undefined
               ? `We have no permission to read its cash flow each quarter. ${CERTIFICATE}`
-              : "Test this quarter from Northwind's compliance certificate."
+              : "We test this quarter from Northwind's signed certificate, which this demo does not show."
           }
         />
         {reread === undefined ? null : reread === 200 ? (

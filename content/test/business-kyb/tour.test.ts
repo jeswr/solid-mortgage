@@ -63,6 +63,13 @@ describe("the business KYB tour", () => {
     expect(dayOfStep("nope")).toBeUndefined();
   });
 
+  // It said "three weeks later", which was 17 days. A date would go wrong as the calendar moves on.
+  test("the sale comes as many days after the credit line as its step says", () => {
+    const body = TOUR.find((step) => step.id === "ownership-change")?.body;
+    expect(body).toContain("It is 17 days later");
+    expect(DAY.sale - DAY.credit).toBe(17);
+  });
+
   test("each step opens with what to press, in plain words, for the phone's two-line card", () => {
     for (const step of TOUR) {
       const first = step.body.split(/(?<=[.?]) /)[0] ?? "";
