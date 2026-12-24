@@ -853,6 +853,7 @@ export class LensModel {
    */
   notShared(): PartyView[] {
     const there = new Set<string>();
+    const reserved = new Set<string>();
     const parties = new Map(
       this.orgs().map((org) => [
         org.key,
@@ -895,8 +896,11 @@ export class LensModel {
       if (issuer !== undefined) parties.get(issuer)?.signed.add(path);
       if (entry.kind === "read") party?.read.add(path);
       else if (entry.kind === "write" || entry.kind === "delete") party?.wrote.add(path);
+      // A place made ready for a record is not one yet, though its owner may have looked there.
+      if (entry.kind === "write" && this.isSetUp(rec)) reserved.add(path);
+      else if (entry.kind === "write") reserved.delete(path);
       if (entry.kind === "delete") there.delete(path);
-      else if (entry.kind === "read" || (entry.kind === "write" && !this.isSetUp(rec)))
+      else if ((entry.kind === "read" || entry.kind === "write") && !reserved.has(path))
         there.add(path);
     }
     const names = (paths: Iterable<string>) => this.countNames(paths);

@@ -434,8 +434,8 @@ Zones, top to bottom:
    - *This step*: the entries for the current step in plain English ("Juniper read Employment and income · allowed by
      G4 · mortgage origination · until 60 days after closing").
    - *Grants*: a table of who, what, purpose, until, state; each row links to the wallet's Sharing screen.
-   - *Not shared*: a running list per organisation of what it saw and what it did not ("Plumbline saw: property,
-     contract. Did not see: income, assets, credit"), computed from the events against the pod's drawers.
+   - *Not shared*: per organisation, what it read, wrote or signed, and which records it did not open, by record name,
+     computed from the events. A record is listed once someone has opened or written it.
    - *Raw*: method, path, status, the ACL diff, and the resource as Turtle, for technical viewers.
 
 Clicking any entry or drawer opens a resource card: path, type (the FIBO or schema.org class, linked), who can read it
@@ -667,7 +667,7 @@ export const STEPS: DemoSteps = {
 - *Afterwards.* The engine saves after each step, then loads the current step's page again, so pages need no code of their own to catch up. If a step fails, the tour stops on that step and its card asks the visitor to do it by hand.
 - *Tests.* The demo's journey test does each step with `playStep(STEPS, id, world)` and ends by playing every step again, which must change nothing. `content/test/steps.test.ts` checks ids, order, days and `DOABLE`. `e2e/no-dead-ends.spec.ts` picks up every demo whose table has entries.
 
-The mortgage keeps its own runner (`content/mortgage/`) and does not offer this yet.
+The mortgage keeps its own runner (`stepRunner` in `content/mortgage/browser.ts`), which each app that opens its tour passes to `mortgageTour()`. It offers every step the runner knows except those in `NOT_RELIED_ON` (`content/mortgage/mount.ts`), which nothing later needs.
 
 ### d.7 Demo calendar
 

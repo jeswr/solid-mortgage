@@ -42,7 +42,8 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
   the page is hidden. `flush()` draws what is pending now.
 - `setStep(step | null)`, `setSteps(outline)`, `setMode("guided" | "free" | "present")`,
   `setEnd(end | null)` (the card after the last step: `{ title, body, links }`, with facts
-  counted from the log; the first link is the main one), `focusEnd()`,
+  counted from the log; the first link is the main one), `setUnderWay({ href } | null)` (another
+  demo is under way), `focusEnd()`, `focusNext()`, `focusStep()`,
   `view("step" | "grants" | "not-shared" | "raw" | "ledger" | "examiner")`, `collapsed`,
   `totals()`, `flush()`; `ledgerOptions` (illustrative comparison, calls to action, restart,
   `compliance`). `view("examiner")` opens the ledger on its examiner tab; with `ledgerHref` it
@@ -54,6 +55,11 @@ const stop = onEvent((entry) => lens.push(entry), { replay: true });
   peek below that, `layout="window"` for pop-out. Escape collapses it; it never traps focus.
 
 ## What shows, and what is under "Show the detail"
+
+On a phone, the collapsed bar shows the step's text cut to three lines, and under it, never cut, what
+to press. In the log, the holder's own reads and the organisations' own files and set-up are each
+folded into one line with a count. "Not shared" lists records by name: what each party read, wrote,
+signed, was refused and did not open.
 
 By default the Lens shows the step (title, text, buttons), then one line under "What Solid does
 here": the step's headline. An expected refusal is added there in a sentence, with the caveat on

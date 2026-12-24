@@ -208,6 +208,20 @@ describe("what each organisation did with the records", () => {
     expect(of("insurer")?.signed).toHaveLength(1);
   });
 
+  // "Did not open: Permit", two steps before there was one.
+  it("does not name a record before anyone has written it", () => {
+    const empty = { resource: { types: [] } as unknown as PodEntry["resource"] };
+    const made = [
+      write("alex", "alex", "/permits/one", empty),
+      entry("alex", "alex", "/permits/one"),
+      entry("county", "alex", "/certificates/first-aid"),
+      entry("bank", "alex", "/certificates/first-aid"),
+    ];
+    expect(model(...made)("bank")?.notOpened).toEqual([]);
+    const of = model(...made, write("county", "alex", "/permits/one"));
+    expect(of("bank")?.notOpened).toHaveLength(1);
+  });
+
   it("does not count a refused request as reading", () => {
     const of = model(
       write("payroll", "alex", "/certificates/first-aid"),
