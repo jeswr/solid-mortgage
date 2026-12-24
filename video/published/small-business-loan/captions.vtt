@@ -1,15 +1,15 @@
 WEBVTT
 
 1
-00:00:00.351 --> 00:00:07.142
+00:00:00.351 --> 00:00:07.143
 To get a loan, a small business exports a year of bank statements, and somebody at the bank types them into a spreadsheet.
 
 2
-00:00:07.994 --> 00:00:12.626
+00:00:07.994 --> 00:00:12.625
 Northwind Logistics wants a hundred and fifty thousand dollars for two trucks.
 
 3
-00:00:12.626 --> 00:00:21.473
+00:00:12.625 --> 00:00:21.473
 It keeps its records in a data vault built on Solid, an open web standard, and the business register's signed record of who owns it is already there.
 
 4
@@ -69,11 +69,11 @@ Instead, Jordan lets the bank read the cash flow for as long as the loan is open
 Three months later, the new figures are already there.
 
 18
-00:01:22.300 --> 00:01:25.221
+00:01:22.300 --> 00:01:25.222
 The bank runs its test, and both conditions are met.
 
 19
-00:01:26.071 --> 00:01:30.728
+00:01:26.072 --> 00:01:30.728
 Two years on, the loan's paid off early and Jordan ends the access.
 
 20
@@ -89,5 +89,5 @@ You get figures straight from the borrower's bank.
 Northwind has no certificate to prepare, and it can see the one lender that read its records.
 
 23
-00:01:43.472 --> 00:01:47.730
+00:01:43.474 --> 00:01:47.732
 If you'd like to work on this with us, come and join the Community of Practice.

@@ -9,43 +9,43 @@ Before you open an account for a company, you need to know who really owns it.
 So you send a form, and you chase the paperwork.
 
 3
-00:00:07.471 --> 00:00:09.345
+00:00:07.472 --> 00:00:09.346
 The next bank does it all again.
 
 4
-00:00:09.345 --> 00:00:13.035
+00:00:09.346 --> 00:00:13.036
 If an owner sells up, you might not hear until the next review.
 
 5
-00:00:13.885 --> 00:00:18.390
+00:00:13.886 --> 00:00:18.391
 Northwind, a small freight company, keeps its records in a data vault.
 
 6
-00:00:18.390 --> 00:00:22.767
+00:00:18.391 --> 00:00:22.767
 That's a private store online, built on Solid, an open web standard.
 
 7
-00:00:23.617 --> 00:00:28.554
+00:00:23.617 --> 00:00:28.555
 The business register signs a record of who the company is, and another of who can sign for it.
 
 8
-00:00:29.404 --> 00:00:34.331
+00:00:29.405 --> 00:00:34.331
 It signs the ownership too, which registers don't usually do, so that's our assumption.
 
 9
-00:00:34.331 --> 00:00:37.162
+00:00:34.331 --> 00:00:37.163
 Two of these four people hold more than a quarter.
 
 10
-00:00:38.012 --> 00:00:44.360
+00:00:38.013 --> 00:00:44.361
 Alder Bank asks to read the records, and Jordan, who runs Northwind, agrees.
 
 11
-00:00:45.210 --> 00:00:50.782
+00:00:45.211 --> 00:00:50.783
 At the bank, Ruth checks each record with the register, and the account's open.
 
 12
-00:00:50.782 --> 00:00:53.674
+00:00:50.783 --> 00:00:53.674
 Nobody at Northwind has uploaded a thing.
 
 13
@@ -53,57 +53,57 @@ Nobody at Northwind has uploaded a thing.
 Next, Northwind wants a credit line from a second bank, Brackenridge.
 
 14
-00:00:58.390 --> 00:01:02.256
+00:00:58.390 --> 00:01:02.257
 Its first question is whether there's a big owner nobody's mentioned.
 
 15
-00:01:03.109 --> 00:01:05.817
+00:01:03.107 --> 00:01:05.815
 Northwind answers with a mathematical proof.
 
 16
-00:01:05.817 --> 00:01:11.294
+00:01:05.815 --> 00:01:11.292
 The bank learns that Jordan and Priya each hold at least a quarter, and nobody else does.
 
 17
-00:01:11.294 --> 00:01:13.140
+00:01:11.292 --> 00:01:13.138
 It isn't told the percentages.
 
 18
-00:01:14.790 --> 00:01:17.703
+00:01:14.788 --> 00:01:17.701
 Brackenridge gets to read the records as well.
 
 19
-00:01:17.703 --> 00:01:23.149
+00:01:17.701 --> 00:01:23.148
 Then one of the owners sells his share to Jordan, and the register signs a new record.
 
 20
-00:01:23.999 --> 00:01:26.108
+00:01:23.998 --> 00:01:26.106
 Now look at Brackenridge's file.
 
 21
-00:01:26.108 --> 00:01:29.205
+00:01:26.106 --> 00:01:29.203
 Jordan's gone from forty-two per cent to sixty.
 
 22
-00:01:29.205 --> 00:01:34.213
+00:01:29.203 --> 00:01:34.211
 Alder Bank has the change too, and neither bank had to ask Northwind for it.
 
 23
-00:01:35.063 --> 00:01:38.995
+00:01:35.061 --> 00:01:38.993
 When Northwind leaves Alder Bank, the bank's next read is refused.
 
 24
-00:01:38.995 --> 00:01:43.344
+00:01:38.993 --> 00:01:43.342
 It keeps the due diligence record the law asks for, and sees nothing new.
 
 25
-00:01:44.194 --> 00:01:46.475
+00:01:44.192 --> 00:01:46.473
 Northwind looks after one set of records.
 
 26
-00:01:46.475 --> 00:01:51.926
+00:01:46.473 --> 00:01:51.924
 Your team hears about a change of ownership when it happens, and can show an examiner how it knew.
 
 27
-00:01:52.778 --> 00:01:59.126
+00:01:52.775 --> 00:01:59.123
 If your organisation issues this sort of record, or relies on it, come and join the Community of Practice.
