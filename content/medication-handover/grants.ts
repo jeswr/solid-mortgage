@@ -532,9 +532,17 @@ export const approveMedGrants = locked(async function approveMedGrants(
     }
     const request = requests.find((candidate) => candidate.grantCode === code);
     const agreement = await writeAgreement(world, code, time, request?.value);
+    // Given again after a withdrawal: the new record must be the later one, or the grant stays ended.
+    const since = before.find((record) => record.policy === policy)?.since;
     await putResource(
       rosa,
-      consentFor(world, { agreement, code, policy }, DPV.ConsentGiven, "given", time),
+      consentFor(
+        world,
+        { agreement, code, policy, ...(since === undefined ? {} : { since }) },
+        DPV.ConsentGiven,
+        "given",
+        time,
+      ),
     );
     given.push({ agreement, code });
   }

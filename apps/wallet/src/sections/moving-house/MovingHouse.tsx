@@ -550,6 +550,12 @@ export function MovingSharing() {
   const grants = usePodData(loadGrants);
   const { go, state } = useRun();
   const shown = grants.data?.filter((row) => row.state !== "none") ?? [];
+  // Six cards look alike and the bank's is not the first: the step that ends its access goes to it.
+  const bank = useRef<HTMLLIElement>(null);
+  const seekBank = useTourStep() === "revoke-bank" && shown.length > 0;
+  useEffect(() => {
+    if (seekBank) bank.current?.scrollIntoView({ block: "center" });
+  }, [seekBank]);
   return (
     <Screen title="Who can read it" page="Who can read your address" back={BACK}>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
@@ -564,7 +570,12 @@ export function MovingSharing() {
       ) : null}
       <ul className="mh-list">
         {shown.map((row) => (
-          <li key={row.holder} className="card" data-testid={`mh-grant-${row.holder}`}>
+          <li
+            key={row.holder}
+            ref={row.holder === "bank" ? bank : undefined}
+            className="card"
+            data-testid={`mh-grant-${row.holder}`}
+          >
             <HolderLine holder={row.holder} />
             {row.state === "active" ? (
               <p className="small">Can read your address, until you withdraw it.</p>
@@ -575,13 +586,24 @@ export function MovingSharing() {
                   Your vault no longer answers {ORGS[row.holder].organisation}. It keeps the address
                   it already read, but will not get your next change.
                 </p>
+                <button
+                  type="button"
+                  className="button"
+                  disabled={state.running}
+                  onClick={() =>
+                    go(row.holder, async (world) => {
+                      await (await journey()).approveWhoShouldKnow(world, [row.holder]);
+                    })
+                  }
+                >
+                  Share again with {nameOf(row.holder)}
+                </button>
               </div>
             )}
             {row.state === "active" ? (
               <button
                 type="button"
                 className="button revoke"
-                aria-label={`Withdraw access: ${ORGS[row.holder].organisation}`}
                 data-tour={row.holder === "bank" ? "wallet-mh-revoke-bank" : undefined}
                 disabled={state.running}
                 onClick={() =>
@@ -590,7 +612,7 @@ export function MovingSharing() {
                   )
                 }
               >
-                Withdraw access
+                Withdraw {nameOf(row.holder)}
               </button>
             ) : null}
           </li>

@@ -12,6 +12,7 @@ import { completesStep, matchesExpectation } from "../../../packages/tour/src/ma
 import { dispensingChecks } from "../../medication-handover/checks.js";
 import { DAY, HOLDER, NOT_CLINICAL } from "../../medication-handover/facts.js";
 import {
+  approveMedGrants,
   medGrants,
   PATHS,
   pendingRequests,
@@ -401,6 +402,14 @@ describe("medication handover, step by step", () => {
     for (const id of Object.keys(STEPS.steps)) await play(id);
     await h.runner.idle();
     expect(podEntries(start).filter((e) => e.kind !== "read")).toEqual([]);
+  });
+
+  // The new consent record was older than the withdrawal, so Approve did nothing.
+  test("Alex's access can be given back after Rosa has withdrawn it", async () => {
+    await withdrawMedGrant(h.world(), "M4", "10:15");
+    expect(await statusOf(h.host.fetchAs("alex"), allergyUrl(h.world()))).toBe(403);
+    await approveMedGrants(h.world(DAY.discharge), ["M4"], "14:30");
+    expect(await statusOf(h.host.fetchAs("alex"), allergyUrl(h.world()))).toBe(200);
   });
 });
 

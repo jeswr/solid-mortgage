@@ -198,7 +198,15 @@ export const approveHolders = locked(async function approveHolders(
       }),
     );
     const agreement = new AccessAgreement(policy, await readDataset(alex, policy), DataFactory);
-    await writeConsent(world, { agreement, code, policy }, DPV.ConsentGiven, "given", time);
+    // Shared again after a withdrawal: the new record must be the later one, or the grant stays ended.
+    const since = before.find((record) => record.policy === policy)?.since;
+    await writeConsent(
+      world,
+      { agreement, code, policy, ...(since === undefined ? {} : { since }) },
+      DPV.ConsentGiven,
+      "given",
+      time,
+    );
     added.push({ agreement, code, policy });
   }
   const acls = await syncAcls(world, notYetInForce(before, again), await grantRecords(world));

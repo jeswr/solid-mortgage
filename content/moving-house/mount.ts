@@ -87,7 +87,7 @@ const END: TourEnd = tourEnd(
   "moving-house",
   "wallet",
   "One change of address, and no forms to key in",
-  "Five organisations read the correction from the same record, each keeping its own customer file. Alder Bank, whose access had ended, was refused and marked its copy out of date.",
+  "Every organisation with access read the correction from the same record, and keeps its own customer file. Alder Bank, whose access had ended, was refused and marked its copy out of date.",
 );
 
 /**

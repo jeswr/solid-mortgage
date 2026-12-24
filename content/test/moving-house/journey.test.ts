@@ -12,7 +12,7 @@ import { completesStep, matchesExpectation } from "../../../packages/tour/src/ma
 import { podUrl, readText, statusOf } from "../../mortgage/world.js";
 import { AddressRecord } from "../../moving-house/address.js";
 import { DAY, NEW_ADDRESS, NEW_ADDRESS_AS_SAVED, OLD_ADDRESS } from "../../moving-house/facts.js";
-import { addressUrl, HOLDERS, holderGrants } from "../../moving-house/grants.js";
+import { addressUrl, codeOf, HOLDERS, holderGrants } from "../../moving-house/grants.js";
 import {
   COPY_PATHS,
   FIRST_HEARD,
@@ -22,10 +22,12 @@ import {
 } from "../../moving-house/holders.js";
 import { issuedVersions, licenceUrl, readIssuance } from "../../moving-house/issuer.js";
 import {
+  approveWhoShouldKnow,
   holderLooks,
   openAddress,
   stateLooks,
   stateUpdatesLicence,
+  withdrawAddressGrant,
 } from "../../moving-house/journey.js";
 import { changeReach, movingHouseTotals } from "../../moving-house/ledger.js";
 import { STEPS } from "../../moving-house/steps.js";
@@ -343,4 +345,24 @@ describe("moving house, step by step", () => {
     const changes = h.log.slice(start).filter((e) => e.source === "pod" && e.kind !== "read");
     expect(changes).toEqual([]);
   });
+
+  // Sharing again wrote a consent record older than the withdrawal, so the grant stayed ended.
+  test("access ended by mistake can be given back, and a copy that went stale is read again", async () => {
+    for (const holder of ["county", "bank"] as const) {
+      if (holder === "county") await withdrawAddressGrant(h.world(), holder);
+      const stateOf = async () =>
+        (await holderGrants(h.world())).find((record) => record.code === codeOf(holder))?.state;
+      expect(await stateOf()).toBe("revoked");
+      await approveWhoShouldKnow(h.world(), [holder]);
+      await h.runner.idle();
+      expect(await stateOf(), holder).toBe("active");
+      expect(await statusOf(h.host.fetchAs(holder), addressUrl(h.world())), holder).toBe(200);
+      const copy = await readCopy(h.world(), holder);
+      expect(copy?.address).toEqual(NEW_ADDRESS);
+      expect(copy?.invalidatedAt).toBeUndefined();
+    }
+    await withdrawAddressGrant(h.world(), "county");
+    expect(await statusOf(h.host.fetchAs("county"), addressUrl(h.world()))).toBe(403);
+    expect(h.errors).toEqual([]);
+  }, 60_000);
 });
