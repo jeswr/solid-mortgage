@@ -45,7 +45,7 @@ import { createDemoCalendar, type DemoCalendar } from "@mortgage/demo-kit/calend
 import type { AppNote } from "@mortgage/demo-kit/contracts";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import type { KeyPair } from "@mortgage/vc-kit";
-import { SKIPPED_IN_CATCH_UP } from "./catch-up.js";
+import { beatsBefore, SKIPPED_IN_CATCH_UP } from "./catch-up.js";
 import { keyId } from "./issuers.js";
 import { firstRun, seedRequests } from "./seed.js";
 import { podUrl, type World } from "./world.js";
@@ -270,6 +270,40 @@ export function createBrowserWorld(options: BrowserWorldOptions): World {
     }),
   };
   return world;
+}
+
+/** What free play's catch-up needs from the pod runtime. */
+export interface CatchUpRuntime {
+  readonly actsAs: PodOwner;
+  readonly podFetch: typeof fetch;
+  note(note: AppNote): void;
+  ready(): Promise<{ dayOne: string }>;
+  resetDemo(): Promise<unknown>;
+  setDay(day: number): Promise<unknown>;
+}
+
+/** The options of `createCatchUp` (`@mortgage/demo-kit/react`) for the mortgage journey. */
+export function mortgageCatchUp({
+  actsAs,
+  podFetch,
+  note,
+  ready,
+  resetDemo,
+  setDay,
+}: CatchUpRuntime) {
+  return {
+    async beatsBefore(step: string) {
+      return (await beatsBefore(step)).map((beat) => ({
+        name: beat.name,
+        async run() {
+          const { dayOne } = await ready();
+          await setDay(beat.day);
+          return beat.run(createBrowserWorld({ actsAs, day: beat.day, dayOne, note, podFetch }));
+        },
+      }));
+    },
+    reset: resetDemo,
+  };
 }
 
 /** What an agent handler's context (`@mortgage/pod-runtime/agents`) offers, structurally. */

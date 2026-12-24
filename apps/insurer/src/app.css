@@ -334,3 +334,21 @@ a {
   color: var(--ink-soft);
   font-size: 0.85rem;
 }
+
+/* Free play: the offer to run the earlier steps. */
+.catch-up {
+  background: var(--sun-soft);
+  border-radius: var(--radius-card);
+  padding: 1.25rem 1.5rem;
+  margin: 1.25rem 0;
+}
+.catch-up h2 {
+  margin-top: 0;
+  font-size: 1.15rem;
+}
+.catch-up .muted {
+  color: var(--ink-soft);
+}
+.catch-up .failure {
+  color: var(--refusal);
+}

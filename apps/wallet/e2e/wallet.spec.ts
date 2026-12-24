@@ -605,3 +605,15 @@ test("a link to another demo's page is a full page load, for that demo's own hol
   await expect(page.getByText("Signed in as Maya Torres").first()).toBeVisible();
   await expect(page).not.toHaveURL(/holder=/);
 });
+
+// Prove told Alex to "ask the issuer" and gave no way to do it.
+test("Prove links each missing record to the company that signs it", async ({ page }) => {
+  await page.goto("./prove");
+  await expect(page.getByRole("link", { name: "get it from Ledgerly Payroll" })).toHaveAttribute(
+    "href",
+    /\/payroll\/share/,
+  );
+  await expect(
+    page.getByRole("link", { name: "get it from Quillon Credit Bureau" }),
+  ).toHaveAttribute("href", /\/bureau\/summary/);
+});
