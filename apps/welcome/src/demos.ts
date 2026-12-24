@@ -315,7 +315,7 @@ export const DEMOS: readonly Demo[] = [
     framing: {
       label: "An idealised future flow",
       onCard: true,
-      text: "No single organisation could run this today: it needs hospitals, pharmacies and practices to agree to read and write one record the patient holds, and the rules to allow it. It shows where Solid could lead, not a near-term project. The list itself is made of HL7 FHIR records (MedicationStatement, AllergyIntolerance and MedicationDispense), a format US hospital record systems already exchange.",
+      text: "No single organisation could run this today: it needs hospitals, pharmacies and practices to agree to read and write one record the patient holds, and the rules to allow it. It shows where Solid could lead, not a near-term project. The list itself is made of HL7 FHIR release 5 records (MedicationStatement, AllergyIntolerance and MedicationDispense). US hospital systems mostly exchange release 4, so a real one would need a mapping.",
     },
     durationSeconds: 117,
     status: "live",

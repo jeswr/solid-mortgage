@@ -146,10 +146,10 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     ],
     sources: [CIP_RULE],
     see: {
-      app: "wallet",
+      app: "bank",
       demo: "business-kyb",
-      label: "each due diligence duty beside the log entries that show it was met",
-      path: "kyb/ledger",
+      label: "each due diligence duty beside the log entries that support it, and one still open",
+      path: "kyb/examiner",
       step: "examiner",
     },
   },
@@ -402,7 +402,7 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "evidence",
       question: "What do we keep as evidence?",
       answer:
-        "Wrenfield copies the estimate when it approves it, and the accident report, photos, damage report and invoice when it settles. Until then it has only its own log, so a real insurer would want its copies sooner.",
+        "Wrenfield files the report, photos and other driver's details when it reads them, the estimate when it approves it, and the damage report and invoice when it settles. If the customer changes the report later, the claims desk says so and keeps the version it read.",
     },
     {
       id: "claims-system",
@@ -466,13 +466,13 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "company-leaves",
-      question: "What do we still have when the company leaves?",
+      question: "What do we still have when the company ends our access?",
       answer:
-        "The due diligence record you must keep. Alder's next read of the vault is refused, so it sees nothing new.",
+        "The records you relied on, which you must keep. When Northwind drops the credit line, Brackenridge's next read is refused, so it sees nothing new.",
       see: {
         app: "wallet",
         demo: "business-kyb",
-        label: "closing the account",
+        label: "withdrawing from the credit line",
         path: "kyb/sharing",
         step: "revoke",
       },
@@ -517,13 +517,13 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "ends-early",
       question: "What if the borrower ends our access before the loan is repaid?",
       answer:
-        "Not shown. The vault would refuse your next quarterly read, so your loan agreement would have to say what happens then, as it does for a late certificate.",
+        "You can try it at step 7: withdraw the quarterly read in Northwind's vault. Your next read is refused, and in this story the loan agreement then asks Northwind for a signed certificate each quarter. A real agreement would have to say so.",
     },
     {
       id: "from-the-bank",
       question: "How do we know the cash flow came from the bank?",
       answer:
-        "Brackenridge checks that the record names Alder Bank as its writer and that deposits fit the state's signed turnover band. The record itself is not signed, which a real pilot should change.",
+        "Alder Bank signs it. Brackenridge checks the signature, that Alder has not withdrawn that version, and that deposits fit the state's signed turnover band.",
       see: {
         app: "business-lender",
         demo: "small-business-loan",
