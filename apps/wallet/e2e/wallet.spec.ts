@@ -134,7 +134,7 @@ test("every screen: trust banner, axe clean, no horizontal scroll at 390 px", as
   await page.setViewportSize({ height: 844, width: 390 });
   const routes: [string, RegExp][] = [
     ["./", /Drawers/],
-    ["documents", /Employment and income verification/],
+    ["documents", /Employment and income/],
     ["documents/employment-income", /Signature, issuer key, validity and status all check out/],
     ["requests", /Juniper Home Loans/],
     ["sharing", /Ledgerly Payroll/],
@@ -328,7 +328,7 @@ test("step 7 declined: Juniper does not ask again by itself", async ({ context, 
   const card = page.locator("article.consent").first();
   await card.getByRole("button", { name: "Decline" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Declined" })).toBeVisible();
-  const askAgain = page.getByRole("button", { name: "Have Juniper Home Loans ask now" });
+  const askAgain = page.getByRole("button", { name: "Let Juniper Home Loans ask again" });
   await expect(askAgain).toBeVisible();
   await page.goto(url);
   await expect(askAgain).toBeVisible();

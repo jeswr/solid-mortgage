@@ -42,7 +42,8 @@ import {
   TermWrapper,
 } from "@rdfjs/wrapper";
 import { DataFactory } from "n3";
-import { labelOfPath } from "./explain.ts";
+import { labelOfPath, listOf, usd } from "./explain.ts";
+import { isPaper, readPaper } from "./papers.ts";
 import type { WalletWorld as World } from "./runtime.tsx";
 
 /** The root of the shown holder's pod. */
@@ -70,7 +71,37 @@ export interface Drawer {
   readonly label: string;
   /** Resources in the drawer, counting the members of its sub-containers. */
   readonly count: number;
-  readonly subfolders: readonly { path: string; label: string; count: number }[];
+  /** What is in the drawer itself, not in its sub-containers. */
+  readonly items: readonly DrawerItem[];
+  readonly subfolders: readonly {
+    path: string;
+    label: string;
+    count: number;
+    items: readonly DrawerItem[];
+  }[];
+}
+
+export interface DrawerItem {
+  readonly path: string;
+  readonly label: string;
+  /** The wallet's page for it, if it has one. */
+  readonly href: string | undefined;
+}
+
+/** The signed records with a page under Documents, by path (content/mortgage/journey.ts). */
+const SIGNED: Readonly<Record<string, CredentialName>> = {
+  "credentials/assets": "assets",
+  "credentials/credit-summary": "credit-summary",
+  "credentials/employment-income": "employment-income",
+  "identity/identity-credential": "identity",
+  "insurance/evidence-of-insurance": "evidence-of-insurance",
+};
+
+/** Where in the wallet a document is read: its signed-record page, or its page as a paper. */
+function pageOf(path: string): string | undefined {
+  if (isPaper(path)) return `/papers/${path}`;
+  const name = SIGNED[path];
+  return name === undefined ? undefined : `/documents/${name}`;
 }
 
 /** The pod's top-level containers and how many documents each holds. */
@@ -80,20 +111,32 @@ export async function readDrawers(world: World): Promise<Drawer[]> {
   for (const url of await membersOf(alex, holderRoot(world))) {
     if (!url.endsWith("/")) continue;
     const members = await membersOf(alex, url);
+    const itemOf = (member: string): DrawerItem => {
+      const path = pathOf(world, member);
+      return { href: pageOf(path), label: labelOfPath(path), path };
+    };
+    const items: DrawerItem[] = [];
     const subfolders = [];
     let count = 0;
     for (const member of members) {
       if (!member.endsWith("/")) {
         count += 1;
+        items.push(itemOf(member));
         continue;
       }
-      const inner = (await membersOf(alex, member)).length;
-      count += inner;
+      const inner: string[] = [];
+      await walk(world, member, inner);
+      count += inner.length;
       const path = pathOf(world, member);
-      subfolders.push({ count: inner, label: labelOfPath(path), path });
+      subfolders.push({
+        count: inner.length,
+        items: inner.map(itemOf),
+        label: labelOfPath(path),
+        path,
+      });
     }
     const path = pathOf(world, url);
-    drawers.push({ count, label: labelOfPath(path), path, subfolders });
+    drawers.push({ count, items, label: labelOfPath(path), path, subfolders });
   }
   return drawers;
 }
@@ -162,7 +205,6 @@ function statusListOf(url: string, dataset: DatasetCore): string | undefined {
   return undefined;
 }
 
-const usd = (amount: number) => `$${amount.toLocaleString("en-US")}`;
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
 function summaryOf(credential: CredentialResource): string {
@@ -172,11 +214,20 @@ function summaryOf(credential: CredentialResource): string {
       return `${subject.jobTitle}, ${usd(subject.monthlyGrossIncomeUsd)} a month before tax`;
     }
     if (credential instanceof CreditScoreCredential) {
-      return `Credit score ${credential.credentialSubject.creditScoreValue}`;
+      const subject = credential.credentialSubject;
+      return `Credit score ${subject.creditScoreValue}, debt payments ${usd(subject.totalMonthlyDebtUsd)} a month`;
     }
     if (credential instanceof AssetCredential) {
       const accounts = [...credential.credentialSubject.accounts];
-      return `${accounts.length} account${accounts.length === 1 ? "" : "s"} summarised`;
+      const line = listOf(
+        accounts
+          .map(
+            (account) =>
+              `account ending ${account.accountLast4}: ${usd(account.accountAmount.amountValue)}`,
+          )
+          .sort(),
+      );
+      return line.charAt(0).toUpperCase() + line.slice(1);
     }
     if (credential instanceof IdentityCredential) {
       const subject = credential.credentialSubject;
@@ -368,6 +419,8 @@ export interface DeliveredItem {
   readonly description: string | undefined;
   readonly from: string | undefined;
   readonly issued: Date | undefined;
+  /** The wallet's page for it, if it has one. */
+  readonly href: string | undefined;
 }
 
 /** The drawers organisations deliver documents into. */
@@ -397,8 +450,21 @@ export async function readDelivered(world: World): Promise<DeliveredItem[]> {
   }
   const items: DeliveredItem[] = [];
   for (const url of urls) {
-    const node = new DeliveredNode(url, await readDataset(fetcher(world), url), DataFactory);
     const path = pathOf(world, url);
+    if (isPaper(path)) {
+      const paper = await readPaper(world, path);
+      items.push({
+        description: paper.note,
+        from: paper.from,
+        href: pageOf(path),
+        issued: paper.issued,
+        name: paper.title,
+        path,
+        url,
+      });
+      continue;
+    }
+    const node = new DeliveredNode(url, await readDataset(fetcher(world), url), DataFactory);
     let issued: Date | undefined;
     try {
       issued = node.issued;
@@ -408,6 +474,7 @@ export async function readDelivered(world: World): Promise<DeliveredItem[]> {
     items.push({
       description: node.description,
       from: node.creator,
+      href: undefined,
       issued,
       name: node.name ?? labelOfPath(path),
       path,

@@ -3,20 +3,13 @@ import { Link } from "wouter";
 import { Screen } from "../App.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Empty, Field, Loading, OrgBadge, Problem } from "../components/ui.tsx";
-import { nameOfWebid } from "../explain.ts";
-import { type CredentialCard, isoDay, readCredentials } from "../pod-data.ts";
-import { usePodData, useWallet } from "../runtime.tsx";
-
-function useDayLabel() {
-  const { world } = useWallet();
-  const calendar = world().calendar;
-  return (date: Date) => calendar.label(calendar.dayOf(isoDay(date)));
-}
+import { longDate, nameOfWebid } from "../explain.ts";
+import { type CredentialCard, readCredentials } from "../pod-data.ts";
+import { usePodData } from "../runtime.tsx";
 
 /** Documents: the signed credentials in the pod, as cards. */
 export function Documents() {
   const credentials = usePodData(readCredentials);
-  const dayLabel = useDayLabel();
   return (
     <Screen title="Documents">
       <p className="lede">
@@ -38,7 +31,7 @@ export function Documents() {
               <span className="credential-text">
                 <span className="credential-title">{card.label}</span>
                 <span className="muted">
-                  {nameOfWebid(card.issuer)} · from {dayLabel(card.validFrom)}
+                  {nameOfWebid(card.issuer)} · from {longDate(card.validFrom)}
                 </span>
               </span>
               <Icon name="chevron-right" />
@@ -70,7 +63,6 @@ export function DocumentDetail({ name }: { name: string }) {
 }
 
 function CredentialFacts({ card }: { card: CredentialCard }) {
-  const dayLabel = useDayLabel();
   const check = usePodData(
     async (world) => {
       // Loaded at the point of use: verification brings the signing library.
@@ -92,9 +84,9 @@ function CredentialFacts({ card }: { card: CredentialCard }) {
         </div>
         {card.summary === "" ? null : <p className="claim">{card.summary}</p>}
         <dl className="fields">
-          <Field label="Valid from">{dayLabel(card.validFrom)}</Field>
+          <Field label="Valid from">{longDate(card.validFrom)}</Field>
           <Field label="Valid until">
-            {card.validUntil === undefined ? "No end date" : dayLabel(card.validUntil)}
+            {card.validUntil === undefined ? "No end date" : longDate(card.validUntil)}
           </Field>
           <Field label="Where it lives">
             <code>/{card.path}</code>

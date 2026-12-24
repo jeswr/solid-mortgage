@@ -7,8 +7,18 @@ import { Screen } from "../App.tsx";
 import { HolderSwitcher } from "../components/HolderSwitcher.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Loading, Problem } from "../components/ui.tsx";
-import { readDrawers, readGrants, readRequests } from "../pod-data.ts";
+import { longDate } from "../explain.ts";
+import { type DrawerItem, readDrawers, readGrants, readRequests } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
+
+/** What a drawer holds: a link where the wallet has a page for it. */
+function Contents({ items }: { items: readonly DrawerItem[] }) {
+  return items.map((item) => (
+    <li key={item.path}>
+      {item.href === undefined ? item.label : <Link href={item.href}>{item.label}</Link>}
+    </li>
+  ));
+}
 
 /** Home: the pod's drawers and how much each holds, read from the pod's own listing. */
 export function Home() {
@@ -29,7 +39,7 @@ export function Home() {
         {shown.kind === "business"
           ? `Everything ${shown.name} keeps is in one data vault it controls, operated by ${shown.operator ?? "its owner"}.`
           : `${shown.short}, everything below is in one data vault you control.`}{" "}
-        {calendar.label(day)}.
+        Today is {longDate(new Date(`${calendar.date(day)}T00:00:00Z`))}.
       </p>
       <HolderSwitcher />
       <div className="tiles">
@@ -52,20 +62,25 @@ export function Home() {
           <ul className="drawers">
             {drawers.data.map((drawer) => (
               <li key={drawer.path}>
-                <span className="drawer-label">{drawer.label}</span>
-                <span className="drawer-count">
-                  {drawer.count} {drawer.count === 1 ? "item" : "items"}
-                </span>
-                {drawer.subfolders.length > 0 ? (
-                  <ul className="subfolders">
+                <details>
+                  <summary>
+                    <span className="drawer-label">{drawer.label}</span>
+                    <span className="drawer-count">
+                      {drawer.count} {drawer.count === 1 ? "item" : "items"}
+                    </span>
+                  </summary>
+                  <ul className="drawer-items">
+                    <Contents items={drawer.items} />
                     {drawer.subfolders.map((folder) => (
                       <li key={folder.path}>
-                        <span>{folder.label}</span>
-                        <span className="drawer-count">{folder.count}</span>
+                        <span className="folder">{folder.label}</span>
+                        <ul>
+                          <Contents items={folder.items} />
+                        </ul>
                       </li>
                     ))}
                   </ul>
-                ) : null}
+                </details>
               </li>
             ))}
           </ul>
