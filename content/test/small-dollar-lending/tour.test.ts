@@ -106,7 +106,7 @@ describe("the small-dollar lending tour", () => {
       "Payroll signs her income once; she reuses it",
       "Her bank record, signed, and hers to carry",
       "Both views of Maya now sit side by side",
-      "Two lenders answered, and neither has seen a figure",
+      "Two lenders got a yes, and neither has seen a figure",
       "Consent is on record before Finchly reads anything",
       "Score alone: declined. With cash flow: approved. The loan disclosure is Maya's to keep",
       "The decline arrives with its reasons, in the vault",

@@ -225,7 +225,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "proof", label: "Four yes answers" },
         { kind: "grant", label: "Alder: credit check, deliver a decision" },
       ],
-      headline: "Two lenders answered, and neither has seen a figure",
+      headline: "Two lenders got a yes, and neither has seen a figure",
       notShared: ["Income", "Cash-flow score", "Credit summary", "Transactions"],
     },
     mode: "interactive",
