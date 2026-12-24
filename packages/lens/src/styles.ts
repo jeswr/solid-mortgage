@@ -162,7 +162,7 @@ aside.lens {
 .step-meta strong { color: var(--brand); letter-spacing: 0.05em; text-transform: uppercase; font-size: 0.95em; }
 .step-meta strong, .step-meta .day { flex: none; }
 .step h3:focus, .peek-title:focus { outline: none; }
-.step h3 { margin: 6px 0 4px; font-size: 1.3em; line-height: 1.25; }
+.step h3, .step .under-way-title { margin: 6px 0 4px; font-size: 1.3em; line-height: 1.25; }
 .step p { margin: 0 0 10px; color: var(--ink); font-size: 1.05em; }
 .step-done { display: inline-flex; align-items: center; gap: 4px; color: var(--write); font-weight: 600; font-size: 0.86em; }
 .step-actions { display: flex; flex-wrap: wrap; gap: 6px 5px; align-items: center; margin-top: 6px; }

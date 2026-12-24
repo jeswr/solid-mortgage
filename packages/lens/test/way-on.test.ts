@@ -179,7 +179,7 @@ describe("another demo under way", () => {
 
 describe("what each organisation did with the records", () => {
   const signedBy = (org: Party) => ({
-    resource: { credential: { issuer: webid(org) }, types: [] } as PodEntry["resource"],
+    resource: { credential: { issuer: webid(org) }, types: [] } as unknown as PodEntry["resource"],
   });
   const model = (...entries: PodEntry[]) => {
     const m = new LensModel(CONFIG);

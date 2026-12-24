@@ -1189,7 +1189,7 @@ export class SolidLens extends HTMLElement {
     this.keepFocus(z, () =>
       replace(
         z,
-        h("h3", {}, UNDER_WAY.title),
+        h("h2", { class: "under-way-title" }, UNDER_WAY.title),
         h("p", {}, UNDER_WAY.body),
         h("a", { class: "btn primary", href, "data-lens": "under-way" }, UNDER_WAY.link),
       ),
