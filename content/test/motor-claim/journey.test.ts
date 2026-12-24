@@ -203,6 +203,7 @@ describe("motor claim, step by step", () => {
       "loss",
       "assigned",
       "checked",
+      "report-read",
       "covered",
       "reserve",
       "assessed",
