@@ -492,6 +492,8 @@ test("holders: one wallet shows Alex's, Maya's, Rosa's and Northwind's pods, eac
   expect(await harness.status("alex", "maya", "notes/repair-quote")).toBe(403);
   expect(await harness.status("maya", "alex", "credentials/")).toBe(403);
 
+  expect(await harness.write("maya", "maya", "policies/loan", "an agreement")).toBe(201);
+
   // The mortgage demo names no holder: Alex, as before, with no parameter in the address.
   await page.goto("./");
   await expect(page.locator("main")).toContainText("Alex, everything below");
@@ -505,6 +507,12 @@ test("holders: one wallet shows Alex's, Maya's, Rosa's and Northwind's pods, eac
   const drawers = page.locator(".drawers > li");
   await expect(drawers.filter({ hasText: "Notes" })).toContainText("1 item");
   await expect(drawers.filter({ hasText: "Profile" })).toBeVisible();
+  // Sharing and Requests read the mortgage, so they said Maya shared nothing while she did.
+  const agreements = drawers.filter({ hasText: "Sharing agreements" });
+  await agreements.locator("summary").click();
+  await expect(agreements.locator(".drawer-items li")).toHaveCount(1);
+  await expect(agreements.getByRole("link", { name: "See who you share with" })).toHaveCount(0);
+  await expect(page.locator(".tiles")).toHaveCount(0);
   await expect(drawers.filter({ hasText: "Signed records" })).toHaveCount(0);
   await expect(page.getByText("Signed in as Maya Torres").first()).toBeVisible();
   await expect(page.locator('[data-tour="wallet-holder-maya"]')).toHaveAttribute(

@@ -7,7 +7,7 @@
 const QUESTIONS: readonly { question: string; answer: string }[] = [
   {
     answer:
-      "The signature shows who made the record and that nobody has changed it since. Edit one figure and the check fails: at step 10 of the demo, on the underwriting service's screen, there is a button that tries it.",
+      'The signature shows who made the record and that nobody has changed it since. Edit one figure and the check fails: the step "Underwriting checks the source itself" has a button that tries it.',
     question: "Can a borrower forge or edit a record?",
   },
   {

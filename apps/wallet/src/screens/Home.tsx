@@ -11,14 +11,17 @@ import { longDate } from "../explain.ts";
 import { type DrawerItem, readDrawers, readGrants, readRequests } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
 
-/** What a drawer holds: a link where the wallet has a page for it. */
-/** The vault's own bookkeeping: these drawers open on the screen that explains them. */
+/**
+ * The vault's own bookkeeping: these drawers open on the screen that explains them. Those screens
+ * read the mortgage only, so another holder's drawers list what is in them.
+ */
 const EXPLAINED: Readonly<Record<string, readonly [href: string, label: string]>> = {
   "consents/": ["/activity", "See your consent history"],
   "inbox/": ["/requests", "See who has asked"],
   "policies/": ["/sharing", "See who you share with"],
 };
 
+/** What a drawer holds: a link where the wallet has a page for it. */
 function Contents({ items }: { items: readonly DrawerItem[] }) {
   return items.map((item) => (
     <li key={item.path}>
@@ -40,6 +43,8 @@ export function Home() {
     };
   });
   const calendar = world().calendar;
+  const inMortgage = holder === MORTGAGE_HOLDER.id;
+  const explained = (path: string) => (inMortgage ? EXPLAINED[path] : undefined);
   return (
     <Screen title="Your data vault" page={null}>
       <p className="lede">
@@ -49,16 +54,19 @@ export function Home() {
         Today is {longDate(new Date(`${calendar.date(day)}T00:00:00Z`))}.
       </p>
       <HolderSwitcher />
-      <div className="tiles">
-        <Link href="/requests" className="tile">
-          <span className="tile-n">{summary.data?.waiting ?? "–"}</span>
-          <span className="tile-l">waiting for you</span>
-        </Link>
-        <Link href="/sharing" className="tile">
-          <span className="tile-n">{summary.data?.active ?? "–"}</span>
-          <span className="tile-l">sharing now</span>
-        </Link>
-      </div>
+      {/* Both counts are of the mortgage's requests and agreements, so nobody else is shown them. */}
+      {!inMortgage ? null : (
+        <div className="tiles">
+          <Link href="/requests" className="tile">
+            <span className="tile-n">{summary.data?.waiting ?? "–"}</span>
+            <span className="tile-l">waiting for you</span>
+          </Link>
+          <Link href="/sharing" className="tile">
+            <span className="tile-n">{summary.data?.active ?? "–"}</span>
+            <span className="tile-l">sharing now</span>
+          </Link>
+        </div>
+      )}
       <section className="card" aria-labelledby="drawers-heading">
         <h2 id="drawers-heading">Drawers</h2>
         {drawers.error !== undefined ? <Problem error={drawers.error} /> : null}
@@ -77,12 +85,12 @@ export function Home() {
                     </span>
                   </summary>
                   <ul className="drawer-items">
-                    {EXPLAINED[drawer.path] === undefined ? (
+                    {explained(drawer.path) === undefined ? (
                       <Contents items={drawer.items} />
                     ) : (
                       <li>
-                        <Link href={EXPLAINED[drawer.path]?.[0] ?? "/"}>
-                          {EXPLAINED[drawer.path]?.[1]}
+                        <Link href={explained(drawer.path)?.[0] ?? "/"}>
+                          {explained(drawer.path)?.[1]}
                         </Link>
                       </li>
                     )}
@@ -101,7 +109,7 @@ export function Home() {
           </ul>
         ) : null}
       </section>
-      {holder !== MORTGAGE_HOLDER.id ? null : (
+      {!inMortgage ? null : (
         <section className="card prove-card" aria-labelledby="prove-heading">
           <h2 id="prove-heading">Prove without sharing</h2>
           <p>Answer a lender's questions with a proof. The lender never sees your figures.</p>
