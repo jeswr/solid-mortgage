@@ -120,3 +120,36 @@ jobs:
 
       - name: Run the acceptance suite
         run: pnpm run test:e2e:site
+
+  # Every demo's tour, start to finish, in the engines of Safari and Firefox.
+  other-browsers:
+    name: other browsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.4.1
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps webkit firefox
+
+      - name: Walk every demo in WebKit and Firefox
+        env:
+          E2E_BROWSERS: other
+        run: pnpm run test:e2e:site
