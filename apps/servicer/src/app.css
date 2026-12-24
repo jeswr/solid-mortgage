@@ -352,3 +352,38 @@ tfoot td {
     display: none;
   }
 }
+
+/* Free play: the offer to run the earlier steps. */
+.catch-up {
+  background: var(--marigold-wash);
+  border-left: 4px solid var(--marigold);
+  padding: 1rem 1.25rem;
+  margin: 1rem 0;
+}
+.catch-up h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+.catch-up .muted {
+  color: var(--ink-soft);
+}
+.catch-up .secondary {
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0.5rem 1.1rem;
+  color: var(--paper);
+  background: var(--charcoal);
+  border: 1px solid var(--charcoal);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.catch-up .secondary:disabled {
+  color: var(--ink-soft);
+  background: var(--line);
+  border-color: var(--line);
+  cursor: progress;
+}
+.catch-up .failure {
+  color: var(--refusal);
+}

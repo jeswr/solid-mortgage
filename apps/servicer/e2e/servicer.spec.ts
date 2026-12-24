@@ -6,7 +6,7 @@
  */
 import { DAY } from "@mortgage/content/mortgage/facts";
 import { expect, type Page, test } from "@playwright/test";
-import { expectAccessible, OUTSIDE_LENS } from "../../../test-support/e2e.ts";
+import { catchUp, expectAccessible, OUTSIDE_LENS } from "../../../test-support/e2e.ts";
 import { injectHarness, noHorizontalScroll, podsReady, readAs, runUntil } from "./pods.ts";
 
 const ROUTES = ["./", "./connect", "./account", "./escrow", "./insurance", "./no-such-page"];
@@ -154,4 +154,16 @@ test("the self-hosted font loads from the app's own origin", async ({ page }) =>
   await page.evaluate(() => document.fonts.ready);
   expect(fonts.length).toBeGreaterThan(0);
   for (const url of fonts) expect(new URL(url).pathname).toMatch(/^\/servicer\/assets\//);
+});
+
+// Opened outside the tour, Marigold had nothing to connect and nothing said how to get there.
+test("free play: a loan that has not moved yet offers to run the earlier steps", async ({
+  page,
+}) => {
+  await page.goto("./connect");
+  const connect = page.getByRole("button", { name: "Connect with Cairn" });
+  await expect(connect).toBeDisabled();
+  await expectAccessible(page, OUTSIDE_LENS);
+  await catchUp(page);
+  await expect(connect).toBeEnabled({ timeout: 20_000 });
 });

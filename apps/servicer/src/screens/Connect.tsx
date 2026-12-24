@@ -9,6 +9,7 @@ import { podFetch } from "@mortgage/pod-runtime";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useAction } from "../action.ts";
+import { CatchUp, useCatchingUp } from "../catch-up.ts";
 import { usePodLog } from "../log.ts";
 import { podUrl, worldOn } from "../pods.ts";
 import {
@@ -72,6 +73,7 @@ export function Connect() {
     finished.current = true;
     startFinishing();
   }, [state, startFinishing]);
+  const catchingUp = useCatchingUp();
   const pending = pendingRequestPath(log);
   return (
     <Shell page="Connect your data vault">
@@ -92,21 +94,21 @@ export function Connect() {
             </li>
           ))}
         </ul>
-        {state === "awaiting-notice" ? (
-          <p className="muted">
-            Juniper has not yet told you that servicing is moving, so there is nothing to connect.
-          </p>
-        ) : null}
         {state === "ready" || state === "awaiting-notice" ? (
           <button
             type="button"
             className="button"
-            disabled={state !== "ready" || asking.phase === "running"}
+            disabled={state !== "ready" || catchingUp || asking.phase === "running"}
             onClick={startAsking}
           >
             {asking.phase === "running" ? "Asking your data vault…" : "Connect with Cairn"}
           </button>
         ) : null}
+        <CatchUp
+          needed={state === "awaiting-notice"}
+          step="servicer-connect"
+          label="Juniper has not yet told you that servicing is moving, so there is nothing to connect."
+        />
         {asking.phase === "failed" ? (
           <p className="error" role="alert">
             The request was not sent: {asking.message}

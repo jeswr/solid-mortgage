@@ -22,6 +22,7 @@ import { appUrl } from "@mortgage/demo-kit/urls";
 import { onEvent, podUrl } from "@mortgage/pod-runtime";
 import { type ReactNode, useEffect, useState } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch, useParams } from "wouter";
+import { CatchUp } from "./catch-up.ts";
 import { worldOn } from "./demo.ts";
 import { org } from "./org.ts";
 import { isOk, type Loaded, list, load } from "./pod.ts";
@@ -176,6 +177,11 @@ function Findings() {
         <ReportTabs id={id} on="findings" />
       </header>
       <Missing loaded={findings} what="findings" />
+      <CatchUp
+        needed={findings?.state === "missing"}
+        step="aus-source-checks"
+        label="Juniper submits the casefile after Alex applies."
+      />
       {isOk(findings) && (
         <>
           <dl className="kv">
@@ -281,6 +287,11 @@ function SourceChecks({ day }: { day: number }) {
         key and its status against the issuer's status list.
       </p>
       <Missing loaded={rows} what="source checks" />
+      <CatchUp
+        needed={rows?.state === "missing"}
+        step="aus-source-checks"
+        label="Castellan checks the records once Juniper submits the casefile, after Alex applies."
+      />
       {isOk(rows) && (
         <div className="table-wrap">
           {/* Focusable so a keyboard visitor can reach the tour's "Look" step (it has no button). */}
@@ -466,6 +477,11 @@ function Delivery() {
         the borrower's vault.
       </p>
       <Missing loaded={purchase} what="purchase confirmation" />
+      <CatchUp
+        needed={purchase?.state === "missing"}
+        step="servicer-connect"
+        label="Juniper delivers the loan a week after closing."
+      />
       {isOk(purchase) && (
         <dl className="kv">
           <dt>Purchase</dt>
@@ -513,6 +529,7 @@ function Delivery() {
 }
 
 function Home() {
+  const casefiles = useRead(() => list(podUrl("aus", "casefiles/")), []);
   useEffect(() => applyDocumentMeta(org), []);
   return (
     <section className="report" aria-labelledby="home-title">
@@ -521,6 +538,11 @@ function Home() {
         Select a casefile. Lenders submit casefiles; Castellan returns findings and, after closing,
         buys the loan.
       </p>
+      <CatchUp
+        needed={casefiles?.state === "missing" || (isOk(casefiles) && casefiles.value.length === 0)}
+        step="aus-source-checks"
+        label="No lender has submitted a casefile yet. Juniper submits one after Alex applies."
+      />
     </section>
   );
 }

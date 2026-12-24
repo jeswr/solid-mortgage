@@ -4,6 +4,7 @@ import { podUrl, statusOf } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { MORT } from "@mortgage/data-model";
 import { isAppSlug } from "@mortgage/demo-kit/registry";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { useState } from "react";
 import { useSearch } from "wouter";
 import { Screen } from "../App.tsx";
@@ -26,6 +27,9 @@ const QUOTES: Readonly<Record<(typeof LENDERS)[number], string>> = {
     rate: COPPERFIELD_QUOTE.ratePercent,
   }),
 };
+
+/** Where Alex asks each issuer for the record a proof starts from. */
+const ISSUER_PAGE: Readonly<Record<string, string>> = { bureau: "summary", payroll: "share" };
 
 const FIELD_WORDS: Readonly<Record<string, { label: string; format: (n: number) => string }>> = {
   [MORT.creditScoreValue]: { format: (n) => String(n), label: "Credit score" },
@@ -125,7 +129,15 @@ export function Prove() {
                 <span className="muted small">
                   Proved from {labelOfPath(source.credential)}, signed by{" "}
                   {ORGS[issuer].organisation}.{" "}
-                  {has ? "" : "Not in your data vault yet: ask the issuer to share it first."}
+                  {has ? null : (
+                    <>
+                      Not in your data vault yet:{" "}
+                      <a href={appUrl(issuer, ISSUER_PAGE[issuer] ?? "")}>
+                        get it from {ORGS[issuer].organisation}
+                      </a>
+                      .
+                    </>
+                  )}
                 </span>
               </li>
             );

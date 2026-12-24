@@ -87,33 +87,37 @@ export interface Gate {
   allowed: boolean;
   /** Why the action is not available yet (or already done). */
   reason?: string;
+  /** It waits for earlier steps of the journey, rather than being done already. */
+  early?: boolean;
 }
 
 const ok = (): Gate => ({ allowed: true });
 const no = (reason: string): Gate => ({ allowed: false, reason });
+const early = (reason: string): Gate => ({ allowed: false, early: true, reason });
 
 export function canPullCredit(file: FileState): Gate {
   if (file.application !== "ok")
-    return no("Waiting for the application (submitted in the portal).");
+    return early("Waiting for the application (submitted in the portal).");
   if (file.creditOrder === "delivered") return no("Credit pulled and underwriting run.");
   return ok();
 }
 
 export function canOrderServices(file: FileState): Gate {
-  if (file.creditOrder !== "delivered") return no("Pull credit and run underwriting first.");
+  if (file.creditOrder !== "delivered") return early("Pull credit and run underwriting first.");
   if (file.appraisalOrder !== "none") return no("Services ordered.");
   return ok();
 }
 
 export function canRefreshAndClear(file: FileState): Gate {
-  if (file.appraisalOrder === "none") return no("Order services first.");
+  if (file.appraisalOrder === "none") return early("Order services first.");
   if (file.decision === "ok") return no("Cleared to close.");
   return ok();
 }
 
 export function canDeliverLoan(file: FileState): Gate {
-  if (file.decision !== "ok") return no("The loan is not cleared to close yet.");
-  if (file.mortgageRecorded !== "ok") return no("Waiting for the county to record the mortgage.");
+  if (file.decision !== "ok") return early("The loan is not cleared to close yet.");
+  if (file.mortgageRecorded !== "ok")
+    return early("Waiting for the county to record the mortgage.");
   if (file.closingRecord === "ok") return no("Loan delivered to Castellan.");
   return ok();
 }

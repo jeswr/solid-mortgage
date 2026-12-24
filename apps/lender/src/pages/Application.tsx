@@ -312,6 +312,22 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
   );
 }
 
+/** Nobody has said yes to Juniper yet: the vault's no is what should happen, so offer the way on. */
+function NotYetShared({ status }: { status: number }) {
+  return (
+    <section className="card" aria-labelledby="not-yet-heading">
+      <h2 id="not-yet-heading">Juniper cannot see your data vault yet</h2>
+      <p>
+        You have not approved a request from Juniper, so your vault refused to open anything for it
+        (status {status}). Ask Juniper to send you one, then approve it in your wallet.
+      </p>
+      <Link href="/" className="button button-primary">
+        Go to “Apply with your data vault”
+      </Link>
+    </section>
+  );
+}
+
 export function ApplicationPage() {
   useEffect(() => applyDocumentMeta(org, "Application"), []);
   const [state, reload] = usePod(() => loadApplication(worldOn(DAY.application)));
@@ -328,21 +344,17 @@ export function ApplicationPage() {
       {state.status === "loading" ? <Loading label="Reading your data vault…" /> : null}
       {state.status === "error" ? <Failure error={state.error} /> : null}
       {state.status === "ready" && state.value.kind === "refused" ? (
-        <Refusal {...state.value}>
-          {state.value.submitted ? (
+        state.value.submitted ? (
+          <Refusal {...state.value}>
             <p>
               You applied, and you have since ended Juniper's access to your data vault. Juniper
               keeps the application in its own loan file.{" "}
               <Link href="/status">See where the loan stands</Link>.
             </p>
-          ) : (
-            <p>
-              Juniper has no access to your data vault yet.{" "}
-              <Link href="/">Start with “Apply with your data vault”</Link> and approve the request
-              in your wallet.
-            </p>
-          )}
-        </Refusal>
+          </Refusal>
+        ) : (
+          <NotYetShared {...state.value} />
+        )
       ) : null}
       {state.status === "ready" && state.value.kind === "missing" ? (
         <MissingList resources={state.value.resources} />

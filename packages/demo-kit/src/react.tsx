@@ -396,6 +396,16 @@ export function CatchUp({
   );
 }
 
+/** `<CatchUp>` bound to one app's control: `stepsBefore` names the steps it would run. */
+export function createCatchUpNotice(
+  control: CatchUpControl,
+  stepsBefore: (step: string) => readonly string[],
+) {
+  return function CatchUpNotice(props: { step: string; label: string; needed: boolean }) {
+    return <CatchUp {...props} control={control} before={stepsBefore(props.step)} />;
+  };
+}
+
 export function Refusal({
   status,
   method,

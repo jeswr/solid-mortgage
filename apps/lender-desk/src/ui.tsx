@@ -2,6 +2,8 @@
 /** The desk's own small building blocks: status chips, read results, the action bar. */
 import { PodRequestError } from "@mortgage/content/mortgage/world";
 import { type ReactNode, useState } from "react";
+import { CatchUp, useCatchingUp } from "./catch-up.ts";
+import { useLoanFile } from "./file.tsx";
 import type { Loaded } from "./pod.ts";
 import { type Gate, podPath } from "./view.ts";
 
@@ -74,6 +76,7 @@ export function ActionBar({
   label,
   who,
   gate,
+  step,
   run,
   onDone,
 }: {
@@ -81,10 +84,15 @@ export function ActionBar({
   label: string;
   who: string;
   gate: Gate;
+  /** The journey step this button is: free play can catch up to it. */
+  step?: string;
   run: () => Promise<string | undefined>;
   onDone?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const catchingUp = useCatchingUp();
+  /** The loan file has been read once, so "nothing yet" is known rather than assumed. */
+  const read = useLoanFile().application !== undefined;
   const [result, setResult] = useState<ActionResult>();
   const click = async () => {
     setBusy(true);
@@ -100,7 +108,7 @@ export function ActionBar({
       onDone?.();
     }
   };
-  return (
+  const bar = (
     <div className="action-bar">
       <div className="action-who">
         <span className="dim">Action by</span> {who}
@@ -109,7 +117,7 @@ export function ActionBar({
         type="button"
         className="btn-primary"
         data-tour={tour}
-        disabled={busy || !gate.allowed}
+        disabled={busy || catchingUp || !gate.allowed}
         aria-describedby={`${tour}-why`}
         onClick={() => void click()}
       >
@@ -124,6 +132,18 @@ export function ActionBar({
         </p>
       )}
     </div>
+  );
+  return (
+    <>
+      {bar}
+      {step === undefined ? null : (
+        <CatchUp
+          needed={read && gate.early === true}
+          step={step}
+          label={`“${label}” needs earlier steps of the journey.`}
+        />
+      )}
+    </>
   );
 }
 

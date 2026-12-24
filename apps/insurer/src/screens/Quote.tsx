@@ -4,6 +4,7 @@ import { bindInsurance } from "@mortgage/content/mortgage/journey";
 import { useCallback } from "react";
 import { Link } from "wouter";
 import { useAction } from "../action.ts";
+import { CatchUp, useCatchingUp } from "../catch-up.ts";
 import { usePodLog } from "../log.ts";
 import { worldOn } from "../pods.ts";
 import { bindState, usd } from "../view.ts";
@@ -21,6 +22,7 @@ export function Quote() {
   const state = bindState(log);
   const bind = useCallback(async () => bindInsurance(await worldOn(DAY.insurance)), []);
   const [action, run] = useAction(bind);
+  const catchingUp = useCatchingUp();
   const bound = state === "bound" || action.phase === "done";
   const label =
     action.phase === "running" ? "Binding…" : bound ? "Coverage bound" : "Bind coverage";
@@ -49,17 +51,16 @@ export function Quote() {
         type="button"
         className="cta"
         data-tour="insurer-bind"
-        disabled={state !== "ready" || action.phase === "running" || bound}
+        disabled={state !== "ready" || catchingUp || action.phase === "running" || bound}
         onClick={run}
       >
         {label}
       </button>
-      {state === "waiting-for-appraisal" && !bound ? (
-        <p className="muted">
-          The quote uses your copy of the appraisal. It is not in your data vault yet, so binding
-          has to wait.
-        </p>
-      ) : null}
+      <CatchUp
+        needed={state === "waiting-for-appraisal" && !bound}
+        step="insurance-bind"
+        label="The quote uses your copy of the appraisal. It is not in your data vault yet, so binding has to wait."
+      />
       {action.phase === "failed" ? (
         <p className="error" role="alert">
           Binding stopped: {action.message}

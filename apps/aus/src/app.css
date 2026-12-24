@@ -295,3 +295,37 @@ table.checks tbody th {
     grid-column: 1 / -1;
   }
 }
+
+/* Free play: the offer to run the earlier steps. */
+.catch-up {
+  border: 1px dashed var(--cas-navy-2);
+  padding: 0.75rem 1rem 1rem;
+  margin: 1rem 0;
+  max-width: 44rem;
+}
+.catch-up h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+.catch-up .muted {
+  color: var(--cas-dim);
+}
+.catch-up .secondary {
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  color: var(--cas-paper);
+  background: var(--cas-navy);
+  border: 1px solid var(--cas-navy);
+  cursor: pointer;
+}
+.catch-up .secondary:disabled {
+  color: var(--cas-dim);
+  background: var(--cas-select);
+  border-color: var(--cas-rule);
+  cursor: progress;
+}
+.catch-up .failure {
+  color: var(--cas-fail);
+}
