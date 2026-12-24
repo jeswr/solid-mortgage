@@ -84,7 +84,7 @@
 .kyb-card + .kyb-button {
   margin-top: 1rem;
 }
-.kyb-button:hover {
+.kyb-button:hover:not(:disabled) {
   background: var(--ab-forest-deep);
 }
 .kyb-button.secondary {
@@ -93,7 +93,6 @@
   border: 1px solid var(--ab-forest);
 }
 .kyb-button:disabled {
-  opacity: 0.6;
   cursor: not-allowed;
 }
 .kyb-button:focus-visible {

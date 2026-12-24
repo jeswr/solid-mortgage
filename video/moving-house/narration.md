@@ -45,11 +45,11 @@ It still signs a new driver's licence, and withdraws the old one.
 The county's records show a single house, so the tax bill leaves the apartment off.
 
 [do: step insurer]
+[then: step readers]
 At the car insurer the zip code hasn't changed, so neither has the price.
 
 ## Taking one away {#revoke}
 
-[do: step readers]
 [do: step revoke-bank]
 Alex is closing the old bank account.
 

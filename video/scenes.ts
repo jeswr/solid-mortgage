@@ -411,7 +411,7 @@ export const actions: Record<string, Action> = {
     if (samePage) await demoApi(c, "goto", s.id);
     else await c.d.goto(stepUrl(c, s), { ready: onStep(c, s.id) });
     if (!(await until(20_000, onStep(c, s.id)))) c.d.warn(`step ${s.id} did not draw`);
-    await until(10_000, drawn(c));
+    if (!(await until(10_000, drawn(c)))) c.d.warn(`step ${s.id} still says it is loading`);
     await c.d.clearHighlight();
     await lensOpen(c);
     await chip(c, chipFor(c, s));
