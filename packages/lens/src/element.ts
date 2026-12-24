@@ -167,7 +167,7 @@ const earlierText = (left: number) =>
     ? "This step follows on from an earlier one that has not happened yet."
     : `This step follows on from ${left} earlier ones that have not happened yet.`;
 /** How many of the records an organisation did not open are named at once. */
-const NOT_OPENED = 8;
+const NOT_OPENED = 5;
 const ACTING = "Doing it for you…";
 /** What to press in this step, by the name its button has. */
 const pressText = (label: string) => `Press “${label}”.`;
@@ -2067,11 +2067,12 @@ export class SolidLens extends HTMLElement {
       if (more.open) this.opened.add(key);
       else this.opened.delete(key);
     });
-    const touched = p.read.length + p.wrote.length + p.listed.length > 0;
+    const touched = p.read.length + p.wrote.length + p.listed.length + p.signed.length > 0;
     return [
       ...(touched ? [] : [h("p", { class: "ns-row" }, "Opened and wrote nothing in the vault.")]),
       ...row("Read:", p.read),
       ...row("Saw the list of:", p.listed),
+      ...row("Signed:", p.signed),
       ...row("Wrote:", p.wrote),
       ...row("Was refused:", p.refused),
       ...row(
@@ -2099,13 +2100,19 @@ export class SolidLens extends HTMLElement {
     return box;
   }
 
-  /** Entries as a list; the same thing said again right after itself is one line with a count. */
+  /**
+   * Entries as a list. The same thing said again right after itself is one line with a count, and so
+   * is the same record read again later: a page reads what it shows each time it draws itself.
+   */
   private entryList(recs: Received[]): HTMLElement {
     const lines: Array<{ rec: Received; sentence: Sentence; times: number }> = [];
     for (const rec of recs) {
       const sentence = describe(this.model, rec);
-      const last = lines.at(-1);
-      if (last && sentenceKey(last.sentence) === sentenceKey(sentence)) {
+      const key = sentenceKey(sentence);
+      const same = (line: (typeof lines)[number] | undefined) =>
+        line && sentenceKey(line.sentence) === key ? line : undefined;
+      const last = sentence.kind === "read" ? lines.find(same) : same(lines.at(-1));
+      if (last) {
         last.rec = rec;
         last.times++;
       } else lines.push({ rec, sentence, times: 1 });

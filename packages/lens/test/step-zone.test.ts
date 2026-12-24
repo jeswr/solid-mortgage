@@ -276,7 +276,7 @@ describe("the collapsed sheet on a phone", () => {
     expect(root.querySelector(".peek-title")?.textContent).toContain("Apply for a permit");
     // What to do, without opening the sheet: it used to be hidden behind a chevron.
     expect(root.querySelector(".peek-why")?.textContent).toBe(
-      "Press Send. Fernhollow then checks it.",
+      "Fernhollow then checks it.Press “Send”.",
     );
     const acted: string[] = [];
     lens.addEventListener("lens-act", () => acted.push("act"));

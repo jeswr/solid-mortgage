@@ -5,11 +5,13 @@
  * what the page works on had never happened. The step card now offers the earlier steps, does them
  * against the same pods, and the visitor carries on to the end.
  *
- * Every demo whose table (`content/<demo>/steps.ts`) has entries is tested.
+ * Every demo whose table (`content/<demo>/steps.ts`) has entries is tested, and the mortgage, whose
+ * runner is its own (`content/mortgage/browser.ts`).
  */
 import { expect, type Page, test } from "@playwright/test";
 import { STEPS as BUSINESS_KYB } from "../content/business-kyb/steps.ts";
 import { STEPS as MEDICATION_HANDOVER } from "../content/medication-handover/steps.ts";
+import { TOUR as MORTGAGE_TOUR } from "../content/mortgage/tour.ts";
 import { STEPS as MOTOR_CLAIM } from "../content/motor-claim/steps.ts";
 import { STEPS as MOVING_HOUSE } from "../content/moving-house/steps.ts";
 import { STEPS as REUSABLE_KYC } from "../content/reusable-kyc/steps.ts";
@@ -20,7 +22,24 @@ import { openApp, waitForRuntime } from "./support/site.ts";
 import { loadDemoTour, type MortgageTour, type TourStep } from "./support/tour-content.ts";
 import { doItForMe, tourState, walkTour } from "./support/walk.ts";
 
-const TABLES = [
+/** Steps of the mortgage that nothing relies on, or that only the visitor can do (the proof). */
+const NOT_OFFERED = new Set([
+  "welcome",
+  "wallet-prove",
+  "lender-b-received",
+  "aus-source-checks",
+  "denied-read",
+  "ledger",
+]);
+const MORTGAGE = {
+  demo: "mortgage",
+  steps: Object.fromEntries(
+    MORTGAGE_TOUR.flatMap(({ id }) => (NOT_OFFERED.has(id) ? [] : [[id, true]])),
+  ) as Record<string, unknown>,
+};
+
+const TABLES: { demo: string; steps: Record<string, unknown> }[] = [
+  MORTGAGE,
   MOVING_HOUSE,
   REUSABLE_KYC,
   SMALL_DOLLAR_LENDING,
@@ -117,6 +136,38 @@ for (const table of TABLES) {
     expect(errors).toEqual([]);
   });
 }
+
+test.describe("mortgage", () => {
+  // Skip the pay records, and the proof's button did nothing. Skip the approval, and the
+  // application's page met refusals.
+  for (const { skip, at } of [
+    { at: "wallet-prove", skip: "payroll-share" },
+    { at: "apply-submit", skip: "apply-consent" },
+  ]) {
+    test(`${skip} skipped: ${at} works once the missed step is done`, async ({ page }) => {
+      test.setTimeout(6 * 60_000);
+      const errors = problems(page);
+      const tour = await loadDemoTour("mortgage");
+      const index = tour.steps.findIndex((step) => step.id === at);
+      const missed = tour.steps.findIndex((step) => step.id === skip);
+      const walked = await walkTour(page, tour, { to: missed });
+      expect(walked.error).toBeUndefined();
+      for (const step of tour.steps.slice(missed, index + 1)) {
+        await card(page).locator('[data-lens="next"]').click();
+        await expect
+          .poll(async () => (await tourState(page))?.step, { timeout: 30_000 })
+          .not.toBe(tour.steps[tour.steps.indexOf(step) - 1]?.id);
+        await waitForRuntime(page, { tour: true });
+        if ((await tourState(page))?.step === at) break;
+      }
+      expect((await tourState(page))?.step).toBe(at);
+      await catchUp(page, [skip]);
+      await doItForMe(page);
+      await expect.poll(() => doneSteps(page), { timeout: 90_000 }).toContain(at);
+      expect(errors).toEqual([]);
+    });
+  }
+});
 
 test.describe("moving-house", () => {
   const LATE = "correction";

@@ -157,7 +157,7 @@ describe("a refusal", () => {
     wide = false;
     const { lens, root } = mount(STEP, LOG.slice(0, 20));
     const why = () => root.querySelector(".peek-why")?.textContent;
-    expect(why()).toBe("Press Send.");
+    expect(why()).toBe("Press “Send”.");
     lens.setStep({ ...STEP, done: true });
     lens.flush();
     expect(why()).toBe("What Solid does here: The ranger's access has ended.");

@@ -160,11 +160,13 @@ export interface PartyView {
   org: OrgNode;
   read: string[];
   wrote: string[];
+  /** Records it signed that someone else put in the pod: it knows what they say. */
+  signed: string[];
   /** Containers it listed: it saw the names of what is in them. */
   listed: string[];
   /** What it asked for and was refused, at least once. */
   refused: string[];
-  /** Records in the pod that it neither read nor wrote. */
+  /** Records in the pod that it neither read, wrote nor signed. */
   notOpened: string[];
   /** Answers it was given with no data. */
   proofs: number;
@@ -640,7 +642,9 @@ export class LensModel {
   /** Short name for a slug, `holderName` for the holder. */
   nameOf(slug: string): string {
     if (nodeOf(this.registry, slug) === this.holder) return this.holderName;
-    return this.node(slug)?.label ?? humanise(slug);
+    const record = isOrgSlug(slug) ? this.registry[slug] : undefined;
+    // An organisation the Lens has not met yet still goes by its own name.
+    return this.node(slug)?.label ?? record?.short ?? humanise(slug);
   }
 
   /** The app that acts for holders (the holder's own data app, the wallet), for "applied by …". */
@@ -843,8 +847,8 @@ export class LensModel {
 
   /**
    * What each organisation did with each record in the holder's pod, by the records' names, from the
-   * requests the pod answered. `notOpened` holds the records known to be there that it neither read
-   * nor wrote: a record counts as there once anyone has read it or put something in it.
+   * requests the pod answered. `notOpened` holds the records known to be there that it neither read,
+   * wrote nor signed: a record counts as there once anyone has read it or put something in it.
    * Of the bookkeeping (access requests, agreements) only what someone read is told.
    */
   notShared(): PartyView[] {
@@ -858,6 +862,7 @@ export class LensModel {
           proofs: 0,
           read: new Set<string>(),
           refused: new Set<string>(),
+          signed: new Set<string>(),
           wrote: new Set<string>(),
         },
       ]),
@@ -886,6 +891,8 @@ export class LensModel {
         if (entry.kind === "read") party?.listed.add(path);
         continue;
       }
+      const issuer = this.orgOfAgent(entry.resource?.credential?.issuer ?? "");
+      if (issuer !== undefined) parties.get(issuer)?.signed.add(path);
       if (entry.kind === "read") party?.read.add(path);
       else if (entry.kind === "write" || entry.kind === "delete") party?.wrote.add(path);
       if (entry.kind === "delete") there.delete(path);
@@ -893,19 +900,22 @@ export class LensModel {
         there.add(path);
     }
     const names = (paths: Iterable<string>) => this.countNames(paths);
-    return [...parties.values()].map(({ listed, org, proofs, read, refused, wrote }) => {
-      const known = new Set(names([...read, ...wrote]).map(({ label }) => label));
+    return [...parties.values()].map(({ listed, org, proofs, read, refused, signed, wrote }) => {
+      const mine = new Set([...read, ...wrote, ...signed]);
+      const known = new Set(names(mine).map(({ label }) => label));
       return {
         listed: names(listed).map(({ label }) => label),
         // Records of one name cannot be told apart: a few more of them are "others".
-        notOpened: names([...there].filter((path) => !read.has(path) && !wrote.has(path))).map(
-          ({ label, times }) =>
-            known.has(label) ? `${times} other${times === 1 ? "" : "s"} named ${label}` : label,
+        notOpened: names([...there].filter((path) => !mine.has(path))).map(({ label, times }) =>
+          known.has(label) ? `${times} other${times === 1 ? "" : "s"} named ${label}` : label,
         ),
         org,
         proofs,
         read: names(read).map(timesText),
         refused: names(refused).map(({ label }) => label),
+        signed: names([...signed].filter((path) => there.has(path) && !wrote.has(path))).map(
+          timesText,
+        ),
         wrote: names(wrote).map(timesText),
       };
     });

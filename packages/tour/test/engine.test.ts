@@ -2,11 +2,13 @@
 import "fake-indexeddb/auto";
 import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
 import { PREPARATION_STEP } from "@mortgage/lens/model";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as cursor from "../src/cursor.js";
 import { parseTourParams, TourEngine, type TourOptions } from "../src/engine.js";
 import { idbStore, memoryStore } from "../src/store.js";
 import { TRAIL_TOUR } from "./fixtures/trail-tour.js";
 
+const settle = () => new Promise((r) => setTimeout(r));
 const BASE = "https://trail.example";
 
 function options(overrides: Partial<TourOptions> = {}): TourOptions & { visits: string[] } {
@@ -385,7 +387,6 @@ describe("TourEngine", () => {
 });
 
 describe("earlier steps that have not happened", () => {
-  const settle = () => new Promise((r) => setTimeout(r));
   /** The last step opened by a link; `certify` and `permit` can be run, unless `runs` says not. */
   async function late(
     overrides: Partial<TourOptions> = {},
@@ -454,6 +455,11 @@ describe("earlier steps that have not happened", () => {
     expect(ids(t)).toEqual([]);
     expect(ids((await late({}, {}, "certify")).t)).toEqual([]);
     expect(ids((await late({ offerEarlier: false })).t)).toEqual([]);
+  });
+
+  it("are only those the demo says are relied on", async () => {
+    const { t } = await late({ offerEarlier: ({ id }) => id !== "certify" });
+    expect(ids(t)).toEqual(["permit"]);
   });
 
   it("are not run by opening the page in present mode", async () => {
@@ -588,5 +594,127 @@ describe("earlier steps that have not happened", () => {
       expect(await store.load("other")).toBeUndefined();
       expect((await store.load("trail"))?.stepId).toBe("certify");
     }
+  });
+});
+
+describe("an app note that comes just before the page changes", () => {
+  const readIt: LensEntry = {
+    ...write,
+    kind: "read",
+    method: "GET",
+    status: 200,
+    tour: { demo: "trail", step: "permit" },
+  };
+  const note = (kind: "verified" | "proof-verified", id: number) =>
+    ({
+      source: "app",
+      id,
+      at: "2026-08-31T09:00:00.000Z",
+      kind,
+      org: "county",
+      text: "Checked.",
+    }) as LensEntry;
+  /** A step that is done by its write, and also expects a read and the note. */
+  const at = async () => {
+    const [first, permit, last] = TRAIL_TOUR as [TourStep, TourStep, TourStep];
+    const steps = [
+      first,
+      { ...permit, done: { event: { kind: "write", pod: "alex" } } } as TourStep,
+      last,
+    ];
+    return TourEngine.create(options({ steps, settleMs: 60_000 }), {
+      demo: "trail",
+      step: "permit",
+    });
+  };
+  const done: LensEntry = { ...write, tour: { demo: "trail", step: "permit" } };
+
+  // Its replay carries no step, so it was never counted, and Next stayed grey for eight seconds.
+  it("counts when replayed after the step's first request", async () => {
+    const t = await at();
+    t.ingest(readIt, { replayed: true });
+    t.ingest(note("verified", 7), { replayed: true });
+    expect(t.ingest(done)).toBe(true);
+    await settle();
+    expect(t.isDone("permit")).toBe(true);
+    expect(t.isSettling("permit")).toBe(false);
+    t.dispose();
+  });
+
+  it("does not count when it is older than the step, which then says what it awaits", async () => {
+    const t = await at();
+    t.ingest(note("verified", 7), { replayed: true });
+    t.ingest(readIt, { replayed: true });
+    t.ingest(done);
+    expect(t.isSettling("permit")).toBe(true);
+    expect(t.awaiting).toEqual([{ kind: "verified", org: "county" }]);
+    t.ingest(note("verified", 8));
+    expect(t.isSettling("permit")).toBe(false);
+    expect(t.awaiting).toEqual([]);
+    t.dispose();
+  });
+
+  it("never completes a step", async () => {
+    const t = await TourEngine.create(options(), { demo: "trail", step: "permit" });
+    t.ingest(readIt, { replayed: true });
+    expect(t.ingest(note("verified", 7), { replayed: true })).toBe(false);
+    await settle();
+    expect(t.isDone("permit")).toBe(false);
+  });
+});
+
+describe("“Do it for me” that does not work", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  /** A page with the step's button on it, or without. */
+  async function page(button: boolean) {
+    const el = {
+      click: () => undefined,
+      getAttribute: () => null,
+      hasAttribute: () => false,
+      matches: () => false,
+    } as unknown as HTMLElement;
+    const t = await TourEngine.create(options({ answerMs: { press: 60, refusal: 20 } }));
+    vi.spyOn(cursor.TourCursor.prototype, "clickElement").mockResolvedValue(undefined as never);
+    const wait = vi.spyOn(cursor, "waitForTarget");
+    if (button) wait.mockResolvedValue(el as never);
+    else wait.mockRejectedValue(new Error("no such button"));
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    return t;
+  }
+
+  it("because its button is not there", async () => {
+    const t = await page(false);
+    await t.doIt();
+    expect(t.stuck).toBe("no-button");
+    expect(t.isActing).toBe(false);
+  });
+
+  it("because nothing came of the press", async () => {
+    const t = await page(true);
+    await t.doIt();
+    expect(t.isActing).toBe(true);
+    await vi.waitFor(() => expect(t.stuck).toBe("no-answer"));
+    await t.markDone("certify");
+    expect(t.stuck).toBeUndefined();
+  });
+
+  it("because the vault refused what it needs", async () => {
+    const t = await page(true);
+    await t.doIt();
+    t.ingest({ ...write, kind: "denied", status: 403 });
+    await vi.waitFor(() => expect(t.stuck).toBe("refused"));
+    await t.goto("permit");
+    expect(t.stuck).toBeUndefined();
+  });
+
+  it("is not said of one that did", async () => {
+    const t = await page(true);
+    await t.doIt();
+    t.ingest(write);
+    await new Promise((r) => setTimeout(r, 90));
+    expect(t.isDone("certify")).toBe(true);
+    expect(t.stuck).toBeUndefined();
   });
 });

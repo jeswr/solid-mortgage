@@ -161,7 +161,7 @@ aside.lens {
 .step .step-meta { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; font-size: 0.82em; color: var(--ink-2); }
 .step-meta strong { color: var(--brand); letter-spacing: 0.05em; text-transform: uppercase; font-size: 0.95em; }
 .step-meta strong, .step-meta .day { flex: none; }
-.step h3:focus-visible, .peek-title:focus-visible { outline-offset: 0; }
+.step h3:focus, .peek-title:focus { outline: none; }
 .step h3 { margin: 6px 0 4px; font-size: 1.3em; line-height: 1.25; }
 .step p { margin: 0 0 10px; color: var(--ink); font-size: 1.05em; }
 .step-done { display: inline-flex; align-items: center; gap: 4px; color: var(--write); font-weight: 600; font-size: 0.86em; }

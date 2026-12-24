@@ -384,11 +384,17 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     lens.addEventListener(name, h);
     return () => lens.removeEventListener(name, h);
   };
+  /** On the page it left, the pressed button is another by now ("Next" is "Skip"): start at the title. */
+  const move = async (go: () => Promise<void> | undefined) => {
+    const from = tour?.current?.id;
+    await go();
+    if (tour?.current && tour.mode !== "free" && tour.current.id !== from) lens.focusStep();
+  };
   const offs = [
     on("lens-act", () => tour?.doIt()),
     on("lens-earlier", () => tour?.runEarlier()),
-    on("lens-next", () => tour?.next()),
-    on("lens-back", () => tour?.back()),
+    on("lens-next", () => move(() => tour?.next())),
+    on("lens-back", () => move(() => tour?.back())),
     on("lens-restart", async () => {
       // Before the pods are cleared: a step still being run would write into the fresh ones.
       await tour?.stopRun();
