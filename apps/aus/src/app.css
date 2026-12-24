@@ -296,6 +296,11 @@ table.checks tbody th {
   }
 }
 
+/* The queue's own messages line up with its headings. */
+.list .sys {
+  padding-inline: 1rem;
+}
+
 /* Free play: the offer to run the earlier steps. */
 .catch-up {
   border: 1px dashed var(--cas-navy-2);
