@@ -34,6 +34,11 @@ export interface Spoken {
   end: number;
   /** The silence allowed after it before the next clip: BREAK plus any `[pause: s]`. */
   allowed: number;
+  /**
+   * A `[pause: s]` holds what the actions left on screen, so a pressed button's result is seen
+   * before the recorder moves on: when that hold began, and how long it is.
+   */
+  hold?: { from: number; seconds: number };
 }
 
 /** A span of the recording [from, to] that plays in `out` seconds. */
@@ -67,6 +72,21 @@ export function plan(spoken: Spoken[], recorded: number): Plan {
     const allowed = next ? s.allowed : TAIL;
     const was = stop - s.end;
     if (was <= allowed + SLACK) return;
+    if (next && s.hold && s.hold.seconds > 0) {
+      const held = Math.max(s.hold.from, s.end);
+      const after = held + s.hold.seconds;
+      let used = held - s.end;
+      if (used > HEAD + FAST) {
+        spans.push({ from: s.end + HEAD, to: held, out: FAST });
+        used = HEAD + FAST;
+      }
+      // What is left of the break: a fast-forward to the next page, then normal speed.
+      const rest = Math.max(FAST, allowed - used - s.hold.seconds);
+      if (stop - after > rest) spans.push({ from: after, to: stop - (rest - FAST), out: FAST });
+      const now = used + s.hold.seconds + Math.min(rest, stop - after);
+      gaps.push({ after: s.end, was, now });
+      return;
+    }
     const keep = Math.max(allowed, HEAD + FAST);
     const from = s.end + HEAD;
     const to = stop - (keep - HEAD - FAST);

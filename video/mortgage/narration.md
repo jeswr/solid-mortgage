@@ -68,20 +68,20 @@ Alex approves it.
 
 [do: step apply-submit]
 [do: act]
+[then: offstage desk-credit-aus]
 Most of the application fills itself in, with income and savings already signed for. Juniper still pulls its own credit report.
 
-[do: offstage desk-credit-aus]
-[then: step aus-source-checks]
+[do: step aus-source-checks]
 If you buy loans, watch this part. Castellan is the investor, and it doesn't have to take Juniper's word for Alex's income.
 
+[then: offstage intent-to-proceed]
 It reads the same signed records itself, and checks the signatures. If anyone had changed a number on the way, the check would fail.
 
 [pause: 0.6]
 
 ## The week before closing {#week}
 
-[do: offstage intent-to-proceed]
-[then: step order-services]
+[do: step order-services]
 Then come a few weeks of ordinary work: the appraisal, the title search, the insurance.
 
 [do: act]
@@ -92,16 +92,22 @@ Each company reads the one or two records its job needs. None of the three ever 
 Now it's a week before closing, and Juniper has to make sure Alex still has the job. This is where that call normally happens.
 
 [do: act]
+[then: offstage cd-received]
 Instead, Juniper sends one request. Ledgerly signs a new record from today's payroll, and the old one is cancelled. No phone call. The underwriter clears the loan.
 
 [pause: 0.6]
 
 ## When it's over {#after}
 
-[do: offstage cd-received closing-sign county-record]
-[then: step deliver-loan]
+[do: step closing-sign]
+[do: act]
+[then: step county-record]
+[then: act]
 Alex signs, and gets the keys.
 
+[pause: 0.5]
+
+[do: step deliver-loan]
 [do: act]
 A week later, Juniper sells the loan to Castellan.
 

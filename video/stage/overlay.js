@@ -13,6 +13,8 @@
   const css = `
     :host { all: initial; }
     .layer { position: fixed; inset: 0; pointer-events: none; z-index: 2147483647; font-family: "Helvetica Neue", Arial, "Liberation Sans", sans-serif; }
+    .beat { position: absolute; right: 0; bottom: 0; width: 2px; height: 2px; background: rgba(0,0,0,.02); }
+    .beat.on { background: rgba(0,0,0,.04); }
     .cursor { position: absolute; left: 0; top: 0; width: 26px; height: 26px; transform: translate(-100px,-100px); filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
     .ripple { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid rgba(37,99,235,.85); background: rgba(37,99,235,.15); animation: ripple .55s ease-out forwards; }
     @keyframes ripple { from { transform: scale(.3); opacity: 1 } to { transform: scale(1.4); opacity: 0 } }
@@ -44,7 +46,7 @@
     host.setAttribute("aria-hidden", "true");
     document.documentElement.appendChild(host);
     const shadow = host.attachShadow({ mode: "open" });
-    shadow.innerHTML = `<style>${css}</style><div class="layer"><div class="ring"><span class="tag" hidden></span></div><div class="label"></div><div class="chip"></div><div class="cursor">${arrow}</div><div class="card"><div class="rule"></div><div class="eyebrow"></div><div class="title"></div><div class="sub"></div></div><div class="veil"></div></div>`;
+    shadow.innerHTML = `<style>${css}</style><div class="layer"><div class="beat"></div><div class="ring"><span class="tag" hidden></span></div><div class="label"></div><div class="chip"></div><div class="cursor">${arrow}</div><div class="card"><div class="rule"></div><div class="eyebrow"></div><div class="title"></div><div class="sub"></div></div><div class="veil"></div></div>`;
     root = shadow.querySelector(".layer");
     place();
     // A chapter card that was up when the previous page navigated away stays up, with no fade.
@@ -56,6 +58,10 @@
     if (/cards\.html$/.test(location.pathname))
       root.querySelector(".cursor").style.visibility = "hidden";
     requestAnimationFrame(track);
+    // The screencast sends a frame only when the picture changes, and can miss the last frames of
+    // a fade when nothing moves after it: a ring stayed half drawn. This keeps the frames coming.
+    const beat = root.querySelector(".beat");
+    setInterval(() => beat.classList.toggle("on"), 200);
     // Pages that rebuild <html> children (rare) would drop the host; put it back.
     new MutationObserver(() => {
       if (!host.isConnected) document.documentElement.appendChild(host);
@@ -240,6 +246,20 @@
       if (!c) return;
       if (text) c.textContent = text;
       c.classList.toggle("on", !!text);
+    },
+    /** Whether the chip covers `el`, or the space just around it where its result appears. */
+    chipCovers(el) {
+      const c = $(".chip");
+      if (!c?.classList.contains("on")) return false;
+      const a = c.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      const near = 70;
+      return (
+        b.left < a.right + 12 &&
+        b.right > a.left - 12 &&
+        b.top < a.bottom + near &&
+        b.bottom > a.top - near
+      );
     },
     label(text) {
       const l = $(".label");

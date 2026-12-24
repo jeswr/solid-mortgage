@@ -299,7 +299,7 @@ const SMALL_DOLLAR_APPS: readonly OrgSlug[] = [
 
 /**
  * The apps each demo uses. The registry grows as demos are added, so a demo's own count (the
- * mortgage video's "Thirteen applications.") is taken from its list here, never from `ORGS`.
+ * mortgage's thirteen) is taken from its list here, never from `ORGS`.
  */
 const LATER_DEMO_APPS: readonly OrgSlug[] = [
   "state",

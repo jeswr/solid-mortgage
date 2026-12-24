@@ -76,7 +76,9 @@ longer than its break: 0.15 s at normal speed after the words, the wait played i
 rest of the break at normal speed into the next paragraph. The break is 0.85 s (plus any
 `[pause: s]`); the end card is held 1.5 s after the last word. One ffmpeg pass retimes the picture
 and the same time map moves the clips, captions and chapters, so they stay in sync
-(`report.json` `tightened` lists each wait, as recorded and as kept). Nothing in the app is
+(`report.json` `tightened` lists each wait, as recorded and as kept). A paragraph's opening `step` runs in
+the break before it (`lib/ahead.ts`), so its words start over its own page, and a `[pause: s]` holds
+the result of the paragraph's actions on screen before the recorder moves on. Nothing in the app is
 changed for visitors, and no new voice is needed. `video/test/published.test.ts` measures the
 published audio: no silence longer than 1.5 s between paragraphs (a deliberate break measures
 about 1.3 s at -40 dB).

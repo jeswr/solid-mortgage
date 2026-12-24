@@ -13,28 +13,28 @@ steps: vault, identity, income, cash-flow, credit-summary, prove, apply, decisio
 Maya needs two thousand dollars this week to get her car fixed. She's got a steady job and she's never missed a payment, but her credit history is only fourteen months old, and a lender that goes by the score turns her down.
 
 [do: step vault]
+[then: step identity]
+[then: act]
 This is her data vault. It's built on Solid, an open web standard. It belongs to her, and lenders only see what she lets them.
 
 ## Filling it {#fill}
 
-[do: step identity]
-[do: act]
 [do: step income]
 [do: act]
 The evidence comes signed, from the people who already hold it. Payroll confirms what she earns.
 
 [do: step cash-flow]
 [do: act]
+[then: step credit-summary]
+[then: act]
 Her bank covers what a score never sees. Every payday arrived, and no payment was returned in ninety days.
 
 ## Two quotes, nothing handed over {#shop}
 
-[do: step credit-summary]
-[do: act]
 [do: step prove]
+[then: act]
 Two lenders ask whether she earns enough to qualify.
 
-[do: act]
 Her wallet says yes, with payroll vouching for it, and keeps the figure to itself. Finchly sends back a price.
 
 ## One decision, two models {#decide}
