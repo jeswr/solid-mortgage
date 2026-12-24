@@ -8,6 +8,7 @@
 import {
   createBrowserWorld,
   mortgageSeed,
+  stepRunner,
   trackTourContext,
 } from "@mortgage/content/mortgage/browser";
 import { beatsBefore } from "@mortgage/content/mortgage/catch-up";
@@ -66,7 +67,9 @@ export function startDemo(): Promise<string> {
       lens: movingHouse ? movingHouseLens() : mortgageLens(),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-      tour: movingHouse ? movingHouseTour(STEP_RUNTIME) : mortgageTour(),
+      tour: movingHouse
+        ? movingHouseTour(STEP_RUNTIME)
+        : mortgageTour(stepRunner({ actsAs: "county", note, podFetch, ready, setDay })),
     });
     return info.dayOne;
   })();

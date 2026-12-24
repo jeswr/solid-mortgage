@@ -5,7 +5,7 @@
  * order, labels) or copy the host supplies; none of it creates an entry.
  */
 
-import type { Chip, LensEntry } from "@mortgage/demo-kit/contracts";
+import type { AppNote, Chip, LensEntry, PodEvent } from "@mortgage/demo-kit/contracts";
 import type { AppSlug, OrgRegistry } from "@mortgage/demo-kit/registry";
 
 /** A top-level container of the holder's pod, drawn as one drawer of the cabinet. */
@@ -108,6 +108,12 @@ export interface LensStep {
   realWorld?: { stage: string; rule?: string; source?: { label: string; href: string } };
   /** The step's done signal arrived and what follows from it is still arriving. */
   settling?: boolean;
+  /** While it settles: what the step expects that has not arrived yet, as entry patterns. */
+  awaiting?: readonly (Partial<PodEvent> | Partial<AppNote>)[];
+  /** "Do it for me" was asked for, and the step is not done yet. */
+  acting?: boolean;
+  /** "Do it for me" did not do the step, and why. */
+  stuck?: "no-button" | "refused" | "no-answer";
   /** The title of a step being run for the visitor on the way to the next one. */
   running?: string;
   /**

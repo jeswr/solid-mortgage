@@ -10,6 +10,7 @@ import {
   createBrowserWorld,
   crossOwnerFetch,
   mortgageSeed,
+  stepRunner,
   trackTourContext,
 } from "@mortgage/content/mortgage/browser";
 import { GRANTS, type GrantCode, grantRecords } from "@mortgage/content/mortgage/grants";
@@ -21,10 +22,12 @@ import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import {
   configure,
+  note,
   onEvent,
   onReset,
   ready,
   resetDemo,
+  setDay,
   setTourContext,
 } from "@mortgage/pod-runtime";
 import { idbStore } from "@mortgage/tour";
@@ -63,7 +66,10 @@ export async function mountGuidedTour(): Promise<void> {
     lens: mortgageLens(),
     registry: ORGS,
     runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-    tour: mortgageTour(),
+    tour: mortgageTour(
+      // This page is nobody's: its own requests carry no name, so Alex's say whose they are.
+      stepRunner({ actsAs: "alex", note, podFetch: crossOwnerFetch("alex"), ready, setDay }),
+    ),
   });
   if (tour === undefined) return;
   if (guided) {

@@ -103,12 +103,17 @@ aside.lens {
 }
 .peek-count { color: var(--brand); font-size: 0.86em; }
 .peek-count::after { content: " ·"; }
-.peek-why .lens-refusal { display: block; }
 .peek-why .lens-refusal svg { width: 15px; height: 15px; vertical-align: -3px; margin: 0 4px 0 0; }
 .peek-why {
   margin-top: 4px; color: var(--ink-2); font-size: 0.9em; line-height: 1.3;
+}
+.peek-why p { margin: 0; }
+/* The story gives way to what to do: together they fill four lines. */
+.peek-story, .peek-why > .lens-refusal {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
 }
+.peek-story:not(:last-child) { -webkit-line-clamp: 3; }
+.peek-todo { color: var(--ink); }
 :host([layout="sheet"]:not([collapsed])) .peek-why { display: none; }
 .peek-actions { display: flex; gap: 8px; margin-top: 8px; }
 .peek-actions .btn { min-height: 44px; }
@@ -148,7 +153,7 @@ aside.lens {
 
 /* ---- step card -------------------------------------------------------------------------- */
 .step { background: linear-gradient(180deg, var(--brand-soft), var(--paper) 85%); }
-:host([mode="free"]:not([ended])) .step, :host([mode="present"]) .step { display: none; }
+:host([mode="free"]:not([ended]):not([under-way])) .step, :host([mode="present"]) .step { display: none; }
 .step { border-bottom: 0; }
 /* Four controls on one line of the dock. */
 .step-actions .btn { padding-inline: 9px; }
@@ -156,6 +161,7 @@ aside.lens {
 .step .step-meta { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; font-size: 0.82em; color: var(--ink-2); }
 .step-meta strong { color: var(--brand); letter-spacing: 0.05em; text-transform: uppercase; font-size: 0.95em; }
 .step-meta strong, .step-meta .day { flex: none; }
+.step h3:focus-visible, .peek-title:focus-visible { outline-offset: 0; }
 .step h3 { margin: 6px 0 4px; font-size: 1.3em; line-height: 1.25; }
 .step p { margin: 0 0 10px; color: var(--ink); font-size: 1.05em; }
 .step-done { display: inline-flex; align-items: center; gap: 4px; color: var(--write); font-weight: 600; font-size: 0.86em; }
@@ -180,7 +186,7 @@ aside.lens {
 .end-facts { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 2px; }
 .end-facts li { display: grid; grid-template-columns: minmax(2em, auto) 1fr; column-gap: 8px; align-items: baseline; }
 .end-facts strong { font-size: 1.25em; color: var(--brand); font-variant-numeric: tabular-nums; }
-.end a.btn { display: inline-flex; align-items: center; }
+.step a.btn { display: inline-flex; align-items: center; }
 .end-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; padding: 0; list-style: none; }
 .end-links a { display: inline-block; padding: 4px 0; color: var(--brand); font-weight: 600; }
 .end-links .restart { font-size: 1em; font-weight: 600; color: var(--brand); padding: 4px 0; }

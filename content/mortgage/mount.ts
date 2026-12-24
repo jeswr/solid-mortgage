@@ -93,9 +93,13 @@ const END: TourEnd = tourEnd(
   "Juniper decided from signed pay, bank and credit records in Alex's vault, and checked income again before closing without asking for a document. It keeps its loan file; its access has ended.",
 );
 
+/** Steps the runner can do that no later step or page relies on: never offered as missing. */
+const NOT_RELIED_ON: ReadonlySet<string> = new Set(["welcome", "aus-source-checks", "denied-read"]);
+
 /**
  * The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. `runStep` is how the
- * page runs a step the short version leaves out (`stepRunner` in browser.ts).
+ * page runs a step the short version leaves out, or one that a visitor skipped (`stepRunner` in
+ * browser.ts).
  */
 export function mortgageTour(runStep?: (step: TourStep) => (() => Promise<void>) | undefined): {
   demo: string;
@@ -106,11 +110,14 @@ export function mortgageTour(runStep?: (step: TourStep) => (() => Promise<void>)
   short: readonly string[];
   end: TourEnd;
   runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
+  offerEarlier?: (step: TourStep) => boolean;
 } {
   return {
     demo: DEMO,
     holder: MORTGAGE_HOLDER.id,
-    ...(runStep === undefined ? {} : { runStep }),
+    ...(runStep === undefined
+      ? {}
+      : { offerEarlier: (step: TourStep) => !NOT_RELIED_ON.has(step.id), runStep }),
     end: END,
     short: SHORT_TOUR,
     sourceLinks: { ...SOURCE_LINKS },

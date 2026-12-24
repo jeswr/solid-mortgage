@@ -5,7 +5,7 @@ import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-600.css";
 import "./app.css";
 import { isBusinessKybPage } from "@mortgage/content/business-kyb/pages";
-import { trackTourContext } from "@mortgage/content/mortgage/browser";
+import { stepRunner, trackTourContext } from "@mortgage/content/mortgage/browser";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
 import { isMovingHousePage } from "@mortgage/content/moving-house/pages";
 import { ORGS } from "@mortgage/content/orgs";
@@ -100,7 +100,11 @@ async function demoOptions() {
       tour: moving.movingHouseTour(STEP_RUNTIME),
     };
   }
-  return { holder: MORTGAGE_HOLDER, lens: mortgageLens(), tour: mortgageTour() };
+  return {
+    holder: MORTGAGE_HOLDER,
+    lens: mortgageLens(),
+    tour: mortgageTour(stepRunner({ actsAs: "bank", note, podFetch, ready, setDay })),
+  };
 }
 
 startPods(APP).then(

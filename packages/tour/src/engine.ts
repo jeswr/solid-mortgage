@@ -11,7 +11,7 @@ import type { AppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { PREPARATION_STEP } from "@mortgage/lens/model";
 import { type ActOptions, TourCursor, waitForTarget } from "./cursor.js";
-import { completesByEntry, completesStep, matchesExpectation } from "./match.js";
+import { completesByEntry, completesStep, matchesExpectation, namedByStep } from "./match.js";
 import { memoryStore, type TourMode, type TourState, type TourStore } from "./store.js";
 
 export interface TourOptions {
@@ -39,15 +39,27 @@ export interface TourOptions {
   runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
   /**
    * On a step whose earlier ones have not happened, offer to run those `runStep` knows
-   * ({@link TourEngine.earlier}). Nothing is run until the visitor asks.
+   * ({@link TourEngine.earlier}). Nothing is run until the visitor asks. A function says which: a
+   * step that nothing relies on is not worth offering, though `runStep` can run it.
    */
-  offerEarlier?: boolean;
+  offerEarlier?: boolean | ((step: TourStep) => boolean);
   /**
    * How long after its done signal a step may show as still finishing while entries it expects
    * have not arrived (default 8 seconds).
    */
   settleMs?: number;
+  /**
+   * How long "Do it for me" may go without an answer before the visitor is told it did not work:
+   * after its press (default 30 seconds), and after a refusal the step does not expect (default 4).
+   */
+  answerMs?: { press: number; refusal: number };
 }
+
+/**
+ * Why "Do it for me" did not do the step: its button was not there to press, the vault refused
+ * something the step does not expect to be refused, or nothing came of the press.
+ */
+export type Stuck = "no-button" | "refused" | "no-answer";
 
 export interface TourChange {
   step: TourStep | undefined;
@@ -98,7 +110,14 @@ export class TourEngine extends EventTarget {
   private readonly settleMs: number;
   private readonly short: readonly string[];
   private readonly runStep: TourOptions["runStep"];
-  private readonly offerEarlier: boolean;
+  private readonly offerEarlier: ((step: TourStep) => boolean) | undefined;
+  private readonly answerMs: { press: number; refusal: number };
+  /** The visitor's last "Do it for me", until the step is done or left. */
+  private attempt:
+    | { step: string; stuck?: Stuck; refused?: true; timer?: ReturnType<typeof setTimeout> }
+    | undefined;
+  /** The step that a request in the replayed log was tagged with, once one was. */
+  private replayedInto: string | undefined;
   /** The step being run on the visitor's behalf right now. */
   private running: TourStep | undefined;
   private flight: { done: Promise<TourStep | undefined>; run: { stopped: boolean } } | undefined;
@@ -121,7 +140,10 @@ export class TourEngine extends EventTarget {
     this.settleMs = opts.settleMs ?? 8000;
     this.short = opts.short ?? [];
     this.runStep = opts.runStep;
-    this.offerEarlier = opts.offerEarlier ?? false;
+    const { offerEarlier } = opts;
+    this.offerEarlier =
+      typeof offerEarlier === "function" ? offerEarlier : offerEarlier ? () => true : undefined;
+    this.answerMs = opts.answerMs ?? { press: 30_000, refusal: 4000 };
     this.state = state;
   }
 
@@ -194,7 +216,12 @@ export class TourEngine extends EventTarget {
       return [];
     return this.steps
       .slice(0, this.index)
-      .filter((step) => !this.isDone(step.id) && this.runStep?.(step) !== undefined);
+      .filter(
+        (step) =>
+          !this.isDone(step.id) &&
+          this.offerEarlier?.(step) === true &&
+          this.runStep?.(step) !== undefined,
+      );
   }
 
   /** How many earlier steps were run for the visitor at this one ({@link runEarlier}). */
@@ -244,6 +271,13 @@ export class TourEngine extends EventTarget {
     return this.settle?.step === stepId;
   }
 
+  /** What the step expects that has not arrived yet, while it is still finishing. */
+  get awaiting(): TourStep["expect"] {
+    const { current } = this;
+    if (!current || !this.isSettling(current.id)) return [];
+    return current.expect.filter((_, i) => !this.seen.items.has(i));
+  }
+
   private endSettling(): void {
     if (!this.settle) return;
     clearTimeout(this.settle.timer);
@@ -286,17 +320,21 @@ export class TourEngine extends EventTarget {
     if (!step || this.state.mode === "free") return false;
     // The page bringing the pods to where the demo starts is nobody doing this step.
     if (entry.source === "pod" && entry.tour?.step === PREPARATION_STEP) return false;
+    if (this.seen.step !== step.id) this.seen = { step: step.id, items: new Set() };
     if (opts.replayed) {
       const tagged =
         entry.source === "pod" && entry.tour?.demo === this.demo && entry.tour.step === step.id;
-      if (!tagged) return false;
+      if (tagged) this.replayedInto = step.id;
+      // An app's note carries no step. One that follows the step's own first request, just before
+      // the step's press moved to another page, is counted as arrived; it never completes a step.
+      else if (entry.source !== "app" || this.replayedInto !== step.id) return false;
+      else {
+        this.countExpected(step, entry);
+        return false;
+      }
     }
-    if (this.seen.step !== step.id) this.seen = { step: step.id, items: new Set() };
-    step.expect.forEach((pattern, i) => {
-      if (matchesExpectation(entry, pattern)) this.seen.items.add(i);
-    });
-    const complete = this.seen.items.size === step.expect.length;
-    if (complete && this.isSettling(step.id)) this.endSettling();
+    this.watchAnswer(step, entry);
+    const complete = this.countExpected(step, entry);
     if (this.isDone(step.id) || !completesStep(step, entry)) return false;
     if (this.isOfEarlierRun(step, entry)) return false;
     if (!complete && !opts.replayed) {
@@ -308,6 +346,20 @@ export class TourEngine extends EventTarget {
     }
     void this.markDone(step.id);
     return true;
+  }
+
+  /** Note what `entry` brings of what the step expects. Is that now all of it? */
+  private countExpected(step: TourStep, entry: LensEntry): boolean {
+    const before = this.seen.items.size;
+    step.expect.forEach((pattern, i) => {
+      if (matchesExpectation(entry, pattern)) this.seen.items.add(i);
+    });
+    const complete = this.seen.items.size === step.expect.length;
+    if (this.isSettling(step.id)) {
+      if (complete) this.endSettling();
+      else if (this.seen.items.size > before) this.announceChange();
+    }
+    return complete;
   }
 
   /**
@@ -374,6 +426,7 @@ export class TourEngine extends EventTarget {
   async markDone(stepId: string): Promise<void> {
     if (this.isDone(stepId)) return;
     if (this.state.failed === stepId) delete this.state.failed;
+    if (this.attempt?.step === stepId) this.endAttempt();
     this.state.done = [...this.state.done, stepId];
     await this.commit();
   }
@@ -396,6 +449,7 @@ export class TourEngine extends EventTarget {
     const step = this.steps.find((s) => s.id === stepId);
     if (!step) throw new Error(`unknown step: ${stepId}`);
     await this.stopRun();
+    this.endAttempt();
     if (this.state.failed !== stepId) delete this.state.failed;
     this.state.stepId = stepId;
     if (this.state.mode === "free") this.state.mode = "guided";
@@ -549,11 +603,14 @@ export class TourEngine extends EventTarget {
     );
   }
 
-  /** The step card's "Do it for me": what the step relies on first, then the step. */
+  /**
+   * The step card's "Do it for me": what the step relies on first, then the step. One that does
+   * not work is the card's to say ({@link stuck}).
+   */
   async doIt(): Promise<void> {
-    if (this.flight) return;
+    if (this.flight || this.isActing) return;
     if (this.earlier.length > 0) await this.runEarlier({ act: true });
-    else await this.act();
+    else await this.act().catch((error) => console.warn("[tour] could not act:", error));
   }
 
   /** The steps between here and `to` that later ones depend on and that are not done yet. */
@@ -623,6 +680,7 @@ export class TourEngine extends EventTarget {
    */
   async restart(): Promise<void> {
     await this.stopRun();
+    this.endAttempt();
     await this.store.clear();
     const first = this.steps[0];
     const { route } = this.state;
@@ -637,6 +695,52 @@ export class TourEngine extends EventTarget {
     if (first) this.navigateTo(this.stepUrl(first));
   }
 
+  // ---- did "Do it for me" work? ----------------------------------------------------------------
+
+  /** "Do it for me" was asked for on the current step, and its answer is still to come. */
+  get isActing(): boolean {
+    const { attempt } = this;
+    return attempt !== undefined && !attempt.stuck && attempt.step === this.current?.id;
+  }
+
+  /** Why the current step could not be done for the visitor, when they asked and it did not work. */
+  get stuck(): Stuck | undefined {
+    return this.attempt?.step === this.current?.id ? this.attempt?.stuck : undefined;
+  }
+
+  private endAttempt(): void {
+    clearTimeout(this.attempt?.timer);
+    this.attempt = undefined;
+  }
+
+  private gaveUp(attempt: NonNullable<TourEngine["attempt"]>, stuck: Stuck): void {
+    if (this.attempt !== attempt) return;
+    clearTimeout(attempt.timer);
+    attempt.stuck = stuck;
+    this.announceChange();
+  }
+
+  /** Give the press until then to bring an answer. */
+  private waitForAnswer(attempt: NonNullable<TourEngine["attempt"]>): void {
+    clearTimeout(attempt.timer);
+    const { press, refusal } = this.answerMs;
+    attempt.timer = setTimeout(
+      () => this.gaveUp(attempt, attempt.refused ? "refused" : "no-answer"),
+      attempt.refused ? refusal : press,
+    );
+  }
+
+  /** A request while an answer is awaited: work goes on, unless it was refused what it needs. */
+  private watchAnswer(step: TourStep, entry: LensEntry): void {
+    const { attempt } = this;
+    if (!attempt?.timer || attempt.stuck || attempt.step !== step.id) return;
+    if (entry.source === "pod" && entry.tour?.demo === this.demo && entry.tour.step !== step.id)
+      return;
+    if (entry.source === "pod" && entry.kind === "denied" && !namedByStep(step, entry))
+      attempt.refused = true;
+    this.waitForAnswer(attempt);
+  }
+
   /**
    * "Do it for me": on the step's page, move the cursor to its target and click it; elsewhere,
    * navigate there first (`act=1` resumes on arrival). Resolves when the click has happened.
@@ -648,8 +752,20 @@ export class TourEngine extends EventTarget {
       this.navigateTo(this.stepUrl(step, { act: "1" }));
       return "navigating";
     }
-    const el = await waitForTarget(step.action.target, { doc: this.doc, ...opts });
-    await this.cursor.clickElement(el, this.doc);
+    this.endAttempt();
+    const attempt: NonNullable<TourEngine["attempt"]> = { step: step.id };
+    if (!this.isDone(step.id)) {
+      this.attempt = attempt;
+      this.announceChange();
+    }
+    try {
+      const el = await waitForTarget(step.action.target, { doc: this.doc, ...opts });
+      if (this.attempt === attempt) this.waitForAnswer(attempt);
+      await this.cursor.clickElement(el, this.doc);
+    } catch (error) {
+      this.gaveUp(attempt, "no-button");
+      throw error;
+    }
     return "clicked";
   }
 
@@ -657,6 +773,7 @@ export class TourEngine extends EventTarget {
     if (this.flight) this.flight.run.stopped = true;
     if (this.settle) clearTimeout(this.settle.timer);
     this.settle = undefined;
+    this.endAttempt();
     if (this.clickListener) {
       this.doc.removeEventListener("click", this.clickListener, true);
       this.doc.removeEventListener("focusin", this.clickListener, true);
