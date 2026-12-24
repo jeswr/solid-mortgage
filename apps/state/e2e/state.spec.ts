@@ -111,7 +111,10 @@ test("on a phone, step 8 goes to Alder Bank, and access ended by mistake can be 
 
   const state = page.getByTestId("mh-grant-state");
   await state.getByRole("button", { name: "Withdraw the state" }).click();
-  await state.getByRole("button", { name: "Share again with the state" }).click();
+  // It was a plain grey button that looked switched off.
+  const again = state.getByRole("button", { name: "Share again with the state" });
+  await expect(again).toHaveClass(/\bprimary\b/);
+  await again.click();
   await expect(state.getByRole("button", { name: "Withdraw the state" })).toBeVisible({
     timeout: 60_000,
   });

@@ -13,6 +13,7 @@ import { dispensingChecks } from "../../medication-handover/checks.js";
 import { DAY, HOLDER, NOT_CLINICAL } from "../../medication-handover/facts.js";
 import {
   approveMedGrants,
+  MED_GRANTS,
   medGrants,
   PATHS,
   pendingRequests,
@@ -24,6 +25,7 @@ import {
   approveSharing,
   dispenseUrl,
   encounterUrl,
+  FOLLOW_UP,
   HELD,
   historyOf,
   openConsultation,
@@ -42,6 +44,7 @@ import {
   summaryUrl,
 } from "../../medication-handover/journey.js";
 import { medicationTotals } from "../../medication-handover/ledger.js";
+import { medicationLens } from "../../medication-handover/mount.js";
 import { isPrepared, prepareMedicationHandover } from "../../medication-handover/prepare.js";
 import { STEPS } from "../../medication-handover/steps.js";
 import { TOUR } from "../../medication-handover/tour.js";
@@ -411,6 +414,28 @@ describe("medication handover, step by step", () => {
     expect(await statusOf(h.host.fetchAs("alex"), allergyUrl(h.world()))).toBe(403);
     await approveMedGrants(h.world(DAY.discharge), ["M4"], "14:30");
     expect(await statusOf(h.host.fetchAs("alex"), allergyUrl(h.world()))).toBe(200);
+  });
+});
+
+describe("what each party is told", () => {
+  test("the practice is asked to see her, not to see itself", () => {
+    expect(FOLLOW_UP[0]).toBe("See her within a week");
+  });
+
+  test("Alex's access is described by everything the folder holds", () => {
+    expect(MED_GRANTS.M4.permissions).toEqual([
+      { modes: ["Read"], paths: [PATHS.medications, PATHS.allergies] },
+    ]);
+    for (const held of ["prescriptions", "what the pharmacy supplied", "reason for each change"])
+      expect(MED_GRANTS.M4.scope).toContain(held);
+  });
+
+  // Each was told that it keeps the dispensing records it must keep. Only the pharmacy has any.
+  test("the note under a refusal says what that party keeps", () => {
+    const { revokeCaveat, revokeCaveats } = medicationLens();
+    expect(revokeCaveats.alex).toMatch(/could only read/);
+    expect(revokeCaveats.clinic).toContain("own chart");
+    expect(revokeCaveat).toContain("dispensing records");
   });
 });
 

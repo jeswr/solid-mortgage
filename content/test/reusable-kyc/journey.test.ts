@@ -263,12 +263,12 @@ describe("reusable KYC, step by step", () => {
     slices.set("reissue", [start, h.log.length]);
   }, 60_000);
 
-  test("7. the totals come from the log: one set of checks, two institutions, one read", () => {
+  test("7. the totals come from the log: two sets of checks, two institutions, one read", () => {
     const start = h.log.length;
     const totals = reusableKycTotals(h.log);
     expect(totals).toEqual({
       accessWithdrawn: 1,
-      checks: 1,
+      checks: 2,
       denied: 1,
       institutions: 2,
       reads: 1,

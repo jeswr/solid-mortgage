@@ -59,6 +59,7 @@ export function computeTotals(log: LensEntry[], recordDrawers = RECORD_DRAWERS):
   const credentials = new Map<string, { writer: string; reuses: number }>();
   const delivered = new Set<string>();
   const uploads = new Set<string>();
+  let credentialsIssued = 0;
   let denied = 0;
   const isRecord = (path: string) => recordDrawers.some((d) => path.startsWith(d));
 
@@ -126,6 +127,7 @@ export function computeTotals(log: LensEntry[], recordDrawers = RECORD_DRAWERS):
     const path = podRelative(entry.path, HOLDER);
     const writer = nodeOf(entry.actor.org);
     if (entry.resource?.credential) {
+      credentialsIssued++;
       if (!credentials.has(path)) credentials.set(path, { reuses: 0, writer });
       continue;
     }
@@ -148,7 +150,7 @@ export function computeTotals(log: LensEntry[], recordDrawers = RECORD_DRAWERS):
   const counts = { active: 0, expired: 0, revoked: 0 };
   for (const grant of grants.values()) counts[grant.state]++;
   return {
-    credentialsIssued: credentials.size,
+    credentialsIssued,
     denied,
     documentsDelivered: delivered.size,
     grants: counts,

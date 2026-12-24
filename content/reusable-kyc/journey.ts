@@ -17,7 +17,12 @@ import {
   stillStanding,
   withdrawVersions,
 } from "./attestation.js";
-import { refreshIdentity, type VerifiedIdentity, verifyIdentity } from "./card.js";
+import {
+  onDayOfStatement,
+  refreshIdentity,
+  type VerifiedIdentity,
+  verifyIdentity,
+} from "./card.js";
 import {
   approveVerifiedIdentity,
   type GrantOneTime,
@@ -85,7 +90,7 @@ export function checkVerifiedIdentity(
   time = "10:22",
   watch?: (topic: string) => Promise<unknown>,
 ): Promise<VerifiedIdentity> {
-  return verifyIdentity(world, time, watch);
+  return verifyIdentity(world, time, watch, onDayOfStatement);
 }
 
 /** Step 5. Pennant asks again; the pod's answer (403 once the grant is used). */

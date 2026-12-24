@@ -257,7 +257,7 @@ export async function openDischarge(world: World): Promise<DischargeView> {
 
 /** What the hospital asks the practice to do, as the summary's follow-up sections. */
 export const FOLLOW_UP: readonly string[] = Object.freeze([
-  "See the family practice within a week",
+  "See her within a week",
   "Blood test for creatinine and potassium 1 to 2 weeks after the lisinopril increase",
   "Cholesterol test 4 to 12 weeks after the new statin",
 ]);
@@ -671,6 +671,8 @@ export async function openSharedWithMe(world: World): Promise<CarerView> {
     const notice = await readGrantNotice(world, CARER, url);
     sharedBy.push(notice.assignerIri);
   }
+  if (sharedBy.length === 0)
+    return { allergies: [], dispenses: [], provenance: [], sharedBy, statements: [] };
   const allergies = await readAllergies(world, CARER);
   const provenance = await readProvenance(world, CARER);
   const dispenses = await readDispenses(world, CARER);

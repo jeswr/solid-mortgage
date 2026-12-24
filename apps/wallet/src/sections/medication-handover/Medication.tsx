@@ -43,17 +43,19 @@ import {
 import { MEDICATION_HOLDER, medicationLens } from "@mortgage/content/medication-handover/mount";
 import { prepareMedicationHandover } from "@mortgage/content/medication-handover/prepare";
 import { TOUR } from "@mortgage/content/medication-handover/tour";
-import type { World } from "@mortgage/content/mortgage/world";
+import { PodRequestError, type World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { HOLDERS } from "@mortgage/demo-kit/holders";
+import type { OrgSlug } from "@mortgage/demo-kit/registry";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
+import { rememberDeclined, takeBackDeclined, wasDeclined } from "../../declined.ts";
 import { usePodData, useWallet } from "../../runtime.tsx";
 
 const journey = () => import("@mortgage/content/medication-handover/journey");
@@ -302,6 +304,12 @@ function granteeName(code: MedCode): string {
   return to === "alex" ? HOLDERS.alex.name : ORGS[to].organisation;
 }
 
+/** What a button calls them. */
+function shortName(code: MedCode): string {
+  const { to } = MED_GRANTS[code];
+  return to === "alex" ? HOLDERS.alex.short : ORGS[to].short;
+}
+
 /** Step 1: Rosa's medicines and allergy, with each change's history. */
 export function MedHealth() {
   const { holder } = useWallet();
@@ -426,6 +434,17 @@ function NowShared({ grants }: { grants: readonly GrantRecord[] }) {
   );
 }
 
+/** Who may be given access here, in the order they are asked about. */
+const ASKED = ["M2", "M3", "M4"] as const;
+type AskedCode = (typeof ASKED)[number];
+
+/** What a no means for the one who gets it. */
+const WITHOUT: Readonly<Record<AskedCode, string>> = {
+  M2: "It cannot see your list, or check it before it gives you your medicines.",
+  M3: "It cannot see your list, or what the hospital changed.",
+  M4: "He cannot see your list.",
+};
+
 /** Step 3: answer the pharmacy's and the practice's requests, and add Alex as carer. */
 export function MedRequests() {
   const { holder } = useWallet();
@@ -433,7 +452,7 @@ export function MedRequests() {
     world.holder === MEDICATION_HOLDER.id ? loadRequests(world) : undefined,
   );
   const { go, state } = useRun();
-  const [carer, setCarer] = useState(true);
+  const [declined, setDeclined] = useState<readonly string[]>(() => ASKED.filter(wasDeclined));
   if (holder !== MEDICATION_HOLDER.id) {
     return (
       <Screen title="Requests" page="Health requests" back={BACK}>
@@ -441,75 +460,113 @@ export function MedRequests() {
       </Screen>
     );
   }
-  const carerActive = data?.grants.some((g) => g.code === "M4" && g.state === "active") ?? false;
-  const codes: MedCode[] = [
-    ...(data?.pending.map((p) => p.code) ?? []),
-    ...(carer && !carerActive ? (["M4"] as const) : []),
-  ];
+  const active = (code: MedCode) =>
+    data?.grants.some((g) => g.code === code && g.state === "active") ?? false;
+  const open = ASKED.filter(
+    (code) => !active(code) && (code === "M4" || data?.pending.some((p) => p.code === code)),
+  );
+  const waiting = open.filter((code) => !declined.includes(code));
+  const refused = open.filter((code) => declined.includes(code));
+  const decline = (code: AskedCode) => {
+    rememberDeclined(code);
+    setDeclined((before) => [...before, code]);
+  };
+  const approve = (codes: readonly MedCode[]) =>
+    go("approved", async (world) => {
+      // Not before the discharge, whatever the clock says: that is what these requests follow.
+      const day = Math.max(world.day, DAY.discharge);
+      await approveMedGrants({ ...world, day }, codes, "14:30");
+      takeBackDeclined(codes);
+      setDeclined((before) =>
+        before.filter((code) => !(codes as readonly string[]).includes(code)),
+      );
+    });
   return (
     <Screen title="Requests" page="Health requests" back={BACK}>
       <p className="muted small">Choose who may see your list. You can withdraw it at any time.</p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="your requests" /> : null}
-      {data !== undefined && codes.length === 0 && carerActive ? (
+      {data !== undefined && waiting.length === 0 && ASKED.some(active) ? (
         <NowShared grants={data.grants} />
       ) : null}
       {data !== undefined ? <HospitalChanges changes={data.changes} /> : null}
-      {data !== undefined && !(codes.length === 0 && carerActive) ? (
+      {data !== undefined && waiting.length > 0 ? (
         <section className="card" aria-labelledby="med-requests">
           <h2 id="med-requests">Waiting for you</h2>
-          {data.pending.length === 0 ? <p className="muted small">No requests waiting.</p> : null}
           <ul className="mh-list">
-            {data.pending.map((request) => {
-              const spec = MED_GRANTS[request.code];
-              return (
-                <li
-                  key={request.code}
-                  className="med-request"
-                  data-testid={`med-request-${request.code}`}
-                >
-                  <div className="card-head">
-                    <OrgBadge webid={request.from} />
-                    <div>
-                      <p>
-                        <strong>{granteeName(request.code)}</strong>
-                      </p>
-                      <p className="small">{spec.scope}</p>
-                      <p className="muted small">
-                        Purpose: {spec.purpose} · {UNTIL_WITHDRAWN}
-                      </p>
-                    </div>
+            {waiting.map((code) => (
+              <li
+                key={code}
+                className={code === "M4" ? "med-request med-carer" : "med-request"}
+                data-testid={`med-request-${code}`}
+              >
+                <div className="card-head">
+                  {code === "M4" ? null : <OrgBadge slug={MED_GRANTS[code].to as OrgSlug} />}
+                  <div>
+                    <p>
+                      <strong>
+                        {code === "M4"
+                          ? `Add ${HOLDERS.alex.name}, my son, as my carer`
+                          : granteeName(code)}
+                      </strong>
+                    </p>
+                    <p className="small">{MED_GRANTS[code].scope}</p>
+                    <p className="muted small">
+                      Purpose: {MED_GRANTS[code].purpose} · {UNTIL_WITHDRAWN}
+                    </p>
                   </div>
-                </li>
-              );
-            })}
+                </div>
+                <button
+                  type="button"
+                  className="button ghost"
+                  disabled={state.running}
+                  onClick={() => decline(code)}
+                >
+                  Decline {shortName(code)}
+                </button>
+              </li>
+            ))}
           </ul>
-          <label className="mh-choice med-carer">
-            <input
-              type="checkbox"
-              checked={carer || carerActive}
-              disabled={carerActive || state.running}
-              onChange={(event) => setCarer(event.target.checked)}
-            />
-            <span>
-              <strong>Add {HOLDERS.alex.name}, my son, as my carer</strong>
-              <br />
-              <span className="small">{MED_GRANTS.M4.scope}</span>
-            </span>
-          </label>
           <button
             type="button"
             className="button primary wide"
             data-tour="wallet-med-approve"
-            disabled={codes.length === 0 || state.running}
-            onClick={() =>
-              go("approved", async (world) => {
-                await approveMedGrants({ ...world, day: DAY.discharge }, codes, "14:30");
-              })
-            }
+            disabled={state.running}
+            onClick={() => approve(waiting)}
           >
-            {state.running ? "Approving…" : "Approve"}
+            {state.running
+              ? "Approving…"
+              : waiting.length < 3
+                ? `Approve ${waiting.map(shortName).join(" and ")}`
+                : "Approve"}
           </button>
+        </section>
+      ) : null}
+      {data !== undefined && refused.length > 0 ? (
+        <section
+          className="card"
+          aria-labelledby="med-declined"
+          aria-live="polite"
+          data-testid="med-declined"
+        >
+          <h2 id="med-declined">You declined</h2>
+          <ul className="mh-list">
+            {refused.map((code) => (
+              <li key={code} className="med-request">
+                <p>
+                  <strong>{granteeName(code)}</strong>: nothing was shared. {WITHOUT[code]}
+                </p>
+                <button
+                  type="button"
+                  className="button ghost"
+                  disabled={state.running}
+                  onClick={() => approve([code])}
+                >
+                  Approve {shortName(code)} after all
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
       {state.error !== undefined ? <Problem error={state.error} /> : null}
@@ -627,11 +684,11 @@ export function MedSharing() {
                   disabled={state.running}
                   onClick={() =>
                     go(code, async (world) => {
-                      await withdrawMedGrant({ ...world, day: DAY.changePharmacy }, code, "10:15");
+                      await withdrawMedGrant(world, code, "10:15");
                     })
                   }
                 >
-                  Withdraw {to === "alex" ? HOLDERS.alex.short : ORGS[to].short}
+                  Withdraw {shortName(code)}
                 </button>
               ) : null}
             </li>,
@@ -642,7 +699,11 @@ export function MedSharing() {
       {state.done !== undefined && state.done !== "M2" ? (
         <div className="notice success" role="status">
           <strong>Access withdrawn</strong>
-          <p>They have been told. What they recorded themselves stays with them.</p>
+          <p>
+            {state.done === "M4"
+              ? "Alex could only read your list. He can no longer open it."
+              : `${shortName("M3")} has been told. It keeps its own chart. It can no longer open your list.`}
+          </p>
         </div>
       ) : null}
     </Screen>
@@ -655,6 +716,10 @@ function listChanged(history: readonly ProvenanceRecord[]): string {
     ? "Nobody has changed it."
     : `Last changed ${dateLabel(last.recorded)} by ${nameOnly(last.author)}.`;
 }
+
+/** His page reads Rosa's list only once she has shared it, so a refusal means that she ended it. */
+const isRefusal = (error: unknown): boolean =>
+  error instanceof PodRequestError && (error.status === 401 || error.status === 403);
 
 /** Step 8: Alex's "Shared with me": Rosa's medicines and allergies, read-only, under M4. */
 export function MedSharedWithMe() {
@@ -675,7 +740,14 @@ export function MedSharedWithMe() {
         Records your family shares with you. You can read them; you cannot change them.{" "}
         {NOT_CLINICAL}
       </p>
-      {error !== undefined ? <Problem error={error} /> : null}
+      {isRefusal(error) ? (
+        <div className="notice refused" role="status" data-testid="med-ended">
+          <strong>{HOLDERS.rosa.short} has ended your access to her list.</strong>
+          <p>Ask her if you need to see it again.</p>
+        </div>
+      ) : error !== undefined ? (
+        <Problem error={error} />
+      ) : null}
       {data === undefined && error === undefined ? (
         <Loading what="what is shared with you" />
       ) : null}

@@ -46,6 +46,7 @@ export interface LedgerTotals {
   grants: { active: number; expired: number; revoked: number };
   /** One per agreement: an organisation may have several, each with an end of its own. */
   permissions: { active: number; expired: number; revoked: number };
+  /** Every signing counts: a record signed again to replace the last one is another. */
   credentialsIssued: number;
   credentials: CredentialUse[];
   documentsDelivered: number;
@@ -117,6 +118,7 @@ export function computeTotals(model: LensModel): LedgerTotals {
   const credentials = new Map<string, CredentialUse & { writer: string }>();
   const delivered = new Set<string>();
   const uploads = new Set<string>();
+  let credentialsIssued = 0;
   let denied = 0;
 
   for (const rec of model.received) {
@@ -131,6 +133,7 @@ export function computeTotals(model: LensModel): LedgerTotals {
     const path = podRelative(entry.path);
     const writer = nodeOf(model.registry, entry.actor.org);
     if (entry.resource?.credential) {
+      credentialsIssued++;
       if (!credentials.has(path)) {
         const issuerOrg = model.orgOfAgent(entry.resource.credential.issuer);
         credentials.set(path, {
@@ -162,7 +165,7 @@ export function computeTotals(model: LensModel): LedgerTotals {
     organisations: model.orgs().filter((o) => !isHolderId(o.key)).length,
     grants,
     permissions,
-    credentialsIssued: credentials.size,
+    credentialsIssued,
     credentials: [...credentials.values()].map(({ writer: _w, ...rest }) => rest),
     documentsDelivered: delivered.size,
     denied,

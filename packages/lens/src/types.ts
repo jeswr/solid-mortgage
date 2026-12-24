@@ -65,6 +65,8 @@ export interface LensConfig {
    * replaced. Defaults to a domain-neutral sentence.
    */
   revokeCaveat?: string;
+  /** Another caveat for one party, by the key the Lens knows it by (`clinic`, a holder's id). */
+  revokeCaveats?: Record<string, string>;
   /**
    * Drawer paths whose writes are bookkeeping rather than documents (access requests, policy
    * and consent records). They are left out of "documents delivered" and "uploads". Default

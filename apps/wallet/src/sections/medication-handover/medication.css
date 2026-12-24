@@ -111,7 +111,16 @@
   min-width: 0;
 }
 
-.med-carer {
-  margin: 14px 0;
-  align-items: flex-start;
+.med-request + .med-request {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+/* The answer to one request sits under it; the main button answers them all. */
+.med-request .button {
+  min-height: 44px;
+}
+
+#med-requests + .mh-list {
+  margin-top: 12px;
 }

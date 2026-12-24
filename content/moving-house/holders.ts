@@ -20,6 +20,7 @@ import { DataFactory } from "n3";
 import { DAY as MORTGAGE_DAY } from "../mortgage/facts.js";
 import { membersOf } from "../mortgage/grants.js";
 import {
+  at,
   PodRequestError,
   podUrl,
   putResource,
@@ -39,6 +40,7 @@ import {
 import {
   addressUrl,
   codeOf,
+  following,
   HOLDERS,
   type Holder,
   holderPolicyUrl,
@@ -195,6 +197,12 @@ export async function readSource(world: World, holder: Holder): Promise<AddressR
   return new AddressRecord(url, await readDataset(world.fetchAs(holder), url), DataFactory);
 }
 
+/** `time` on the world's day, and never before the record the organisation has already. */
+function momentAfter(world: World, time: string, last: Date | undefined): Date {
+  const moment = following(world, time, 5, last);
+  return at(moment.world, moment.time);
+}
+
 /** What supports an address an organisation just read: the resources it checked it against. */
 export type Evidence = (address: AddressValue) => Promise<readonly string[]>;
 
@@ -220,7 +228,7 @@ export async function readAndKeep(
       : old !== undefined && samePremises(old.address, source.address)
         ? [...old.derivedFrom].filter((iri) => iri !== addressUrl(world))
         : [];
-  const now = world.calendar.clock(world.day, time);
+  const now = momentAfter(world, time, old?.modified);
   await putResource(
     world.fetchAs(holder),
     buildAddressRecord({
@@ -240,7 +248,7 @@ export async function readAndKeep(
 export async function markStale(world: World, holder: Holder, time: string): Promise<void> {
   const copy = await readCopy(world, holder);
   if (copy === undefined) return;
-  const now = world.calendar.clock(world.day, time);
+  const now = momentAfter(world, time, copy.modified);
   await putResource(
     world.fetchAs(holder),
     buildAddressRecord({
@@ -286,7 +294,10 @@ export async function takeGrantNotice(
   // Given access back after a change it was refused: its copy is out of date, so it reads now.
   const stale = (await readCopy(world, holder))?.invalidatedAt !== undefined;
   const read = stale || READ_ON_GRANT.includes(holder);
-  if (read) await readAndKeep(world, holder, time);
+  if (read) {
+    const reading = following(world, time, 5, notice.issued);
+    await readAndKeep(reading.world, holder, reading.time);
+  }
   return { holder, read, subscribed: topic };
 }
 
@@ -415,12 +426,14 @@ export async function updateLicence(
 ): Promise<number | undefined> {
   const latest = (await issuedVersions(world)).at(-1);
   const copy = await readCopy(world, "state");
+  // Never dated before the read it follows, or the licence would look older than the address.
+  const now = following(world, time, 0, copy?.generatedAt);
   if (latest !== undefined && copy?.generatedAt !== undefined) {
     const issued = await readIssuance(world, latest);
     if (issued.asOf.getTime() >= copy.generatedAt.getTime()) {
-      await revokeVersions(world, await stillValid(world, time), time);
+      await revokeVersions(now.world, await stillValid(now.world, now.time), now.time);
       return undefined;
     }
   }
-  return (await issueLicence(world, address, { time, writer })).version;
+  return (await issueLicence(now.world, address, { time: now.time, writer })).version;
 }

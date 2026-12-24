@@ -98,7 +98,7 @@ test("the reusable-KYC tour, all seven steps, with the pods read back", async ({
   await expect(page.locator("journey-ledger")).toBeVisible({ timeout: 60_000 });
   const expected: Record<string, number> = {
     accessWithdrawn: 1,
-    checks: 1,
+    checks: 2,
     denied: 1,
     institutions: 2,
     reads: 1,

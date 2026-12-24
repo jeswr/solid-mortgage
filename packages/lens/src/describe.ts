@@ -514,6 +514,7 @@ function groupByOrg(model: LensModel, rules: AccessRule[]): Map<string, AccessRu
 /** The pinned caveat under a refusal that follows a withdrawal. */
 export function revokeCaveat(model: LensModel, org: string): string {
   const template =
+    model.config.revokeCaveats?.[org] ??
     model.config.revokeCaveat ??
     "{org} still holds the copies it was given and any records it must keep. What has ended is its access to {holder}'s data vault.";
   return template.replaceAll("{org}", model.nameOf(org)).replaceAll("{holder}", model.holderName);

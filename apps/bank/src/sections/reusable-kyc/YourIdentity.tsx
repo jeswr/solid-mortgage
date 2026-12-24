@@ -19,6 +19,7 @@ import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { note, onEvent, onReset, podFetch, ready, setDay } from "@mortgage/pod-runtime";
 import { useEffect } from "react";
+import { useTourStep } from "../../tour-step.ts";
 
 const BANK = "bank" as const;
 const org = ORGS[BANK];
@@ -95,7 +96,9 @@ async function load(): Promise<View> {
   return {
     draft: contents(DAY.apply, 1),
     issued,
-    standing: await stillStanding(world, "09:30"),
+    // Asked on the day the ID is lost at the earliest: before it, the list of withdrawn records that
+    // was signed that day is not valid yet, and this page would show an error instead.
+    standing: await stillStanding({ ...world, day: Math.max(world.day, DAY.lost) }, "09:30"),
   };
 }
 
@@ -160,6 +163,10 @@ function Failed({ state }: { state: { state: string; message?: string } }) {
 export function YourIdentity() {
   useEffect(() => applyDocumentMeta(org, "Your identity"), []);
   const { outcome, reload } = usePodState(load, [BANK]);
+  // On the tour the ID is lost the day after the application: reported sooner, the later steps would
+  // work on the replacement. Someone looking around by themselves may report it at any time.
+  const today = dayOfStep(useTourStep());
+  const mayBeLost = today === undefined || today >= DAY.lost;
   const get = useAction();
   const lost = useAction();
   const view = outcome.state === "ok" ? outcome.value : undefined;
@@ -241,7 +248,7 @@ export function YourIdentity() {
                 Withdraw the old one
               </button>
             </section>
-          ) : earlier.length > 0 ? null : (
+          ) : earlier.length > 0 || !mayBeLost ? null : (
             <section className="kyc-lost" aria-labelledby="kyc-lost-heading">
               <div>
                 <h2 id="kyc-lost-heading">Lost your ID?</h2>

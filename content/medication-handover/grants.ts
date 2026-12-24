@@ -7,7 +7,8 @@
  *   when Rosa next approves something.
  * - M2: Corner Dispensary reads her medicines and allergies, and records what it supplies.
  * - M3: Larch Lane Family Practice reads and updates her health record.
- * - M4: Alex, her son and carer, reads her medicines.
+ * - M4: Alex, her son and carer, reads her medicines and allergies, with all that the medicines
+ *   drawer holds: prescriptions, what the pharmacy supplied and the reasons for changes.
  *
  * A grant is written as the mortgage writes one (`../mortgage/grants.ts`): an ODRL agreement in
  * `policies/`, a DPV consent record in `consents/`, and the ACL documents recomputed from every
@@ -126,7 +127,8 @@ export const MED_GRANTS: Readonly<Record<MedCode, MedGrant>> = Object.freeze({
     name: "Alex can see my medicines and allergies",
     permissions: [{ modes: ["Read"], paths: [PATHS.medications, PATHS.allergies] }],
     purpose: "Helping me with my care",
-    scope: "Read medicines and allergies. Cannot change anything",
+    scope:
+      "Read medicines, prescriptions, allergies, what the pharmacy supplied and the reason for each change. Cannot change anything",
     to: CARER,
   },
 });

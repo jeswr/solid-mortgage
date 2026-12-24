@@ -27,6 +27,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { PodsProvider, startPods } from "./pods.tsx";
+import { linkTour } from "./tour-step.ts";
 
 /** What the step card needs to do missed steps for the visitor. */
 const STEP_RUNTIME = { actingAs, note, podFetch, ready, setDay };
@@ -116,12 +117,13 @@ startPods(APP).then(
         </PodsProvider>
       </StrictMode>,
     );
-    void mountDemo({
+    const { tour } = await mountDemo({
       app: APP,
       ...(await demoOptions()),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
     });
+    if (tour !== undefined) linkTour(tour);
   },
   (error: unknown) => console.error("bank: the pods did not start", error),
 );

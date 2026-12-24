@@ -186,7 +186,7 @@ describe("the ledger totals", () => {
     ]);
     expect(totals).toEqual({
       accessWithdrawn: 1,
-      checks: 1,
+      checks: 2,
       denied: 1,
       institutions: 2,
       reads: 1,

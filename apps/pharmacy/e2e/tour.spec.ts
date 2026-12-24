@@ -50,8 +50,10 @@ test("the medication-handover tour, all ten steps, with the pods read back", asy
   // 3. Rosa approves the pharmacy, the practice and Alex; the ward's stay grant has ended.
   await gotoStep(page, "grants", "/wallet/health/requests");
   await expect(page.locator('[data-tour="wallet-med-approve"]')).toBeEnabled({ timeout: 60_000 });
-  await expect(page.getByLabel(/Add .* as my carer/)).toBeChecked();
-  await expect(page.locator(".med-carer")).toContainText("Read medicines and allergies");
+  await expect(page.locator(".med-carer")).toContainText(/Add .* as my carer/);
+  await expect(page.locator(".med-carer")).toContainText(
+    "what the pharmacy supplied and the reason for each change",
+  );
   await expect(page.getByTestId("med-request-M2")).toContainText("prescriptions");
   await checkPage(page);
   await act(page, "grants");

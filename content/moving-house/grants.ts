@@ -135,6 +135,32 @@ export function addressUrl(world: Pick<World, "podOrigin">): string {
   return alexUrl(world, ADDRESS_PATH);
 }
 
+/** A moment of the story: the day and "HH:MM" that the journey's functions take. */
+export interface Moment {
+  readonly world: World;
+  readonly time: string;
+}
+
+/**
+ * `time` on the world's day, or `minutes` after the latest of `earlier` when it is before that. The
+ * journey's times of day are fixed, and a visitor may do its steps in another order: what happens
+ * next must never be dated before what it follows.
+ */
+export function following(
+  world: World,
+  time: string,
+  minutes: number,
+  ...earlier: readonly (Date | undefined)[]
+): Moment {
+  const latest = Math.max(...earlier.map((date) => date?.getTime() ?? 0));
+  if (at(world, time).getTime() >= latest) return { time, world };
+  const moment = new Date(latest + minutes * 60_000);
+  return {
+    time: moment.toISOString().slice(11, 16),
+    world: { ...world, day: world.calendar.dayOf(moment) },
+  };
+}
+
 /** The inbox slug of the wallet's notice to a holder. */
 export const NOTICE_SLUG_PREFIX = "address-grant-";
 

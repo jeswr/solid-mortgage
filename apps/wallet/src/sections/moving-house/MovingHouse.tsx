@@ -591,7 +591,7 @@ export function MovingSharing() {
                 </p>
                 <button
                   type="button"
-                  className="button"
+                  className="button primary"
                   disabled={state.running}
                   onClick={() =>
                     go(row.holder, async (world) => {
