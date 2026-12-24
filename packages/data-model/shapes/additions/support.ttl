@@ -4,7 +4,6 @@
 @prefix schema: <https://schema.org/> .
 @prefix odrl: <http://www.w3.org/ns/odrl/2/> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
-@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
 @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
 
 # NamedPartyShape: Support shapes of the static rebuild (decision 0017), referenced via sh:node.
@@ -15,18 +14,9 @@
 
 # FloorSizeShape: Living area as a schema:QuantitativeValue in square feet (UN/CEFACT code FTK).
 
-# One disclosed credit score (15 U.S.C. 1681g(g)(1)(A)): the score, the model, the date it was
-# created, the file it came from and up to five key factors (four, plus inquiries when they count).
-# schema:name: The consumer reporting agency file the score was calculated from.
-mshape:ScoreDisclosureShape
-  sh:property [
-    sh:path mort:scoreModel ;
-    sh:in (
-      mort:ScoreModel-FICO8
-      mort:ScoreModel-ClassicFICO
-      mort:ScoreModel-VantageScore4
-    ) ;
-  ] .
+# ScoreDisclosureShape: One disclosed credit score (15 U.S.C. 1681g(g)(1)(A)): the score, the model,
+# the date it was created, the file it came from and up to five key factors (four, plus inquiries
+# when they count). schema:name: The consumer reporting agency file the score was calculated from.
 
 # An ODRL constraint on a permission: its purpose (a DPV purpose), a fixed end (odrl:dateTime), an
 # event that ends it (odrl:event with a concept from mort:GrantEndScheme) or how many times it may

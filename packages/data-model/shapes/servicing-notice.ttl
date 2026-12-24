@@ -39,7 +39,7 @@ mshape:LoanTransferNoticeShape
       mort:NoticeKind-ServicingTransferFromTransferee
       mort:NoticeKind-ServicingTransferFromTransferor
     ) ;
-    sh:message "dcterms:type must be a concept from mort:NoticeKindScheme" ;
+    sh:message "dcterms:type must be a concept from mort:NoticeKindScheme"@en ;
   ] ;
   sh:property [
     sh:path schema:description ;

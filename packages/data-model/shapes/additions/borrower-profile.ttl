@@ -1,13 +1,5 @@
 # What the Concord release can't say about these records, and notes on why they are as they are.
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
-@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
 
-# Resource 1 (vocab.md section 5): the /mortgage/profile borrower resource the wallet app writes. It
-# governs that document only - NOT the WebID profile document, which carries arbitrary further
-# triples.
-mshape:BorrowerProfileShape
-  sh:property [
-    sh:path mort:maritalStatus ;
-    sh:message "maritalStatus must be a concept from mort:MaritalStatusScheme (URLA section 1a)" ;
-  ] .
+# BorrowerProfileShape: Resource 1 (vocab.md section 5): the /mortgage/profile borrower resource the
+# wallet app writes. It governs that document only - NOT the WebID profile document, which carries
+# arbitrary further triples.

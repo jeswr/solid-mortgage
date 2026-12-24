@@ -478,7 +478,10 @@ describe("ZK digit budgets (decision 0005) stay in lock-step with the shapes", (
   });
 
   test("the anchor's sh:in field list equals the budget table (decision 0012)", () => {
-    const fieldShapes = store.getSubjects(`${SH}path`, MORT.field, null);
+    // How many there are and that it is a link come from Concord, as a property shape beside this.
+    const fieldShapes = store
+      .getSubjects(`${SH}path`, MORT.field, null)
+      .filter((shape) => store.countQuads(shape, `${SH}in`, null, null) > 0);
     expect(fieldShapes.length).toBe(1);
     const fieldShape = fieldShapes[0];
     expect(fieldShape).toBeDefined();

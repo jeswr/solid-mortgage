@@ -4,13 +4,14 @@
  * Writes shapes/<document>.ttl from the Concord release in vocab/.
  *
  * Concord derives SHACL from the ontology: which properties each record has, how many, their
- * datatypes, ranges and codes. That is the rules' source of truth. This script turns it into the
- * closed resource contracts the demos validate against, and adds what the ontology can't say:
+ * datatypes, ranges and codes, and what to tell someone whose data breaks a rule. That is the
+ * rules' source of truth. This script turns it into the closed resource contracts the demos
+ * validate against, and adds what the ontology can't say:
  *
  *   vocab/mort.shacl.ttl      the release's shapes (never edited)
  *   vocab/mort.ttl            the release's ontology, read for each record's superclasses
  *   shapes/records.json       which shape and document each record becomes, and its target class
- *   shapes/additions/*.ttl    extra SHACL: messages, date order, SPARQL, narrower lists
+ *   shapes/additions/*.ttl    extra SHACL: date order, SPARQL, rules about types
  *
  *   node scripts/build-shapes.mjs          # (re)write the shape documents
  *   node scripts/build-shapes.mjs --check  # exit 1 if a committed document drifted
@@ -179,7 +180,7 @@ function datatypeOf(alternatives, whole, where) {
   return iri(XSD + (whole ? "integer" : base));
 }
 
-/** One of Concord's property shapes as this package writes it. */
+/** One of Concord's property shapes as this package writes it, by rule. */
 function fromConcord(entries, records, where) {
   const out = new Map();
   const pattern = only(entries, "pattern", where)?.value;
@@ -198,6 +199,7 @@ function fromConcord(entries, records, where) {
       case "maxInclusive":
       case "minLength":
       case "maxLength":
+      case "message":
         out.set(rule, object);
         break;
       case "or":
@@ -213,15 +215,15 @@ function fromConcord(entries, records, where) {
         if (object.items.every(isIri)) out.set("nodeKind", iri(`${SH}IRI`));
         break;
       case "nodeKind":
-        // A link to a thing this document does not describe: its address is all there is to check.
-        if (object.value !== `${SH}BlankNodeOrIRI`) throw new Error(`${where}: ${object.value}`);
-        out.set("nodeKind", iri(`${SH}IRI`));
+        if (![`${SH}IRI`, `${SH}BlankNodeOrIRI`].includes(object.value))
+          throw new Error(`${where}: ${object.value}`);
+        out.set("nodeKind", object);
         break;
       case "class": {
         // Data never says it is one of the model's records, so the record's shape is checked.
         const record = records.get(object.value);
         if (!record) throw new Error(`${where} links to ${object.value}, which is not a record`);
-        out.set("nodeKind", iri(`${SH}BlankNodeOrIRI`));
+        if (!only(entries, "nodeKind", where)) out.set("nodeKind", iri(`${SH}BlankNodeOrIRI`));
         out.set("node", iri(MSHAPE + record.shape));
         break;
       }
@@ -236,29 +238,38 @@ function fromConcord(entries, records, where) {
 const saysTypes = (entries = []) =>
   valuesOf(entries, "property").some((p) => valuesOf(p.entries, "path")[0]?.value === RDF_TYPE);
 
-const ADDABLE = new Set(["message", "lessThan", "lessThanOrEquals", "pattern", "hasValue"]);
-
-/** Adds a property shape of shapes/additions/ to Concord's for the same property. */
-function addTo(property, entries, where) {
-  for (const [predicate, object] of entries) {
-    const rule = predicate.slice(SH.length);
-    if (rule === "path") continue;
-    const current = property.get(rule);
-    if (rule === "in" && current) {
-      const allowed = new Set(current.items.map((item) => item.value));
-      const extra = object.items.filter((item) => !allowed.has(item.value));
-      if (extra.length) throw new Error(`${where} adds ${extra[0].value} to Concord's list`);
-    } else if (rule === "nodeKind") {
-      if (!current) throw new Error(`${where} is not a link`);
-      if (![`${SH}IRI`, `${SH}BlankNodeOrIRI`].includes(object.value))
-        throw new Error(`${where} allows ${object.value}`);
-    } else if (rule !== "in" && !ADDABLE.has(rule)) {
-      throw new Error(`${where}: sh:${rule} belongs in Concord`);
-    } else if (current) {
-      throw new Error(`${where}: Concord already gives sh:${rule}`);
+/**
+ * The property shapes of one property. Concord gives each message a shape of its own, and rules
+ * with the same words are one shape here.
+ */
+function gather(shapes, where) {
+  const byMessage = new Map();
+  for (const shape of shapes) {
+    const words = shape.get("message")?.value ?? "";
+    const together = byMessage.get(words) ?? new Map();
+    byMessage.set(words, together);
+    for (const [rule, object] of shape) {
+      if (rule !== "path" && rule !== "message" && together.has(rule))
+        throw new Error(`${where} has more than one sh:${rule}`);
+      together.set(rule, object);
     }
-    property.set(rule, object);
   }
+  return [...byMessage.values()];
+}
+
+/** What an addition may say about a property the release describes. */
+const ADDABLE = new Set(["lessThan", "lessThanOrEquals", "pattern", "hasValue", "in"]);
+
+/**
+ * Refuses an addition Concord can make itself. It is written as a property shape of its own, so
+ * it can only refuse more than the release does.
+ */
+function checkAddition(entries, where) {
+  const rules = entries.map(([predicate]) => predicate.slice(SH.length));
+  const added = rules.filter((rule) => rule !== "path" && rule !== "message");
+  const known = added.find((rule) => !ADDABLE.has(rule));
+  if (known) throw new Error(`${where}: sh:${known} belongs in Concord`);
+  if (!added.length) throw new Error(`${where} is only a message, which belongs in Concord`);
 }
 
 /** Refuses rules that would switch off the shape they are in, at any depth. */
@@ -343,13 +354,12 @@ export function buildDocuments({ ontology, shacl, records: bindings, additions }
         );
     const byPath = new Map();
     for (const { entries: rules } of valuesOf(shape, "property")) {
-      const where = `${only(rules, "path", name).value} on ${name}`;
-      const property = fromConcord(rules, records, where);
-      const at = property.get("path").value;
-      if (byPath.has(at)) throw new Error(`${where} is described twice`);
-      byPath.set(at, property);
+      const at = only(rules, "path", name).value;
+      const property = fromConcord(rules, records, `${at} on ${name}`);
+      byPath.set(at, [...(byPath.get(at) ?? []), property]);
     }
-    properties.push(...[...byPath.keys()].sort().map((at) => byPath.get(at)));
+    for (const at of [...byPath.keys()].sort())
+      properties.push(...gather(byPath.get(at), `${at} on ${name}`));
 
     const additionsHere = extra.get(MSHAPE + record.shape) ?? [];
     refuseSwitches(additionsHere, `the addition to ${record.shape}`);
@@ -361,7 +371,7 @@ export function buildDocuments({ ontology, shacl, records: bindings, additions }
         continue;
       }
       const at = only(object.entries, "path", record.shape);
-      const existing = isIri(at) ? byPath.get(at.value) : undefined;
+      const existing = isIri(at) && byPath.has(at.value);
       if (
         !existing &&
         at.value !== RDF_TYPE &&
@@ -369,8 +379,8 @@ export function buildDocuments({ ontology, shacl, records: bindings, additions }
       )
         throw new Error(`the release does not give ${record.shape} the property ${at.value}`);
       const own = valuesOf(object.entries, "qualifiedValueShape").length > 0;
-      if (existing && !own) addTo(existing, object.entries, `${at.value} on ${record.shape}`);
-      else properties.push(new Map(object.entries.map(([p, o]) => [p.slice(SH.length), o])));
+      if (existing && !own) checkAddition(object.entries, `${at.value} on ${record.shape}`);
+      properties.push(new Map(object.entries.map(([p, o]) => [p.slice(SH.length), o])));
     }
     for (const property of properties)
       entries.push([

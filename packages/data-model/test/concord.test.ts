@@ -107,6 +107,32 @@ describe("building shapes", () => {
     expect(() => build(rules)).toThrow(message);
   });
 
+  test("keeps the words Concord gives a rule, and gives other rules none", () => {
+    const more = `sh:maxCount 1 ; sh:message "Name it"@en ] ;
+      sh:property [ sh:path schema:name ; sh:minCount 1 ; sh:message "Name it"@en ] ;
+      sh:property [ sh:path schema:name ; sh:datatype xsd:string`;
+    const shapes = build(more)
+      ?.split("sh:property")
+      .filter((text) => text.includes("schema:name"));
+    expect(shapes).toHaveLength(2);
+    const [worded] = shapes?.filter((text) => text.includes('sh:message "Name it"@en')) ?? [];
+    expect(worded).toContain("sh:minCount 1");
+    expect(worded).toContain("sh:maxCount 1");
+    expect(worded).not.toContain("sh:datatype");
+    // The same rule under the same words is a contradiction, not something to choose from.
+    const twice = "sh:maxCount 1 ] ; sh:property [ sh:path schema:name ; sh:maxCount 2";
+    expect(() => build(twice)).toThrow(/more than one sh:maxCount/);
+  });
+
+  test("asks for a web address only where Concord does", () => {
+    expect(build("sh:nodeKind sh:IRI")).toContain("sh:nodeKind sh:IRI");
+    expect(build("sh:nodeKind sh:BlankNodeOrIRI")).toContain("sh:nodeKind sh:BlankNodeOrIRI");
+    const record = build("sh:class mort:ServiceOrder ; sh:nodeKind sh:IRI");
+    expect(record).toContain("sh:node mshape:OrderShape");
+    expect(record).toContain("sh:nodeKind sh:IRI");
+    expect(build("sh:class mort:ServiceOrder")).toContain("sh:nodeKind sh:BlankNodeOrIRI");
+  });
+
   test("refuses a record in the release that no document takes", () => {
     const extraShapes = `[] a sh:NodeShape ; sh:targetClass mort:LoanEstimate ;
       sh:property [ sh:path schema:name ; sh:minCount 1 ] .`;
@@ -138,7 +164,12 @@ describe("building shapes", () => {
     [
       "turn a link into a value",
       "sh:property [ sh:path schema:name ; sh:nodeKind sh:IRIOrLiteral ]",
-      /allows .*IRIOrLiteral/,
+      /sh:nodeKind belongs in Concord/,
+    ],
+    [
+      "only reword a rule",
+      'sh:property [ sh:path schema:name ; sh:message "Name it" ]',
+      /only a message, which belongs in Concord/,
     ],
   ])("an addition can't %s", (_, rule, message) => {
     const additions = `mshape:OrderShape ${rule} .`;
@@ -163,9 +194,10 @@ describe("building shapes", () => {
     expect(build(listed, { additions: add('sh:in ( "a" ) ; sh:message "a only"') })).toContain(
       'sh:in ( "a" )',
     );
-    expect(() => build(listed, { additions: add('sh:in ( "a" "c" )') })).toThrow(
-      /adds c to Concord's list/,
-    );
+    // Written beside Concord's list, not in place of it, so "c" stays refused.
+    const longer = build(listed, { additions: add('sh:in ( "a" "c" )') });
+    expect(longer).toContain('sh:in ( "a" "b" )');
+    expect(longer).toContain('sh:in ( "a" "c" )');
     expect(() => build(listed, { additions: add("sh:maxCount 2") })).toThrow(/belongs in Concord/);
     expect(() =>
       build(listed, { additions: "mshape:OtherShape sh:property [ sh:path schema:name ] ." }),

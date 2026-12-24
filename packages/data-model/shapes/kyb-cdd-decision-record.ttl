@@ -27,7 +27,7 @@ mshape:CddDecisionRecordShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
-    sh:message "the customer entity's WebID" ;
+    sh:message "the customer entity's WebID"@en ;
   ] ;
   sh:property [
     sh:path schema:name ;

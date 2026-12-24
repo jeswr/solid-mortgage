@@ -46,7 +46,7 @@ mshape:InboxMessageShape
       mort:MessageKind-ServiceOrder
       mort:MessageKind-ServicingBoarding
     ) ;
-    sh:message "dcterms:type must be a concept from mort:MessageKindScheme" ;
+    sh:message "dcterms:type must be a concept from mort:MessageKindScheme"@en ;
   ] ;
   sh:property [
     sh:path mort:loanNumber ;
