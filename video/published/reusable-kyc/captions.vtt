@@ -9,85 +9,85 @@ Alex wants a new credit card.
 Alex's bank has already checked the ID, the address and the tax number, but none of that helps the card issuer.
 
 3
-00:00:09.613 --> 00:00:15.830
+00:00:09.618 --> 00:00:15.835
 So it starts from scratch, and ends up looking after one more copy of somebody's passport.
 
 4
-00:00:16.680 --> 00:00:19.505
+00:00:16.685 --> 00:00:19.510
 Here, the bank puts its checks in writing.
 
 5
-00:00:19.505 --> 00:00:25.491
+00:00:19.510 --> 00:00:25.496
 It signs a statement of what it looked at and when, and leaves out any picture of the ID.
 
 6
-00:00:25.491 --> 00:00:30.871
+00:00:25.496 --> 00:00:30.877
 That goes into Alex's data vault, which is built on Solid, an open web standard.
 
 7
-00:00:30.871 --> 00:00:34.234
+00:00:30.877 --> 00:00:34.240
 Alex controls it, and nobody else can read it yet.
 
 8
-00:00:35.084 --> 00:00:37.713
+00:00:35.090 --> 00:00:37.719
 Alex could still send the card issuer photos.
 
 9
-00:00:37.713 --> 00:00:40.518
+00:00:37.719 --> 00:00:40.523
 It's quicker to use what the bank already knows.
 
 10
-00:00:41.369 --> 00:00:43.622
+00:00:41.381 --> 00:00:43.634
 Alex approves that in a wallet.
 
 11
-00:00:43.622 --> 00:00:48.056
+00:00:43.634 --> 00:00:48.068
 The issuer may read the one statement, once, within the hour.
 
 12
-00:00:48.906 --> 00:00:50.576
+00:00:48.918 --> 00:00:50.588
 The form fills itself in.
 
 13
-00:00:50.576 --> 00:00:58.859
+00:00:50.588 --> 00:00:58.871
 Before that, the issuer checked that the bank really signed the statement and hasn't withdrawn it, and that it's about Alex.
 
 14
-00:00:59.709 --> 00:01:07.630
+00:00:59.721 --> 00:01:07.643
 It also checked for a reliance agreement, because US rules expect a contract before one bank leans on another's checks.
 
 15
-00:01:07.630 --> 00:01:14.154
+00:01:07.643 --> 00:01:14.166
 The issuer still asks for the tax number, screens for sanctions and makes its own credit decision.
 
 16
-00:01:15.004 --> 00:01:18.690
+00:01:15.016 --> 00:01:18.702
 If it tries to look again, the vault says no.
 
 17
-00:01:18.690 --> 00:01:21.065
+00:01:18.702 --> 00:01:21.077
 Alex only agreed to one read.
 
 18
-00:01:21.915 --> 00:01:24.632
+00:01:21.927 --> 00:01:24.644
 The next day, Alex loses the ID.
 
 19
-00:01:25.482 --> 00:01:29.870
+00:01:25.506 --> 00:01:29.895
 The bank checks the replacement, signs a new statement and withdraws the old one.
 
 20
-00:01:30.724 --> 00:01:35.740
+00:01:30.756 --> 00:01:35.771
 The issuer finds out straight away, and holds the application until it has a valid one.
 
 21
-00:01:36.590 --> 00:01:44.982
+00:01:36.621 --> 00:01:45.013
 So an issuer can identify a customer without asking for a single photo of an ID, and it hears when something changes.
 
 22
-00:01:44.982 --> 00:01:49.285
+00:01:45.013 --> 00:01:49.317
 For Alex, there's one less copy of that ID out in the world.
 
 23
-00:01:50.137 --> 00:01:56.381
+00:01:50.168 --> 00:01:56.412
 If you'd like to work on this with other EDMA members, come along to the Solid Community of Practice.

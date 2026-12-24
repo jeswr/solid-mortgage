@@ -374,7 +374,7 @@ The evidence comes signed, from the people who already hold it. Payroll confirms
 [do: act]
 Her bank covers what a score never sees. Every payday arrived, and no payment was returned in ninety days.
 
-## Two quotes, nothing handed over {#shop}
+## Two lenders ask, nothing handed over {#shop}
 
 [do: step credit-summary]
 [do: act]
