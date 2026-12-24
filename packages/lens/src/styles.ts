@@ -169,7 +169,7 @@ aside.lens {
 .btn.primary:hover { background: #42307a; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.55; cursor: default; }
 .spacer { flex: 1; }
-.earlier { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--brand); border-radius: 8px; background: var(--paper); }
+.earlier { margin: 8px 0 10px; padding: 10px 12px; border: 1px solid var(--brand); border-radius: 8px; background: var(--paper); }
 .earlier p { margin: 0; }
 .for-you { font-size: 0.86em; color: var(--ink-2); }
 .step-settling { color: var(--ink-3); font-size: 0.86em; margin: 0; }

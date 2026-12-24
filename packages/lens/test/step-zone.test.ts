@@ -361,6 +361,13 @@ describe("a step whose earlier ones have not happened", () => {
     lens.collapsed = true;
     lens.flush();
     expect(root.querySelector(".peek")?.textContent).toContain("follows on from 4 earlier ones");
+    // The sentence makes room for it: beside the buttons it squeezed them on a phone.
+    lens.setStep({ ...LATE, earlier: { left: 3, running: "pack" }, running: "Pack the tent" });
+    lens.flush();
+    expect(root.querySelector(".peek-why")?.textContent).toBe(
+      "Doing the earlier steps for you: Pack the tent…",
+    );
+    expect(root.querySelector(".peek-actions")?.textContent).not.toContain("Pack the tent");
     const labels = [...root.querySelectorAll(".peek-actions button")].map((b) => b.textContent);
     expect(labels).toEqual(["Do them for me", "‹ Back", "Skip ›"]);
     wide = true;

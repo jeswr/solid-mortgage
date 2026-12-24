@@ -143,6 +143,10 @@ function saveDetailChoice(open: boolean): void {
 }
 
 const DO_THEM = "Do them for me";
+const doingEarlier = (title: string) => [
+  h("b", {}, "Doing the earlier steps for you: "),
+  `${title}…`,
+];
 const earlierText = (left: number) =>
   left === 1
     ? "This step follows on from an earlier one that has not happened yet."
@@ -893,7 +897,7 @@ export class SolidLens extends HTMLElement {
           h(
             "div",
             { class: "peek-actions" },
-            this.collapsed && st.running !== undefined
+            this.collapsed && st.running !== undefined && !st.earlier
               ? h("span", { role: "status" }, `Running: ${st.running}…`)
               : null,
             ...(this.collapsed ? this.stepButtons(st, "data-bar") : []),
@@ -917,7 +921,12 @@ export class SolidLens extends HTMLElement {
     if (refused) return h("div", { class: "peek-why" }, this.refusalLine(refused));
     if (st.done && !st.summary && st.settling !== true && st.actionLabel !== undefined)
       return h("div", { class: "peek-why" }, h("b", {}, "What Solid does here: "), st.headline);
-    if (st.earlier) return h("div", { class: "peek-why" }, earlierText(st.earlier.left));
+    if (st.earlier) {
+      // In place of the sentence, not beside the buttons: they need the width of a phone.
+      return st.running === undefined
+        ? h("div", { class: "peek-why" }, earlierText(st.earlier.left))
+        : h("div", { class: "peek-why", role: "status" }, ...doingEarlier(st.running));
+    }
     return st.body ? h("div", { class: "peek-why" }, st.body) : null;
   }
 
@@ -1014,14 +1023,9 @@ export class SolidLens extends HTMLElement {
     return h(
       "div",
       { class: "earlier", role: "group", "aria-label": "Earlier steps" },
-      waiting
-        ? h(
-            "p",
-            { role: "status" },
-            h("b", {}, "Doing the earlier steps for you: "),
-            `${st.running}…`,
-          )
-        : h("p", {}, earlierText(st.earlier.left)),
+      st.running === undefined
+        ? h("p", {}, earlierText(st.earlier.left))
+        : h("p", { role: "status" }, ...doingEarlier(st.running)),
       h(
         "div",
         { class: "step-actions" },
