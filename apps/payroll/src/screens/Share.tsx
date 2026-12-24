@@ -56,8 +56,11 @@ export function Share() {
           </dl>
           <p className="figure-tag">{FIGURE_TAG}</p>
           <p className="small">
-            Kept by Ledgerly and not shared: payslips, pay history, year-to-date totals, tax and
-            bank details.
+            Kept by Ledgerly and not shared: pay stubs, pay history, tax and bank details.
+          </p>
+          <p className="small">
+            Simplified for the demo: a production credential would also carry year-to-date and
+            prior-year earnings.
           </p>
         </section>
 

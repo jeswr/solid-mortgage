@@ -45,7 +45,7 @@ export function useRequestWords(request: AccessRequest) {
     holderRoot(w),
   );
   return {
-    end: explainEnd(endOfPermissions(permissions.map((permission) => permission.end)), w.calendar),
+    end: explainEnd(endOfPermissions(permissions.map((permission) => permission.end)), true),
     main: sentences.filter((sentence) => !sentence.onward),
     onward: sentences.filter((sentence) => sentence.onward),
     purpose: explainPurpose(permissions[0]?.purposeIri),
@@ -100,6 +100,8 @@ const HANDOFFS: Readonly<Record<string, Handoff>> = {
 interface Asked {
   readonly url: string;
   readonly back: string;
+  /** The inbox as it was when the request was sent: until it is read again, it is not there yet. */
+  readonly before?: readonly RequestItem[];
   /** Pressed by the tour's cursor: carry on to Approve once the request is on screen. */
   readonly byTour: boolean;
 }
@@ -250,16 +252,6 @@ function ConsentCard({
           </dd>
         </div>
         <div>
-          <dt>Why</dt>
-          <dd>
-            {request.description}. <span className="muted">({words.purpose})</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Until</dt>
-          <dd>{words.end}</dd>
-        </div>
-        <div>
           <dt>Who else</dt>
           <dd>
             {words.onward.length === 0 ? (
@@ -274,6 +266,16 @@ function ConsentCard({
               </ul>
             )}
           </dd>
+        </div>
+        <div>
+          <dt>Why</dt>
+          <dd>
+            {request.description}. <span className="muted">({words.purpose})</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Until</dt>
+          <dd>{words.end}</dd>
         </div>
       </dl>
       <p className="small muted">
@@ -327,6 +329,8 @@ export function Requests() {
   const [asked, setAsked] = useState<Asked>();
   const focus = search.get("request") ?? asked?.url ?? null;
   const requests = usePodData(readRequests);
+  const inbox = useRef(requests.data);
+  inbox.current = requests.data;
   const [outcome, setOutcome] = useState<Outcome | undefined>();
   const returnTo = safeReturnUrl(
     search.get("return") ?? asked?.back ?? null,
@@ -354,6 +358,10 @@ export function Requests() {
   // "Do it for me" carries on once the request it had sent is on screen: the cursor moves to
   // that request's Approve button. Once only: the stand-in is gone by then.
   const continued = useRef(false);
+  const arriving =
+    asked !== undefined &&
+    focused === undefined &&
+    (requests.loading || requests.data === asked.before);
   const arrived = asked !== undefined && focused?.url === asked.url;
   useEffect(() => {
     if (!arrived || asked?.byTour !== true || continued.current) return;
@@ -401,7 +409,8 @@ export function Requests() {
       {requests.data === undefined && requests.error === undefined ? (
         <Loading what="your requests" />
       ) : null}
-      {focus !== null && requests.data !== undefined && focused === undefined ? (
+      {arriving ? <Loading what="the request" /> : null}
+      {focus !== null && requests.data !== undefined && focused === undefined && !arriving ? (
         <div className="notice problem" role="alert">
           <strong>Request not found</strong>
           <p>That request is not in your inbox. It may have been answered already.</p>
@@ -421,12 +430,13 @@ export function Requests() {
             // The popped-out Lens shows this page too: only the visitor's own window asks.
             search.get("solidLens") !== "window"
           }
-          onAsked={setAsked}
+          onAsked={(sent) => setAsked({ ...sent, before: inbox.current })}
         />
       ) : null}
       {requests.data !== undefined &&
       waiting.length === 0 &&
       focused === undefined &&
+      !arriving &&
       awaiting === undefined ? (
         <Empty>No organisation is waiting for an answer.</Empty>
       ) : null}

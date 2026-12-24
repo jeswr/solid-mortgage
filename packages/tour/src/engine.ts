@@ -372,16 +372,41 @@ export class TourEngine extends EventTarget {
   /**
    * On the short version, a step later ones depend on is the visitor's to do (or to have done by
    * "Do it for me", in view): it cannot be skipped, because running it out of sight would, say,
-   * approve something in their name.
+   * approve something in their name. A step with nothing to press asks nothing of them.
    */
   get mustDo(): boolean {
     const step = this.current;
     return (
-      step !== undefined &&
+      step?.action !== undefined &&
       this.path !== this.steps &&
       !this.isDone(step.id) &&
       this.runStep?.(step) !== undefined
     );
+  }
+
+  /**
+   * Run steps in the background while the page on screen stays, as the short version does with the
+   * ones it leaves out. Throws at a step that cannot be run.
+   */
+  async runUnseen(ids: readonly string[]): Promise<void> {
+    if (this.flight) throw new Error("steps are already being run");
+    const toRun = ids.map((id) => {
+      const step = this.steps.find((s) => s.id === id);
+      const run = step && this.runStep?.(step);
+      if (!step || !run) throw new Error(`cannot run step: ${id}`);
+      return { step, run };
+    });
+    const run = { stopped: false };
+    const flight = this.fillIn(toRun, run);
+    // Whoever stops the run only waits for it to end; a failure is this caller's to hear about.
+    this.flight = { done: flight.catch(() => undefined), run };
+    const failed = await flight.finally(() => {
+      this.flight = undefined;
+      this.running = undefined;
+      this.announceChange();
+    });
+    if (failed) throw new Error(`could not run step: ${failed.id}`);
+    if (run.stopped) throw new Error("stopped before every step was run");
   }
 
   /** The steps between here and `to` that later ones depend on and that are not done yet. */

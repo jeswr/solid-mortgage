@@ -27,7 +27,7 @@ export function Quote() {
   return (
     <Shell stage={2} page="Your quote">
       <p className="eyebrow">Question 2 of 2</p>
-      <h1>Your price for a year of cover</h1>
+      <h1>Your price for a year of coverage</h1>
       <p className="price">
         <span className="amount">{usd(INSURANCE.annualPremiumUsd)}</span>
         <span className="per">a year · {usd(INSURANCE.annualPremiumUsd / 12, true)} a month</span>

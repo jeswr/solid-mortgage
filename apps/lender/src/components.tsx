@@ -17,7 +17,9 @@ export type Source =
 /** "From your pod · issued by Ledgerly Payroll · signature checked". */
 export function SourceBadge({ source }: { source: Source }) {
   if (source.kind === "typed")
-    return <span className="badge badge-typed">Typed by you · not stored</span>;
+    return (
+      <span className="badge badge-typed">Typed by you · goes to Juniper, not into your vault</span>
+    );
   if (source.kind === "form")
     return <span className="badge badge-typed">Chosen by you in this form</span>;
   const parts = [`From your data vault (${source.from})`];

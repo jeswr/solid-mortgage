@@ -1,6 +1,4 @@
 [
-  { "says": "Twelve organisations take part", "metric": "registry.organisations", "value": 12 },
-  { "says": "Thirteen applications.", "metric": "registry.apps", "value": 13 },
-  { "says": "Nine grants.", "metric": "grants.total", "value": 9 },
-  { "says": "No documents uploaded.", "metric": "uploads", "value": 0 }
+  { "says": "Nine organisations were given access.", "metric": "grants.total", "value": 9 },
+  { "says": "Alex uploaded no documents.", "metric": "uploads", "value": 0 }
 ]

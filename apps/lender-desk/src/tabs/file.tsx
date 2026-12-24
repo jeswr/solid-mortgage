@@ -475,7 +475,7 @@ export function ClosingTab() {
         </p>
       </Panel>
       <Panel title="County record (public register)">
-        <p className="dim">The land register is public by law: no grant is needed to read it.</p>
+        <p className="dim">Land records are public by law: no grant is needed to read it.</p>
         <TableScroll label="County records">
           <table className="grid">
             <tbody>

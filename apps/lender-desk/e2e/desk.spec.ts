@@ -131,11 +131,11 @@ test("the desk's five steps write to the pods, and the revoke ends in a 403 on s
     const denied = page.getByTestId("denied-result");
     await expect(denied).toContainText("403 Forbidden");
     await expect(denied).toContainText("GET /credentials/assets");
-    await expect(denied).toContainText("Alex withdrew this grant.");
-    await expect(denied).toContainText(
-      "Juniper still holds the loan file it is required to keep. What has ended is its access to Alex's data at source.",
-    );
-    const kept = denied.getByRole("table");
+    await expect(denied).toContainText("Alex withdrew this permission.");
+    // What the lender keeps is not part of the refusal: it has its own, neutral place.
+    const keeps = page.getByTestId("kept-records");
+    await expect(keeps).toContainText("Juniper keeps the loan file from closing day");
+    const kept = keeps.getByRole("table");
     await expect(kept.getByRole("row", { name: /Loan application/ })).toContainText("200");
     // Listed from the container itself.
     for (const record of ["assets", "employment income reverified", "appraisal"]) {

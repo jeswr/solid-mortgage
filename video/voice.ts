@@ -1,18 +1,24 @@
 // AUTHORED-BY Claude Opus 5.5 (ported from the Solid Suite walkthrough recorder's scenetext.ts and split.ts)
 /**
- * Narration takes: one ElevenLabs take per scene ("George", eleven_multilingual_v2), its
+ * Narration takes: one ElevenLabs take per scene (the voice in video/voice.json), its
  * paragraphs separated by 1.8 s break tags, then split into one clip per paragraph.
  *
  *   node --experimental-transform-types video/voice.ts text  --demo mortgage
  *       Writes <voice>/scenes.json and prints each scene's take text, its character count, and
  *       whether a take for exactly that text is already cached.
+ *   node --experimental-transform-types video/voice.ts voices
+ *       Lists the account's voices that are not ElevenLabs' own stock voices.
+ *   node --experimental-transform-types video/voice.ts take --demo mortgage [--only intro,ready]
+ *       Voices every scene that has no cached take, one request per scene.
  *   node --experimental-transform-types video/voice.ts split --demo mortgage
  *       Splits <voice>/raw/<scene>-<hash>.mp3 into <voice>/clips/<scene>-<n>.mp3.
  *
  * A take is named by a hash of the text sent to the voice, so a scene whose words have not
- * changed is never voiced again, and a changed scene has no take until it is re-voiced. Takes
- * are generated outside this script (the ElevenLabs API or its MCP tools) and saved under
- * <voice>/raw/ with the name `text` prints. <voice> defaults to video/<demo>/voice (not in git).
+ * changed is never voiced again, and a changed scene has no take until it is re-voiced. <voice>
+ * defaults to video/<demo>/voice (not in git).
+ *
+ * `voices` and `take` call the ElevenLabs API with the key in ELEVENLABS_API_KEY. Behind a proxy
+ * that adds the key itself, leave it unset and run node with NODE_USE_ENV_PROXY=1.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -22,16 +28,21 @@ import { parseArgs } from "node:util";
 import { type DemoId, readDemo, VIDEO } from "./lib/demo.ts";
 import { forSpeech } from "./lib/narration.ts";
 
-export const VOICE = {
-  name: "George",
-  voiceId: "JBFqnCBsd6RMkjVDRZzb",
-  model: "eleven_multilingual_v2",
+/** The narrator: whose voice, and the model that reads (it must support break tags). */
+export const VOICE = JSON.parse(readFileSync(path.join(VIDEO, "voice.json"), "utf8")) as {
+  name: string;
+  voiceId: string;
+  model: string;
 };
 export const BREAK = ' <break time="1.8s" /> ';
 
 const { values: argv, positionals } = parseArgs({
   allowPositionals: true,
-  options: { demo: { type: "string", default: "mortgage" }, voice: { type: "string" } },
+  options: {
+    demo: { type: "string", default: "mortgage" },
+    only: { type: "string" },
+    voice: { type: "string" },
+  },
 });
 const id = argv.demo as DemoId;
 const voice = path.resolve(argv.voice ?? path.join(VIDEO, id, "voice"));
@@ -72,6 +83,45 @@ function text() {
   console.log(
     `${needed} characters still to voice (${VOICE.name}, ${VOICE.voiceId}, ${VOICE.model})`,
   );
+}
+
+async function api(route: string, body?: unknown): Promise<Response> {
+  const response = await fetch(`https://api.elevenlabs.io${route}`, {
+    ...(body === undefined ? {} : { body: JSON.stringify(body), method: "POST" }),
+    headers: {
+      "content-type": "application/json",
+      // biome-ignore lint/suspicious/noUndeclaredEnvVars: run by hand, never as a Turbo task
+      "xi-api-key": process.env.ELEVENLABS_API_KEY ?? "set-by-the-proxy",
+    },
+  });
+  if (!response.ok)
+    throw new Error(
+      `ElevenLabs ${route}: ${response.status} ${(await response.text()).slice(0, 300)}`,
+    );
+  return response;
+}
+
+async function voices() {
+  const { voices: all } = (await (await api("/v1/voices")).json()) as {
+    voices: { voice_id: string; name: string; category?: string; description?: string }[];
+  };
+  for (const v of all.filter((x) => x.category !== "premade"))
+    console.log([v.voice_id, v.name, v.category, v.description ?? ""].join("\t"));
+}
+
+async function take() {
+  mkdirSync(path.join(voice, "raw"), { recursive: true });
+  const only = argv.only?.split(",");
+  for (const t of takes(id)) {
+    const file = path.join(voice, "raw", t.file);
+    if (existsSync(file) || (only && !only.includes(t.scene))) continue;
+    const audio = await api(`/v1/text-to-speech/${VOICE.voiceId}?output_format=mp3_44100_128`, {
+      model_id: VOICE.model,
+      text: t.text,
+    });
+    writeFileSync(file, Buffer.from(await audio.arrayBuffer()));
+    console.log(`${t.scene}: raw/${t.file} (${t.text.length} chars, ${VOICE.name})`);
+  }
 }
 
 function split() {
@@ -152,7 +202,9 @@ function split() {
 
 if (positionals[0] === "text") text();
 else if (positionals[0] === "split") split();
+else if (positionals[0] === "voices") await voices();
+else if (positionals[0] === "take") await take();
 else {
-  console.error("usage: voice.ts text|split [--demo <id>] [--voice <dir>]");
+  console.error("usage: voice.ts text|voices|take|split [--demo <id>] [--voice <dir>]");
   process.exitCode = 2;
 }
