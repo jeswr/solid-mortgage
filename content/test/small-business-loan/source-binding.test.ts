@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * Holder binding at Brackenridge's origination assessment (L12 NEW-2, sm-f70c394e). Brackenridge
- * reads three credentials from Northwind's pod under S2 and checks each at source. Here the tax
+ * reads its records from Northwind's pod under S2 and checks each at source. Here the tax
  * compliance credential is swapped, before the assessment, for one the real Department of Revenue
  * signed about another entity: valid signature, issuer, shape and status, the wrong subject. The
  * assessment must mark it unverified with SUBJECT_MISMATCH and not approve. Real host and wasm.
@@ -61,6 +61,6 @@ test("the assessment refuses a genuinely signed tax credential about another ent
   const tax = result.checks.find((check) => check.path === PATHS.tax);
   expect(tax?.verified).toBe(false);
   expect(tax?.errors.map((error) => error.split(":")[0])).toEqual(["SUBJECT_MISMATCH"]);
-  expect(result.checks.filter((check) => check.verified)).toHaveLength(2);
+  expect(result.checks.filter((check) => check.verified)).toHaveLength(3);
   expect(result.approve).toBe(false);
 }, 180_000);

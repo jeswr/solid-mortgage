@@ -1,27 +1,45 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * Business onboarding at Alder Bank (business KYB demo, flows.md section 3, steps 6 and 11).
+ * Business onboarding at Alder Bank (business KYB demo, flows.md section 3, steps 6, 10 and 12).
  * Due diligence reads Northwind's three register credentials from Northwind's pod under grant K1,
  * checks each at source (signature against Halyard's published key, shape, validity, Halyard's
  * status list), screens the names and rates the risk (the bank's own steps, simulated), and writes
- * the bank's own CDD decision record in the bank's pod. Monitoring reads
- * the ownership credential again; after Northwind withdraws K1 the pod refuses it, and the bank
- * keeps its record (31 CFR 1010.230(i)).
+ * the bank's own CDD decision record in the bank's pod. The account waits for each named person's
+ * own identity to be verified, which this demo does not show. Monitoring reads the ownership
+ * credential again; if Northwind withdraws K1 the pod refuses it, and the bank keeps its record
+ * (31 CFR 1010.230(i)). Step 12 is the bank's examiner screen, over its own entries only.
  */
 // Checking a credential needs the signing library's Buffer stand-in, installed before it loads.
 import "@mortgage/vc-kit/browser/buffer";
 import "./business-kyb.css";
 import type { DueDiligence, Reread } from "@mortgage/content/business-kyb/banks";
 import { kybWorld } from "@mortgage/content/business-kyb/browser";
-import { DAY, ENTITY, percent, THRESHOLD_BPS } from "@mortgage/content/business-kyb/facts";
+import {
+  BANK_ANALYST,
+  DAY,
+  ENTITY,
+  percent,
+  THRESHOLD_BPS,
+} from "@mortgage/content/business-kyb/facts";
+import {
+  ALDER_STEPS,
+  BUSINESS_KYB_HOLDER,
+  businessKybLens,
+  KYB_COMPLIANCE,
+  onBanksFile,
+} from "@mortgage/content/business-kyb/mount";
 import { SCREENING_LIST, type Screened } from "@mortgage/content/business-kyb/screening";
+import { TOUR } from "@mortgage/content/business-kyb/tour";
 import { refusalOf } from "@mortgage/content/mortgage/reads";
 import { ORGS } from "@mortgage/content/orgs";
 import type { CddDecisionRecord } from "@mortgage/data-model";
+import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
+import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { createPodHooks } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
+import { type ComplianceItem, defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { note, onEvent, onReset, podFetch, ready, setDay } from "@mortgage/pod-runtime";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 
 const BANK = "bank" as const;
@@ -97,11 +115,22 @@ async function loadFile(): Promise<BankFile> {
   };
 }
 
-const DECISIONS: Record<string, string> = {
-  declined: "Not opened",
-  opened: "Account opened",
-  "pending-review": "Referred for review",
-};
+/** Where the account stands, in words. A name that matched waits for an analyst first. */
+function verdict({ record, rating }: { record: CddDecisionRecord; rating?: { name: string } }) {
+  if (record.decision === "declined") return "Not opened";
+  if (record.decision !== "pending-review") return "Unknown";
+  return rating?.name === "High risk"
+    ? "Referred to an analyst"
+    : "Company and ownership checks passed";
+}
+
+/** The people whose own identity the bank must verify: owners at 25% or more, and who controls it. */
+const people = (record: CddDecisionRecord) => [
+  ...new Set([record.controlPerson, ...record.beneficialOwners]),
+];
+/** "Jordan's and Priya's", by first name. */
+const possessives = (names: readonly string[]) =>
+  names.map((name) => `${name.split(" ")[0]}'s`).join(" and ");
 
 function RecordCard({ file }: { file: BankFile & { record: CddDecisionRecord } }) {
   const { record, rating } = file;
@@ -113,8 +142,15 @@ function RecordCard({ file }: { file: BankFile & { record: CddDecisionRecord } }
     >
       <h2 id="kyb-record">Our decision</h2>
       <p className="kyb-verdict" data-testid="bank-cdd-decision">
-        {DECISIONS[record.decision ?? ""] ?? "Unknown"}
+        {verdict(file)}
       </p>
+      {record.decision === "pending-review" ? (
+        <p data-testid="bank-cdd-waiting">
+          The account opens once {possessives(people(record))} own identities are verified
+          {file.review === undefined ? "" : ", and those of anyone new in the later review"} (not
+          shown here).
+        </p>
+      ) : null}
       <dl className="kyb-dl">
         <dt>Decided on</dt>
         <dd>{dateOnly(record.checkDate)}</dd>
@@ -232,7 +268,7 @@ function Findings({ result }: { result: DueDiligence }) {
         </p>
         <p className="kyb-small">
           The bank also verifies each named person's own identity (date of birth, address, taxpayer
-          number). That is a separate check and is not part of this demo.
+          number) before it opens the account. That check is not shown in this demo.
         </p>
       </section>
       <section className="kyb-card" aria-labelledby="kyb-screening">
@@ -315,7 +351,8 @@ export function KybOnboarding() {
           checked with Halyard, the register that signed it.
         </li>
         <li>
-          <strong>We keep our decision.</strong> It goes in our own file.
+          <strong>We keep our decision.</strong> It goes in our own file. The account opens once we
+          have verified each owner's own identity, which this demo does not show.
         </li>
       </ol>
       {outcome.state === "loading" ? <p role="status">Reading our records…</p> : null}
@@ -324,13 +361,14 @@ export function KybOnboarding() {
       <p>
         <Link href="/kyb/due-diligence" className="kyb-button">
           Go to due diligence
-        </Link>
+        </Link>{" "}
+        <Link href="/kyb/examiner">Examiner view</Link>
       </p>
     </div>
   );
 }
 
-/** Step 6 (and the monitoring read of step 11): `kyb/due-diligence`. */
+/** Step 6, and a monitoring read whenever the analyst wants one: `kyb/due-diligence`. */
 export function KybDueDiligence() {
   const { outcome, reload } = usePodState(loadFile, [BANK]);
   const run = useAction();
@@ -425,10 +463,77 @@ export function KybDueDiligence() {
             </ul>
           ) : null}
           {reread !== undefined && reread.status !== 200 ? (
-            <Refused what="Northwind withdrew our access when it closed its account. We keep our decision record; we can no longer refresh it." />
+            <Refused what="Northwind has ended our access. We keep our decision record and can no longer refresh it, so we ask Northwind for its documents instead." />
           ) : null}
         </section>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * Step 12: what Alder Bank shows an examiner (`kyb/examiner`). Its own entries only: Brackenridge's
+ * file and Northwind's own activity are not Alder's to show.
+ */
+export function KybExaminer() {
+  const { outcome } = usePodState(loadFile, [BANK]);
+  const file = outcome.state === "ok" ? outcome.value : undefined;
+  const mount = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    defineJourneyLedger();
+    const calendar = createDemoCalendar();
+    const make = () => {
+      const element = document.createElement("journey-ledger") as JourneyLedger;
+      element.configure(
+        {
+          ...businessKybLens(),
+          app: BANK,
+          calendar: { dayOf: (d) => calendar.dayOf(d), label: (d) => calendar.label(d) },
+          holder: BUSINESS_KYB_HOLDER,
+          registry: ORGS,
+        },
+        {
+          compliance: KYB_COMPLIANCE.map((item) => ({ ...item }) as ComplianceItem),
+          headingLevel: 2,
+          steps: TOUR.filter((step) => ALDER_STEPS.includes(step.id)).map((step) => ({
+            chapter: step.chapter,
+            id: step.id,
+            title: step.title,
+            ...(step.clock ? { day: step.clock.day } : {}),
+          })),
+          view: "examiner",
+        },
+      );
+      mount.current?.replaceChildren(element);
+      return element;
+    };
+    let element = make();
+    const stop = onEvent(
+      (entry: LensEntry) => {
+        if (onBanksFile(entry, BANK)) element.push(entry, { replayed: true });
+      },
+      { replay: true },
+    );
+    const stopReset = onReset(() => {
+      element = make();
+    });
+    return () => {
+      stop();
+      stopReset();
+      element.remove();
+    };
+  }, []);
+  return (
+    <div className="kyb">
+      <Header title={`For the examiner: ${ENTITY.legalName}`} />
+      <p>
+        Prepared by {BANK_ANALYST.name}, {BANK_ANALYST.role}. Each duty sits beside our own entries
+        that show it was met: what Northwind allowed, and what Alder Bank read, checked and wrote.
+        No other bank's activity is shown.
+      </p>
+      <div ref={mount} className="kyb-ledger" data-tour="kyb-journey-ledger" />
+      {file?.record !== undefined ? <RecordCard file={{ ...file, record: file.record }} /> : null}
+      {file?.review !== undefined ? <Review review={file.review} /> : null}
     </div>
   );
 }

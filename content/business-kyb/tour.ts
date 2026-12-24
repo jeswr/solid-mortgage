@@ -5,7 +5,7 @@
  * copy and what each step must show; `journey.ts` holds what each step does to the pods.
  *
  * `action.target` names are `data-tour` attributes on the wallet's KYB sections, the registry's
- * record pages and the bank's due diligence page. Steps 1, 10 and 12 are summary steps; their
+ * record pages and the bank's due diligence and examiner pages. Steps 1, 10 and 12 are summary steps; their
  * pages still read the pods for real (step 10's page runs both banks' back-office reads).
  */
 
@@ -174,7 +174,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Run due diligence", target: "bank-kyb-run-cdd" },
     app: "bank",
-    body: "As Ruth Adeyemi, analyst at Alder Bank, press Run due diligence. The bank reads the three records, checks each with the register, finds who crosses 25%, screens those names, rates the risk and opens the account.",
+    body: "As Ruth Adeyemi, analyst at Alder Bank, press Run due diligence. The bank reads the three records, checks each with the register, finds who crosses 25%, screens those names and rates the risk. The people's own identities come next, before the account opens.",
     chapter: "2 Opening the account",
     clock: { day: DAY.onboarding },
     done: { event: write("bank", "/kyb/cdd/northwind") },
@@ -231,7 +231,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-kyb-approve-k2" },
     app: "wallet",
-    body: "Brackenridge will proceed; press Approve to let it read the records. To lend, it must see who the owners are. It asks for the same three records for 90 days, and its credit desk reads them straight away.",
+    body: "Brackenridge will proceed; press Approve to let it read the records. An answer was enough to go on. To lend, it needs the signed ownership record itself on its file. It asks for 90 days and reads straight away.",
     chapter: "3 The credit line",
     clock: { day: DAY.credit },
     done: { event: read("northwind", "/credentials/beneficial-ownership", "business-lender") },
@@ -261,7 +261,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Record the sale", target: "registry-record-sale" },
     app: "registry",
-    body: "Marcus Webb has sold his 18% to Jordan: press Record the sale. It is three weeks after the account opened, and you are Imani at the register. Halyard signs a new ownership record into Northwind's vault and withdraws the old one.",
+    body: "Marcus Webb has sold his 18% to Dana: press Record the sale. It is three weeks later, and you are Imani at the register. Halyard signs a new ownership record into Northwind's vault and withdraws the old one.",
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
     done: { event: write("registry", "/status/list", "registry") },
@@ -289,7 +289,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "business-lender",
-    body: "You are Tomas Whitfield, Brackenridge's credit officer, and your file is already current. Jordan's 42% is now 60%. Alder Bank, which shares nothing with you, read the same new record into its own file. Nobody sent either bank a form.",
+    body: "You are Tomas Whitfield, Brackenridge's credit officer, and your file is already current. Dana Reyes now holds 30%, so you must identify her before you lend. Alder Bank read the same record and must identify her too. Nobody sent a form.",
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
     done: { event: read("northwind", "/credentials/beneficial-ownership", "business-lender") },
@@ -301,7 +301,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "both-banks",
     lens: {
       chips: [{ kind: "pod read", label: "Two banks, one record" }],
-      headline: "Two banks, each up to date from the same record",
+      headline: "Two banks, each with a new owner to identify",
     },
     mode: "summary",
     path: "deal",
@@ -309,24 +309,24 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "Under FinCEN's February 2026 order, facts that call the ownership on file into question mean identifying owners again.",
       stage: "Ongoing monitoring",
     },
-    title: "Both banks see the change",
+    title: "Both banks find a new owner",
   },
   {
-    action: { label: "Close account and withdraw", target: "wallet-kyb-close-alder" },
+    action: { label: "Withdraw Brackenridge", target: "wallet-kyb-close-alder" },
     app: "wallet",
-    body: "As Jordan, press Close account and withdraw to leave Alder Bank. Northwind is moving its banking. Alder's access ends, and the vault refuses its next read. Alder still keeps the due diligence record the rules make it keep.",
+    body: "Northwind no longer wants the credit line: as Jordan, press Withdraw Brackenridge. Its access ends, and the vault refuses its next read. It keeps the records it relied on but cannot refresh them. Alder Bank's access stays.",
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
     done: {
       event: {
-        actor: by("bank"),
+        actor: by("business-lender"),
         kind: "denied",
         path: "/credentials/beneficial-ownership",
         pod: "northwind",
       },
     },
     expect: [
-      write("northwind", "/consents/k1-withdrawn"),
+      write("northwind", "/consents/k2-withdrawn"),
       {
         kind: "revoke",
         method: "PUT",
@@ -334,7 +334,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         pod: "northwind",
       },
       {
-        actor: by("bank"),
+        actor: by("business-lender"),
         kind: "denied",
         path: "/credentials/beneficial-ownership",
         pod: "northwind",
@@ -344,33 +344,33 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "revoke",
     lens: {
       chips: [
-        { kind: "grant", label: "Alder Bank: withdrawn" },
-        { kind: "denied", label: "Alder Bank" },
+        { kind: "grant", label: "Brackenridge: withdrawn" },
+        { kind: "denied", label: "Brackenridge" },
       ],
-      headline: "Access ends. Alder keeps the record it must keep",
+      headline: "Access ends. The bank keeps what it relied on",
     },
     mode: "interactive",
     path: "kyb/sharing",
     realWorld: {
-      rule: "Banks keep the owners' identifying information for five years after the account closes (31 CFR 1010.230(i)).",
-      stage: "Account closure",
+      rule: "Lenders keep business credit applications for 12 months, and longer in some cases (12 CFR 1002.12(b)).",
+      stage: "Application withdrawn",
     },
-    title: "Close the Alder account",
+    title: "Withdraw from the credit line",
   },
   {
-    app: "wallet",
-    body: "The log holds every read of Northwind's records, and who made it. This view puts each due diligence duty beside the entries that show it was met: what an examiner would ask a bank for.",
+    app: "bank",
+    body: "You are Ruth again, with an examiner to answer. Alder Bank's screen puts each due diligence duty beside Alder's own entries that show it was met. One duty is still open: verifying each person's own identity.",
     chapter: "Summary",
     clock: { day: DAY.sale },
     done: {},
     expect: [],
     id: "examiner",
     lens: {
-      chips: [{ kind: "pod read", label: "The access log" }],
+      chips: [{ kind: "pod read", label: "Alder Bank's own entries" }],
       headline: "Each duty beside the evidence for it",
     },
     mode: "summary",
-    path: "kyb/ledger",
+    path: "kyb/examiner",
     realWorld: {
       rule: "An examiner normally samples files to see whether each obligation was met.",
       stage: "Examination",

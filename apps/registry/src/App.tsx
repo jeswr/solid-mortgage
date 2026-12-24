@@ -379,7 +379,7 @@ function Ownership() {
           <h2 id="transfer-heading">
             {latest > 1 ? "Sale recorded" : "Sale waiting to be recorded"}
           </h2>
-          <p>Marcus Webb sold his whole share to Jordan Blake.</p>
+          <p>Marcus Webb sold his whole share to Dana Reyes.</p>
           <table className="table" data-testid="registry-sale">
             <thead>
               <tr>

@@ -9,8 +9,14 @@
  * against the real wasm. Copy lives in `tour.ts`.
  */
 
-import type { World } from "../mortgage/world.js";
-import { monthsUpTo, publishCashFlow, readCashFlow } from "./cash-flow.js";
+import { dateOf, type World } from "../mortgage/world.js";
+import {
+  cashFlowUrl,
+  cashFlowVersions,
+  monthsUpTo,
+  publishCashFlow,
+  readCashFlow,
+} from "./cash-flow.js";
 import { DAY, HOLDER } from "./facts.js";
 import {
   approveLoanRequest,
@@ -19,13 +25,23 @@ import {
   grantRecords,
   LOAN_GRANT_CODES,
   LOAN_GRANTS,
+  type LoanGrantCode,
+  type LoanGrantRecord,
   loanGrant,
   loanPolicyUrl,
   pendingRequest,
   requestLoanAccess,
   withdrawLoanGrant,
 } from "./grants.js";
-import { assess, decide, readAgain, readDelivered, testQuarter } from "./lender.js";
+import {
+  assess,
+  clearAccessEnded,
+  decide,
+  noteAccessEnded,
+  readAgain,
+  readDelivered,
+  testQuarter,
+} from "./lender.js";
 import { prepareSmallBusinessLoan } from "./prepare.js";
 import { issueTaxCompliance, taxVersions } from "./tax.js";
 
@@ -33,7 +49,8 @@ const on = (world: World, day: number): World => ({ ...world, day });
 
 /**
  * Step 1. Alder Bank asks to keep Northwind's cash flow record up to date (S1); Jordan approves
- * it in Cairn in the same click; Alder writes twelve months into the one resource S1 covers.
+ * it in Cairn in the same click; Alder signs twelve months into the one resource S1 covers. Once:
+ * after that Alder's own monthly updates change the record.
  */
 export async function publishCashFlowStep(world: World) {
   const day = on(world, DAY.cashFlow);
@@ -44,8 +61,8 @@ export async function publishCashFlowStep(world: World) {
     approval = await approveLoanRequest(day, request, "09:02");
   }
   const months = monthsUpTo(day, DAY.cashFlow, DAY.cashFlow);
-  const url = await publishCashFlow(day, months, "09:10");
-  return { approval, months: months.length, url };
+  if ((await cashFlowVersions(day)).length === 0) await publishCashFlow(day, months, "09:10");
+  return { approval, months: months.length, url: cashFlowUrl(day) };
 }
 
 /** Step 2. The Department of Revenue signs Northwind's tax compliance credential, once. */
@@ -58,16 +75,24 @@ export async function taxComplianceStep(world: World) {
   return { issue, version: issue.version };
 }
 
+/** Was the quarterly read withdrawn before the loan was repaid? The lender may then ask again. */
+export const withdrawnEarly = (world: World, grant: LoanGrantRecord) =>
+  grant.state === "revoked" && (grant.since?.getTime() ?? 0) < dateOf(world, DAY.repaid).getTime();
+
 /**
  * The request waiting for an answer, or a new one, unless the grant is on record already. The
  * grant is looked up again once no request is found waiting: the wallet may have approved it in
  * between, and asking again would leave a second request nobody made.
  */
 async function askOnce(world: World, code: "S2" | "S3", time: string): Promise<string | undefined> {
-  if ((await loanGrant(world, code)) !== undefined) return undefined;
+  const answered = async () => {
+    const grant = await loanGrant(world, code);
+    return grant !== undefined && !(code === "S3" && withdrawnEarly(world, grant));
+  };
+  if (await answered()) return undefined;
   const waiting = await pendingRequest(world, code);
   if (waiting !== undefined) return waiting;
-  if ((await loanGrant(world, code)) !== undefined) return undefined;
+  if (await answered()) return undefined;
   return requestLoanAccess(world, code, time);
 }
 
@@ -101,7 +126,28 @@ export async function ensureMonitoringRequest(world: World): Promise<string | un
 export async function approveMonitoring(world: World) {
   const request = await ensureMonitoringRequest(world);
   if (request === undefined) throw new Error("S3 is already on record");
-  return approveLoanRequest(on(world, DAY.decision), request, "15:30");
+  const day = on(world, DAY.decision);
+  const approval = await approveLoanRequest(day, request, "15:30");
+  await clearAccessEnded(day);
+  return approval;
+}
+
+/**
+ * Brackenridge's requests waiting for an answer, as the wallet's page opens: the application's
+ * from the start, the quarterly read's once the decision is in. One in `declined` has just been
+ * told no, and Brackenridge does not ask again by itself.
+ */
+export async function requestsWaiting(world: World, declined: ReadonlySet<LoanGrantCode>) {
+  if (!declined.has("S2")) await ensureApplication(world);
+  const delivered = await readDelivered(world);
+  if (delivered.decision !== undefined && !declined.has("S3")) {
+    await ensureMonitoringRequest(world);
+  }
+  const pending: ("S2" | "S3")[] = [];
+  for (const code of ["S2", "S3"] as const) {
+    if ((await pendingRequest(world, code)) !== undefined) pending.push(code);
+  }
+  return { pending, rows: await loanGrantRows(world) };
 }
 
 /**
@@ -113,7 +159,8 @@ export async function quarterArrives(world: World) {
   const day = on(world, DAY.quarter);
   const expired = await expireLoanGrants(day, "00:05");
   const months = monthsUpTo(day, DAY.cashFlow, DAY.quarter, DAY.decision);
-  if ((await readCashFlow(day, HOLDER)).months.length < months.length) {
+  const latest = (await cashFlowVersions(day)).at(-1);
+  if (latest === undefined || latest.asOf.getTime() < dateOf(day, DAY.quarter).getTime()) {
     await publishCashFlow(day, months, "06:00");
   }
   return { expired, months: months.length };
@@ -137,6 +184,19 @@ export async function repaidStep(world: World) {
   await expireLoanGrants(day, "00:05");
   const acls = await withdrawLoanGrant(day, "S3", "16:00");
   const reread = await readAgain(day);
+  return { acls, reread };
+}
+
+/**
+ * Northwind withdraws S3 with the loan still open, which it may do at any time. Brackenridge
+ * notes the date: under the loan agreement Northwind now sends a signed compliance certificate each
+ * quarter. The status is what its next read answers: refused, unless the application's 30 days (S2)
+ * still run, which cover the same record.
+ */
+export async function withdrawMonitoring(world: World) {
+  const acls = await withdrawLoanGrant(world, "S3", "16:00");
+  const reread = await readAgain(world);
+  await noteAccessEnded(world);
   return { acls, reread };
 }
 

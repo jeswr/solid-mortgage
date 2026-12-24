@@ -32,6 +32,9 @@ const KybOnboarding = lazySection(
 const KybDueDiligence = lazySection(
   async () => (await import("./business-kyb/BusinessKyb.tsx")).KybDueDiligence,
 );
+const KybExaminer = lazySection(
+  async () => (await import("./business-kyb/BusinessKyb.tsx")).KybExaminer,
+);
 const LendingCashFlow = lazySection(
   async () => (await import("./small-dollar-lending/CashFlow.tsx")).LendingCashFlow,
 );
@@ -76,6 +79,12 @@ export const sections: readonly AppSection[] = [
     demo: "business-kyb",
     path: "kyb/due-diligence",
     title: "Customer due diligence",
+  },
+  {
+    Component: KybExaminer,
+    demo: "business-kyb",
+    path: "kyb/examiner",
+    title: "Examiner view",
   },
   {
     Component: BusinessBanking,

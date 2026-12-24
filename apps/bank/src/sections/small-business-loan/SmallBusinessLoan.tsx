@@ -3,7 +3,8 @@
  * Business banking at Alder Bank (small business loan demo, flows.md section 6, step 1). Northwind
  * asks Alder to keep its cash flow record up to date in Northwind's pod. The click is the consent:
  * Alder's request (grant S1: write one resource, read nothing) is approved by Jordan Blake in
- * Northwind's wallet in the same step, and Alder writes twelve months of its own ledger figures.
+ * Northwind's wallet in the same step, and Alder signs and writes twelve months of its own ledger
+ * figures.
  * Alder then tries to read the record back: the pod refuses, because S1 is write-only.
  */
 // Signing in the cold-start preparation needs the signing library's Buffer stand-in.
@@ -46,6 +47,8 @@ interface Published {
 interface AccountView {
   /** The state of Northwind's permission for Alder to write the record. */
   grant?: string;
+  /** Alder has signed and written the record at least once. */
+  written: boolean;
   /** Alder's own ledger for the account: the last twelve months. */
   ledger: readonly MonthlyCashFlowInit[];
 }
@@ -53,8 +56,10 @@ interface AccountView {
 async function loadAccount(): Promise<AccountView> {
   const world = await loanWorld(runtime, BANK);
   const record = await (await grants()).loanGrant(world, "S1");
-  const ledger = (await cashFlow()).monthsUpTo(world, DAY.cashFlow, DAY.cashFlow);
-  return { ledger, ...(record === undefined ? {} : { grant: record.state }) };
+  const { cashFlowVersions, monthsUpTo } = await cashFlow();
+  const ledger = monthsUpTo(world, DAY.cashFlow, DAY.cashFlow);
+  const written = (await cashFlowVersions(world)).length > 0;
+  return { ledger, written, ...(record === undefined ? {} : { grant: record.state }) };
 }
 
 function Months({ caption, rows }: { caption: string; rows: readonly MonthlyCashFlowInit[] }) {
@@ -98,7 +103,8 @@ export function BusinessBanking() {
   const publish = useAction();
   const [published, setPublished] = useState<Published | undefined>();
   const view = outcome.state === "ok" ? outcome.value : undefined;
-  const active = view?.grant === "active";
+  // Permission without a record: the page was closed half-way through, so the button does the rest.
+  const active = view?.grant === "active" && view.written;
   const latest = view?.ledger.at(-1);
   return (
     <div className="sbl">
@@ -107,6 +113,10 @@ export function BusinessBanking() {
       <p className="sbl-lede">
         Business checking ending <span className="sbl-mono">{ACCOUNT_LAST4}</span>, open since{" "}
         {ACCOUNT_OPENED}
+      </p>
+      <p className="sbl-small" data-testid="bank-separate-story">
+        Demo note: this story is separate from the one about opening a business account. Here,
+        Northwind has banked with Alder since {ACCOUNT_OPENED}.
       </p>
       {latest === undefined ? null : (
         <p className="sbl-balance">
@@ -118,7 +128,8 @@ export function BusinessBanking() {
         <h2 id="sbl-pod">Applying for a loan? Skip the statements</h2>
         <p>
           We can put a month-by-month summary of this account in Northwind's own data vault, and
-          update it each month. You decide which lender reads it.
+          update it each month. We sign each one, so a lender can check it came from us. You decide
+          which lender reads it.
         </p>
         <dl className="sbl-dl">
           <dt>What we write</dt>
@@ -150,7 +161,7 @@ export function BusinessBanking() {
           }
         >
           {publish.outcome.state === "running"
-            ? "Writing twelve months…"
+            ? "Signing twelve months…"
             : active
               ? "On: we keep your data vault up to date"
               : "Keep my data vault up to date"}
@@ -169,11 +180,12 @@ export function BusinessBanking() {
       </section>
       {published !== undefined ? (
         <section className="sbl-card" aria-labelledby="sbl-written" data-testid="bank-published">
-          <h2 id="sbl-written">Written to Northwind's vault</h2>
+          <h2 id="sbl-written">Signed and written to Northwind's vault</h2>
           {published.readBack === 200 ? null : (
             <p className="sbl-ok" data-testid="bank-read-back">
               <strong>We can write this record, not read it.</strong> We asked to read it back just
-              now, and Northwind's vault refused.
+              now, and Northwind's vault refused. Our signature covers every month, so a changed
+              figure would not check out.
             </p>
           )}
           <Months

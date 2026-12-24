@@ -24,7 +24,16 @@ import { SMALL_BUSINESS_LOAN_LABELS } from "./labels.js";
 import { TOUR } from "./tour.js";
 
 /** The steps `steps.ts` can do for the visitor: its table is loaded only when they ask. */
-const DOABLE: readonly string[] = [];
+const DOABLE: readonly string[] = [
+  "publish-cash-flow",
+  "tax-compliance",
+  "apply",
+  "assessment",
+  "decision",
+  "monitoring",
+  "quarter",
+  "revoke",
+];
 
 /** The demo's holder, from the holder registry: Northwind Logistics LLC. */
 export const SMALL_BUSINESS_LOAN_HOLDER: Readonly<{ id: HolderId; name: string }> = Object.freeze({
@@ -85,7 +94,7 @@ const END: TourEnd = tourEnd(
   "small-business-loan",
   "wallet",
   "A business loan, decided on records from the source",
-  "Brackenridge decided from cash flow written by the borrower's own bank, and records the register and the state signed. One covenant test read the same cash flow. Once the loan was repaid, its access ended.",
+  "Brackenridge decided from cash flow the borrower's own bank signed, and records the register and the state signed. One covenant test read the same cash flow. Once the loan was repaid, its access ended.",
 );
 
 /**

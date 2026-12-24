@@ -53,6 +53,8 @@ import {
   put,
   putResource,
   readDataset,
+  readText,
+  remove,
   statusOf,
   type World,
   webid,
@@ -132,7 +134,7 @@ export const LOAN_GRANTS: Readonly<Record<LoanGrantCode, LoanGrantSpec>> = Objec
   S3: {
     code: "S3",
     description:
-      "Brackenridge Bank asks to read Northwind's cash flow once a quarter, while the loan is open, to test its covenants.",
+      "Brackenridge Bank asks to read Northwind's cash flow once a quarter, while the loan is open, to test its covenants. Without it, Northwind sends a signed compliance certificate each quarter.",
     endEvent: MORT.GrantEnd_LoanRepaid,
     handle: "the quarterly grant to Brackenridge",
     interval: "P3M",
@@ -222,6 +224,29 @@ export async function pendingRequest(
     if (request.grantCode === code) return url;
   }
   return undefined;
+}
+
+/** The holder says no: the request leaves the inbox and nothing is shared. */
+export async function declineLoanRequest(world: World, code: LoanGrantCode): Promise<void> {
+  const request = await pendingRequest(world, code);
+  if (request !== undefined) await remove(world.fetchAs(HOLDER), request);
+}
+
+/**
+ * Is a grant fully in force: on record, and in the access rules of the last document an approval
+ * writes? A page closed half-way through an approval leaves the first without the second.
+ */
+export async function loanGrantInForce(world: World, code: LoanGrantCode): Promise<boolean> {
+  if ((await loanGrant(world, code))?.state !== "active") return false;
+  const { permissions, to } = LOAN_GRANTS[code];
+  const last = permissions
+    .flatMap((permission) => permission.paths)
+    .sort()
+    .at(-1);
+  const holder = world.fetchAs(HOLDER);
+  const url = `${holderUrl(world, last)}.acl`;
+  if ((await statusOf(holder, url)) !== 200) return false;
+  return (await readText(holder, url)).includes(webid(world, to));
 }
 
 /** The organisation asks: an ODRL request appended to Northwind's inbox. Returns its URL. */

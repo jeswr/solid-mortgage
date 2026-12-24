@@ -49,7 +49,7 @@ test("before Northwind approves S2, the pod refuses the assessment", async ({ pa
 test("steps 4, 5 and 7 from their tour buttons, with the refusals after S2 and S3 end", async ({
   page,
 }) => {
-  // 4. The assessment: three credentials checked at source, twelve months measured.
+  // 4. The assessment: four signatures checked at source, twelve months measured.
   await playLoanUpTo(page, "assessment");
   await checkPage(page);
   await actStep(page, "assessment");

@@ -45,18 +45,19 @@ export interface GrantName {
 }
 
 /**
- * Each demo, and the one to suggest after it: one interaction first, whole journeys last. The car
- * claim leads an insurer to the change of address, where it is one of the readers.
+ * Each demo, and the one to suggest after it. The car claim leads an insurer to the change of
+ * address, where it is one of the readers. The two about Northwind are never next to each other:
+ * they are separate stories, with different histories at Alder Bank.
  */
 const NEXT = {
-  "business-kyb": "small-business-loan",
+  "business-kyb": "reusable-kyc",
   "medication-handover": "small-dollar-lending",
   mortgage: "moving-house",
   "motor-claim": "moving-house",
   "moving-house": "reusable-kyc",
   "reusable-kyc": "medication-handover",
   "small-business-loan": "mortgage",
-  "small-dollar-lending": "business-kyb",
+  "small-dollar-lending": "small-business-loan",
 } as const;
 
 export type DemoId = keyof typeof NEXT;

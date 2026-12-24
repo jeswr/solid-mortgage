@@ -170,3 +170,8 @@
     color: var(--ab-muted);
   }
 }
+
+.kyb .kyb-ledger {
+  margin-top: 16px;
+  overflow-x: auto;
+}

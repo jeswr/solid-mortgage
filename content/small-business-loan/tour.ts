@@ -50,7 +50,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Keep my data vault up to date", target: "bank-business-publish-cash-flow" },
     app: "bank",
-    body: "Northwind wants to borrow for two trucks; press Keep my data vault up to date. You are Jordan Blake, at the company's bank. Alder writes twelve months of cash flow into Northwind's data vault, a Solid pod acting as a vault.",
+    body: "Northwind wants to borrow for two trucks; press Keep my data vault up to date. You are Jordan Blake, at the company's bank. Alder signs twelve months of cash flow into Northwind's data vault, a Solid pod acting as a vault.",
     chapter: "1 Data from the source",
     clock: { day: DAY.cashFlow },
     done: { event: write("northwind", "/finance/cash-flow", "bank") },
@@ -65,7 +65,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "grant", label: "Alder Bank: may write one record" },
         { kind: "pod write", label: "Cash flow, 12 months" },
       ],
-      headline: "The bank gives the company its own figures",
+      headline: "The bank gives the company its own figures, signed",
     },
     mode: "interactive",
     path: "business",
@@ -149,7 +149,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     lens: {
       chips: [
         { kind: "pod read", label: "Four records read" },
-        { kind: "credential", label: "Three signatures checked" },
+        { kind: "credential", label: "Four signatures checked" },
       ],
       headline: "Read from the vault: nothing exported, nothing retyped",
     },
@@ -217,7 +217,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Run the quarter's test", target: "lender-loan-quarter" },
     app: "business-lender",
-    body: "Three months later, as Tomas, press Run the quarter's test. The 30-day access has ended and Alder has added the new months. Brackenridge reads the cash flow record and tests both conditions.",
+    body: "Three months later, as Tomas, press Run the quarter's test. The 30-day access has ended and Alder has signed in the new months. Brackenridge reads the record, checks the signature and tests both conditions.",
     chapter: "3 While the loan runs",
     clock: { day: DAY.quarter },
     done: {
