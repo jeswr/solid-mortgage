@@ -121,6 +121,7 @@ test("a declined request shares nothing, and withdrawing with the loan open says
   await page.getByRole("button", { name: "Let it ask again" }).click();
   await expect(request).toBeVisible({ timeout: 60_000 });
   await actStep(page, "monitoring");
+  await expect(page.getByTestId("wallet-loan-approved")).toBeVisible({ timeout: 60_000 });
 
   // The loan is open: the page used to offer "Loan repaid: withdraw" on it.
   await page.goto("/wallet/loan/sharing?tour=off");
