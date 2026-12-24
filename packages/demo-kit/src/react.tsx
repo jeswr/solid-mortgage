@@ -26,6 +26,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { LensEntry } from "./contracts/index.js";
+import { forgetDeclined } from "./declined.js";
 import type { OrgRecord } from "./registry.js";
 import { DemoTrust, TrustBanner } from "./trust.js";
 
@@ -311,6 +312,7 @@ export function createCatchUp(options: CatchUpOptions): CatchUpControl {
       set({ beat: "restarting", running: true });
       try {
         await options.reset();
+        forgetDeclined();
         for (const beat of await options.beatsBefore(step)) {
           set({ beat: beat.name, running: true });
           await beat.run();

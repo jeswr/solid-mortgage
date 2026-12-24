@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LensEntry } from "../src/contracts/index.js";
+import { rememberDeclined, wasDeclined } from "../src/declined.js";
 import {
   CatchUp,
   createCatchUp,
@@ -345,6 +346,14 @@ describe("createCatchUp", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("forgets what the visitor declined: the demo starts over", async () => {
+    // Only the tour's own restart did, so its steps still counted a no from the run before.
+    rememberDeclined("X1");
+    const control = createCatchUp({ beatsBefore: async () => [], reset: async () => undefined });
+    await control.catchUpTo("s");
+    expect(wasDeclined("X1")).toBe(false);
   });
 
   it("offers no restart while a screen is still reading, before or after a run", async () => {
