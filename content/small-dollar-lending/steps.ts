@@ -22,6 +22,7 @@ import {
   endWhatRanOut,
   finchlyDecides,
   finishProving,
+  loanRepaid,
   makePayments,
   shareCashFlow,
   shareCreditSummary,
@@ -90,7 +91,7 @@ export const STEPS: DemoSteps = {
     },
     repayments: {
       day: DAY.payoff,
-      done: (world) => delivered(world, "repayment"),
+      done: loanRepaid,
       run: async (world) => {
         // Each permission that runs out in the year of payments ends on its own day.
         for (const day of EXPIRY_DAYS) await endWhatRanOut({ ...world, day });

@@ -328,7 +328,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     path: "claim/sharing",
     realWorld: {
       rule: "Insurers must be able to show regulators how they handled a claim, so Wrenfield keeps the documents it relied on.",
-      stage: "Repair paid, recovery open",
+      stage: "Payment approved, recovery open",
     },
     title: "Alex ends the insurer's access",
   },

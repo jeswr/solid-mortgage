@@ -32,6 +32,7 @@ test("Alex ends the insurer's access early: the claim stops, says so, and carrie
   await act(page, "report");
   await gotoStep(page, "claims-desk", "/insurer/claims/desk");
   await act(page, "claims-desk");
+  await expect(page.getByTestId("mc-report-now")).toHaveCount(0);
 
   // Alex changes the report the desk has just read.
   await visit(page, "/wallet/claim");
@@ -46,7 +47,20 @@ test("Alex ends the insurer's access early: the claim stops, says so, and carrie
   await expect(reportNow).toContainText("Alex has changed the report since we read it.", {
     timeout: 60_000,
   });
-  await expect(reportNow).toContainText(/We read it on .+10:05 AM\. .+ saved on .+5:30 PM\./);
+  // Both versions, above the decision, and a line in the log. The warning used to sit below the
+  // Approve button, with neither version, and the log said nothing.
+  await expect(reportNow).toContainText(/What we read, .+10:05 AMParked and empty\./);
+  await expect(reportNow).toContainText(/What it says now, saved .+10:27 AMI was in the car\./);
+  const log = page.getByRole("region", { name: "Claim log" });
+  await expect(log).toContainText("Alex changed the report after we read it.");
+  const above = async () => {
+    const [warning, button] = await Promise.all([
+      reportNow.boundingBox(),
+      page.locator('[data-tour="insurer-mc-approve-estimate"]').boundingBox(),
+    ]);
+    return (warning?.y ?? Number.POSITIVE_INFINITY) < (button?.y ?? 0);
+  };
+  expect(await above()).toBe(true);
   await expectAccessible(page, OUTSIDE_LENS);
 
   // Decline Anvil, then approve after all.
@@ -54,6 +68,9 @@ test("Alex ends the insurer's access early: the claim stops, says so, and carrie
   await page.getByRole("button", { name: "Decline" }).click();
   await expect(page.getByTestId("mc-declined")).toContainText("Not shared.");
   await expect(page.getByTestId("mc-request-c2")).toContainText("Declined");
+  await expect(page.getByTestId("mc-request-c1")).toContainText(
+    "New documents, such as its damage report and settlement letter",
+  );
   await expectAccessible(page, OUTSIDE_LENS);
   expect((await readAs(page, "repairer", `${CLAIM}/damage-report`)).status).toBe(403);
   await act(page, "repairer-consent");
@@ -87,7 +104,16 @@ test("Alex ends the insurer's access early: the claim stops, says so, and carrie
   await expect(page.getByTestId("mc-case")).toContainText("Estimate to approve", {
     timeout: 60_000,
   });
+  await expect(reportNow).toContainText("I was in the car.");
+  expect(await above()).toBe(true);
+  await expect(log).toContainText("Alex ended our access to the claim file.");
+  await expect(log).toContainText("Alex gave us access to the claim file again.");
   await act(page, "approve-estimate");
+  // Newest first, and no line later than the one above it.
+  const times = await log
+    .locator("time")
+    .evaluateAll((all) => all.map((each) => each.getAttribute("datetime") ?? ""));
+  expect(times).toEqual([...times].sort().reverse());
   await gotoStep(page, "complete", "/repairer/jobs/CLM-1");
   await act(page, "complete");
   await expect(page.getByTestId("job-invoice")).toContainText("Wrenfield matched it");
@@ -95,4 +121,9 @@ test("Alex ends the insurer's access early: the claim stops, says so, and carrie
   const kept = await readAs(page, "insurer", "insurer/claims/CLM-1-file/incident");
   expect(kept.status).toBe(200);
   expect(kept.body).not.toContain("I was in the car.");
+  // Wrenfield has approved a payment; nobody has paid yet.
+  await visit(page, "/insurer/claims/desk");
+  await expect(page.getByTestId("mc-case")).toContainText("Payment approved, recovery open", {
+    timeout: 60_000,
+  });
 });

@@ -69,6 +69,7 @@ export const SMALL_DOLLAR_LABELS: Readonly<Record<string, string>> = Object.free
   "fintech-lender:/issued/maya-repayment-history": "Repayment history, as issued",
   "fintech-lender:/loans/": "Loan files",
   "fintech-lender:/loans/fl-2048-access-ended": "Note that access ended",
+  "fintech-lender:/loans/fl-2048-closed": "Loan closed",
   "fintech-lender:/loans/fl-2048-decision-access-ended": "Note that access ended early",
   "fintech-lender:/loans/fl-2048-decision": "Loan decision",
   "fintech-lender:/loans/fl-2048-furnishing": "Repayments reported to the bureau",

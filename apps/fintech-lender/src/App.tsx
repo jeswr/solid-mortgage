@@ -606,6 +606,8 @@ function DecisionPage() {
 interface ServicingView {
   /** Does the permission to read her records and decide stand? */
   decision: "none" | "open" | "ended";
+  paid: boolean;
+  /** Finchly added the repayment record to Maya's vault. */
   credentialIssued: boolean;
   /** Maya withdrew the permission to look after the loan. */
   accessEnded: boolean;
@@ -613,7 +615,7 @@ interface ServicingView {
 
 async function loadServicing(): Promise<ServicingView> {
   const world = await appWorld();
-  const { decisionAccess } = await journey();
+  const { decisionAccess, loanRepaid } = await journey();
   const finchly = world.fetchAs("fintech-lender");
   const own = async (path: string) =>
     (await statusOf(finchly, podUrl(world, "fintech-lender", path))) === 200;
@@ -621,6 +623,7 @@ async function loadServicing(): Promise<ServicingView> {
     accessEnded: await own("loans/fl-2048-access-ended"),
     credentialIssued: await own("issued/maya-repayment-history"),
     decision: await decisionAccess(world),
+    paid: await loanRepaid(world),
   };
 }
 
@@ -649,7 +652,8 @@ function Servicing() {
   const refresh = useAction();
   const [refreshed, setRefreshed] = useState<number>();
   const view = outcome.state === "ok" ? outcome.value : undefined;
-  const paid = view?.credentialIssued === true;
+  const paid = view?.paid === true;
+  const added = view?.credentialIssued === true;
   const ticks = useTicks(pay.outcome.state === "running", paid);
   const left = LOAN.totalOfPaymentsUsd - ticks * LOAN.paymentAmountUsd;
   return (
@@ -693,8 +697,11 @@ function Servicing() {
                 ? "✓ All payments made"
                 : "Make the payments"}
           </button>
-          {pay.outcome.state === "refused" ? (
-            <Refused what="Finchly has no permission to add the repayment record." />
+          {paid && !added ? (
+            <p role="status" className="ok" data-testid="fintech-paid-not-added">
+              Loan paid in full. Finchly could not add the repayment record, because you ended its
+              access.
+            </p>
           ) : null}
           <Failure outcome={pay.outcome} />
         </li>
@@ -707,10 +714,12 @@ function Servicing() {
                 {LOAN.numberOfPayments} payments on time, none late. Your credit file now has a
                 third account and a year more history.
               </li>
-              <li>
-                <strong>Yours to show.</strong> A repayment record signed by Finchly is in your data
-                vault. You can show it to the next lender yourself.
-              </li>
+              {added ? (
+                <li>
+                  <strong>Yours to show.</strong> A repayment record signed by Finchly is in your
+                  data vault. You can show it to the next lender yourself.
+                </li>
+              ) : null}
             </ul>
           ) : (
             <p className="muted">

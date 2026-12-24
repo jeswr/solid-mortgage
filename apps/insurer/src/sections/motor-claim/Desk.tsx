@@ -4,7 +4,7 @@
  * open decision, the task list and the claim's own log. The header, the tasks and the log come
  * from Wrenfield's claim record. Alex's pod is read when the handler checks the claim, and when an
  * estimate is waiting for a decision; both under the claim grant, so the pod decides. Until the
- * repair is paid the desk also looks again at Alex's report: it is Alex's to change, and the access
+ * payment is approved the desk also looks again at Alex's report: it is Alex's to change, and the access
  * is Alex's to end, and the handler has to know of either.
  */
 import "./motor-claim.css";
@@ -51,7 +51,7 @@ const TASKS: readonly { readonly code: string; readonly task: string }[] = [
   { code: "assessed", task: "Assess the damage" },
   { code: "referred", task: "Refer to a repairer" },
   { code: "approved", task: "Approve the estimate" },
-  { code: "paid", task: "Check the invoice and pay" },
+  { code: "paid", task: "Check the invoice and approve payment" },
   { code: "recovery", task: "Open recovery from the other insurer" },
 ];
 
@@ -60,7 +60,7 @@ const TASKS: readonly { readonly code: string; readonly task: string }[] = [
  * `ended`: Alex's vault has just refused the desk.
  */
 function statusOf(log: readonly LogEntry[], estimateIn: boolean, ended: boolean): string {
-  if (entryOf(log, "paid")) return "Repair paid, recovery open";
+  if (entryOf(log, "paid")) return "Payment approved, recovery open";
   if (ended) return "Stopped: access ended";
   if (entryOf(log, "approved")) return "In repair";
   if (entryOf(log, "assessed")) return estimateIn ? "Estimate to approve" : "Waiting for estimate";
@@ -147,7 +147,7 @@ function Log({ log }: { log: readonly LogEntry[] }) {
       <h2 id="mc-log">Claim log</h2>
       <ol className="mc-log">
         {[...log].reverse().map((entry) => (
-          <li key={entry.code}>
+          <li key={`${entry.code} ${entry.at.toISOString()}`}>
             <time dateTime={entry.at.toISOString()}>{dayAndTime(entry.at)}</time>
             {lineText(entry)}
           </li>
@@ -278,22 +278,26 @@ function AccessEnded({ approved }: { approved: boolean }) {
   );
 }
 
-/** Is the report in Alex's vault still the one this desk read? */
-function ReportCheck({ report }: { report: ReportNow | undefined }) {
-  if (report?.state === "same")
-    return (
-      <p className="muted" data-testid="mc-report-now">
-        Alex's report has not changed since we read it.
-      </p>
-    );
+/** The report in Alex's vault is not the one this desk read: both versions, above the decision. */
+function ReportChanged({ report }: { report: ReportNow | undefined }) {
   if (report?.state !== "changed") return null;
   return (
     <div className="mc-changed" role="status" data-testid="mc-report-now">
       <strong>Alex has changed the report since we read it.</strong>
       <p>
-        We read it on {dayAndTime(report.readAt)}. The one in Alex's vault now was saved on{" "}
-        {dayAndTime(report.savedAt)}. Our file keeps the one we assessed.
+        Our damage report rests on the version we read, and our file keeps it. Compare the two
+        before you decide.
       </p>
+      <dl>
+        <div>
+          <dt>What we read, {dayAndTime(report.readAt)}</dt>
+          <dd>{report.read}</dd>
+        </div>
+        <div>
+          <dt>What it says now, saved {dayAndTime(report.savedAt)}</dt>
+          <dd>{report.now}</dd>
+        </div>
+      </dl>
     </div>
   );
 }
@@ -395,7 +399,11 @@ export function MotorClaimsDesk() {
           </button>
         </>
       )}
-      {assessed ? <ReportCheck report={report} /> : null}
+      {assessed && report?.state === "same" ? (
+        <p className="muted" data-testid="mc-report-now">
+          Alex's report says the same as when we read it.
+        </p>
+      ) : null}
       <ActionProblem
         outcome={check.outcome}
         what="Alex has ended our access to the claim file. We cannot assess the claim. Ask Alex to share it again."
@@ -438,6 +446,7 @@ export function MotorClaimsDesk() {
     <section className="mc-panel" aria-labelledby="mc-approve">
       <h2 id="mc-approve">{approved ? "Repair estimate, approved" : "Repair estimate"}</h2>
       {ended ? <AccessEnded approved={approved} /> : null}
+      {paid ? null : <ReportChanged report={report} />}
       {estimate !== undefined && estimate !== "none" && (approved || !ended) ? (
         <EstimateView review={estimate}>{approval}</EstimateView>
       ) : (

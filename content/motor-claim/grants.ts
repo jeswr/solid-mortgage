@@ -15,9 +15,12 @@
  *   and its invoice, until the job is complete. The invoice is the evidence: once it is in the
  *   folder, Alex's wallet expires C2 (`applyMotorClaimExpiries`).
  *
- * The slot pattern of the mortgage (Append on the container, Write on exact resources) lets each
- * create its two documents and nothing else. Neither can change the incident report, which is
- * Alex's own statement, and Anvil cannot even read or list the folder.
+ * The slot pattern of the mortgage: Append on the claim folder, and Write on the two documents each
+ * is there to add. Append is wider than those two. It lets the organisation post any new document
+ * into the folder, and the consent screen says so. It cannot be left out: the pod refuses to create
+ * a document, even one the organisation may write, without Append on its folder. Neither can change
+ * a document it did not add, so not the incident report, which is Alex's own statement, and Anvil
+ * cannot even read or list the folder.
  */
 
 import {

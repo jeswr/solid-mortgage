@@ -368,7 +368,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Press Make the payments: a year passes, with 26 payments of $90.75, one every second Monday. Finchly reports the loan to Quillon and gives Maya a signed repayment record of her own.",
     chapter: "5 Repaying, and leaving",
     clock: { day: DAY.payoff },
-    done: { event: write("fintech-lender", "/issued/maya-repayment-history", "fintech-lender") },
+    // Written last, also when Maya has ended Finchly's access and her vault takes no record.
+    done: { event: write("fintech-lender", "/loans/fl-2048-closed", "fintech-lender") },
     expect: [
       read("maya", "/loans/finchly/disclosure", "fintech-lender"),
       write("maya", "/credentials/repayment-history", "fintech-lender"),

@@ -13,6 +13,7 @@ import { completesStep, matchesExpectation } from "../../../packages/tour/src/ma
 import { podUrl, readText, statusOf } from "../../mortgage/world.js";
 import { DAY, LOAN } from "../../small-dollar-lending/facts.js";
 import {
+  applyLendingExpiries,
   CREDENTIAL_PATHS,
   DOCUMENT_PATHS,
   lendingGrantRecords,
@@ -24,10 +25,12 @@ import {
   alderDecides,
   decisionAccess,
   EXPIRY_DAYS,
+  endedBeforePayoff,
   endWhatRanOut,
   finchlyDecides,
   finchlyReadsAgain,
   finchlyTriesBankSummary,
+  loanRepaid,
   makePayments,
   openVault,
   proveToTwoLenders,
@@ -429,5 +432,66 @@ test("a fresh browser: the table alone brings the loan to its last step", async 
     expect((await readCredentials(fresh.world())).map((card) => card.issuer)).toHaveLength(5);
   } finally {
     fresh.stop();
+  }
+}, 300_000);
+
+// Finchly's payments used to stop at "Refused by Maya's data vault", with 0 of 26 paid.
+test("Maya ends Finchly's access before repaying: the loan is still repaid and reported", async () => {
+  const early = await createHarness();
+  try {
+    const world = () => early.world();
+    await STEPS.prepare(world());
+    await expect(makePayments(early.world(DAY.payoff))).rejects.toThrow(
+      "There is no loan to repay",
+    );
+    for (const [id, { day }] of Object.entries(STEPS.steps)) {
+      early.day = day;
+      if (id === "repayments") {
+        early.day = DAY.apply;
+        await withdrawFinchly(world());
+        await early.runner.idle();
+        expect(await endedBeforePayoff(world())).toBe(false);
+        early.day = day;
+      }
+      await playStep(STEPS, id, world());
+      await early.runner.idle();
+    }
+    expect(early.errors).toEqual([]);
+    expect(await loanRepaid(world())).toBe(true);
+    const status = (owner: "bureau" | "maya" | "fintech-lender", path: string) =>
+      statusOf(early.host.fetchAs(owner), podUrl(world(), owner, path));
+    expect(await status("maya", CREDENTIAL_PATHS.repayment)).toBe(404);
+    expect(await status("fintech-lender", "issued/maya-repayment-history")).toBe(404);
+    expect(await status("bureau", "reports/maya-after-fl-2048")).toBe(200);
+    // The step completes, so the tour goes on.
+    const step = TOUR.find(({ id }) => id === "repayments");
+    expect(early.log.some((entry) => step !== undefined && completesStep(step, entry))).toBe(true);
+    // Nothing is left to withdraw: the wallet lets Finchly try instead, which ends the last step.
+    expect(await endedBeforePayoff(world())).toBe(true);
+    expect(await finchlyReadsAgain(world())).toBe(403);
+    expect(await makePayments(world())).toBe(false);
+  } finally {
+    early.stop();
+  }
+}, 300_000);
+
+// A late link opened the wallet first on the last day, which dated every permission's end that day.
+test("permissions that ran out unseen are dated the day they ran out", async () => {
+  const late = await createHarness();
+  try {
+    await STEPS.prepare(late.world());
+    for (const [id, { day }] of Object.entries(STEPS.steps)) {
+      if (id === "repayments") break;
+      late.day = day;
+      await playStep(STEPS, id, late.world());
+    }
+    late.day = DAY.payoff;
+    await applyLendingExpiries(late.world(), "09:00");
+    const since = Object.fromEntries(
+      (await readGrants(late.world())).map((g) => [g.code, g.since]),
+    );
+    expect(since).toMatchObject({ L1: "August 5, 2026", S1: "July 13, 2026", S4: "July 13, 2026" });
+  } finally {
+    late.stop();
   }
 }, 300_000);

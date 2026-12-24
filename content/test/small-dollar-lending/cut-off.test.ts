@@ -89,6 +89,7 @@ describeCutOff({
       "PUT bureau/reports/maya-after-fl-2048.acl",
       "PUT maya/credentials/repayment-history",
       "PUT fintech-lender/issued/maya-repayment-history",
+      "PUT fintech-lender/loans/fl-2048-closed",
     ],
   },
   create: createHarness,

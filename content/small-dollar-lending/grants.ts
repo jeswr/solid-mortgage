@@ -782,18 +782,21 @@ async function alderDeclined(world: World): Promise<boolean> {
   return (await statusOf(maya(world), mayaUrl(world, DOCUMENT_PATHS.adverseAction))) === 200;
 }
 
-/** Has the last day of this agreement passed? */
-function hasEnded(record: LendingGrantRecord, now: Date): boolean {
-  return [...record.agreement.permissions].some((permission) => {
-    const end = permission.end;
-    return end !== undefined && "until" in end && end.until.getTime() <= now.getTime();
-  });
+/** The day this agreement ended, if that day has come. */
+function dayItEnded(world: World, record: LendingGrantRecord, now: Date): number | undefined {
+  const ends = [...record.agreement.permissions].flatMap(({ end }) =>
+    end !== undefined && "until" in end && end.until.getTime() <= now.getTime()
+      ? [world.calendar.dayOf(end.until)]
+      : [],
+  );
+  return ends.length === 0 ? undefined : Math.min(...ends);
 }
 
 /**
  * Maya's wallet ends every grant whose last day has passed, and Alder's once its decline notice
  * has arrived: access rules first, then an "expired"
- * consent record (Web Access Control has no expiry of its own). Returns the codes that ended.
+ * consent record (Web Access Control has no expiry of its own). The record is dated the day the
+ * grant ended, also when nobody opened the wallet until long after. Returns the codes that ended.
  */
 export async function applyLendingExpiries(
   world: World,
@@ -803,10 +806,10 @@ export async function applyLendingExpiries(
   for (const record of await lendingGrantRecords(world)) {
     const { code } = record;
     if (record.state !== "active" || !isLendingGrantCode(code)) continue;
-    if (!hasEnded(record, at(world, time)) && !(code === "A1" && (await alderDeclined(world)))) {
-      continue;
-    }
-    await endLendingGrant(world, code, DPV.ConsentExpired, "expired", time);
+    const day = dayItEnded(world, record, at(world, time));
+    if (day === undefined && !(code === "A1" && (await alderDeclined(world)))) continue;
+    const then = day === undefined ? world : { ...world, day };
+    await endLendingGrant(then, code, DPV.ConsentExpired, "expired", time);
     ended.push(code);
   }
   return ended;

@@ -459,7 +459,7 @@ export function MotorClaimRequests() {
                   <dt>Can read</dt>
                   <dd>Damage report, photos</dd>
                   <dt>Can add</dt>
-                  <dd>Its estimate and its invoice</dd>
+                  <dd>New documents, such as its estimate and invoice</dd>
                   <dt>Cannot see</dt>
                   <dd>Your licence, your policy, your report, the other driver's details</dd>
                   <dt>Ends</dt>
@@ -470,7 +470,7 @@ export function MotorClaimRequests() {
                   <dt>Can read</dt>
                   <dd>Driver's licence, auto policy, this claim file</dd>
                   <dt>Can add</dt>
-                  <dd>Its damage report and settlement letter</dd>
+                  <dd>New documents, such as its damage report and settlement letter</dd>
                   <dt>Cannot change</dt>
                   <dd>Your report, your photos or the other driver's details</dd>
                   <dt>Ends</dt>
