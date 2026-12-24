@@ -1,0 +1,596 @@
+// AUTHORED-BY Claude Opus 5.6
+/**
+ * The questions a visitor's boss, or a colleague in the same job, asks after a demo, with short
+ * answers. Two lists: `BOSS_QUESTIONS` for `/welcome/questions`, `JOB_QUESTIONS` for each demo's
+ * watch page. An answer says only what the demos really do, or that they do not show it. A `see`
+ * link opens the tour step that shows it; a unit test checks each against that demo's tour.
+ *
+ * Rules and specifications were checked against the linked sources on 24 December 2026
+ * (`CHECKED_ON`). Real organisations are not named (check:insignia).
+ */
+import type { AppSlug } from "@mortgage/demo-kit/registry";
+
+/** A tour step that shows the answer. */
+export interface StepLink {
+  demo: string;
+  app: AppSlug;
+  path: string;
+  step: string;
+  /** What the visitor will see there. */
+  label: string;
+}
+
+export interface Source {
+  label: string;
+  href: string;
+}
+
+export interface Question {
+  /** The anchor on its page. */
+  id: string;
+  question: string;
+  /** One or two sentences. */
+  answer: string;
+  see?: StepLink;
+  sources?: readonly Source[];
+}
+
+export interface BossQuestion extends Question {
+  /** One click away: a paragraph each. */
+  detail: readonly string[];
+}
+
+/** When the linked sources were last read. */
+export const CHECKED_ON = "24 December 2026";
+
+const SOLID_PROTOCOL: Source = {
+  href: "https://solidproject.org/TR/protocol",
+  label: "Solid Protocol, version 0.11.0 (draft community group report)",
+};
+const CIP_RULE: Source = {
+  href: "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1020/subpart-B/section-1020.220",
+  label: "31 CFR 1020.220, customer identification programs for banks",
+};
+
+export const BOSS_QUESTIONS: readonly BossQuestion[] = [
+  {
+    id: "who-runs-it",
+    question: "Who runs the vault, and who supervises them?",
+    answer:
+      "In the demos a fictional company, Cairn, runs each customer's vault, and the customer decides who may read it. Who would supervise a real provider is an open question: we know of no US rule written for one.",
+    detail: [
+      "Solid leaves the choice of provider to the customer. It could be a specialist company, a bank or a public body, and each would bring its own supervision and security duties. A pilot has to settle this first.",
+      "In health care, note that a patient may send records to an app that is not run by or for an organisation covered by HIPAA. The US health department says HIPAA no longer protects them once they arrive there.",
+      "The demos need no provider: the vaults run inside your browser.",
+    ],
+    sources: [
+      {
+        href: "https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/access-right-health-apps-apis/index.html",
+        label: "US Department of Health and Human Services: right of access, health apps and APIs",
+      },
+    ],
+  },
+  {
+    id: "liability",
+    question: "If a record is wrong, who is liable?",
+    answer:
+      "The demos do not settle that; it is for your contracts and your lawyers. What they show is the evidence: who signed a record, who read it and when, and whether the signer has withdrawn it.",
+    detail: [
+      "A signature proves who made a statement and that nobody has changed it since. It does not prove that the statement is right, or say who pays if it is not.",
+      "One case has a rule already. A US bank may rely on another regulated institution's identity checks if that is reasonable and a contract requires a yearly certification. In the reusable KYC demo, a scheme's list of trusted banks stands in for that contract.",
+    ],
+    sources: [CIP_RULE],
+    see: {
+      app: "bank",
+      demo: "reusable-kyc",
+      label: "a bank withdraws a statement another institution relied on",
+      path: "kyc",
+      step: "reissue",
+    },
+  },
+  {
+    id: "outage",
+    question: "What if the customer loses access, or the provider is down or closes?",
+    answer:
+      "New reads would wait, and you would work from the records you already keep. The demos do not show an outage, a lost sign-in or a provider closing.",
+    detail: [
+      "Each organisation in the demos keeps its own file of what it relied on, so its past work does not depend on the vault.",
+      "Solid is designed to let a customer change provider, but moving a vault is not shown here. A provider's duty to hand the records over when it closes would have to be in its contract.",
+      "Getting back in after losing a phone or password would be the provider's job. Sign-in is simulated in these demos.",
+    ],
+    sources: [SOLID_PROTOCOL],
+    see: {
+      app: "wallet",
+      demo: "motor-claim",
+      label: "an insurer carries on from its own copies after its access ends",
+      path: "claim/sharing",
+      step: "close",
+    },
+  },
+  {
+    id: "customer-control",
+    question: "Can the customer hide, change or withdraw something half way?",
+    answer:
+      "They can withdraw your access at any time, and your next read is refused. A signed record that has been changed fails its check, but nothing in the vault tells you that a record was left out.",
+    detail: [
+      "What you have already read and must keep, you keep. Withdrawing access does not delete your file.",
+      "A record the customer writes, such as an address, can be changed by the customer. The organisations in the moving-house demo check it against something they trust: the deed or the parcel record.",
+      "The demos do not show a customer deleting a record. If a missing record matters to you, ask a trusted signer to say what the complete set is.",
+    ],
+    see: {
+      app: "lender-desk",
+      demo: "mortgage",
+      label: "a lender asks again after its access ends, and is refused",
+      path: "/loans/JHL-1001/verifications",
+      step: "denied-read",
+    },
+  },
+  {
+    id: "cost",
+    question: "What does it cost?",
+    answer:
+      "We have no figures, and we claim no savings. The demos show fewer requests and less retyping in invented cases, which is not a business case.",
+    detail: [
+      "The costs to estimate are the vault service, connecting your own systems, signing records and checking signatures, the agreements between organisations, and helping customers who get stuck.",
+      "Who pays for the customer's vault is also open: the customer, the organisations that read from it, or a public body.",
+    ],
+  },
+  {
+    id: "rules",
+    question: "Which rules apply?",
+    answer:
+      "The ones that apply to you today: the demos assume no exemption. Each tour names the rules behind its steps, such as identity checks, credit notices and record keeping.",
+    detail: [
+      "Examples you will meet in the tours: verifying a new customer (31 CFR 1020.220), a company's beneficial owners (31 CFR 1010.230), notice of a credit decision (12 CFR 1002.9) and permission to obtain a credit report (Fair Credit Reporting Act, section 604).",
+      "Naming a rule beside a step is not a legal opinion that the step meets it. Your own counsel would have to review a real process.",
+    ],
+    sources: [CIP_RULE],
+    see: {
+      app: "wallet",
+      demo: "business-kyb",
+      label: "each due diligence duty beside the log entries that show it was met",
+      path: "kyb/ledger",
+      step: "examiner",
+    },
+  },
+  {
+    id: "our-systems",
+    question: "How does it connect to our systems?",
+    answer:
+      "That is not shown here: the demos connect to no real claims, core banking, pharmacy or tax system. A read is an ordinary web request, so you would need software to make it, a sign-in for your organisation, and a mapping from each record to your own fields.",
+    detail: [
+      "The records use published vocabularies where they exist, such as HL7 FHIR for medicines and FIBO for finance. That makes the mapping a one-time job for each kind of record, though still a job.",
+      "In the demos, organisations are told when a record they may read has changed, and read it again without anyone opening a page. A small program in your browser stands in for their back offices.",
+    ],
+    sources: [SOLID_PROTOCOL],
+    see: {
+      app: "business-lender",
+      demo: "business-kyb",
+      label: "a bank's own file, updated by reading the vault again",
+      path: "deal",
+      step: "both-banks",
+    },
+  },
+  {
+    id: "open-banking",
+    question: "How is it different from open banking, or a digital wallet?",
+    answer:
+      "Open banking lets an app fetch account data from the bank that holds it; here the customer holds records from many sources and chooses who reads them. A digital wallet shows a credential at one moment; a vault can also be read again later, while the permission lasts.",
+    detail: [
+      "They can work together. A bank could fill a vault from the same data it shares by open banking, and the signed records in these vaults are W3C Verifiable Credentials, the kind of thing digital wallets carry.",
+      `In the US, the open banking rule (Section 1033 of the Dodd-Frank Act) is not in force as written: a court stayed its compliance dates in October 2025 and the regulator is reconsidering it. We found no replacement rule when we checked on ${CHECKED_ON}.`,
+    ],
+    sources: [
+      {
+        href: "https://www.consumerfinance.gov/compliance/compliance-resources/other-applicable-requirements/personal-financial-data-rights/",
+        label:
+          "Consumer Financial Protection Bureau: personal financial data rights, current status",
+      },
+      {
+        href: "https://openid.net/specs/openid-4-verifiable-presentations-1_0.html",
+        label: "OpenID for Verifiable Presentations 1.0, how a wallet shows a credential",
+      },
+    ],
+    see: {
+      app: "wallet",
+      demo: "moving-house",
+      label: "five organisations read a correction a week later",
+      path: "moving/address",
+      step: "correction",
+    },
+  },
+  {
+    id: "maturity",
+    question: "Who else is using it, and how mature is it?",
+    answer:
+      "It is early. Solid is a published draft, W3C is writing a standard that starts from it, and we know of no US bank, insurer, hospital or county that runs a process like these on it.",
+    detail: [
+      "The Solid Protocol says of itself that it is not a W3C Standard. A W3C working group chartered to build on it, Linked Web Storage, publishes working drafts; the latest we saw is dated 18 December 2026.",
+      "A regional government in Belgium chose Solid for its citizens' data vaults, and its supplier says citizens can use them. We have not checked that ourselves.",
+      "The server, the access checks and the signatures in these demos are working software. The organisations are invented, and none has endorsed this.",
+    ],
+    sources: [
+      SOLID_PROTOCOL,
+      {
+        href: "https://www.w3.org/2024/09/linked-web-storage-wg-charter",
+        label: "W3C Linked Web Storage Working Group charter",
+      },
+      {
+        href: "https://www.w3.org/standards/history/lws10-core/",
+        label: "Linked Web Storage Protocol 1.0, publication history",
+      },
+      {
+        href: "https://www.inrupt.com/case-study/flanders-strengthens-trusted-data-economy",
+        label: "The supplier's account of the Belgian vaults",
+      },
+    ],
+  },
+  {
+    id: "first-pilot",
+    question: "What would a first pilot look like?",
+    answer:
+      "Small: one record, one organisation that signs it, one or two that read it, and volunteers, run beside today's process. That is our suggestion; no such pilot has been agreed.",
+    detail: [
+      "Two candidates from the demos are a change of address, and an identity statement between two banks that already have a reliance contract.",
+      "Settle first who runs the vault, who is liable for a wrong record, and what staff do when the vault is down. Then measure the time taken, the errors, how many people withdraw access and how many call for help.",
+      "Bring a process you run to the weekly meeting and we will work through it with you.",
+    ],
+    see: {
+      app: "wallet",
+      demo: "moving-house",
+      label: "the smallest example, one address record",
+      path: "moving",
+      step: "address",
+    },
+  },
+];
+
+/** Three or four per demo, for the people whose job it is about. */
+export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
+  mortgage: [
+    {
+      id: "loan-file",
+      question: "Do we still keep our loan file?",
+      answer:
+        "Yes. Juniper keeps its file from closing day after Alex ends its access; what it loses is new reads of the vault.",
+      see: {
+        app: "lender-desk",
+        demo: "mortgage",
+        label: "the refused read",
+        path: "/loans/JHL-1001/verifications",
+        step: "denied-read",
+      },
+    },
+    {
+      id: "borrower-score",
+      question: "Can we lend on the borrower's own copy of a credit score?",
+      answer:
+        "No. The vault's credit summary is only for shopping around, and Juniper orders its own three-bureau report before it underwrites.",
+      see: {
+        app: "lender-desk",
+        demo: "mortgage",
+        label: "the lender's own report",
+        path: "/loans/JHL-1001/credit",
+        step: "desk-credit-aus",
+      },
+    },
+    {
+      id: "withdraws-before-closing",
+      question: "What if the borrower withdraws access before closing?",
+      answer:
+        "Not shown. The checks that read the vault would stop, so you would ask again or go back to your usual documents.",
+    },
+    {
+      id: "investor",
+      question: "Would an investor accept records from a vault?",
+      answer:
+        "The fictional investor here does, and checks each signature itself. We know of no real investor that has agreed to.",
+      see: {
+        app: "aus",
+        demo: "mortgage",
+        label: "the investor's checks",
+        path: "/casefiles/JHL-1001/source-checks",
+        step: "aus-source-checks",
+      },
+    },
+  ],
+  "moving-house": [
+    {
+      id: "vault-to-parcel",
+      question: "How do we know the vault belongs to the parcel's owner?",
+      answer:
+        "Not shown: the county's page opens with Alex already linked to the parcel. A real county would need an identity check of its own before it trusted that link.",
+    },
+    {
+      id: "nightly-run",
+      question: "Is it one page per owner, or can it run overnight?",
+      answer:
+        "The tour shows one owner's page, which reads the address when it opens. The correction a week later is read with nobody opening a page; a nightly run over every owner is not shown.",
+      see: {
+        app: "wallet",
+        demo: "moving-house",
+        label: "the correction reaching five organisations",
+        path: "moving/address",
+        step: "correction",
+      },
+    },
+    {
+      id: "wrong-address",
+      question: "Do we have to accept whatever the owner types?",
+      answer:
+        "No. The county checks the address against its parcel record, leaves the wrong apartment number off the tax bill and flags it.",
+      see: {
+        app: "county",
+        demo: "moving-house",
+        label: "the treasurer's check",
+        path: "moving/treasurer",
+        step: "treasurer",
+      },
+    },
+    {
+      id: "public-roll",
+      question: "Does this make the owner's mailing address private?",
+      answer:
+        "No. If your tax roll is public, the address you copy onto it is public too, and withdrawing your access to the vault does not take it back.",
+    },
+  ],
+  "medication-handover": [
+    {
+      id: "hide-a-medicine",
+      question: "Can a patient hide or delete a medicine?",
+      answer:
+        "Yes, it is Rosa's vault, and nothing in it proves that the list is complete; the demo does not show her doing it. You would still ask the patient and check your own records.",
+    },
+    {
+      id: "cannot-approve",
+      question: "What if she is too ill to approve anything?",
+      answer:
+        "Not shown. Rosa gives every permission herself and her son can only read the list, so a real service would need an emergency route and someone with legal authority to act for her.",
+      see: {
+        app: "wallet",
+        demo: "medication-handover",
+        label: "Rosa's approvals",
+        path: "health/requests",
+        step: "grants",
+      },
+    },
+    {
+      id: "hospital-mistake",
+      question: "How does the hospital correct its own mistake after discharge?",
+      answer:
+        "It cannot change the list here: its access ends on the day Rosa goes home. The pharmacist phones the hospital doctor and the family doctor later stops the old statin; a way for the hospital to correct its own entry is not shown.",
+      see: {
+        app: "pharmacy",
+        demo: "medication-handover",
+        label: "the pharmacist's check",
+        path: "queue",
+        step: "dispense",
+      },
+    },
+    {
+      id: "fhir",
+      question: "Does it fit the systems we already have?",
+      answer:
+        "Partly. The records are HL7 FHIR, but release 5, while US hospital systems offer release 4, and prescriptions reach pharmacies by another standard, NCPDP SCRIPT. No connection to a real system is shown.",
+      sources: [
+        {
+          href: "https://healthit.gov/test-method/standardized-api-patient-and-population-services",
+          label: "FHIR in certified US health record systems",
+        },
+        {
+          href: "https://www.ecfr.gov/current/title-42/chapter-IV/subchapter-B/part-423/subpart-D/section-423.160",
+          label: "42 CFR 423.160, electronic prescribing for Medicare Part D",
+        },
+      ],
+    },
+  ],
+  "motor-claim": [
+    {
+      id: "mid-claim",
+      question: "What if the customer ends our access in the middle of a claim?",
+      answer:
+        "The wallet lets Alex do that, and your next read would be refused. The tour shows it only once the repair is paid; earlier, you would ask again and rely on the policy's duty to cooperate.",
+      see: {
+        app: "wallet",
+        demo: "motor-claim",
+        label: "Alex ending the insurer's access",
+        path: "claim/sharing",
+        step: "close",
+      },
+    },
+    {
+      id: "evidence",
+      question: "What do we keep as evidence?",
+      answer:
+        "Wrenfield copies the estimate when it approves it, and the accident report, photos, damage report and invoice when it settles. Until then it has only its own log, so a real insurer would want its copies sooner.",
+    },
+    {
+      id: "claims-system",
+      question: "How would it connect to our claims system?",
+      answer:
+        "Not shown: the claims desk here was built for the demo. Your system would have to fetch the records by web request and map them to its own claim fields.",
+    },
+    {
+      id: "genuine-photos",
+      question: "How do we know the photos are genuine?",
+      answer:
+        "The vault does not tell you: Alex adds them, and nobody signs them. Only the licence and the policy carry a signature that Wrenfield checks.",
+      see: {
+        app: "insurer",
+        demo: "motor-claim",
+        label: "what the claims desk checks",
+        path: "claims/desk",
+        step: "claims-desk",
+      },
+    },
+  ],
+  "business-kyb": [
+    {
+      id: "own-due-diligence",
+      question: "Does this replace our own due diligence?",
+      answer:
+        "No. Alder Bank reads the signed records, then screens the names, rates the risk and keeps its own file.",
+      see: {
+        app: "bank",
+        demo: "business-kyb",
+        label: "the due diligence",
+        path: "kyb/due-diligence",
+        step: "due-diligence",
+      },
+    },
+    {
+      id: "registers-sign",
+      question: "Do registers really sign who owns a company?",
+      answer:
+        "Not usually; that is this demo's assumption. Today the customer generally certifies its own owners to each bank.",
+      see: {
+        app: "registry",
+        demo: "business-kyb",
+        label: "the ownership record",
+        path: "ownership",
+        step: "ownership",
+      },
+    },
+    {
+      id: "hear-of-change",
+      question: "How do we hear that an owner has changed?",
+      answer:
+        "The register signs a new record, and both banks read it into their files without asking Northwind. That works only while the company still lets you read.",
+      see: {
+        app: "business-lender",
+        demo: "business-kyb",
+        label: "the updated file",
+        path: "deal",
+        step: "both-banks",
+      },
+    },
+    {
+      id: "company-leaves",
+      question: "What do we still have when the company leaves?",
+      answer:
+        "The due diligence record you must keep. Alder's next read of the vault is refused, so it sees nothing new.",
+      see: {
+        app: "wallet",
+        demo: "business-kyb",
+        label: "closing the account",
+        path: "kyb/sharing",
+        step: "revoke",
+      },
+    },
+  ],
+  "small-dollar-lending": [
+    {
+      id: "keep-reading",
+      question: "Can we keep reading her bank record while the loan is open?",
+      answer:
+        "No. Finchly may read her identity, income and bank records for 30 days, to decide. After that it can open only its own loan papers.",
+      see: {
+        app: "fintech-lender",
+        demo: "small-dollar-lending",
+        label: "what Finchly asks for",
+        path: "apply",
+        step: "apply",
+      },
+    },
+    {
+      id: "cash-flow-score",
+      question: "Is the cash-flow score a real one?",
+      answer:
+        "No. The score and the lender's rules are invented, with their parts shown. A real model would need your own validation and fair lending review.",
+    },
+    {
+      id: "explain-decision",
+      question: "Could a compliance team follow the decision?",
+      answer:
+        "Here, yes: each rule on the decision screen shows the figure it used and where it came from. The lender that declines sends a notice with its reasons.",
+      see: {
+        app: "fintech-lender",
+        demo: "small-dollar-lending",
+        label: "the two decisions side by side",
+        path: "decision",
+        step: "decision",
+      },
+    },
+  ],
+  "small-business-loan": [
+    {
+      id: "ends-early",
+      question: "What if the borrower ends our access before the loan is repaid?",
+      answer:
+        "Not shown. The vault would refuse your next quarterly read, so your loan agreement would have to say what happens then, as it does for a late certificate.",
+    },
+    {
+      id: "from-the-bank",
+      question: "How do we know the cash flow came from the bank?",
+      answer:
+        "Brackenridge checks that the record names Alder Bank as its writer and that deposits fit the state's signed turnover band. The record itself is not signed, which a real pilot should change.",
+      see: {
+        app: "business-lender",
+        demo: "small-business-loan",
+        label: "the assessment",
+        path: "loan",
+        step: "assessment",
+      },
+    },
+    {
+      id: "every-quarter",
+      question: "Does the demo show every quarter's test?",
+      answer:
+        "It shows one, three months in, and then the loan being repaid two years later. The tests in between are left out.",
+      see: {
+        app: "business-lender",
+        demo: "small-business-loan",
+        label: "the quarterly test",
+        path: "loan/covenants",
+        step: "quarter",
+      },
+    },
+  ],
+  "reusable-kyc": [
+    {
+      id: "rely-on-another-bank",
+      question: "Are we allowed to rely on another bank's checks?",
+      answer:
+        "US rules allow it when reliance is reasonable and a contract requires a yearly certification (31 CFR 1020.220(a)(6)). In the demo, a scheme's list of trusted banks stands in for that contract.",
+      see: {
+        app: "card-issuer",
+        demo: "reusable-kyc",
+        label: "the card issuer's checks",
+        path: "apply",
+        step: "card-verify",
+      },
+    },
+    {
+      id: "still-ours",
+      question: "What do we still have to do ourselves?",
+      answer:
+        "Pennant still asks for the tax number, screens for sanctions, makes its own credit decision and keeps a record of what it relied on.",
+      see: {
+        app: "card-issuer",
+        demo: "reusable-kyc",
+        label: "Pennant's identity file",
+        path: "apply",
+        step: "not-shared",
+      },
+    },
+    {
+      id: "statement-withdrawn",
+      question: "What happens if the other bank withdraws its statement?",
+      answer:
+        "Pennant is told, checks its file again and holds the application until it has a valid statement.",
+      see: {
+        app: "bank",
+        demo: "reusable-kyc",
+        label: "the statement withdrawn and replaced",
+        path: "kyc",
+        step: "reissue",
+      },
+    },
+    {
+      id: "what-is-in-it",
+      question: "What does the bank that did the checks get out of it?",
+      answer:
+        "The demo does not say. Fees, liability and terms would be in the scheme's rules, and the scheme here is invented.",
+    },
+  ],
+};

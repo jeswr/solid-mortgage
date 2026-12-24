@@ -7,6 +7,7 @@ import { Home } from "./pages/Home.tsx";
 import { Honesty } from "./pages/Honesty.tsx";
 import { Ledger } from "./pages/Ledger.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
+import { Questions } from "./pages/Questions.tsx";
 import { Story } from "./pages/Story.tsx";
 import { Watch } from "./pages/Watch.tsx";
 import { SITE_RECORD } from "./site.ts";
@@ -37,6 +38,7 @@ export function App({ hook, probe }: AppProps) {
             </Route>
             <Route path="/story/mortgage" component={Story} />
             <Route path="/honesty" component={Honesty} />
+            <Route path="/questions" component={Questions} />
             <Route path="/journey" component={Ledger} />
             <Route path="/ledger">
               <Redirect to="/journey" replace />

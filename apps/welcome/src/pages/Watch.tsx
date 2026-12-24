@@ -6,21 +6,18 @@
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { useEffect } from "react";
 import { Link } from "wouter";
+import { JobQuestions } from "../components/Answers.tsx";
 import { Framing, Parties, TodayHere } from "../components/Framing.tsx";
 import { ArrowIcon } from "../components/icons.tsx";
 import { VideoPlayer } from "../components/VideoPlayer.tsx";
+import { WhatNext } from "../components/WhatNext.tsx";
 import { type Demo, tourLength } from "../demos.ts";
 import { startTourFresh, tourUrl } from "../demos-links.ts";
 import { formatDuration, isoDuration } from "../format.ts";
 import { applyMeta } from "../site.ts";
 
 export function Watch({ demo, probe }: { demo: Demo; probe?: (url: string) => Promise<boolean> }) {
-  useEffect(() => applyMeta(`Watch: ${demo.title}`), [demo]);
-  // A shared chapter link carries #chapter-<id>; scroll there once rendered.
-  useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (id !== "") document.getElementById(id)?.scrollIntoView();
-  }, []);
+  useEffect(() => applyMeta(`Watch: ${demo.title}`, `watch/${demo.id}`), [demo]);
 
   const live = demo.status === "live";
   return (
@@ -72,6 +69,8 @@ export function Watch({ demo, probe }: { demo: Demo; probe?: (url: string) => Pr
               <Framing demo={demo} />
               <Parties demo={demo} />
             </div>
+            <JobQuestions demo={demo} />
+            <WhatNext demo={demo} />
             <p className="watch__feedback">
               <a href={appUrl("feedback", "", { from: "welcome", demo: demo.id })}>
                 Give feedback on this demo
