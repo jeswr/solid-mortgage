@@ -43,7 +43,7 @@ import {
   recordSale,
   requestsWaiting,
 } from "../../business-kyb/journey.js";
-import { isBanksOwn, KYB_COMPLIANCE } from "../../business-kyb/mount.js";
+import { KYB_COMPLIANCE, onBanksFile } from "../../business-kyb/mount.js";
 import { challengeIsLive, resultUrl } from "../../business-kyb/proof.js";
 import { credentialUrl, holderUrl, issuedVersions } from "../../business-kyb/register.js";
 import { STEPS } from "../../business-kyb/steps.js";
@@ -403,9 +403,14 @@ describe("business KYB, step by step", () => {
     expect(
       h.log.some((e) => e.source === "app" && e.text.includes("The account opens once their own")),
     ).toBe(true);
-    const own = h.log.filter((entry) => isBanksOwn(entry, "bank"));
+    const own = h.log.filter((entry) => onBanksFile(entry, "bank"));
     expect(own.length).toBeGreaterThan(0);
     expect(own.length).toBeLessThan(h.log.length);
+    // Northwind's permission to Alder is there; nothing about Brackenridge is.
+    const paths = own.flatMap((e) => (e.source === "pod" ? [e.path] : []));
+    expect(paths).toContain("/policies/k1");
+    expect(paths).toContain("/credentials/beneficial-ownership.acl");
+    expect(JSON.stringify(own)).not.toMatch(/business-lender|k2/);
     const received = own.map((entry) => ({ entry }) as Parameters<typeof matchesEvidence>[0]);
     const met = KYB_COMPLIANCE.filter((item) =>
       item.evidence.every((pattern) =>

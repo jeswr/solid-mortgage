@@ -103,3 +103,46 @@ test("steps 3, 6, 8 and 9: Northwind's grants from their tour buttons", async ({
   await expect(page.getByTestId("wallet-loan-cash-flow")).toContainText("months");
   await checkPage(page);
 });
+
+test("a declined request shares nothing, and withdrawing with the loan open says what follows", async ({
+  page,
+}) => {
+  await playLoanUpTo(page, "monitoring");
+  const request = page.getByTestId("wallet-loan-request-s3");
+  await expect(request).toBeVisible({ timeout: 90_000 });
+  await expect(request).toContainText("compliance certificate");
+  await request.getByRole("button", { name: "Decline" }).click();
+  await expect(page.getByTestId("wallet-declined")).toContainText(
+    "Nothing was shared with Brackenridge Bank",
+    { timeout: 60_000 },
+  );
+  expect((await readAs(page, "northwind", "northwind/policies/s3")).status).toBe(404);
+  await checkPage(page);
+  await page.getByRole("button", { name: "Let it ask again" }).click();
+  await expect(request).toBeVisible({ timeout: 60_000 });
+  await actStep(page, "monitoring");
+
+  // The loan is open: the page used to offer "Loan repaid: withdraw" on it.
+  await page.goto("/wallet/loan/sharing?tour=off");
+  const grant = page.getByTestId("wallet-loan-grant-s3");
+  await expect(grant.getByTestId("wallet-loan-open")).toContainText("The loan is still open", {
+    timeout: 60_000,
+  });
+  await expect(page.getByText("Loan repaid")).toHaveCount(0);
+  await checkPage(page);
+  await grant.getByRole("button", { name: "Withdraw the quarterly read" }).click();
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText(
+    "a signed compliance certificate each quarter",
+    { timeout: 60_000 },
+  );
+  // The application's 30 days still run and cover the same record, and the page says so.
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText("to Feb 5, 2027");
+  await checkPage(page);
+
+  // The lender used to say Northwind "has not let us read its cash flow each quarter".
+  await page.goto("/business-lender/loan/covenants?tour=off");
+  const ended = page.getByTestId("lender-monitoring-ended");
+  await expect(ended).toContainText("Northwind withdrew our access on Jan", { timeout: 60_000 });
+  await expect(ended).toContainText("signed compliance certificate each quarter");
+  await checkPage(page);
+});

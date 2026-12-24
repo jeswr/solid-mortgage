@@ -22,10 +22,11 @@ import {
   THRESHOLD_BPS,
 } from "@mortgage/content/business-kyb/facts";
 import {
+  ALDER_STEPS,
   BUSINESS_KYB_HOLDER,
   businessKybLens,
-  isBanksOwn,
   KYB_COMPLIANCE,
+  onBanksFile,
 } from "@mortgage/content/business-kyb/mount";
 import { SCREENING_LIST, type Screened } from "@mortgage/content/business-kyb/screening";
 import { TOUR } from "@mortgage/content/business-kyb/tour";
@@ -494,7 +495,7 @@ export function KybExaminer() {
         {
           compliance: KYB_COMPLIANCE.map((item) => ({ ...item }) as ComplianceItem),
           headingLevel: 2,
-          steps: TOUR.map((step) => ({
+          steps: TOUR.filter((step) => ALDER_STEPS.includes(step.id)).map((step) => ({
             chapter: step.chapter,
             id: step.id,
             title: step.title,
@@ -509,7 +510,7 @@ export function KybExaminer() {
     let element = make();
     const stop = onEvent(
       (entry: LensEntry) => {
-        if (isBanksOwn(entry, BANK)) element.push(entry, { replayed: true });
+        if (onBanksFile(entry, BANK)) element.push(entry, { replayed: true });
       },
       { replay: true },
     );
@@ -527,8 +528,8 @@ export function KybExaminer() {
       <Header title={`For the examiner: ${ENTITY.legalName}`} />
       <p>
         Prepared by {BANK_ANALYST.name}, {BANK_ANALYST.role}. Each duty sits beside our own entries
-        that show it was met: what Alder Bank read, checked and wrote. No other bank's activity is
-        shown.
+        that show it was met: what Northwind allowed, and what Alder Bank read, checked and wrote.
+        No other bank's activity is shown.
       </p>
       <div ref={mount} className="kyb-ledger" data-tour="kyb-journey-ledger" />
       {file?.record !== undefined ? <RecordCard file={{ ...file, record: file.record }} /> : null}

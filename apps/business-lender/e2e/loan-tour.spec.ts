@@ -38,6 +38,9 @@ test("the small business loan tour, all nine steps, with the pods read back", as
   const cashFlow = await own(page, "finance/cash-flow");
   expect(cashFlow.status).toBe(200);
   expect(cashFlow.body).toContain("CashFlowRecord");
+  // Signed by the bank, months and all. It used to be an unsigned record in a vault the borrower controls.
+  expect(cashFlow.body).toContain("DataIntegrityProof");
+  await expect(page.getByTestId("bank-separate-story")).toContainText("since 2016");
   expect((await own(page, "policies/s1")).status).toBe(200);
   // Demo 3's register credentials are in the pod, reused, not collected again.
   expect((await own(page, "credentials/beneficial-ownership")).status).toBe(200);
@@ -75,7 +78,7 @@ test("the small business loan tour, all nine steps, with the pods read back", as
   await actStep(page, "assessment");
   await expect(page.getByTestId("lender-deal-sheet")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("lender-sheet-dscr")).toHaveText("1.76x");
-  for (const label of ["org-identity", "beneficial-ownership", "tax-compliance"]) {
+  for (const label of ["org-identity", "beneficial-ownership", "tax-compliance", "cash-flow"]) {
     await expect(page.getByTestId(`lender-check-${label}`)).toContainText("Verified");
   }
   expect(

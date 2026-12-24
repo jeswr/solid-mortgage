@@ -122,11 +122,30 @@ export interface KybComplianceItem {
 }
 
 /**
- * Is a log entry one of `bank`'s own: a request it made, a change in its own store, or its note?
- * The examiner view shows a bank's examiner only that bank's entries, never another bank's.
+ * Does a log entry belong on `bank`'s own examiner screen? Its requests, its store and its notes
+ * do, and so does Northwind's permission to it: the agreement, the consent and the access rules
+ * that name it alone. Another bank's activity never does.
  */
-export const isBanksOwn = (entry: LensEntry, bank: "bank" | "business-lender"): boolean =>
-  entry.source === "app" ? entry.org === bank : entry.actor.org === bank || entry.pod === bank;
+export function onBanksFile(entry: LensEntry, bank: "bank" | "business-lender"): boolean {
+  if (entry.source === "app") return entry.org === bank;
+  if (entry.actor.org === bank || entry.pod === bank) return true;
+  if (entry.pod !== BUSINESS_KYB_HOLDER.id || entry.kind === "read") return false;
+  const code = KYB_GRANT_CODES.find((each) => KYB_GRANTS[each].to === bank)?.toLowerCase();
+  if (entry.path === `/policies/${code}` || entry.path.startsWith(`/consents/${code}-`))
+    return true;
+  const named = [...(entry.acl?.granted ?? []), ...(entry.acl?.revoked ?? [])]
+    .map((rule) => /\/pods\/([^/]+)\/profile\/card#me$/.exec(rule.agent)?.[1])
+    .filter((owner) => owner !== BUSINESS_KYB_HOLDER.id);
+  return named.length > 0 && named.every((owner) => owner === bank);
+}
+
+/** The steps that happen at Alder Bank, for its examiner screen's timeline. */
+export const ALDER_STEPS: readonly string[] = Object.freeze([
+  "onboarding-consent",
+  "due-diligence",
+  "both-banks",
+  "examiner",
+]);
 
 export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
   {

@@ -4,7 +4,7 @@
  * section 6, steps 4, 5 and 7).
  *
  * - `loan`: the application. Under grant S2 the desk reads four resources in Northwind's pod,
- *   checks the three credentials at source and measures twelve months of cash flow (the deal
+ *   checks each one's signature at source and measures twelve months of cash flow (the deal
  *   sheet). Before S2 the pod refuses the read.
  * - `loan/decision`: approve with two covenants and write the decision, the loan terms and the
  *   Regulation B notice of action taken into Northwind's pod.
@@ -322,6 +322,7 @@ function ToRead() {
 }
 
 const CHECK_LABELS: Record<string, string> = {
+  "Cash flow": "Cash flow, 12 months",
   Identity: "Company identity",
   Ownership: "Ownership record",
   "Tax compliance": "Tax clearance",
@@ -422,13 +423,6 @@ function DealSheet({ sheet }: { sheet: Assessment }) {
                   </td>
                 </tr>
               ))}
-              <tr>
-                <th scope="row">Cash flow</th>
-                <td>Not signed</td>
-                <td>
-                  <Result met words="Read" /> only Alder Bank may write it
-                </td>
-              </tr>
             </tbody>
           </table>
         </div>
@@ -535,7 +529,10 @@ function Memo({ assessment }: { assessment: CashFlowAssessment }) {
         <dt>Security</dt>
         <dd>{COLLATERAL} (simulated)</dd>
         <dt>Conditions</dt>
-        <dd>Both minimums above, tested every quarter</dd>
+        <dd>
+          Both minimums above, tested every quarter from the bank's signed record, or from a signed
+          compliance certificate if Northwind prefers
+        </dd>
         <dt>Northwind receives</dt>
         <dd>The decision, the loan terms and the notice, in its own data vault</dd>
       </dl>
@@ -654,6 +651,8 @@ export function LoanDecision() {
 interface CovenantView {
   origin?: CashFlowAssessment;
   test?: CashFlowAssessment;
+  /** When Northwind withdrew the quarterly read with the loan still open. */
+  ended?: Date;
 }
 
 /** Is the visitor on the tour's quarterly step (and not looking around by themselves)? */
@@ -678,9 +677,17 @@ async function arriveAtQuarter(): Promise<void> {
 async function loadCovenants(): Promise<CovenantView> {
   if (onQuarterStep()) await arriveAtQuarter();
   const here = await world();
-  const { readAssessment, readCovenantTest } = await lender();
-  const [origin, test] = await Promise.all([readAssessment(here), readCovenantTest(here, 1)]);
-  return { ...(origin === undefined ? {} : { origin }), ...(test === undefined ? {} : { test }) };
+  const { accessEndedOn, readAssessment, readCovenantTest } = await lender();
+  const [origin, test, ended] = await Promise.all([
+    readAssessment(here),
+    readCovenantTest(here, 1),
+    accessEndedOn(here),
+  ]);
+  return {
+    ...(origin === undefined ? {} : { origin }),
+    ...(test === undefined ? {} : { test }),
+    ...(ended === undefined ? {} : { ended }),
+  };
 }
 
 function MonthsTested({ rows }: { rows: readonly MonthlyCashFlowInit[] }) {
@@ -689,7 +696,7 @@ function MonthsTested({ rows }: { rows: readonly MonthlyCashFlowInit[] }) {
     <div className="table-wrap">
       <table className="table" data-testid="lender-quarter-months">
         <caption>
-          The three months read from Northwind's data vault.
+          The three months read from Northwind's data vault, Alder Bank's signature checked.
           {paying === undefined
             ? ""
             : ` The new loan payment starts in ${month(paying.periodStart)}; the coverage above counts it in all three months.`}
@@ -716,6 +723,13 @@ function MonthsTested({ rows }: { rows: readonly MonthlyCashFlowInit[] }) {
     </div>
   );
 }
+
+/**
+ * What the (fictional) loan agreement says when the lender cannot read the record. A late
+ * certificate is a default only once the time the agreement allows to put it right has passed.
+ */
+const CERTIFICATE =
+  "Under the loan agreement, Northwind must now send us a signed compliance certificate each quarter. If one is late and is not put right in the time the agreement allows, that is a default.";
 
 /** Step 7: `loan/covenants`. */
 export function LoanCovenants() {
@@ -744,6 +758,11 @@ export function LoanCovenants() {
   return (
     <LoanPage title="Quarterly conditions">
       <Loading outcome={outcome} />
+      {view?.ended === undefined ? null : (
+        <p role="alert" className="alert" data-testid="lender-monitoring-ended">
+          <strong>Northwind withdrew our access on {dateOnly(view.ended)}.</strong> {CERTIFICATE}
+        </p>
+      )}
       <section
         className="pane"
         aria-labelledby="quarter-heading"
@@ -769,8 +788,8 @@ export function LoanCovenants() {
         )}
         {test === undefined && !noLoan ? (
           <p className="muted small">
-            We read the last three months of the cash flow record, which Alder Bank keeps up to
-            date. Northwind prepares no certificate.
+            We read the last three months of the cash flow record, which Alder Bank keeps up to date
+            and signs. We check the signature first. Northwind prepares no certificate.
           </p>
         ) : null}
         {result === undefined ? null : <MonthsTested rows={result.months} />}
@@ -810,7 +829,11 @@ export function LoanCovenants() {
         <ActionResult
           outcome={run.outcome}
           ok="The result is in our credit file."
-          refused="Northwind has not let us read its cash flow each quarter."
+          refused={
+            view?.ended === undefined
+              ? `We have no permission to read its cash flow each quarter. ${CERTIFICATE}`
+              : "Test this quarter from Northwind's compliance certificate."
+          }
         />
         {reread === undefined ? null : reread === 200 ? (
           <p role="status" className="loan-ok">
@@ -818,8 +841,10 @@ export function LoanCovenants() {
           </p>
         ) : (
           <p role="alert" className="alert" data-testid="lender-refused">
-            <strong>Refused by the vault.</strong> Northwind repaid the loan and ended our access.
-            We keep our own credit file.
+            <strong>Refused by the vault.</strong>{" "}
+            {view?.ended === undefined
+              ? "Northwind repaid the loan and ended our access. We keep our own credit file."
+              : "Northwind has withdrawn our access. We keep our own credit file."}
           </p>
         )}
       </div>
