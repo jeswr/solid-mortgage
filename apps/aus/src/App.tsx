@@ -6,7 +6,12 @@
  * onward clause.
  */
 import { DAY } from "@mortgage/content/mortgage/facts";
-import { checkAtSource } from "@mortgage/content/mortgage/issuers";
+import {
+  type AlteredCheck,
+  checkAlteredIncome,
+  checkAtSource,
+  type SourceCheck,
+} from "@mortgage/content/mortgage/issuers";
 import { ausSourceChecks, CREDENTIALS } from "@mortgage/content/mortgage/journey";
 import { PodRequestError } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
@@ -208,7 +213,7 @@ const KINDS = Object.fromEntries(
 interface Row {
   pointer: Loaded<CredentialPointer>;
   live?:
-    | { state: "checked"; columns: CheckColumns; validFrom?: string }
+    | { state: "checked"; check: SourceCheck; columns: CheckColumns; validFrom?: string }
     | { state: "refused"; status: number }
     | { state: "error"; message: string };
 }
@@ -241,6 +246,7 @@ function SourceChecks({ day }: { day: number }) {
         ]);
         result.push({
           live: {
+            check,
             columns: checkColumns(check.result),
             state: "checked",
             ...(check.result.credential?.validFrom === undefined
@@ -300,7 +306,86 @@ function SourceChecks({ day }: { day: number }) {
           </table>
         </div>
       )}
+      {isOk(rows) && <AlteredRecord rows={rows.value} day={day} />}
       {isOk(rows) && rows.value.length === 0 && <p className="sys">NO CREDENTIALS CHECKED YET.</p>}
+    </section>
+  );
+}
+
+/** The result opens under the button: mid-screen, clear of the tour panel on a phone. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "center" });
+
+const usd = (amount: number) => `$${amount.toLocaleString("en-US")}`;
+
+/**
+ * "What if someone changed the number?" The income record as it was just read, one figure edited
+ * in this page's own copy, and the same check run on that copy. No vault is written to.
+ */
+function AlteredRecord({ rows, day }: { rows: readonly Row[]; day: number }) {
+  const [busy, setBusy] = useState(false);
+  const [outcome, setOutcome] = useState<AlteredCheck | { message: string }>();
+  const income = rows
+    .map((row) => (row.live?.state === "checked" ? row.live.check : undefined))
+    .find((check) => check?.kind === "employment-income-credential" && check.result.verified);
+  if (income === undefined) return null;
+  const run = async () => {
+    setBusy(true);
+    try {
+      setOutcome(await checkAlteredIncome(worldOn(day), "aus", income));
+    } catch (error) {
+      setOutcome({ message: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="altered" aria-labelledby="altered-title">
+      <h2 id="altered-title">What if someone changed the number?</h2>
+      <p>
+        Take the income record above, raise the pay, and run the same checks on the altered copy. A
+        test on this page only: nothing in Alex's vault changes.
+      </p>
+      <button
+        type="button"
+        className="probe"
+        data-demo="aus-try-altered"
+        onClick={() => void run()}
+        disabled={busy}
+      >
+        {busy ? "Checking…" : "Try an altered record"}
+      </button>
+      {outcome !== undefined && "message" in outcome ? (
+        <p className="sys sys-fail" role="alert">
+          The test could not run: {outcome.message}
+        </p>
+      ) : null}
+      {outcome !== undefined && "result" in outcome ? (
+        <div role="status" data-testid="altered-result" ref={intoView}>
+          <dl className="kv altered-result">
+            <dt>Signed</dt>
+            <dd>
+              {usd(outcome.signedUsd)} a month <Mark pass>signature valid</Mark>
+            </dd>
+            <dt>Altered</dt>
+            <dd>
+              {usd(outcome.alteredUsd)} a month{" "}
+              <Mark pass={outcome.result.verified}>
+                {outcome.result.verified
+                  ? "signature valid"
+                  : outcome.result.errors.some((error) => error.code === "INVALID_SIGNATURE")
+                    ? "signature does not match"
+                    : checkColumns(outcome.result).codes.join(", ")}
+              </Mark>
+            </dd>
+            <dt>Result</dt>
+            <dd>
+              {outcome.result.verified
+                ? "Accepted."
+                : "Rejected. Ledgerly Payroll did not sign this version of the record."}
+            </dd>
+          </dl>
+        </div>
+      ) : null}
     </section>
   );
 }

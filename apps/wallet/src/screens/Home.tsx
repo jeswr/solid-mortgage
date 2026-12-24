@@ -7,8 +7,28 @@ import { Screen } from "../App.tsx";
 import { HolderSwitcher } from "../components/HolderSwitcher.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Loading, Problem } from "../components/ui.tsx";
-import { readDrawers, readGrants, readRequests } from "../pod-data.ts";
+import { longDate } from "../explain.ts";
+import { type DrawerItem, readDrawers, readGrants, readRequests } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
+
+/**
+ * The vault's own bookkeeping: these drawers open on the screen that explains them. Those screens
+ * read the mortgage only, so another holder's drawers list what is in them.
+ */
+const EXPLAINED: Readonly<Record<string, readonly [href: string, label: string]>> = {
+  "consents/": ["/activity", "See your consent history"],
+  "inbox/": ["/requests", "See who has asked"],
+  "policies/": ["/sharing", "See who you share with"],
+};
+
+/** What a drawer holds: a link where the wallet has a page for it. */
+function Contents({ items }: { items: readonly DrawerItem[] }) {
+  return items.map((item) => (
+    <li key={item.path}>
+      {item.href === undefined ? item.label : <Link href={item.href}>{item.label}</Link>}
+    </li>
+  ));
+}
 
 /** Home: the pod's drawers and how much each holds, read from the pod's own listing. */
 export function Home() {
@@ -23,25 +43,30 @@ export function Home() {
     };
   });
   const calendar = world().calendar;
+  const inMortgage = holder === MORTGAGE_HOLDER.id;
+  const explained = (path: string) => (inMortgage ? EXPLAINED[path] : undefined);
   return (
     <Screen title="Your data vault" page={null}>
       <p className="lede">
         {shown.kind === "business"
           ? `Everything ${shown.name} keeps is in one data vault it controls, operated by ${shown.operator ?? "its owner"}.`
           : `${shown.short}, everything below is in one data vault you control.`}{" "}
-        {calendar.label(day)}.
+        Today is {longDate(new Date(`${calendar.date(day)}T00:00:00Z`))}.
       </p>
       <HolderSwitcher />
-      <div className="tiles">
-        <Link href="/requests" className="tile">
-          <span className="tile-n">{summary.data?.waiting ?? "–"}</span>
-          <span className="tile-l">waiting for you</span>
-        </Link>
-        <Link href="/sharing" className="tile">
-          <span className="tile-n">{summary.data?.active ?? "–"}</span>
-          <span className="tile-l">sharing now</span>
-        </Link>
-      </div>
+      {/* Both counts are of the mortgage's requests and agreements, so nobody else is shown them. */}
+      {!inMortgage ? null : (
+        <div className="tiles">
+          <Link href="/requests" className="tile">
+            <span className="tile-n">{summary.data?.waiting ?? "–"}</span>
+            <span className="tile-l">waiting for you</span>
+          </Link>
+          <Link href="/sharing" className="tile">
+            <span className="tile-n">{summary.data?.active ?? "–"}</span>
+            <span className="tile-l">sharing now</span>
+          </Link>
+        </div>
+      )}
       <section className="card" aria-labelledby="drawers-heading">
         <h2 id="drawers-heading">Drawers</h2>
         {drawers.error !== undefined ? <Problem error={drawers.error} /> : null}
@@ -52,26 +77,39 @@ export function Home() {
           <ul className="drawers">
             {drawers.data.map((drawer) => (
               <li key={drawer.path}>
-                <span className="drawer-label">{drawer.label}</span>
-                <span className="drawer-count">
-                  {drawer.count} {drawer.count === 1 ? "item" : "items"}
-                </span>
-                {drawer.subfolders.length > 0 ? (
-                  <ul className="subfolders">
+                <details>
+                  <summary>
+                    <span className="drawer-label">{drawer.label}</span>
+                    <span className="drawer-count">
+                      {drawer.count} {drawer.count === 1 ? "item" : "items"}
+                    </span>
+                  </summary>
+                  <ul className="drawer-items">
+                    {explained(drawer.path) === undefined ? (
+                      <Contents items={drawer.items} />
+                    ) : (
+                      <li>
+                        <Link href={explained(drawer.path)?.[0] ?? "/"}>
+                          {explained(drawer.path)?.[1]}
+                        </Link>
+                      </li>
+                    )}
                     {drawer.subfolders.map((folder) => (
                       <li key={folder.path}>
-                        <span>{folder.label}</span>
-                        <span className="drawer-count">{folder.count}</span>
+                        <span className="folder">{folder.label}</span>
+                        <ul>
+                          <Contents items={folder.items} />
+                        </ul>
                       </li>
                     ))}
                   </ul>
-                ) : null}
+                </details>
               </li>
             ))}
           </ul>
         ) : null}
       </section>
-      {holder !== MORTGAGE_HOLDER.id ? null : (
+      {!inMortgage ? null : (
         <section className="card prove-card" aria-labelledby="prove-heading">
           <h2 id="prove-heading">Prove without sharing</h2>
           <p>Answer a lender's questions with a proof. The lender never sees your figures.</p>

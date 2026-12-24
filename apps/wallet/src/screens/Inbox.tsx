@@ -2,21 +2,18 @@
 import { Link } from "wouter";
 import { Screen } from "../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../components/ui.tsx";
-import { labelOfPath, nameOfWebid } from "../explain.ts";
-import { isoDay, readDelivered } from "../pod-data.ts";
-import { usePodData, useWallet } from "../runtime.tsx";
+import { labelOfPath, longDate, nameOfWebid } from "../explain.ts";
+import { readDelivered } from "../pod-data.ts";
+import { usePodData } from "../runtime.tsx";
 
 /** Inbox: documents organisations delivered into the pod (loan, closing and servicing papers). */
 export function Inbox() {
-  const { world } = useWallet();
-  const w = world();
   const documents = usePodData(readDelivered);
-  const dayLabel = (date: Date) => w.calendar.label(w.calendar.dayOf(isoDay(date)));
   return (
     <Screen title="Inbox">
       <p className="lede">
-        Documents organisations wrote into your data vault under a grant. You did not have to upload
-        anything. Access requests are under <Link href="/requests">Requests</Link>.
+        Documents that companies delivered to your data vault, with your permission. Open one to
+        read it. Access requests are under <Link href="/requests">Requests</Link>.
       </p>
       {documents.error !== undefined ? <Problem error={documents.error} /> : null}
       {documents.data === undefined && documents.error === undefined ? (
@@ -29,10 +26,12 @@ export function Inbox() {
             <div className="card-head">
               {item.from === undefined ? null : <OrgBadge webid={item.from} />}
               <div>
-                <h2>{item.name}</h2>
+                <h2>
+                  {item.href === undefined ? item.name : <Link href={item.href}>{item.name}</Link>}
+                </h2>
                 <p className="muted">
-                  {item.from === undefined ? "Sender not stated" : nameOfWebid(item.from)}
-                  {item.issued === undefined ? "" : ` · ${dayLabel(item.issued)}`}
+                  {item.from === undefined ? "Your own copy" : nameOfWebid(item.from)}
+                  {item.issued === undefined ? "" : ` · ${longDate(item.issued)}`}
                 </p>
               </div>
             </div>

@@ -74,6 +74,7 @@ Most of the application fills itself in, with income and savings already signed 
 [do: step aus-source-checks]
 If you buy loans, watch this part. Castellan is the investor, and it doesn't have to take Juniper's word for Alex's income.
 
+[do: press aus-try-altered]
 [then: offstage intent-to-proceed]
 It reads the same signed records itself, and checks the signatures. If anyone had changed a number on the way, the check would fail.
 

@@ -7,10 +7,11 @@ import {
   explainPurpose,
   labelOfPath,
   listOf,
+  longDate,
   nameOfWebid,
   podPathOf,
 } from "../explain.ts";
-import { holderRoot, isoDay, readGrants, readReceipts } from "../pod-data.ts";
+import { holderRoot, readGrants, readReceipts } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
 
 /** Activity: the consent records in `consents/`, newest first (the audit trail Cairn keeps). */
@@ -22,7 +23,6 @@ export function Activity() {
     const names = new Map(grants.map((grant) => [grant.record.policy, grant.record.agreement]));
     return { names, receipts };
   });
-  const dayLabel = (date: Date) => w.calendar.label(w.calendar.dayOf(isoDay(date)));
   const root = holderRoot(w);
   return (
     <Screen title="Activity" page="Activity" back={{ href: "/sharing", label: "Sharing" }}>
@@ -57,7 +57,7 @@ export function Activity() {
                   {agreement === undefined ? explainPurpose(receipt.purposeIri) : agreement.name}
                 </p>
                 <p className="muted small">
-                  {dayLabel(receipt.issued)} · covers {listOf(targets)}
+                  {longDate(receipt.issued)} · covers {listOf(targets)}
                 </p>
               </div>
             </li>

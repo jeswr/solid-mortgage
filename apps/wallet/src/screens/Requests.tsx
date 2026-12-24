@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { ACCOUNTS, LOAN } from "@mortgage/content/mortgage/facts";
 import { approveRequest, isLimitedUse } from "@mortgage/content/mortgage/grants";
 import type { World } from "@mortgage/content/mortgage/world";
 import { remove } from "@mortgage/content/mortgage/world";
@@ -19,6 +20,7 @@ import {
   explainPurpose,
   nameOfWebid,
   safeReturnUrl,
+  usd,
 } from "../explain.ts";
 import { holderRoot, type RequestItem, readRequests } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
@@ -28,6 +30,21 @@ import { continueTour, useTourStep } from "../tour-link.ts";
 const TOUR_TARGETS: Readonly<Record<string, string>> = {
   G4: "wallet-approve-g4",
   G8: "wallet-approve-g8",
+};
+
+/**
+ * What Approve sets in motion beyond access to the vault. The journey does these as Alex straight
+ * after the yes (content/mortgage/journey.ts), so the screen has to say so before it.
+ */
+const ALSO: Readonly<Record<string, string>> = {
+  G4: "You agree to a credit check: Juniper will order your full credit report from Quillon Credit Bureau.",
+  G8: `You set up autopay: ${usd(LOAN.estimatedTotalMonthlyPaymentUsd)} on the 1st of each month, from ${ACCOUNTS[0].providerName} ··${ACCOUNTS[0].accountLast4} to Marigold.`,
+};
+
+/** What the visitor's no means, for the step they are on. */
+const AFTER_NO: Readonly<Record<string, string>> = {
+  G4: "It cannot see anything in your data vault, and this application stops here. In real life you could send it the documents yourself, or choose another lender.",
+  G8: "It cannot see anything in your data vault. Your loan does not change: you would send Marigold your insurance details and set up your payments yourself.",
 };
 
 /** The consent screen's words, read from the request itself. */
@@ -115,10 +132,13 @@ interface Asked {
 function HandoffCard({
   handoff,
   auto,
+  declined,
   onAsked,
 }: {
   handoff: Handoff;
   auto: boolean;
+  /** The visitor has said no to this request. */
+  declined: boolean;
   onAsked: (asked: Asked) => void;
 }) {
   const { run } = useWallet();
@@ -159,12 +179,18 @@ function HandoffCard({
   }
   return (
     <section className="card handoff" aria-labelledby="handoff-heading">
-      <h2 id="handoff-heading">Waiting for {name}</h2>
-      <p>
-        {name} has not sent its request yet. It starts on the{" "}
-        <a href={appUrl(handoff.org, handoff.start)}>{handoff.startLabel}</a> of {name}, and comes
-        here for your answer.
-      </p>
+      <h2 id="handoff-heading">{declined ? `You said no to ${name}` : `Waiting for ${name}`}</h2>
+      {declined ? (
+        <p>
+          {AFTER_NO[handoff.code]} To carry on with the demo, let {name} ask again.
+        </p>
+      ) : (
+        <p>
+          {name} has not sent its request yet. It starts on the{" "}
+          <a href={appUrl(handoff.org, handoff.start)}>{handoff.startLabel}</a> of {name}, and comes
+          here for your answer.
+        </p>
+      )}
       {error !== undefined ? <Problem error={error} /> : null}
       <div className="actions">
         <a className="button ghost" href={appUrl(handoff.org, handoff.start)}>
@@ -177,7 +203,7 @@ function HandoffCard({
           // The tour's cursor clicks with a synthetic event; a person's click is trusted.
           onClick={(event) => ask(!event.nativeEvent.isTrusted)}
         >
-          {`Have ${name} ask now`}
+          {declined ? `Let ${name} ask again` : `Have ${name} ask now`}
         </button>
       </div>
     </section>
@@ -277,10 +303,16 @@ function ConsentCard({
           <dt>Until</dt>
           <dd>{words.end}</dd>
         </div>
+        {ALSO[request.grantCode] === undefined ? null : (
+          <div>
+            <dt>Also</dt>
+            <dd>{ALSO[request.grantCode]}</dd>
+          </div>
+        )}
       </dl>
       <p className="small muted">
-        Approving writes three things to your data vault together: the agreement, a consent record
-        and the access rules the vault enforces. You can withdraw it in Sharing at any time.
+        You can end this at any time in Sharing. Your yes is kept in your data vault as an
+        agreement, a consent record and the access rules the vault enforces.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {item.answered ? (
@@ -399,8 +431,8 @@ export function Requests() {
           <strong>{outcome.kind === "approved" ? "Shared" : "Declined"}</strong>
           <p>
             {outcome.kind === "approved"
-              ? `${outcome.who} can now use what you approved. The consent record is in Activity.`
-              : `Nothing was shared with ${outcome.who}. The request was removed from your inbox.`}
+              ? `${outcome.who} can now use what you approved. You can see or end it in Sharing.`
+              : `Nothing was shared with ${outcome.who}, and its request is gone from your inbox.`}
             {returnTo === undefined ? null : " Taking you back…"}
           </p>
         </div>
@@ -423,6 +455,7 @@ export function Requests() {
         <HandoffCard
           key={awaiting.code}
           handoff={awaiting}
+          declined={wasDeclined(awaiting.code)}
           auto={
             outcome === undefined &&
             focus === null &&

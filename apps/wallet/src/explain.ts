@@ -46,12 +46,12 @@ const PATH_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "banking/payment-mandate": "Autopay instruction",
   "consents/": "Consent records",
   "consents/g4-credit-report-authorisation": "Credit report authorisation",
-  "credentials/": "Credentials (income, assets, credit)",
-  "credentials/assets": "Asset verification",
+  "credentials/": "Signed records (income, savings, credit)",
+  "credentials/assets": "Bank account summary",
   "credentials/credit-summary": "Credit summary",
-  "credentials/credit-summary-anchor": "Credit score proof anchor",
-  "credentials/employment-income": "Employment and income verification",
-  "credentials/employment-income-anchor": "Income proof anchor",
+  "credentials/credit-summary-anchor": "Credit summary (for proofs)",
+  "credentials/employment-income": "Employment and income",
+  "credentials/employment-income-anchor": "Employment and income (for proofs)",
   "identity/": "Identity",
   "identity/identity-credential": "Identity credential",
   "inbox/": "Inbox",
@@ -59,6 +59,8 @@ const PATH_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "insurance/evidence-of-insurance": "Evidence of insurance",
   "mortgage/": "Mortgage",
   "mortgage/closing/": "Closing documents",
+  "mortgage/closing/owners-policy": "Owner's title policy",
+  "mortgage/closing/signed/": "Signed papers",
   "mortgage/juniper/": "Loan documents from Juniper",
   "mortgage/juniper/appraisal": "Appraisal copy",
   "mortgage/servicing/": "Servicing documents",
@@ -162,14 +164,26 @@ const END_EVENTS: Readonly<Record<string, string>> = Object.freeze({
 
 export type EndView = { until: Date } | { event: string } | undefined;
 
-const longDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
+const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
+
+/** "March 1, 2027": the calendar date, as a person writes it. */
+export const longDate = (date: Date): string => dateFormat.format(date);
+
+/** "$2,149.03", "$340,000", "-$8,500". */
+export function usd(amount: number): string {
+  const text = Math.abs(amount).toLocaleString("en-US", {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+  });
+  return `${amount < 0 ? "-" : ""}$${text}`;
+}
 
 /** "Until March 1, 2027", "Until closing", or "No end date given". While the access can still be
  * ended by the holder (`open`), it adds "or when you end it". */
 export function explainEnd(end: EndView, open = false): string {
   if (end === undefined) return "No end date given";
   const orEnded = open ? ", or when you end it" : "";
-  if ("until" in end) return `Until ${longDate.format(end.until)}${orEnded}`;
+  if ("until" in end) return `Until ${longDate(end.until)}${orEnded}`;
   return `${END_EVENTS[end.event] ?? `Until ${end.event}`}${orEnded}`;
 }
 

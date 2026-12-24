@@ -460,6 +460,37 @@ describe("honesty and ledger", () => {
       "JuniperApplyWithdrawnDay 40",
       "MarigoldServiceActiveDay 39",
     ]);
+    const page = document.querySelector("main") ?? document.body;
+    expect(page.textContent).toContain("Alex gave 2 permissions. 1 still stands: Marigold.");
+    expect(page.textContent).toContain("Alex has the house");
+  });
+
+  // The page can be opened at any step: it must not say the purchase is done before it is.
+  it("does not give Alex the house before the loan has closed", async () => {
+    const { readGrantsOnRecord } = await import("../src/guided-tour.ts");
+    vi.mocked(readGrantsOnRecord).mockResolvedValueOnce(
+      ["Ledgerly", "Alder", "Quillon"].map((to, index) => ({
+        code: `G${index + 1}`,
+        name: "Deliver",
+        state: "active" as const,
+        to,
+        when: "Day 1",
+      })),
+    );
+    render(<App hook={at("/journey")} />);
+    await screen.findByRole("table");
+    expect(document.body.textContent).toContain("3 still stand: Ledgerly, Alder and Quillon.");
+    expect(document.body.textContent).not.toContain("Alex has the house");
+    expect(document.body.textContent).toContain("The mortgage demo ends here");
+  });
+
+  it("answers what a lender asks about the loan", async () => {
+    render(<App hook={at("/journey")} />);
+    const list = (await screen.findByRole("heading", { name: "Questions a lender asks" }))
+      .parentElement as HTMLElement;
+    expect(list.querySelectorAll("details").length).toBeGreaterThanOrEqual(5);
+    // By then Castellan's own access has ended, so a link to its button would show a refusal.
+    expect(within(list).queryAllByRole("link")).toHaveLength(0);
   });
 
   it("shows no grants table when the pod has no grant on record", async () => {

@@ -243,6 +243,38 @@ table.checks tbody th {
   padding: 0 4px;
 }
 
+.altered {
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px solid var(--cas-rule);
+}
+.altered h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.altered p {
+  max-width: 70ch;
+  margin: 0 0 12px;
+}
+.probe {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid currentcolor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.probe:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.altered-result {
+  margin-top: 14px;
+  row-gap: 8px;
+}
+
 :focus-visible {
   outline: 2px solid var(--cas-focus);
   outline-offset: 2px;

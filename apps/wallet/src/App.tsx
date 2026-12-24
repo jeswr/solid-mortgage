@@ -14,6 +14,7 @@ import { Activity } from "./screens/Activity.tsx";
 import { DocumentDetail, Documents } from "./screens/Documents.tsx";
 import { Home } from "./screens/Home.tsx";
 import { Inbox } from "./screens/Inbox.tsx";
+import { PaperPage } from "./screens/PaperPage.tsx";
 import { Prove } from "./screens/Prove.tsx";
 import { Requests } from "./screens/Requests.tsx";
 import { Sharing } from "./screens/Sharing.tsx";
@@ -234,6 +235,9 @@ export function App({
                   <Route path="/documents" component={Documents} />
                   <Route path="/documents/:name">
                     {(params) => <DocumentDetail name={params.name} />}
+                  </Route>
+                  <Route path="/papers/*">
+                    {(params) => <PaperPage path={params["*"] ?? ""} />}
                   </Route>
                   <Route path="/requests" component={Requests} />
                   <Route path="/sharing" component={Sharing} />

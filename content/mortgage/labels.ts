@@ -28,12 +28,20 @@ const FILED: Readonly<Record<string, string>> = {
   appraisal: "Appraisal report",
   assets: "Bank account summary",
   "closing-disclosure": "Closing Disclosure",
+  "credit-report": "Three-bureau credit report",
   "credit-summary": "Credit summary",
   "employment-income": "Employment and income",
   "employment-income-reverified": "Employment and income, checked again",
   "evidence-of-insurance": "Evidence of insurance",
   identity: "Identity credential",
+  "initial-escrow-statement": "Initial escrow statement",
   "loan-estimate": "Loan Estimate",
+  "purchase-confirmation": "Purchase confirmation",
+  "sale-notice": "Notice of the loan's sale",
+  "score-notice": "Credit score notice",
+  "servicing-transfer-notice": "Notice of servicing transfer",
+  "title-commitment": "Title commitment",
+  "underwriting-findings": "Underwriting findings",
 };
 const LOAN_FILE = "/loans/JHL-1001";
 const filed = Object.fromEntries(

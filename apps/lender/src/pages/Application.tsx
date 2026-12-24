@@ -278,6 +278,13 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
             <Link href="/disclosures">Go to your disclosures</Link>
           </div>
         ) : (
+          <p className="fine">
+            When you submit, you also agree to get your disclosures electronically, and you sign
+            Form 4506-C so Juniper can ask the IRS for your tax transcripts. Both are simulated
+            here.
+          </p>
+        )}
+        {data.submitted ? null : (
           <button
             type="button"
             className="button button-primary button-wide"
@@ -322,11 +329,19 @@ export function ApplicationPage() {
       {state.status === "error" ? <Failure error={state.error} /> : null}
       {state.status === "ready" && state.value.kind === "refused" ? (
         <Refusal {...state.value}>
-          <p>
-            Juniper has no access to your data vault yet.{" "}
-            <Link href="/">Start with “Apply with your data vault”</Link> and approve the request in
-            your wallet.
-          </p>
+          {state.value.submitted ? (
+            <p>
+              You applied, and you have since ended Juniper's access to your data vault. Juniper
+              keeps the application in its own loan file.{" "}
+              <Link href="/status">See where the loan stands</Link>.
+            </p>
+          ) : (
+            <p>
+              Juniper has no access to your data vault yet.{" "}
+              <Link href="/">Start with “Apply with your data vault”</Link> and approve the request
+              in your wallet.
+            </p>
+          )}
         </Refusal>
       ) : null}
       {state.status === "ready" && state.value.kind === "missing" ? (

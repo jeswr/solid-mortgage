@@ -1,4 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
+
+import { DAY } from "@mortgage/content/mortgage/facts";
 import {
   GRANT_CODES,
   type GrantCode,
@@ -20,15 +22,42 @@ import {
   explainPurpose,
   labelOfPath,
   listOf,
+  longDate,
   nameOfWebid,
   orgOfWebid,
   podPathOf,
 } from "../explain.ts";
-import { type GrantItem, holderRoot, isoDay, readGrants } from "../pod-data.ts";
+import { type GrantItem, holderRoot, readGrants } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
 
 const isGrantCode = (code: string): code is GrantCode =>
   (GRANT_CODES as readonly string[]).includes(code);
+
+/** What ending an agreement does, and what it does not, for the day the visitor is on. */
+function consequence(code: string, day: number): string | undefined {
+  const closed = day >= DAY.closing;
+  switch (code) {
+    case "G1":
+    case "G2":
+    case "G3":
+      return "If you end this, no new version of the record can be delivered. The one you have stays.";
+    case "G4":
+      if (closed && day < DAY.sale)
+        return "Ending this does not change your loan, which has closed. Juniper keeps its loan file, but its next notices to you would have to come another way.";
+      return closed
+        ? "Ending this does not change your loan. Juniper keeps the loan file the law requires. If it has to check the loan again, it asks you, or asks your employer and bank directly."
+        : "If you end this before closing, Juniper cannot read your records or deliver documents here, so your application stops. It keeps what is already in its file.";
+    case "G5":
+    case "G6":
+      return closed ? undefined : "If you end this now, the work your loan depends on stops.";
+    case "G7":
+      return "If you end this, your policy does not change, but new papers about it cannot be delivered here.";
+    case "G8":
+      return "If you end this, you still owe your payments. Marigold will ask for what it needs another way. Cancel autopay separately.";
+    default:
+      return undefined;
+  }
+}
 
 /** The access rules in force on each target of a grant that name its organisations. */
 function AccessRules({ grant }: { grant: GrantItem }) {
@@ -81,7 +110,7 @@ function AccessRules({ grant }: { grant: GrantItem }) {
 }
 
 function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }) {
-  const { run, world } = useWallet();
+  const { day, run, world } = useWallet();
   const w = world();
   const { record, history } = grant;
   const agreement = record.agreement;
@@ -99,13 +128,13 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }
     endOfPermissions(agreement.permissions.map((permission) => permission.end)),
     record.state === "active",
   );
-  const dayLabel = (date: Date) => w.calendar.label(w.calendar.dayOf(isoDay(date)));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [showRules, setShowRules] = useState(false);
   // Step 22 withdraws G4, Juniper's application grant (content/mortgage/journey.ts revokeJuniper).
   const isJuniper = record.code === "G4" && orgOfWebid(agreement.assigneeIri) === "lender";
   const headingId = `grant-${record.code}`;
+  const ending = consequence(record.code, day);
 
   const revoke = async () => {
     if (!isGrantCode(record.code)) return;
@@ -158,13 +187,20 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }
           const state = consentState(item.receipt.consentStatus);
           return (
             <li key={item.url} className={`history-${state}`}>
-              <span>{explainConsentState(state)}</span>
-              <span className="muted">{dayLabel(item.receipt.issued)}</span>
+              <span>
+                {item.url.endsWith("credit-report-authorisation") && state === "given"
+                  ? "Credit check authorised"
+                  : explainConsentState(state)}
+              </span>
+              <span className="muted">{longDate(item.receipt.issued)}</span>
             </li>
           );
         })}
       </ol>
       {error !== undefined ? <Problem error={error} /> : null}
+      {record.state === "active" && ending !== undefined ? (
+        <p className="small consequence">{ending}</p>
+      ) : null}
       <div className="actions">
         <button
           type="button"

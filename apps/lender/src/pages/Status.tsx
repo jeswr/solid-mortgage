@@ -7,9 +7,9 @@ import { Link } from "wouter";
 import { Failure, Loading } from "../components.tsx";
 import { org } from "../org.ts";
 import { loadLoanFile } from "../pod.ts";
-import { worldOn } from "../runtime.ts";
+import { calendar, worldOn } from "../runtime.ts";
 import { usePod } from "../usePod.ts";
-import { milestones } from "../view.ts";
+import { demoDate, milestones } from "../view.ts";
 
 const YOUR_MOVE_LINK: Record<string, string> = {
   "Apply with your data vault": "/",
@@ -50,7 +50,13 @@ export function StatusPage() {
           </section>
           <section className="panel" aria-labelledby="outstanding-heading">
             <h2 id="outstanding-heading">Waiting on you</h2>
-            {outstanding.length === 0 ? (
+            {state.value.closed ? (
+              <p>
+                Nothing. Your loan has closed, and Juniper has sold it to Castellan Housing Finance.
+                From {demoDate(calendar(), calendar().date(DAY.servicingTransfer))}, Marigold Loan
+                Servicing collects your payments.
+              </p>
+            ) : outstanding.length === 0 ? (
               <p>Nothing right now. Juniper's team is working on the next step.</p>
             ) : (
               <ul className="todo">

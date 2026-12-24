@@ -148,13 +148,24 @@ test("the desk's five steps write to the pods, and the revoke ends in a 403 on s
 
   await test.step("the loan file still holds what Juniper relied on, from its own records", async () => {
     // These tabs used to go blank with the grant, though a lender has to keep the file.
-    for (const record of ["appraisal", "evidence-of-insurance", "loan-estimate", "assets"]) {
+    for (const record of [
+      "appraisal",
+      "evidence-of-insurance",
+      "loan-estimate",
+      "assets",
+      "credit-report",
+      "score-notice",
+      "title-commitment",
+      "servicing-transfer-notice",
+    ]) {
       await expectStatus(harness, "lender", `${LOAN}/records/${record}`, 200);
     }
     for (const [tab, fact, copies] of [
       ["appraisal", "$428,000", 1],
       ["insurance", "WM-HO-558120", 1],
       ["disclosures", "Rate / APR", 2],
+      ["credit", "The FCRA notice and the scores Juniper used", 1],
+      ["post-closing", "Notice of servicing transfer", 1],
     ] as const) {
       await open(page, `${LOAN}/${tab}`);
       await expect(page.getByTestId("filed-record")).toHaveCount(copies);

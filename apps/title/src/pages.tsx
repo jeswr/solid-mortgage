@@ -1,6 +1,13 @@
 // AUTHORED-BY Claude Opus 5.5
 /** Sextant's document room: one paper-like page per section of the file. */
-import { DAY, FIGURE_TAG, LOAN, TITLE_FILE } from "@mortgage/content/mortgage/facts";
+import {
+  CLOSING_COSTS,
+  DAY,
+  FIGURE_TAG,
+  LOAN,
+  SETTLEMENT_LEDGER,
+  TITLE_FILE,
+} from "@mortgage/content/mortgage/facts";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useState } from "react";
 import { Link } from "wouter";
@@ -275,7 +282,8 @@ export function ClosingRoom({ file }: { file: FileState }) {
     <Paper title="Closing room" kicker={`Settlement ${FILE_NUMBER}`}>
       <p className="simulated" role="note">
         Simulated signing: not a notarial act. No signature, identity check or notarisation in this
-        demo has legal effect.
+        demo has legal effect. The Sign button signs for everyone at the table: Alex, and the
+        seller.
       </p>
       <CatchUp
         needed={file.commitment === undefined}
@@ -331,7 +339,14 @@ export function ClosingRoom({ file }: { file: FileState }) {
         </button>
         <OutcomeNote outcome={action.outcome} />
       </div>
-      {file.closed ? <ReadBack /> : null}
+      {file.closed ? (
+        <>
+          <p>
+            <strong>Closed. 14 Larch Lane now belongs to {borrower}.</strong>
+          </p>
+          <ReadBack />
+        </>
+      ) : null}
     </Paper>
   );
 }
@@ -373,13 +388,53 @@ function ReadBack() {
   );
 }
 
-/** The settlement lines, as Sextant writes them into the settlement statement. */
+/** The settlement lines, as Sextant writes them into the settlement statement. They sum to the cash to close. */
 const LEDGER = [
   { amountUsd: LOAN.purchasePriceUsd, name: "Contract sales price" },
   { amountUsd: LOAN.closingCostsUsd, name: "Closing costs" },
   { amountUsd: -LOAN.principalUsd, name: "Loan amount (wired by the lender)" },
   { amountUsd: -LOAN.earnestMoneyDepositUsd, name: "Earnest money deposit (held in escrow)" },
 ] as const;
+
+function MoneyTable({
+  caption,
+  lines,
+  total,
+}: {
+  caption: string;
+  lines: readonly { readonly name: string; readonly amountUsd: number }[];
+  total: string;
+}) {
+  return (
+    <TableScroll label={caption}>
+      <table className="ledger">
+        <caption>{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Line</th>
+            <th scope="col" className="num">
+              Amount
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((line) => (
+            <tr key={line.name}>
+              <td>{line.name}</td>
+              <td className="num">{usd(line.amountUsd)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">{total}</th>
+            <td className="num">{usd(lines.reduce((sum, line) => sum + line.amountUsd, 0))}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </TableScroll>
+  );
+}
 
 export function Ledger({ file }: { file: FileState }) {
   return (
@@ -388,34 +443,25 @@ export function Ledger({ file }: { file: FileState }) {
         Sextant's escrow ledger for the file. Money moves between bank accounts: no vault is
         involved.
       </p>
-      <TableScroll label="Escrow ledger">
-        <table className="ledger">
-          <thead>
-            <tr>
-              <th scope="col">Line</th>
-              <th scope="col" className="num">
-                Amount
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {LEDGER.map((line) => (
-              <tr key={line.name}>
-                <td>{line.name}</td>
-                <td className="num">{usd(line.amountUsd)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Cash to close from the borrower</th>
-              <td className="num">{usd(LOAN.cashToCloseUsd)}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </TableScroll>
+      <MoneyTable caption="Money in" lines={SETTLEMENT_LEDGER.receipts} total="Total receipts" />
+      <MoneyTable
+        caption="Money out"
+        lines={SETTLEMENT_LEDGER.disbursements}
+        total="Total disbursements"
+      />
+      <MoneyTable
+        caption="How Alex's cash to close was worked out"
+        lines={LEDGER}
+        total="Cash to close from the borrower"
+      />
+      <MoneyTable
+        caption="What the closing costs are"
+        lines={CLOSING_COSTS}
+        total="Closing costs"
+      />
       <p className="muted">
-        {FIGURE_TAG}. Status: {file.closed ? "disbursed at closing" : "not yet funded"}.
+        {FIGURE_TAG}. Simplified: no property tax adjustment between seller and buyer. Status:{" "}
+        {file.closed ? "disbursed at closing" : "not yet funded"}.
       </p>
     </Paper>
   );

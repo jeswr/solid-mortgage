@@ -68,6 +68,19 @@ test("source checks, the purchase, and the same checks refused after the revoke"
     await expectAccessible(page, WCAG_21);
   });
 
+  await test.step("an altered copy of the income record fails the same check", async () => {
+    const before = await read(harness, "alex", "credentials/employment-income", "alex");
+    await page.getByRole("button", { name: "Try an altered record" }).click();
+    const result = page.getByTestId("altered-result");
+    await expect(result).toContainText("$8,500 a month");
+    await expect(result).toContainText("$9,800 a month");
+    await expect(result).toContainText("signature does not match");
+    await expect(result).toContainText("Rejected. Ledgerly Payroll did not sign this version");
+    // A test on the page only: the vault's record is byte for byte what it was.
+    expect(await read(harness, "alex", "credentials/employment-income", "alex")).toEqual(before);
+    await expectAccessible(page, WCAG_21);
+  });
+
   await test.step("findings: numbered messages from the casefile", async () => {
     await open(page, "casefiles/JHL-1001");
     await expect(page.getByText("0001")).toBeVisible();
@@ -93,6 +106,8 @@ test("source checks, the purchase, and the same checks refused after the revoke"
     await expect(rows.filter({ hasText: "/credentials/assets" })).toContainText(
       "REFUSED 403: the vault no longer lets Castellan read this credential at source",
     );
+    // With nothing to read there is nothing to alter.
+    await expect(page.getByRole("button", { name: "Try an altered record" })).toHaveCount(0);
     await expectAccessible(page, WCAG_21);
   });
 

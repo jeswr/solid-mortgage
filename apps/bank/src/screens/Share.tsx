@@ -86,6 +86,10 @@ export function Share() {
                 : `${flagged.length} to explain`}
           </li>
         </ul>
+        <p className="small">
+          Simplified for the demo: a production summary would also sign your average balances and
+          any large deposit, because an underwriter needs both.
+        </p>
       </section>
 
       <section className="panel send" aria-labelledby="send-heading">

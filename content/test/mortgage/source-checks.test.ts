@@ -19,7 +19,13 @@
 import { MORT } from "@mortgage/data-model";
 import { describe, expect, test } from "vitest";
 import { DAY, LOAN } from "../../mortgage/facts.js";
-import { checkAtSource, holderOfPod, sign, statusListOf } from "../../mortgage/issuers.js";
+import {
+  checkAlteredIncome,
+  checkAtSource,
+  holderOfPod,
+  sign,
+  statusListOf,
+} from "../../mortgage/issuers.js";
 import {
   agents,
   CREDENTIALS,
@@ -123,6 +129,20 @@ describe("Castellan's source checks fail closed", { timeout: 120_000 }, () => {
       /employment-income failed its check at source: .*INVALID_SIGNATURE/,
     );
     await expectNoFindings(host, "employment-income");
+  });
+
+  test("the altered copy on Castellan's screen fails the real check, and the vault is untouched", async () => {
+    const host = await beforeTheCasefile();
+    const entry = CREDENTIALS["employment-income"];
+    const url = podUrl(host.world, "alex", entry.path);
+    const original = await checkAtSource(host.world, "aus", url, entry.kind, [entry.issuer]);
+    expect(original.result.verified).toBe(true);
+    const altered = await checkAlteredIncome(host.world, "aus", original);
+    expect(altered).toMatchObject({ alteredUsd: 9800, signedUsd: 8500 });
+    expect(altered.result.verified).toBe(false);
+    // Only the signature is wrong: the shape, the subject, the dates and the status all pass.
+    expect(altered.result.errors.map((error) => error.code)).toEqual(["INVALID_SIGNATURE"]);
+    expect(await readText(host.fetchAs("alex"), url)).toBe(original.body);
   });
 
   test.each(CHECKED)(
