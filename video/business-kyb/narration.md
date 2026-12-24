@@ -60,6 +60,7 @@ Northwind answers with a mathematical proof. The bank learns that Jordan and Pri
 Brackenridge gets to read the records as well. Then one of the owners sells his share to Dana, and the register signs a new record.
 
 [do: step both-banks]
+[do: ring kyb-owners]
 Now look at Brackenridge's file. Dana's gone from twelve per cent to thirty, so the bank has to identify her. Alder Bank has the change too, and neither bank had to ask Northwind for it.
 
 ## Ending the access {#control}

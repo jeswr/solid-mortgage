@@ -270,7 +270,7 @@ function Borrower({ view }: { view: DealView }) {
       {owned !== undefined ? (
         <>
           <h3>{kept === undefined ? "Ownership" : "Ownership, as we last read it"}</h3>
-          <div className="table-wrap">
+          <div className="table-wrap" data-tour="kyb-owners">
             <table className="table" data-testid="lender-owners">
               <caption>
                 Signed by Halyard {dateOnly(owned.signed)}

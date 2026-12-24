@@ -56,12 +56,12 @@ Her own bank only looked at the score, and said no. It has to tell her why, and 
 
 [do: step payout]
 [do: act]
+[then: step repayments]
+[then: act]
 The money goes to her card that afternoon.
 
 [pause: 1.2]
 
-[do: step repayments]
-[do: act]
 A year later, she's paid it all back on time. Finchly tells the credit bureau, and gives Maya a signed record of her own.
 
 [do: step revoke]

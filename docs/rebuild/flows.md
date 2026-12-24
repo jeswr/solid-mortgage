@@ -120,13 +120,13 @@ managing member. Owners: Jordan 42%, Priya 28%, Marcus 18%, Dana 12%. Design of 
 | 3 | `officer` | registry | Signs that Jordan may act | Signing authority | Who may act for the company, signed by the register |
 | 4 | `ownership` | registry | Signs the table of four owners | Ownership record | The ownership table, signed once by the register |
 | 5 | `onboarding-consent` | wallet | Jordan approves Alder Bank | K1: read the three records, due diligence, 1 year | Alder Bank may read three records, for due diligence, for a year |
-| 6 | `due-diligence` | bank | Reads all three, checks them with the register, finds Jordan and Priya over 25%, opens the account | – | Read from the company's vault, checked with the register |
+| 6 | `due-diligence` | bank | Reads all three, checks them with the register, finds Jordan and Priya over 25%. The account opens once their own identities are verified | – | Read from the company's vault, checked with the register |
 | 7 | `proof` | wallet | Brackenridge asks whether anyone not named holds 25% or more; the wallet proves the answer | Threshold proof; Jordan and Priya named, no percentages | A yes-or-no answer, with no owner's share disclosed |
 | 8 | `disclosed-grant` | wallet | To lend, Brackenridge must see the owners; Jordan approves and it reads at once | K2: the same three records, credit decision, 90 days | A second bank reads the same records. Nothing sent twice |
-| 9 | `ownership-change` | registry | Three weeks on, Marcus sells his 18% to Jordan (42% becomes 60%) | New ownership record; old one withdrawn | One change at the register; the old record no longer checks out |
-| 10 | `both-banks` | business-lender | Both banks have read the change under the grants they had | – | Two banks, each up to date from the same record |
-| 11 | `revoke` | wallet | Northwind closes the Alder account; Alder's next read is refused | K1 withdrawn | Access ends. Alder keeps the record it must keep |
-| 12 | `examiner` | wallet | The log, each duty beside the entries that met it | – | Each duty beside the evidence for it |
+| 9 | `ownership-change` | registry | Three weeks on, Marcus sells his 18% to Dana (12% becomes 30%) | New ownership record; old one withdrawn | One change at the register; the old record no longer checks out |
+| 10 | `both-banks` | business-lender | Both banks have read the change under the grants they had, and must now identify Dana | – | Two banks, each with a new owner to identify |
+| 11 | `revoke` | wallet | Northwind drops the credit line; Brackenridge's next read is refused. Alder's access stays | K2 withdrawn | Access ends. The bank keeps what it relied on |
+| 12 | `examiner` | bank | Alder's own entries, each duty beside those that show it was met | – | Each duty beside the evidence for it |
 
 - **Revoke moment:** step 11.
 - **Examiner view:** a tab in the journey ledger, driven by a `compliance` list in the demo's content (obligation, rule,
