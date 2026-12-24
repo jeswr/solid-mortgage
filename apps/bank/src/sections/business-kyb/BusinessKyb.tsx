@@ -145,7 +145,8 @@ function RecordCard({ file }: { file: BankFile & { record: CddDecisionRecord } }
       </p>
       {record.decision === "pending-review" ? (
         <p data-testid="bank-cdd-waiting">
-          The account opens once {possessives(people(record))} own identities are verified (not
+          The account opens once {possessives(people(record))} own identities are verified
+          {file.review === undefined ? "" : ", and those of anyone new in the later review"} (not
           shown here).
         </p>
       ) : null}
@@ -529,9 +530,9 @@ export function KybExaminer() {
         that show it was met: what Alder Bank read, checked and wrote. No other bank's activity is
         shown.
       </p>
+      <div ref={mount} className="kyb-ledger" data-tour="kyb-journey-ledger" />
       {file?.record !== undefined ? <RecordCard file={{ ...file, record: file.record }} /> : null}
       {file?.review !== undefined ? <Review review={file.review} /> : null}
-      <div ref={mount} className="kyb-ledger" data-tour="kyb-journey-ledger" />
     </div>
   );
 }

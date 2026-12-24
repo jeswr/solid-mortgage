@@ -3,9 +3,9 @@
  * What Brackenridge Bank does with Northwind's data (flows.md section 6, steps 4, 5, 7 and 8).
  * Every read goes to Northwind's pod under Northwind's grant; every credential is checked at
  * source (signature against the issuer's own WebID profile, shape, validity window on the demo
- * calendar, the issuer's status list). The cash flow record is not a credential: Brackenridge
- * checks who wrote it (Alder Bank, as the record and the pod's provenance both say) and measures
- * it.
+ * calendar, the issuer's status list). The cash flow record is checked the same way each time it is
+ * read, at the assessment and at the covenant test: Northwind controls the vault it sits in, so it
+ * is Alder Bank's signature that shows the figures are Alder's.
  *
  * - Step 4: the assessment, kept in Brackenridge's own credit file.
  * - Step 5: the decision, the loan terms with their covenants, and the notice of action taken
@@ -42,12 +42,14 @@ import {
   put,
   putResource,
   readDataset,
+  remove,
   statusOf,
   type World,
   webid,
 } from "../mortgage/world.js";
 import {
   cashFlowUrl,
+  checkCashFlow,
   firstPaymentMonth,
   inBand,
   isEmptyRecord,
@@ -65,7 +67,7 @@ export const lenderUrl = (world: Pick<World, "podOrigin">, path = "") =>
 export const holderUrl = (world: Pick<World, "podOrigin">, path = "") =>
   podUrl(world, HOLDER, path);
 
-/** The three credentials Brackenridge checks, the issuer it trusts for each, and the kind. */
+/** The credentials Brackenridge checks besides the cash flow record, the issuer it trusts for each, and the kind. */
 export const CHECKED: readonly {
   readonly path: string;
   readonly label: string;
@@ -106,8 +108,6 @@ export interface Assessment {
   /** Twelve months of deposits fall in the turnover band the state signed. */
   readonly bandAgrees: boolean;
   readonly cashFlow: Measures;
-  /** Who wrote the cash flow record, as the record says. */
-  readonly cashFlowWriter: string;
   readonly covenants: ReturnType<typeof testCovenants>;
   readonly approve: boolean;
   /** Brackenridge's own record. */
@@ -163,21 +163,23 @@ export async function assess(world: World, time = "11:00"): Promise<Assessment> 
     await parse(byPath(PATHS.tax)),
     DataFactory,
   ).credentialSubject;
-  const record = await readCashFlow(world, LENDER);
+  const flow = await checkCashFlow(world, LENDER, time);
+  const { record } = flow;
   if (isEmptyRecord(record)) throw new Error("Northwind's cash flow record is still empty");
-  const cashFlowWriter = record.bank;
+  checks.push({
+    check: flow.check,
+    errors: flow.errors,
+    label: "Cash flow",
+    path: PATHS.cashFlow,
+    url: cashFlowUrl(world),
+    verified: flow.verified,
+  });
   const measures = measure(record, 12, LOAN_PAYMENT);
   const covenants = testCovenants(measures);
   const allVerified = checks.every((check) => check.verified);
   const bandAgrees = inBand(measures.annualisedInflowUsd, tax.turnoverBand);
-  const fromBank =
-    cashFlowWriter === webid(world, "bank") && record.holder === webid(world, HOLDER);
   const approve =
-    allVerified &&
-    fromBank &&
-    tax.status === "compliant" &&
-    bandAgrees &&
-    covenants.every((c) => c.met);
+    allVerified && tax.status === "compliant" && bandAgrees && covenants.every((c) => c.met);
 
   await ensureContainers(world, [LENDER_PATHS.credit, LENDER_PATHS.file]);
   const saved = await putResource(
@@ -191,7 +193,7 @@ export async function assess(world: World, time = "11:00"): Promise<Assessment> 
       iri: lenderUrl(world, LENDER_PATHS.assessment),
       lender: webid(world, LENDER),
       name: `Origination assessment: ${ENTITY.legalName}`,
-      sources: [...checks.map((check) => check.url), cashFlowUrl(world)],
+      sources: checks.map((check) => check.url),
     }),
   );
   world.note({
@@ -199,8 +201,8 @@ export async function assess(world: World, time = "11:00"): Promise<Assessment> 
     org: LENDER,
     refs: [saved, ...checks.map((check) => check.url)],
     text: allVerified
-      ? `Three signatures checked with their issuers (the register twice, the Department of Revenue once). Twelve months of cash flow from Alder Bank: coverage ${measures.dscr.toFixed(2)}x with the new payment, average balance ${usd(measures.averageBalanceUsd)}.`
-      : "A credential did not pass its check with its issuer; the application cannot proceed.",
+      ? `Four signatures checked with their issuers (the register twice, the Department of Revenue and Alder Bank once each). Twelve months of cash flow: coverage ${measures.dscr.toFixed(2)}x with the new payment, average balance ${usd(measures.averageBalanceUsd)}.`
+      : "A signed record did not pass its check with its issuer; the application cannot proceed.",
   });
   return {
     approve,
@@ -209,7 +211,6 @@ export async function assess(world: World, time = "11:00"): Promise<Assessment> 
       .filter((ownership) => ownership.bps >= THRESHOLD_BPS)
       .map((ownership) => ownership.owner.personName),
     cashFlow: measures,
-    cashFlowWriter,
     checks,
     covenants,
     legalName: identity.legalName,
@@ -282,7 +283,7 @@ export async function decide(world: World, time = "15:00"): Promise<Decision> {
     buildDeliveredDocument({
       about,
       creator: webid(world, LENDER),
-      description: `Brackenridge Bank approved your application for a ${usd(LOAN.principalUsd)} ${LOAN.name.toLowerCase()} on the terms delivered with this notice, subject to two financial covenants tested quarterly. Reasons: identity, ownership and tax compliance were checked with the organisations that signed them, and twelve months of cash flow show debt service coverage of ${assessment.debtServiceCoverageRatio.toFixed(2)}x with the new payment.`,
+      description: `Brackenridge Bank approved your application for a ${usd(LOAN.principalUsd)} ${LOAN.name.toLowerCase()} on the terms delivered with this notice, subject to two financial covenants tested quarterly. Reasons: identity, ownership and tax compliance were checked with the organisations that signed them, and twelve months of cash flow signed by your bank show debt service coverage of ${assessment.debtServiceCoverageRatio.toFixed(2)}x with the new payment.`,
       identifier: "Notice of action taken (12 CFR 1002.9)",
       iri,
       issued,
@@ -370,14 +371,19 @@ export interface CovenantTest {
  * Step 7. The quarterly covenant test: read the cash flow under S3, measure the last three months
  * and keep the result in Brackenridge's file. The loan's payment counts in all three: a month
  * before the first payment, which the record shows without it, has it added.
- * A refused read throws `PodRequestError`.
+ * A refused read throws `PodRequestError`, and a record whose signature fails is not tested.
  */
 export async function testQuarter(
   world: World,
   quarter = 1,
   time = "09:30",
 ): Promise<CovenantTest> {
-  const record = await readCashFlow(world, LENDER);
+  const { errors, record, verified } = await checkCashFlow(world, LENDER, time);
+  if (!verified) {
+    throw new Error(
+      `Not tested: Alder Bank's signature on the cash flow record did not check out (${errors.join("; ")})`,
+    );
+  }
   const firstPayment = firstPaymentMonth(world, DAY.decision);
   const measures = measure(record, 3, LOAN_PAYMENT, firstPayment);
   const covenants = testCovenants(measures);
@@ -400,7 +406,7 @@ export async function testQuarter(
     kind: "verified",
     org: LENDER,
     refs: [saved, cashFlowUrl(world)],
-    text: `Quarter ${quarter} covenant test: coverage ${measures.dscr.toFixed(2)}x, average balance ${usd(measures.averageBalanceUsd)}. ${covenants.every((c) => c.met) ? "Both covenants met." : "A covenant was missed."}`,
+    text: `Quarter ${quarter} covenant test, on a record Alder Bank signed: coverage ${measures.dscr.toFixed(2)}x, average balance ${usd(measures.averageBalanceUsd)}. ${covenants.every((c) => c.met) ? "Both covenants met." : "A covenant was missed."}`,
   });
   const months = record.months.slice(-3).map((month) => ({
     closingBalanceUsd: month.closingBalanceUsd,
@@ -426,4 +432,36 @@ export async function readAgain(world: World): Promise<{ status: number }> {
     if (error instanceof PodRequestError) return { status: error.status };
     throw error;
   }
+}
+
+/** Brackenridge's note that Northwind withdrew the quarterly read while the loan was open. */
+export async function noteAccessEnded(world: World, time = "16:05"): Promise<void> {
+  await ensureContainers(world, [LENDER_PATHS.credit, LENDER_PATHS.file]);
+  await putResource(
+    world.fetchAs(LENDER),
+    buildDeliveredDocument({
+      about: lenderUrl(world, LENDER_PATHS.assessment),
+      creator: webid(world, LENDER),
+      description:
+        "Northwind withdrew our quarterly read of its cash flow while the loan is open. It must now send a signed compliance certificate each quarter.",
+      iri: lenderUrl(world, LENDER_PATHS.accessEnded),
+      issued: at(world, time),
+      name: "Quarterly read withdrawn",
+    }),
+  );
+}
+
+/** When Northwind withdrew the quarterly read with the loan still open, if it has. */
+export async function accessEndedOn(world: World): Promise<Date | undefined> {
+  const lender = world.fetchAs(LENDER);
+  const url = lenderUrl(world, LENDER_PATHS.accessEnded);
+  if ((await statusOf(lender, url)) !== 200) return undefined;
+  return new DeliveredDocument(url, await readDataset(lender, url), DataFactory).issued;
+}
+
+/** Northwind allowed the quarterly read again: the note no longer holds. */
+export async function clearAccessEnded(world: World): Promise<void> {
+  const lender = world.fetchAs(LENDER);
+  const url = lenderUrl(world, LENDER_PATHS.accessEnded);
+  if ((await statusOf(lender, url)) === 200) await remove(lender, url);
 }

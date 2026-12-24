@@ -11,10 +11,12 @@ import { verifyCredential } from "@mortgage/vc-kit";
 import { beforeAll, describe, expect, test } from "vitest";
 import { type EvidencePattern, matchesEvidence } from "../../../packages/lens/src/examiner.js";
 import { completesStep, matchesExpectation } from "../../../packages/tour/src/match.js";
-import { podUrl, putResource, readText, statusOf } from "../../mortgage/world.js";
+import { podUrl, put, putResource, readText, statusOf } from "../../mortgage/world.js";
 import {
   buildRecord,
   cashFlowUrl,
+  cashFlowVersions,
+  checkCashFlow,
   inBand,
   type Measures,
   measure,
@@ -32,6 +34,7 @@ import {
 } from "../../small-business-loan/facts.js";
 import {
   approveLoanRequest,
+  declineLoanRequest,
   grantRecords,
   LOAN_GRANTS,
   loanGrant,
@@ -41,9 +44,7 @@ import {
 } from "../../small-business-loan/grants.js";
 import {
   approveApplication,
-  approveMonitoring,
   assessment,
-  decision,
   ensureApplication,
   ensureMonitoringRequest,
   holderCashFlow,
@@ -52,17 +53,20 @@ import {
   quarterArrives,
   quarterStep,
   readDelivered,
-  repaidStep,
+  requestsWaiting,
   taxComplianceStep,
+  withdrawMonitoring,
 } from "../../small-business-loan/journey.js";
 import { loanTotals } from "../../small-business-loan/ledger.js";
 import {
+  accessEndedOn,
   readAssessment,
   readCovenantTest,
   readKeptCopies,
 } from "../../small-business-loan/lender.js";
 import { LOAN_COMPLIANCE } from "../../small-business-loan/mount.js";
 import { isPrepared, prepareSmallBusinessLoan } from "../../small-business-loan/prepare.js";
+import { STEPS } from "../../small-business-loan/steps.js";
 import {
   lastQuarterEnd,
   readTaxCredential,
@@ -70,11 +74,14 @@ import {
   taxVersions,
 } from "../../small-business-loan/tax.js";
 import { TOUR } from "../../small-business-loan/tour.js";
+import { playStep } from "../../steps.js";
 import { createHarness, type Harness } from "../business-kyb/harness.js";
 import { failingAcl } from "../failing-acl.js";
 import { beforeInboxRead } from "../race.js";
 
 let h: Harness;
+/** Alder's first signed cash flow record, replaced a quarter later. */
+let firstSigned = "";
 const slices = new Map<string, [number, number]>();
 const url = (path: string) => podUrl(h.world(), "northwind", path);
 
@@ -92,6 +99,9 @@ async function probe<T>(run: () => Promise<T>): Promise<T> {
   h.log.splice(before);
   return result;
 }
+
+/** A step as the tour does it for a visitor: this test and `runStep` play the same table. */
+const play = (id: string, on = h) => playStep(STEPS, id, on.world());
 
 async function step<T>(id: string, day: number, run: () => Promise<T>): Promise<T> {
   h.day = day;
@@ -168,6 +178,28 @@ describe("small business loan, from a cold start", () => {
       (await probe(() => grantRecords(h.world()))).filter((r) => r.code === "S1"),
     ).toHaveLength(1);
   }, 120_000);
+
+  test("Alder's signature covers every month: a changed figure, or an older version, fails", async () => {
+    await probe(async () => {
+      const world = h.world();
+      const holder = h.host.fetchAs("northwind");
+      const target = cashFlowUrl(world);
+      const check = () => checkCashFlow(world, "northwind", "12:00");
+      const signed = await readText(holder, target);
+      expect((await check()).errors).toEqual([]);
+      // Northwind controls the vault, so it can write there. The signature is what gives it away.
+      const { inflowUsd } = (await check()).record.months[0] ?? { inflowUsd: 0 };
+      const forged = signed.replace(String(inflowUsd), String(inflowUsd + 90_000));
+      expect(forged).not.toBe(signed);
+      await put(holder, target, forged, "text/turtle");
+      const changed = await check();
+      expect(changed.verified).toBe(false);
+      expect(changed.errors.join()).toContain("INVALID_SIGNATURE");
+      await put(holder, target, signed, "text/turtle");
+      expect((await check()).verified).toBe(true);
+      firstSigned = signed;
+    });
+  }, 60_000);
 
   test("2. the Department of Revenue signs the tax compliance credential, once", async () => {
     const result = await step("tax-compliance", DAY.tax, () => taxComplianceStep(h.world()));
@@ -263,8 +295,9 @@ describe("small business loan, from a cold start", () => {
       ["Identity", true],
       ["Ownership", true],
       ["Tax compliance", true],
+      ["Cash flow", true],
     ]);
-    expect(result.beneficialOwners).toEqual(["Jordan Blake", "Priya Nandakumar"]);
+    expect(result.beneficialOwners).toEqual(["Jordan Blake", "Dana Reyes", "Priya Nandakumar"]);
     // The ownership record is the one demo 3 ends with, signed on the sale; the first is withdrawn.
     const signed = result.checks.find((check) => check.label === "Ownership")?.check.result
       .credential?.validFrom;
@@ -284,7 +317,7 @@ describe("small business loan, from a cold start", () => {
   }, 120_000);
 
   test("5. the decision, terms and notice of action are written into Northwind's pod", async () => {
-    await step("decision", DAY.decision, () => decision(h.world()));
+    await step("decision", DAY.decision, () => play("decision"));
     const delivered = await probe(() => readDelivered(h.world()));
     expect(delivered.terms?.principalUsd).toBe(LOAN.principalUsd);
     expect(delivered.terms?.monthlyPaymentUsd).toBe(LOAN_PAYMENT);
@@ -313,10 +346,30 @@ describe("small business loan, from a cold start", () => {
   test("6. Northwind approves S3: quarterly, until the loan is repaid", async () => {
     h.day = DAY.decision;
     expect(await probe(() => ensureMonitoringRequest(h.world()))).toBeDefined();
-    await step("monitoring", DAY.decision, () => approveMonitoring(h.world()));
+    await step("monitoring", DAY.decision, () => play("monitoring"));
     const record = await probe(() => loanGrant(h.world(), "S3"));
     expect(record?.agreement.permissions[0]?.interval).toBe("P3M");
     expect(record?.agreement.permissions[0]?.end).toEqual({ event: LOAN_GRANTS.S3.endEvent });
+  }, 60_000);
+
+  test("S3 withdrawn with the loan open: Brackenridge notes it, and may ask again", async () => {
+    await probe(async () => {
+      const { reread } = await withdrawMonitoring(h.world());
+      // The application's own 30 days still run, and cover the same record.
+      expect(reread.status).toBe(200);
+      expect(await accessEndedOn(h.world())).toEqual(h.calendar.clock(DAY.decision, "16:05"));
+      expect((await loanGrant(h.world(), "S3"))?.state).toBe("revoked");
+      // Told no: not asked again on the same page. Later, it may ask, and a yes clears the note.
+      const declined = await requestsWaiting(h.world(), new Set(["S3"] as const));
+      expect(declined.pending).toEqual([]);
+      expect((await requestsWaiting(h.world(), new Set())).pending).toEqual(["S3"]);
+      await declineLoanRequest(h.world(), "S3");
+      expect(await pendingRequest(h.world(), "S3")).toBeUndefined();
+      await play("monitoring");
+      expect((await loanGrant(h.world(), "S3"))?.state).toBe("active");
+      expect(await accessEndedOn(h.world())).toBeUndefined();
+      await flushNotes();
+    });
   }, 60_000);
 
   test("7. one quarter on: S2 expires, Alder updates, Brackenridge tests under S3", async () => {
@@ -350,6 +403,19 @@ describe("small business loan, from a cold start", () => {
     const inflow = (index: number) => record.months.at(index)?.inflowUsd;
     expect([inflow(-3), inflow(-2), inflow(-1)]).not.toEqual([inflow(0), inflow(1), inflow(2)]);
     expect(result.test.months).toHaveLength(3);
+    // The update is signed too, and the first version is withdrawn: putting it back does not pass.
+    await probe(async () => {
+      const versions = await cashFlowVersions(h.world());
+      expect(versions.map((v) => v.version)).toEqual([1, 2]);
+      const holder = h.host.fetchAs("northwind");
+      const now = await readText(holder, cashFlowUrl(h.world()));
+      expect((await checkCashFlow(h.world(), "business-lender", "12:00")).errors).toEqual([]);
+      await put(holder, cashFlowUrl(h.world()), firstSigned, "text/turtle");
+      const old = await checkCashFlow(h.world(), "business-lender", "12:00");
+      expect(old.errors.join()).toContain("STATUS_REVOKED");
+      await expect(quarterStep(h.world())).rejects.toThrow(/Not tested: Alder Bank's signature/);
+      await put(holder, cashFlowUrl(h.world()), now, "text/turtle");
+    });
   }, 120_000);
 
   test("a withdrawal whose ACL write fails leaves S3 active, to be withdrawn again", async () => {
@@ -362,9 +428,10 @@ describe("small business loan, from a cold start", () => {
   }, 60_000);
 
   test("8. the loan is repaid; S3 is withdrawn and Brackenridge's next read is refused (403)", async () => {
-    const result = await step("revoke", DAY.repaid, () => repaidStep(h.world()));
-    expect(result.reread.status).toBe(403);
-    expect(result.acls).toContain(`${cashFlowUrl(h.world())}.acl`);
+    await step("revoke", DAY.repaid, () => play("revoke"));
+    expect((await probe(() => loanGrant(h.world(), "S3")))?.state).toBe("revoked");
+    // Repaid: Brackenridge has no reason to ask again.
+    expect(await probe(() => ensureMonitoringRequest(h.world()))).toBeUndefined();
     const denied = h.log.filter((e) => e.source === "pod" && e.kind === "denied");
     expect(denied).toHaveLength(1);
     expect(denied[0]).toMatchObject({
@@ -398,6 +465,22 @@ describe("small business loan, from a cold start", () => {
       ["S3", "revoked"],
     ]);
   });
+
+  test("every step again, as the step card would: nothing is written, granted or refused", async () => {
+    await probe(async () => {
+      const before = h.log.length;
+      for (const { id } of TOUR) {
+        const own = STEPS.steps[id];
+        if (own === undefined) continue;
+        h.day = own.day;
+        await play(id);
+      }
+      await flushNotes();
+      const added = h.log.slice(before);
+      expect(added.filter((e) => e.source === "app" || e.kind !== "read")).toEqual([]);
+    });
+    h.day = DAY.repaid;
+  }, 60_000);
 
   test("every examiner obligation is evidenced from the log", () => {
     const received = h.log.map((entry) => ({ entry }) as Parameters<typeof matchesEvidence>[0]);
@@ -486,4 +569,19 @@ describe("the cash flow figures", () => {
     expect(inBand(499_999, "500k-1m")).toBe(false);
     expect(inBand(932_100, undefined)).toBe(false);
   });
+});
+
+describe("the step card, for a visitor who opens the last page first", () => {
+  test("a fresh browser: every step, in order, from the table alone", async () => {
+    const fresh = await createHarness();
+    fresh.day = DAY.cashFlow;
+    await STEPS.prepare(fresh.world());
+    for (const { id } of TOUR) {
+      const own = STEPS.steps[id];
+      if (own === undefined) continue;
+      fresh.day = own.day;
+      await play(id, fresh);
+    }
+    expect(loanTotals(fresh.log)).toMatchObject({ decisions: 1, denied: 1, lenders: 1, reads: 5 });
+  }, 180_000);
 });

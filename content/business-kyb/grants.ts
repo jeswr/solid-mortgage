@@ -88,8 +88,7 @@ export const KYB_GRANTS: Readonly<Record<KybGrantCode, KybGrantSpec>> = Object.f
     purpose: DPV.IdentityVerification,
     purposeText: "Customer due diligence",
     to: "bank",
-    renewal:
-      "Alder asks you to renew once a year while the account is open. If you say no, it asks for the documents instead.",
+    renewal: "Alder asks you to renew once a year while the account is open.",
     untilLabel: "1 year",
     validDays: 365,
     why: "To check who the company is, who may sign for it and who owns it, before it opens an account.",
@@ -104,11 +103,10 @@ export const KYB_GRANTS: Readonly<Record<KybGrantCode, KybGrantSpec>> = Object.f
     purpose: DPV.CreditChecking,
     purposeText: "Credit decision",
     to: "business-lender",
-    renewal:
-      "If the credit line opens, Brackenridge asks again at each yearly review of the line. If it does not, the access ends.",
+    renewal: "If the line opens, Brackenridge asks again at each yearly review.",
     untilLabel: "90 days",
     validDays: 90,
-    why: "To lend, it needs the signed ownership record itself on its credit file, not only an answer about it.",
+    why: "To lend, it needs the signed ownership record itself on its credit file, not only an answer.",
   },
 });
 

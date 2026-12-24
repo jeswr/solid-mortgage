@@ -24,7 +24,7 @@ export function AnswerButtons({
     act();
   };
   return (
-    <div className="actions">
+    <div className="actions answer">
       <button
         type="button"
         className="button ghost"
