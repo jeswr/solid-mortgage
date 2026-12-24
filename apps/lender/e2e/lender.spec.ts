@@ -73,8 +73,10 @@ test("apply, submit, intend to proceed and acknowledge the Closing Disclosure", 
 
   // Before any grant the application screen shows the pod's refusal.
   await open(page, "application");
-  await expect(page.getByRole("alert")).toContainText("403");
-  await expect(page.getByRole("alert")).toContainText("refused");
+  await expect(page.getByRole("main")).toContainText(
+    "your vault refused to open anything for it (status 403)",
+    { timeout: 30_000 },
+  );
   await checkPage(page);
 
   // Step 7, Juniper's side: the request goes to Alex's inbox and the wallet opens with it.
@@ -174,4 +176,15 @@ test("apply, submit, intend to proceed and acknowledge the Closing Disclosure", 
   await open(page, "closing");
   await expect(page.getByText("Cash to close")).toBeVisible();
   await checkPage(page);
+});
+
+// Opened before anyone applied, the application showed "403 Forbidden" as if something had broken.
+test("an application nobody has approved says how to start, and starts there", async ({ page }) => {
+  await page.goto("./application?tour=off");
+  await expect(
+    page.getByRole("heading", { name: "Juniper cannot see your data vault" }),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByRole("link", { name: "Go to “Apply with your data vault”" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Your home loan");
 });

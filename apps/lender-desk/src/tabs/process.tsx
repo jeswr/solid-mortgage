@@ -133,6 +133,7 @@ export function CreditTab() {
         label="Pull credit and run underwriting"
         who={whoLabel(role)}
         gate={canPullCredit(file.state)}
+        step="desk-credit-aus"
         run={async () => {
           await runOn(DAY.application, pullCreditAndRunAus);
           return "Report received from Quillon, score notice written to Alex's vault, findings received from Castellan.";
@@ -454,6 +455,7 @@ export function VerificationsTab() {
         label="Order services"
         who={whoLabel(role)}
         gate={canOrderServices(file.state)}
+        step="order-services"
         run={async () => {
           await runOn(DAY.orders, orderServices);
           return "Appraisal and title ordered; each provider asked Alex for its part. Alex's two approvals were given for you here. Flood and transcripts ordered outside the vault.";
@@ -549,6 +551,7 @@ export function ConditionsTab() {
         label="Refresh employment and clear to close"
         who={whoLabel(role)}
         gate={canRefreshAndClear(file.state)}
+        step="refresh-clear"
         run={async () => {
           await runOn(DAY.clearToClose, refreshEmploymentAndClear);
           return "Ledgerly re-issued the employment credential and revoked the old one. Cleared to close.";
@@ -635,6 +638,7 @@ export function PostClosingTab() {
         label="Deliver the loan"
         who={whoLabel(role)}
         gate={canDeliverLoan(file.state)}
+        step="deliver-loan"
         run={async () => {
           await runOn(DAY.sale, deliverLoan);
           await runOn(DAY.transferNotice, announceServicingTransfer);

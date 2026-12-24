@@ -7,6 +7,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
   beats,
+  catchUp,
   expectAccessible,
   expectNoHorizontalScroll,
   expectTrustSurfaces,
@@ -141,4 +142,20 @@ test("free play on fresh pods: no casefile yet", async ({ page }) => {
   await open(page, CHECKS);
   await expect(page.locator("body")).not.toContainText("■ valid");
   await expectAccessible(page, WCAG_21);
+});
+
+// Opened outside the tour, the source checks said "NO SOURCE CHECKS ON FILE." and stopped there.
+test("free play: the source checks offer to run the earlier steps", async ({ page }) => {
+  await open(page, "");
+  await expect(page.locator(".catch-up")).toBeVisible();
+  await open(page, CHECKS);
+  await catchUp(page);
+  await expect(page.getByText("valid, key from the issuer's WebID").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try an altered record" })).toBeVisible();
+  await expect(page.locator(".catch-up")).toHaveCount(0);
+  // An id the demo does not have: a restart cannot bring it, so none is offered.
+  await open(page, "casefiles/NOPE-1");
+  await expect(page.getByText("NO FINDINGS ON FILE.")).toBeVisible();
+  await page.waitForTimeout(1000);
+  await expect(page.locator(".catch-up")).toHaveCount(0);
 });

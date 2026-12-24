@@ -12,6 +12,7 @@ import {
 } from "@mortgage/content/mortgage/journey";
 import { loanEstimateDeadline } from "@mortgage/demo-kit/calendar";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import {
@@ -312,6 +313,23 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
   );
 }
 
+/** No access before an application: the vault's no is what should happen, so offer the way on. */
+function NotYetShared({ status }: { status: number }) {
+  return (
+    <section className="card" aria-labelledby="not-yet-heading">
+      <h2 id="not-yet-heading">Juniper cannot see your data vault</h2>
+      <p>
+        Juniper has no permission from you at the moment, so your vault refused to open anything for
+        it (status {status}). If its request is waiting,{" "}
+        <a href={appUrl("wallet", "requests")}>approve it in your wallet</a>. If not, start here.
+      </p>
+      <Link href="/" className="button button-primary">
+        Go to “Apply with your data vault”
+      </Link>
+    </section>
+  );
+}
+
 export function ApplicationPage() {
   useEffect(() => applyDocumentMeta(org, "Application"), []);
   const [state, reload] = usePod(() => loadApplication(worldOn(DAY.application)));
@@ -328,21 +346,17 @@ export function ApplicationPage() {
       {state.status === "loading" ? <Loading label="Reading your data vault…" /> : null}
       {state.status === "error" ? <Failure error={state.error} /> : null}
       {state.status === "ready" && state.value.kind === "refused" ? (
-        <Refusal {...state.value}>
-          {state.value.submitted ? (
+        state.value.submitted ? (
+          <Refusal {...state.value}>
             <p>
               You applied, and you have since ended Juniper's access to your data vault. Juniper
               keeps the application in its own loan file.{" "}
               <Link href="/status">See where the loan stands</Link>.
             </p>
-          ) : (
-            <p>
-              Juniper has no access to your data vault yet.{" "}
-              <Link href="/">Start with “Apply with your data vault”</Link> and approve the request
-              in your wallet.
-            </p>
-          )}
-        </Refusal>
+          </Refusal>
+        ) : (
+          <NotYetShared {...state.value} />
+        )
       ) : null}
       {state.status === "ready" && state.value.kind === "missing" ? (
         <MissingList resources={state.value.resources} />

@@ -315,7 +315,7 @@ describe("createCatchUp", () => {
     render(
       <CatchUp control={control} before={["s1", "s2"]} label="Nothing yet." needed step="s3" />,
     );
-    expect(screen.getByRole("heading").textContent).toBe("Nothing to work on yet");
+    expect((await screen.findByRole("heading")).textContent).toBe("Nothing to work on yet");
     expect(screen.getByText(/runs the 2 earlier steps/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button"));
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Running: first"));
@@ -339,11 +339,38 @@ describe("createCatchUp", () => {
       const { container } = render(
         <CatchUp control={control} before={["s1", "s2"]} label="l" needed step="s3" />,
       );
-      expect(screen.getByRole("heading").textContent).toBe("Nothing to work on yet");
+      expect((await screen.findByRole("heading")).textContent).toBe("Nothing to work on yet");
       done.push("s2");
       await waitFor(() => expect(container.textContent).toBe(""));
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("offers no restart while a screen is still reading, before or after a run", async () => {
+    // A live restart button flashed up on every load, and again for half a second after a run.
+    const control = createCatchUp({ beatsBefore: async () => [], reset: async () => undefined });
+    const notice = (needed: boolean) => (
+      <CatchUp control={control} before={["s1"]} label="l" needed={needed} step="s" />
+    );
+    vi.useFakeTimers();
+    try {
+      const { container, rerender } = render(notice(true));
+      await act(() => vi.advanceTimersByTimeAsync(400));
+      expect(container.textContent).toBe("");
+      rerender(notice(false));
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(container.textContent).toBe("");
+      rerender(notice(true));
+      await act(() => vi.advanceTimersByTimeAsync(700));
+      expect(container.textContent).toContain("Nothing to work on yet");
+      await act(() => control.catchUpTo("s"));
+      expect(container.textContent).toBe("");
+      rerender(notice(false));
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(container.textContent).toBe("");
+    } finally {
+      vi.useRealTimers();
     }
   });
 

@@ -4,7 +4,7 @@
  * server. Every test gets a fresh browser context, so fresh pods.
  */
 import { expect, type Page, test } from "@playwright/test";
-import { expectAccessible, OUTSIDE_LENS } from "../../../test-support/e2e.ts";
+import { catchUp, expectAccessible, OUTSIDE_LENS } from "../../../test-support/e2e.ts";
 import { injectHarness, noHorizontalScroll, podsReady, readAs, runUntil } from "./pods.ts";
 
 const ROUTES = ["./", "./property", "./quote", "./evidence", "./no-such-page"];
@@ -108,4 +108,19 @@ test("the self-hosted font loads from the app's own origin", async ({ page }) =>
   await page.evaluate(() => document.fonts.ready);
   expect(fonts.length).toBeGreaterThan(0);
   for (const url of fonts) expect(new URL(url).pathname).toMatch(/^\/insurer\/assets\//);
+});
+
+// Opened outside the tour, the quote could not be bound and nothing said how to get there.
+test("free play: a quote with no appraisal yet offers to run the earlier steps", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto("./quote");
+  const bind = page.locator('[data-tour="insurer-bind"]');
+  await expect(bind).toBeDisabled();
+  await expectAccessible(page, OUTSIDE_LENS);
+  await catchUp(page);
+  await expect(bind).toBeEnabled({ timeout: 20_000 });
+  await bind.click();
+  await bindSettled(page);
 });

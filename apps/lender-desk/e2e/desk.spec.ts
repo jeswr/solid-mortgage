@@ -7,6 +7,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
   beats,
+  catchUp,
   expectAccessible,
   expectNoHorizontalScroll,
   expectTrustSurfaces,
@@ -227,4 +228,17 @@ test("free play on fresh pods: every action waits for its prerequisite", async (
     await expect(page.locator(`[data-tour="${target}"]`)).toBeDisabled();
   }
   await expectAccessible(page, WCAG_21);
+});
+
+// Opened outside the tour, every tab stopped at "Order services first" with no way to get there.
+test("free play: a tab whose step has to wait offers to run the earlier steps", async ({
+  page,
+}) => {
+  await open(page, `${LOAN}/conditions`);
+  await expectNoHorizontalScroll(page);
+  await catchUp(page);
+  await expect(page.locator('[data-tour="desk-refresh-clear"]')).toBeEnabled({ timeout: 20_000 });
+  await expect(page.locator(".catch-up")).toHaveCount(0);
+  expect(await press(page, "desk-refresh-clear")).toContain("Cleared to close");
+  await expect(page.locator(".catch-up")).toHaveCount(0);
 });

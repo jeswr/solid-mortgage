@@ -455,3 +455,43 @@ table.grid.pipeline td {
     display: none;
   }
 }
+
+/* Free play: the offer to run the earlier steps. */
+.catch-up {
+  background: var(--desk-surface);
+  border: 1px dashed var(--desk-amber-ink);
+  border-radius: var(--radius);
+  padding: 10px 14px 14px;
+  margin-top: 10px;
+}
+.catch-up h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.catch-up p {
+  margin: 0 0 8px;
+  max-width: 70ch;
+}
+.catch-up .muted {
+  color: var(--desk-dim);
+}
+.catch-up .secondary {
+  font: inherit;
+  font-weight: 600;
+  min-height: 32px;
+  padding: 6px 14px;
+  color: var(--desk-surface);
+  background: var(--desk-slate);
+  border: 1px solid var(--desk-slate);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.catch-up .secondary:disabled {
+  color: var(--desk-idle);
+  background: var(--desk-idle-bg);
+  border-color: var(--desk-line);
+  cursor: progress;
+}
+.catch-up .failure {
+  color: var(--desk-bad);
+}
