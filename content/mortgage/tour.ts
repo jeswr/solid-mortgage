@@ -651,9 +651,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "Three business days before closing",
   },
   {
-    action: { label: "Sign", target: "title-sign" },
+    action: { label: "Sign as Alex (simulated)", target: "title-sign" },
     app: "title",
-    body: "Closing day. Alex signs the note electronically with Sextant, the settlement agent, then the mortgage. The seller signs the deed. Alex's copies and the settlement statement go into the vault. The signing here is simulated. Press Sign.",
+    body: "Check your loan amount, monthly payment and cash to close. You sign as Alex. The seller signs the deed separately.",
     chapter: "5 Closing",
     clock: { day: DAY.closing },
     done: { event: put("alex", "/mortgage/closing/settlement-statement") },
@@ -673,7 +673,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "pod write", label: "Signed copies and settlement statement" },
         { kind: "no Solid in this step", label: "Funding and disbursement" },
       ],
-      headline: "Signed copies go to the vault. The originals follow their own rules",
+      headline: "Sextant sends signed copies to your data vault",
       notShared: [
         "The registered original of the note is held for the lender",
         "The deed and the mortgage go to the county",

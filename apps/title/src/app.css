@@ -274,6 +274,35 @@ a {
   padding-top: 1rem;
 }
 
+.signing {
+  padding: 1rem;
+  background: var(--st-parchment);
+  border-top: 3px solid var(--st-navy);
+}
+.signing h2 {
+  margin-top: 0;
+}
+.signing dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--st-rule);
+}
+.signing dt {
+  flex: 1 1 10rem;
+}
+.signing dd {
+  font-weight: 700;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.signing .muted {
+  font-size: 0.95rem;
+}
+
 .seal-button,
 button.secondary {
   font: inherit;

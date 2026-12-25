@@ -1,6 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /** Sextant's document room: one paper-like page per section of the file. */
 import {
+  BORROWER,
   CLOSING_COSTS,
   DAY,
   FIGURE_TAG,
@@ -21,6 +22,7 @@ import {
   readRecorded,
   urls,
 } from "./data.ts";
+import { org } from "./org.ts";
 import { journey, useAction, useCatchUp, usePodState, worldOn } from "./runtime.ts";
 import { canCommit, canSign, type FileFlags, longDate, usd } from "./view.ts";
 
@@ -58,7 +60,7 @@ function NotOrdered({ step, needed }: { step: string; needed: boolean }) {
     <CatchUp
       needed={needed}
       step={step}
-      label="Juniper Home Loans has not opened this file yet. It orders title and settlement at step 12."
+      label="Juniper Home Loans has not opened this file yet. It orders the title search when it orders services."
     />
   );
 }
@@ -112,7 +114,7 @@ export function TitleSearch({ file }: { file: FileState }) {
         <>
           <p>
             Sextant searched the Marlow County land records for the parcel. The county index is
-            public; this search used no data from the buyer's vault.
+            public; this search used no data from the buyer's data vault.
           </p>
           <h2>Chain of title</h2>
           <p>
@@ -208,7 +210,8 @@ function Draft() {
     <>
       <p className="draft-mark">Draft. Not issued.</p>
       <p className="muted">
-        Buyer's name and the contract were read from Alex's vault under Alex's grant: nothing else.
+        Buyer's name and the contract were read from Alex's data vault under Alex's grant: nothing
+        else.
       </p>
       <Schedules
         commitment={{
@@ -240,7 +243,8 @@ export function Commitment({ file }: { file: FileState }) {
           </p>
           <Schedules commitment={file.commitment} />
           <p className="muted">
-            The signed commitment went into Alex's vault and, as a proposed insured, to Juniper.
+            The signed commitment went into Alex's data vault and, as a proposed insured, to
+            Juniper.
           </p>
         </>
       ) : file.order !== undefined ? (
@@ -281,14 +285,14 @@ export function ClosingRoom({ file }: { file: FileState }) {
   return (
     <Paper title="Closing room" kicker={`Settlement ${FILE_NUMBER}`}>
       <p className="simulated" role="note">
-        Simulated signing: not a notarial act. No signature, identity check or notarisation in this
-        demo has legal effect. The Sign button signs for everyone at the table: Alex, and the
-        seller.
+        Simulated signing: not a notarial act. You sign only as {BORROWER.name}, the buyer. The
+        seller signs the deed separately. {org.persona?.name} handles closing for Sextant. No
+        signature or identity check here has legal effect.
       </p>
       <CatchUp
         needed={file.commitment === undefined}
         step="closing-sign"
-        label="The closing is held after the commitment, clear to close and the Closing Disclosure (steps 14 to 17)."
+        label="Closing follows the title commitment, final approval and Closing Disclosure."
       />
       <h2>Identity</h2>
       <p>
@@ -321,24 +325,47 @@ export function ClosingRoom({ file }: { file: FileState }) {
         </table>
       </TableScroll>
       <p className="muted">
-        The borrower's copies and the settlement statement are delivered to Alex's vault. The
-        registered original of the note is controlled by the lender; the deed and the mortgage go to
-        the county. A loan to buy a home has no three-day right to cancel.
+        Sextant sends copies to your data vault. Juniper keeps the original note. The deed and
+        mortgage go to the county.
       </p>
-      <div className="actions">
+      <section className="actions signing" aria-labelledby="signing-title">
+        <h2 id="signing-title">Review before signing</h2>
+        <dl id="signing-terms">
+          <div>
+            <dt>Loan amount</dt>
+            <dd>{usd(LOAN.principalUsd)}</dd>
+          </div>
+          <div>
+            <dt>Estimated monthly payment including taxes and insurance</dt>
+            <dd>{usd(LOAN.estimatedTotalMonthlyPaymentUsd)}</dd>
+          </div>
+          <div>
+            <dt>Cash to close</dt>
+            <dd>{usd(LOAN.cashToCloseUsd)}</dd>
+          </div>
+        </dl>
+        <p className="muted">{FIGURE_TAG}</p>
+        <p id="cancellation">
+          <strong>This home purchase loan has no three-day right to cancel.</strong>
+        </p>
         <button
           type="button"
           className="seal-button"
           data-tour="title-sign"
+          aria-describedby="signing-terms cancellation"
           disabled={!canSign(flags) || catchingUp || action.outcome.state === "running"}
           onClick={() =>
             action.run(async () => (await journey()).signAtClosing(await worldOn(DAY.closing)))
           }
         >
-          {action.outcome.state === "running" ? "Signing…" : file.closed ? "Signed" : "Sign"}
+          {action.outcome.state === "running"
+            ? "Signing…"
+            : file.closed
+              ? "Signed"
+              : "Sign as Alex (simulated)"}
         </button>
         <OutcomeNote outcome={action.outcome} />
-      </div>
+      </section>
       {file.closed ? (
         <>
           <p>
@@ -359,7 +386,7 @@ function ReadBack() {
     <section aria-labelledby="read-back">
       <h2 id="read-back">Alex's copies</h2>
       <p>
-        Sextant delivered the settlement statement and the signed copies into Alex's vault. Its
+        Sextant delivered the settlement statement and the signed copies into Alex's data vault. Its
         grant lets it put documents there, not open them again.
       </p>
       <button
@@ -382,7 +409,7 @@ function ReadBack() {
           why="Alex's grant lets Sextant write closing documents, not read them."
         />
       ) : (
-        <p role="status">The vault answered {status}.</p>
+        <p role="status">The data vault answered {status}.</p>
       )}
     </section>
   );
@@ -440,7 +467,7 @@ export function Ledger({ file }: { file: FileState }) {
   return (
     <Paper title="Disbursement ledger" kicker={`Escrow ${FILE_NUMBER}`}>
       <p>
-        Sextant's escrow ledger for the file. Money moves between bank accounts: no vault is
+        Sextant's escrow ledger for the file. Money moves between bank accounts: no data vault is
         involved.
       </p>
       <MoneyTable caption="Money in" lines={SETTLEMENT_LEDGER.receipts} total="Total receipts" />
@@ -515,7 +542,7 @@ export function Recording({ file }: { file: FileState }) {
       )}
       {file.recorded ? (
         <p className="muted">
-          A recording receipt linking to the public record went into Alex's vault.
+          A recording receipt linking to the public record went into Alex's data vault.
         </p>
       ) : null}
     </Paper>
@@ -544,9 +571,9 @@ export function Policy({ file }: { file: FileState }) {
             </dd>
           </dl>
           <p className="muted">
-            The owner's policy is written into Alex's vault with the loan's post-closing delivery
-            (step 20). Writing it ends Sextant's grant. Sextant may write that drawer but never read
-            it, so it does not read the policy back.
+            Sextant sends the owner's policy to Alex's data vault after recording. This ends
+            Sextant's access. Sextant may write that drawer but never read it, so it does not read
+            the policy back.
           </p>
         </>
       )}

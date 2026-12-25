@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { BORROWER } from "@mortgage/content/mortgage/facts";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ComponentType, useEffect } from "react";
@@ -162,12 +163,22 @@ function NotFound() {
   );
 }
 
+/** The closing room is the buyer's seat. Sextant still handles delivery as the escrow agent. */
+function FileBanner() {
+  const [location] = useLocation();
+  return location === `${FILE_PATH}/closing` ? (
+    <TrustBanner signedInAs={{ name: BORROWER.name, role: "buyer" }} />
+  ) : (
+    <TrustBanner />
+  );
+}
+
 /** `hook` swaps the browser location for another (tests pass wouter's `memoryLocation`). */
 export function App({ hook }: { hook?: BaseLocationHook }) {
   return (
     <DemoTrust org={org}>
-      <TrustBanner />
       <Router {...(hook === undefined ? { base: ROUTER_BASE } : { hook })}>
+        <FileBanner />
         <header className="masthead">
           <Link href="/" className="wordmark">
             Sextant <span>Title &amp; Escrow</span>
