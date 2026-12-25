@@ -230,6 +230,62 @@ table.checks tbody th {
   color: var(--cas-dim);
 }
 
+table.sources {
+  table-layout: fixed;
+}
+.sources .mark,
+.sources .path {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.sources .path {
+  font-size: 12px;
+}
+.sources .mono:not(.path) {
+  display: inline-block;
+}
+table.sources thead th:nth-child(2) {
+  width: 41%;
+}
+table.sources th,
+table.sources td {
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .split {
+    grid-template-columns: 185px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .sources thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table.sources tbody th,
+  table.sources td {
+    display: block;
+    padding: 6px 0;
+    border: 0;
+  }
+  table.sources tbody th {
+    border-top: 1px solid var(--cas-rule);
+  }
+  table.sources td::before {
+    display: block;
+    font-weight: 600;
+    content: "Latest read";
+  }
+  table.sources td:last-child::before {
+    content: "At submission";
+  }
+}
+
 .mark {
   font-family: var(--font-mono);
   font-size: 12px;

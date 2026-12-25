@@ -61,6 +61,8 @@ test("source checks, the purchase, and the same checks refused after the revoke"
       const row = rows.filter({ hasText: path });
       await expect(row).toContainText("valid, key from the issuer's WebID");
       await expect(row).toContainText("not revoked (status list read)");
+      await expect(row).toContainText("Same version");
+      await expect(row).toContainText("in its validity window");
     }
     // The pointers and findings are Castellan's own records.
     const listing = await read(harness, "aus", `${CHECKS}/`);
@@ -91,6 +93,32 @@ test("source checks, the purchase, and the same checks refused after the revoke"
   await test.step("the rest of the journey, through the loan sale", () =>
     beats(harness, ...THROUGH_SALE));
 
+  await test.step("a later pay record does not change the original checks", async () => {
+    await page.setViewportSize({ width: 853, height: 480 });
+    await open(page, CHECKS);
+    const table = page.locator('[data-tour="aus-source-checks"]');
+    const income = table.getByRole("row").filter({ hasText: "Ledgerly Payroll" });
+    await expect(income).toContainText("Different version");
+    await expect(table.getByRole("row").filter({ hasText: "Alder Bank" })).toContainText(
+      "Same version",
+    );
+    await expect(table.getByRole("columnheader", { name: "At submission" })).toBeVisible();
+    const original = await income.getByRole("cell").filter({ hasText: "Checked on" }).innerText();
+    const latest = await income
+      .getByRole("cell")
+      .filter({ hasText: "Different version" })
+      .innerText();
+    const date = /\d{4}-\d\d-\d\d/;
+    expect(original).toMatch(date);
+    expect(latest).toMatch(date);
+    expect(Date.parse(latest.match(date)?.[0] ?? "")).toBeGreaterThan(
+      Date.parse(original.match(date)?.[0] ?? ""),
+    );
+    expect(
+      await table.evaluate((t) => t.scrollWidth <= (t.parentElement?.clientWidth ?? 0) + 1),
+    ).toBe(true);
+  });
+
   await test.step("the purchase confirmation and the closing record Juniper shared", async () => {
     expect((await read(harness, "aus", "deliveries/JHL-1001")).status).toBe(200);
     await open(page, "deliveries/JHL-1001");
@@ -108,6 +136,8 @@ test("source checks, the purchase, and the same checks refused after the revoke"
       "REFUSED 403: the vault no longer lets Castellan read this credential at source",
     );
     // With nothing to read there is nothing to alter.
+    await expect(rows.filter({ hasText: "/credentials/assets" })).toContainText("Checked on");
+    await expect(rows.filter({ hasText: /Same version|Different version/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Try an altered record" })).toHaveCount(0);
     await expectAccessible(page, WCAG_21);
   });

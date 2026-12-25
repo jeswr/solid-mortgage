@@ -10,6 +10,7 @@ import {
   type AlteredCheck,
   checkAlteredIncome,
   checkAtSource,
+  digestOf,
   type SourceCheck,
 } from "@mortgage/content/mortgage/issuers";
 import { ausSourceChecks, CREDENTIALS } from "@mortgage/content/mortgage/journey";
@@ -282,9 +283,8 @@ function SourceChecks({ day }: { day: number }) {
         <ReportTabs id={id} on="source-checks" />
       </header>
       <p className="sys">
-        Castellan does not take the lender's figures. Each credential is fetched where it lives, in
-        the borrower's vault, by reference; its signature is checked against the issuer's published
-        key and its status against the issuer's status list.
+        Castellan checks the issuer’s signature, status list and dates at the source. The saved
+        fingerprint shows whether this is the version used for the findings.
       </p>
       <Missing loaded={rows} what="source checks" />
       <CatchUp
@@ -296,22 +296,18 @@ function SourceChecks({ day }: { day: number }) {
         <div className="table-wrap">
           {/* Focusable so a keyboard visitor can reach the tour's "Look" step (it has no button). */}
           {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the tour completes this step on focus */}
-          <table className="checks" data-tour="aus-source-checks" tabIndex={0}>
+          <table className="checks sources" data-tour="aus-source-checks" tabIndex={0}>
             <caption className="visually-hidden">Credentials checked at source</caption>
             <thead>
               <tr>
-                <th scope="col">#</th>
-                <th scope="col">Credential URL</th>
-                <th scope="col">Issuer</th>
-                <th scope="col">Signature</th>
-                <th scope="col">Status list</th>
-                <th scope="col">As of</th>
-                <th scope="col">Recorded</th>
+                <th scope="col">Record and issuer</th>
+                <th scope="col">Latest read</th>
+                <th scope="col">At submission</th>
               </tr>
             </thead>
             <tbody>
-              {rows.value.map((row, index) => (
-                <CheckRow key={row.pointer.url} row={row} index={index} />
+              {rows.value.map((row) => (
+                <CheckRow key={row.pointer.url} row={row} />
               ))}
             </tbody>
           </table>
@@ -406,13 +402,11 @@ function issuerLabel(webid: string): string {
   return owner !== undefined && isOrgSlug(owner) ? ORGS[owner].organisation : webid;
 }
 
-function CheckRow({ row, index }: { row: Row; index: number }) {
-  const number = String(index + 1).padStart(2, "0");
+function CheckRow({ row }: { row: Row }) {
   if (!isOk(row.pointer))
     return (
       <tr>
-        <td className="mono">{number}</td>
-        <td colSpan={6}>
+        <td colSpan={3}>
           <Missing loaded={row.pointer} what={lastSegment(row.pointer.url)} />
         </td>
       </tr>
@@ -421,34 +415,55 @@ function CheckRow({ row, index }: { row: Row; index: number }) {
   const live = row.live;
   return (
     <tr>
-      <td className="mono">{number}</td>
-      <td className="mono">{podPath(pointer.url)}</td>
-      <td>{issuerLabel(pointer.issuerIri)}</td>
+      <th scope="row">
+        <strong>{issuerLabel(pointer.issuerIri)}</strong>
+        <span className="mono path">{podPath(pointer.url)}</span>
+      </th>
       {live?.state === "checked" ? (
-        <>
-          <td>
-            <Mark pass={live.columns.signature.outcome === "pass"}>
-              {live.columns.signature.text}
+        <td>
+          <strong>
+            {digestOf(live.check.body) === pointer.sha256 ? "Same version" : "Different version"}
+          </strong>
+          <div>
+            As of <span className="mono">{isoDay(live.validFrom)}</span>
+          </div>
+          {live.columns.overall === "pass" ? (
+            <>
+              <Mark pass>{live.columns.signature.text}</Mark>
+              <Mark pass>{live.columns.status.text}</Mark>
+              <Mark pass>{live.columns.validity.text}</Mark>
+            </>
+          ) : (
+            <Mark pass={false}>
+              Hold for review.{" "}
+              {[live.columns.signature, live.columns.status, live.columns.validity]
+                .filter((item) => item.outcome === "fail")
+                .map((item) => item.text)
+                .join(", ") || "Verification failed."}
             </Mark>
-          </td>
-          <td>
-            <Mark pass={live.columns.status.outcome === "pass"}>{live.columns.status.text}</Mark>
-          </td>
-          <td className="mono">{isoDay(live.validFrom)}</td>
-        </>
+          )}
+        </td>
       ) : live?.state === "refused" ? (
-        <td colSpan={3}>
+        <td>
           <Mark pass={false}>
             REFUSED {live.status}: the vault no longer lets Castellan read this credential at source
           </Mark>
         </td>
       ) : (
-        <td colSpan={3}>
+        <td>
           <Mark pass={false}>{live?.state === "error" ? live.message : "not checked"}</Mark>
         </td>
       )}
-      <td className="mono">
-        {isoDay(pointer.checkedAt)} · {pointer.sha256.slice(0, 10)}…
+      <td>
+        <div>
+          Checked on <span className="mono">{isoDay(pointer.checkedAt)}</span>
+        </div>
+        <div>
+          As of <span className="mono">{isoDay(pointer.asOf)}</span>
+        </div>
+        <div>
+          Fingerprint <span className="mono">{pointer.sha256.slice(0, 10)}…</span>
+        </div>
       </td>
     </tr>
   );
