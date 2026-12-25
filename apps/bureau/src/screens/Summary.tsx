@@ -56,7 +56,7 @@ export function Summary() {
         <p className="note">Figures: {FIGURE_TAG}.</p>
       </fieldset>
 
-      <fieldset>
+      <fieldset data-tour-request="" tabIndex={-1}>
         <legend>Send to your data vault</legend>
         <p>
           The signed summary contains the two figures above and nothing else. Quillon also signs a

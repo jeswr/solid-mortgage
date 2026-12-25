@@ -46,22 +46,25 @@ export function Quote() {
           </div>
         ))}
       </dl>
-      <p className="lede">
-        Binding asks your data vault to let Wrenfield read the property record and the appraisal,
-        then writes the evidence of insurance into your data vault once. Your lender reads it there.
-      </p>
-      <SharingAction
-        codes={permissionsFor("insurance-bind")}
-        yes="Yes, share and bind coverage"
-        declineClassName="secondary"
-        type="button"
-        className="cta"
-        data-tour="insurer-bind"
-        disabled={state !== "ready" || catchingUp || action.phase === "running" || bound}
-        onClick={run}
-      >
-        {label}
-      </SharingAction>
+      <section aria-label="Permission for Wrenfield" data-tour-request="" tabIndex={-1}>
+        <p className="lede">
+          Bind coverage lets Wrenfield read the property record and appraisal and send proof of
+          insurance to your data vault. Juniper can read it there. Wrenfield’s access lasts while
+          the policy is in effect. You can end access in Sharing.
+        </p>
+        <SharingAction
+          codes={permissionsFor("insurance-bind")}
+          yes="Yes, share and bind coverage"
+          declineClassName="secondary"
+          type="button"
+          className="cta"
+          data-tour="insurer-bind"
+          disabled={state !== "ready" || catchingUp || action.phase === "running" || bound}
+          onClick={run}
+        >
+          {label}
+        </SharingAction>
+      </section>
       <CatchUp
         needed={state === "waiting-for-appraisal" && !bound}
         step="insurance-bind"

@@ -456,24 +456,31 @@ export function VerificationsTab() {
     <>
       <Pointers />
       <Orders />
-      {canOrderServices(file.state).allowed ? (
-        <p>
-          Ordering services also gives Plumbline and Sextant access to the records listed above.
-          Decline to keep both requests off.
-        </p>
-      ) : null}
-      <ActionBar
-        tour="desk-order-services"
-        label="Order services"
-        who={whoLabel(role)}
-        gate={canOrderServices(file.state)}
-        step="order-services"
-        run={async () => {
-          await runOn(DAY.orders, orderServices);
-          return "The demo approved access for Plumbline and Sextant. Juniper ordered the flood check and tax transcripts outside the data vault.";
-        }}
-        onDone={file.reload}
-      />
+      <section
+        aria-label="Permission for the appraiser and title agent"
+        data-tour-request=""
+        tabIndex={-1}
+      >
+        {canOrderServices(file.state).allowed ? (
+          <p>
+            Plumbline can read the property details and contract until it delivers the appraisal.
+            Sextant can read Alex’s name and contract and add closing papers until it issues the
+            owner’s title policy. Order services allows both. Decline to keep both requests off.
+          </p>
+        ) : null}
+        <ActionBar
+          tour="desk-order-services"
+          label="Order services"
+          who={whoLabel(role)}
+          gate={canOrderServices(file.state)}
+          step="order-services"
+          run={async () => {
+            await runOn(DAY.orders, orderServices);
+            return "The demo approved access for Plumbline and Sextant. Juniper ordered the flood check and tax transcripts outside the data vault.";
+          }}
+          onDone={file.reload}
+        />
+      </section>
       <ReadAgain />
     </>
   );

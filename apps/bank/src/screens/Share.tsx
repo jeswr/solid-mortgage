@@ -102,7 +102,12 @@ export function Share() {
         </p>
       </section>
 
-      <section className="panel send" aria-labelledby="send-heading">
+      <section
+        className="panel send"
+        aria-labelledby="send-heading"
+        data-tour-request=""
+        tabIndex={-1}
+      >
         <h2 id="send-heading">Send it to your data vault</h2>
         <p>
           Send lets Alder deliver this summary to your data vault for seven days. Alder cannot read

@@ -76,18 +76,19 @@ const note = (kind: AppNote["kind"], org: OrgSlug): Partial<AppNote> => ({ kind,
 /** The tour's demo id (`TourStep` tags and `?tour=<demo>`). */
 export const DEMO = "mortgage";
 
-/** Permissions each action would give. The two wallet handoffs have a separate review screen. */
-export const REQUESTS: Readonly<Record<string, { codes: readonly GrantCode[]; review?: true }>> = {
-  "payroll-share": { codes: ["G1"] },
-  "bank-share": { codes: ["G2"] },
-  "bureau-share": { codes: ["G3"] },
-  "apply-consent": { codes: ["G4"], review: true },
-  "order-services": { codes: ["G5", "G6"] },
-  "insurance-bind": { codes: ["G7"] },
-  "servicer-connect": { codes: ["G8"], review: true },
+/** Review comes first on every action that grants access to Alex's data vault. */
+export const REQUESTS: Readonly<Record<string, readonly GrantCode[]>> = {
+  "payroll-share": ["G1"],
+  "bank-share": ["G2"],
+  "bureau-share": ["G3"],
+  "apply-consent": ["G4"],
+  "order-services": ["G5", "G6"],
+  "insurance-bind": ["G7"],
+  "servicer-connect": ["G8"],
 };
 
-export const permissionsFor = (step: string): readonly GrantCode[] => REQUESTS[step]?.codes ?? [];
+export const permissionsFor = (step: string): readonly GrantCode[] => REQUESTS[step] ?? [];
+const REVIEW = "Show me the request";
 
 export const CHAPTERS = Object.freeze([
   "Welcome",
@@ -123,9 +124,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "Buying a home? Meet Alex",
   },
   {
-    action: { label: "Sign and send", target: "payroll-sign-send" },
+    action: { label: REVIEW, target: "payroll-sign-send" },
     app: "payroll",
-    body: "Ledgerly handles payroll for Alex’s employer. The demo lets Ledgerly send proof of Alex’s job and income to the data vault. Press Sign and send.",
+    body: "Ledgerly handles payroll for Alex’s employer. “Sign and send” or “Do it for me” lets Ledgerly send signed proof of Alex’s job and pay to the data vault.",
     chapter: "1 Get ready",
     clock: { day: DAY.credentials },
     done: { event: put("alex", "/credentials/employment-income") },
@@ -159,9 +160,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "Get a signed pay record",
   },
   {
-    action: { label: "Send", target: "bank-send" },
+    action: { label: REVIEW, target: "bank-send" },
     app: "bank",
-    body: "Alder Bank can send a signed summary of both accounts to Alex’s data vault. The bank keeps the full account numbers and transaction history. Press Send.",
+    body: "Alder Bank asks to send the balances of Alex’s two accounts. Transactions stay at the bank. “Do it for me” approves.",
     chapter: "1 Get ready",
     clock: { day: DAY.credentials },
     done: { event: put("alex", "/credentials/assets") },
@@ -194,9 +195,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "Get a bank balance summary",
   },
   {
-    action: { label: "Send summary to my data vault", target: "bureau-send" },
+    action: { label: REVIEW, target: "bureau-send" },
     app: "bureau",
-    body: "Quillon sends Alex a credit score and total monthly debt for comparing lenders. The lender will order its own report later. Press Send summary to my data vault.",
+    body: "Quillon asks to send a credit score and monthly debt total. A lender orders its own report later. “Do it for me” approves.",
     chapter: "1 Get ready",
     clock: { day: DAY.credentials },
     done: { event: put("alex", "/credentials/credit-summary") },
@@ -284,7 +285,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "What did Copperfield learn?",
   },
   {
-    action: { label: "Show me the request", target: "wallet-approve-g4" },
+    action: { label: REVIEW, target: "wallet-approve-g4" },
     app: "wallet",
     body: "Juniper asks to read your records and run a credit check. You can decline. “Do it for me” approves.",
     chapter: "3 Apply",
@@ -453,9 +454,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "Read the Loan Estimate",
   },
   {
-    action: { label: "Order services", target: "desk-order-services" },
+    action: { label: REVIEW, target: "desk-order-services" },
     app: "lender-desk",
-    body: "Juniper orders an appraisal, title work, a flood check and tax transcripts. The demo approves separate requests for the appraiser and the title agent. Press Order services.",
+    body: "Juniper orders an appraisal, title work, a flood check and tax transcripts. “Do it for me” grants access to the appraiser and title agent.",
     chapter: "4 Processing",
     clock: { day: DAY.orders },
     done: { event: put("alex", "/consents/g6-given") },
@@ -568,9 +569,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "What will title insurance cover?",
   },
   {
-    action: { label: "Bind coverage", target: "insurer-bind" },
+    action: { label: REVIEW, target: "insurer-bind" },
     app: "insurer",
-    body: "Wrenfield uses the property record and appraisal to insure the home. Juniper can check the proof of insurance in Alex’s data vault. Press Bind coverage.",
+    body: "Wrenfield needs the property record and appraisal to insure the home. “Do it for me” shares both and starts coverage.",
     chapter: "4 Processing",
     clock: { day: DAY.insurance },
     done: { event: put("alex", "/insurance/evidence-of-insurance") },
@@ -772,7 +773,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "Meet the new loan owner",
   },
   {
-    action: { label: "Show me the request", target: "wallet-approve-g8" },
+    action: { label: REVIEW, target: "wallet-approve-g8" },
     app: "wallet",
     body: "Marigold now collects payments. “Do it for me” shares contact details and proof of insurance. Autopay needs a separate yes.",
     chapter: "6 After closing",

@@ -1073,12 +1073,12 @@ test("the guide cannot send a declined credit summary, even in the background", 
   expect(await harness.status("alex", "alex", "credentials/credit-summary")).toBe(404);
 });
 
-for (const [id, beat, codes] of [
-  ["payroll-share", "share-employment", ["g1"]],
-  ["bank-share", "share-assets", ["g2"]],
-  ["bureau-share", "share-credit-summary", ["g3"]],
-  ["order-services", "order-services", ["g5", "g6"]],
-  ["insurance-bind", "bind-insurance", ["g7"]],
+for (const [id, codes] of [
+  ["payroll-share", ["g1"]],
+  ["bank-share", ["g2"]],
+  ["bureau-share", ["g3"]],
+  ["order-services", ["g5", "g6"]],
+  ["insurance-bind", ["g7"]],
 ] as const) {
   test(`declining on ${id} survives a second tab and needs a manual yes`, async ({
     context,
@@ -1087,14 +1087,28 @@ for (const [id, beat, codes] of [
     const step = TOUR.find((s) => s.id === id);
     if (!step?.action) throw new Error(id);
     const harness = await openHarness(context);
-    await harness.beats(UP_TO_SERVICING.slice(0, UP_TO_SERVICING.indexOf(beat)));
     const path = appUrl(step.app, step.path, { tour: "mortgage", step: id });
-    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path);
+    const guide = page.locator("solid-lens");
+    if (id !== "payroll-share") {
+      await guide.getByRole("button", { name: "Do them for me" }).click();
+      await expect(guide.getByText(/^Done for you: \d+ earlier steps?\./)).toBeVisible({
+        timeout: 150_000,
+      });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
     const decline = page.getByRole("button", { name: "Decline", exact: true });
     await expect(decline).toBeVisible({ timeout: 4000 });
+    const review = guide.getByRole("button", { name: "Show me the request" });
+    await expect(review).toHaveClass(/primary/, { timeout: 3000 });
+    await expect(guide.getByRole("button", { name: "Do it for me" })).not.toHaveClass(/primary/);
+    await review.click();
+    await expect(page.locator("[data-tour-request]")).toBeFocused();
+    await expect(decline).toBeInViewport({ ratio: 1 });
+    for (const code of codes)
+      expect(await harness.status("alex", "alex", `consents/${code}-given`)).toBe(404);
     await decline.click();
-    const guide = page.locator("solid-lens");
     await expect(guide.locator(".peek-why")).toContainText(/declined/i);
     await expect(guide.getByRole("button", { name: "Do it for me" })).toHaveCount(0);
     const other = await context.newPage();

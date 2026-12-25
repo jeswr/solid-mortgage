@@ -67,7 +67,12 @@ export function Share() {
           </p>
         </section>
 
-        <section className="tile accent" aria-labelledby="where-heading">
+        <section
+          className="tile accent"
+          aria-labelledby="where-heading"
+          data-tour-request=""
+          tabIndex={-1}
+        >
           <h2 id="where-heading">Where it goes</h2>
           <ol className="steps">
             <li>

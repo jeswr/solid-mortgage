@@ -16,9 +16,11 @@ test("step 2: Sign and send writes a signed credential into Alex's pod", async (
   const button = page.locator('[data-tour="payroll-sign-send"]');
   await expect(button).toHaveCount(1);
   await expect(button).toBeEnabled({ timeout: 60_000 });
-  const action = TOUR.find((step) => step.id === "payroll-share")?.action;
-  if (!action) throw new Error("Missing payroll action");
-  expect.soft(await button.innerText()).toBe(action.label);
+  const step = TOUR.find((step) => step.id === "payroll-share");
+  if (!step?.action) throw new Error("Missing payroll action");
+  await expect(button).toHaveText("Sign and send");
+  expect(step.action.label).toBe("Show me the request");
+  expect(step.body).toContain(await button.innerText());
   await button.click();
   await expect(page.getByRole("heading", { name: "Sent to your data vault" })).toBeVisible({
     timeout: 60_000,
