@@ -219,6 +219,22 @@ export function explainConsentState(state: ConsentState): string {
   return "Withdrawn by you";
 }
 
+/** A fixed permission can expire between demo days. Keep the actual removal timestamp
+ * distinct from the agreement's deadline, including in the consent history. */
+export function consentTiming(state: ConsentState, issued: Date, end: EndView) {
+  if (state === "expired" && end && "until" in end && end.until <= issued) {
+    const date = longDate(end.until);
+    const removed = longDate(issued);
+    return {
+      label: "Permission expired",
+      date,
+      later:
+        date === removed ? undefined : `Cairn removed access on ${removed}, when it next checked.`,
+    };
+  }
+  return { label: explainConsentState(state), date: longDate(issued), later: undefined };
+}
+
 /** The state of a grant (from `grantRecords`) as the sharing screen says it. */
 export function explainGrantState(state: "active" | "expired" | "revoked"): string {
   if (state === "active") return "Active";

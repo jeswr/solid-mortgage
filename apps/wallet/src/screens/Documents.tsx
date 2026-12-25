@@ -31,7 +31,10 @@ export function Documents() {
               <span className="credential-text">
                 <span className="credential-title">{card.label}</span>
                 <span className="muted">
-                  {nameOfWebid(card.issuer)} · from {longDate(card.validFrom)}
+                  {nameOfWebid(card.issuer)} ·{" "}
+                  {card.coverage
+                    ? `Coverage starts ${longDate(card.coverage.start)}`
+                    : `from ${longDate(card.validFrom)}`}
                 </span>
               </span>
               <Icon name="chevron-right" />
@@ -84,8 +87,16 @@ function CredentialFacts({ card }: { card: CredentialCard }) {
         </div>
         {card.summary === "" ? null : <p className="claim">{card.summary}</p>}
         <dl className="fields">
-          <Field label="Valid from">{longDate(card.validFrom)}</Field>
-          <Field label="Valid until">
+          {card.coverage ? (
+            <>
+              <Field label="Coverage starts">{longDate(card.coverage.start)}</Field>
+              <Field label="Coverage ends">{longDate(card.coverage.end)}</Field>
+            </>
+          ) : null}
+          <Field label={card.coverage ? "Proof issued" : "Valid from"}>
+            {longDate(card.validFrom)}
+          </Field>
+          <Field label={card.coverage ? "Proof valid until" : "Valid until"}>
             {card.validUntil === undefined ? "No end date" : longDate(card.validUntil)}
           </Field>
           <Field label="Where it lives">

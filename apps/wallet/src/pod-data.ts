@@ -171,6 +171,8 @@ export interface CredentialCard {
   readonly expectedIssuer: PodOwner;
   readonly validFrom: Date;
   readonly validUntil: Date | undefined;
+  /** A replacement insurance certificate need not start on the policy's first day. */
+  readonly coverage?: { start: Date; end: Date };
   /** The status list the issuer publishes this credential's revocation bit in, if named. */
   readonly statusList: string | undefined;
   /** What the credential says, in a line, for the holder's own eyes. */
@@ -280,6 +282,14 @@ export async function readCredentials(world: World): Promise<CredentialCard[]> {
       statusList: statusListOf(url, dataset),
       summary: summaryOf(credential),
       url,
+      ...(credential instanceof EvidenceOfInsuranceCredential
+        ? {
+            coverage: {
+              start: credential.credentialSubject.policyStart,
+              end: credential.credentialSubject.policyEnd,
+            },
+          }
+        : {}),
       validFrom: credential.validFrom,
       validUntil: credential.validUntil,
     });

@@ -15,15 +15,14 @@ import { Icon } from "../components/Icon.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../components/ui.tsx";
 import {
   consentState,
+  consentTiming,
   endOfPermissions,
-  explainConsentState,
   explainEnd,
   explainGrantState,
   explainPermissions,
   explainPurpose,
   labelOfPath,
   listOf,
-  longDate,
   nameOfWebid,
   orgOfWebid,
   podPathOf,
@@ -126,10 +125,7 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }
     agreement.assigneeIri,
     holderRoot(w),
   );
-  const end = explainEnd(
-    endOfPermissions(agreement.permissions.map((permission) => permission.end)),
-    record.state === "active",
-  );
+  const end = endOfPermissions(agreement.permissions.map((permission) => permission.end));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [showRules, setShowRules] = useState(false);
@@ -180,21 +176,23 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }
           </dd>
         </div>
         <div>
-          <dt>Until</dt>
-          <dd>{end}</dd>
+          <dt>Duration</dt>
+          <dd>{explainEnd(end, record.state === "active")}</dd>
         </div>
       </dl>
       <ol className="history" aria-label={`Consent history for ${who}: ${agreement.name}`}>
         {history.map((item) => {
           const state = consentState(item.receipt.consentStatus);
+          const timing = consentTiming(state, item.receipt.issued, end);
           return (
             <li key={item.url} className={`history-${state}`}>
               <span>
                 {item.url.endsWith("credit-report-authorisation") && state === "given"
                   ? "Credit check authorised"
-                  : explainConsentState(state)}
-              </span>
-              <span className="muted">{longDate(item.receipt.issued)}</span>
+                  : timing.label}
+              </span>{" "}
+              <span className="muted">{timing.date}</span>
+              {timing.later ? <span className="muted applied">{timing.later}</span> : null}
             </li>
           );
         })}

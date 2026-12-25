@@ -646,10 +646,15 @@ code {
 
 .history > li {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
   padding-left: 14px;
   border-left: 3px solid var(--teal);
+}
+
+.history .applied {
+  flex-basis: 100%;
 }
 
 .history > li.history-withdrawn {

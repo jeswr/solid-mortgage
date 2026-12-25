@@ -3,11 +3,11 @@ import { Screen } from "../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../components/ui.tsx";
 import {
   consentState,
-  explainConsentState,
+  consentTiming,
+  endOfPermissions,
   explainPurpose,
   labelOfPath,
   listOf,
-  longDate,
   nameOfWebid,
   podPathOf,
 } from "../explain.ts";
@@ -40,6 +40,11 @@ export function Activity() {
           const state = consentState(receipt.consentStatus);
           const agreement =
             receipt.policyIri === undefined ? undefined : data.data?.names.get(receipt.policyIri);
+          const timing = consentTiming(
+            state,
+            receipt.issued,
+            endOfPermissions(agreement?.permissions.map((permission) => permission.end) ?? []),
+          );
           const targets = [...receipt.targetIris].sort().map((target) => {
             const path = podPathOf(target, root);
             return path === undefined ? nameOfWebid(target) : labelOfPath(path);
@@ -49,7 +54,7 @@ export function Activity() {
               <OrgBadge webid={receipt.dataControllerIri} />
               <div>
                 <p className="receipt-head">
-                  <strong>{explainConsentState(state)}</strong>
+                  <strong>{timing.label}</strong>
                   {" · "}
                   {nameOfWebid(receipt.dataControllerIri)}
                 </p>
@@ -57,8 +62,9 @@ export function Activity() {
                   {agreement === undefined ? explainPurpose(receipt.purposeIri) : agreement.name}
                 </p>
                 <p className="muted small">
-                  {longDate(receipt.issued)} · covers {listOf(targets)}
+                  {timing.date} · covers {listOf(targets)}
                 </p>
+                {timing.later ? <p className="muted small">{timing.later}</p> : null}
               </div>
             </li>
           );

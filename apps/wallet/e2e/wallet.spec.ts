@@ -7,11 +7,13 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { ACCOUNTS, DAY, LOAN } from "@mortgage/content/mortgage/facts";
+import { GRANTS } from "@mortgage/content/mortgage/grants";
 import { SHORT_TOUR, TOUR } from "@mortgage/content/mortgage/tour";
+import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { CRS_G1 } from "../../../packages/vc-kit/src/zk/crs-pins.ts";
 import { keepToOrigin } from "../../../test-support/origin-guard.ts";
-import { usd } from "../src/explain.ts";
+import { longDate, usd } from "../src/explain.ts";
 
 type Owner =
   | "alex"
@@ -28,6 +30,7 @@ type Owner =
 
 interface Harness {
   ready(): Promise<boolean>;
+  dayOne(): Promise<string>;
   beats(names: readonly string[]): Promise<string[]>;
   request(code: string, day: number): Promise<string>;
   status(owner: Owner, pod: Owner, path: string, method?: string): Promise<number>;
@@ -47,6 +50,9 @@ async function openHarness(context: BrowserContext) {
   await page.evaluate(() => (window as unknown as { __harness: Harness }).__harness.ready());
   return {
     page,
+    calendar: createDemoCalendar(
+      await page.evaluate(() => (window as unknown as { __harness: Harness }).__harness.dayOne()),
+    ),
     beats: (names: string[]) =>
       page.evaluate((n) => (window as unknown as { __harness: Harness }).__harness.beats(n), names),
     request: (code: string, day: number) =>
@@ -610,14 +616,52 @@ test("the wallet applies expiry when the day moves past a grant's end", async ({
   page,
 }) => {
   const harness = await openHarness(context);
-  await harness.beats(["share-assets"]);
+  await harness.beats(["share-assets", "share-credit-summary"]);
   expect(await harness.status("alex", "alex", "consents/g2-expired")).toBe(404);
-  // In the tour on day 12 (step 13), seven days after G2 was approved on day 1.
+  // The first check after the fixed deadline happens when the demo jumps to appraisal.
   await page.goto("sharing?tour=mortgage&step=appraisal-report");
   const g2 = page.locator("article.grant:has(#grant-G2)");
   await expect(g2).toContainText("Ended");
   expect(await harness.status("alex", "alex", "consents/g2-expired")).toBe(200);
   expect(await harness.aclAgents("credentials/")).not.toContain(await harness.webid("bank"));
+  const applied = longDate(harness.calendar.clock(DAY.appraisal));
+  for (const code of ["G2", "G3"] as const) {
+    const end = GRANTS[code].end;
+    if (!("daysAfterApproval" in end)) throw new Error("Expected fixed term");
+    const expires = longDate(harness.calendar.clock(DAY.credentials + end.daysAfterApproval));
+    const history = page.locator(`article:has(#grant-${code}) .history-expired`);
+    await expect(history).toContainText(`Permission expired ${expires}`, { timeout: 3000 });
+    await expect(history).toContainText(`Cairn removed access on ${applied}`);
+  }
+  await page.getByRole("link", { name: "Consent history" }).click();
+  const logs = page.locator(".receipt-expired");
+  await expect(logs).toHaveCount(2);
+  for (const row of await logs.all()) {
+    await expect(row).toContainText("Permission expired");
+    await expect(row).toContainText(`Cairn removed access on ${applied}`);
+  }
+});
+
+test("insurance shows policy coverage separately from the replacement proof", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await harness.beats(UP_TO_SERVICING);
+  const coverage = longDate(harness.calendar.clock(DAY.closing));
+  const evidence = longDate(harness.calendar.clock(DAY.transferNotice));
+  await page.goto("documents");
+  const card = page.getByRole("link", { name: /Evidence of insurance/ });
+  await expect(card).toBeVisible();
+  await expect.soft(card).toContainText(`Coverage starts ${coverage}`, { timeout: 3000 });
+  await card.click();
+  await expect(page.getByText("Coverage starts", { exact: true })).toBeVisible({ timeout: 3000 });
+  const paper = page.locator("main");
+  await expect(paper).toContainText(coverage);
+  await expect(paper).toContainText("Proof issued");
+  await expect(paper).toContainText(evidence);
+  await expect(paper).not.toContainText("Valid from");
+  await expectAxeClean(page);
 });
 
 test("the short tour keeps a closing recap in sight on the phone and leaves autopay off", async ({
