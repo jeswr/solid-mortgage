@@ -39,12 +39,14 @@ import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet, type WalletWorld } from "../../runtime.tsx";
+import { endOnDecision, useTourStep } from "../../tour-link.ts";
 
 const journey = () => import("@mortgage/content/motor-claim/journey");
 
@@ -415,6 +417,19 @@ export function MotorClaimRequests() {
   const requests = usePodData(async (world) => (await journey()).claimRequests(world));
   const { go, state } = useRun();
   const [declined, setDeclined] = useState(() => wasDeclined("C2"));
+  const step = useTourStep();
+  const resume = useRef<(() => Promise<void>) | undefined>(undefined);
+  useEffect(() => {
+    if (step !== "repairer-consent" || !declined || state.running) return;
+    resume.current = endOnDecision({
+      title: "Alex declined the repair shop's request",
+      body: "Anvil cannot see the damage report or photos. It needs them to prepare an estimate.",
+      links: [
+        { href: appUrl("welcome"), label: "All demos" },
+        { href: appUrl("welcome", "watch/motor-claim"), label: "Watch the full claim" },
+      ],
+    });
+  }, [step, declined, state.running]);
   // The repairer's first: it is the one answered here, and it stays put once given.
   const rows = [...(requests.data ?? [])].reverse();
   return (
@@ -507,8 +522,13 @@ export function MotorClaimRequests() {
                       disabled={state.running}
                       onClick={() =>
                         go(async (world) => {
+                          await resume.current?.();
+                          const result = await (await journey()).approveRepairer(
+                            onDay(world, DAY.desk),
+                          );
                           takeBackDeclined(["C2"]);
-                          return (await journey()).approveRepairer(onDay(world, DAY.desk));
+                          setDeclined(false);
+                          return result;
                         })
                       }
                     >

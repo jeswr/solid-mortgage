@@ -121,8 +121,13 @@ test("a second wallet request after a refusal needs an explicit answer", async (
   await page.getByRole("button", { name: "Decline" }).click();
   const declined = page.getByRole("heading", { name: "You declined in your wallet" });
   await expect(declined).toBeVisible();
+  const lens = page.locator("solid-lens");
+  await expect(lens).toHaveAttribute("ended", "");
+  await expect(lens).toContainText("Alex kept the statement private");
+  await expect(lens.getByRole("button", { name: "Do it for me" })).toHaveCount(0);
   await page.reload();
   await expect(declined).toBeVisible();
+  await expect(lens).toHaveAttribute("ended", "");
   // A tour cursor asks again. The previous refusal still rules out automatic approval.
   const again = page.getByRole("button", { name: "Ask my wallet again" });
   await expect(again).toBeEnabled();
@@ -137,6 +142,8 @@ test("a second wallet request after a refusal needs an explicit answer", async (
   await approve.click();
   await expect(page.getByTestId("card-approved")).toContainText("One read");
   expect((await readAs(page, "alex", "alex/policies/y1")).status).toBe(200);
+  await expect(lens).not.toHaveAttribute("ended", "");
+  await expect(lens.getByRole("button", { name: /^Next/ })).toBeVisible();
 });
 
 test("a fresh run from Welcome does not inherit Pennant's previous answer", async ({ page }) => {

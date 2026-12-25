@@ -24,10 +24,10 @@ import { LENDING_GRANTS } from "@mortgage/content/small-dollar-lending/grants";
 import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
 import { org } from "./org.ts";
-import { appWorld, journey, useAction, usePodState } from "./runtime.ts";
+import { appWorld, endOnDecision, journey, useAction, usePodState } from "./runtime.ts";
 
 /** The router base: Vite's `base` without its trailing slash ("/fintech-lender"). */
 export const ROUTER_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -165,6 +165,18 @@ function Apply() {
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const ended = view?.access === "ended";
   const granted = view?.access === "open" || ended;
+  const resume = useRef<(() => Promise<void>) | undefined>(undefined);
+  useEffect(() => {
+    if (!declined || !view || granted || apply.outcome.state === "running") return;
+    resume.current ??= endOnDecision("apply", {
+      title: "Maya kept her quote",
+      body: "Maya chose not to apply. Finchly cannot read her records or run a credit check.",
+      links: [
+        { href: appUrl("welcome"), label: "All demos" },
+        { href: appUrl("welcome", "watch/small-dollar-lending"), label: "Watch the full loan" },
+      ],
+    });
+  }, [declined, view, granted, apply.outcome.state]);
   const mark = (yes: string, no: string) =>
     view === undefined ? "…" : ended ? "Ended" : granted ? yes : no;
   const tag = view?.access === "open" ? "tag tag-yes" : "tag";
@@ -250,9 +262,11 @@ function Apply() {
             disabled={granted || apply.outcome.state === "running"}
             onClick={() =>
               void apply.run(async () => {
-                takeBackDeclined(["L1"]);
+                await resume.current?.();
                 const { applyToFinchly } = await journey();
                 await applyToFinchly(await appWorld(DAY.apply));
+                takeBackDeclined(["L1"]);
+                setDeclined(false);
                 reload();
               })
             }

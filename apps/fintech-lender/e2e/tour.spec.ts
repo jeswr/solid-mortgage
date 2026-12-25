@@ -113,10 +113,18 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
   // Declining shares nothing, and leaves the way back open.
   await page.getByRole("button", { name: "Decline" }).click();
   await expect(page.getByTestId("fintech-declined")).toContainText("no credit check was made");
+  const choice = page.locator("solid-lens");
+  await expect(choice).toHaveAttribute("ended", "");
+  await expect(choice).toContainText("Maya kept her quote");
+  await expect(choice.getByRole("button", { name: "Do it for me" })).toHaveCount(0);
+  await page.reload();
+  await expect(choice).toHaveAttribute("ended", "");
+  await expect(page.getByTestId("fintech-declined")).toContainText("no credit check was made");
   await expect(page.getByRole("button", { name: "Decline" })).toHaveCount(0);
   expect((await readAs(page, "maya", "maya/policies/l1")).status).toBe(404);
   await checkPage(page);
   await act(page, "apply");
+  await expect(choice).not.toHaveAttribute("ended", "");
   const shared = page.getByTestId("fintech-access").getByText("Shared", { exact: true });
   await expect(shared).toHaveCount(3, { timeout: 60_000 });
   expect((await readAs(page, "maya", "maya/policies/l1")).status).toBe(200);

@@ -10,6 +10,7 @@
 import type { StatementClaims, VerifiedIdentity } from "@mortgage/content/reusable-kyc/card";
 import {
   DAY,
+  DEMO,
   GRANT_WINDOW_MINUTES,
   PURPOSE_TEXT,
   RELIANCE,
@@ -18,12 +19,13 @@ import {
 import { ONE_TIME_READ } from "@mortgage/content/reusable-kyc/grants";
 import { wasDeclined } from "@mortgage/demo-kit/declined";
 import { appUrl } from "@mortgage/demo-kit/urls";
-import { type MouseEvent, useEffect, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { dayText, IdentityFile, timeText } from "./IdentityFile.tsx";
 import { org } from "./org.ts";
 import {
   applicationDay,
   cardWorld,
+  endOnDecision,
   followTo,
   journey,
   onReset,
@@ -213,6 +215,19 @@ function ProveIdentity({
   const ask = useAction();
   const check = useAction();
   const [asked, setAsked] = useState(wasAsked);
+  const step = useTourStep();
+  const resume = useRef<(() => Promise<void>) | undefined>(undefined);
+  useEffect(() => {
+    if (step !== "card-consent" || asked !== "declined" || ask.outcome.state !== "idle") return;
+    resume.current = endOnDecision(step, {
+      title: "Alex kept the statement private",
+      body: "Pennant cannot read the bank's statement. Alex can still ask the wallet again.",
+      links: [
+        { href: appUrl("welcome"), label: "All demos" },
+        { href: appUrl("welcome", `watch/${DEMO}`), label: "Watch the full application" },
+      ],
+    });
+  }, [step, asked, ask.outcome.state]);
   const [failed, setFailed] = useState<VerifiedIdentity["result"]>();
   // Back from the wallet: show the applicant's answer, which on a phone is below the first screen.
   useEffect(() => {
@@ -232,14 +247,20 @@ function ProveIdentity({
     // The tour's cursor clicks with a synthetic event (and the recorder presents): then the
     // wallet approves by itself and comes back. A person approves in the wallet.
     const auto = !event.nativeEvent.isTrusted || presenting();
+    const guided = step === "card-consent" || resume.current !== undefined;
     void ask.run(async () => {
+      await resume.current?.();
       const { applyWithVerifiedIdentity } = await journey();
       const request = await applyWithVerifiedIdentity(await cardWorld(day));
       rememberAsked("asked");
       window.location.assign(
         appUrl("wallet", "kyc/consent", {
           request,
-          return: appUrl("card-issuer", "apply"),
+          return: appUrl(
+            "card-issuer",
+            "apply",
+            guided ? { tour: DEMO, step: "card-consent" } : {},
+          ),
           ...(auto ? { auto: "1" } : {}),
         }),
       );

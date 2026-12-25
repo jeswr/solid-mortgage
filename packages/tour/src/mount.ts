@@ -88,6 +88,8 @@ export { demoHolder };
 export interface MountedDemo {
   lens: SolidLens;
   tour: TourEngine | undefined;
+  /** End on an answer without marking a declined action done. Resume only on a new answer. */
+  endOnDecision(stepId: string, end: LensEnd): (() => Promise<void>) | undefined;
   unmount(): void;
 }
 
@@ -459,6 +461,15 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   return {
     lens,
     tour,
+    endOnDecision(stepId, end) {
+      const guide = tour;
+      if (guide?.mode !== "guided" || guide.current?.id !== stepId) return;
+      lens.setEnd(end);
+      void guide.setMode("free").then(() => lens.focusEnd());
+      return async () => {
+        if (guide.current?.id === stepId && guide.mode === "free") await guide.setMode("guided");
+      };
+    },
     unmount() {
       stop();
       for (const off of offs) off();
