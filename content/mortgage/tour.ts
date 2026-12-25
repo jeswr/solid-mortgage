@@ -566,7 +566,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       source: "C14",
       stage: "Title search and commitment",
     },
-    title: "What will title insurance cover?",
+    title: "See what title insurance covers",
   },
   {
     action: { label: REVIEW, target: "insurer-bind" },
@@ -806,7 +806,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       source: "C20",
       stage: "Servicing transfer",
     },
-    title: "Share with Marigold?",
+    title: "Share records with Marigold",
   },
   {
     action: { label: "Revoke", target: "wallet-revoke-juniper" },

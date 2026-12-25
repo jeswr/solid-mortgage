@@ -362,7 +362,7 @@ export function Sharing() {
         </section>
       ) : null}
       {reviewJuniper ? (
-        <a className="button ghost wide" href="#grant-G4">
+        <a className="button ghost" href="#grant-G4">
           Review Juniper’s access
         </a>
       ) : (

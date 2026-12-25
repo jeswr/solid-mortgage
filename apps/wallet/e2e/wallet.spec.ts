@@ -815,6 +815,18 @@ test("the short tour keeps a closing recap in sight on the phone and leaves auto
   await expect(recap).toBeInViewport({ ratio: 1 });
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(recap).toBeInViewport({ ratio: 1 });
+  // A fresh desktop visit opens the guide. Resizing keeps the phone's folded state.
+  await page.reload();
+  await expect(recap).toBeInViewport({ ratio: 1 });
+  await expect(manual).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  // Both choices belong above the tabs when the short recap fits on the larger screen.
+  expect
+    .soft(await manual.evaluate((el) => el.getBoundingClientRect().bottom))
+    .toBeLessThanOrEqual(await nav.evaluate((el) => el.getBoundingClientRect().top));
+  const work = guide.locator(".for-you").filter({ hasText: "Marigold" });
+  await expect(work).toBeVisible();
+  await expect(work).not.toHaveText(/[?!][.;]/);
 });
 
 test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Juniper", async ({

@@ -16,7 +16,7 @@ import { JOURNEY } from "../../mortgage/journey.js";
 import { MORTGAGE_LABELS } from "../../mortgage/labels.js";
 import { mortgageTour } from "../../mortgage/mount.js";
 import { SOURCE_LINKS } from "../../mortgage/outcomes.js";
-import { CHAPTERS, SOURCE_IDS, TOUR } from "../../mortgage/tour.js";
+import { CHAPTERS, SHORT_TOUR, SOURCE_IDS, TOUR } from "../../mortgage/tour.js";
 
 const words = (text: string) => text.trim().split(/\s+/).length;
 
@@ -91,6 +91,13 @@ describe("tour content", () => {
   test("the guide leads to the review link before asking Alex to revoke", () => {
     const step = TOUR.find((step) => step.id === "revoke-juniper");
     expect(step?.body).toMatch(/Review Juniper’s access.*Revoke/);
+  });
+
+  test("the short version lists completed actions without posing questions", () => {
+    const titles = TOUR.filter((step) => !SHORT_TOUR.includes(step.id) && step.action).map(
+      (step) => step.title,
+    );
+    expect(titles.filter((title) => /[?.!]$/.test(title))).toEqual([]);
   });
 
   test("the guide explains each action in borrower language and finishes in 35 words", () => {

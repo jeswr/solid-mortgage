@@ -232,6 +232,7 @@ code {
 }
 
 .card.recap {
+  padding-block: 14px;
   background: var(--teal-soft);
   color: var(--teal);
 }
