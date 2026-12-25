@@ -90,8 +90,11 @@ export async function openStep(href: string): Promise<void> {
   const demo = guidedDemo(new URL(href).search);
   if (demo) {
     const saved = await idbStore().load(demo);
-    // Just loading Welcome mounts the first mortgage step, even before starting any demo.
-    if (saved && (saved.done.length > 0 || saved.stepId !== demoById(demo)?.tour?.step)) {
+    // An unguided visit can include decisions without a single completed tour step.
+    // The exception is the mortgage's empty first step, mounted on Welcome itself.
+    const first = demoById(demo)?.tour;
+    const frontDoor = first?.app === APP && saved?.stepId === first.step && !saved.done.length;
+    if (saved && !frontDoor) {
       window.location.assign(href);
       return;
     }

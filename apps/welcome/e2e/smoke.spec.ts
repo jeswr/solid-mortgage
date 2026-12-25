@@ -465,6 +465,21 @@ test("a question in the same demo keeps the answer the visitor gave", async ({ p
   expect((await podRequest(page, "rosa", "rosa/policies/m2")).status).toBe(404);
 });
 
+test("a question keeps a refusal made without a tour", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/wallet/health/requests");
+  await page.getByRole("button", { name: /^Decline Corner/ }).click();
+  await expect(page.getByTestId("med-declined")).toContainText("Corner Dispensary");
+  await page.goto("./watch/medication-handover");
+  await page.getByRole("link", { name: /the pharmacist's check/ }).click();
+  const earlier = page.locator("solid-lens").getByRole("button", { name: "Do them for me" });
+  await earlier.click();
+  await expect(earlier).toHaveCount(0, { timeout: 60_000 });
+  expect((await podRequest(page, "rosa", "rosa/policies/m2")).status).toBe(404);
+  await expect(page.getByTestId("med-declined")).toContainText("Corner Dispensary");
+});
+
 test("the self-hosted font loads from the app's own origin", async ({ page }) => {
   const fontRequests: string[] = [];
   page.on("request", (request) => {

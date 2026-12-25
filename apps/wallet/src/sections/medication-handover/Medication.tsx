@@ -360,8 +360,21 @@ interface RequestsData {
   changes: { record: ProvenanceRecord; stopped: boolean }[];
 }
 
+/** Who may be given access here, in the order they are asked about. */
+const ASKED = ["M2", "M3", "M4"] as const;
+type AskedCode = (typeof ASKED)[number];
+const DECISION_TIME = "14:30";
+
+async function endStay(world: World): Promise<void> {
+  const day = Math.max(world.day, DAY.discharge);
+  await expireMedGrants({ ...world, day }, DECISION_TIME);
+}
+
 async function loadRequests(world: World): Promise<RequestsData> {
   await prepared(world);
+  // A reload can interrupt the last refusal between remembering it and ending the stay.
+  // The expiration check is safe to repeat and requires a signed discharge summary.
+  if (ASKED.every(wasDeclined)) await endStay(world);
   const grants = await medGrants(world);
   const active = new Set(grants.filter((g) => g.state === "active").map((g) => g.code));
   const requests = await pendingRequests(world);
@@ -437,11 +450,6 @@ function NowShared({ grants }: { grants: readonly GrantRecord[] }) {
   );
 }
 
-/** Who may be given access here, in the order they are asked about. */
-const ASKED = ["M2", "M3", "M4"] as const;
-type AskedCode = (typeof ASKED)[number];
-const DECISION_TIME = "14:30";
-
 /** What a no means for the one who gets it. */
 const WITHOUT: Readonly<Record<AskedCode, string>> = {
   M2: "It cannot see your list, or check it before it gives you your medicines.",
@@ -498,10 +506,7 @@ export function MedRequests() {
     if (refused.length + 1 < ASKED.length) return;
     // The last no takes place at the same time as approval. The hospital's access
     // for the stay still ends, even though nobody else gets access.
-    go("declined", async (world) => {
-      const day = Math.max(world.day, DAY.discharge);
-      await expireMedGrants({ ...world, day }, DECISION_TIME);
-    });
+    go("declined", endStay);
   };
   const approve = (codes: readonly MedCode[]) =>
     go("approved", async (world) => {

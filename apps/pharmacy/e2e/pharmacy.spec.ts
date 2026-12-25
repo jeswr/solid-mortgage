@@ -148,6 +148,33 @@ test("steps 4 and 7 from their tour buttons, then the refusal after Rosa changes
   await expectAccessible(page, OUTSIDE_LENS);
 });
 
+test("a reload during Rosa's last refusal still ends the hospital stay", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/wallet/health/requests?tour=medication-handover&step=grants");
+  const lens = page.locator("solid-lens");
+  const earlier = lens.getByRole("button", { name: "Do them for me" });
+  await earlier.click();
+  await expect(earlier).toHaveCount(0, { timeout: 60_000 });
+  await page.getByRole("button", { name: /^Decline Corner/ }).click();
+  await page.getByRole("button", { name: /^Decline Larch/ }).click();
+  // Reload in the same task, after the choice but before its asynchronous writes can finish.
+  const last = page.getByRole("button", { name: /^Decline Alex$/ });
+  await Promise.all([
+    page.waitForEvent("load"),
+    last.evaluate((button: HTMLButtonElement) => {
+      button.click();
+      location.reload();
+    }),
+  ]);
+  await expect(page.getByTestId("med-private")).toBeVisible({ timeout: 60_000 });
+  await expect(lens).toHaveAttribute("ended", "");
+  expect((await readAs(page, "rosa", "rosa/consents/m1-expired")).status).toBe(200);
+  expect((await readAs(page, "hospital", "rosa/medications/lisinopril")).status).toBe(403);
+  for (const code of ["m2", "m3", "m4"])
+    expect((await readAs(page, "rosa", `rosa/policies/${code}`)).status, code).toBe(404);
+});
+
 // She could only approve all of them, or leave.
 test("Rosa can decline the pharmacy, the practice and her son, and approve one later", async ({
   page,
