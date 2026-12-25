@@ -2,7 +2,9 @@
 /** The figures a lender will add up: each breakdown has to come to the total shown beside it. */
 import { describe, expect, test } from "vitest";
 import {
+  APPRAISAL,
   CLOSING_COSTS,
+  COMPARABLES,
   COPPERFIELD_QUOTE,
   CREDIT,
   ESCROW,
@@ -21,6 +23,13 @@ const payment = (principal: number, ratePercent: number, months: number) => {
 };
 
 describe("the mortgage's figures", () => {
+  test("the appraiser’s three comparable sales bracket the appraised value", () => {
+    expect(COMPARABLES).toHaveLength(3);
+    const prices = COMPARABLES.map((sale) => sale.priceUsd);
+    expect(Math.min(...prices)).toBeLessThan(APPRAISAL.appraisedValueUsd);
+    expect(Math.max(...prices)).toBeGreaterThan(APPRAISAL.appraisedValueUsd);
+  });
+
   test("closing costs and cash to close add up", () => {
     expect(total(CLOSING_COSTS)).toBe(LOAN.closingCostsUsd);
     expect(LOAN.downPaymentUsd + LOAN.closingCostsUsd - LOAN.earnestMoneyDepositUsd).toBe(

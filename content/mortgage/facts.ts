@@ -194,6 +194,13 @@ export const APPRAISAL = {
   orderNumber: "PV-7731",
 } as const;
 
+/** Comparable sales on the appraiser's worksheet. Not stored in any pod. */
+export const COMPARABLES = [
+  { address: "9 Larch Lane", area: 1790, priceUsd: 419_500, sold: "4 months ago" },
+  { address: "31 Meadow Court", area: 1920, priceUsd: 436_000, sold: "2 months ago" },
+  { address: "112 Fenwick Street", area: 1880, priceUsd: 427_250, sold: "5 weeks ago" },
+] as const;
+
 export const TITLE_FILE = {
   commitmentNumber: "STE-2026-0417",
   exceptions: [

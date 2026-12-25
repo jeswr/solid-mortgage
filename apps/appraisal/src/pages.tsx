@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /** Plumbline's screens: the order board, the order detail, the field app and review. */
 
-import { APPRAISAL, DAY, FIGURE_TAG } from "@mortgage/content/mortgage/facts";
+import { APPRAISAL, COMPARABLES, DAY, FIGURE_TAG } from "@mortgage/content/mortgage/facts";
 import { ORGS } from "@mortgage/content/orgs";
 import { MORT } from "@mortgage/data-model";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
@@ -234,13 +234,6 @@ export function OrderDetail() {
   );
 }
 
-/** Comparable sales on the appraiser's worksheet. Not stored in any pod. */
-const COMPARABLES = [
-  { address: "9 Larch Lane", area: 1790, price: 419_500, sold: "4 months ago" },
-  { address: "31 Meadow Court", area: 1920, price: 436_000, sold: "2 months ago" },
-  { address: "112 Fenwick Street", area: 1880, price: 427_250, sold: "5 weeks ago" },
-] as const;
-
 export function Field() {
   useEffect(() => applyDocumentMeta(org, "Field app"), []);
   const desk = useDesk();
@@ -346,7 +339,7 @@ export function Field() {
                     <li key={comp.address}>
                       <strong>{comp.address}</strong>
                       <span>
-                        {usd(comp.price)} · {comp.area.toLocaleString("en-US")} sq ft · sold{" "}
+                        {usd(comp.priceUsd)} · {comp.area.toLocaleString("en-US")} sq ft · sold{" "}
                         {comp.sold}
                       </span>
                     </li>

@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { APPRAISAL, COMPARABLES } from "@mortgage/content/mortgage/facts";
 import { expect, test } from "@playwright/test";
 import {
   catchUp,
@@ -53,6 +54,13 @@ test("step 13: the appraiser reads two documents, then submits the signed report
   // The field app shows the property as read from Alex's pod under G5.
   await page.getByRole("link", { exact: true, name: "Field" }).click();
   await expect(page.getByText("14 Larch Lane").first()).toBeVisible();
+  const sales = page.getByRole("region", { name: "Comparables" }).getByRole("listitem");
+  await expect(sales).toHaveCount(COMPARABLES.length);
+  for (const sale of COMPARABLES) {
+    await expect(sales.filter({ hasText: sale.address })).toContainText(
+      `$${sale.priceUsd.toLocaleString("en-US")}`,
+    );
+  }
   const submit = page.locator('[data-tour="appraisal-submit-report"]');
   await expect(submit).toBeEnabled();
   await expectAccessible(page, OUTSIDE_LENS);
@@ -68,7 +76,7 @@ test("step 13: the appraiser reads two documents, then submits the signed report
   // The pods, read back as their owners.
   const report = await readAs(page, "appraisal", "appraisal/orders/PV-7731/appraisal");
   expect(report.status).toBe(200);
-  expect(report.body).toContain("428000");
+  expect(report.body).toContain(String(APPRAISAL.appraisedValueUsd));
   expect((await readAs(page, "alex", "alex/mortgage/juniper/appraisal")).status).toBe(200);
   // G5's end evidence is in Alex's pod; the wallet (another app) applies the expiry.
   expect((await readAs(page, "appraisal", "alex/mortgage/juniper/appraisal")).status).toBe(403);
