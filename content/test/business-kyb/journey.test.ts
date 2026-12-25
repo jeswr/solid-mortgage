@@ -82,6 +82,13 @@ beforeAll(async () => {
   h = await createHarness();
 }, 180_000);
 
+test("the wallet and catch-up can open the same empty company vault at once", async () => {
+  const cold = await createHarness();
+  const [held] = await Promise.all([openVault(cold.world()), STEPS.prepare(cold.world())]);
+  expect(held).toEqual({});
+  expect(await STEPS.prepare(cold.world())).toBe(false);
+}, 60_000);
+
 describe("business KYB, step by step", () => {
   test("1. Northwind's pod starts with an empty credentials drawer", async () => {
     const start = h.log.length;

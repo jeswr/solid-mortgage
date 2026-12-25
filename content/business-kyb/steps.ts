@@ -20,9 +20,9 @@ import {
   issueIdentity,
   issueOfficers,
   issueOwnership,
+  prepareBusinessKyb,
   recordSale,
 } from "./journey.js";
-import { prepareBusinessKyb } from "./register.js";
 
 const state = async (world: World, code: KybGrantCode) =>
   (await kybGrantRecords(world)).find((record) => record.code === code)?.state;
