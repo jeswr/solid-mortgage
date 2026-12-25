@@ -30,7 +30,7 @@ import {
 } from "../explain.ts";
 import { type GrantItem, holderRoot, readGrants, readWithdrawal } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
-import { useClosingRecap } from "../tour-link.ts";
+import { useClosingRecap, useTourStep } from "../tour-link.ts";
 import { ConsentCard } from "./Requests.tsx";
 
 const isGrantCode = (code: string): code is GrantCode =>
@@ -165,7 +165,9 @@ function GrantCard({
       <div className="card-head">
         <OrgBadge webid={agreement.assigneeIri} />
         <div>
-          <h2 id={headingId}>{who}</h2>
+          <h2 id={headingId} tabIndex={isJuniper ? -1 : undefined}>
+            {who}
+          </h2>
           <p className="muted">{agreement.name}</p>
         </div>
         <span className={`state state-${record.state}`}>{explainGrantState(record.state)}</span>
@@ -226,6 +228,7 @@ function GrantCard({
             type="button"
             className="button revoke"
             data-tour={isJuniper ? "wallet-revoke-juniper" : undefined}
+            data-tour-inline-hint={isJuniper ? "" : undefined}
             disabled={busy}
             onClick={revoke}
           >
@@ -315,6 +318,8 @@ export function Sharing() {
       : grant,
   );
   const active = items.filter((grant) => grant.record.state === "active");
+  const reviewJuniper =
+    useTourStep() === "revoke-juniper" && active.some(({ record }) => record.code === "G4");
   const servicing = items.find((grant) => grant.record.code === "G8");
   const ended = items.filter((grant) => grant.record.state !== "active");
   const card = (grant: GrantItem) => (
@@ -356,7 +361,13 @@ export function Sharing() {
           </p>
         </section>
       ) : null}
-      <p className="lede">Who can use what in your data vault, and until when.</p>
+      {reviewJuniper ? (
+        <a className="button ghost wide" href="#grant-G4">
+          Review Juniper’s access
+        </a>
+      ) : (
+        <p className="lede">Who can use what in your data vault, and until when.</p>
+      )}
       {review ? (
         <Review
           key={review}

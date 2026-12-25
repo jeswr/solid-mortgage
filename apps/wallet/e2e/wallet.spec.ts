@@ -781,8 +781,35 @@ test("the short tour keeps a closing recap in sight on the phone and leaves auto
   await expect(recap).toContainText("sold the loan to Castellan");
   await expect(recap).toContainText("Marigold");
   await expect(recap).toContainText("Autopay stayed off");
+  const autopay = page.getByRole("region", { name: "Autopay with Marigold" });
+  const manual = autopay.getByRole("button", { name: "Pay manually" });
+  await expect(manual).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Wallet" });
+  const tabTop = await nav.evaluate((el) => el.getBoundingClientRect().top);
+  // A floating tour hint previously intercepted the choice just above the wallet tabs.
+  await manual.evaluate((el, edge) => {
+    window.scrollBy(0, el.getBoundingClientRect().bottom - edge + 10);
+  }, tabTop);
+  await expect.soft(page.locator("[data-tour-hint] button")).toBeHidden({ timeout: 1500 });
+  expect
+    .soft(
+      await manual.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      }),
+    )
+    .toBe(true);
+  const link = page.getByRole("link", { name: "Review Juniper’s access" });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(link).toBeVisible({ timeout: 3000 });
+  await link.click();
+  await expect(page.locator("#grant-G4")).toBeFocused();
+  await expect(page.locator("#grant-G4")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('[data-tour="wallet-revoke-juniper"]')).toBeEnabled();
   const harness = await openHarness(context);
+  expect(await harness.status("lender", "alex", "credentials/assets")).toBe(200);
   expect(await harness.status("alex", "alex", "banking/payment-mandate")).toBe(404);
+  await page.goBack();
   await page.reload();
   await expect(recap).toBeInViewport({ ratio: 1 });
   await page.setViewportSize({ width: 1440, height: 900 });

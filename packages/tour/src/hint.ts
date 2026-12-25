@@ -65,7 +65,11 @@ export function targetHint(
     // A pinned app menu also covers the page. Keep the hint and its destination above it.
     const menu = el && doc.querySelector("[data-tour-footer]")?.getBoundingClientRect();
     const edge = Math.min(view.innerHeight - bottom, menu && menu.top > 0 ? menu.top : Infinity);
-    const where = el ? whereIs(el.getBoundingClientRect(), edge) : undefined;
+    // Some screens already link to the action so a floating hint won't cover another choice.
+    const where =
+      el && !el.hasAttribute("data-tour-inline-hint")
+        ? whereIs(el.getBoundingClientRect(), edge)
+        : undefined;
     pill.hidden = where === undefined;
     if (where !== undefined) {
       const text = `This step's button is ${where} ${where === "below" ? "↓" : "↑"}`;

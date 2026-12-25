@@ -639,6 +639,11 @@ code {
   color: var(--coral-ink);
 }
 
+/* Keep the full grant heading and its badge in view when following the review link. */
+.grant h2 {
+  scroll-margin-block-start: 2rem;
+}
+
 .card.grant.state-revoked {
   border-left: 6px solid var(--coral);
 }
