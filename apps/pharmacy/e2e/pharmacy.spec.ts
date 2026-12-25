@@ -152,6 +152,16 @@ test("Rosa can decline the pharmacy, the practice and her son, and approve one l
     await page.getByRole("button", { name: who }).click();
   await expect(page.getByTestId("med-declined").getByRole("listitem")).toHaveCount(3);
   await expect(page.locator('[data-tour="wallet-med-approve"]')).toHaveCount(0);
+  const end = page.locator("solid-lens[ended]");
+  await expect(
+    end.getByText("Rosa declined all three requests", { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
+  await expect(end.getByRole("link", { name: "All demos" })).toBeVisible();
+  await expect(page.getByTestId("med-private")).toContainText("No new access");
+  await expect(page.getByTestId("med-approved")).toHaveCount(0);
+  await expect(page.locator('solid-lens [data-bar="act"]')).toHaveCount(0);
+  expect((await readAs(page, "rosa", "rosa/consents/m1-expired")).status).toBe(200);
+  expect((await readAs(page, "hospital", "rosa/medications/lisinopril")).status).toBe(403);
   for (const code of ["m2", "m3", "m4"])
     expect((await readAs(page, "rosa", `rosa/policies/${code}`)).status, code).toBe(404);
   await expectAccessible(page, OUTSIDE_LENS);
@@ -161,8 +171,11 @@ test("Rosa can decline the pharmacy, the practice and her son, and approve one l
   await page.reload();
   const declined = page.getByTestId("med-declined");
   await expect(declined.getByRole("listitem")).toHaveCount(3, { timeout: 60_000 });
+  await expect(end).toHaveAttribute("ended", "");
   await declined.getByRole("button", { name: /^Approve Larch/ }).click();
   await expect(page.getByTestId("med-approved")).toContainText("Larch Lane", { timeout: 60_000 });
+  await expect(page.getByTestId("med-private")).toHaveCount(0);
+  await expect(page.locator("solid-lens")).not.toContainText("Rosa declined all three requests");
   await expect(declined.getByRole("listitem")).toHaveCount(2);
   expect((await readAs(page, "clinic", "rosa/medications/lisinopril")).status).toBe(200);
   expect((await readAs(page, "pharmacy", "rosa/medications/lisinopril")).status).toBe(403);

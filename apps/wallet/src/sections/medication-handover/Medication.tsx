@@ -24,6 +24,7 @@ import type {
 } from "@mortgage/content/medication-handover/fhir";
 import {
   approveMedGrants,
+  expireMedGrants,
   type GrantRecord,
   isMedCode,
   M1_UNTIL_LABEL,
@@ -50,6 +51,7 @@ import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import { HOLDERS } from "@mortgage/demo-kit/holders";
 import type { OrgSlug } from "@mortgage/demo-kit/registry";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
@@ -57,6 +59,7 @@ import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet } from "../../runtime.tsx";
+import { endOnDecision, useTourStep } from "../../tour-link.ts";
 
 const journey = () => import("@mortgage/content/medication-handover/journey");
 
@@ -437,6 +440,7 @@ function NowShared({ grants }: { grants: readonly GrantRecord[] }) {
 /** Who may be given access here, in the order they are asked about. */
 const ASKED = ["M2", "M3", "M4"] as const;
 type AskedCode = (typeof ASKED)[number];
+const DECISION_TIME = "14:30";
 
 /** What a no means for the one who gets it. */
 const WITHOUT: Readonly<Record<AskedCode, string>> = {
@@ -444,6 +448,11 @@ const WITHOUT: Readonly<Record<AskedCode, string>> = {
   M3: "It cannot see your list, or what the hospital changed.",
   M4: "He cannot see your list.",
 };
+
+const END_LINKS = [
+  { href: appUrl("welcome"), label: "All demos" },
+  { href: appUrl("welcome", "watch/medication-handover"), label: "Watch the full handover" },
+];
 
 /** Step 3: answer the pharmacy's and the practice's requests, and add Alex as carer. */
 export function MedRequests() {
@@ -453,13 +462,8 @@ export function MedRequests() {
   );
   const { go, state } = useRun();
   const [declined, setDeclined] = useState<readonly string[]>(() => ASKED.filter(wasDeclined));
-  if (holder !== MEDICATION_HOLDER.id) {
-    return (
-      <Screen title="Requests" page="Health requests" back={BACK}>
-        <NotThisHolder who="rosa" />
-      </Screen>
-    );
-  }
+  const step = useTourStep();
+  const resume = useRef<(() => Promise<void>) | undefined>(undefined);
   const active = (code: MedCode) =>
     data?.grants.some((g) => g.code === code && g.state === "active") ?? false;
   const open = ASKED.filter(
@@ -467,15 +471,45 @@ export function MedRequests() {
   );
   const waiting = open.filter((code) => !declined.includes(code));
   const refused = open.filter((code) => declined.includes(code));
+  const allDeclined = refused.length === ASKED.length;
+  const answered = ASKED.every((code) => active(code) || refused.includes(code));
+  // The rest of the guided example depends on all three permissions. A refusal is a valid
+  // stopping point, including on reload. The wallet still offers each individual choice.
+  useEffect(() => {
+    if (step !== "grants" || !answered || !refused.length || state.running) return;
+    resume.current = endOnDecision({
+      title: allDeclined ? "Rosa declined all three requests" : "Rosa limited who can see her list",
+      body: allDeclined
+        ? "The pharmacy, the practice and Alex have no access. Rosa can still change her mind."
+        : "Only the people Rosa approved can see her list. The full handover needs all three permissions.",
+      links: END_LINKS,
+    });
+  }, [step, answered, allDeclined, refused.length, state.running]);
+  if (holder !== MEDICATION_HOLDER.id) {
+    return (
+      <Screen title="Requests" page="Health requests" back={BACK}>
+        <NotThisHolder who="rosa" />
+      </Screen>
+    );
+  }
   const decline = (code: AskedCode) => {
     rememberDeclined(code);
     setDeclined((before) => [...before, code]);
+    if (refused.length + 1 < ASKED.length) return;
+    // The last no takes place at the same time as approval. The hospital's access
+    // for the stay still ends, even though nobody else gets access.
+    go("declined", async (world) => {
+      const day = Math.max(world.day, DAY.discharge);
+      await expireMedGrants({ ...world, day }, DECISION_TIME);
+    });
   };
   const approve = (codes: readonly MedCode[]) =>
     go("approved", async (world) => {
+      await resume.current?.();
+      resume.current = undefined;
       // Not before the discharge, whatever the clock says: that is what these requests follow.
       const day = Math.max(world.day, DAY.discharge);
-      await approveMedGrants({ ...world, day }, codes, "14:30");
+      await approveMedGrants({ ...world, day }, codes, DECISION_TIME);
       takeBackDeclined(codes);
       setDeclined((before) =>
         before.filter((code) => !(codes as readonly string[]).includes(code)),
@@ -488,6 +522,16 @@ export function MedRequests() {
       {data === undefined && error === undefined ? <Loading what="your requests" /> : null}
       {data !== undefined && waiting.length === 0 && ASKED.some(active) ? (
         <NowShared grants={data.grants} />
+      ) : null}
+      {data !== undefined && allDeclined ? (
+        <section className="notice" role="status" data-testid="med-private">
+          <strong>No new access</strong>
+          <p>
+            The pharmacy, the practice and Alex can’t read your list. You can change any answer
+            below.
+          </p>
+          <Link href="/health/sharing">See who has access</Link>
+        </section>
       ) : null}
       {data !== undefined ? <HospitalChanges changes={data.changes} /> : null}
       {data !== undefined && waiting.length > 0 ? (

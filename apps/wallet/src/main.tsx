@@ -125,9 +125,9 @@ async function start(): Promise<void> {
     ...demo,
     registry: ORGS,
     runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-  }).then(async ({ tour }) => {
+  }).then(async ({ tour, lens }) => {
     if (tour === undefined) return;
-    linkTour(tour);
+    linkTour(tour, lens);
     // In the guided tour the wallet acts on the day of the step the visitor is on.
     const follow = async () => {
       const day = tour.mode === "free" ? undefined : tour.current?.clock?.day;

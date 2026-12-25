@@ -154,4 +154,23 @@ test("going back to Rosa's first step preserves a refusal during catch-up", asyn
   await expect(page.getByTestId("med-declined")).toContainText("Corner Dispensary");
   for (const code of ["m2", "m3", "m4"])
     expect((await readAs(page, "rosa", `rosa/policies/${code}`)).status, code).toBe(404);
+
+  // Approving the two remaining requests still leaves the pharmacy outside.
+  await page.locator('[data-tour="wallet-med-approve"]').click();
+  const lens = page.locator("solid-lens");
+  await expect(lens).toHaveAttribute("ended", "");
+  await expect(lens).toContainText("Rosa limited who can see her list");
+  expect((await rosa(page, "policies/m2")).status).toBe(404);
+  for (const code of ["m3", "m4"]) expect((await rosa(page, `policies/${code}`)).status).toBe(200);
+
+  // Rosa can explicitly change her mind and finish the guided example.
+  await page
+    .getByTestId("med-declined")
+    .getByRole("button", { name: /^Approve Corner/ })
+    .click();
+  await expect(page.getByTestId("med-approved")).toContainText("Corner Dispensary");
+  await expect(page.getByTestId("med-declined")).toHaveCount(0);
+  await expect(lens).not.toHaveAttribute("ended", "");
+  await lens.locator('[data-lens="next"]').click();
+  await expect(page.getByTestId("line-atorvastatin")).toBeVisible();
 });

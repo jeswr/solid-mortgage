@@ -4,20 +4,39 @@
  * "Do it for me" after a hand-off stand-in (Requests.tsx). main.tsx links the engine once
  * `mountDemo` has mounted it; until then, and outside the guided tour, there is no step.
  */
+import type { LensEnd, SolidLens } from "@mortgage/lens";
 import type { TourEngine } from "@mortgage/tour";
 import { useSyncExternalStore } from "react";
 
 let engine: TourEngine | undefined;
+let lens: SolidLens | undefined;
 const listeners = new Set<() => void>();
 const notify = () => {
   for (const listener of listeners) listener();
 };
 
-export function linkTour(tour: TourEngine): void {
+export function linkTour(tour: TourEngine, view: SolidLens): void {
   engine?.removeEventListener("change", notify);
   engine = tour;
+  lens = view;
   tour.addEventListener("change", notify);
   notify();
+}
+
+/**
+ * A decision can end the story without completing the action it declined. Keep the real done
+ * set, just as Finish does. Only an explicit change of answer should resume this step.
+ */
+export function endOnDecision(end: LensEnd): (() => Promise<void>) | undefined {
+  const tour = engine;
+  const view = lens;
+  if (!tour || !view || tour.mode !== "guided") return;
+  const step = tour.current;
+  view.setEnd(end);
+  void tour.setMode("free").then(() => view.focusEnd());
+  return async () => {
+    if (tour.current === step && tour.mode === "free") await tour.setMode("guided");
+  };
 }
 
 /** The id of the step the visitor is on, in guided or present mode; otherwise undefined. */
