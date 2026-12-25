@@ -761,7 +761,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-approve-g8" },
     app: "wallet",
-    body: "Marigold now collects Alex's payments. The transfer needed no consent. Marigold reads three things: contact details, the insurance evidence and a payment instruction. It gets one drawer for its own notices. Alex approves and sets up the monthly payment. Press Approve.",
+    body: "Marigold now collects payments. Choose whether to share contact details and proof of insurance. Autopay needs a separate yes in Sharing.",
     chapter: "6 After closing",
     clock: { day: DAY.servicingTransfer },
     done: { event: put("alex", "/mortgage/servicing/transfer-notice") },
@@ -769,10 +769,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       post("servicer"),
       post("alex"),
       put("alex", "/consents/g8-given"),
-      put("alex", "/banking/payment-mandate"),
       read("alex", "/profile/contact"),
       read("alex", "/insurance/evidence-of-insurance"),
-      read("alex", "/banking/payment-mandate"),
       put("alex", "/mortgage/servicing/transfer-notice"),
       put("alex", "/mortgage/servicing/escrow-statement"),
       note("org-to-org", "lender"),
@@ -781,10 +779,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     lens: {
       chips: [
         { kind: "grant", label: "Marigold may read" },
-        { kind: "pod read", label: "Three resources" },
+        { kind: "pod read", label: "Contact details and insurance" },
         { kind: "pod write", label: "Transfer notice and escrow statement" },
       ],
-      headline: "The new servicer reads three things, and has one drawer for its notices",
+      headline: "Marigold can deliver notices. Only Alex can turn on autopay.",
       notShared: ["Income", "Assets", "Credit", "Identity", "The loan application"],
     },
     mode: "interactive",
@@ -794,7 +792,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       source: "C20",
       stage: "Servicing transfer",
     },
-    title: "A new servicer, three things asked",
+    title: "Share with Marigold?",
   },
   {
     action: { label: "Revoke", target: "wallet-revoke-juniper" },

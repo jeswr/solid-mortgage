@@ -73,7 +73,7 @@ export function mortgageLens(): MortgageLensOptions {
     grants,
     labels: { ...MORTGAGE_LABELS },
     // Access requests, agreements and consent records are bookkeeping, not documents. So is the
-    // autopay mandate Alex sets up for Marigold (banking/payment-mandate, step 21): an instruction
+    // optional autopay mandate for Marigold (banking/payment-mandate): an instruction
     // she gives, like a consent, not a document she uploads. design.md c.5 counts uploads by the
     // borrower as zero, and the video says "No documents uploaded" over that total.
     recordDrawers: ["/inbox/", "/policies/", "/consents/", "/banking/"],

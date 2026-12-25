@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import { Link } from "wouter";
 import { Screen } from "../App.tsx";
+import { Autopay } from "../components/Autopay.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../components/ui.tsx";
 import {
@@ -53,7 +54,7 @@ function consequence(code: string, day: number): string | undefined {
     case "G7":
       return "If you end this, your policy does not change, but new papers about it cannot be delivered here.";
     case "G8":
-      return "If you end this, you still owe your payments. Marigold will ask for what it needs another way. Cancel autopay separately.";
+      return "Ending access does not change your loan. If you use autopay, cancel it separately under Autopay with Marigold.";
     default:
       return undefined;
   }
@@ -245,6 +246,7 @@ export function Sharing() {
       : grant,
   );
   const active = items.filter((grant) => grant.record.state === "active");
+  const servicing = items.find((grant) => grant.record.code === "G8");
   const ended = items.filter((grant) => grant.record.state !== "active");
   const card = (grant: GrantItem) => (
     <GrantCard
@@ -275,6 +277,7 @@ export function Sharing() {
         <Loading what="your sharing" />
       ) : null}
       {grants.data?.length === 0 ? <Empty>You are not sharing anything yet.</Empty> : null}
+      {servicing ? <Autopay sharing={servicing.record.state === "active"} /> : null}
       {active.length > 0 ? <h2 className="section-title">Sharing now</h2> : null}
       {active.map(card)}
       {ended.length > 0 ? <h2 className="section-title">Ended</h2> : null}

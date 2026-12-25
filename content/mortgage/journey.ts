@@ -56,6 +56,7 @@ import { DataFactory } from "n3";
 import {
   ACCOUNTS,
   APPRAISAL,
+  AUTOPAY,
   BORROWER,
   CREDIT,
   DAY,
@@ -114,6 +115,7 @@ import {
   putResource,
   readDataset,
   readText,
+  remove,
   statusOf,
   type World,
   webid,
@@ -1493,31 +1495,35 @@ export const requestServicerAccess = async (world: World): Promise<string> => {
   return requestAccess(world, "G8", "10:00");
 };
 
-/**
- * Step 21, second half, after Alex approved G8 in the wallet: Alex sets up autopay, Marigold
- * reads what G8 gives it and writes its welcome notice and escrow statement. Safe to call again
- * while G8 is active: every write replaces the same resource.
- */
-export const completeServicerConnection = async (world: World): Promise<void> => {
+/** Only the wallet's separate autopay button can issue this instruction. No journey beat does. */
+export const turnOnAutopay = async (world: World): Promise<void> => {
   await requireActive(world, "G8");
   await putResource(
     world.fetchAs("alex"),
     buildPaymentMandate({
-      accountLast4: ACCOUNTS[0].accountLast4,
+      accountLast4: AUTOPAY.account.accountLast4,
       amountUsd: LOAN.estimatedTotalMonthlyPaymentUsd,
-      bankName: ACCOUNTS[0].providerName,
+      bankName: AUTOPAY.account.providerName,
       creator: webid(world, "alex"),
-      debitDayOfMonth: 1,
-      iri: alexUrl(world, "banking/payment-mandate"),
-      issued: at(world, "10:03"),
+      debitDayOfMonth: AUTOPAY.debitDayOfMonth,
+      iri: alexUrl(world, AUTOPAY.path),
+      issued: at(world, "10:15"),
       loanNumber: LOAN.loanNumber,
       payee: webid(world, "servicer"),
     }),
   );
+};
+
+/** The instruction belongs to Alex. It can be removed even after sharing has ended. */
+export const cancelAutopay = (world: World): Promise<void> =>
+  remove(world.fetchAs("alex"), alexUrl(world, AUTOPAY.path));
+
+/** After Alex approves sharing, deliver the notices. Retrying never changes autopay. */
+export const completeServicerConnection = async (world: World): Promise<void> => {
+  await requireActive(world, "G8");
   const servicer = world.fetchAs("servicer");
   await readDataset(servicer, alexUrl(world, "profile/contact"));
   await readText(servicer, alexUrl(world, CREDENTIALS["evidence-of-insurance"].path));
-  await readDataset(servicer, alexUrl(world, "banking/payment-mandate"));
   await putResource(
     servicer,
     buildLoanTransferNotice({
@@ -1556,7 +1562,7 @@ export const completeServicerConnection = async (world: World): Promise<void> =>
   );
 };
 
-/** Step 21 in one call: the new servicer asks for three things; Alex approves and sets up autopay. */
+/** The short tour runs the connection, never a payment authorization. */
 export const connectServicer = async (world: World): Promise<void> => {
   await approveRequest(world, await requestServicerAccess(world), "10:02");
   await completeServicerConnection(world);

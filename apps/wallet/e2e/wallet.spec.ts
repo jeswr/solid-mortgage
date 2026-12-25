@@ -6,9 +6,11 @@
  * about access is a request the pod server answered: nothing is mocked.
  */
 import AxeBuilder from "@axe-core/playwright";
+import { ACCOUNTS, DAY, LOAN } from "@mortgage/content/mortgage/facts";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { CRS_G1 } from "../../../packages/vc-kit/src/zk/crs-pins.ts";
 import { keepToOrigin } from "../../../test-support/origin-guard.ts";
+import { usd } from "../src/explain.ts";
 
 type Owner =
   | "alex"
@@ -332,6 +334,11 @@ test("step 7: Juniper's request explained, approved, enforced, and the visitor s
   await expect(card).toContainText("may read");
   await expect(card).toContainText("Castellan Housing Finance may read");
   await expect(card).toContainText(/Until \w+ \d+, \d{4}, or when you end it/);
+  const credit = card.locator(".answer").getByText(/full credit report from Quillon Credit Bureau/);
+  await expect(credit).toBeInViewport();
+  await expect(
+    card.getByRole("button", { name: "Approve", exact: true }),
+  ).toHaveAccessibleDescription(/credit check/i);
   await page.locator('[data-tour="wallet-approve-g4"]').click();
   await page.waitForURL(/\/lender\/application$/);
   expect(await harness.status("alex", "alex", "policies/g4")).toBe(200);
@@ -484,7 +491,7 @@ test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Jun
   const harness = await openHarness(context);
   await harness.beats(UP_TO_SERVICING);
   expect(await harness.status("lender", "alex", "credentials/assets")).toBe(200);
-  const request = await harness.request("G8", 71);
+  const request = await harness.request("G8", DAY.servicingTransfer);
 
   // Step 21, in the guided tour (day 71).
   await page.goto(
@@ -495,13 +502,18 @@ test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Jun
   // agents catch up on every inbox message, and pod reads queue behind them for a while.
   await expect(card).toContainText("Contact details", { timeout: 90_000 });
   await expect(card).toContainText("Autopay instruction");
-  // Approving used to set up autopay without the request saying so.
-  await expect(card).toContainText("You set up autopay: $2,659.03 on the 1st of each month");
+  // Seeing the terms or approving data sharing never authorizes a payment.
+  await expect(card).toContainText("Autopay is a separate choice");
+  await expect(card).toContainText(
+    `${usd(LOAN.estimatedTotalMonthlyPaymentUsd)} on the 1st of each month`,
+  );
+  await expect(card).toContainText(ACCOUNTS[0].accountLast4);
   await page.locator('[data-tour="wallet-approve-g8"]').click();
   await expect(page.getByRole("status").filter({ hasText: "Shared" })).toBeVisible({
     timeout: 90_000,
   });
   expect(await harness.status("alex", "alex", "consents/g8-given")).toBe(200);
+  expect(await harness.status("alex", "alex", "banking/payment-mandate")).toBe(404);
   expect(await harness.status("servicer", "alex", "profile/contact")).toBe(200);
   expect(await harness.status("servicer", "alex", "credentials/assets")).toBe(403);
 

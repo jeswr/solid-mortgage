@@ -202,7 +202,7 @@ export const GRANTS: Readonly<Record<GrantCode, GrantSpec>> = Object.freeze({
   G8: {
     code: "G8",
     description:
-      "Service the loan: contact details, proof of insurance and the autopay instruction",
+      "Service the loan using contact details, proof of insurance and any autopay instruction you choose to give",
     end: { event: MORT.GrantEnd_ServicingEnds },
     endLabel: "Lasts while Marigold services the loan",
     name: "Loan servicing",

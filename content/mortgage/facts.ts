@@ -60,6 +60,13 @@ export const ACCOUNTS = [
   { accountLast4: "7730", balanceUsd: 96_250, providerName: "Alder Bank" },
 ] as const;
 
+/** Proposed terms only. The instruction exists only after Alex chooses autopay. */
+export const AUTOPAY = {
+  account: ACCOUNTS[0],
+  debitDayOfMonth: 1,
+  path: "banking/payment-mandate",
+} as const;
+
 export const CREDIT = {
   /** The score in the consumer's own credit summary. The other hidden value in the proof. */
   consumerSummaryScore: 742,

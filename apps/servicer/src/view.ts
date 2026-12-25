@@ -1,5 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 /** Pure view logic for Marigold's portal: no React, no requests. */
+import { AUTOPAY } from "@mortgage/content/mortgage/facts";
 import { GRANTS } from "@mortgage/content/mortgage/grants";
 import type { EscrowAccountStatement, PaymentMandate } from "@mortgage/data-model";
 import { appUrl } from "@mortgage/demo-kit/urls";
@@ -16,7 +17,7 @@ export const TABS = [
 export const TRANSFER_NOTICE_PATH = "mortgage/servicing/transfer-notice";
 export const ESCROW_PATH = "mortgage/servicing/escrow-statement";
 export const CONTACT_PATH = "profile/contact";
-export const MANDATE_PATH = "banking/payment-mandate";
+export const MANDATE_PATH = AUTOPAY.path;
 export const EVIDENCE_PATH = "insurance/evidence-of-insurance";
 /** Juniper's own notice that servicing will move (step 20, second beat). */
 export const JUNIPER_NOTICE_PATH = "mortgage/juniper/servicing-transfer-notice";

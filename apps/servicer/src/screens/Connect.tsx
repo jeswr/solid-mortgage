@@ -5,6 +5,7 @@ import {
   requestServicerAccess,
 } from "@mortgage/content/mortgage/journey";
 import { statusOf } from "@mortgage/content/mortgage/world";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { podFetch } from "@mortgage/pod-runtime";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
@@ -30,7 +31,7 @@ function NotAskedCheck() {
   }, []);
   return (
     <section className="panel" aria-labelledby="check-heading">
-      <h2 id="check-heading">Three things, and nothing more</h2>
+      <h2 id="check-heading">Your income stays private</h2>
       <p>Marigold did not ask for your income. See what your data vault says if it tries.</p>
       <button
         type="button"
@@ -80,8 +81,8 @@ export function Connect() {
       <section className="hero">
         <h1>Connect your data vault</h1>
         <p>
-          Marigold asks your data vault for three things to run your account. You approve in Cairn,
-          your wallet, and come straight back.
+          Choose in Cairn whether to share contact details and proof of insurance. Connecting lets
+          us send notices to your data vault. It does not turn on autopay.
         </p>
       </section>
       <section className="panel" aria-labelledby="asks-heading">
@@ -117,7 +118,7 @@ export function Connect() {
         {state === "requested" && pending !== undefined ? (
           <p>
             Your data vault has our request.{" "}
-            <a href={handoffUrl(podUrl("alex", pending))}>Open Cairn to approve it</a>
+            <a href={handoffUrl(podUrl("alex", pending))}>Review it in Cairn</a>
           </p>
         ) : null}
         {state === "approved" ? (
@@ -138,12 +139,15 @@ export function Connect() {
           <div className="success" role="status">
             <strong>Connected.</strong> Your welcome notice and escrow statement are in your data
             vault. <Link href="/account">Go to your account</Link>
+            <p>
+              Autopay is optional. <a href={appUrl("wallet", "sharing")}>Manage autopay in Cairn</a>
+            </p>
           </div>
         ) : null}
         {state === "ended" ? (
           <p className="muted">
-            You ended Marigold's access. We keep the records the law requires; we no longer read
-            your data vault.
+            You ended Marigold's access. We no longer read your data vault. Your payments are still
+            due. <a href={appUrl("wallet", "sharing")}>Check autopay in Cairn</a>
           </p>
         ) : null}
       </section>

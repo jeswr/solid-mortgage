@@ -15,7 +15,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { ACL } from "../../mortgage/acl.js";
 import { DAY, INSURANCE } from "../../mortgage/facts.js";
 import { checkAtSource } from "../../mortgage/issuers.js";
-import { CREDENTIALS, JOURNEY, readLedger } from "../../mortgage/journey.js";
+import { CREDENTIALS, JOURNEY, readLedger, turnOnAutopay } from "../../mortgage/journey.js";
 import { mortgageLens } from "../../mortgage/mount.js";
 import { applySeed, firstRun, seedRequests } from "../../mortgage/seed.js";
 import { TOUR } from "../../mortgage/tour.js";
@@ -213,6 +213,10 @@ const AFTER: Record<string, () => Promise<void>> = {
     );
   },
   "connect-servicer": async () => {
+    // The guided and short paths only connect the account. Exercise the optional yes separately.
+    await probe("no debit instruction on connection", "alex", alex("banking/payment-mandate"));
+    await turnOnAutopay(host.world);
+    await readDataset(host.fetchAs("servicer"), alex("banking/payment-mandate"));
     await probe("servicer reads contact details under G8", "servicer", alex("profile/contact"));
     await probe(
       "servicer reads its own transfer notice",
@@ -510,6 +514,7 @@ describe("grants are enforced by the pod", () => {
     "county reads Alex's profile": 403,
     "title reads the profile after the policy": 403,
     "title writes to closing after the policy": 403,
+    "no debit instruction on connection": 404,
     "servicer reads contact details under G8": 200,
     "servicer reads its own transfer notice": 200,
     "servicer lists its drawer": 200,

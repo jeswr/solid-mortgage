@@ -1,11 +1,13 @@
 // AUTHORED-BY Claude Opus 5.5
+import { AUTOPAY, LOAN } from "@mortgage/content/mortgage/facts";
 import { ContactDetails, PaymentMandate } from "@mortgage/data-model";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { ready, session } from "@mortgage/pod-runtime";
 import type { DatasetCore } from "@rdfjs/types";
 import { DataFactory } from "n3";
 import { useEffect, useState } from "react";
-import { usePodLog } from "../log.ts";
+import { hasWritten, usePodLog } from "../log.ts";
 import { podUrl } from "../pods.ts";
 import { usePodResource } from "../read.ts";
 import {
@@ -42,34 +44,41 @@ function useDemoToday(): string | undefined {
   return today;
 }
 
-function PaymentCard({ mandate, today }: { mandate: PaymentMandate; today?: string }) {
-  const ours = mandateNamesUs(mandate, session().webid);
+function PaymentCard({ mandate, today }: { mandate?: PaymentMandate; today: string | undefined }) {
+  const day = mandate?.debitDayOfMonth ?? AUTOPAY.debitDayOfMonth;
   return (
     <section className="panel payment" aria-labelledby="payment-heading">
       <h2 id="payment-heading">Next payment</h2>
-      <p className="big">{mandate.amountUsd === undefined ? "—" : usd(mandate.amountUsd)}</p>
-      <p>
-        {today === undefined
-          ? `Collected on day ${mandate.debitDayOfMonth} of each month`
-          : `Due ${longDate(nextDebit(today, mandate.debitDayOfMonth))}`}
-      </p>
-      <dl className="pairs">
-        <div>
-          <dt>Autopay from</dt>
-          <dd>
-            {mandate.bankName} •••• {mandate.accountLast4}
-          </dd>
-        </div>
-        <div>
-          <dt>Instruction set up</dt>
-          <dd>{longDate(mandate.issued)}</dd>
-        </div>
-        <div>
-          <dt>Pays</dt>
-          <dd>{ours ? "Marigold Loan Servicing" : "Another servicer"}</dd>
-        </div>
-      </dl>
-      <p className="source">Read from your data vault · banking/payment-mandate</p>
+      <p className="big">{usd(mandate?.amountUsd ?? LOAN.estimatedTotalMonthlyPaymentUsd)}</p>
+      <p>{today ? `Due ${longDate(nextDebit(today, day))}` : `Due on day ${day} of each month`}</p>
+      {mandate === undefined ? (
+        <p>
+          <strong>Autopay is off</strong>. Make each payment yourself or turn on autopay in your
+          wallet.
+        </p>
+      ) : (
+        <dl className="pairs">
+          <div>
+            <dt>Autopay from</dt>
+            <dd>
+              {mandate.bankName} •••• {mandate.accountLast4}
+            </dd>
+          </div>
+          <div>
+            <dt>Instruction set up</dt>
+            <dd>{longDate(mandate.issued)}</dd>
+          </div>
+          <div>
+            <dt>Pays</dt>
+            <dd>
+              {mandateNamesUs(mandate, session().webid)
+                ? "Marigold Loan Servicing"
+                : "Another servicer"}
+            </dd>
+          </div>
+        </dl>
+      )}
+      <a href={appUrl("wallet", "sharing")}>Manage autopay in Cairn</a>
     </section>
   );
 }
@@ -112,19 +121,26 @@ export function Account() {
   const log = usePodLog();
   const allowed = canRead(connection(log));
   const today = useDemoToday();
-  const mandate = usePodResource(podUrl("alex", MANDATE_PATH), allowed, asMandate);
+  const hasMandate = hasWritten(log, "alex", `/${MANDATE_PATH}`);
+  const mandate = usePodResource(podUrl("alex", MANDATE_PATH), allowed && hasMandate, asMandate);
   const contact = usePodResource(podUrl("alex", CONTACT_PATH), allowed, asContact);
   return (
     <Shell page="Account">
       <section className="hero">
         <h1>Your account</h1>
-        <p>Everything below is read from your data vault under the access you gave.</p>
+        <p>
+          Marigold has your loan terms. You control contact details and autopay in your data vault.
+        </p>
       </section>
       {allowed ? (
         <div className="grid">
-          <Outcome read={mandate} what="your autopay instruction">
-            {(value) => <PaymentCard mandate={value} {...(today ? { today } : {})} />}
-          </Outcome>
+          {hasMandate ? (
+            <Outcome read={mandate} what="your autopay instruction">
+              {(value) => <PaymentCard mandate={value} today={today} />}
+            </Outcome>
+          ) : (
+            <PaymentCard today={today} />
+          )}
           <Outcome read={contact} what="your contact details">
             {(value) => <ContactCard contact={value} />}
           </Outcome>

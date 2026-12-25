@@ -463,6 +463,16 @@ code {
   border-radius: 0 0 18px 18px;
 }
 
+.answer .decision-note {
+  flex-basis: 100%;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.answer .button {
+  margin-top: 0;
+}
+
 /* --- Documents -------------------------------------------------------------------------- */
 
 .credential {

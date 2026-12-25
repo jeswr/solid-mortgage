@@ -1,5 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
-import { ACCOUNTS, LOAN } from "@mortgage/content/mortgage/facts";
+import { AUTOPAY, LOAN } from "@mortgage/content/mortgage/facts";
 import { approveRequest, isLimitedUse } from "@mortgage/content/mortgage/grants";
 import type { World } from "@mortgage/content/mortgage/world";
 import { remove } from "@mortgage/content/mortgage/world";
@@ -30,15 +30,6 @@ import { continueTour, useTourStep } from "../tour-link.ts";
 const TOUR_TARGETS: Readonly<Record<string, string>> = {
   G4: "wallet-approve-g4",
   G8: "wallet-approve-g8",
-};
-
-/**
- * What Approve sets in motion beyond access to the vault. The journey does these as Alex straight
- * after the yes (content/mortgage/journey.ts), so the screen has to say so before it.
- */
-const ALSO: Readonly<Record<string, string>> = {
-  G4: "You agree to a credit check: Juniper will order your full credit report from Quillon Credit Bureau.",
-  G8: `You set up autopay: ${usd(LOAN.estimatedTotalMonthlyPaymentUsd)} on the 1st of each month, from ${ACCOUNTS[0].providerName} ··${ACCOUNTS[0].accountLast4} to Marigold.`,
 };
 
 /** What the visitor's no means, for the step they are on. */
@@ -230,6 +221,8 @@ function ConsentCard({
   const [busy, setBusy] = useState<"approve" | "decline" | undefined>();
   const [error, setError] = useState<unknown>();
   const headingId = `request-${request.grantCode}-${item.url.split("/").pop()}`;
+  const creditCheck = request.grantCode === "G4";
+  const servicing = request.grantCode === "G8";
   // A request limited in uses is answered on the one-time screen, which registers the runtime's
   // one-time grant; the generic approval refuses it (content/mortgage/grants.ts).
   const limited = isLimitedUse(request);
@@ -303,16 +296,17 @@ function ConsentCard({
           <dt>Until</dt>
           <dd>{words.end}</dd>
         </div>
-        {ALSO[request.grantCode] === undefined ? null : (
-          <div>
-            <dt>Also</dt>
-            <dd>{ALSO[request.grantCode]}</dd>
-          </div>
-        )}
       </dl>
+      {servicing ? (
+        <p>
+          Optional autopay would send {usd(LOAN.estimatedTotalMonthlyPaymentUsd)} on the 1st of each
+          month from {AUTOPAY.account.providerName} ··{AUTOPAY.account.accountLast4} to Marigold.
+          You can turn it on or cancel it in Sharing.
+        </p>
+      ) : null}
       <p className="small muted">
-        You can end this at any time in Sharing. Your yes is kept in your data vault as an
-        agreement, a consent record and the access rules the vault enforces.
+        You can end this at any time in Sharing. Your data vault records and enforces permissions
+        you give.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {item.answered ? (
@@ -321,6 +315,20 @@ function ConsentCard({
         </p>
       ) : (
         <div className="actions answer">
+          {creditCheck || servicing ? (
+            <p className="decision-note" id={`${headingId}-decision`}>
+              {creditCheck ? (
+                <>
+                  <strong>Credit check</strong> · Approving also lets Juniper order your full credit
+                  report from Quillon Credit Bureau.
+                </>
+              ) : (
+                <>
+                  <strong>Autopay is a separate choice.</strong> Approving only shares data.
+                </>
+              )}
+            </p>
+          ) : null}
           <button
             type="button"
             className="button ghost"
@@ -343,6 +351,7 @@ function ConsentCard({
               type="button"
               className="button primary"
               data-tour={tourTarget}
+              aria-describedby={creditCheck || servicing ? `${headingId}-decision` : undefined}
               disabled={busy !== undefined}
               onClick={(event) => act("approve", !event.nativeEvent.isTrusted)}
             >

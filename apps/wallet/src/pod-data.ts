@@ -10,6 +10,7 @@
  * holder adds its own screens under src/sections/<demo>/.
  */
 
+import { AUTOPAY } from "@mortgage/content/mortgage/facts";
 import { type GrantRecord, grantRecords, membersOf } from "@mortgage/content/mortgage/grants";
 import type { CredentialName } from "@mortgage/content/mortgage/journey";
 import { MORTGAGE_HOLDER } from "@mortgage/content/mortgage/mount";
@@ -26,6 +27,7 @@ import {
   IdentityCredential,
   type MortgageResourceKind,
   ODRL,
+  PaymentMandate,
   SCHEMA,
   TitleCommitmentCredential,
 } from "@mortgage/data-model";
@@ -344,6 +346,18 @@ export async function readRequest(world: World, url: string): Promise<RequestIte
 }
 
 // --- Sharing and activity ----------------------------------------------------------------------
+
+/** Access to a payment instruction is distinct from the existence of that instruction. */
+export async function readAutopay(world: World): Promise<PaymentMandate | null> {
+  if (!isMortgageHolder(world)) return null;
+  const url = holderUrl(world, AUTOPAY.path);
+  try {
+    return new PaymentMandate(url, await readDataset(fetcher(world), url), DataFactory);
+  } catch (error) {
+    if (error instanceof PodRequestError && error.status === 404) return null;
+    throw error;
+  }
+}
 
 export interface ReceiptItem {
   readonly url: string;
