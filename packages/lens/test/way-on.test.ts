@@ -79,6 +79,24 @@ describe("the text of a phone's bar", () => {
     });
   });
 
+  it("shows one lead sentence and one instruction even when the step starts with the button", () => {
+    wide = false;
+    const body = "Press Send: the ranger checks your permit. A record stays in your vault.";
+    const { root } = mount({ ...STEP, body });
+    expect(root.querySelector(".peek-story")?.textContent).toBe("The ranger checks your permit.");
+    expect(root.querySelector(".peek-todo")?.textContent).toBe("Press “Send”.");
+    expect(root.querySelector("section.step")?.textContent).toContain(body);
+  });
+
+  it("does not echo a longer instruction or leave it cut in half above the button", () => {
+    wide = false;
+    const body = "A ranger is on duty. Press Send to ask the ranger for a permit.";
+    const { root } = mount({ ...STEP, body });
+    expect(root.querySelector(".peek-story")?.textContent).toBe("A ranger is on duty.");
+    expect(root.querySelector(".peek-todo")?.textContent).toBe("Press “Send”.");
+    expect(root.querySelector("section.step")?.textContent).toContain(body);
+  });
+
   it("keeps what to look at on a step with nothing to press", () => {
     const look = { body: "The permit is out. It took a day. Look at who signed it." };
     expect(barText(look)).toEqual({

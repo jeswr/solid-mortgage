@@ -172,18 +172,23 @@ const ACTING = "Doing it for you…";
 /** What to press in this step, by the name its button has. */
 const pressText = (label: string) => `Press “${label}”.`;
 
-/**
- * A step's text in two parts for a phone's bar, which has room for only some of it: the story, which
- * may be cut short, and what to do, which may not. A sentence that only says to press the button
- * is left out of the story: the button is named beside it.
- */
+const sentencesOf = (body: string) => body.split(/(?<=[.?!])\s+(?=[A-Z])/);
+
+/** Keep the action separate so the phone can always show it, even on a long step. */
 export function barText(st: Pick<LensStep, "actionLabel" | "body">): {
   story: string;
   todo: string;
 } {
-  const sentences = (st.body ?? "").split(/(?<=[.?!])\s+(?=[A-Z])/);
+  const sentences = sentencesOf(st.body ?? "");
   if (st.actionLabel !== undefined) {
-    const told = sentences.filter((text) => !/^Press [^,;:]+\.$/.test(text));
+    const prefix = `Press ${st.actionLabel}: `;
+    const told = sentences
+      .filter((text) => !/^Press [^,;:]+\.$/.test(text))
+      .map((text) => {
+        if (!text.startsWith(prefix)) return text;
+        const story = text.slice(prefix.length);
+        return story.charAt(0).toUpperCase() + story.slice(1);
+      });
     return { story: told.join(" "), todo: pressText(st.actionLabel) };
   }
   const last = sentences.at(-1) ?? "";
@@ -1027,10 +1032,11 @@ export class SolidLens extends HTMLElement {
         : status(...doingEarlier(st.running));
     }
     const { story: told, todo } = barText(st);
+    const lead = sentencesOf(told)[0];
     return h(
       "div",
       { class: "peek-why" },
-      told ? h("p", { class: "peek-story" }, told) : null,
+      lead ? h("p", { class: "peek-story" }, lead) : null,
       st.acting
         ? h("p", { class: "peek-todo", role: "status" }, ACTING)
         : todo
