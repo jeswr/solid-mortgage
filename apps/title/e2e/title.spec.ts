@@ -30,6 +30,11 @@ async function visitEveryRoom(page: Page): Promise<void> {
       .click();
     await expect(page.getByRole("heading", { level: 1, name: room.heading })).toBeVisible();
     await expect(page.getByText("Reading the data vaults…")).toHaveCount(0);
+    if (room.heading === "Disbursement ledger") {
+      const costs = page.getByRole("table", { name: "What the closing costs are" });
+      await expect(costs).toContainText(/Prepaid interest.*day.*365/);
+      await expect(costs).toContainText("$9,850");
+    }
     await expectAccessible(page, OUTSIDE_LENS);
     await expectNoSideScroll(page);
   }

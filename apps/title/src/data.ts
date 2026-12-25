@@ -7,6 +7,7 @@
  * read back.
  */
 import { parseRdf } from "@jeswr/fetch-rdf";
+import { DAY } from "@mortgage/content/mortgage/facts";
 import { membersOf } from "@mortgage/content/mortgage/grants";
 import { PodRequestError } from "@mortgage/content/mortgage/world";
 import {
@@ -18,9 +19,10 @@ import {
   ServiceOrder,
   TitleCommitmentCredential,
 } from "@mortgage/data-model";
+import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { DatasetCore } from "@rdfjs/types";
 import { DataFactory } from "n3";
-import { ACTS_AS, podFetch, podUrl } from "./runtime.ts";
+import { ACTS_AS, podFetch, podUrl, startDemo } from "./runtime.ts";
 
 export const FILE_NUMBER = "STE-2026-0417";
 export const LOAN_NUMBER = "JHL-1001";
@@ -84,6 +86,7 @@ export interface Message {
 }
 
 export interface FileState {
+  readonly closingDate: string;
   readonly order:
     | {
         readonly number: string;
@@ -163,6 +166,7 @@ export async function readFile(): Promise<FileState> {
   const has = (kind: string) => messages.some((message) => message.kind === kind);
   return {
     closed: has(MORT.MessageKind_ClosingInstructions),
+    closingDate: createDemoCalendar(await startDemo()).date(DAY.closing),
     commitment,
     messages,
     order:

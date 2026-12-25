@@ -36,7 +36,10 @@ export function canSign(flags: FileFlags): boolean {
 
 export function usd(amount: number): string {
   const sign = amount < 0 ? "minus " : "";
-  return `${sign}$${Math.abs(amount).toLocaleString("en-US")}`;
+  return `${sign}$${Math.abs(amount).toLocaleString("en-US", {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+  })}`;
 }
 
 export function longDate(date: Date): string {

@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /** Sextant's document room: one paper-like page per section of the file. */
 import {
-  CLOSING_COSTS,
+  closingCostsOn,
   DAY,
   FIGURE_TAG,
   LOAN,
@@ -456,7 +456,7 @@ export function Ledger({ file }: { file: FileState }) {
       />
       <MoneyTable
         caption="What the closing costs are"
-        lines={CLOSING_COSTS}
+        lines={closingCostsOn(file.closingDate)}
         total="Closing costs"
       />
       <p className="muted">

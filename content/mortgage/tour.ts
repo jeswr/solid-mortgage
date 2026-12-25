@@ -341,11 +341,11 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/application",
     realWorld: {
-      rule: "An application exists once the lender has six items: name, income, Social Security number, property address, estimated property value and loan amount sought.",
+      rule: "The Loan Estimate clock starts with six items here. They are name, income, Social Security number, property address, estimated property value and loan amount sought. Juniper cannot require verifying documents first.",
       source: "C1",
       stage: "Application",
     },
-    title: "Six items make an application",
+    title: "Six items start the Loan Estimate clock",
   },
   {
     action: { label: "Pull credit and run underwriting", target: "desk-credit-aus" },
@@ -420,7 +420,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "I intend to proceed", target: "lender-intent-to-proceed" },
     app: "lender",
-    body: "Juniper delivers the Loan Estimate into Alex's vault the day after the application. Until Alex says they intend to proceed, Juniper may charge only for the credit report. Read the estimate, then press I intend to proceed.",
+    body: "Juniper delivers the Loan Estimate to Alex’s vault the next day. Once Alex has it, Juniper can record Alex’s decision in the same file. Compare the payment and cash to close, then press I intend to proceed.",
     chapter: "3 Apply",
     clock: { day: DAY.loanEstimate },
     done: { event: put("alex", "/mortgage/juniper/loan-estimate", 204) },
@@ -437,7 +437,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/disclosures",
     realWorld: {
-      rule: "The Loan Estimate must be delivered or mailed within three business days of the application, and at least seven business days before closing. No fee but a credit-report fee before the consumer indicates intent to proceed.",
+      rule: "Deliver or mail the Loan Estimate within three business days of application and at least seven business days before closing. Until Alex receives the estimate and indicates intent to proceed, only a bona fide, reasonable fee for the credit report is allowed.",
       source: "C2",
       stage: "Loan Estimate",
     },

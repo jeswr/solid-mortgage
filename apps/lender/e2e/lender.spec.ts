@@ -162,6 +162,13 @@ test("apply, submit, intend to proceed and acknowledge the Closing Disclosure", 
   const received = page.locator('[data-tour="lender-cd-received"]');
   await expect(received).toBeEnabled();
   await expect(page.getByText("Must be received by")).toBeVisible();
+  await expect(page.getByRole("table", { name: "What the closing costs are" })).toContainText(
+    /Prepaid interest.*day.*365/,
+  );
+  await page.getByText("Why this passes the 10% test").click();
+  await expect(page.getByText(/Alex could shop and chose/)).toBeVisible();
+  await expect(page.getByRole("main")).toContainText(/\$2,379.*\$2,419.*1\.68%/);
+  await expect(page.getByRole("main")).toContainText(/\$85,000.*\$9,850.*\$8,500.*\$86,350/);
   await received.click();
   await expect(received).toHaveText("Receipt confirmed");
   await expect(page.getByText("Closing date respects the waiting period")).toBeVisible();

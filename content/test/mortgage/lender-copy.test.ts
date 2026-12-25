@@ -7,6 +7,15 @@ import { TOUR } from "../../mortgage/tour.js";
 
 const read = (path: string) => readFileSync(resolve(import.meta.dirname, "../../..", path), "utf8");
 
+test("the six application items start the estimate clock without mandatory supporting documents", () => {
+  const submission = TOUR.find(({ id }) => id === "apply-submit");
+  expect(submission?.realWorld.rule).toMatch(/Loan Estimate/i);
+  expect(submission?.realWorld.rule).toMatch(/cannot require .*document/i);
+  const intent = TOUR.find(({ id }) => id === "intent-to-proceed");
+  expect(intent?.realWorld.rule).toMatch(/recei.*estimate.*intent/i);
+  expect(intent?.realWorld.rule).toMatch(/reasonable .*credit report/i);
+});
+
 test("getting a signed bank summary depends on a participating bank and the customer", () => {
   const bank = TOUR.find(({ id }) => id === "bank-share");
   expect(bank?.body).toMatch(/voluntarily|chooses to|offers this service/i);
