@@ -1,4 +1,4 @@
 # What the Concord release can't say about these records, and notes on why they are as they are.
 
-# LegalEntityIdentifierShape: Business KYB support shapes (ported from solid-kyb's common.ttl): the
-# illustrative LEI, one direct ownership, its owner, and an authorised officer.
+# Business KYB support shapes (ported from solid-kyb's common.ttl): the illustrative LEI, one direct
+# ownership, its owner, and an authorised officer.

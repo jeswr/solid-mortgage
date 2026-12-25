@@ -47,7 +47,8 @@ changed records got the same verdict from both. 23 date orders now say in words 
 
 `additions/` keeps three things: rules about `rdf:type` (six records), the cash-out status that only
 a refinance states, and the SPARQL rule that an appraisal's evidence is about the credential's
-property. The build refuses any other addition about a property. A comparison between two dates is
+property. The build refuses any other `sh:property` addition, and tests list the 32 moved rules, so
+a later release can't drop one unnoticed. A comparison between two dates is
 checked only where both are present, as before.
 
 ## Consequences

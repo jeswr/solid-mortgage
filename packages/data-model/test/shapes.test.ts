@@ -478,7 +478,6 @@ describe("ZK digit budgets (decision 0005) stay in lock-step with the shapes", (
   });
 
   test("the anchor's sh:in field list equals the budget table (decision 0012)", () => {
-    // How many there are and that it is a link come from Concord, as a property shape beside this.
     const fieldShapes = store
       .getSubjects(`${SH}path`, MORT.field, null)
       .filter((shape) => store.countQuads(shape, `${SH}in`, null, null) > 0);
@@ -497,6 +496,111 @@ describe("ZK digit budgets (decision 0005) stay in lock-step with the shapes", (
       [node] = store.getObjects(node, `${RDF}rest`, null);
     }
     expect(anchorable.sort()).toEqual([...ZK_ANCHORABLE_FIELD_IRIS].sort());
+  });
+});
+
+// These rules used to be written here, where pulling a release could not remove them. They now come
+// from Concord (release 3.0.0), so a release that lost one would otherwise drop it unnoticed.
+describe("the release still holds the rules that used to be written by hand", () => {
+  const store = shapesStore();
+  const CRED = "https://www.w3.org/2018/credentials#";
+  const SCHEMA = "https://schema.org/";
+  const DCTERMS = "http://purl.org/dc/terms/";
+  const MSHAPE = "https://solid-mortgage-vocab.vercel.app/shapes#";
+
+  function items(head: Term): string[] {
+    const found: string[] = [];
+    let node: Term | undefined = head;
+    while (node !== undefined && node.value !== `${RDF}nil`) {
+      const at: Term = node;
+      found.push(...store.getObjects(at, `${RDF}first`, null).map((term) => term.value));
+      [node] = store.getObjects(at, `${RDF}rest`, null);
+    }
+    return found.sort();
+  }
+
+  /** Every value of one rule about one property of a record. */
+  const rules = (shape: string, property: string, rule: string): Term[] =>
+    store
+      .getObjects(`${MSHAPE}${shape}`, `${SH}property`, null)
+      .filter((p) => store.countQuads(p, `${SH}path`, property, null) > 0)
+      .flatMap((p) => store.getObjects(p, `${SH}${rule}`, null));
+  const values = (shape: string, property: string, rule: string) =>
+    rules(shape, property, rule).map((term) => term.value);
+
+  test.each([
+    "AppraisalCredentialShape",
+    "AssetCredentialShape",
+    "BeneficialOwnershipCredentialShape",
+    "CashFlowCredentialShape",
+    "CreditScoreCredentialShape",
+    "EmploymentIncomeCredentialShape",
+    "EvidenceOfInsuranceCredentialShape",
+    "IdentityCredentialShape",
+    "KycAttestationCredentialShape",
+    "MotorPolicyCredentialShape",
+    "OfficerAuthorisationCredentialShape",
+    "OrganisationalIdentityCredentialShape",
+    "RepaymentHistoryCredentialShape",
+    "TaxComplianceCredentialShape",
+    "TitleClearCredentialShape",
+    "TitleCommitmentCredentialShape",
+    "ZkOperandAnchorShape",
+  ])("%s ends after it starts", (shape) => {
+    expect(values(shape, `${CRED}validFrom`, "lessThan")).toEqual([`${CRED}validUntil`]);
+  });
+
+  test.each([
+    ["EvidenceOfInsuranceSubjectShape", `${SCHEMA}validFrom`, "lessThan", `${SCHEMA}validThrough`],
+    ["LoanEstimateShape", MORT.applicationDate, "lessThan", `${SCHEMA}expires`],
+    ["MotorIncidentReportShape", MORT.occurredAt, "lessThanOrEquals", `${DCTERMS}created`],
+    ["MotorPolicySubjectShape", `${SCHEMA}validFrom`, "lessThan", `${SCHEMA}validThrough`],
+    ["PaymentHistoryShape", `${SCHEMA}startDate`, "lessThan", `${SCHEMA}endDate`],
+    ["TrustedIssuerEntryShape", `${SCHEMA}validFrom`, "lessThan", `${SCHEMA}validThrough`],
+    ["TrustedIssuerListShape", `${SCHEMA}datePublished`, "lessThan", `${SCHEMA}validThrough`],
+    ["LegalEntityIdentifierShape", MORT.isIllustrativeLei, "hasValue", "true"],
+    [
+      "BitstringStatusListEntryShape",
+      "https://www.w3.org/ns/credentials/status#statusListCredential",
+      "pattern",
+      "^https?://",
+    ],
+    ["ConstraintShape", "http://www.w3.org/ns/odrl/2/rightOperand", "minCount", "1"],
+    ["ConstraintShape", "http://www.w3.org/ns/odrl/2/rightOperand", "maxCount", "1"],
+  ])("%s: %s %s %s", (shape, property, rule, value) => {
+    expect(values(shape, property, rule)).toEqual([value]);
+  });
+
+  test("an identity check names only attributes the demo discloses", () => {
+    const lists = rules("IdentityCheckShape", MORT.checkedAttribute, "in").map(items);
+    expect(lists).toEqual([
+      [
+        `${SCHEMA}address`,
+        `${SCHEMA}birthDate`,
+        `${SCHEMA}name`,
+        "https://solid-mortgage-vocab.vercel.app/mort#taxIdLast4",
+      ],
+    ]);
+  });
+
+  test("a loan application states exactly one purpose, occupancy and amortization type", () => {
+    const counts = store
+      .getObjects(`${MSHAPE}LoanApplicationShape`, `${SH}property`, null)
+      .flatMap((p) =>
+        store.getObjects(p, `${SH}qualifiedValueShape`, null).map((shape) => {
+          const [list] = store.getObjects(shape, `${SH}in`, null);
+          const codes = list === undefined ? [] : items(list);
+          const [family] = new Set(codes.map((code) => code.replace(/^.*\/|-[^-]*$/g, "")));
+          const [min] = store.getObjects(p, `${SH}qualifiedMinCount`, null);
+          const [max] = store.getObjects(p, `${SH}qualifiedMaxCount`, null);
+          return `${family} ${codes.length} codes: ${min?.value} to ${max?.value}`;
+        }),
+      );
+    expect(counts.sort()).toEqual([
+      "AmortizationType 7 codes: 1 to 1",
+      "MortgageLoanPurpose 6 codes: 1 to 1",
+      "PropertyUsage 3 codes: 1 to 1",
+    ]);
   });
 });
 

@@ -194,16 +194,19 @@ function fromConcord(entries, records, where) {
       case "maxLength":
       case "message":
       case "hasValue":
-      case "lessThan":
-      case "lessThanOrEquals":
       case "qualifiedMinCount":
       case "qualifiedMaxCount":
+        out.set(rule, object);
+        break;
+      case "lessThan":
+      case "lessThanOrEquals":
+        if (!isIri(object)) throw new Error(`${where} is compared with something not a property`);
         out.set(rule, object);
         break;
       case "qualifiedValueShape": {
         // How many values come from one list of codes.
         const [codes, ...rest] = object.termType === "Node" ? object.entries : [];
-        if (codes?.[0] !== `${SH}in` || rest.length || !codes[1].items.every(isIri))
+        if (codes?.[0] !== `${SH}in` || rest.length || !codes[1].items?.every(isIri))
           throw new Error(`${where} counts values that are not a list of codes`);
         out.set(rule, object);
         break;
@@ -237,6 +240,10 @@ function fromConcord(entries, records, where) {
         throw new Error(`${where} uses ${predicate}, which this script can't take`);
     }
   }
+  // Either half alone is SHACL that checks nothing.
+  const counts = out.has("qualifiedMinCount") || out.has("qualifiedMaxCount");
+  if (counts !== out.has("qualifiedValueShape"))
+    throw new Error(`${where} has a count without its list of codes, or a list without a count`);
   return out;
 }
 

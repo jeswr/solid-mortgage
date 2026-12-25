@@ -8,9 +8,9 @@
 # pod data (scene 3). The URLA controlled vocabularies are FIBO named individuals (loan purpose,
 # occupancy, amortization type, cash-out status) attached via dcterms:type: FIBO's own
 # hasIntendedLoanPurpose is a DatatypeProperty (xsd:string) and the OMG Commons classifier property
-# IRIs do not dereference, so dcterms:type is the controlled-vocabulary link. One qualified
-# constraint per facet pins its cardinality. URLA section 5 declarations booleans and 4b
-# down-payment source join when the sm-ea6 vocab round enumerates them.
+# IRIs do not dereference, so dcterms:type is the controlled-vocabulary link. Purpose,
+# occupancy (both URLA section 4a) and amortization type are each stated exactly once. URLA section 5
+# declarations booleans and 4b down-payment source join when the sm-ea6 vocab round enumerates them.
 # dcterms:created: URLA application date. FIBO's hasApplicationDate requires an OMG Commons
 # ExplicitDate node whose term IRIs do not dereference - dcterms instead.
 # fibo-fnd-arr-rep:isSubmittedBy: The borrower WebID (FIBO: applications are submitted by

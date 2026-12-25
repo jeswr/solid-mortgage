@@ -238,6 +238,13 @@ describe("building shapes", () => {
     expect(() => counts("sh:nodeKind sh:IRI")).toThrow(/not a list of codes/);
     expect(() => counts("sh:in ( schema:A ) ; sh:minLength 9")).toThrow(/not a list of codes/);
     expect(() => counts('sh:in ( "a" )')).toThrow(/not a list of codes/);
+    expect(() => counts("sh:in ()")).toThrow(/not a list of codes/);
+    // Half a count, or a comparison with a value, is SHACL that checks nothing.
+    expect(() => build("sh:qualifiedMinCount 1")).toThrow(/count without its list/);
+    expect(() => build("sh:qualifiedValueShape [ sh:in ( schema:A ) ]")).toThrow(
+      /list without a count/,
+    );
+    expect(() => build('sh:lessThan "x"')).toThrow(/not a property/);
   });
 
   test("takes a web address asked for twice, by a list of codes and by a rule", () => {
