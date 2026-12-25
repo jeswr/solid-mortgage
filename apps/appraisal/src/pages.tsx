@@ -2,8 +2,10 @@
 /** Plumbline's screens: the order board, the order detail, the field app and review. */
 
 import { APPRAISAL, DAY, FIGURE_TAG } from "@mortgage/content/mortgage/facts";
+import { APPRAISAL_HOLD } from "@mortgage/content/mortgage/processing";
 import { ORGS } from "@mortgage/content/orgs";
 import { MORT } from "@mortgage/data-model";
+import { hasWritten } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
@@ -23,7 +25,15 @@ import {
 } from "./data.ts";
 import { useInspection } from "./inspection.ts";
 import { org } from "./org.ts";
-import { journey, useAction, useCatchUp, usePodState, worldOn } from "./runtime.ts";
+import {
+  journey,
+  resumeDelivery,
+  useAction,
+  useCatchUp,
+  usePodLog,
+  usePodState,
+  worldOn,
+} from "./runtime.ts";
 import {
   canSubmit,
   INSPECTION_ITEMS,
@@ -138,7 +148,7 @@ export function OrderDetail() {
         <h1>Order {order.number}</h1>
         <p className="status-line">
           <span className={`pill ${report === undefined ? "open" : "closed"}`}>
-            {report === undefined ? "Open" : order.delivered ? "Delivered" : "Report sent"}
+            {report === undefined ? "Open" : order.delivered ? "Delivered" : "Delivery pending"}
           </span>{" "}
           Ordered {shortDate(order.ordered)} by {order.customer} for loan {order.loanNumber}
         </p>
@@ -245,6 +255,7 @@ export function Field() {
   useEffect(() => applyDocumentMeta(org, "Field app"), []);
   const desk = useDesk();
   const { done, ticked, toggle } = useInspection();
+  const log = usePodLog();
   const action = useAction();
   const catchingUp = useCatchUp().running;
   const deskValue = desk.outcome.state === "ok" ? desk.outcome.value : undefined;
@@ -256,6 +267,14 @@ export function Field() {
   );
   if (deskValue === undefined) return <OutcomeNote outcome={desk.outcome} />;
   const { order, report } = deskValue;
+  const delivered = order?.delivered && hasWritten(log, "alex", "/consents/g5-expired");
+  const pending = order !== undefined && report !== undefined && !delivered;
+  const hold =
+    order && !delivered && hasWritten(log, "alex", "/consents/g4-withdrawn")
+      ? APPRAISAL_HOLD
+      : needFacts && !done
+        ? "Complete the inspection checklist before submitting the report."
+        : undefined;
   const factsValue = facts.outcome.state === "ok" ? facts.outcome.value : undefined;
   const submittable = canSubmit({
     delivered: order?.delivered ?? false,
@@ -281,8 +300,9 @@ export function Field() {
           />
           {report !== undefined ? (
             <div className="done-card" role="status">
-              <strong>Report delivered.</strong> {usd(report.valueUsd)} for {report.address}. Your
-              access to Alex's records ends with delivery.
+              <strong>{delivered ? "Report delivered." : "Signed. Delivery pending."}</strong>{" "}
+              {usd(report.valueUsd)} for {report.address}. Your access to Alex's records ends with
+              delivery.
               <Link href={`${ORDER_PATH}/review`}>See the signed report</Link>
             </div>
           ) : null}
@@ -363,24 +383,34 @@ export function Field() {
               </section>
             </>
           ) : null}
-          {needFacts && !done && (
+          {hold && (
             <p className="phone-source" id="inspection-hold">
-              Complete the inspection checklist before submitting the report.
+              {hold}
             </p>
           )}
           <button
             type="button"
             className="big-button"
             data-tour="appraisal-submit-report"
-            aria-describedby={needFacts && !done ? "inspection-hold" : undefined}
-            disabled={!done || !submittable || catchingUp || action.outcome.state === "running"}
+            aria-describedby={hold ? "inspection-hold" : undefined}
+            disabled={
+              !!hold ||
+              (!pending && !submittable) ||
+              catchingUp ||
+              action.outcome.state === "running"
+            }
             onClick={() =>
-              action.run(async () =>
-                (await journey()).submitAppraisal(await worldOn(DAY.appraisal)),
-              )
+              action.run(async () => {
+                if (pending && resumeDelivery) return resumeDelivery();
+                await (await journey()).submitAppraisal(await worldOn(DAY.appraisal));
+              })
             }
           >
-            {action.outcome.state === "running" ? "Signing and sending…" : "Submit the report"}
+            {action.outcome.state === "running"
+              ? "Sending…"
+              : pending
+                ? "Resume delivery"
+                : "Submit the report"}
           </button>
           <OutcomeNote outcome={action.outcome} />
         </div>
@@ -435,7 +465,7 @@ export function Review() {
             <p>
               {order?.delivered
                 ? `${order.customer} checked the signature and marked order ${order.number} delivered. As creditor, it puts Alex's copy in Alex's vault.`
-                : "Sent to the lender's inbox; the lender has not yet marked the order delivered."}
+                : "Delivery pending. The lender has not yet marked the order delivered."}
             </p>
             <p className="muted">
               Plumbline's access ends with delivery. Alex's wallet sees the copy in the vault and

@@ -16,6 +16,7 @@ import {
   MORT,
   PurchaseAgreement,
   RecordedInstrument,
+  SCHEMA,
   ServiceOrder,
   TitleCommitmentCredential,
 } from "@mortgage/data-model";
@@ -92,6 +93,7 @@ export interface FileState {
         readonly number: string;
         readonly loanNumber: string;
         readonly customer: string;
+        readonly delivered: boolean;
         readonly ordered: Date;
       }
     | undefined;
@@ -177,6 +179,7 @@ export async function readFile(stage: ClosingStage = "waiting"): Promise<FileSta
         ? undefined
         : {
             customer: await nameOf(order.customerIri),
+            delivered: order.orderStatus === SCHEMA.OrderDelivered,
             loanNumber: order.loanNumber,
             number: order.orderNumber,
             ordered: order.orderDate,

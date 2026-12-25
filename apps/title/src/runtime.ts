@@ -38,6 +38,7 @@ export const APP = "title" as const;
 export const ACTS_AS: PodOwner = "title";
 
 const runStep = stepRunner({ actsAs: ACTS_AS, note, podFetch, ready, setDay });
+export const resumeCommitment = runStep({ id: "title-commitment" });
 export const resumeSigning = runStep({ id: "closing-sign" });
 
 export type ClosingStage = "waiting" | "ready" | "closed";

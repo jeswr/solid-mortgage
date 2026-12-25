@@ -12,6 +12,23 @@ import { interruptWrite } from "../../../test-support/interrupt-write.ts";
 
 const FILE = "files/STE-2026-0417";
 
+test("a signed commitment can finish delivery without a second issue", async ({ page }) => {
+  await open(page, `./${FILE}/commitment`);
+  await catchUp(page);
+  const issue = page.locator('[data-tour="title-issue-commitment"]');
+  await expect(issue).toBeEnabled();
+  await interruptWrite(page, issue, "/pods/lender/loans/JHL-1001/orders/title");
+  await expect(issue).toBeEnabled();
+  await expect(issue).toHaveText(/resume/i);
+  await expect(page.getByText(/waiting for Juniper/i)).toBeVisible();
+  const before = await readAs(page, "title", `title/${FILE}/commitment`);
+  expect(before.status).toBe(200);
+  await issue.click();
+  await expect(page.getByText(/Juniper confirmed/i)).toBeVisible();
+  await expect(issue).toBeDisabled();
+  expect((await readAs(page, "title", `title/${FILE}/commitment`)).body).toBe(before.body);
+});
+
 test("a reload before settlement can finish the signing without showing a false close", async ({
   page,
 }) => {

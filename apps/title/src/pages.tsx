@@ -21,7 +21,15 @@ import {
   readRecorded,
   urls,
 } from "./data.ts";
-import { journey, resumeSigning, useAction, useCatchUp, usePodState, worldOn } from "./runtime.ts";
+import {
+  journey,
+  resumeCommitment,
+  resumeSigning,
+  useAction,
+  useCatchUp,
+  usePodState,
+  worldOn,
+} from "./runtime.ts";
 import { canCommit, canSign, type FileFlags, longDate, usd } from "./view.ts";
 
 export const FILE_PATH = `/files/${FILE_NUMBER}`;
@@ -29,7 +37,7 @@ export const FILE_PATH = `/files/${FILE_NUMBER}`;
 export function flagsOf(file: FileState): FileFlags {
   return {
     closed: file.closed,
-    committed: file.commitment !== undefined,
+    committed: file.commitment !== undefined && file.order?.delivered === true,
     ordered: file.order !== undefined,
     recorded: file.recorded,
   };
@@ -229,6 +237,7 @@ export function Commitment({ file }: { file: FileState }) {
   const action = useAction();
   const catchingUp = useCatchUp().running;
   const flags = flagsOf(file);
+  const pending = file.commitment !== undefined && !flags.committed;
   return (
     <Paper title="Commitment for title insurance" kicker={`Commitment ${FILE_NUMBER}`}>
       <NotOrdered needed={file.order === undefined} step="title-commitment" />
@@ -240,7 +249,9 @@ export function Commitment({ file }: { file: FileState }) {
           </p>
           <Schedules commitment={file.commitment} />
           <p className="muted">
-            The signed commitment went into Alex's vault and, as a proposed insured, to Juniper.
+            {pending
+              ? "Alex’s copy is signed. Waiting for Juniper to confirm delivery."
+              : "Alex’s copy is in the vault. Juniper confirmed receipt of the same signed commitment."}
           </p>
         </>
       ) : file.order !== undefined ? (
@@ -253,12 +264,17 @@ export function Commitment({ file }: { file: FileState }) {
           data-tour="title-issue-commitment"
           disabled={!canCommit(flags) || catchingUp || action.outcome.state === "running"}
           onClick={() =>
-            action.run(async () =>
-              (await journey()).issueTitleCommitment(await worldOn(DAY.titleCommitment)),
-            )
+            action.run(async () => {
+              if (pending && resumeCommitment) return resumeCommitment();
+              await (await journey()).issueTitleCommitment(await worldOn(DAY.titleCommitment));
+            })
           }
         >
-          {action.outcome.state === "running" ? "Signing and issuing…" : "Issue commitment"}
+          {action.outcome.state === "running"
+            ? "Issuing…"
+            : pending
+              ? "Resume delivery"
+              : "Issue commitment"}
         </button>
         <OutcomeNote outcome={action.outcome} />
       </div>
