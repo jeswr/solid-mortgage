@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import { Link } from "wouter";
 import { SeeStep, Sources } from "../components/Answers.tsx";
 import { QUESTIONS_TITLE } from "../page-meta.ts";
-import { BOSS_QUESTIONS, CHECKED_ON } from "../questions.ts";
+import { BOSS_QUESTIONS } from "../questions.ts";
 import { applyMeta, homeSection } from "../site.ts";
 
 export function Questions() {
@@ -25,9 +25,7 @@ export function Questions() {
             Short answers for someone at a bank, insurer, clinic or county office. Where the demos
             do not show something, or nobody knows yet, we say so.
           </p>
-          <p className="page__meta">
-            This is not legal advice. We checked the linked sources on {CHECKED_ON}.
-          </p>
+          <p className="page__meta">This is not legal advice. Open “More detail” for sources.</p>
           <p className="page__meta">
             “See it in the demo” opens a guided tour at that step. If the step needs earlier ones,
             its card offers to do them for you.

@@ -146,6 +146,9 @@ transactions, the full credit file.
 - "The difference from today: the signed result lands in Alex's vault, not only in a vendor
   database. Any reader can check the signature later without calling the issuer."
 - "Each issuer can write its own credential and read nothing else in the vault."
+- Alder Bank volunteers the signed summary. A US pilot needs a willing bank. The
+  [Section 1033 injunction](../research/small-dollar-lending-sources.md#data-rails--verification)
+  bars the CFPB from enforcing its rule while the agency reconsiders it.
 - Honest beat (step 4): Alex's credit summary is for shopping around. A lender still orders
   its own report later; a consumer-held score is not accepted for underwriting.
 

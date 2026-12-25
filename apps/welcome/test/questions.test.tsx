@@ -81,6 +81,17 @@ describe("the answers", () => {
 });
 
 describe("the questions page", () => {
+  it("makes bank participation clear before expanding the legal background", () => {
+    render(<App hook={at("/questions")} probe={missing} />);
+    const section = document.getElementById("open-banking") as HTMLElement;
+    expect(section.querySelector(".answer__short")?.textContent).toMatch(/participating bank/i);
+    const detail = section.querySelector("details");
+    expect(detail?.textContent).toMatch(/Section 1033.*court.*CFPB.*enforc/i);
+    expect(detail?.textContent).toMatch(/reconsider/i);
+    expect(detail?.querySelector('a[href*="consumerfinance.gov"]')).not.toBeNull();
+    expect(screen.getByRole("main").textContent).not.toMatch(/\b20\d{2}\b/);
+  });
+
   it("asks each question once, with its detail folded, and says it is not legal advice", () => {
     render(<App hook={at("/questions")} probe={missing} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(

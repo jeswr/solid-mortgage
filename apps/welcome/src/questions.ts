@@ -5,8 +5,7 @@
  * watch page. An answer says only what the demos really do, or that they do not show it. A `see`
  * link opens the tour step that shows it; a unit test checks each against that demo's tour.
  *
- * Rules and specifications were checked against the linked sources on 24 December 2026
- * (`CHECKED_ON`). Real organisations are not named (check:insignia).
+ * For the dated Section 1033 source check, see docs/research/small-dollar-lending-sources.md.
  */
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 
@@ -39,9 +38,6 @@ export interface BossQuestion extends Question {
   /** One click away: a paragraph each. */
   detail: readonly string[];
 }
-
-/** When the linked sources were last read. */
-export const CHECKED_ON = "24 December 2026";
 
 const SOLID_PROTOCOL: Source = {
   href: "https://solidproject.org/TR/protocol",
@@ -175,16 +171,24 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     id: "open-banking",
     question: "How is it different from open banking, or a digital wallet?",
     answer:
-      "Open banking lets an app fetch account data from the bank that holds it; here the customer holds records from many sources and chooses who reads them. A digital wallet shows a credential at one moment; a vault can also be read again later, while the permission lasts.",
+      "With your permission, an app can fetch account data from a participating bank. A digital wallet can show a signed record. In a vault you can also keep records from several sources and let someone check them again while your permission lasts.",
     detail: [
-      "They can work together. A bank could fill a vault from the same data it shares by open banking, and the signed records in these vaults are W3C Verifiable Credentials, the kind of thing digital wallets carry.",
-      `In the US, the open banking rule (Section 1033 of the Dodd-Frank Act) is not in force as written: a court stayed its compliance dates in October 2025 and the regulator is reconsidering it. We found no replacement rule when we checked on ${CHECKED_ON}.`,
+      "Our fictional banks agree to share. In the US, the open banking rule under Section 1033 of the Dodd-Frank Act is still on the books. A federal court in Kentucky has barred the CFPB from enforcing it while the agency reconsiders the rule. The proposed rewrite is still unpublished.",
+      "A bank could use an existing data sharing agreement to send a signed record to your vault. The demos use W3C Verifiable Credentials, which digital wallets can also carry.",
     ],
     sources: [
       {
         href: "https://www.consumerfinance.gov/compliance/compliance-resources/other-applicable-requirements/personal-financial-data-rights/",
         label:
           "Consumer Financial Protection Bureau: personal financial data rights, current status",
+      },
+      {
+        href: "https://storage.courtlistener.com/recap/gov.uscourts.kyed.106299/gov.uscourts.kyed.106299.90.0.pdf#page=18",
+        label: "Federal court order on enforcement (PDF, page 18)",
+      },
+      {
+        href: "https://www.reginfo.gov/public/do/eoDetails?rrid=1495765",
+        label: "Federal review of the proposed rule",
       },
       {
         href: "https://openid.net/specs/openid-4-verifiable-presentations-1_0.html",
@@ -205,7 +209,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     answer:
       "It is early. Solid is a published draft, W3C is writing a standard that starts from it, and we know of no US bank, insurer, hospital or county that runs a process like these on it.",
     detail: [
-      "The Solid Protocol says of itself that it is not a W3C Standard. A W3C working group chartered to build on it, Linked Web Storage, publishes working drafts; the latest we saw is dated 18 December 2026.",
+      "The Solid Protocol says it is not a W3C Standard. The W3C Linked Web Storage working group publishes drafts that build on it.",
       "A regional government in Belgium chose Solid for its citizens' data vaults, and its supplier says citizens can use them. We have not checked that ourselves.",
       "The server, the access checks and the signatures in these demos are working software. The organisations are invented, and none has endorsed this.",
     ],

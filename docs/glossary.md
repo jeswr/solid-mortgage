@@ -84,6 +84,11 @@ Source keys (`[R…]` repo, `[E…]` external) resolve in the source list at the
 
 ### 2.2 Parties and roles
 
+Section 1033 references below describe the text of the 2024 rule. The
+[preliminary injunction](research/small-dollar-lending-sources.md#data-rails--verification)
+bars CFPB enforcement during reconsideration. Treat bank participation as an assumption
+in these examples.
+
 | Preferred term | Definition | Use instead of | Source |
 |---|---|---|---|
 | **borrower** | The person who applies for and is obligated on the mortgage. In story copy, use "Alex". | "pod owner", "persona", "visitor", "you are Alex" (once in the intro is fine) | [R1] §2 |
@@ -93,9 +98,9 @@ Source keys (`[R…]` repo, `[E…]` external) resolve in the source list at the
 | **processor** / **underwriter** | Lender staff who assemble the loan file (processor) and make the credit decision (underwriter). | "the officer clears the file" (an underwriter clears conditions; the loan officer is notified) | [R1] §2 |
 | **verification provider** | A company that supplies VOE/VOI or VOA reports. The GSEs call them "verification report vendors" (Fannie Mae DU) or "AIM service providers" (Freddie Mac). | "verifier", "Three verifiers", "issuer flows", "employment verifier" | [E9] DU validation vendors; [E10] AIM |
 | **consumer reporting agency (CRA)** / **credit bureau** | A company that compiles consumer reports, such as Equifax, Experian or TransUnion. | "bureau issuer" | [E5] §1681a(f) |
-| **data aggregator** | Under §1033, a company retained by an authorised third party to access the consumer's account data. In the demo, this is the asset verification provider modelled on Finicity. | "account-data aggregator", "open-banking issuer" | [E8] §1033.131 |
-| **data provider** | Under §1033, the bank or card issuer that holds the consumer's account data. | "the source", "the bank" (fine in story copy) | [E8] §1033.111(c) |
-| **authorized third party** | Under §1033, a third party that has followed the authorization procedures to access the consumer's data on the consumer's request. | "a party Alex chooses" (fine in story copy) | [E8] §1033.131, §1033.401 |
+| **data aggregator** | In the 2024 §1033 rule, a company retained by an authorized third party to access the consumer's account data. The demos show the bank signing directly. | "account-data aggregator", "open-banking issuer" | [E8] §1033.131 |
+| **data provider** | In the 2024 §1033 rule, the bank or card issuer that holds the consumer's account data. | "the source", "the bank" (fine in story copy) | [E8] §1033.111(c) |
+| **authorized third party** | In the 2024 §1033 rule, a third party that has followed the authorization procedures to access the consumer's data on the consumer's request. | "a party Alex chooses" (fine in story copy) | [E8] §1033.131, §1033.401 |
 | **appraiser** / **appraisal management company (AMC)** | The appraiser values the property. The AMC orders the appraisal on the lender's behalf to keep the appraiser independent. | "property appraisal provider" | [R1] §2 |
 | **title company** / **title insurer** | Searches public records, issues the title commitment, and insures the lender's and owner's title. | "title insurance provider" (acceptable), "title clearance" | [E18]; [R1] §2 |
 | **settlement agent** | Conducts the closing, disburses funds and records documents. | "digital closing platform" (that is the eClosing technology provider) | [R1] §2 |
@@ -135,10 +140,10 @@ Source keys (`[R…]` repo, `[E…]` external) resolve in the source list at the
 | Preferred term | Definition | Use instead of | Source |
 |---|---|---|---|
 | **consumer-permissioned data** | Data that a third party obtains because the consumer authorised it. This is the term Freddie Mac uses for AIM. | "Borrowers own their data", "borrower-owned data", "trust inversion" | [R-org] row 2; [E10] |
-| **authorization** (by the consumer) | The consumer's permission for a third party to access their data for a stated purpose. Under §1033 it is given through an *authorization disclosure*. | "consent per source" (acceptable in the assistant UI), "scoped pod access" | [E8] §1033.401, §1033.411 |
+| **authorization** (by the consumer) | The consumer's permission for a third party to access their data for a stated purpose. The 2024 §1033 rule describes an *authorization disclosure*. | "consent per source" (acceptable in the assistant UI), "scoped pod access" | [E8] §1033.401, §1033.411 |
 | **grant access** / **access permission** | The borrower allows a named organisation to read named items in the pod. | "grant" (bare noun), "access grant", "scoped write grant", "access rules" (in borrower-facing copy) | [E14] WAC |
-| **revoke access** | The borrower withdraws a permission. In closing copy write "Remove lender access to closing record". The 2024 §1033 rule provides that revoking is as easy as authorising and that collection stops; describe the 2024 rule separately from current implementation requirements, because its compliance dates are stayed (status noted 2026-10-14; [E8-status]). | "Take the lender's access away", "withdrawn organisation" | [E8] §1033.421(h) |
-| **re-authorization** | A new authorization the consumer gives so that access can continue. The 2024 §1033 rule provides for it at least yearly; do not present that as a currently operative deadline, because the rule's compliance dates are stayed (status noted 2026-10-14; [E8-status]). | "the grant they already gave" (when the meaning is continuing authority) | [E8] §1033.421(b) |
+| **revoke access** | The borrower withdraws a permission. In closing copy write "Remove lender access to closing record". The 2024 §1033 rule describes how to stop collection as easily as the consumer authorized it. Compliance dates are stayed [E8-status]. | "Take the lender's access away", "withdrawn organisation" | [E8] §1033.421(h) |
+| **re-authorization** | A new authorization the consumer gives so that access can continue. The yearly interval in the 2024 §1033 rule is on hold [E8-status]. | "the grant they already gave" (when the meaning is continuing authority) | [E8] §1033.421(b) |
 | **purpose** (purpose limitation) | The stated reason data may be used, for example "mortgage underwriting". | "for the lender" | [E15]; [R-vocab] §3.4 (`dpv:Purpose`) |
 | **consent record** | The organisation's structured record that consent was given, changed or withdrawn. ISO/IEC TS 27560:2023 defines the structure, and DPV implements it. | "receipt" (for the stored record) | [E15] |
 | **consent receipt** | The copy of a consent record given to the individual. Use "consent receipt" for what Alex reads. Use "consent records" for the stored list. Do not use Kantara's spec name: ISO 27560 builds on and replaces it. | "consent-receipt ledger", "receipt ledger", "receipted", "Every change is receipted" | [E15] |
@@ -309,7 +314,7 @@ The scan covered user-facing strings in `apps/*/app/**/*.tsx`, `apps/*/component
 - [E5] FCRA 15 U.S.C. §1681a (consumer report, consumer reporting agency): https://www.law.cornell.edu/uscode/text/15/1681a ; §1681b (permissible purpose): https://www.law.cornell.edu/uscode/text/15/1681b
 - [E6] Reg X §1024.33 (servicing transfer notices): https://www.consumerfinance.gov/rules-policy/regulations/1024/33/
 - [E7] Reg P (GLBA) 12 CFR 1016 (nonpublic personal information): https://www.consumerfinance.gov/rules-policy/regulations/1016/
-- [E8-status] CFPB, personal financial data rights (§1033) rule status and compliance dates (status noted 2026-10-14): https://www.consumerfinance.gov/compliance/compliance-resources/other-applicable-requirements/personal-financial-data-rights/
+- [E8-status] CFPB, personal financial data rights (§1033) rule status and compliance dates: https://www.consumerfinance.gov/compliance/compliance-resources/other-applicable-requirements/personal-financial-data-rights/
 - [E8] CFPB §1033 personal financial data rights: §1033.131 definitions, https://www.consumerfinance.gov/rules-policy/regulations/1033/131/ ; §1033.401/.411 authorization and authorization disclosure; §1033.421 duration, re-authorization, revocation, https://www.consumerfinance.gov/rules-policy/regulations/1033/421/ . §1033 covers deposit and card accounts (fits VOA, not VOE). The rule is under CFPB reconsideration, so use its terms and do not claim compliance.
 - [E9] Fannie Mae Selling Guide: B3-3.1-04 verbal VOE, https://selling-guide.fanniemae.com/sel/b3-3.1-04/verbal-verification-employment ; B1-1-03 document age; B3-2-01 DU recommendations, https://selling-guide.fanniemae.com/sel/b3-2-01/general-information-du ; B3-2-11 DU Underwriting Findings report; A2-3.2-02 and SEL-2025-09 rep-and-warranty enforcement relief; DU validation service and Day 1 Certainty, https://singlefamily.fanniemae.com/applications-technology/day-1-certainty
 - [E10] Freddie Mac Loan Product Advisor (Accept / Caution; AIM = Asset and Income Modeler): https://sf.freddiemac.com/tools-learning/loan-advisor/our-solutions/loan-product-advisor ; AIM service providers: https://sf.freddiemac.com/tools-learning/technology-tools/our-solutions/aim-service-providers

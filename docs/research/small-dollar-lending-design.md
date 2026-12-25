@@ -169,10 +169,9 @@ also proves the *stack* is use-case-generic):
    repayment authorization is an ODRL policy the borrower can inspect and revoke, with
    the 1041 two-failed-attempts rail [31] enforced in code — regulation rendered as
    architecture, which is the Examiner View's whole pitch.
-7. **Policy tailwind without policy dependency** — §1033 is enjoined and being rewritten
-   [15][16]; FDX keeps standardising anyway [13]. A pod-held, FDX-shaped cash-flow VC
-   gives EDMA members a consumer-data-portability story that is real today and lands on
-   whatever the final rule says.
+7. **Bank participation** — Alder agrees to sign Maya's cash flow summary. A real pilot
+   would need a willing bank and the customer's permission. A court has barred the CFPB
+   from enforcing its §1033 rule while the agency reconsiders it [15][16].
 
 ## 5. Demo personas (fictional — no real PII)
 
