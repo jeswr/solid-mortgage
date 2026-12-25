@@ -52,7 +52,7 @@ const STAGE = "Business onboarding";
 export const TOUR: readonly TourStep[] = Object.freeze([
   {
     app: "wallet",
-    body: "You are Jordan Blake, and two banks are about to check your company. One will open Northwind's account, the other may give it a credit line. The answers will sit in the company's own data vault, a Solid pod acting as a vault.",
+    body: "You are Jordan Blake, applying for a business account at Alder Bank. Brackenridge is considering a credit line for Northwind. You choose which records each bank may read in the company's data vault, a Solid pod.",
     chapter: "1 The register",
     clock: { day: DAY.register },
     done: { event: read("northwind", "/credentials/") },

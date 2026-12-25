@@ -1,5 +1,6 @@
 // AUTHORED-BY Claude Opus 5.6
 /** What each demo's Lens says once its tour is over, and the names it gives records and grants. */
+import type { TourStep } from "@mortgage/demo-kit/contracts";
 import { describe, expect, test } from "vitest";
 import { businessKybLens, businessKybTour } from "../business-kyb/mount.js";
 import type { GrantName, TourEnd } from "../lens-kit.js";
@@ -18,7 +19,7 @@ interface Lens {
 }
 
 /** In the order each suggests the next, except the first two, which lead into the round. */
-const DEMOS: [string, { demo: string; end: TourEnd }, Lens][] = [
+const DEMOS: [string, { demo: string; end: TourEnd; steps: TourStep[] }, Lens][] = [
   ["motor-claim", motorClaimTour(), motorClaimLens()],
   ["business-kyb", businessKybTour(), businessKybLens()],
   ["moving-house", movingHouseTour(), movingHouseLens()],
@@ -40,8 +41,18 @@ test("does not follow one story about Northwind with the other: their histories 
   expect(smallBusinessLoanTour().end.links[0]?.href).not.toContain("business-kyb");
 });
 
-test("the phone's first sentence never embeds a second instruction to press the same button", () => {
-  for (const tour of [businessKybTour(), smallBusinessLoanTour(), medicationTour()]) {
+test("the bank still needs a certification and identity checks before opening the account", () => {
+  expect(businessKybTour().steps[0]?.body).not.toMatch(/will open Northwind's account/i);
+});
+
+describe.each(DEMOS.filter(([id]) => id !== "mortgage"))("%s introduction", (_, tour) => {
+  test("names the data vault without defining a vault as a vault", () => {
+    const intro = tour.steps[0]?.body;
+    expect(intro).toContain("data vault");
+    expect(intro).not.toMatch(/vault\b[^.!?]*\bas a vault\b/i);
+  });
+
+  test("the phone's first sentence never embeds a second instruction to press the same button", () => {
     for (const step of tour.steps) {
       if (!step.action) continue;
       const lead = step.body.split(/(?<=[.?!])\s+(?=[A-Z])/)[0] ?? "";
@@ -52,7 +63,7 @@ test("the phone's first sentence never embeds a second instruction to press the 
         `press ${step.action.label.toLowerCase()}`,
       );
     }
-  }
+  });
 });
 
 describe.each(DEMOS)("%s", (id, tour, lens) => {

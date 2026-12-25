@@ -59,7 +59,7 @@ export const CHAPTERS = Object.freeze([
 export const TOUR: readonly TourStep[] = Object.freeze([
   {
     app: "wallet",
-    body: "Alex moved yesterday, and six organizations still have the old address. Alex's data vault, a Solid pod acting as a vault, holds one address record for all of them. The Solid Lens shows every read, write and permission.",
+    body: "Alex moved yesterday, and six organizations still have the old address. Alex keeps one address record in a data vault called a Solid pod. The Solid Lens shows who can read or change it.",
     chapter: "1 One address",
     clock: { day: DAY.moved },
     // Done when the page has read the data product description (a summary step opened by the
