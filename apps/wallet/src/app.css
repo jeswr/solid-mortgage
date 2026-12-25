@@ -226,6 +226,11 @@ code {
   margin: 8px 0 0;
 }
 
+.card.recap {
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
 .card-head {
   display: flex;
   align-items: center;

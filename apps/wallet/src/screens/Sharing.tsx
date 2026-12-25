@@ -30,6 +30,7 @@ import {
 } from "../explain.ts";
 import { type GrantItem, holderRoot, readGrants } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
+import { useClosingRecap } from "../tour-link.ts";
 
 const isGrantCode = (code: string): code is GrantCode =>
   (GRANT_CODES as readonly string[]).includes(code);
@@ -234,6 +235,7 @@ const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "cent
 /** Sharing: every grant by organisation, with scope, end and state; Revoke for active ones. */
 export function Sharing() {
   const grants = usePodData(readGrants);
+  const recap = useClosingRecap();
   const [withdrawn, setWithdrawn] = useState<string>();
   /** The consent each withdrawal ended, by policy: approving again gives a newer one. */
   const [withdrawals, setWithdrawals] = useState<ReadonlyMap<string, number>>(new Map());
@@ -262,10 +264,24 @@ export function Sharing() {
   );
   return (
     <Screen title="Sharing">
-      <p className="lede">
-        Who can use what in your data vault, and until when. Each line comes from the agreement and
-        consent records stored in your data vault.
-      </p>
+      {recap ? (
+        <section className="card recap" aria-labelledby="closing-recap">
+          <h2 id="closing-recap">What the demo did for you</h2>
+          <p>
+            The demo acknowledged your{" "}
+            <Link href="/papers/mortgage/juniper/closing-disclosure">Closing Disclosure</Link> and
+            signed as Alex.
+          </p>
+          <p>
+            Juniper sold the loan to Castellan. Marigold now collects payments and received contact
+            and insurance details.
+          </p>
+          <p>
+            <strong>Autopay stayed off.</strong> Only you can turn it on.
+          </p>
+        </section>
+      ) : null}
+      <p className="lede">Who can use what in your data vault, and until when.</p>
       {withdrawn === undefined ? null : (
         <p className="withdrawn" role="status" ref={intoView}>
           <Icon name="shield" /> Access withdrawn. The next request {withdrawn} makes under this

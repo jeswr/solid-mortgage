@@ -7,6 +7,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { ACCOUNTS, DAY, LOAN } from "@mortgage/content/mortgage/facts";
+import { SHORT_TOUR, TOUR } from "@mortgage/content/mortgage/tour";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { CRS_G1 } from "../../../packages/vc-kit/src/zk/crs-pins.ts";
 import { keepToOrigin } from "../../../test-support/origin-guard.ts";
@@ -481,6 +482,41 @@ test("the wallet applies expiry when the day moves past a grant's end", async ({
   await expect(g2).toContainText("Ended");
   expect(await harness.status("alex", "alex", "consents/g2-expired")).toBe(200);
   expect(await harness.aclAgents("credentials/")).not.toContain(await harness.webid("bank"));
+});
+
+test("the short tour keeps a closing recap in sight on the phone and leaves autopay off", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Take the short version" }).click();
+  const guide = page.locator("solid-lens");
+  for (const id of SHORT_TOUR) {
+    const step = TOUR.find((item) => item.id === id);
+    if (!step) throw new Error(id);
+    await expect(guide.locator(".peek-title")).toContainText(step.title, { timeout: 60_000 });
+    if (id === "revoke-juniper") break;
+    if (step.action) await guide.locator('[data-bar="act"]:visible').click();
+    await guide
+      .locator('[data-bar="next"]:visible')
+      .filter({ hasText: "Next" })
+      .click({ timeout: 60_000 });
+  }
+
+  const recap = page.getByRole("region", { name: "What the demo did for you" });
+  await expect(recap).toBeInViewport({ ratio: 1, timeout: 5_000 });
+  await expect(recap).toContainText("Closing Disclosure");
+  await expect(recap).toContainText("signed");
+  await expect(recap).toContainText("sold the loan to Castellan");
+  await expect(recap).toContainText("Marigold");
+  await expect(recap).toContainText("Autopay stayed off");
+  const harness = await openHarness(context);
+  expect(await harness.status("alex", "alex", "banking/payment-mandate")).toBe(404);
+  await page.reload();
+  await expect(recap).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(recap).toBeInViewport({ ratio: 1 });
 });
 
 test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Juniper", async ({

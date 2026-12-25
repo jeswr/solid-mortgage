@@ -10,6 +10,10 @@ import { useSyncExternalStore } from "react";
 
 let engine: TourEngine | undefined;
 const listeners = new Set<() => void>();
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 const notify = () => {
   if (engine?.index === 0) forgetDeclined();
   for (const listener of listeners) listener();
@@ -41,14 +45,7 @@ function currentDemo(): string | undefined {
 }
 
 export function useTourDemo(): string | undefined {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    currentDemo,
-    () => undefined,
-  );
+  return useSyncExternalStore(subscribe, currentDemo, () => undefined);
 }
 
 /** Click the current step's target again with the tour's cursor ("Do it for me", continued). */
@@ -57,12 +54,20 @@ export function continueTour(): Promise<unknown> {
 }
 
 export function useTourStep(): string | undefined {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    currentStepId,
-    () => undefined,
+  return useSyncExternalStore(subscribe, currentStepId, () => undefined);
+}
+
+/** The short route ran the closing and transfer on the way to Sharing. A direct link
+ * or a failed background step must never claim a signature or a grant that didn't happen. */
+function closingWasRun(): boolean {
+  const step = engine?.current;
+  if (!engine || step?.id !== "revoke-juniper" || engine.mode === "free") return false;
+  const done = engine.doneForVisitor(step).map(({ id }) => id);
+  return ["cd-received", "closing-sign", "deliver-loan", "servicer-connect"].every((id) =>
+    done.includes(id),
   );
+}
+
+export function useClosingRecap(): boolean {
+  return useSyncExternalStore(subscribe, closingWasRun, () => false);
 }
