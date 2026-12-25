@@ -811,7 +811,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Revoke", target: "wallet-revoke-juniper" },
     app: "wallet",
-    body: "Juniper sold the loan but can still check Alex’s records. End that permission for Juniper, Castellan and Quillon together. The loan stays in place. Press Revoke.",
+    body: "Choose “Review Juniper’s access” to see what Juniper, Castellan and Quillon can still read. Ending access leaves the loan in place. Press Revoke.",
     chapter: "6 After closing",
     clock: { day: DAY.revoke },
     done: { event: put("alex", "/consents/g4-withdrawn") },

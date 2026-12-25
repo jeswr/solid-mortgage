@@ -407,7 +407,7 @@ export function Review() {
               </dd>
               <dt>Appraiser</dt>
               <dd>
-                {report.appraiser}, licence {report.licenseId}
+                {report.appraiser}, license {report.licenseId}
               </dd>
               <dt>Signed</dt>
               <dd>{shortDate(report.issued)}, as a verifiable credential</dd>

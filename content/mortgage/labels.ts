@@ -71,7 +71,7 @@ export const MORTGAGE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "/profile/": "The Profile drawer",
   "/property/": "The Property drawer",
   "/banking/payment-mandate": "Autopay instruction",
-  "/consents/g4-credit-report-authorisation": "Credit report authorisation",
+  "/consents/g4-credit-report-authorisation": "Credit report authorization",
   "/credentials/assets": "Bank account summary",
   "/credentials/credit-summary": "Credit summary",
   "/credentials/credit-summary-anchor": "Credit summary (for proofs)",

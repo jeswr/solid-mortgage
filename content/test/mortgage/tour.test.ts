@@ -88,6 +88,11 @@ describe("tour content", () => {
     expect(headline).toMatch(/transactions/i);
   });
 
+  test("the guide leads to the review link before asking Alex to revoke", () => {
+    const step = TOUR.find((step) => step.id === "revoke-juniper");
+    expect(step?.body).toMatch(/Review Juniper’s access.*Revoke/);
+  });
+
   test("the guide explains each action in borrower language and finishes in 35 words", () => {
     const end = mortgageTour().end;
     expect(words(end.body)).toBeLessThanOrEqual(35);

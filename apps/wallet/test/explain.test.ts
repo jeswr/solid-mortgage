@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { MORTGAGE_LABELS } from "@mortgage/content/mortgage/labels";
 import { DPV, MORT } from "@mortgage/data-model";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { isAppSlug } from "@mortgage/demo-kit/registry";
@@ -59,6 +60,9 @@ describe("what", () => {
     expect(labelOfPath("credentials/assets")).toBe("Bank account summary");
     expect(labelOfPath("/mortgage/juniper/")).toBe("Loan documents from Juniper");
     expect(labelOfPath("mortgage/closing/settlement-statement")).toBe("Settlement statement");
+    const report = "/consents/g4-credit-report-authorisation";
+    expect(labelOfPath(report)).toBe("Credit report authorization");
+    expect(MORTGAGE_LABELS[report]).toBe(labelOfPath(report));
   });
 
   it("joins lists the English way", () => {

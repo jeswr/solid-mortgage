@@ -54,6 +54,9 @@ test("step 13: the appraiser reads two documents, then submits the signed report
   // The field app shows the property as read from Alex's pod under G5.
   await page.getByRole("link", { exact: true, name: "Field" }).click();
   await expect(page.getByText("14 Larch Lane").first()).toBeVisible();
+  await expect
+    .soft(page.getByText("Site, easements and neighborhood observed"))
+    .toBeVisible({ timeout: 1500 });
   const sales = page.getByRole("region", { name: "Comparables" }).getByRole("listitem");
   await expect(sales).toHaveCount(COMPARABLES.length);
   for (const sale of COMPARABLES) {
@@ -83,7 +86,9 @@ test("step 13: the appraiser reads two documents, then submits the signed report
 
   await page.getByRole("link", { exact: true, name: "Review" }).click();
   await expect(page.getByRole("heading", { name: "Appraisal report PV-7731" })).toBeVisible();
-  await expect(page.getByText("Sam Reyes, licence")).toBeVisible();
+  await expect(
+    page.getByText(`${APPRAISAL.appraiserName}, license ${APPRAISAL.appraiserLicenseId}`),
+  ).toBeVisible();
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
 });
