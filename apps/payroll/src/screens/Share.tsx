@@ -100,11 +100,7 @@ export function Share() {
               }
             }}
           >
-            {busy
-              ? "Signing…"
-              : alreadyIssued
-                ? "Already in your data vault"
-                : "Sign and send to my data vault"}
+            {busy ? "Signing…" : alreadyIssued ? "Already in your data vault" : "Sign and send"}
           </SharingAction>
           {error === undefined ? null : <ErrorNote error={error} />}
         </section>
@@ -113,7 +109,7 @@ export function Share() {
       {mine.length === 0 ? null : (
         <section className="tile wide" aria-labelledby="sent-heading">
           <h2 id="sent-heading">Sent to your data vault</h2>
-          <p className="small">Read from Ledgerly's own issued/ records and status list.</p>
+          <p className="small">Ledgerly’s record of what it sent and whether it’s still valid.</p>
           <IssuanceTable issuances={mine} />
           <ReadBack />
         </section>

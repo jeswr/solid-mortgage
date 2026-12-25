@@ -440,6 +440,38 @@ tbody th {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
+
+  .issuances thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+
+  .issuances tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+  }
+
+  .issuances td {
+    display: grid;
+    grid-template-columns: 5.25rem minmax(0, 1fr);
+    gap: 0.4rem;
+    padding-block: 0.4rem;
+  }
+
+  .issuances td::before {
+    content: attr(data-label) / "";
+    font: 600 0.85rem var(--lg-font);
+    color: var(--lg-muted);
+  }
+
+  .issuances .status {
+    justify-self: start;
+    white-space: normal;
+  }
 }
 
 .figure-tag {

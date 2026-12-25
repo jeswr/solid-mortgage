@@ -69,12 +69,14 @@ export function IssuanceRow({ issuance }: { issuance: Issuance }) {
         {credentialLabel(issuance.credentialType)}
         <span className="sub mono">{issuance.name}</span>
       </th>
-      <td>{shortDate(issuance.asOf)}</td>
-      <td className="mono">{podPath(issuance.credentialUrl)}</td>
-      <td>
+      <td data-label="Signed">{shortDate(issuance.asOf)}</td>
+      <td data-label="Written to" className="mono">
+        {podPath(issuance.credentialUrl)}
+      </td>
+      <td data-label="Status">
         <StatusEntry issuance={issuance} />
       </td>
-      <td className="mono digest" title={issuance.sha256}>
+      <td data-label="SHA-256" className="mono digest" title={issuance.sha256}>
         {issuance.sha256.slice(0, 12)}…
       </td>
     </tr>
@@ -84,7 +86,7 @@ export function IssuanceRow({ issuance }: { issuance: Issuance }) {
 export function IssuanceTable({ issuances }: { issuances: readonly Issuance[] }) {
   return (
     <div className="table-wrap">
-      <table>
+      <table className="issuances">
         <caption className="sr-only">Credentials Ledgerly has issued</caption>
         <thead>
           <tr>

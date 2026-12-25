@@ -96,6 +96,19 @@ test("step 4: Send summary to my pod writes the summary and its anchor", async (
   await expect(page.locator(".refusal")).toContainText("403 Forbidden");
   expect((await asOwner(page, "bureau", "alex/credentials/credit-summary")).status).toBe(403);
   await expectAccessible(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const receipt = page.locator(".table-wrap").first();
+  await expect(receipt.getByRole("rowheader").first()).toBeVisible();
+  expect
+    .soft(await receipt.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(1);
+  // The digest and file path cannot be read in narrow slivers.
+  const width = await receipt
+    .locator("tbody td.mono")
+    .evaluateAll((cells) => Math.min(...cells.map((cell) => cell.clientWidth)));
+  expect(width).toBeGreaterThan(160);
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.getByRole("link", { name: "Inquiries" }).click();
   await expect(page.getByRole("row", { name: /Soft/ })).toContainText("Consumer disclosure");

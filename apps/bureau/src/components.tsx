@@ -33,8 +33,8 @@ export function ErrorNote({ error }: { error: unknown }) {
 export function IssuedTable({ issuances }: { issuances: readonly Issuance[] }) {
   return (
     <div className="table-wrap">
-      <table>
-        <caption>Issued into the consumer's data vault (from Quillon's issued/ records)</caption>
+      <table className="issuances">
+        <caption>What Quillon sent to Alex’s data vault</caption>
         <thead>
           <tr>
             <th scope="col">Credential</th>
@@ -48,9 +48,11 @@ export function IssuedTable({ issuances }: { issuances: readonly Issuance[] }) {
           {issuances.map((issuance) => (
             <tr key={issuance.record}>
               <th scope="row">{credentialLabel(issuance.credentialType)}</th>
-              <td>{stamp(issuance.asOf)}</td>
-              <td className="mono">{podPath(issuance.credentialUrl)}</td>
-              <td>
+              <td data-label="Signed">{stamp(issuance.asOf)}</td>
+              <td data-label="Location" className="mono">
+                {podPath(issuance.credentialUrl)}
+              </td>
+              <td data-label="Status">
                 {issuance.statusIndex}:{" "}
                 {issuance.revoked === undefined
                   ? "list unreadable"
@@ -58,7 +60,7 @@ export function IssuedTable({ issuances }: { issuances: readonly Issuance[] }) {
                     ? "revoked"
                     : "not revoked"}
               </td>
-              <td className="mono" title={issuance.sha256}>
+              <td data-label="SHA-256" className="mono" title={issuance.sha256}>
                 {issuance.sha256.slice(0, 12)}…
               </td>
             </tr>

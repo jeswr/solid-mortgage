@@ -4,6 +4,7 @@
  * this browser. Nothing is mocked. Owner reads use the same path-mode identity header the pod
  * runtime's `podFetch` sends.
  */
+import { TOUR } from "@mortgage/content/mortgage/tour";
 import { buildInboxMessage, MORT } from "@mortgage/data-model";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { expect, test } from "@playwright/test";
@@ -15,6 +16,9 @@ test("step 2: Sign and send writes a signed credential into Alex's pod", async (
   const button = page.locator('[data-tour="payroll-sign-send"]');
   await expect(button).toHaveCount(1);
   await expect(button).toBeEnabled({ timeout: 60_000 });
+  const action = TOUR.find((step) => step.id === "payroll-share")?.action;
+  if (!action) throw new Error("Missing payroll action");
+  expect.soft(await button.innerText()).toBe(action.label);
   await button.click();
   await expect(page.getByRole("heading", { name: "Sent to your data vault" })).toBeVisible({
     timeout: 60_000,
@@ -38,6 +42,19 @@ test("step 2: Sign and send writes a signed credential into Alex's pod", async (
   await expect(page.locator(".refusal")).toContainText("403 Forbidden");
   expect((await asOwner(page, "payroll", "alex/credentials/employment-income")).status).toBe(403);
   await expectAccessible(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const receipt = page.locator(".table-wrap").first();
+  await expect(receipt.getByRole("rowheader").first()).toBeVisible();
+  expect
+    .soft(await receipt.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(1);
+  // The digest and file path cannot be read in narrow slivers.
+  const width = await receipt
+    .locator("tbody td.mono")
+    .evaluateAll((cells) => Math.min(...cells.map((cell) => cell.clientWidth)));
+  expect(width).toBeGreaterThan(160);
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
 });
 
 test("the back office answers a refresh request: new credential, old one revoked", async ({
