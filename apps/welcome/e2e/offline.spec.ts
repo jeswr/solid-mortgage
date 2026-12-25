@@ -29,6 +29,8 @@ test("a drop after the HTML but before the app code also offers a retry", async 
 });
 
 test("a dropped connection leaves a way back to the next step", async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("./?tour=mortgage&step=welcome");
   await page.waitForFunction(() => window.__demo?.state()?.step === "welcome");
   const next = page.locator('solid-lens [data-lens="next"]:visible');
@@ -58,4 +60,5 @@ test("a dropped connection leaves a way back to the next step", async ({ page, c
   await retry.click();
   await page.waitForFunction(() => window.__demo?.state()?.step === "payroll-share");
   expect(await page.evaluate(() => window.__demo?.state()?.done)).toContain("welcome");
+  expect(errors).toEqual([]);
 });

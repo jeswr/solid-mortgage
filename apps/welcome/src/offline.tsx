@@ -22,6 +22,7 @@ export function offlinePage(): string {
 <title>Reconnect to continue · Solid demos</title>
 <link rel="icon" href="${appUrl("welcome", "favicon.svg")}">
 <style>
+  @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
   body { margin: 0; font: 1.125rem/1.5 system-ui,sans-serif; color: ${THEME_COLOR}; background: #fff }
   main { max-width: 34rem; margin: 8vh auto; padding: 0 1.25rem }
   h1 { font-size: clamp(1.65rem,5vw,2.5rem); line-height: 1.15 }
