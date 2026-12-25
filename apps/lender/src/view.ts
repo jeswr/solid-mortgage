@@ -288,6 +288,7 @@ export interface LoanFileState {
   readonly clearToClose: boolean;
   readonly closingDisclosureReceived: boolean;
   readonly closed: boolean;
+  readonly sold: boolean;
 }
 
 export interface Milestone {

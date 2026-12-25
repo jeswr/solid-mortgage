@@ -319,9 +319,9 @@ function NotYetShared({ status }: { status: number }) {
     <section className="card" aria-labelledby="not-yet-heading">
       <h2 id="not-yet-heading">Juniper cannot see your data vault</h2>
       <p>
-        Juniper has no permission from you at the moment, so your vault refused to open anything for
-        it (status {status}). If its request is waiting,{" "}
-        <a href={appUrl("wallet", "requests")}>approve it in your wallet</a>. If not, start here.
+        Juniper has no permission from you at the moment, so your data vault refused to open
+        anything for it (status {status}). If its request is waiting,{" "}
+        <a href={appUrl("wallet", "requests")}>review it in your wallet</a>. If not, start here.
       </p>
       <Link href="/" className="button button-primary">
         Go to “Apply with your data vault”
@@ -338,22 +338,29 @@ export function ApplicationPage() {
       <section className="intro">
         <p className="eyebrow">Uniform Residential Loan Application</p>
         <h1>Review your application</h1>
-        <p className="lede">
-          Filled in from your data vault. Each answer shows where it came from and who vouches for
-          it.
-        </p>
+        {state.status === "ready" && state.value.kind === "ready" ? (
+          <p className="lede">
+            Filled in from your data vault. Each answer shows where it came from and who vouches for
+            it.
+          </p>
+        ) : null}
       </section>
       {state.status === "loading" ? <Loading label="Reading your data vault…" /> : null}
       {state.status === "error" ? <Failure error={state.error} /> : null}
       {state.status === "ready" && state.value.kind === "refused" ? (
         state.value.submitted ? (
-          <Refusal {...state.value}>
-            <p>
-              You applied, and you have since ended Juniper's access to your data vault. Juniper
-              keeps the application in its own loan file.{" "}
-              <Link href="/status">See where the loan stands</Link>.
-            </p>
-          </Refusal>
+          <section className="panel" aria-labelledby="sharing-ended">
+            <h2 id="sharing-ended">
+              You ended Juniper's access.{" "}
+              {state.value.closed ? "Your loan is not affected." : "Your application is paused."}
+            </h2>
+            <p>Juniper keeps its loan file. It can no longer read your data vault.</p>
+            {state.value.closed ? (
+              <Link href="/status">See where the loan stands</Link>
+            ) : (
+              <a href={appUrl("wallet", "sharing")}>Review sharing in your wallet</a>
+            )}
+          </section>
         ) : (
           <NotYetShared {...state.value} />
         )

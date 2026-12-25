@@ -137,6 +137,7 @@ describe("terms and milestones", () => {
       appraisalOrdered: false,
       clearToClose: false,
       closed: false,
+      sold: false,
       closingDisclosureReceived: false,
       estimateDelivered: true,
       insured: false,

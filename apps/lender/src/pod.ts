@@ -112,6 +112,7 @@ export type Loaded<T> =
       readonly method: string;
       /** Alex has applied, so the refusal means access was ended, not that it was never given. */
       readonly submitted?: boolean;
+      readonly closed?: boolean;
     }
   | { readonly kind: "missing"; readonly resources: readonly MissingResource[] };
 
@@ -171,6 +172,12 @@ async function checked<T>(
 /** Has Juniper filed the application in its own loan file? */
 export async function isSubmitted(world: World): Promise<boolean> {
   return (await statusOf(world.fetchAs("lender"), loanFileUrl(world, "application"))) === 200;
+}
+
+/** Juniper files this at settlement, before the closing record it sends to the buyer of the loan. */
+async function hasClosed(world: World): Promise<boolean> {
+  const statement = loanFileUrl(world, "records/initial-escrow-statement");
+  return (await statusOf(world.fetchAs("lender"), statement)) === 200;
 }
 
 /** Everything the application form shows, read from the pod as Juniper. */
@@ -257,7 +264,8 @@ export async function loadApplication(world: World): Promise<Loaded<ApplicationD
   } catch (error) {
     if (error instanceof Missing) return { kind: "missing", resources: [error.resource] };
     const refused = refusalOf(error);
-    if (refused?.kind === "refused") return { ...refused, submitted };
+    if (refused?.kind === "refused")
+      return { ...refused, submitted, closed: submitted && (await hasClosed(world)) };
     throw error;
   }
 }
@@ -310,7 +318,8 @@ export async function loadLoanFile(world: World): Promise<LoanFileState> {
     appraisalOrdered: await has("orders/appraisal"),
     applied: disclosures.submitted,
     clearToClose: disclosures.clearToClose,
-    closed: await has("closing-record"),
+    closed: await hasClosed(world),
+    sold: await has("records/sale-notice"),
     closingDisclosureReceived: disclosures.closing?.receivedDate !== undefined,
     estimateDelivered: disclosures.estimate !== undefined,
     insured: await has("pointers/evidence-of-insurance"),
