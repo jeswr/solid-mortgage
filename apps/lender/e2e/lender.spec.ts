@@ -111,8 +111,34 @@ test("apply, submit, intend to proceed and acknowledge the Closing Disclosure", 
   await checkPage(page);
   // A wrong number keeps the six items incomplete; the demo number completes them.
   const ssn = page.getByLabel("Social Security number");
+  const origin = page.locator(".field").filter({ has: ssn }).locator(".badge");
+  const sample = await ssn.inputValue();
+  await expect.soft(origin).toHaveText("Prefilled by the demo", { timeout: 1800 });
+  await expect
+    .soft(ssn)
+    .toHaveAccessibleDescription(/Do not enter a real number/, { timeout: 1800 });
   await ssn.fill("900-00-0000");
   await expect(submit).toBeDisabled();
+  await expect.soft(origin).toHaveText("Edited by you", { timeout: 1800 });
+  await expect
+    .soft(submit)
+    .toHaveAccessibleDescription(/Social Security number.*last four digits/i, { timeout: 1800 });
+  const desktop = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ssn.clear();
+  await submit.scrollIntoViewIfNeeded();
+  await expect(submit).toBeDisabled();
+  await expect(submit).toHaveAccessibleDescription(/Social Security number.*demo number/i, {
+    timeout: 1800,
+  });
+  await expect(page.locator(".checklist [role=status]")).toBeInViewport();
+  await checkPage(page);
+  await page.getByRole("button", { name: "Use demo number" }).click();
+  await expect(ssn).toHaveValue(sample);
+  await expect(origin).toHaveText("Prefilled by the demo");
+  await expect(submit).toBeEnabled();
+  await expect(submit).not.toHaveAttribute("aria-describedby");
+  if (desktop) await page.setViewportSize(desktop);
   await ssn.fill("900-00-4417");
   await submit.click();
   await expect(page.getByText(/Application received on/)).toBeVisible();

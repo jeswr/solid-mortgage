@@ -1,8 +1,8 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * Application review (tour step 8): the 1003 sections filled from Alex's pod, each field with
- * where it came from, the six-item checklist, and Submit. The Social Security number is typed
- * here and never stored; Juniper compares its last four digits with the identity credential.
+ * where it came from, the six-item checklist, and Submit. The fictional Social Security number is
+ * prefilled and never stored. Juniper checks the last four digits against the identity credential.
  */
 import { DAY } from "@mortgage/content/mortgage/facts";
 import {
@@ -63,6 +63,8 @@ type Submitting = { kind: "idle" } | { kind: "busy" } | { kind: "failed"; error:
 function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () => Promise<void> }) {
   const ssnId = useId();
   const ssnHelp = useId();
+  const reasonId = useId();
+  const [edited, setEdited] = useState(false);
   const [ssn, setSsn] = useState(() => demoSsn(data.taxIdLast4));
   const [submitting, setSubmitting] = useState<Submitting>({ kind: "idle" });
   const [authorisation, setAuthorisation] = useState<"pending" | "done" | "failed">("pending");
@@ -87,8 +89,20 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
     propertyAddress: data.propertyAddress,
     ssnOk: ssnCheck.ok,
   });
-  const allSix = checklist.every((item) => item.done);
+  const missing = checklist.find((item) => !item.done);
   const allVerified = Object.values(data.checks).every((check) => check.verified);
+
+  const reason = !ssnCheck.ok
+    ? `Check the Social Security number. ${ssnCheck.message}`
+    : missing
+      ? `${missing.item} is missing from the application.`
+      : !allVerified
+        ? "Juniper couldn’t verify all four signed records. Check the source labels above."
+        : authorisation === "failed"
+          ? "Juniper couldn’t record your permission for a credit check. Reload to try again."
+          : authorisation === "pending"
+            ? "Recording your permission for a credit check…"
+            : undefined;
 
   async function submit() {
     setSubmitting({ kind: "busy" });
@@ -130,15 +144,17 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
                   autoComplete="off"
                   spellCheck={false}
                   value={ssn}
-                  onChange={(event) => setSsn(event.target.value)}
+                  onChange={(event) => {
+                    setEdited(true);
+                    setSsn(event.target.value);
+                  }}
                   aria-describedby={ssnHelp}
                   aria-invalid={!ssnCheck.ok}
                   disabled={data.submitted}
                 />
-                <SourceBadge source={{ kind: "typed" }} />
+                <SourceBadge source={{ kind: edited ? "edited" : "demo" }} />
                 <p id={ssnHelp} className={ssnCheck.ok ? "hint hint-ok" : "hint hint-bad"}>
-                  {ssnCheck.message} The demo fills in a fictional number from the 900 range, which
-                  is never issued.
+                  {ssnCheck.message} Do not enter a real number. The demo discards this field.
                 </p>
               </dd>
             </div>
@@ -264,9 +280,6 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
             ? "Four credentials checked at source: signature, issuer key and status."
             : "A credential failed its check at source. Juniper cannot rely on it."}
         </p>
-        {authorisation === "failed" && !data.submitted ? (
-          <p className="hint hint-bad">Your credit-report authorisation could not be recorded.</p>
-        ) : null}
         {data.submitted ? (
           <div className="done-box" role="status">
             <p>
@@ -285,15 +298,33 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
             here.
           </p>
         )}
+        {!data.submitted && reason ? (
+          <div className="submit-help">
+            <p role="status" id={reasonId}>
+              {reason}
+            </p>
+            {!ssnCheck.ok ? (
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  setSsn(demoSsn(data.taxIdLast4));
+                  setEdited(false);
+                }}
+              >
+                Use demo number
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {data.submitted ? null : (
           <button
             type="button"
             className="button button-primary button-wide"
             data-tour="lender-submit-application"
             onClick={submit}
-            disabled={
-              !allSix || !allVerified || authorisation === "pending" || submitting.kind === "busy"
-            }
+            aria-describedby={reason ? reasonId : undefined}
+            disabled={reason !== undefined || submitting.kind === "busy"}
           >
             {submitting.kind === "busy" ? "Submitting…" : "Submit application"}
           </button>
@@ -340,8 +371,8 @@ export function ApplicationPage() {
         <h1>Review your application</h1>
         {state.status === "ready" && state.value.kind === "ready" ? (
           <p className="lede">
-            Filled in from your data vault. Each answer shows where it came from and who vouches for
-            it.
+            Check the details from your data vault. The demo supplies a fictional Social Security
+            number.
           </p>
         ) : null}
       </section>

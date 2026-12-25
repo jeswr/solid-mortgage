@@ -774,8 +774,8 @@ export class SolidLens extends HTMLElement {
     const wide = this.mql?.matches ?? true;
     const before = this.getAttribute("layout");
     this.setAttribute("layout", wide ? "dock" : "sheet");
-    if (before !== this.getAttribute("layout") && !wide && before === null) {
-      // A phone starts with the sheet peeking so the app stays usable.
+    if (!wide && before !== "sheet") {
+      // A sheet covers the app. Fold it on entry, including after resizing a dock.
       this.toggleAttribute("collapsed", true);
     }
     this.renderToggle();

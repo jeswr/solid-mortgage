@@ -248,6 +248,18 @@ test.describe("accessibility", () => {
     await axe(page);
   });
 
+  test("narrowing a wide app leaves the form usable above a folded guide", async ({ page }) => {
+    await open(page, "?replay=1");
+    const lens = page.locator("solid-lens");
+    await expect(lens).toHaveAttribute("layout", "dock");
+    await expect(lens).not.toHaveAttribute("collapsed", "");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(lens).toHaveAttribute("layout", "sheet");
+    await expect(lens).toHaveAttribute("collapsed", "", { timeout: 2000 });
+    await lens.locator(".bar button[aria-expanded=false]").click();
+    await expect(lens).not.toHaveAttribute("collapsed", "");
+  });
+
   test("axe passes as a bottom sheet at 390 px, peeking and open", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, "?replay=1");
