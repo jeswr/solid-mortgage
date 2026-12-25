@@ -51,8 +51,7 @@ function startPods(): Promise<string> {
 
 /** The demo calendar from day 1, as the Lens and the ledger show dates. */
 async function calendar() {
-  const days = createDemoCalendar(await startPods());
-  return { dayOf: (date: string) => days.dayOf(date), label: (day: number) => days.label(day) };
+  return createDemoCalendar(await startPods());
 }
 
 /** Mount the tour's step card and the Solid Lens on this page. */

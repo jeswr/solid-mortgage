@@ -27,7 +27,14 @@ import { demoHolder } from "./holder.js";
 import { namedByStep, namesChipKind, refusedIn } from "./match.js";
 import { validateTour } from "./schema.js";
 import { idbStore, type TourState, type TourStore } from "./store.js";
-import { arriveByTour, arrivedByTour, demoUnderWay, leaveDemo, rememberDemo } from "./visit.js";
+import {
+  arriveByTour,
+  arrivedByTour,
+  continuingDemo,
+  demoUnderWay,
+  leaveDemo,
+  rememberDemo,
+} from "./visit.js";
 
 /** What mount needs from the pod runtime (design.md §d.2 contract names). */
 export interface DemoRuntime {
@@ -210,6 +217,17 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   const url = new URL(opts.href ?? window.location.href);
   const params: TourParams = parseTourParams(url.search);
   const windowMode = url.searchParams.get("solidLens") === "window";
+  // A bookmark inside an app is not an invitation to start a tour on another page.
+  // Keep an existing tour alive across handoffs that do not carry its query parameters.
+  const inside =
+    !windowMode &&
+    opts.app !== "welcome" &&
+    !opts.folded &&
+    !params.demo &&
+    !params.present &&
+    !params.act &&
+    !isFrontPage(url, opts.app);
+  if (inside && opts.tour && !continuingDemo(opts.tour.demo)) params.free = true;
 
   if (!doc.getElementById(HOST_STYLE_ID)) {
     const style = doc.createElement("style");
@@ -221,7 +239,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   const lens = doc.createElement("solid-lens");
   if (windowMode) lens.setAttribute("layout", "window");
   else lens.setAttribute("popout", "");
-  if (opts.folded && !windowMode) lens.setAttribute("collapsed", "");
+  if ((opts.folded && !windowMode) || (inside && params.free)) lens.setAttribute("collapsed", "");
   let bottomInset = 0;
   let hint: TargetHint | undefined;
   const onInset = (ev: Event) => {
@@ -234,11 +252,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   lens.addEventListener("lens-inset", onInset);
   (opts.container ?? doc.body).append(lens);
 
-  let calendar = opts.calendar;
-  if (!calendar) {
-    const c = createDemoCalendar();
-    calendar = { label: (d) => c.label(d), dayOf: (d) => c.dayOf(d) };
-  }
+  const calendar = opts.calendar ?? createDemoCalendar();
   lens.configure({
     ...opts.lens,
     registry: opts.registry,
@@ -312,13 +326,17 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       lens.setStep(null);
       return;
     }
-    lens.setMode(windowMode && tour.mode === "guided" ? "guided" : tour.mode);
     const step = tour.current;
+    // During a handoff the target is still on the previous page. Keep listening for the
+    // answer, without offering to navigate back and press that button a second time.
+    const away = inside && step && !tour.onStepPage(step);
+    lens.setMode(away ? "free" : tour.mode);
     lens.setStep(
-      tour.mode === "free" || !step ? null : toLensStep(tour, step, opts.tour?.sourceLinks),
+      away || tour.mode === "free" || !step ? null : toLensStep(tour, step, opts.tour?.sourceLinks),
     );
     hint?.show(
-      tour.mode !== "free" &&
+      !away &&
+        tour.mode !== "free" &&
         step &&
         !tour.isDone(step.id) &&
         !tour.runningStep &&

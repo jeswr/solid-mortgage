@@ -24,6 +24,16 @@ test("before Rosa shares anything, the pod refuses the queue's read of her medic
   );
   await expect(page.getByTestId("pharmacy-lines")).toHaveCount(0);
   await expect(page.locator('[data-tour="pharmacy-dispense"]')).toHaveCount(0);
+  // A bookmarked queue is not the first step in the patient's wallet.
+  const lens = page.locator("solid-lens");
+  await expect(lens).toBeAttached();
+  await expect(lens.locator('[data-lens="title"], [data-bar="title"]')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Rosa's data vault refused",
+  );
+  await expect(lens).toBeAttached();
+  await expect(lens.locator('[data-lens="title"], [data-bar="title"]')).toHaveCount(0);
   // The refusal is the pod's: M2 is requested, not given.
   expect([401, 403]).toContain((await readAs(page, "pharmacy", "rosa/medications/")).status);
   await expectAccessible(page, OUTSIDE_LENS);
