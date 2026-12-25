@@ -196,6 +196,33 @@ describe("building shapes", () => {
     ).toThrow(/incomplete/);
   });
 
+  test("keeps conditions for the same record separate, including their messages", () => {
+    const condition = (when: string, then: string) => `
+      [] a sh:NodeShape ; sh:targetClass mort:ServiceOrder ;
+        sh:description "A condition"@en ; sh:message "${when} needs ${then}"@en ;
+        sh:or (
+          [ sh:path schema:name ; sh:qualifiedMaxCount 0 ;
+            sh:qualifiedValueShape [ sh:in ( schema:${when} ) ] ]
+          [ sh:path schema:name ; sh:qualifiedMinCount 1 ;
+            sh:qualifiedValueShape [ sh:in ( schema:${then} ) ] ]
+        ) .`;
+    const extraShapes = condition("A", "B") + condition("B", "A");
+    const result = build("sh:maxCount 3", { extraShapes });
+    expect(result?.match(/sh:node \[/g)).toHaveLength(2);
+    expect(result?.match(/sh:or \(/g)).toHaveLength(2);
+    expect(result).toContain('"A needs B"@en');
+    expect(result).toContain('"B needs A"@en');
+    for (const bad of [
+      extraShapes.replace("mort:ServiceOrder", "mort:LineItem"),
+      extraShapes.replace("sh:description", "sh:severity sh:Info ; sh:description"),
+      extraShapes.replace("sh:path", "sh:deactivated true ; sh:path"),
+      extraShapes.replace("sh:qualifiedMinCount 1", "sh:name 'no count'"),
+      extraShapes.replace("sh:in", "sh:class schema:Order ; sh:in"),
+      extraShapes.replace("sh:or (", "sh:or ( [ ]"),
+    ])
+      expect(() => build("sh:maxCount 3", { extraShapes: bad })).toThrow();
+  });
+
   test("additions say which types a record has, and nothing about its other properties", () => {
     const type = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>";
     const add = (path: string, rule: string) =>

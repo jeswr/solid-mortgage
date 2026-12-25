@@ -125,7 +125,7 @@ const ADDABLE_TO_RECORD = new Set(["property", "sparql", "or", "not"]);
 
 const iri = (value) => ({ termType: "NamedNode", value });
 const list = (items) => ({ termType: "List", items });
-const isIri = (term) => term.termType === "NamedNode";
+const isIri = (term) => term?.termType === "NamedNode";
 
 /** A parsed file whose blank nodes are read as trees: {predicate: [value]} and lists. */
 function open(turtle, source) {
@@ -155,6 +155,42 @@ function only(entries, name, where) {
   const values = valuesOf(entries, name);
   if (values.length > 1) throw new Error(`${where} has more than one sh:${name}`);
   return values[0];
+}
+
+function checkCodes(shape, where) {
+  const [codes, ...rest] = shape?.entries ?? [];
+  if (codes?.[0] !== `${SH}in` || rest.length || !codes[1].items?.every(isIri))
+    throw new Error(`${where} counts values that are not a list of codes`);
+}
+
+/**
+ * Concord gives each implication its own node shape with the record's target. Keep the two
+ * branches together under a separate sh:node. shacl-engine flattens all sh:or lists on the
+ * same node into one choice, which would let either implication stand in for both.
+ */
+function condition(entries, target) {
+  const allowed = [RDF_TYPE, `${SH}targetClass`, `${SH}description`, `${SH}message`, `${SH}or`];
+  const branches = only(entries, "or", target);
+  if (entries.some(([p]) => !allowed.includes(p)) || branches.items?.length !== 2)
+    throw new Error(`unsupported condition on ${target}`);
+  // "When a code is present, include another" is "zero of these OR at least one of those".
+  for (const [i, branch] of branches.items.entries()) {
+    const count = i === 0 ? "qualifiedMaxCount" : "qualifiedMinCount";
+    const rules = branch.entries ?? [];
+    const number = only(rules, count, target);
+    if (
+      rules.length !== 3 ||
+      !isIri(only(rules, "path", target)) ||
+      number?.datatype?.value !== `${XSD}integer` ||
+      number.value !== (i === 0 ? "0" : "1")
+    )
+      throw new Error(`unsupported branch of a condition on ${target}`);
+    checkCodes(only(rules, "qualifiedValueShape", target), target);
+  }
+  return {
+    termType: "Node",
+    entries: entries.filter(([p]) => p === `${SH}or` || p === `${SH}message`),
+  };
 }
 
 /** The datatype a list of alternatives stands for. */
@@ -203,14 +239,10 @@ function fromConcord(entries, records, where) {
         if (!isIri(object)) throw new Error(`${where} is compared with something not a property`);
         out.set(rule, object);
         break;
-      case "qualifiedValueShape": {
-        // How many values come from one list of codes.
-        const [codes, ...rest] = object.termType === "Node" ? object.entries : [];
-        if (codes?.[0] !== `${SH}in` || rest.length || !codes[1].items?.every(isIri))
-          throw new Error(`${where} counts values that are not a list of codes`);
+      case "qualifiedValueShape":
+        checkCodes(object, where);
         out.set(rule, object);
         break;
-      }
       case "or":
         if (out.has("datatype") || valuesOf(entries, "datatype").length)
           throw new Error(`${where} asks for a datatype twice`);
@@ -321,10 +353,16 @@ export function buildDocuments({ ontology, shacl, records: bindings, additions }
   }
 
   const concordShapes = new Map();
+  const conditions = new Map();
   for (const subject of derived.store.getSubjects(RDF_TYPE, `${SH}NodeShape`, null)) {
     const entries = derived.entriesOf(subject);
     const target = only(entries, "targetClass", subject.value)?.value;
     if (!target) throw new Error(`${subject.value} in the release has no target class`);
+    if (only(entries, "or", target)) {
+      if (!records.has(target)) throw new Error(`condition on ${target} is not in records.json`);
+      conditions.set(target, [...(conditions.get(target) ?? []), condition(entries, target)]);
+      continue;
+    }
     if (concordShapes.has(target)) throw new Error(`two shapes in the release target ${target}`);
     const unknown = entries.find(([predicate]) => !RELEASE_PREDICATES.has(predicate));
     if (unknown) throw new Error(`${target} uses ${unknown[0]}, which this script can't take`);
@@ -358,6 +396,7 @@ export function buildDocuments({ ontology, shacl, records: bindings, additions }
       if (ignored.length) entries.push([`${SH}ignoredProperties`, list(ignored)]);
     }
 
+    for (const rule of conditions.get(name) ?? []) entries.push([`${SH}node`, rule]);
     const properties = [];
     if (!parents.length)
       for (const type of types)

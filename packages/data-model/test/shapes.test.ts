@@ -499,6 +499,36 @@ describe("ZK digit budgets (decision 0005) stay in lock-step with the shapes", (
   });
 });
 
+describe("loan purpose and cash-out status", () => {
+  const statuses = ["CashOut", "LimitedCashOut", "NoCashOut"];
+  const purchase = "fibo-loan-reln-org:MortgageLoanPurpose-RealPropertyPurchase";
+
+  test.each([
+    "BusinessOrCommercial",
+    "DwellingConstruction",
+    "HomeImprovement",
+    "LoanRefinancing",
+    "MortgageModification",
+    "RealPropertyPurchase",
+  ])("%s accepts exactly the permitted combinations of cash-out codes", async (purpose) => {
+    const application = fixture("loan-application.valid");
+    expect(application).toContain(purchase);
+    for (let mask = 0; mask < 2 ** statuses.length; mask++) {
+      const selected = statuses.filter((_, i) => mask & (1 << i));
+      const codes = [
+        `fibo-loan-reln-org:MortgageLoanPurpose-${purpose}`,
+        ...selected.map((status) => `fibo-loan-reln-org:CashOutStatus-${status}`),
+      ];
+      const report = await validate(application.replace(purchase, codes.join(", ")), {
+        expect: "loan-application",
+      });
+      expect(report.conforms, codes.join(", ")).toBe(
+        selected.length === (purpose === "LoanRefinancing" ? 1 : 0),
+      );
+    }
+  });
+});
+
 // These rules used to be written here, where pulling a release could not remove them. They now come
 // from Concord (release 3.0.0), so a release that lost one would otherwise drop it unnoticed.
 describe("the release still holds the rules that used to be written by hand", () => {
