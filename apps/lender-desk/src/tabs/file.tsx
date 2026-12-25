@@ -407,6 +407,7 @@ export function DisclosuresTab() {
                 "Rate / APR",
                 `${estimate.value.interestRatePercent}% / ${estimate.value.aprPercent}%`,
               ],
+              ["Closing costs", usd(estimate.value.closingCostsUsd)],
               ["Cash to close", `${usd(estimate.value.cashToCloseUsd)} (illustrative)`],
             ]}
           />
@@ -430,8 +431,16 @@ export function DisclosuresTab() {
                 ),
               ],
               ["Closing", <Mono key="c">{day(closing.value.closingDate)}</Mono>],
+              ["Closing costs", usd(closing.value.closingCostsUsd)],
+              ["Cash to close", `${usd(closing.value.cashToCloseUsd)} (illustrative)`],
             ]}
           />
+        )}
+        {isOk(closing) && isOk(estimate) && (
+          <p>
+            Cash to close rose {usd(closing.value.cashToCloseUsd - estimate.value.cashToCloseUsd)}{" "}
+            because the county recording fee increased. Compare the two amounts before funding.
+          </p>
         )}
       </Panel>
     </>

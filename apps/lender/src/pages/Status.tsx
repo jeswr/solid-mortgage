@@ -1,5 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
-/** Status: the loan's milestones from Juniper's own file, and what is waiting on Alex. */
+/** Status from Juniper's file and Alex's settlement and transfer documents. */
 import { DAY } from "@mortgage/content/mortgage/facts";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { useEffect } from "react";
@@ -52,9 +52,24 @@ export function StatusPage() {
             <h2 id="outstanding-heading">Waiting on you</h2>
             {state.value.closed ? (
               <p>
-                Nothing. Your loan has closed, and Juniper has sold it to Castellan Housing Finance.
-                From {demoDate(calendar(), calendar().date(DAY.servicingTransfer))}, Marigold Loan
-                Servicing collects your payments.
+                Nothing. Your loan has closed.
+                {state.value.sale && (
+                  <>
+                    {" "}
+                    {state.value.sale.owner} bought the loan on{" "}
+                    {demoDate(calendar(), state.value.sale.date)}.
+                  </>
+                )}
+                {state.value.servicing ? (
+                  <>
+                    {" "}
+                    {state.value.servicing.name}{" "}
+                    {state.value.servicing.confirmed ? "collects" : "will collect"} your payments
+                    from {demoDate(calendar(), state.value.servicing.date)}.
+                  </>
+                ) : (
+                  " Juniper handles payments."
+                )}
               </p>
             ) : outstanding.length === 0 ? (
               <p>Nothing right now. Juniper's team is working on the next step.</p>
@@ -70,7 +85,8 @@ export function StatusPage() {
               </ul>
             )}
             <p className="fine">
-              Milestones come from Juniper's own loan file. Your documents stay in your data vault.
+              This page checks Juniper’s file and the documents in your vault. Only a servicing
+              transfer changes where you send payments.
             </p>
           </section>
         </div>
