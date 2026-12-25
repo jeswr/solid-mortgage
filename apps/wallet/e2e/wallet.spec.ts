@@ -716,6 +716,11 @@ test("the wallet applies expiry when the day moves past a grant's end", async ({
     await expect(history).toContainText(`Cairn removed access on ${applied}`);
   }
   await page.getByRole("link", { name: "Consent history" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Consent history", {
+    timeout: 2000,
+  });
+  await expect(page).toHaveTitle(/Consent history/);
+  await expect(page.locator("a.back")).toHaveText("Sharing");
   const logs = page.locator(".receipt-expired");
   await expect(logs).toHaveCount(2);
   for (const row of await logs.all()) {

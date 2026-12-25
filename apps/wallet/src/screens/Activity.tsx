@@ -25,10 +25,10 @@ export function Activity() {
   });
   const root = holderRoot(w);
   return (
-    <Screen title="Activity" page="Activity" back={{ href: "/sharing", label: "Sharing" }}>
+    <Screen title="Consent history" back={{ href: "/sharing", label: "Sharing" }}>
       <p className="lede">
-        A consent record is written each time you give, withdraw or end access. Cairn keeps them in
-        your data vault; the access rules are what the vault enforces.
+        See when you gave or withdrew permission and when access expired. Cairn keeps these records
+        in your data vault.
       </p>
       {data.error !== undefined ? <Problem error={data.error} /> : null}
       {data.data === undefined && data.error === undefined ? (
