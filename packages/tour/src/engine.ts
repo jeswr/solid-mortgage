@@ -32,8 +32,8 @@ export interface TourOptions {
   doc?: Document;
   /** The steps of the short version, in tour order: the first and the last step included. */
   short?: readonly string[];
-  /** Steps at which the visitor can decline a request, keyed by step id. */
-  requestCodes?: Readonly<Record<string, string>>;
+  /** Permissions each action would give. A separate consent screen can lead with review. */
+  requests?: Readonly<Record<string, { codes: readonly string[]; review?: boolean }>>;
   /**
    * How to do for real what a step does, without its page: the way the short version gets past the
    * steps it leaves out. No function for a step that nothing later depends on, which is then left
@@ -111,7 +111,7 @@ export class TourEngine extends EventTarget {
   private readonly cursor = new TourCursor();
   private state: TourState;
   private readonly settleMs: number;
-  private readonly requestCodes: TourOptions["requestCodes"];
+  private readonly requests: TourOptions["requests"];
   private readonly stopListening?: () => void;
   private readonly short: readonly string[];
   private readonly runStep: TourOptions["runStep"];
@@ -144,8 +144,8 @@ export class TourEngine extends EventTarget {
     this.doc = opts.doc ?? document;
     this.settleMs = opts.settleMs ?? 8000;
     this.short = opts.short ?? [];
-    this.requestCodes = opts.requestCodes;
-    if (opts.requestCodes)
+    this.requests = opts.requests;
+    if (opts.requests)
       this.stopListening = onDeclineChange(() => {
         if (this.request === "declined") this.endAttempt();
         this.announceChange();
@@ -268,8 +268,9 @@ export class TourEngine extends EventTarget {
   }
 
   get request(): "review" | "declined" | undefined {
-    const code = this.requestCodes?.[this.state.stepId];
-    return code ? (wasDeclined(code) ? "declined" : "review") : undefined;
+    const request = this.requests?.[this.state.stepId];
+    if (request?.codes.some(wasDeclined)) return "declined";
+    return request?.review ? "review" : undefined;
   }
 
   get mode(): TourMode {

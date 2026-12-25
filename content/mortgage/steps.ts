@@ -26,7 +26,7 @@ import { DAY, LOAN } from "./facts.js";
 import { GRANTS, type GrantCode, grantRecords, membersOf } from "./grants.js";
 import { agents, type Beat, CREDIT_AUTHORISATION, JOURNEY } from "./journey.js";
 import { findReply, handledUrl, readMessage, releaseClaim } from "./messages.js";
-import { DEMO, REQUEST_CODES } from "./tour.js";
+import { DEMO, permissionsFor } from "./tour.js";
 import { at, podUrl, readDataset, readText, statusOf, type World, webid } from "./world.js";
 
 const has = async (world: World, owner: PodOwner, path: string): Promise<boolean> =>
@@ -242,8 +242,7 @@ function sentOnce(world: World): World {
 
 /** Throws when the visitor declined what step `id` would give. */
 export function leaveToVisitor(id: string): void {
-  const code = REQUEST_CODES[id];
-  if (code) leaveDeclined([code]);
+  leaveDeclined(permissionsFor(id));
 }
 
 /** The beats of step `id`, in order. */
@@ -266,6 +265,7 @@ export const STEPS: DemoSteps = {
       step,
       {
         day,
+        gives: permissionsFor(step),
         run: async (world: World) => {
           for (const beat of beatsOf(step)) await playBeat(beat, { ...world, day: beat.day });
         },

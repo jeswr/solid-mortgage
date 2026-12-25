@@ -151,7 +151,7 @@ function GrantCard({
     setError(undefined);
     try {
       await run((current) => revokeGrant(current, code));
-      if (code === "G4" || code === "G8") rememberDeclined(code, "shared");
+      rememberDeclined(code, "shared");
       onRevoked();
     } catch (caught) {
       setError(caught);

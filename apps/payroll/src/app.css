@@ -448,3 +448,11 @@ tbody th {
   font-style: italic;
   color: var(--lg-muted);
 }
+
+button.primary:has(+ button.ghost),
+button.primary + button.ghost {
+  min-height: 44px;
+}
+button.primary + button.ghost {
+  margin: 0.4rem 0 0.4rem 0.55rem;
+}

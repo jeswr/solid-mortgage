@@ -582,3 +582,14 @@ table.grid.pipeline td {
     font-weight: 600;
   }
 }
+
+button.btn-decline {
+  font: inherit;
+  padding: 6px 14px;
+  color: var(--desk-slate);
+  background: var(--desk-surface);
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  cursor: pointer;
+  min-height: 44px;
+}

@@ -10,6 +10,7 @@ import { ACCOUNTS, APPRAISAL, DAY, LOAN } from "@mortgage/content/mortgage/facts
 import { GRANTS } from "@mortgage/content/mortgage/grants";
 import { SHORT_TOUR, TOUR } from "@mortgage/content/mortgage/tour";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { CRS_G1 } from "../../../packages/vc-kit/src/zk/crs-pins.ts";
 import { keepToOrigin } from "../../../test-support/origin-guard.ts";
@@ -1049,3 +1050,72 @@ test("Prove links each missing record to the company that signs it", async ({ pa
     page.getByRole("link", { name: "get it from Quillon Credit Bureau" }),
   ).toHaveAttribute("href", /\/bureau\/summary/);
 });
+
+test("the guide cannot send a declined credit summary, even in the background", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await harness.request("G3", 1);
+  await page.goto("requests?tour=mortgage&step=bureau-share");
+  await page.getByRole("button", { name: "Decline" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Declined" })).toBeVisible();
+  await expect(
+    page.evaluate(() =>
+      (window as unknown as { __demo: { run(ids: string[]): Promise<void> } }).__demo.run([
+        "bureau-share",
+      ]),
+    ),
+  ).rejects.toThrow("could not run step");
+  expect(await harness.status("alex", "alex", "consents/g3-given")).toBe(404);
+  expect(await harness.status("alex", "alex", "credentials/credit-summary")).toBe(404);
+});
+
+for (const [id, beat, codes] of [
+  ["payroll-share", "share-employment", ["g1"]],
+  ["bank-share", "share-assets", ["g2"]],
+  ["bureau-share", "share-credit-summary", ["g3"]],
+  ["order-services", "order-services", ["g5", "g6"]],
+  ["insurance-bind", "bind-insurance", ["g7"]],
+] as const) {
+  test(`declining on ${id} survives a second tab and needs a manual yes`, async ({
+    context,
+    page,
+  }) => {
+    const step = TOUR.find((s) => s.id === id);
+    if (!step?.action) throw new Error(id);
+    const harness = await openHarness(context);
+    await harness.beats(UP_TO_SERVICING.slice(0, UP_TO_SERVICING.indexOf(beat)));
+    const path = appUrl(step.app, step.path, { tour: "mortgage", step: id });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    const decline = page.getByRole("button", { name: "Decline", exact: true });
+    await expect(decline).toBeVisible({ timeout: 4000 });
+    await decline.click();
+    const guide = page.locator("solid-lens");
+    await expect(guide.locator(".peek-why")).toContainText(/declined/i);
+    await expect(guide.getByRole("button", { name: "Do it for me" })).toHaveCount(0);
+    const other = await context.newPage();
+    await other.goto(path);
+    await expect(other.locator("solid-lens")).toContainText(/declined/i);
+    expect(
+      await other.evaluate(() =>
+        (window as unknown as { __demo: { act(): Promise<string> } }).__demo.act(),
+      ),
+    ).toBe("no-action");
+    await other.close();
+    const action = page.locator(`[data-tour="${step.action.target}"]`);
+    await action.evaluate((el) => (el as HTMLButtonElement).click());
+    for (const code of codes)
+      expect(await harness.status("alex", "alex", `consents/${code}-given`)).toBe(404);
+    await guide.getByRole("button", { name: "Review my choice" }).click();
+    await expect(action).toBeInViewport();
+    await expect(action).toHaveAccessibleName(/^Yes,/);
+    await action.click();
+    for (const code of codes)
+      await expect
+        .poll(() => harness.status("alex", "alex", `consents/${code}-given`), { timeout: 30000 })
+        .toBe(200);
+    await expect(action).toBeDisabled();
+  });
+}

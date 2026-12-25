@@ -15,6 +15,7 @@
  *   app styles them with its own tokens.
  */
 import {
+  type ComponentPropsWithoutRef,
   createContext,
   type ReactNode,
   useCallback,
@@ -26,9 +27,67 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { LensEntry } from "./contracts/index.js";
-import { forgetDeclined } from "./declined.js";
+import {
+  forgetDeclined,
+  onDeclineChange,
+  rememberDeclined,
+  takeBackDeclined,
+  wasDeclined,
+} from "./declined.js";
 import type { OrgRecord } from "./registry.js";
 import { DemoTrust, TrustBanner } from "./trust.js";
+
+/** An action that includes permission to share. A previous no can only change at a real click. */
+export function SharingAction({
+  codes,
+  declineClassName,
+  yes,
+  children,
+  onClick,
+  ...button
+}: ComponentPropsWithoutRef<"button"> & {
+  codes: readonly string[];
+  declineClassName?: string;
+  yes: string;
+}) {
+  const declined = useSyncExternalStore(
+    onDeclineChange,
+    () => codes.some(wasDeclined),
+    () => false,
+  );
+  const offer = !button.disabled && codes.length > 0;
+  return (
+    <>
+      {offer && declined ? (
+        <p role="status">You declined. Sharing stays off unless you say yes.</p>
+      ) : null}
+      <button
+        {...button}
+        type="button"
+        onClick={(event) => {
+          if (codes.some(wasDeclined)) {
+            if (!declined || !event.nativeEvent.isTrusted) return;
+            takeBackDeclined(codes);
+          }
+          onClick?.(event);
+        }}
+      >
+        {offer && declined ? yes : children}
+      </button>
+      {offer && !declined ? (
+        <button
+          type="button"
+          className={declineClassName}
+          onClick={() => {
+            for (const code of codes) rememberDeclined(code, "shared");
+          }}
+        >
+          Decline
+        </button>
+      ) : null}
+    </>
+  );
+}
 
 /** The two runtime subscriptions the hooks follow (`onEvent` and `onReset` of the pod runtime). */
 export interface PodEvents {

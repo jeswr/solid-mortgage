@@ -51,6 +51,7 @@ import {
   earliestConsummationAfterClosingDisclosure,
   loanEstimateDeadline,
 } from "@mortgage/demo-kit/calendar";
+import { wasDeclined } from "@mortgage/demo-kit/declined";
 import type { OrgSlug } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
 import {
@@ -227,6 +228,13 @@ async function keepPointer(
 
 // --- Chapter 1: get ready ----------------------------------------------------------------------
 
+/** Recheck at the point of approval, in case the visitor said no while the request travelled. */
+function approveForVisitor(world: World, code: GrantCode, request: string, time: string) {
+  if (wasDeclined(code))
+    throw new Error("You declined this request. Only you can change your answer.");
+  return approveRequest(world, request, time);
+}
+
 /** One issuer asks for its slot, Alex approves, and the signed credential is written to the pod. */
 async function shareCredential(
   world: World,
@@ -237,7 +245,7 @@ async function shareCredential(
 ): Promise<void> {
   const entry = CREDENTIALS[name];
   const request = await requestAccess(world, grant, "09:10");
-  await approveRequest(world, request, "09:12");
+  await approveForVisitor(world, grant, request, "09:12");
   const credential = await issueToPod(world, {
     claims,
     credentialId: alexUrl(world, entry.path),
@@ -378,7 +386,7 @@ export const completeApplicationAccess = async (world: World): Promise<void> => 
 
 /** Step 7 in one call: Juniper asks; Alex approves the grant and signs the credit-report authorisation. */
 export const approveApplicationAccess = async (world: World): Promise<void> => {
-  await approveRequest(world, await requestApplicationAccess(world), "10:02");
+  await approveForVisitor(world, "G4", await requestApplicationAccess(world), "10:02");
   await completeApplicationAccess(world);
 };
 
@@ -974,7 +982,12 @@ export const orderServices = async (world: World): Promise<void> => {
   });
   // Alex approves both requests in the wallet.
   for (const [index, request] of requests.entries()) {
-    await approveRequest(world, request, index === 0 ? "12:00" : "12:01");
+    await approveForVisitor(
+      world,
+      index === 0 ? "G5" : "G6",
+      request,
+      index === 0 ? "12:00" : "12:01",
+    );
   }
 };
 
@@ -1113,7 +1126,7 @@ async function issueEvidenceOfInsurance(world: World, mortgageeClause: string, t
 /** Step 15. Alex buys insurance from pod data; the lender reads the evidence where it lies. */
 export const bindInsurance = async (world: World): Promise<void> => {
   const request = await requestAccess(world, "G7", "10:00");
-  await approveRequest(world, request, "10:01");
+  await approveForVisitor(world, "G7", request, "10:01");
   const insurer = world.fetchAs("insurer");
   const propertyUrl = alexUrl(world, "property/subject-property");
   await readDataset(insurer, propertyUrl);
@@ -1564,7 +1577,7 @@ export const completeServicerConnection = async (world: World): Promise<void> =>
 
 /** The short tour runs the connection, never a payment authorization. */
 export const connectServicer = async (world: World): Promise<void> => {
-  await approveRequest(world, await requestServicerAccess(world), "10:02");
+  await approveForVisitor(world, "G8", await requestServicerAccess(world), "10:02");
   await completeServicerConnection(world);
 };
 

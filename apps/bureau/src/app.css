@@ -225,3 +225,13 @@ table.orders {
     margin-bottom: 0.5rem;
   }
 }
+
+button[data-tour="bureau-send"],
+button.decline {
+  min-height: 44px;
+}
+button.decline {
+  margin: 0.4rem 0 0.4rem 0.55rem;
+  background: #fff;
+  color: var(--qc-blue-deep);
+}

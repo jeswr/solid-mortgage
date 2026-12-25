@@ -21,6 +21,7 @@
 import type { AppNote, PodEvent, TourStep } from "@mortgage/demo-kit/contracts";
 import type { OrgSlug } from "@mortgage/demo-kit/registry";
 import { CREDIT, DAY, EMPLOYMENT, LOAN, PREQUALIFICATION } from "./facts.js";
+import type { GrantCode } from "./grants.js";
 
 const usd = (amount: number) => `$${amount.toLocaleString("en-US")}`;
 
@@ -75,11 +76,18 @@ const note = (kind: AppNote["kind"], org: OrgSlug): Partial<AppNote> => ({ kind,
 /** The tour's demo id (`TourStep` tags and `?tour=<demo>`). */
 export const DEMO = "mortgage";
 
-/** Only the visitor can reverse a no at these handoffs, including on the short route. */
-export const REQUEST_CODES: Readonly<Record<string, string>> = {
-  "apply-consent": "G4",
-  "servicer-connect": "G8",
+/** Permissions each action would give. The two wallet handoffs have a separate review screen. */
+export const REQUESTS: Readonly<Record<string, { codes: readonly GrantCode[]; review?: true }>> = {
+  "payroll-share": { codes: ["G1"] },
+  "bank-share": { codes: ["G2"] },
+  "bureau-share": { codes: ["G3"] },
+  "apply-consent": { codes: ["G4"], review: true },
+  "order-services": { codes: ["G5", "G6"] },
+  "insurance-bind": { codes: ["G7"] },
+  "servicer-connect": { codes: ["G8"], review: true },
 };
+
+export const permissionsFor = (step: string): readonly GrantCode[] => REQUESTS[step]?.codes ?? [];
 
 export const CHAPTERS = Object.freeze([
   "Welcome",

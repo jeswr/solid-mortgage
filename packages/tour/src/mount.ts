@@ -55,7 +55,7 @@ export interface MountOptions {
     sources?: Iterable<string>;
     /** The short version: which steps it keeps, and how to run the ones it leaves out. */
     short?: readonly string[];
-    requestCodes?: Readonly<Record<string, string>>;
+    requests?: TourOptions["requests"];
     pausable?: boolean;
     runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
     /** On a step whose earlier ones have not happened, offer to run them with `runStep`. */
@@ -279,7 +279,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         app: opts.app,
         store: opts.store ?? idbStore(),
         ...(opts.tour.short ? { short: opts.tour.short } : {}),
-        ...(opts.tour.requestCodes ? { requestCodes: opts.tour.requestCodes } : {}),
+        ...(opts.tour.requests ? { requests: opts.tour.requests } : {}),
         ...(opts.tour.runStep ? { runStep: opts.tour.runStep } : {}),
         ...(opts.tour.offerEarlier ? { offerEarlier: opts.tour.offerEarlier } : {}),
         navigate: (to: string) => {
@@ -413,8 +413,9 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       const button = await waitForTarget(step.action.target, { doc }).catch(() => undefined);
       if (tour.current !== step) return;
       const card = button?.closest<HTMLElement>("[data-tour-request]");
-      card?.scrollIntoView({ block: "start" });
-      card?.focus({ preventScroll: true });
+      const review = card ?? button;
+      review?.scrollIntoView({ block: card ? "start" : "center" });
+      review?.focus({ preventScroll: true });
     }),
     on("lens-leave", async () => {
       if (!opts.tour?.pausable || !tour) return;

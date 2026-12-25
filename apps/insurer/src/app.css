@@ -352,3 +352,10 @@ a {
 .catch-up .failure {
   color: var(--refusal);
 }
+
+.cta + .secondary {
+  min-height: 44px;
+}
+.cta + .secondary {
+  margin: 0.4rem 0 0.4rem 0.55rem;
+}

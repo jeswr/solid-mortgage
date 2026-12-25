@@ -1,6 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 import { AUTOPAY, LOAN } from "@mortgage/content/mortgage/facts";
-import { approveRequest, isLimitedUse } from "@mortgage/content/mortgage/grants";
+import { approveRequest, GRANT_CODES, isLimitedUse } from "@mortgage/content/mortgage/grants";
 import type { World } from "@mortgage/content/mortgage/world";
 import { remove } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
@@ -419,7 +419,10 @@ export function Requests() {
   const onOutcome = (next: Outcome) => {
     setOutcome(next);
     if (next.kind === "declined") {
-      rememberDeclined(next.code, TOUR_TARGETS[next.code] ? "shared" : "tab");
+      rememberDeclined(
+        next.code,
+        GRANT_CODES.some((code) => code === next.code) ? "shared" : "tab",
+      );
       // Nobody sent the visitor here from another page: they stay, and can have it asked again.
       if (search.get("return") === null) {
         setAsked(undefined);

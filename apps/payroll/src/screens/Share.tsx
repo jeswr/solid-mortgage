@@ -1,6 +1,9 @@
 // AUTHORED-BY Claude Opus 5.5
+
 import { EMPLOYMENT, FIGURE_TAG } from "@mortgage/content/mortgage/facts";
 import { shareEmployment } from "@mortgage/content/mortgage/journey";
+import { permissionsFor } from "@mortgage/content/mortgage/tour";
+import { SharingAction } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { useEffect, useState } from "react";
 import { ErrorNote, IssuanceTable, ReadBack } from "../components.tsx";
@@ -70,13 +73,16 @@ export function Share() {
             <li>
               Ledgerly asks your wallet for one place to write: your employment and income record.
             </li>
-            <li>You approve. Ledgerly can write there and nowhere else.</li>
+            <li>Sign and send lets Ledgerly deliver that record and update it until closing.</li>
             <li>
               Ledgerly signs the statement, and a second one that lets you prove facts about your
               income without showing it, and writes both.
             </li>
           </ol>
-          <button
+          <SharingAction
+            codes={permissionsFor("payroll-share")}
+            yes="Yes, sign and send"
+            declineClassName="ghost"
             type="button"
             className="primary"
             data-tour="payroll-sign-send"
@@ -99,7 +105,7 @@ export function Share() {
               : alreadyIssued
                 ? "Already in your data vault"
                 : "Sign and send to my data vault"}
-          </button>
+          </SharingAction>
           {error === undefined ? null : <ErrorNote error={error} />}
         </section>
       </div>

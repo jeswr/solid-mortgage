@@ -454,6 +454,12 @@ export function VerificationsTab() {
     <>
       <Pointers />
       <Orders />
+      {canOrderServices(file.state).allowed ? (
+        <p>
+          Ordering services also gives Plumbline and Sextant access to the records listed above.
+          Decline to keep both requests off.
+        </p>
+      ) : null}
       <ActionBar
         tour="desk-order-services"
         label="Order services"

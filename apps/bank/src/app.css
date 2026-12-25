@@ -536,3 +536,11 @@ tbody th {
     padding: 0.6rem 0;
   }
 }
+
+button.primary:has(+ button.quiet),
+button.primary + button.quiet {
+  min-height: 44px;
+}
+button.primary + button.quiet {
+  margin: 0.4rem 0 0.4rem 0.55rem;
+}
