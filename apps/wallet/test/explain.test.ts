@@ -13,6 +13,7 @@ import {
   labelOfPath,
   listOf,
   nameOfWebid,
+  ordinal,
   orgOfWebid,
   ownerOfWebid,
   safeReturnUrl,
@@ -42,6 +43,18 @@ describe("who", () => {
 });
 
 describe("what", () => {
+  it("formats a monthly payment day with the English ordinal suffix", () => {
+    expect([2, 3, 11, 12, 13, 21, 30].map(ordinal)).toEqual([
+      "2nd",
+      "3rd",
+      "11th",
+      "12th",
+      "13th",
+      "21st",
+      "30th",
+    ]);
+  });
+
   it("labels pod paths in plain words and humanises unknown ones", () => {
     expect(labelOfPath("credentials/assets")).toBe("Bank account summary");
     expect(labelOfPath("/mortgage/juniper/")).toBe("Loan documents from Juniper");

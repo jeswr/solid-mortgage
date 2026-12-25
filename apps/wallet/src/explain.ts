@@ -171,6 +171,14 @@ const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZon
 /** "March 1, 2027": the calendar date, as a person writes it. */
 export const longDate = (date: Date): string => dateFormat.format(date);
 
+/** Write the payment day as it appears in an English calendar. */
+export function ordinal(day: number): string {
+  const category = new Intl.PluralRules("en-US", { type: "ordinal" }).select(day);
+  const suffix =
+    category === "one" ? "st" : category === "two" ? "nd" : category === "few" ? "rd" : "th";
+  return `${day}${suffix}`;
+}
+
 /** "$2,149.03", "$340,000", "-$8,500". */
 export function usd(amount: number): string {
   const text = Math.abs(amount).toLocaleString("en-US", {

@@ -3,7 +3,7 @@ import { AUTOPAY, LOAN } from "@mortgage/content/mortgage/facts";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { useState } from "react";
 import { Link } from "wouter";
-import { usd } from "../explain.ts";
+import { ordinal, usd } from "../explain.ts";
 import { readAutopay } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
 import { Loading, Problem } from "./ui.tsx";
@@ -44,7 +44,7 @@ export function Autopay({ sharing }: { sharing: boolean }) {
         <>
           <p>
             {usd(mandate.amountUsd ?? LOAN.estimatedTotalMonthlyPaymentUsd)} from {mandate.bankName}{" "}
-            ··{mandate.accountLast4} on day {mandate.debitDayOfMonth} of each month.{" "}
+            ··{mandate.accountLast4} on the {ordinal(mandate.debitDayOfMonth)} of each month.{" "}
             <Link href={`/papers/${AUTOPAY.path}?from=sharing`}>View instruction</Link>
           </p>
           <p>Cancel here to stop future debits. Your payments will still be due.</p>
@@ -60,9 +60,9 @@ export function Autopay({ sharing }: { sharing: boolean }) {
       ) : (
         <>
           <p>
-            Allow Marigold to collect {usd(LOAN.estimatedTotalMonthlyPaymentUsd)} on the 1st of each
-            month from {AUTOPAY.account.providerName} ··{AUTOPAY.account.accountLast4}? You can
-            cancel here at any time.
+            Allow Marigold to collect {usd(LOAN.estimatedTotalMonthlyPaymentUsd)} on the{" "}
+            {ordinal(AUTOPAY.debitDayOfMonth)} of each month from {AUTOPAY.account.providerName} ··
+            {AUTOPAY.account.accountLast4}? You can cancel here at any time.
           </p>
           <button
             type="button"

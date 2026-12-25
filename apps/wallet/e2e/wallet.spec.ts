@@ -6,7 +6,7 @@
  * about access is a request the pod server answered: nothing is mocked.
  */
 import AxeBuilder from "@axe-core/playwright";
-import { ACCOUNTS, APPRAISAL, DAY, LOAN } from "@mortgage/content/mortgage/facts";
+import { ACCOUNTS, APPRAISAL, AUTOPAY, DAY, LOAN } from "@mortgage/content/mortgage/facts";
 import { GRANTS } from "@mortgage/content/mortgage/grants";
 import { SHORT_TOUR, TOUR } from "@mortgage/content/mortgage/tour";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
@@ -14,7 +14,7 @@ import { appUrl } from "@mortgage/demo-kit/urls";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { CRS_G1 } from "../../../packages/vc-kit/src/zk/crs-pins.ts";
 import { keepToOrigin } from "../../../test-support/origin-guard.ts";
-import { longDate, usd } from "../src/explain.ts";
+import { longDate, ordinal, usd } from "../src/explain.ts";
 
 type Owner =
   | "alex"
@@ -811,7 +811,7 @@ test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Jun
   // Seeing the terms or approving data sharing never authorizes a payment.
   await expect(card).toContainText("Autopay is a separate choice");
   await expect(card).toContainText(
-    `${usd(LOAN.estimatedTotalMonthlyPaymentUsd)} on the 1st of each month`,
+    `${usd(LOAN.estimatedTotalMonthlyPaymentUsd)} on the ${ordinal(AUTOPAY.debitDayOfMonth)} of each month`,
   );
   await expect(card).toContainText(ACCOUNTS[0].accountLast4);
   await page.locator('[data-tour="wallet-approve-g8"]').click();

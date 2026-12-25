@@ -19,6 +19,7 @@ import {
   explainPermissions,
   explainPurpose,
   nameOfWebid,
+  ordinal,
   safeReturnUrl,
   usd,
 } from "../explain.ts";
@@ -329,9 +330,9 @@ export function ConsentCard({
       </dl>
       {servicing ? (
         <p>
-          Optional autopay would send {usd(LOAN.estimatedTotalMonthlyPaymentUsd)} on the 1st of each
-          month from {AUTOPAY.account.providerName} ··{AUTOPAY.account.accountLast4} to Marigold.
-          You can turn it on or cancel it in Sharing.
+          Optional autopay would send {usd(LOAN.estimatedTotalMonthlyPaymentUsd)} on the{" "}
+          {ordinal(AUTOPAY.debitDayOfMonth)} of each month from {AUTOPAY.account.providerName} ··
+          {AUTOPAY.account.accountLast4} to Marigold. You can turn it on or cancel it in Sharing.
         </p>
       ) : null}
       <p className="small muted">
