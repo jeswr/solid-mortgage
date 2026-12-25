@@ -31,7 +31,7 @@ function TabBar() {
   if (tabs.length === 0) return null;
   const current = currentTab(tabs, location);
   return (
-    <nav className="tabbar" aria-label="Wallet">
+    <nav className="tabbar" aria-label="Wallet" data-tour-footer="">
       {tabs.map((tab) => {
         const inside = (
           <>

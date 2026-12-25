@@ -162,6 +162,56 @@ test("home reads the drawers from the pod", async ({ context, page }) => {
   await expect(drawers.filter({ hasText: "Identity" })).toContainText("1 item");
 });
 
+test("on a phone the tabs stay above the tour and the last consent terms clear the buttons", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await harness.beats(ISSUED);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const tabs = page.getByRole("navigation", { name: "Wallet" });
+  const canTap = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  };
+  const tabsClear = async () => {
+    const links = await tabs.getByRole("link").all();
+    return (
+      links.length > 0 &&
+      (await Promise.all(links.map((link) => link.evaluate(canTap)))).every(Boolean)
+    );
+  };
+  await page.goto("sharing?tour=off");
+  await expect(page.locator("article.grant")).toHaveCount(ISSUED.length);
+  await expect.poll(tabsClear, { message: "top of Sharing" }).toBe(true);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 3));
+  await expect.poll(tabsClear, { message: "part way through Sharing" }).toBe(true);
+
+  await page.goto("requests?tour=mortgage&step=apply-consent");
+  const card = page.locator("article.consent").first();
+  const terms = card.getByText(/You can end this at any time/);
+  await expect(terms).toBeVisible();
+  for (const height of [844, 664]) {
+    await page.setViewportSize({ width: 390, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(tabsClear, { message: "with a request open" }).toBe(true);
+    for (const name of ["Decline", "Approve"]) {
+      const button = card.getByRole("button", { name, exact: true });
+      expect.soft(await button.evaluate(canTap), name).toBe(true);
+    }
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const textBottom = await terms.evaluate((el) => el.getBoundingClientRect().bottom);
+    const controls = await card.locator(".answer").evaluate((el) => el.getBoundingClientRect().top);
+    expect.soft(textBottom, "easy to read before deciding").toBeLessThanOrEqual(controls);
+  }
+
+  await page.goto("prove?tour=mortgage&step=wallet-prove");
+  await page.locator("solid-lens").getByRole("button", { name: "Do them for me" }).click();
+  await expect(page.locator("[data-tour-hint] button")).toBeVisible();
+  // The previous page owns hit testing until the view transition has finished.
+  await expect.poll(tabsClear, { message: "tabs clear of the tour hint" }).toBe(true);
+});
+
 test("step 5: prove to two lenders, cross-origin isolated, no grant given", async ({
   baseURL,
   context,
