@@ -14,7 +14,7 @@ import { Shell } from "./Shell.tsx";
 const TERMS = [
   { label: "Dwelling cover", value: usd(INSURANCE.dwellingCoverageUsd) },
   { label: "Deductible", value: usd(INSURANCE.deductibleUsd) },
-  { label: "Lender named as mortgagee", value: INSURANCE.mortgageeClause },
+  { label: "Mortgagee at closing", value: INSURANCE.mortgageeClause },
 ];
 
 export function Quote() {
@@ -44,8 +44,8 @@ export function Quote() {
         ))}
       </dl>
       <p className="lede">
-        Binding asks your data vault to let Wrenfield read the property record and the appraisal,
-        then writes the evidence of insurance into your data vault once. Your lender reads it there.
+        Wrenfield uses the property record and appraisal to bind coverage from closing day. Juniper
+        checks the signed evidence in your vault. You can skip sending a copy.
       </p>
       <button
         type="button"
@@ -68,7 +68,7 @@ export function Quote() {
       ) : null}
       {bound ? (
         <div className="success" role="status">
-          <strong>You are covered.</strong> The evidence of insurance is in your data vault.{" "}
+          <strong>You are covered.</strong> The policy starts on closing day.{" "}
           <Link href="/evidence">See what was written</Link>
         </div>
       ) : null}

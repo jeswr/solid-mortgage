@@ -26,6 +26,14 @@ test("getting a signed bank summary depends on a participating bank and the cust
   );
 });
 
+test("an updated mortgagee clause is another issue of evidence on the same policy", () => {
+  const binding = TOUR.find(({ id }) => id === "insurance-bind");
+  expect(binding?.body).toContain("closing");
+  expect(binding?.body).not.toMatch(/once/);
+  expect(binding?.lens.headline).not.toMatch(/once/);
+  expect(read("apps/insurer/src/screens/Quote.tsx")).not.toMatch(/vault once/);
+});
+
 test("the glossary dates the injunction and separates the 2024 text from today's practice", () => {
   const glossary = read("docs/glossary.md");
   expect(glossary).toContain("October 29, 2025");

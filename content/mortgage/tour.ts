@@ -564,7 +564,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Bind coverage", target: "insurer-bind" },
     app: "insurer",
-    body: "Alex needs homeowner's insurance before closing. Wrenfield asks to read the property record and the appraisal, so Alex fills in no form. Wrenfield writes the evidence of insurance to the vault once, and Juniper reads it there. Press Bind.",
+    body: "Alex needs proof of insurance before closing. Wrenfield reuses the property record and appraisal to bind coverage starting at closing. Juniper reads the signed evidence in Alex’s vault. Press Bind coverage.",
     chapter: "4 Processing",
     clock: { day: DAY.insurance },
     done: { event: put("lender", "/loans/JHL-1001/pointers/evidence-of-insurance") },
@@ -586,8 +586,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "credential", label: "Evidence of insurance" },
         { kind: "pod write" },
       ],
-      headline:
-        "Property facts reused from the appraisal. Evidence of insurance is written once and read by the lender",
+      headline: "Wrenfield reuses the appraisal and Juniper checks the signed evidence",
       notShared: ["Income", "Assets", "Credit", "The loan application"],
     },
     mode: "interactive",

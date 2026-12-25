@@ -3,6 +3,8 @@
  * Wrenfield against the real pods: the built site, the real service worker, the real wasm
  * server. Every test gets a fresh browser context, so fresh pods.
  */
+import { DAY, INSURANCE } from "@mortgage/content/mortgage/facts";
+import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { expect, type Page, test } from "@playwright/test";
 import { catchUp, expectAccessible, OUTSIDE_LENS } from "../../../test-support/e2e.ts";
 import { injectHarness, noHorizontalScroll, podsReady, readAs, runUntil } from "./pods.ts";
@@ -84,6 +86,37 @@ test("the evidence is write-only for Wrenfield: reading it back is refused", asy
 
   await page.goto("./evidence");
   await expect(page.getByText("Fingerprint (SHA-256)")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Coverage starts", { exact: true })).toBeVisible();
+  const calendar = createDemoCalendar();
+  await expect(page.locator(".terms")).toContainText(calendar.date(DAY.closing));
+  await expect(page.locator(".terms")).toContainText(calendar.date(DAY.insurance));
+  await expect(page.locator(".terms")).toContainText(INSURANCE.mortgageeClause);
+  await expect(page.locator(".terms")).not.toContainText(INSURANCE.mortgageeClauseAfterSale);
+  await page.getByRole("button", { name: "Read the evidence as Wrenfield" }).click();
+  await expect(page.getByText("Refused by Alex's vault (403)")).toBeVisible();
+  await expectAccessible(page, OUTSIDE_LENS);
+});
+
+test("Wrenfield sees the replacement it issued without reading Alex's copy", async ({
+  page,
+  context,
+}) => {
+  await page.goto("./evidence");
+  await podsReady(page);
+  const driver = await context.newPage();
+  await driver.goto("./quote?tour=off");
+  await podsReady(driver);
+  await injectHarness(driver);
+  await runUntil(driver, "connect-servicer");
+  const terms = page.locator(".terms");
+  await expect(terms).toContainText(INSURANCE.mortgageeClauseAfterSale);
+  await expect(terms).toContainText(INSURANCE.mortgageeClause);
+  const calendar = createDemoCalendar();
+  await expect(terms).toContainText(calendar.date(DAY.transferNotice));
+  await expect(terms).toContainText(calendar.date(DAY.closing));
+  await expect(page.getByRole("main")).not.toContainText("written once");
+  await page.reload();
+  await expect(terms).toContainText(INSURANCE.mortgageeClauseAfterSale);
   await page.getByRole("button", { name: "Read the evidence as Wrenfield" }).click();
   await expect(page.getByText("Refused by Alex's vault (403)")).toBeVisible();
   await expectAccessible(page, OUTSIDE_LENS);

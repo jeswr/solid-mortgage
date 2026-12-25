@@ -346,10 +346,17 @@ export function InsuranceTab() {
     <Panel title="Evidence of insurance" aside={stateChip(evidence)}>
       <NotLoaded loaded={evidence} what="evidence of insurance" />
       <FiledNote show={read?.filed} />
+      {read?.filed && (
+        <p>
+          This is the original evidence Juniper checked for closing. A later change of mortgagee
+          does not replace the version filed here.
+        </p>
+      )}
       {isOk(evidence) && (
         <Facts
           rows={[
             ["Policy", <Mono key="p">{evidence.value.credentialSubject.policyNumber}</Mono>],
+            ["Evidence issued", day(evidence.value.validFrom)],
             ["Insurer", issuerName(evidence.value.issuer)],
             ["Dwelling", usd(evidence.value.credentialSubject.dwellingCoverageUsd)],
             ["Mortgagee clause", evidence.value.credentialSubject.mortgageeClause],

@@ -85,7 +85,13 @@ test("the sale and servicing notices show when sent and when effective", async (
     /issued \d{4}-\d\d-\d\d.*effective \d{4}-\d\d-\d\d/,
   );
   // Juniper can still reconcile the two filed disclosures when the vault is no longer shared.
+  await page.goto(`${loan}/insurance?tour=off`);
+  await expect(page.getByRole("main")).toContainText("c/o Marigold Loan Servicing");
+  await expect(page.getByRole("main")).toContainText(/Evidence issued.*\d{4}-\d\d-\d\d/);
   await beats(harness, "connect-servicer", "revoke-juniper");
+  await page.goto(`${loan}/insurance?tour=off`);
+  await expect(page.getByRole("main")).toContainText("Juniper Home Loans, its successors");
+  await expect(page.getByRole("main")).toContainText("original evidence");
   await page.goto(`${loan}/disclosures?tour=off`);
   const file = page.getByRole("main");
   await expect(file).toContainText("$86,310");
