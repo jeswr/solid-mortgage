@@ -13,7 +13,7 @@ import { DEMOS } from "../demos.ts";
 import { startTourFresh, tourUrl } from "../demos-links.ts";
 import type { GrantOnRecord } from "../guided-tour.ts";
 import { LenderQuestions } from "../mortgage/LenderQuestions.tsx";
-import { applyMeta, LINKS } from "../site.ts";
+import { applyMeta, LINKS, MEETING_HINT } from "../site.ts";
 
 const STATE_WORDS: Readonly<Record<GrantOnRecord["state"], string>> = {
   active: "Active",
@@ -178,7 +178,12 @@ export function Ledger() {
               </a>
             </li>
             <li>
-              <a href={LINKS.meeting} className="button button--secondary" rel="noopener">
+              <a
+                href={LINKS.meeting}
+                aria-describedby="meeting-date"
+                className="button button--secondary"
+                rel="noopener"
+              >
                 Register for the weekly meeting <ExternalIcon />
               </a>
             </li>
@@ -188,6 +193,7 @@ export function Ledger() {
               </a>
             </li>
           </ul>
+          <p id="meeting-date">{MEETING_HINT}</p>
         </section>
       </div>
     </div>

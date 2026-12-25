@@ -44,7 +44,7 @@ import {
   tourUrl,
 } from "../demos-links.ts";
 import { demosFor, type Role, roleFrom } from "../roles.ts";
-import { applyMeta, CONVENER, LINKS } from "../site.ts";
+import { applyMeta, CONVENER, LINKS, MEETING_HINT } from "../site.ts";
 
 /**
  * The adoption path (design.md §e item 3, reworked after member feedback): build the pieces for
@@ -307,9 +307,17 @@ export function Home() {
               The {CONVENER} meets every week to review these demos, choose the next process to
               model and agree the shared vocabularies they use. Bring a process you run.
             </p>
+            <p id="meeting-date" className="join__lead">
+              {MEETING_HINT}
+            </p>
           </div>
           <div className="join__actions">
-            <a href={LINKS.meeting} className="button button--light" rel="noopener">
+            <a
+              href={LINKS.meeting}
+              aria-describedby="meeting-date"
+              className="button button--light"
+              rel="noopener"
+            >
               Register for the weekly meeting <ExternalIcon />
             </a>
             <a href={LINKS.forum} className="button button--ghost-light" rel="noopener">

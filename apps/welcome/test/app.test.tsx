@@ -293,6 +293,19 @@ describe("home", () => {
       source: "https://github.com/jeswr/solid-mortgage",
     });
   });
+
+  it.each(["/", "/journey"])(
+    "explains how to check the recurring meeting date on %s",
+    async (path) => {
+      render(<App hook={at(path)} probe={missing} />);
+      const link = await screen.findByRole("link", { name: /Register for the weekly meeting/ });
+      const hint = document.getElementById(link.getAttribute("aria-describedby") ?? "");
+      expect(hint?.textContent).toMatch(/check the date and time zone.*passed.*forum/i);
+      expect(screen.getByRole("link", { name: /Join the forum/ }).getAttribute("href")).toBe(
+        LINKS.forum,
+      );
+    },
+  );
 });
 
 describe("watch pages", () => {
