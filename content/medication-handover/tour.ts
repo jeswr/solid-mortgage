@@ -241,7 +241,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Refresh", target: "pharmacy-refresh" },
     app: "pharmacy",
-    body: "As pharmacist Grace Liu, press Refresh to see what the practice changed. Simvastatin now shows as stopped by Dr Marsh, with her reason, so the held refill can be closed. The practice did not have to send the pharmacy a message.",
+    body: "As pharmacist Grace Liu, check what the practice changed. Press Refresh. Simvastatin now shows as stopped by Dr Marsh, with her reason, so the held refill can be closed. The practice did not have to send the pharmacy a message.",
     chapter: "3 The practice",
     clock: { day: DAY.consultation },
     done: { event: read("rosa", "/medications/simvastatin", "pharmacy") },

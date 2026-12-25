@@ -40,6 +40,21 @@ test("does not follow one story about Northwind with the other: their histories 
   expect(smallBusinessLoanTour().end.links[0]?.href).not.toContain("business-kyb");
 });
 
+test("the phone's first sentence never embeds a second instruction to press the same button", () => {
+  for (const tour of [businessKybTour(), smallBusinessLoanTour(), medicationTour()]) {
+    for (const step of tour.steps) {
+      if (!step.action) continue;
+      const lead = step.body.split(/(?<=[.?!])\s+(?=[A-Z])/)[0] ?? "";
+      // The Lens separates "Press <label>: ..." from its explanation in the compact view.
+      const prefix = `Press ${step.action.label}: `;
+      const story = lead.startsWith(prefix) ? lead.slice(prefix.length) : lead;
+      expect(story.toLowerCase(), step.id).not.toContain(
+        `press ${step.action.label.toLowerCase()}`,
+      );
+    }
+  }
+});
+
 describe.each(DEMOS)("%s", (id, tour, lens) => {
   test("ends with what changed, the next demo, the video, the demos and feedback", () => {
     const next = ENTRY[id] ?? (DEMOS[DEMOS.findIndex(([d]) => d === id) + 1] ?? DEMOS[2])?.[0];

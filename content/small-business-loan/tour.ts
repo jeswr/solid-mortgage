@@ -50,7 +50,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Keep my data vault up to date", target: "bank-business-publish-cash-flow" },
     app: "bank",
-    body: "Northwind wants to borrow for two trucks; press Keep my data vault up to date. You are Jordan Blake, at the company's bank. Alder signs twelve months of cash flow into Northwind's data vault, a Solid pod acting as a vault.",
+    body: "Northwind needs a loan for two trucks. Press Keep my data vault up to date. You are Jordan Blake, at the company's bank. Alder signs twelve months of cash flow into Northwind's data vault, a Solid pod acting as a vault.",
     chapter: "1 Data from the source",
     clock: { day: DAY.cashFlow },
     done: { event: write("northwind", "/finance/cash-flow", "bank") },
@@ -78,7 +78,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Request tax clearance", target: "state-revenue-issue-tax" },
     app: "state",
-    body: "As Jordan, at the state's revenue department, press Request tax clearance. The department signs that Northwind's returns are filed, with a turnover band and no exact figure, and the signed clearance goes into Northwind's vault.",
+    body: "As Jordan, ask the state for proof that Northwind filed its tax returns. Press Request tax clearance. The department signs that Northwind's returns are filed, with a turnover band and no exact figure, and the signed clearance goes into Northwind's vault.",
     chapter: "1 Data from the source",
     clock: { day: DAY.tax },
     done: { event: write("northwind", "/credentials/tax-compliance") },
@@ -102,7 +102,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-loan-approve-s2" },
     app: "wallet",
-    body: "Northwind wants $150,000 for two trucks; press Approve to let the lender read. Brackenridge Bank asks for four records: identity, ownership, tax clearance and cash flow. It may read them for 30 days, for this credit decision only.",
+    body: "Northwind wants to borrow $150,000 for two trucks. Press Approve. Brackenridge Bank asks for four records: identity, ownership, tax clearance and cash flow. It may read them for 30 days, for this credit decision only.",
     chapter: "2 The application",
     clock: { day: DAY.apply },
     // S2's documents are written in path order: the loan terms come last.
@@ -134,7 +134,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Run the assessment", target: "lender-loan-assess" },
     app: "business-lender",
-    body: "As Tomas Whitfield, the lender's credit officer, press Run the assessment. Brackenridge reads the four records, checks each signature with its issuer, and works out whether twelve months of cash flow cover the new payment.",
+    body: "As Tomas Whitfield, the lender's credit officer, check the loan application. Press Run the assessment. Brackenridge reads the four records, checks each signature with its issuer, and works out whether twelve months of cash flow cover the new payment.",
     chapter: "2 The application",
     clock: { day: DAY.apply },
     done: { event: write("business-lender", "/credit/northwind/assessment", "business-lender") },
@@ -164,7 +164,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve and send", target: "lender-loan-decide" },
     app: "business-lender",
-    body: "Cash covers the payments 1.76 times and the loan needs 1.25: press Approve and send. Brackenridge writes its decision, the loan terms and the notice of the decision into Northwind's vault.",
+    body: "Cash flow covers the payments 1.76 times, above the required 1.25. Press Approve and send. Brackenridge writes its decision, the loan terms and the notice of the decision into Northwind's vault.",
     chapter: "2 The application",
     clock: { day: DAY.decision },
     done: { event: write("northwind", "/loans/brackenridge/notice-of-action", "business-lender") },
@@ -192,7 +192,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-loan-approve-s3" },
     app: "wallet",
-    body: "As Jordan, press Approve to let the lender check the cash flow each quarter. The loan has two conditions: enough coverage, enough balance. Brackenridge reads the cash flow record to test them. When the loan is repaid, you end the access.",
+    body: "As Jordan, let the lender check cash flow each quarter. Press Approve. The loan has two conditions: enough coverage, enough balance. Brackenridge reads the cash flow record to test them. When the loan is repaid, you end the access.",
     chapter: "3 While the loan runs",
     clock: { day: DAY.decision },
     done: { event: write("northwind", "/policies/s3") },
@@ -217,7 +217,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Run the quarter's test", target: "lender-loan-quarter" },
     app: "business-lender",
-    body: "Three months later, as Tomas, press Run the quarter's test. The 30-day access has ended and Alder has signed in the new months. Brackenridge reads the record, checks the signature and tests both conditions.",
+    body: "Three months later, check the loan conditions as Tomas. Press Run the quarter's test. The 30-day access has ended and Alder has signed the new figures. Brackenridge reads the record, checks the signature and tests both conditions.",
     chapter: "3 While the loan runs",
     clock: { day: DAY.quarter },
     done: {
@@ -248,7 +248,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Loan repaid: withdraw", target: "wallet-loan-withdraw-s3" },
     app: "wallet",
-    body: "Two years later the loan is repaid early: as Jordan, press Loan repaid: withdraw. The tests in between are not shown. Brackenridge's access ends, and its next read of the cash flow record is refused by the vault. It keeps its own credit file.",
+    body: "Two years later, Northwind repays early. As Jordan, end the bank's access. Press Loan repaid: withdraw. We skip the intervening tests. The vault refuses Brackenridge's next read. The bank keeps its own credit file.",
     chapter: "3 While the loan runs",
     clock: { day: DAY.repaid },
     done: {
