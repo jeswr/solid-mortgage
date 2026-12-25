@@ -15,6 +15,8 @@ import {
   RELIANCE,
   screenName,
 } from "@mortgage/content/reusable-kyc/facts";
+import { ONE_TIME_READ } from "@mortgage/content/reusable-kyc/grants";
+import { wasDeclined } from "@mortgage/demo-kit/declined";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type MouseEvent, useEffect, useState } from "react";
 import { dayText, IdentityFile, timeText } from "./IdentityFile.tsx";
@@ -35,7 +37,7 @@ import {
 export const CARD_NAME = "Pennant Everyday Card";
 
 /**
- * How far this tab has got with the applicant's wallet: sent there and not heard back, or told by
+ * How far this application has got with the applicant's wallet: sent there and not heard back, or told by
  * the wallet what the applicant answered (`?answer=` on the way back). Not a proof of anything:
  * the vault decides when Pennant reads.
  */
@@ -45,35 +47,29 @@ const isAsked = (value: string | null): value is Asked =>
   value === "asked" || value === "approved" || value === "declined";
 
 function wasAsked(): Asked | undefined {
+  if (wasDeclined(ONE_TIME_READ)) return "declined";
   const answer = new URLSearchParams(window.location.search).get("answer");
-  if (answer === "approved" || answer === "declined") {
-    rememberAsked(answer);
-    return answer;
-  }
-  try {
-    const stored = sessionStorage.getItem(ASKED_KEY);
-    return isAsked(stored) ? stored : undefined;
-  } catch {
-    return undefined;
-  }
+  if (answer === "approved" || answer === "declined") return answer;
+  const stored = window.history.state?.[ASKED_KEY];
+  return isAsked(stored) ? stored : undefined;
 }
 
 /** Take the wallet's answer out of the address bar: a reload or a bookmark must not repeat it. */
 function forgetAnswerInUrl(): boolean {
   const url = new URL(window.location.href);
   if (!url.searchParams.has("answer")) return false;
+  const answer = wasAsked();
   url.searchParams.delete("answer");
-  window.history.replaceState(window.history.state, "", url);
+  rememberAsked(answer, url);
   return true;
 }
 
-function rememberAsked(asked: Asked | undefined): void {
-  try {
-    if (asked !== undefined) sessionStorage.setItem(ASKED_KEY, asked);
-    else sessionStorage.removeItem(ASKED_KEY);
-  } catch {
-    // Storage refused: both buttons stay on offer, which works too.
-  }
+// Keep a receipt on this history entry for reload. A fresh application has no such receipt.
+function rememberAsked(asked: Asked | undefined, url?: URL): void {
+  const state = { ...window.history.state };
+  if (asked === undefined) delete state[ASKED_KEY];
+  else state[ASKED_KEY] = asked;
+  window.history.replaceState(state, "", url);
 }
 
 interface ApplyView {
