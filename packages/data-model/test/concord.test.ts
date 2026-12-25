@@ -165,26 +165,20 @@ describe("building shapes", () => {
       "sh:not [ sh:property [ sh:path schema:name ; sh:deactivated true ] ]",
       /shacl#deactivated/,
     ],
-    ["allow another property", "sh:property [ sh:path schema:url ]", /does not give OrderShape/],
     [
-      "turn a link into a value",
-      "sh:property [ sh:path schema:name ; sh:nodeKind sh:IRIOrLiteral ]",
-      /sh:nodeKind belongs in Concord/,
+      "allow another property",
+      "sh:property [ sh:path schema:url ]",
+      /schema\.org\/url of OrderShape belongs in Concord/,
     ],
     [
-      "give a rule twice, as only one could be kept",
-      "sh:property [ sh:path schema:name ; sh:lessThan schema:url, schema:text ]",
-      /more than one sh:lessThan/,
+      "make a rule about a path",
+      "sh:property [ sh:path [ sh:inversePath schema:url ] ; sh:maxCount 1 ]",
+      /belongs in Concord/,
     ],
     [
       "give a type rule twice",
       "sh:property [ sh:path <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ; sh:hasValue schema:A, schema:B ]",
       /more than one sh:hasValue/,
-    ],
-    [
-      "only reword a rule",
-      'sh:property [ sh:path schema:name ; sh:message "Name it" ]',
-      /only a message, which belongs in Concord/,
     ],
   ])("an addition can't %s", (_, rule, message) => {
     const additions = `mshape:OrderShape ${rule} .`;
@@ -202,22 +196,59 @@ describe("building shapes", () => {
     ).toThrow(/incomplete/);
   });
 
-  test("additions may narrow the release's rules but not replace or widen them", () => {
-    const add = (rule: string) =>
-      `mshape:OrderShape sh:property [ sh:path schema:name ; ${rule} ] .`;
-    const listed = 'sh:in ( "a" "b" ) ; sh:maxCount 1';
-    expect(build(listed, { additions: add('sh:in ( "a" ) ; sh:message "a only"') })).toContain(
-      'sh:in ( "a" )',
-    );
-    expect(() => build(listed, { additions: add('sh:in ( "a" "c" )') })).toThrow(
-      /adds c to Concord's list/,
-    );
-    expect(() => build(listed, { additions: add("sh:maxCount 2") })).toThrow(/belongs in Concord/);
+  test("additions say which types a record has, and nothing about its other properties", () => {
+    const type = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>";
+    const add = (path: string, rule: string) =>
+      `mshape:OrderShape sh:property [ sh:path ${path} ; ${rule} ] .`;
+    const typed = build("sh:maxCount 1", { additions: add(type, "sh:in ( schema:Order )") });
+    expect(typed).toContain("sh:in ( schema:Order )");
+    for (const rule of ["sh:lessThan schema:url", "sh:maxCount 2", 'sh:in ( "a" )'])
+      expect(() => build("sh:maxCount 1", { additions: add("schema:name", rule) })).toThrow(
+        /belongs in Concord/,
+      );
     expect(() =>
-      build(listed, { additions: "mshape:OtherShape sh:property [ sh:path schema:name ] ." }),
+      build("sh:maxCount 1", {
+        additions: "mshape:OtherShape sh:property [ sh:path schema:name ] .",
+      }),
     ).toThrow(/which is not there/);
-    expect(() => build(listed, { additions: "mshape:OrderShape sh:closed false ." })).toThrow(
-      /is not an addition/,
+    expect(() =>
+      build("sh:maxCount 1", { additions: "mshape:OrderShape sh:closed false ." }),
+    ).toThrow(/is not an addition/);
+  });
+
+  test("keeps rules between fields, fixed values and counts per list of codes", () => {
+    const built = build(`sh:maxCount 4 ; sh:hasValue true ] ;
+      sh:property [ sh:path schema:name ; sh:lessThan schema:url ; sh:message "a"@en ] ;
+      sh:property [ sh:path schema:name ; sh:lessThanOrEquals schema:text ; sh:message "b"@en ] ;
+      sh:property [ sh:path schema:name ; sh:message "c"@en ; sh:qualifiedMinCount 1 ;
+        sh:qualifiedMaxCount 2 ; sh:qualifiedValueShape [ sh:in ( schema:A schema:B ) ]`);
+    for (const rule of [
+      "sh:hasValue true",
+      "sh:lessThan schema:url",
+      "sh:lessThanOrEquals schema:text",
+      "sh:in ( schema:A schema:B )",
+      "sh:qualifiedMinCount 1",
+      "sh:qualifiedMaxCount 2",
+    ])
+      expect(built).toContain(rule);
+    // The whole list of codes is not the property's own list.
+    expect(built).not.toContain("sh:nodeKind sh:IRI");
+    const counts = (shape: string) =>
+      build(`sh:qualifiedMinCount 1 ; sh:qualifiedValueShape [ ${shape} ]`);
+    expect(() => counts("sh:nodeKind sh:IRI")).toThrow(/not a list of codes/);
+    expect(() => counts("sh:in ( schema:A ) ; sh:minLength 9")).toThrow(/not a list of codes/);
+    expect(() => counts('sh:in ( "a" )')).toThrow(/not a list of codes/);
+  });
+
+  test("takes a web address asked for twice, by a list of codes and by a rule", () => {
+    const built = build(
+      "sh:nodeKind sh:IRI ] ; sh:property [ sh:path schema:name ; sh:in ( schema:A )",
     );
+    expect(built?.match(/sh:nodeKind sh:IRI/g)).toHaveLength(1);
+    expect(() =>
+      build(
+        "sh:nodeKind sh:BlankNodeOrIRI ] ; sh:property [ sh:path schema:name ; sh:in ( schema:A )",
+      ),
+    ).toThrow(/more than one sh:nodeKind/);
   });
 });

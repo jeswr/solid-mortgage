@@ -1,13 +1,5 @@
 # What the Concord release can't say about these records, and notes on why they are as they are.
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix cred: <https://www.w3.org/2018/credentials#> .
-@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
 
-# Small business loan (demo 6, flows.md section 6): the revenue department's tax compliance
-# credential, the bank's cash flow record written into the business's pod, the loan terms with their
-# covenants, and the lender's own cash flow assessment.
-mshape:TaxComplianceCredentialShape
-  sh:property [
-    sh:path cred:validFrom ;
-    sh:lessThan cred:validUntil ;
-  ] .
+# TaxComplianceCredentialShape: Small business loan (demo 6, flows.md section 6): the revenue
+# department's tax compliance credential, the bank's cash flow record written into the business's
+# pod, the loan terms with their covenants, and the lender's own cash flow assessment.

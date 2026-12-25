@@ -1,13 +1,4 @@
 # What the Concord release can't say about these records, and notes on why they are as they are.
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
-@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
 
-# Business KYB support shapes (ported from solid-kyb's common.ttl): the illustrative LEI, one direct
-# ownership, its owner, and an authorised officer.
-mshape:LegalEntityIdentifierShape
-  sh:property [
-    sh:path mort:isIllustrativeLei ;
-    sh:hasValue true ;
-    sh:message "every LEI in the demo is a flagged illustrative value, never a real GLEIF-issued one" ;
-  ] .
+# LegalEntityIdentifierShape: Business KYB support shapes (ported from solid-kyb's common.ttl): the
+# illustrative LEI, one direct ownership, its owner, and an authorised officer.

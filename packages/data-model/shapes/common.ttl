@@ -154,6 +154,7 @@ mshape:BitstringStatusListEntryShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
+    sh:pattern "^https?://" ;
     sh:message "statusListCredential must be the http(s) IRI of the status list credential"@en ;
   ] ;
   sh:property [
@@ -177,9 +178,4 @@ mshape:BitstringStatusListEntryShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:hasValue status:BitstringStatusListEntry ;
-  ] ;
-  sh:property [
-    sh:path status:statusListCredential ;
-    sh:pattern "^https?://" ;
-    sh:message "statusListCredential must be the http(s) IRI of the status list credential" ;
   ] .

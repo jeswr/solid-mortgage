@@ -2,7 +2,6 @@
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix schema: <https://schema.org/> .
-@prefix odrl: <http://www.w3.org/ns/odrl/2/> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
 @prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
 
@@ -18,15 +17,9 @@
 # the date it was created, the file it came from and up to five key factors (four, plus inquiries
 # when they count). schema:name: The consumer reporting agency file the score was calculated from.
 
-# An ODRL constraint on a permission: its purpose (a DPV purpose), a fixed end (odrl:dateTime), an
-# event that ends it (odrl:event with a concept from mort:GrantEndScheme) or how many times it may
-# be used (odrl:count, an xsd:integer: 1 for a one-time grant).
-mshape:ConstraintShape
-  sh:property [
-    sh:path odrl:rightOperand ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-  ] .
+# ConstraintShape: An ODRL constraint on a permission: its purpose (a DPV purpose), a fixed end
+# (odrl:dateTime), an event that ends it (odrl:event with a concept from mort:GrantEndScheme) or how
+# many times it may be used (odrl:count, an xsd:integer: 1 for a one-time grant).
 
 # PermissionShape: One ODRL permission: who (assignee) may do what (actions mapped to the WAC modes
 # the wallet writes: read, append, write) to which pod resources, under which constraints.

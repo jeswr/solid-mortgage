@@ -67,6 +67,11 @@ mshape:LoanEstimateShape
     sh:datatype xsd:date ;
   ] ;
   sh:property [
+    sh:path mort:applicationDate ;
+    sh:lessThan schema:expires ;
+    sh:message "the estimate must expire after the application date"@en ;
+  ] ;
+  sh:property [
     sh:path mort:cashToClose ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
@@ -133,8 +138,4 @@ mshape:LoanEstimateShape
     sh:maxCount 1 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:node mshape:MonetaryAmountShape ;
-  ] ;
-  sh:property [
-    sh:path mort:applicationDate ;
-    sh:lessThan schema:expires ;
   ] .

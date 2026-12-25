@@ -1,14 +1,5 @@
 # What the Concord release can't say about these records, and notes on why they are as they are.
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix mort: <https://solid-mortgage-vocab.vercel.app/mort#> .
-@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
 
-# claims/<claim>/incident: the claimant's own first report of a motor incident (ACORD
-# first-notice-of-loss loss section; the mapping is documented in content/motor-claim/README.md).
-# The incident cannot be later than the report.
-mshape:MotorIncidentReportShape
-  sh:property [
-    sh:path mort:occurredAt ;
-    sh:lessThanOrEquals dcterms:created ;
-  ] .
+# MotorIncidentReportShape: claims/<claim>/incident: the claimant's own first report of a motor
+# incident (ACORD first-notice-of-loss loss section; the mapping is documented in
+# content/motor-claim/README.md). The incident cannot be later than the report.

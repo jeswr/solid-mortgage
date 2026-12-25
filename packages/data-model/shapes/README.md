@@ -6,7 +6,7 @@ One closed shape per SPEC §5 resource plus the ZK operand anchor (decision
 ```
 vocab/mort.shacl.ttl + vocab/mort.ttl   the pinned Concord release, never edited
   + records.json                        which shape, document and target class each record gets
-  + additions/*.ttl                     what the ontology can't say (date order, SPARQL, rules about types)
+  + additions/*.ttl                     what the ontology can't say (rules about types, one condition, one SPARQL rule)
   -> scripts/build-shapes.mjs    ->  *.ttl in this directory
   -> scripts/generate-shapes.mjs ->  src/shapes/shapes.ts
 ```
