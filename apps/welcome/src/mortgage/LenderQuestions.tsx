@@ -28,7 +28,7 @@ const QUESTIONS: readonly { question: string; answer: string }[] = [
   },
   {
     answer:
-      "Send a written adverse action notice within 30 days of receiving a complete application. Include lender contact details, the equal credit opportunity notice and the enforcement agency. Give specific reasons or explain how to request them within 60 days. Answer within 30 days of a request. If a consumer report contributed, give bureau contacts, explain that Juniper made the decision and explain the rights to a free report within 60 days and to dispute errors. For a score used, give the score, date, source, range and key factors. Keep the decision file.",
+      "Send a written adverse action notice within 30 days of receiving a complete application. Include lender contacts, the equal credit opportunity notice and the enforcement agency. Give specific principal reasons or explain how to request them within 60 days. Reply within 30 days of a request. If a consumer report contributed, give the bureau’s name, address and phone number. Explain that the bureau did not decide and cannot give Juniper’s reasons. Explain dispute rights and how to get a free report within 60 days. For a score used, give the score, date, source, range and key factors. Keep application and decision records for at least 25 months after notice.",
     question: "What if the loan is declined?",
   },
 ];
