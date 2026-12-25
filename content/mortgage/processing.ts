@@ -15,6 +15,15 @@ import { LOAN } from "./facts.js";
 import { isOk, type LoadedResource, loadWrapped } from "./reads.js";
 import { podUrl, statusOf, type World } from "./world.js";
 
+/** This joint walkthrough needs the indicated delivery route to finish each action.
+ * Losing a permission calls for follow-up, not a decision about the application. */
+export const ORDER_HOLD =
+  "Orders on hold. Confirm permission with Alex or agree on another way to deliver the reports.";
+export const APPRAISAL_HOLD =
+  "Appraisal on hold. Juniper needs another way to give Alex a copy. Contact the processor.";
+export const EMPLOYMENT_HOLD =
+  "Employment check on hold. Confirm permission with Alex or arrange another way to verify employment.";
+
 /** Juniper checks its own file before releasing instructions, even on a stale tab. */
 export async function requireClosing(world: World): Promise<void> {
   const lender = world.fetchAs("lender");

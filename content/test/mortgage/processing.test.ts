@@ -1,6 +1,7 @@
 // AUTHORED-BY GPT-6.3 Astra
 /** The file, not the page a visitor opens, determines whether the desk may act. */
 import { expect, test } from "vitest";
+import { revokeGrant } from "../../mortgage/grants.js";
 import { JOURNEY } from "../../mortgage/journey.js";
 import { applySeed, firstRun, seedRequests } from "../../mortgage/seed.js";
 import { POD_ORIGIN, TestHost } from "./host.js";
@@ -35,8 +36,33 @@ async function application() {
       host.events.slice(at).filter((event) => !["HEAD", "GET"].includes(event.method)),
     ).toEqual([]);
   }
-  return { blocked, run };
+  return { blocked, run, host };
 }
+
+test("Juniper pauses paid service orders when Alex withdraws in another tab", async () => {
+  const { blocked, run } = await application();
+  for (const action of [
+    "pull-credit-and-run-aus",
+    "deliver-loan-estimate",
+    "intend-to-proceed",
+    "revoke-juniper",
+  ])
+    await run(action);
+  await blocked("order-services", /on hold.*Alex/i);
+}, 60_000);
+
+test("Juniper cannot promise Alex an appraisal copy after access ends", async () => {
+  const { blocked, run } = await application();
+  for (const action of [
+    "pull-credit-and-run-aus",
+    "deliver-loan-estimate",
+    "intend-to-proceed",
+    "order-services",
+    "revoke-juniper",
+  ])
+    await run(action);
+  await blocked("submit-appraisal", /appraisal.*hold.*Alex/i);
+}, 60_000);
 
 test("ordering waits for both the findings and recorded intent, even off the guided path", async () => {
   const { blocked, run } = await application();
@@ -75,6 +101,22 @@ test("an early withdrawal holds the file before contacting payroll again", async
   ])
     await run(action);
   await blocked("refresh-employment-and-clear", /employment.*permission/i);
+}, 60_000);
+
+test("a separate payroll withdrawal holds the file before a refresh request", async () => {
+  const { blocked, run, host } = await application();
+  for (const action of [
+    "pull-credit-and-run-aus",
+    "deliver-loan-estimate",
+    "intend-to-proceed",
+    "order-services",
+    "submit-appraisal",
+    "issue-title-commitment",
+    "bind-insurance",
+  ])
+    await run(action);
+  await revokeGrant(host.world, "G1");
+  await blocked("refresh-employment-and-clear", /employment.*hold.*permission/i);
 }, 60_000);
 
 test("a title commitment alone cannot authorize signing or public recording", async () => {

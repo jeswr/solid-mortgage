@@ -103,7 +103,14 @@ import {
   presentThresholdProofs,
   verifyPresentation,
 } from "./prequalification.js";
-import { requireClosing, requireProcessing, requireSettlement } from "./processing.js";
+import {
+  APPRAISAL_HOLD,
+  EMPLOYMENT_HOLD,
+  ORDER_HOLD,
+  requireClosing,
+  requireProcessing,
+  requireSettlement,
+} from "./processing.js";
 import { identityCredentialUrl } from "./seed.js";
 import { vcKit } from "./vc.js";
 import {
@@ -341,10 +348,12 @@ export const lenderBReceived = async (world: World): Promise<void> => {
 export const CREDIT_AUTHORISATION = "consents/g4-credit-report-authorisation";
 
 /** Throw unless grant `code` is active: a completion half runs only after Alex approved. */
-async function requireActive(world: World, code: GrantCode): Promise<void> {
+async function requireActive(world: World, code: GrantCode, hold?: string): Promise<void> {
   const record = (await grantRecords(world)).find((candidate) => candidate.code === code);
   if (record?.state !== "active") {
-    throw new Error(`${code} is not active: Alex has to approve the request in the wallet first`);
+    throw new Error(
+      hold ?? `${code} is not active: Alex has to approve the request in the wallet first`,
+    );
   }
 }
 
@@ -937,6 +946,7 @@ export const intendToProceed = async (world: World): Promise<void> => {
 /** Step 12. Four orders. Two providers need part of Alex's data and ask Alex for that part. */
 export const orderServices = async (world: World): Promise<void> => {
   await requireProcessing(world, "order");
+  await requireActive(world, "G4", ORDER_HOLD);
   const lender = world.fetchAs("lender");
   const requests: string[] = [];
   for (const service of ["appraisal", "title"] as const) {
@@ -980,6 +990,8 @@ export const orderServices = async (world: World): Promise<void> => {
 
 /** Step 13. The appraiser reads the property and the contract, reports, and the copy reaches Alex. */
 export const submitAppraisal = async (world: World): Promise<void> => {
+  // Juniper must be able to deliver the applicant's copy, even if the order is already out.
+  await requireActive(world, "G4", APPRAISAL_HOLD);
   // G2 and G3 ran for seven days; the wallet has removed them by now.
   await agents.walletApplyExpiries(world);
   const appraiser = world.fetchAs("appraisal");
@@ -1132,13 +1144,13 @@ export const bindInsurance = async (world: World): Promise<void> => {
 /** Step 16. Employment is re-verified by re-issue, and the underwriter clears the loan to close. */
 export const refreshEmploymentAndClear = async (world: World): Promise<void> => {
   await requireProcessing(world, "decide");
+  // The payroll provider needs permission to publish the replacement, independently
+  // of Juniper's right to read the existing record.
+  await requireActive(world, "G1", EMPLOYMENT_HOLD);
   const url = alexUrl(world, CREDENTIALS["employment-income"].path);
   // A stale tab can still show an open condition after the applicant ends access.
   const access = await world.fetchAs("lender")(url, { method: "HEAD" });
-  if (!access.ok)
-    throw new Error(
-      "Employment check on hold. Confirm permission with Alex or arrange another way to verify employment.",
-    );
+  if (!access.ok) throw new Error(EMPLOYMENT_HOLD);
   const request = await deliver(world, {
     from: "lender",
     kind: MORT.MessageKind_RefreshRequest,
