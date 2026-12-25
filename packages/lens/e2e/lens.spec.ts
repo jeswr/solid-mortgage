@@ -260,6 +260,36 @@ test.describe("accessibility", () => {
     await expect(lens).not.toHaveAttribute("collapsed", "");
   });
 
+  test("a resize keeps Next in reach and remembers the visitor's choice of dock", async ({
+    page,
+  }) => {
+    await open(page, "?replay=1");
+    await step(page, "permit", 3, { done: true });
+    const lens = page.locator("solid-lens");
+    const next = lens.locator('[data-lens="next"]');
+    await expect(next).toBeVisible();
+    const narrow = async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(lens).toHaveAttribute("layout", "sheet");
+      const advance = lens.locator('[data-bar="next"]');
+      await expect(advance).toBeVisible({ timeout: 2000 });
+      await expect(advance).toHaveText("Next ›");
+    };
+    const wide = async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await expect(lens).toHaveAttribute("layout", "dock");
+    };
+    await narrow();
+    await wide();
+    await expect(next).toBeVisible({ timeout: 2000 });
+    await lens.locator(".bar .icon-btn[aria-controls]").click();
+    await expect(lens).toHaveAttribute("collapsed", "");
+    await narrow();
+    await wide();
+    await expect(lens).toHaveAttribute("collapsed", "");
+    await expect(lens.locator(".rail")).toBeVisible();
+  });
+
   test("axe passes as a bottom sheet at 390 px, peeking and open", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, "?replay=1");

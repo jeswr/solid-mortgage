@@ -214,6 +214,7 @@ export class SolidLens extends HTMLElement {
   /** Live entries received since the last presentation, to announce and animate in order. */
   private livePending: { rec: Received; sentence: Sentence }[] = [];
   private sheetSize: ResizeObserver | undefined;
+  private dockCollapsed = false;
   private mql: MediaQueryList | undefined;
   private reducedMql: MediaQueryList | undefined;
   /** The folded entries the visitor opened ({@link fold}): keep them open as entries arrive. */
@@ -775,11 +776,16 @@ export class SolidLens extends HTMLElement {
     const before = this.getAttribute("layout");
     this.setAttribute("layout", wide ? "dock" : "sheet");
     if (!wide && before !== "sheet") {
-      // A sheet covers the app. Fold it on entry, including after resizing a dock.
+      // The sheet covers the app. Fold it without changing the visitor's choice for the dock.
+      this.dockCollapsed = this.collapsed;
       this.toggleAttribute("collapsed", true);
+    } else if (wide && before === "sheet") {
+      this.toggleAttribute("collapsed", this.dockCollapsed);
     }
     this.renderToggle();
     this.emitInset();
+    // The folded sheet has its own step controls, even when no new entry arrives.
+    if (this._model) this.invalidate();
   };
 
   private onKey = (ev: KeyboardEvent): void => {
