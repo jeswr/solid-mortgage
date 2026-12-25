@@ -3,7 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organization in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1). First American is not an EDMA member — this is
 an external approach (org-map).*
 
@@ -18,7 +18,7 @@ Endpoint digital-closing business (org-map role 7). Title work produces the ALTA
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Sextant Title & Escrow (`apps/title`, [`/title/`](https://solid-mortgage.vercel.app/title/)). Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
+> **Current demo (static rebuild, decision 0017):** this role is played by Sextant Title & Escrow (`apps/title`, [`/title/`](https://solid-mortgage.vercel.app/title/)). Every organization in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
 Sextant is title and settlement in one. It asks for the borrower's name and the contract only,
 searches title and signs the **title commitment** (step 14), runs the closing and delivers the
@@ -41,7 +41,7 @@ data-and-technology leader in the standards conversation early.
 
 ## What building it for real entails
 
-- A title-clear credential issuer summarising commitment status — the full ALTA commitment
+- A title-clear credential issuer summarizing commitment status — the full ALTA commitment
   (A/B-I/B-II schedules) as structured credential data is the product-phase step [17][18].
 - Settlement integration: the closing app consumes the title credential as a pre-close
   condition (SPEC §2), with Endpoint the natural pilot surface (org-map role 7).
@@ -53,8 +53,8 @@ data-and-technology leader in the standards conversation early.
 ## The CDMC hook
 
 For the segment's data leader, CDMC-anchored conformance converts "we take data security
-seriously" into an assessment the lender's data office recognises — the same framework EDMA's
-371 member organisations already use (role-map sheet, read-me) — and it is the governance
+seriously" into an assessment the lender's data office recognizes — the same framework EDMA's
+371 member organizations already use (role-map sheet, read-me) — and it is the governance
 frame the partner phase applies to every issuer seat.
 
 ## The ask + next step

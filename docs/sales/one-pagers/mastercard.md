@@ -8,7 +8,7 @@
 > (research-gaps C4). Re-verify with EDMA before this page goes out or any member-based claim
 > is made in conversation.
 
-*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organization in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1).*
 
 ## Where you sit in the ecosystem
@@ -16,8 +16,8 @@ or solicitation of credit (decision 0002, R1).*
 With a participating bank and the borrower's permission, an asset verification provider can
 read account data. The resulting report can feed the GSEs' validation programs for rep-and-warranty relief
 [8][9][11]. Your open-banking arm (Finicity) was the first service provider for Freddie Mac's
-borrower-capacity assessment programmes and is also a report supplier in Fannie Mae's
-validation programme — the only open-banking player with both (sheet-listed) member status and
+borrower-capacity assessment programs and is also a report supplier in Fannie Mae's
+validation program — the only open-banking player with both (sheet-listed) member status and
 dual-GSE acceptance (org-map role 5).
 
 A pilot needs agreement from the bank. A [federal court in Kentucky](https://storage.courtlistener.com/recap/gov.uscourts.kyed.106299/gov.uscourts.kyed.106299.90.0.pdf#page=18)
@@ -26,7 +26,7 @@ pending reconsideration.
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Alder Bank (`apps/bank`, [`/bank/`](https://solid-mortgage.vercel.app/bank/)), Alex's bank, which supplies the account and asset data; the demo has no separate aggregator. Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
+> **Current demo (static rebuild, decision 0017):** this role is played by Alder Bank (`apps/bank`, [`/bank/`](https://solid-mortgage.vercel.app/bank/)), Alex's bank, which supplies the account and asset data; the demo has no separate aggregator. Every organization in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
 Alder Bank signs the **asset credential**: balances and the last four digits of each account, not
 transactions (step 3). It asks for one place to write and can read nothing back. The lender and
@@ -44,7 +44,7 @@ The role-map sheet's pitch for you: *"Build consent-first payment and identity e
 Solid"* (role-map sheet, R9 — consent-driven payments/identity aligns with pods). Sharpened
 for this showcase: your consumer-permissioning rails are the closest thing in production to
 pod grants — issuing the verification's result as a borrower-held, reusable credential is a
-product extension of what Finicity already does for the GSE programmes, not a pivot. Whoever
+product extension of what Finicity already does for the GSE programs, not a pivot. Whoever
 issues the asset credential sits in every mortgage the borrower shops.
 
 ## What building it for real entails

@@ -26,7 +26,7 @@ One page for EDMA engagement conversations. Every figure is cited to `docs/resea
 | eNote loans vs paper | **fund up to 5 days faster, save >$200/loan** | mortgage-process [31][32] |
 | eNote share of MERS registrations (Jan 2026) | **15.19%; 3,235,712 eNotes registered by 1 Jul 2026** | mortgage-process [31] |
 
-The showcase extends this proven arithmetic beyond the GSE programmes to every party in the
+The showcase extends this proven arithmetic beyond the GSE programs to every party in the
 chain — and gives the borrower the controls.
 
 ## What duplication costs today (the demo removes it)
@@ -69,7 +69,7 @@ re-issue by the issuer, which revokes the old credential — re-collection elimi
 
 ---
 
-*Concept demonstration — every organisation, person and figure in the demo is fictional
+*Concept demonstration — every organization, person and figure in the demo is fictional
 (decision 0017); no affiliation or endorsement implied. Caveats that travel with these numbers: Mastercard's EDMA
 membership is publicly unconfirmed; the eOriginal ~92% eNote share is dated Jan 2022; Microsoft
 is a CDMC workgroup participant, not a member (research-gaps §3). Re-checked 16 Dec 2026 against public

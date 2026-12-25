@@ -3,7 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organization in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1).*
 
 ## Where you sit in the ecosystem
@@ -17,7 +17,7 @@ handoff — goodbye letter ≥ 15 days before the effective date, hello letter �
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Marigold Loan Servicing (`apps/servicer`, [`/servicer/`](https://solid-mortgage.vercel.app/servicer/)). Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
+> **Current demo (static rebuild, decision 0017):** this role is played by Marigold Loan Servicing (`apps/servicer`, [`/servicer/`](https://solid-mortgage.vercel.app/servicer/)). Every organization in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
 After the sale Marigold takes over servicing. It asks for three records: contact details, the
 payment mandate and the evidence of insurance (step 21). The borrower approves and types
@@ -67,7 +67,7 @@ conformance story your data office can assess with tools it already uses.
 
 Take the servicer seat in the partner phase. **Next step:** a walkthrough of steps 20 to 24 with your
 servicing and digital teams — transfer request, grant, revocation, ledger — then scope a pilot
-modelling one servicing transfer as a grant handoff.
+modeling one servicing transfer as a grant handoff.
 
 ---
 

@@ -30,7 +30,7 @@ because the same facts about the borrower — income, assets, credit — are col
 copied, and re-verified by over a dozen parties, none of whom the borrower can see or control.
 The showcase rebuilds that journey on Solid: the borrower's verified data lives in a pod they
 control, verifications arrive once as reusable verifiable credentials, and every party gets
-scoped, revocable, receipted access instead of yet another unmanaged copy. Each fictional organisation in the
+scoped, revocable, receipted access instead of yet another unmanaged copy. Each fictional organization in the
 demo holds a real seat in the value chain — most of them held today by EDMA members — so
 every member watching sees their own role, working, on screen.
 
@@ -40,16 +40,16 @@ Four numbers carry the story. All are from `docs/research/mortgage-process.md` �
 
 **It costs too much.** Average cost to originate a loan: ~$11,600 (Q3 2023), up ~$3,000 since
 Q4 2020; top-quartile lenders spend ~$6,900 while bottom-quartile lenders spend ~$16,500
-[34]. That spread is mostly fulfillment and verification labour — exactly the work reusable
+[34]. That spread is mostly fulfillment and verification labor — exactly the work reusable
 verified data removes.
 
 **It takes too long.** 41–44 days from offer to close (ICE, 2024–2025) [37]. The delay is not
-underwriting judgement; it is ordering, waiting for, and re-checking verifications.
+underwriting judgment; it is ordering, waiting for, and re-checking verifications.
 
-**The industry already knows data fixes this.** The GSEs' own programmes prove the mechanism:
+**The industry already knows data fixes this.** The GSEs' own programs prove the mechanism:
 Fannie Mae's DU validation service cuts up to 12 days off the process [20]; Freddie Mac's LPA
 automation saves 2.2–12.36 hours and $165–$388 per loan, and up to 8 days of cycle time [34].
-The showcase generalises what the GSEs built for themselves to every party in the chain — and
+The showcase generalizes what the GSEs built for themselves to every party in the chain — and
 hands the borrower the keys.
 
 **Copies are a liability.** Every verification today is a vendor-held report about the
@@ -69,9 +69,9 @@ The EDMA Solid Community of Practice is not selling a vendor product. It brings 
 only a standards community can:
 
 1. **A working, standards-grounded demonstration.** Thirteen applications for twelve
-   fictional organisations cover the whole journey, each in a role real organisations hold
+   fictional organizations cover the whole journey, each in a role real organizations hold
    today — seven of the twelve value-chain roles land on EDMA members (`org-map.md`). The
-   issuer apps match the verification roles of real GSE-accepted suppliers (Freddie AIM / Fannie DU validation programmes), so the demo
+   issuer apps match the verification roles of real GSE-accepted suppliers (Freddie AIM / Fannie DU validation programs), so the demo
    is not a hypothetical ecosystem: it is the existing one, re-plumbed.
 
 2. **The bindings deliverable.** Pod data is expressed in FIBO — EDMA/OMG's own finance
@@ -87,7 +87,7 @@ only a standards community can:
 
 ## 4. The demo — the guided path, 24 steps, presenter script
 
-One borrower, **Alex Rivera** (fictional, like every person and organisation in the demo;
+One borrower, **Alex Rivera** (fictional, like every person and organization in the demo;
 `content/orgs.ts`), buys 14 Larch Lane for $425,000 and goes from gathering documents to a
 sold, transferred loan. Every step is a real action in a real app: a press of the step's
 button writes to or reads from Alex's pod, and the pod's own access rules decide whether the
@@ -106,13 +106,13 @@ and a Summary).
 >
 > **Words to use.** On screen the pod is called a **data vault**: "a Solid pod acting as a data
 > vault" (the wording agreed in the 9 Dec 2026 feedback call, `docs/glossary.md`). Say "pod"
-> to engineers, "data vault" to everyone else. Name the organisations by their fictional names
-> and their roles; never say an app is "by" or "modelled on" a real organisation (decision
+> to engineers, "data vault" to everyone else. Name the organizations by their fictional names
+> and their roles; never say an app is "by" or "modelled on" a real organization (decision
 > 0017; one-pagers README). The reader's own seat is the one-pager's job, not the script's.
 >
 > **The Solid Lens** is the panel on the right: for every step it shows where Solid is
 > involved (pod read, pod write, grant, credential, proof, denied, or "no Solid in this
-> step"), a map of the pod and the organisations met so far, what was *not* shared, and the
+> step"), a map of the pod and the organizations met so far, what was *not* shared, and the
 > real-world rule. Point at it on every step; it is the demo's narrator.
 
 The fictional cast (`docs/rebuild/design.md` §b.1): **Cairn** (Alex's data vault provider and
@@ -124,7 +124,7 @@ Valuation**, **Sextant Title & Escrow**, **Wrenfield Mutual** (homeowner's insur
 
 ### Welcome (step 1, ~30 s)
 
-**What you show.** The front door, then Start: Cairn opens Alex's data vault. Organisations
+**What you show.** The front door, then Start: Cairn opens Alex's data vault. Organizations
 must ask before they read anything.
 
 **Talking point.** "Today each company in a mortgage keeps its own copy of the borrower's
@@ -177,7 +177,7 @@ so builds credibility. Pre-qualification is an estimate, not a commitment to len
 **What you show.**
 - **Step 7.** Alex chooses Juniper. Juniper's request appears in Cairn: which resources
   (identity, income, assets, credit summary, property), why, until when, and who else reads
-  them (Castellan's underwriting service). Alex approves and authorises a credit report
+  them (Castellan's underwriting service). Alex approves and authorizes a credit report
   (grant G4).
 - **Step 8.** Juniper fills the application from the vault, each field showing its issuer, and
   checks each credential's signature. Alex types the Social Security number (the vault holds
@@ -249,7 +249,7 @@ public record.
 
 ### Chapter 6 — After closing (steps 20–23, ~2 min)
 
-**What you show.** Juniper sells the loan to Castellan (between organisations; the notice to
+**What you show.** Juniper sells the loan to Castellan (between organizations; the notice to
 Alex lands in the vault). Marigold Loan Servicing takes over servicing and asks for three
 things only: contact details, the insurance evidence and a payment instruction. Alex
 approves. Then Alex withdraws Juniper's grant in Cairn, and, back at Juniper's desk, the
@@ -281,12 +281,12 @@ and what was never shared. Alex uploaded no document at any point.
 
 ## 5. The ask — from demo to partner build
 
-The showcase converts when a member recognises their seat and takes it. The sequence:
+The showcase converts when a member recognizes their seat and takes it. The sequence:
 
-1. **Recognise your seat.** Every app maps to a role a real organisation holds today, and 7
-   of 12 roles are already covered by EDMA members (`org-map.md`). The per-organisation
+1. **Recognize your seat.** Every app maps to a role a real organization holds today, and 7
+   of 12 roles are already covered by EDMA members (`org-map.md`). The per-organization
    one-pagers (companion documents) name each member's seat, what the demo shows in their
-   colours, and what building it for real entails.
+   colors, and what building it for real entails.
 2. **Founders first.** Freddie Mac and Fifth Third are both Data Excellence Program founders —
    the deepest EDMA engagement in the map — and both are on screen in the demo (the AUS and
    the second lender). They are the first conversations (`SPEC.md` §12).
@@ -310,7 +310,7 @@ This section is presenter ammunition, not small print. Leading with honesty is w
 distinguishes a standards community from a vendor pitch.
 
 **What is simulated.**
-- All organisations, personas and data are fictional (`content/orgs.ts`).
+- All organizations, personas and data are fictional (`content/orgs.ts`).
 - The site's own statement, word for word: "Sign-in is simulated; access control is real (the
   Solid server checks each request against the access rules for that organisation);
   everything runs in your browser and nothing is sent to a server." The pods run *in the
@@ -327,7 +327,7 @@ distinguishes a standards community from a vendor pitch.
   request log. It shows what the vault answered (who read what, under which grant), not what
   a recipient did with the data afterwards.
 - Receipted access reduces unnecessary durable copies; it cannot technically prevent an
-  authorised recipient retaining what it fetched, and regulated parties (lenders, servicers)
+  authorized recipient retaining what it fetched, and regulated parties (lenders, servicers)
   still keep what retention rules require. The honest claim: **authorizations** become
   scoped, enumerable, and revocable. What a recipient retained is outside the ledger's
   sight — copies are fewer, not zero, and revoking a grant does not claw back a retained
@@ -343,11 +343,11 @@ distinguishes a standards community from a vendor pitch.
   that check.
 
 **Branding status.**
-- Every app is a **concept demonstration** for a fictional organisation, with its own name,
+- Every app is a **concept demonstration** for a fictional organization, with its own name,
   palette and font, a trust banner on every page and no search indexing (decision 0017,
-  superseding the "modelled on X" framing of decision 0002). No real organisation's name,
+  superseding the "modelled on X" framing of decision 0002). No real organization's name,
   logo or trade dress appears in the apps.
-- No real organisation has endorsed the demo. A member that joins the partner phase builds its
+- No real organization has endorsed the demo. A member that joins the partner phase builds its
   own seat under its own branding; the demo's fictional names stay fictional.
 
 **Claim caveats (research-gaps.md §3 — bake these into your delivery).**

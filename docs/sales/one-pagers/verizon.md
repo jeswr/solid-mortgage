@@ -3,7 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organization in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1).*
 
 ## Where you sit in the ecosystem
@@ -18,7 +18,7 @@ Operator (role-map sheet).
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Cairn (`apps/wallet`, [`/wallet/`](https://solid-mortgage.vercel.app/wallet/)), Alex's pod provider and personal data app. Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
+> **Current demo (static rebuild, decision 0017):** this role is played by Cairn (`apps/wallet`, [`/wallet/`](https://solid-mortgage.vercel.app/wallet/)), Alex's pod provider and personal data app. Every organization in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
 Cairn is the borrower's vault: records, requests, sharing, withdrawal and the activity log. Every
 approval happens there, and each request says which records, for what purpose, until when and who
@@ -54,8 +54,7 @@ pods, not run them (role-map sheet, R3): the custodian seat is the recurring-rev
   (role-map sheet, R3 commitments) — with host-blind custody (client-side encryption)
   evaluated as a design requirement, since access control alone leaves the host able to read
   stored data.
-- The consumer wallet UX productised — grants, receipts, revocation — on top of the hosting
-  layer (the demo's wallet is the reference pattern).
+- A consumer wallet with grants, receipts and revocation on top of the hosting layer (the demo's wallet is the reference pattern).
 - Hosting conformance against the CoP's CDMC-anchored criteria as they are defined (role-map
   sheet, R3).
 - Strict neutrality: the custodian holds no mortgage-counterparty role — the property that
