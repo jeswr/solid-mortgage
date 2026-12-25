@@ -1,30 +1,31 @@
 # SHACL shapes — pod resource contracts
 
-One closed shape per SPEC §5 resource plus the ZK operand anchor (decision
-0012). The rules are declared in Concord (decision 0018) and built in two steps:
+All 67 top-level Turtle documents are generated, including the eight for the medication
+handover. Each targeted resource has a closed shape. The rules come from the pinned Concord
+release ([decision 0018](../../../decisions/0018-data-model-in-concord.md)).
 
 ```
 vocab/mort.shacl.ttl + vocab/mort.ttl   the pinned Concord release, never edited
   + records.json                        which shape, document and target class each record gets
-  + additions/*.ttl                     what the ontology can't say (rules about types, one condition, one SPARQL rule)
+  + additions/*.ttl                     six rules about types and one SPARQL query
   -> scripts/build-shapes.mjs    ->  *.ttl in this directory
   -> scripts/generate-shapes.mjs ->  src/shapes/shapes.ts
 ```
-
-The FHIR documents (`fhir-support`, `medication-*`, `allergy-intolerance`, `provenance-record`,
-`discharge-summary`, `encounter-record`) are the exception: edit those here.
 
 ## Changing a record
 
 1. Start [Concord](https://github.com/standards-concord/standards-concord) (`pnpm dev`) and create
    an ontology from the file `vocab/mort.ttl`, with prefix `mort`, its namespace and the
-   Solo maintainer policy.
-2. Make the change there and publish a release. For a link, choose whether its values must have a
-   web address: without that rule a blank node passes. `credentialSubject` always needs it.
-3. In `packages/data-model`: `node scripts/release.mjs pull <address>`, the release's
-   address without `.ttl`. This copies both files into `vocab/` and pins them.
-4. A new record needs an entry in `records.json`: `role` is true when data states only its
-   borrowed types. Then `pnpm run generate`, and add fixtures and a test case.
+   Solo maintainer policy. Release 4.0.0 used Concord 0.76.0.
+2. Make the change there and cut a release. For a link, choose whether its values must have a
+   web address. Without that rule a blank node passes. `credentialSubject` always needs it.
+3. In `packages/data-model`, run `node scripts/release.mjs pull <path>`. Use the common stem of
+   the release's `.ttl` and `.shacl.ttl` files, either a local path or a URL. This copies the
+   files unchanged into `vocab/` and pins both hashes.
+4. Give each new record a shape and document in `shapes/records.json`. Use `"role": true` when
+   data states only borrowed types. For handover roles see [below](#medication-handover-fhir-r5-in-rdf).
+5. Run `pnpm run generate` in `packages/data-model`. Add fixtures and cover each rule in
+   `test/shapes.test.ts`. Never edit the pinned files or generated shapes directly.
 
 `pnpm run check:shapes` fails if a copy was edited, a document is stale or a fixture misbehaves.
 
@@ -34,6 +35,16 @@ Everything is committed codegen, freshness-tested, so
 pins WHICH constraint each violating fixture trips and that the digit budgets
 in `src/zk-budgets.ts` equal the `sh:minInclusive`/`sh:maxInclusive` bounds in
 the shapes — the budget table and the shapes cannot drift.
+
+### What remains in additions
+
+Most files in `additions/` contain only notes. Six shapes restrict the set or count of explicit
+`rdf:type` values. They are `AddressRecordShape`, `AgentShape`, `BitstringStatusListEntryShape`,
+`IdentityCheckShape`, `TrustedIssuerListShape` and `TrustedIssuerEntryShape`. Concord's `types`
+rule can require or exclude named types, but it cannot limit all types to an allowed set or
+count them. The appraisal's `sh:sparql` compares the property reached through `cred:evidence`
+with the one reached through `cred:credentialSubject`. Concord can follow only one of those
+links in a comparison. The build rejects other property additions and hand-written conditions.
 
 ## Shape → scene → issuer/writer
 
@@ -88,8 +99,11 @@ referenced via `sh:node`. Every credential shape points `cred:credentialStatus` 
   pass `expect` when validating untrusted pod RDF, plus `focusNode` whenever
   the root IRI is known (`RESOURCE_TARGET_CLASSES` is test-locked to the
   shapes' `sh:targetClass`).
-- **Conditional cash-out** (URLA §4a): `sh:or` requires exactly one
-  `CashOutStatus-*` individual on refinance applications and none otherwise.
+- **Conditional cash-out** (URLA §4a). On `mort:MortgageApplication`, two Concord `condition`
+  rules use `oneOf` and `includes` on `dcterms:type`. A refinance includes a cash-out code and
+  the presence of any cash-out code requires refinance. A qualified maximum of one covers
+  just the three `CashOutStatus-*` codes. The builder preserves both `sh:or` shapes, each
+  with its own message, as separate members of `sh:and`.
 - **URLA controlled vocabularies are FIBO named individuals** (loan purpose,
   occupancy, amortization type, cash-out status) attached via `dcterms:type`
   with one qualified constraint per facet: FIBO's own
@@ -178,10 +192,39 @@ Decisions specific to these shapes:
 
 ## Medication handover (FHIR R5 in RDF)
 
-`medication-statement`, `medication-request`, `medication-dispense`, `allergy-intolerance`,
-`provenance-record`, `discharge-summary` (a `fhir:Composition`, LOINC 18842-5) and
-`encounter-record`, with the shared data types in `fhir-support`. Primitives carry `fhir:v`;
-repeating elements are RDF collections, validated through
-`( <element> [ sh:zeroOrMorePath rdf:rest ] rdf:first )`; medicines must be RxNorm codings (open
-question 6). The reason for each change lives in a `fhir:Provenance` (`fhir:why`), so the pod's
-own request log (who wrote) and the record (who decided, and why) can be read side by side.
+The seven resources share the primitive, coding, reference and other nested shapes in
+`fhir-support`. Only the resource shapes have targets. Each accepts just the corresponding
+FHIR type. Closed nested shapes reject extra properties, including `rdf:type`.
+
+| Document | Target | In the demo |
+|---|---|---|
+| `medication-statement` | `fhir:MedicationStatement` | A medicine in Rosa's list, with dosage and adherence |
+| `medication-request` | `fhir:MedicationRequest` | The ward's discharge prescription |
+| `medication-dispense` | `fhir:MedicationDispense` | A supply of medicine recorded by the pharmacy |
+| `allergy-intolerance` | `fhir:AllergyIntolerance` | An allergy or intolerance, with an RxNorm coding for the substance |
+| `provenance-record` | `fhir:Provenance` | Who decided on a change and why (`fhir:why`), alongside the pod log of who wrote it |
+| `discharge-summary` | `fhir:Composition` | The ward's summary (LOINC 18842-5), with references to statements in Rosa's pod |
+| `encounter-record` | `fhir:Encounter` | The practice's own record of the consultation |
+
+**Local model.** Declare handover roles and fields in `mort` and mark the roles with
+`"role": "fhir"` in `records.json`. Bind new fields in `scripts/handover.mjs`. It maps the
+local properties to the FHIR paths in pod data, `mort:handoverPrimitive` to `fhir:v` and
+`mort:HandoverTreeRoot` to `fhir:treeRoot`. The local names stay out of the app's vocabulary
+constants. This keeps the model's claims about these demo records separate from FHIR itself.
+
+**Repeating elements.** In Concord, use `setOrdered` on the local property. It applies to every
+use of the property, so the summary uses ordered `mort:handoverSummarySubject` while other
+records use scalar `mort:handoverSubject`. Both become `fhir:subject`. The build allows at most
+one list head and checks members along `( <element> [ sh:zeroOrMorePath rdf:rest ] rdf:first )`.
+A required list must have a head and at least one member. As before, a reachable member can
+pass even if the last cell lacks `rdf:rest rdf:nil`. The build checks the exact definition of
+Concord's stricter `OrderedList` helper before omitting that completeness check. A different
+helper or an unpaired head or member path stops generation.
+
+**Linked values.** A Concord `linked` rule checks a primitive through one link, for example
+`( fhir:status fhir:v )`. It cannot cross a list. For a summary type, adherence status or
+provenance activity, require at least one coding and check `( fhir:code fhir:v )` on *each*
+coding. Medicines and allergens check the RxNorm system on every coding in the same way.
+The parent shapes still check the complete concept or coding. Only `HandoverAllergyCategory`
+uses `"open": true`. Its old path checked each existing `fhir:v` against the four category
+codes and allowed missing values, multiple values and other properties on the member.
