@@ -6,10 +6,10 @@ import { ErrorNote, Refusal } from "../components.tsx";
 import { checkAuthorisation, loadOrders, type Order } from "../data.ts";
 import { org } from "../org.ts";
 import { usePodData, usePods } from "../pods.tsx";
-import { organisationOf, podAnswer, podPath, stamp } from "../view.ts";
+import { isoDate, organisationOf, podAnswer, podPath, stamp } from "../view.ts";
 
 function delivered(order: Order): string {
-  if (order.report !== undefined) return `Delivered ${stamp(order.report.issued)}`;
+  if (order.report !== undefined) return `Delivered ${isoDate(order.report.issued)}`;
   return order.taken ? "In progress" : "Not started";
 }
 
