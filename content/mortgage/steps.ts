@@ -24,7 +24,16 @@ import { type DemoSteps, leaveDeclined, stillWaiting } from "../steps.js";
 import { SKIPPED_IN_CATCH_UP } from "./catch-up.js";
 import { DAY, LOAN } from "./facts.js";
 import { GRANTS, type GrantCode, grantRecords, membersOf } from "./grants.js";
-import { agents, type Beat, CREDIT_AUTHORISATION, JOURNEY } from "./journey.js";
+import {
+  agents,
+  type Beat,
+  CREDIT_AUTHORISATION,
+  checkBoundPolicy,
+  deliverAppraisal,
+  deliverCommitment,
+  JOURNEY,
+  titleCommitmentPath,
+} from "./journey.js";
 import { findReply, handledUrl, readMessage, releaseClaim } from "./messages.js";
 import { DEMO } from "./tour.js";
 import { at, podUrl, readDataset, readText, statusOf, type World, webid } from "./world.js";
@@ -122,10 +131,24 @@ const DONE: Readonly<Record<string, (world: World) => Promise<boolean>>> = {
  */
 const FINISH: Readonly<Record<string, (world: World) => Promise<true | undefined>>> = {
   "submit-appraisal": async (world) => {
-    if (!(await has(world, "alex", "mortgage/juniper/appraisal"))) return undefined;
+    if (!(await has(world, "alex", "mortgage/juniper/appraisal"))) {
+      if (!(await has(world, "appraisal", "issued/appraisal"))) return undefined;
+      await deliverAppraisal(sentOnce(world));
+      return true;
+    }
     for (const delivery of await messages(world, "lender", "appraisaldelivery"))
       await agents.lenderReceiveAppraisal(world, delivery);
     await agents.walletApplyExpiries(world);
+    return true;
+  },
+  "issue-title-commitment": async (world) => {
+    if (!(await has(world, "title", titleCommitmentPath))) return undefined;
+    await deliverCommitment(sentOnce(world));
+    return true;
+  },
+  "bind-insurance": async (world) => {
+    if (!(await has(world, "insurer", "issued/evidence-of-insurance"))) return undefined;
+    await checkBoundPolicy(world);
     return true;
   },
   "deliver-loan": async (world) => {

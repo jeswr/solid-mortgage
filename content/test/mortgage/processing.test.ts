@@ -4,6 +4,8 @@ import { expect, test } from "vitest";
 import { revokeGrant } from "../../mortgage/grants.js";
 import { JOURNEY } from "../../mortgage/journey.js";
 import { applySeed, firstRun, seedRequests } from "../../mortgage/seed.js";
+import { playBeat } from "../../mortgage/steps.js";
+import type { World } from "../../mortgage/world.js";
 import { POD_ORIGIN, TestHost } from "./host.js";
 
 async function application() {
@@ -69,6 +71,71 @@ test("ordering waits for both the findings and recorded intent, even off the gui
   await run("deliver-loan-estimate");
   await run("intend-to-proceed");
   await blocked("order-services", /underwriting findings/i);
+}, 60_000);
+
+async function orderedFile() {
+  const { host, run } = await application();
+  for (const action of [
+    "pull-credit-and-run-aus",
+    "deliver-loan-estimate",
+    "intend-to-proceed",
+    "order-services",
+  ])
+    await run(action);
+
+  return { host, run };
+}
+
+async function interruptFiling(host: TestHost, name: string, target: string) {
+  const beat = JOURNEY.find((entry) => entry.name === name);
+  if (!beat) throw new Error(name);
+  host.day = beat.day;
+  host.step = beat.step;
+  const interrupted: World = {
+    ...host.world,
+    fetchAs: (owner) => {
+      const fetcher = host.world.fetchAs(owner);
+      return (async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === "PUT" && String(input).endsWith(`/loans/JHL-1001/${target}`))
+          throw new Error("reload");
+        return fetcher(input, init);
+      }) as typeof fetch;
+    },
+  };
+  await expect(playBeat(beat, interrupted)).rejects.toThrow("reload");
+  return beat;
+}
+
+test("a withdrawal during a reload holds a signed but undelivered report", async () => {
+  const { host, run } = await orderedFile();
+  const beat = await interruptFiling(host, "submit-appraisal", "records/appraisal");
+  await run("revoke-juniper");
+  host.day = beat.day;
+  host.step = beat.step;
+  const start = host.events.length;
+  await expect(playBeat(beat, host.world)).rejects.toThrow(/appraisal.*hold.*Alex/i);
+  expect(host.events.slice(start).filter((event) => event.kind === "write")).toEqual([]);
+}, 60_000);
+
+test("a reload after issuance finishes the handoff without signing or sending twice", async () => {
+  const { host } = await orderedFile();
+  const duplicateWrites: string[] = [];
+  for (const [name, target] of [
+    ["submit-appraisal", "records/appraisal"],
+    ["issue-title-commitment", "orders/title"],
+    ["bind-insurance", "pointers/evidence-of-insurance"],
+  ] as const) {
+    const beat = await interruptFiling(host, name, target);
+    const start = host.events.length;
+    await playBeat(beat, host.world);
+    const writes = host.events.slice(start).filter((event) => event.kind === "write");
+    expect(writes.some((event) => event.path.endsWith(target))).toBe(true);
+    for (const event of writes) {
+      if (event.path.startsWith("/issued/") || event.method === "POST")
+        duplicateWrites.push(`${event.pod}${event.path}`);
+    }
+  }
+  expect(duplicateWrites).toEqual([]);
 }, 60_000);
 
 test("a fresh employment check cannot stand in for other open conditions", async () => {
