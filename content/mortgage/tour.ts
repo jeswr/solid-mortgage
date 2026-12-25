@@ -350,7 +350,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Pull credit and run underwriting", target: "desk-credit-aus" },
     app: "lender-desk",
-    body: "The loan officer orders Juniper's own three-bureau credit report: bureau to lender, not through the vault. Then Juniper, not Alex, submits the file to Castellan's underwriting service. The scores Juniper used are disclosed to Alex. Press the button.",
+    body: "Quillon checks Alex’s credit authorization in the vault and releases its three-bureau report directly to Juniper. The loan officer gives Alex the score notice and submits the file to Castellan for automated underwriting. Press the button.",
     chapter: "3 Apply",
     clock: { day: DAY.application },
     done: { event: put("lender", "/loans/JHL-1001/records/underwriting-findings") },
@@ -369,13 +369,14 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "desk-credit-aus",
     lens: {
       chips: [
-        { kind: "no Solid in this step", label: "The credit report" },
+        { kind: "pod read", label: "Credit authorization" },
         { kind: "pod write", label: "Score notice" },
         { kind: "pod read", label: "Underwriting service, by reference" },
       ],
-      headline: "The lender's own report does not use the vault. The score notice is written to it",
+      headline:
+        "Alex’s vault holds the authorization and score notice. Juniper gets the report directly.",
       notShared: [
-        "The three-bureau report goes from Quillon to Juniper and its underwriting service. It is never in the vault",
+        "Quillon shares the full report with Juniper and Castellan. It stays out of Alex’s vault.",
       ],
     },
     mode: "interactive",
@@ -832,7 +833,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/sharing",
     realWorld: {
-      rule: "Withdrawing access to live data does not delete what a lender must keep. Lenders hold loan records for years under record-keeping rules.",
+      rule: "Withdrawing access leaves the lender’s filed copies in place. How long a lender must keep each record depends on the record and the rules that apply.",
       stage: "After the loan is sold",
     },
     title: "Alex withdraws Juniper's access",
@@ -840,7 +841,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Read bank data again", target: "desk-read-again" },
     app: "lender-desk",
-    body: "Juniper tries the same read as on application day: Alex's bank record. The vault refuses. Juniper keeps the loan file from closing day, as the law requires. What it can no longer do is look at Alex's accounts today. Press the button.",
+    body: "Juniper keeps the loan file, including the dated balance summary Alder signed before application. What it can no longer do is reopen that summary in Alex’s vault. Press the button to compare the refusal with the filed copy.",
     chapter: "6 After closing",
     clock: { day: DAY.revoke },
     done: {
@@ -866,14 +867,14 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/loans/JHL-1001/verifications",
     realWorld: {
-      rule: "Today a borrower has no single place to see, or end, the access that past lenders were given to their data.",
+      rule: "Ending a permission blocks future reads through it. Lenders may already hold copies and have duties to keep them.",
       stage: "After the loan is sold",
     },
     title: "Juniper asks again and is refused",
   },
   {
     app: "welcome",
-    body: "That is the whole mortgage. The ledger is built from the log this demo keeps of every request to the vault: who read what, under which grant, which grants ended, and what was never shared. Alex uploaded no document at any point.",
+    body: "Review Juniper’s last request in the log. Compare it with the successful read at application. The same record is on file, but the permission has ended. Open the five lender questions to discuss what happens if a check fails before closing.",
     chapter: "Summary",
     clock: { day: DAY.revoke },
     done: { event: read("alex", "/policies/"), target: "journey-ledger" },
@@ -881,12 +882,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "ledger",
     lens: {
       chips: [{ kind: "pod read", label: "Policies and consent records" }],
-      headline: "Who read what, under which grant, and what never left the vault",
+      headline: "Who read what, which permissions ended and which requests the vault refused",
     },
     mode: "summary",
     path: "/journey",
     realWorld: {
-      rule: "Today the same journey leaves copies of the borrower's documents with every company involved.",
+      rule: "A reviewer needs to check the evidence and dates in the lender’s file. The access log shows which requests this vault received.",
       stage: "Looking back",
     },
     title: "Who read what, and under which grant",

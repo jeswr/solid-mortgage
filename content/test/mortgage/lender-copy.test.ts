@@ -39,6 +39,14 @@ test("the six application items start the estimate clock without mandatory suppo
   expect(intent?.realWorld.rule).toMatch(/reasonable .*credit report/i);
 });
 
+test("the bureau checks authorization in Alex's vault and supplies the full report itself", () => {
+  const credit = TOUR.find(({ id }) => id === "desk-credit-aus");
+  expect(credit?.body).toMatch(/Quillon.*authori[sz]ation/i);
+  expect(credit?.lens.headline).toMatch(/Alex[’']s vault.*notice/i);
+  expect(credit?.lens.notShared?.join(" ")).toMatch(/Alex[’']s vault/);
+  expect(credit?.lens.chips).toContainEqual({ kind: "pod read", label: "Credit authorization" });
+});
+
 test("getting a signed bank summary depends on a participating bank and the customer", () => {
   const bank = TOUR.find(({ id }) => id === "bank-share");
   expect(bank?.body).toMatch(/voluntarily|chooses to|offers this service/i);
@@ -47,6 +55,15 @@ test("getting a signed bank summary depends on a participating bank and the cust
   expect(read("apps/welcome/src/story-mortgage.ts")).toMatch(
     /participating bank|bank .*voluntarily/i,
   );
+});
+
+test("the refused read is a dated summary and the register only describes this run", () => {
+  const read = TOUR.find(({ id }) => id === "denied-read");
+  const log = TOUR.find(({ id }) => id === "ledger");
+  expect(read?.body).toMatch(/dated|snapshot/i);
+  expect(read?.body).not.toContain("accounts today");
+  expect(log?.realWorld.rule).not.toContain("every company");
+  expect(log?.realWorld.rule).toMatch(/evidence|review|check/i);
 });
 
 test("an updated mortgagee clause is another issue of evidence on the same policy", () => {

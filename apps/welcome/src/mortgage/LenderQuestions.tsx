@@ -18,7 +18,7 @@ const QUESTIONS: readonly { question: string; answer: string }[] = [
   },
   {
     answer:
-      "Use Juniper’s filed copy only if it still meets the investor’s requirements. Put a fresh check on hold, retry or accept an approved alternative such as recent statements. Track notice deadlines throughout. Alder’s participation is voluntary. Alex’s permission alone cannot make a bank provide a record.",
+      "Use Juniper’s filed copy only if it still meets the investor’s requirements. If a fresh check is needed, hold clearance. Retry or accept an approved alternative such as recent statements. Track notice deadlines throughout. Alder’s participation is voluntary. Alex’s permission alone cannot make a bank provide a record.",
     question: "What if the vault cannot be reached?",
   },
   {
@@ -28,7 +28,7 @@ const QUESTIONS: readonly { question: string; answer: string }[] = [
   },
   {
     answer:
-      "For a completed application like Alex’s, send a written adverse action notice within 30 days of receiving it. Give specific reasons or explain how to request them within 60 days. If a consumer report contributed, identify the bureau, explain that the lender made the decision and explain how to get a free report within 60 days and dispute errors. Retain the decision file.",
+      "Send a written adverse action notice within 30 days of receiving a complete application. Include lender contact details, the equal credit opportunity notice and the enforcement agency. Give specific reasons or explain how to request them within 60 days. Answer within 30 days of a request. If a consumer report contributed, give bureau contacts, explain that Juniper made the decision and explain the rights to a free report within 60 days and to dispute errors. For a score used, give the score, date, source, range and key factors. Keep the decision file.",
     question: "What if the loan is declined?",
   },
 ];

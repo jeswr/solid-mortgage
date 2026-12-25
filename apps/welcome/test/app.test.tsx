@@ -520,6 +520,9 @@ describe("honesty and ledger", () => {
     expect(answers[4]).toMatch(/reasons/);
     expect(answers[4]).toMatch(/dispute/);
     expect(answers[4]).toMatch(/30 days/);
+    expect(answers[4]).toMatch(/score.*(range|factors)/i);
+    expect(answers[4]).toMatch(/60 days.*30 days/i);
+    expect(answers[4]).toMatch(/equal credit|nondiscrimination/i);
   });
 
   it("shows no grants table when the pod has no grant on record", async () => {
