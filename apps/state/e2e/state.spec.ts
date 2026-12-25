@@ -122,4 +122,62 @@ test("on a phone, step 8 goes to Alder Bank, and access ended by mistake can be 
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
   await act(page, "revoke-bank");
+  await gotoStep(page, "who", "/wallet/moving/who");
+  await expect(page.getByRole("checkbox", { name: /Alder Bank/ })).not.toBeChecked();
+  await expect(page.getByRole("button", { name: /^Approve/ })).toHaveCount(0);
+});
+
+test("catch-up keeps an unchecked recipient out, even after reload", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startTour(page);
+  await gotoStep(page, "change", "/wallet/moving/address");
+  await act(page, "change");
+  await gotoStep(page, "who", "/wallet/moving/who");
+  const bank = page.getByRole("checkbox", { name: /Alder Bank/ });
+  await bank.uncheck();
+  await page.reload();
+  await expect(bank).toBeVisible();
+  await expect(bank).not.toBeChecked();
+  await page.goto("/state/driver-services?tour=moving-house&step=driver-services");
+  const lens = page.locator("solid-lens");
+  await lens.getByRole("button", { name: "Do them for me" }).click();
+  await expect(bank).toBeVisible({ timeout: 60_000 });
+  await expect(bank).not.toBeChecked();
+  for (const code of ["h1", "h2", "h3", "h4", "h5", "h6"]) {
+    expect((await readAs(page, "alex", `alex/policies/${code}`)).status, code).toBe(404);
+  }
+  await page.getByRole("button", { name: "Approve 5" }).click();
+  await expect(lens).toHaveAttribute("ended", "", { timeout: 60_000 });
+  await expect(lens).toContainText("Alex shared with 5 organizations");
+  expect((await readAs(page, "alex", "alex/policies/h3")).status).toBe(404);
+  expect((await readAs(page, "alex", "alex/policies/h1")).status).toBe(200);
+  expect([401, 403]).toContain((await readAs(page, "bank", "alex/profile/address")).status);
+  await bank.check();
+  await page.getByRole("button", { name: "Approve 1", exact: true }).click();
+  await expect(page.getByText("6 organizations may read your address")).toBeVisible();
+  expect((await readAs(page, "alex", "alex/policies/h3")).status).toBe(200);
+  await expect(lens).not.toHaveAttribute("ended", "");
+});
+
+test("Alex can choose no recipients and then allow just one", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await startTour(page);
+  await gotoStep(page, "change", "/wallet/moving/address");
+  await act(page, "change");
+  await gotoStep(page, "who", "/wallet/moving/who");
+  const boxes = page.getByRole("checkbox");
+  await expect(boxes).toHaveCount(6);
+  for (const box of await boxes.all()) await box.uncheck();
+  const lens = page.locator("solid-lens");
+  await expect(lens).toHaveAttribute("ended", "");
+  await expect(lens).toContainText("Alex kept the address private");
+  await expect(page.getByRole("button", { name: /^Approve/ })).toHaveCount(0);
+  await expect(page.getByText("Only you can read your address.")).toBeVisible();
+  expect((await readAs(page, "alex", "alex/policies/h1")).status).toBe(404);
+  await boxes.first().check();
+  await page.getByRole("button", { name: "Approve 1", exact: true }).click();
+  await expect(page.getByText("1 organization may read your address")).toBeVisible();
+  await expect(lens).toContainText("Alex shared with 1 organization");
+  await expectAccessible(page, OUTSIDE_LENS);
+  await expectNoSideScroll(page);
 });

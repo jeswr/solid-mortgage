@@ -109,7 +109,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-mh-approve" },
     app: "wallet",
-    body: "Press Approve: Alex tells six organizations at once. Each may read this one record until Alex says stop; the state may also check the deed and replace the license. Alder Bank, Ledgerly and Marigold read it as soon as they are told.",
+    body: "Press Approve: Alex chooses who may read the new address. This example uses all six. Each can read until Alex says stop. The state can check the deed and replace the license. Alder Bank, Ledgerly and Marigold read immediately.",
     chapter: "2 Who should know",
     clock: { day: DAY.moved },
     done: { event: write("alex", "/profile/address.dprod", "alex") },
@@ -128,10 +128,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "who",
     lens: {
       chips: [
-        { kind: "grant", label: "Six organizations may read it" },
+        { kind: "grant", label: "The selected organizations may read it" },
         { kind: "pod write", label: "Who your address is for" },
       ],
-      headline: "Six permissions to read one record",
+      headline: "One record, with separate permission for each reader",
     },
     mode: "interactive",
     path: "moving/who",

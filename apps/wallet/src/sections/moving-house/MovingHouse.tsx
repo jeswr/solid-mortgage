@@ -34,6 +34,7 @@ import { TOUR } from "@mortgage/content/moving-house/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
@@ -42,7 +43,7 @@ import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet } from "../../runtime.tsx";
-import { useTourStep } from "../../tour-link.ts";
+import { endOnDecision, useTourStep } from "../../tour-link.ts";
 
 const journey = () => import("@mortgage/content/moving-house/journey");
 
@@ -381,18 +382,32 @@ export function MovingWho() {
   const grants = usePodData(loadGrants);
   const totals = movingHouseTotals(useLog());
   const { go, state } = useRun();
-  const [chosen, setChosen] = useState<Set<Holder>>(new Set(HOLDERS));
+  const step = useTourStep();
+  const resume = useRef<(() => Promise<void>) | undefined>(undefined);
+  const [choices, setChoices] = useState<Partial<Record<Holder, boolean>>>({});
   const pending = grants.data?.filter((row) => row.state !== "active") ?? [];
-  const toggle = (holder: Holder) =>
-    setChosen((previous) => {
-      const next = new Set(previous);
-      if (next.has(holder)) next.delete(holder);
-      else next.add(holder);
-      return next;
+  const active = (grants.data?.length ?? 0) - pending.length;
+  const readers = `${active} ${active === 1 ? "organization" : "organizations"}`;
+  const chosen = ({ holder, state }: GrantRow) =>
+    choices[holder] ?? (state === "none" && !wasDeclined(codeOf(holder)));
+  const selected = pending.filter(chosen).map(({ holder }) => holder);
+  const toggle = (holder: Holder, checked: boolean) => {
+    // Rechecking a box just stages the change. Only approval can undo the previous refusal.
+    if (!checked) rememberDeclined(codeOf(holder));
+    setChoices((previous) => ({ ...previous, [holder]: checked }));
+  };
+  const decided = selected.length === 0 && pending.some((row) => row.state === "none");
+  useEffect(() => {
+    if (step !== "who" || !decided || state.running) return;
+    resume.current = endOnDecision({
+      title: active ? `Alex shared with ${readers}` : "Alex kept the address private",
+      body: "The full example uses all six readers. You can still change your choices here.",
+      links: [
+        { href: appUrl("welcome"), label: "All demos" },
+        { href: appUrl("welcome", "watch/moving-house"), label: "Watch the full move" },
+      ],
     });
-  const selected = HOLDERS.filter(
-    (holder) => chosen.has(holder) && pending.some((row) => row.holder === holder),
-  );
+  }, [step, decided, state.running, active, readers]);
   return (
     <Screen title="Who should know" page="Who should know" back={BACK}>
       <p className="muted small mh-note">
@@ -403,9 +418,9 @@ export function MovingWho() {
       {grants.data === undefined && grants.error === undefined ? (
         <Loading what="who has access" />
       ) : null}
-      {grants.data !== undefined && pending.length < grants.data.length ? (
+      {active > 0 ? (
         <div className="notice success" role="status">
-          <strong>{grants.data.length - pending.length} organizations may read your address</strong>
+          <strong>{readers} may read your address</strong>
           <p>
             Each was told. Those that say “Has read it” already updated their records; the others
             read it when you open their page.
@@ -419,9 +434,9 @@ export function MovingWho() {
             <label key={row.holder} className="mh-choice">
               <input
                 type="checkbox"
-                checked={row.state === "active" || chosen.has(row.holder)}
+                checked={row.state === "active" || chosen(row)}
                 disabled={row.state === "active" || state.running}
-                onChange={() => toggle(row.holder)}
+                onChange={(event) => toggle(row.holder, event.currentTarget.checked)}
               />
               <HolderLine holder={row.holder} />
               {row.state === "active" ? (
@@ -431,23 +446,28 @@ export function MovingWho() {
               ) : null}
             </label>
           ))}
-          {pending.length === 0 ? null : (
+          {pending.length === 0 ? null : selected.length === 0 ? (
+            <p role="status">
+              {active
+                ? "No other organization will get access."
+                : "Only you can read your address."}
+            </p>
+          ) : (
             <button
               type="button"
               className="button primary wide"
               data-tour="wallet-mh-approve"
-              disabled={selected.length === 0 || state.running}
+              disabled={state.running}
               onClick={() =>
-                go("approved", async (world) =>
-                  (await journey()).approveWhoShouldKnow(world, selected),
-                )
+                go("approved", async (world) => {
+                  await resume.current?.();
+                  resume.current = undefined;
+                  await (await journey()).approveWhoShouldKnow(world, selected);
+                  takeBackDeclined(selected.map(codeOf));
+                })
               }
             >
-              {state.running
-                ? "Approving…"
-                : selected.length === 0
-                  ? "Choose an organization first"
-                  : `Approve ${selected.length}`}
+              {state.running ? "Approving…" : `Approve ${selected.length}`}
             </button>
           )}
         </fieldset>
@@ -596,6 +616,7 @@ export function MovingSharing() {
                   onClick={() =>
                     go(row.holder, async (world) => {
                       await (await journey()).approveWhoShouldKnow(world, [row.holder]);
+                      takeBackDeclined([codeOf(row.holder)]);
                     })
                   }
                 >
@@ -610,9 +631,10 @@ export function MovingSharing() {
                 data-tour={row.holder === "bank" ? "wallet-mh-revoke-bank" : undefined}
                 disabled={state.running}
                 onClick={() =>
-                  go(row.holder, async (world) =>
-                    (await journey()).withdrawAddressGrant(world, row.holder),
-                  )
+                  go(row.holder, async (world) => {
+                    await (await journey()).withdrawAddressGrant(world, row.holder);
+                    rememberDeclined(codeOf(row.holder));
+                  })
                 }
               >
                 Withdraw {fullName(row.holder)}

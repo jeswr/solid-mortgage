@@ -16,6 +16,7 @@ import { type AddressValue, DAY, DEMO, NEW_ADDRESS, sameAddress, samePremises } 
 import {
   addressUrl,
   codeOf,
+  HOLDER_CODES,
   HOLDERS,
   type Holder,
   holderGrants,
@@ -108,6 +109,7 @@ export const STEPS: DemoSteps = {
     },
     who: {
       day: DAY.moved,
+      gives: HOLDER_CODES,
       done: async (world) =>
         (await holderGrants(world)).length === HOLDERS.length &&
         (await productIsCurrent(world)) &&
