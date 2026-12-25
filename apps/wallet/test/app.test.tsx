@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { forgetDeclined, rememberDeclined } from "@mortgage/demo-kit/declined";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
@@ -38,6 +39,24 @@ describe("Cairn shell", () => {
     render(<App hook={at("/no-such-page")} started={never} />);
     expect(screen.getByRole("heading", { name: "Nothing here" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
+  });
+});
+
+describe("Northwind's decisions while the inbox loads", () => {
+  afterEach(forgetDeclined);
+
+  it.each([
+    ["/kyb/requests", "K1"],
+    ["/kyb/requests", "K2"],
+    ["/loan/requests", "S2"],
+    ["/loan/requests", "S3"],
+  ])("keeps %s refusal %s visible without asking again", (path, code) => {
+    rememberDeclined(code);
+    render(<App hook={at(path)} started={never} holder="northwind" demoHolder="northwind" />);
+    expect(screen.getByText(/Reading Northwind's inbox/)).toBeTruthy();
+    expect(screen.getByTestId("wallet-declined").textContent).toContain("Declined");
+    const again = screen.getByRole<HTMLButtonElement>("button", { name: "Let it ask again" });
+    expect(again.disabled).toBe(true);
   });
 });
 

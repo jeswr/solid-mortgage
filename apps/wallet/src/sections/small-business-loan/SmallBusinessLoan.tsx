@@ -295,21 +295,21 @@ export function LoanRequests() {
         })}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {data &&
-        [...declined.current].map((code) => (
-          <Declined
-            key={code}
-            busy={state.running}
-            demo="small-business-loan"
-            step={code === "S2" ? "apply" : "monitoring"}
-            name={ORGS["business-lender"].organisation}
-            onAskAgain={() => answer(code, "again")}
-          >
-            {code === "S3"
-              ? `The 30-day application permission is unchanged. ${WITHOUT.S3}`
-              : WITHOUT.S2}
-          </Declined>
-        ))}
+      {[...declined.current].map((code) => (
+        <Declined
+          key={code}
+          busy={state.running}
+          inboxReady={data !== undefined}
+          demo="small-business-loan"
+          step={code === "S2" ? "apply" : "monitoring"}
+          name={ORGS["business-lender"].organisation}
+          onAskAgain={() => answer(code, "again")}
+        >
+          {code === "S3"
+            ? `The 30-day application permission is unchanged. ${WITHOUT.S3}`
+            : WITHOUT.S2}
+        </Declined>
+      ))}
       {done?.answer === "approved" ? (
         <div className="notice success" role="status" data-testid="wallet-loan-approved">
           <strong>

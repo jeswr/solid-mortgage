@@ -52,6 +52,7 @@ export function Declined({
   busy,
   children,
   demo,
+  inboxReady,
   name,
   onAskAgain,
   step,
@@ -60,6 +61,8 @@ export function Declined({
   /** What the organisation does without the access. */
   children: string;
   demo: "business-kyb" | "small-business-loan";
+  /** The tab knows the refusal right away. Asking again needs the current inbox. */
+  inboxReady: boolean;
   name: string;
   onAskAgain: () => void;
   step: string;
@@ -87,7 +90,12 @@ export function Declined({
       <p>
         Nothing was shared with {name} through this request. {children}
       </p>
-      <button type="button" className="button ghost" disabled={busy} onClick={reconsider}>
+      <button
+        type="button"
+        className="button ghost"
+        disabled={busy || !inboxReady}
+        onClick={reconsider}
+      >
         Let it ask again
       </button>
     </div>

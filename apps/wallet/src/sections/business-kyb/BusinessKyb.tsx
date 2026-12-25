@@ -309,19 +309,19 @@ export function KybRequests() {
         })}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {data &&
-        [...declined.current].map((code) => (
-          <Declined
-            key={code}
-            busy={state.running}
-            demo="business-kyb"
-            step={code === "K1" ? "onboarding-consent" : "disclosed-grant"}
-            name={ORGS[KYB_GRANTS[code].to].organisation}
-            onAskAgain={() => answer(code, "again")}
-          >
-            {WITHOUT[code]}
-          </Declined>
-        ))}
+      {[...declined.current].map((code) => (
+        <Declined
+          key={code}
+          busy={state.running}
+          inboxReady={data !== undefined}
+          demo="business-kyb"
+          step={code === "K1" ? "onboarding-consent" : "disclosed-grant"}
+          name={ORGS[KYB_GRANTS[code].to].organisation}
+          onAskAgain={() => answer(code, "again")}
+        >
+          {WITHOUT[code]}
+        </Declined>
+      ))}
       {done?.answer === "approved" ? (
         <div className="notice success" role="status">
           <strong>{ORGS[KYB_GRANTS[done.code].to].organisation} can now read three records</strong>
