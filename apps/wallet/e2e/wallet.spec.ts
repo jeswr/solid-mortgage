@@ -393,9 +393,145 @@ test("step 7 declined: Juniper does not ask again by itself", async ({ context, 
   await expect(askAgain).toBeVisible();
   await expect(card).toHaveCount(0);
   expect(await harness.status("alex", "alex", "policies/g4")).toBe(404);
-  // A change of mind is one press.
+  const act = () =>
+    page.evaluate(() => (window as unknown as { __demo: { act(): Promise<string> } }).__demo.act());
+  expect(await act()).toBe("no-action");
+  await expect(askAgain).toBeVisible();
+  // Another window uses the same data vault. Opening it must not change Alex's answer.
+  const other = await context.newPage();
+  await other.goto(url);
+  await expect(other.getByRole("button", { name: "Let Juniper Home Loans ask again" })).toBeVisible(
+    { timeout: 4000 },
+  );
+  expect(
+    await other.evaluate(() =>
+      (window as unknown as { __demo: { act(): Promise<string> } }).__demo.act(),
+    ),
+  ).toBe("no-action");
+  await other.close();
+  // Even a visit to the first step is not a restart.
+  await page.goto("./?tour=mortgage&step=welcome");
+  await expect(page.locator("solid-lens")).toBeAttached();
+  await page.goto(url);
   await askAgain.click();
   await expect(card).toContainText("Juniper Home Loans");
+  expect(await act()).toBe("no-action");
+  expect(await harness.status("alex", "alex", "policies/g4")).toBe(404);
+  await card.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect.poll(() => harness.status("alex", "alex", "policies/g4")).toBe(200);
+});
+
+for (const [step, code, name] of [
+  ["apply-consent", "g4", "Juniper"],
+  ["servicer-connect", "g8", "Marigold"],
+] as const) {
+  test(`reviewing ${name}'s request leads, and declining it stops the tour's cursor`, async ({
+    context,
+    page,
+  }) => {
+    const harness = await openHarness(context);
+    const guide = page.locator("solid-lens");
+    await page.goto(`requests?tour=mortgage&step=${step}`);
+    await guide.getByRole("button", { name: "Do them for me" }).click();
+    await expect(guide.getByText(/^Done for you: \d+ earlier steps?\./)).toBeVisible({
+      timeout: 150_000,
+    });
+    const card = page.locator("article.consent").first();
+    const review = guide.getByRole("button", { name: "Show me the request" });
+    const delegate = guide.getByRole("button", { name: "Do it for me" });
+    await expect(card).toContainText(name);
+    await expect(review).toHaveClass(/primary/, { timeout: 3000 });
+    await expect(delegate).toBeVisible();
+    await expect(delegate).not.toHaveClass(/primary/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await expect(review).toHaveClass(/primary/);
+    await expect(delegate).not.toHaveClass(/primary/);
+    await review.click();
+    await expect(card).toBeFocused();
+    await expect(card.getByRole("button", { name: "Approve", exact: true })).toBeInViewport();
+    expect(await harness.status("alex", "alex", `consents/${code}-given`)).toBe(404);
+    await card.getByRole("button", { name: "Decline" }).click();
+    await expect(guide.locator(".peek-why")).toContainText(/declined/i);
+    await expect(guide.locator(".peek-why")).not.toContainText(/Press .*Approve/);
+    await expect(delegate).toHaveCount(0);
+    await page.reload();
+    await expect(guide.locator(".peek-why")).toContainText(/declined/i);
+    await expect(delegate).toHaveCount(0);
+    // The same no applies to a background step on the short route.
+    await expect(
+      page.evaluate(
+        (id) =>
+          (window as unknown as { __demo: { run(ids: string[]): Promise<void> } }).__demo.run([id]),
+        step,
+      ),
+    ).rejects.toThrow("could not run step");
+    expect(await harness.status("alex", "alex", `consents/${code}-given`)).toBe(404);
+    await page.getByRole("button", { name: /ask again/ }).click();
+    await expect(card).toContainText(name);
+    await expect(delegate).toHaveCount(0);
+    expect(await harness.status("alex", "alex", `consents/${code}-given`)).toBe(404);
+    await card.getByRole("button", { name: "Decline" }).click();
+    await expect(page.getByRole("button", { name: /ask again/ })).toBeVisible();
+  });
+}
+
+test("Decline can interrupt the cursor while the request is still being read", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await harness.beats(ISSUED);
+  await page.goto("requests?tour=mortgage&step=apply-consent");
+  const card = page.locator("article.consent").first();
+  await expect(card).toContainText("Juniper");
+  await page.evaluate(() =>
+    (window as unknown as { __demo: { act(): Promise<string> } }).__demo.act(),
+  );
+  const decline = card.getByRole("button", { name: "Decline" });
+  expect(await decline.isEnabled()).toBe(true);
+  await decline.click();
+  await expect(page.getByRole("button", { name: /ask again/ })).toBeVisible();
+  await expect(page.locator("solid-lens")).toContainText(/declined/i);
+  await page.reload();
+  await expect(page.getByRole("button", { name: /ask again/ })).toBeVisible();
+  expect(await harness.status("alex", "alex", "consents/g4-given")).toBe(404);
+});
+
+test("the phone guide shows the whole story and follows the reader's text size", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./?tour=mortgage&step=welcome");
+  const story = page.locator("solid-lens .peek-story");
+  await expect(story).toBeVisible();
+  const size = () => story.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+  const fits = () =>
+    story.evaluate(
+      (el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1,
+    );
+  const before = await size();
+  expect.soft(await fits()).toBe(true);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "125%";
+  });
+  await expect.soft.poll(size, { timeout: 2000 }).toBeGreaterThan(before * 1.2);
+  await expect.poll(fits, { timeout: 2000 }).toBe(true);
+  const bar = page.locator("solid-lens");
+  await expect
+    .poll(() =>
+      bar.evaluate((el) =>
+        Math.abs(
+          el.getBoundingClientRect().height -
+            Number.parseFloat(
+              getComputedStyle(document.documentElement).getPropertyValue(
+                "--solid-lens-inset-bottom",
+              ),
+            ),
+        ),
+      ),
+    )
+    .toBeLessThan(1);
 });
 
 test("step 7 opened before there is anything to share: nobody asks by themselves", async ({

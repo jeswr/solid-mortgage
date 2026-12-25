@@ -4,7 +4,6 @@
  * "Do it for me" after a hand-off stand-in (Requests.tsx). main.tsx links the engine once
  * `mountDemo` has mounted it; until then, and outside the guided tour, there is no step.
  */
-import { forgetDeclined } from "@mortgage/demo-kit/declined";
 import type { TourEngine } from "@mortgage/tour";
 import { useSyncExternalStore } from "react";
 
@@ -15,7 +14,6 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 const notify = () => {
-  if (engine?.index === 0) forgetDeclined();
   for (const listener of listeners) listener();
 };
 

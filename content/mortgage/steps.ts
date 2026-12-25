@@ -26,7 +26,7 @@ import { DAY, LOAN } from "./facts.js";
 import { GRANTS, type GrantCode, grantRecords, membersOf } from "./grants.js";
 import { agents, type Beat, CREDIT_AUTHORISATION, JOURNEY } from "./journey.js";
 import { findReply, handledUrl, readMessage, releaseClaim } from "./messages.js";
-import { DEMO } from "./tour.js";
+import { DEMO, REQUEST_CODES } from "./tour.js";
 import { at, podUrl, readDataset, readText, statusOf, type World, webid } from "./world.js";
 
 const has = async (world: World, owner: PodOwner, path: string): Promise<boolean> =>
@@ -240,16 +240,13 @@ function sentOnce(world: World): World {
   return { ...world, fetchAs: (owner) => post(world.fetchAs(owner)) };
 }
 
-/** The beats of step `id`, in order. */
-/** The steps at which the wallet asks for a permission the visitor can decline, and which. */
-const GIVES: Readonly<Record<string, readonly string[]>> = {
-  "apply-consent": ["G4"],
-  "servicer-connect": ["G8"],
-};
-
 /** Throws when the visitor declined what step `id` would give. */
-export const leaveToVisitor = (id: string): void => leaveDeclined(GIVES[id]);
+export function leaveToVisitor(id: string): void {
+  const code = REQUEST_CODES[id];
+  if (code) leaveDeclined([code]);
+}
 
+/** The beats of step `id`, in order. */
 export const beatsOf = (id: string): readonly Beat[] => JOURNEY.filter((beat) => beat.step === id);
 
 /** Do `beat` in `world`, unless it has happened. */

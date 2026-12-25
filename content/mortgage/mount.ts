@@ -19,7 +19,7 @@ import { ORGS } from "../orgs.js";
 import { GRANT_CODES, GRANTS } from "./grants.js";
 import { MORTGAGE_LABELS } from "./labels.js";
 import { SOURCE_LINKS } from "./outcomes.js";
-import { DEMO, SHORT_TOUR, SOURCE_IDS, TOUR } from "./tour.js";
+import { DEMO, REQUEST_CODES, SHORT_TOUR, SOURCE_IDS, TOUR } from "./tour.js";
 
 /** The mortgage demo's holder, from the holder registry: Alex. */
 export const MORTGAGE_HOLDER: Readonly<{ id: HolderId; name: string }> = Object.freeze({
@@ -108,6 +108,7 @@ export function mortgageTour(runStep?: (step: TourStep) => (() => Promise<void>)
   sources: string[];
   sourceLinks: Record<string, { label: string; href: string }>;
   short: readonly string[];
+  requestCodes: Readonly<Record<string, string>>;
   end: TourEnd;
   runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
   offerEarlier?: (step: TourStep) => boolean;
@@ -120,6 +121,7 @@ export function mortgageTour(runStep?: (step: TourStep) => (() => Promise<void>)
       : { offerEarlier: (step: TourStep) => !NOT_RELIED_ON.has(step.id), runStep }),
     end: END,
     short: SHORT_TOUR,
+    requestCodes: REQUEST_CODES,
     sourceLinks: { ...SOURCE_LINKS },
     sources: [...SOURCE_IDS],
     steps: [...TOUR],

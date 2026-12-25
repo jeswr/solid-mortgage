@@ -120,7 +120,7 @@ function chipsOf(rec: Received): ChipKind[] {
   return all.filter((k) => chipSeen(k, rec));
 }
 
-/** The collapsed sheet's height on a phone with a step in it; styles.ts gives it the same. */
+/** Initial room for the phone guide before the browser measures its text. */
 const GUIDED_BAR_PX = 184;
 
 /** Where the visitor's choice to show the detail is kept: one choice for every demo and page. */
@@ -173,9 +173,7 @@ const ACTING = "Doing it for you…";
 const pressText = (label: string) => `Press “${label}”.`;
 
 /**
- * A step's text in two parts for a phone's bar, which has room for only some of it: the story, which
- * may be cut short, and what to do, which may not. A sentence that only says to press the button
- * is left out of the story: the button is named beside it.
+ * Separate the story from the action. Only name the button once in the phone guide.
  */
 export function barText(st: Pick<LensStep, "actionLabel" | "body">): {
   story: string;
@@ -215,6 +213,7 @@ export class SolidLens extends HTMLElement {
   private mapDirty = false;
   /** Live entries received since the last presentation, to announce and animate in order. */
   private livePending: { rec: Received; sentence: Sentence }[] = [];
+  private sheetSize: ResizeObserver | undefined;
   private mql: MediaQueryList | undefined;
   private reducedMql: MediaQueryList | undefined;
   /** The folded entries the visitor opened ({@link fold}): keep them open as entries arrive. */
@@ -265,6 +264,12 @@ export class SolidLens extends HTMLElement {
       this.mql = window.matchMedia("(min-width: 1180px)");
       this.mql.addEventListener("change", this.onMedia);
       this.onMedia();
+      if (typeof ResizeObserver !== "undefined") {
+        this.sheetSize = new ResizeObserver(() => {
+          if (this.guidedBar && this.collapsed) this.emitInset();
+        });
+        this.sheetSize.observe(this);
+      }
     } else {
       this.emitInset();
     }
@@ -273,6 +278,7 @@ export class SolidLens extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    this.sheetSize?.disconnect();
     this.mql?.removeEventListener("change", this.onMedia);
     this.removeEventListener("keydown", this.onKey);
   }
@@ -769,7 +775,8 @@ export class SolidLens extends HTMLElement {
   private emitInset(): void {
     const layout = this.layout;
     const right = layout === "dock" ? (this.collapsed ? 52 : 376) : 0;
-    const bottom = layout === "sheet" ? (this.guidedBar ? GUIDED_BAR_PX : 64) : 0;
+    const measured = this.guidedBar && this.collapsed ? this.offsetHeight : 0;
+    const bottom = layout === "sheet" ? (this.guidedBar ? measured || GUIDED_BAR_PX : 64) : 0;
     this.dispatchEvent(
       new CustomEvent("lens-inset", { detail: { right, bottom }, bubbles: true, composed: true }),
     );
@@ -1013,6 +1020,7 @@ export class SolidLens extends HTMLElement {
       h("div", { class: "peek-why" }, h("p", { class: "peek-story" }, ...text));
     const status = (...text: Child[]) =>
       h("div", { class: "peek-why", role: "status" }, h("p", { class: "peek-todo" }, ...text));
+    if (st.request === "declined") return status(st.body);
     if (st.settling) return status(this.settlingText(st));
     if (st.stuck && !st.done) return status(h("b", {}, STUCK_TEXT[st.stuck]), " ", STUCK_WHY);
     // Refused because what it relies on has not happened: that comes first, and has a button.
@@ -1082,8 +1090,7 @@ export class SolidLens extends HTMLElement {
   }
 
   /**
-   * The step's buttons. While a step is open "Do it for me" leads; once it is done, Next does and
-   * "Do it for me" goes, so the way on is the one filled button.
+   * Review leads on a request. A no leaves no delegated approval button. Once done, Next leads.
    */
   private stepButtons(st: LensStep, attr: "data-lens" | "data-bar"): HTMLButtonElement[] {
     const button = (name: string, label: string, primary: boolean, props = {}) => {
@@ -1112,6 +1119,8 @@ export class SolidLens extends HTMLElement {
       ...(st.running === undefined ? {} : { "aria-disabled": "true" }),
     });
     if (st.done) return [next, back];
+    if (st.request === "declined")
+      return [button("review", "Review my choice", true), back, ...(st.mustDo ? [] : [next])];
     if (st.stuck && attr === "data-bar")
       return [button("restart", RESTART, true), back, ...(st.mustDo ? [] : [next])];
     // The bar has room for one way on, and this step cannot work before the earlier ones have.
@@ -1123,10 +1132,16 @@ export class SolidLens extends HTMLElement {
       ];
     return st.actionLabel
       ? [
-          button("act", st.stuck ? "Try again" : "Do it for me", !st.earlier && !st.stuck, {
-            title: st.actionLabel,
-            ...((st.earlier && wait) || st.acting ? { "aria-disabled": "true" } : {}),
-          }),
+          ...(st.request && !st.earlier ? [button("review", st.actionLabel, true)] : []),
+          button(
+            "act",
+            st.stuck ? "Try again" : "Do it for me",
+            !st.request && !st.earlier && !st.stuck,
+            {
+              title: st.request ? "Approve this request for me" : st.actionLabel,
+              ...((st.earlier && wait) || st.acting ? { "aria-disabled": "true" } : {}),
+            },
+          ),
           back,
           ...(st.mustDo ? [] : [next]),
         ]

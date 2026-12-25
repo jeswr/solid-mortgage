@@ -73,6 +73,12 @@ const note = (kind: AppNote["kind"], org: OrgSlug): Partial<AppNote> => ({ kind,
 /** The tour's demo id (`TourStep` tags and `?tour=<demo>`). */
 export const DEMO = "mortgage";
 
+/** Only the visitor can reverse a no at these handoffs, including on the short route. */
+export const REQUEST_CODES: Readonly<Record<string, string>> = {
+  "apply-consent": "G4",
+  "servicer-connect": "G8",
+};
+
 export const CHAPTERS = Object.freeze([
   "Welcome",
   "1 Get ready",
@@ -266,9 +272,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "What the second lender holds",
   },
   {
-    action: { label: "Approve", target: "wallet-approve-g4" },
+    action: { label: "Show me the request", target: "wallet-approve-g4" },
     app: "wallet",
-    body: "Alex chooses Juniper Home Loans, the cheaper of two quotes. Juniper asks to read identity, income, assets, credit summary and property, and names its underwriting service. Alex also authorises a credit report. Read the request, then press Approve.",
+    body: "Juniper asks to read your records and run a credit check. You can decline. “Do it for me” approves.",
     chapter: "3 Apply",
     clock: { day: DAY.application },
     done: { event: put("alex", "/consents/g4-given") },
@@ -288,8 +294,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "grant", label: "Juniper may read" },
         { kind: "pod write", label: "Policy and consent record" },
       ],
-      headline:
-        "A grant: which resources, why, until when, and who else (the underwriting service)",
+      headline: "You decide what Juniper and its partners can read",
       notShared: ["Bank transactions", "Pay stubs", "The full credit file"],
     },
     mode: "interactive",
@@ -298,7 +303,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "A lender needs a permissible purpose to obtain a credit report. A credit transaction the consumer starts is one (Fair Credit Reporting Act, section 604).",
       stage: "Application",
     },
-    title: "Juniper asks, Alex approves",
+    title: "Share with Juniper?",
   },
   {
     action: { label: "Submit application", target: "lender-submit-application" },
@@ -759,9 +764,9 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     title: "The loan is sold",
   },
   {
-    action: { label: "Approve", target: "wallet-approve-g8" },
+    action: { label: "Show me the request", target: "wallet-approve-g8" },
     app: "wallet",
-    body: "Marigold now collects payments. Choose whether to share contact details and proof of insurance. Autopay needs a separate yes in Sharing.",
+    body: "Marigold now collects payments. “Do it for me” shares contact details and proof of insurance. Autopay needs a separate yes.",
     chapter: "6 After closing",
     clock: { day: DAY.servicingTransfer },
     done: { event: put("alex", "/mortgage/servicing/transfer-notice") },

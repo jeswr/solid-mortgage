@@ -24,7 +24,7 @@ import {
 } from "../explain.ts";
 import { holderRoot, type RequestItem, readRequests } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
-import { continueTour, useTourStep } from "../tour-link.ts";
+import { continueTour, currentStepId, useTourStep } from "../tour-link.ts";
 
 /** The `data-tour` names of the two approvals the tour drives (content/mortgage/README.md). */
 const TOUR_TARGETS: Readonly<Record<string, string>> = {
@@ -138,6 +138,7 @@ function HandoffCard({
   const [error, setError] = useState<unknown>();
   const name = ORGS[handoff.org].organisation;
   const ask = async (byTour: boolean) => {
+    if (byTour && wasDeclined(handoff.code)) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -169,12 +170,15 @@ function HandoffCard({
     );
   }
   return (
-    <section className="card handoff" aria-labelledby="handoff-heading">
+    <section
+      className="card handoff"
+      data-tour-request=""
+      tabIndex={-1}
+      aria-labelledby="handoff-heading"
+    >
       <h2 id="handoff-heading">{declined ? `You said no to ${name}` : `Waiting for ${name}`}</h2>
       {declined ? (
-        <p>
-          {AFTER_NO[handoff.code]} To carry on with the demo, let {name} ask again.
-        </p>
+        <p>{AFTER_NO[handoff.code]} If you change your mind, you can review a new request.</p>
       ) : (
         <p>
           {name} has not sent its request yet. It starts on the{" "}
@@ -218,7 +222,9 @@ function ConsentCard({
   const { run } = useWallet();
   const { request } = item;
   const words = useRequestWords(request);
-  const [busy, setBusy] = useState<"approve" | "decline" | undefined>();
+  const [busy, setBusy] = useState<"reading" | "approve" | "decline" | undefined>();
+  const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(pending.current), []);
   const [error, setError] = useState<unknown>();
   const headingId = `request-${request.grantCode}-${item.url.split("/").pop()}`;
   const creditCheck = request.grantCode === "G4";
@@ -228,10 +234,20 @@ function ConsentCard({
   const limited = isLimitedUse(request);
 
   const act = async (kind: "approve" | "decline", byTour = false) => {
+    // A real decline cancels the cursor's pending yes. Leaving the step cancels it too.
+    clearTimeout(pending.current);
+    if (byTour) {
+      if (wasDeclined(request.grantCode)) return;
+      const step = currentStepId();
+      setBusy("reading");
+      pending.current = setTimeout(() => {
+        if (wasDeclined(request.grantCode) || currentStepId() !== step) setBusy(undefined);
+        else void act("approve");
+      }, READING_MS);
+      return;
+    }
     setBusy(kind);
     setError(undefined);
-    // "Do it for me" is there to be watched: leave the request readable before it is answered.
-    if (byTour) await new Promise((resolve) => setTimeout(resolve, READING_MS));
     try {
       if (kind === "approve") await run((world) => approveRequest(world, item.url));
       // Declining shares nothing: the request leaves the inbox and no grant is written.
@@ -249,7 +265,12 @@ function ConsentCard({
   };
 
   return (
-    <article className="card consent" aria-labelledby={headingId}>
+    <article
+      className="card consent"
+      data-tour-request=""
+      tabIndex={-1}
+      aria-labelledby={headingId}
+    >
       <div className="card-head">
         <OrgBadge webid={request.assigneeIri} />
         <div>
@@ -332,7 +353,7 @@ function ConsentCard({
           <button
             type="button"
             className="button ghost"
-            disabled={busy !== undefined}
+            disabled={busy === "approve" || busy === "decline"}
             onClick={() => act("decline")}
           >
             {busy === "decline" ? "Declining…" : "Decline"}
@@ -355,7 +376,11 @@ function ConsentCard({
               disabled={busy !== undefined}
               onClick={(event) => act("approve", !event.nativeEvent.isTrusted)}
             >
-              {busy === "approve" ? "Approving…" : "Approve"}
+              {busy === "reading"
+                ? "Approving soon…"
+                : busy === "approve"
+                  ? "Approving…"
+                  : "Approve"}
             </button>
           )}
         </div>
@@ -383,7 +408,7 @@ export function Requests() {
   const onOutcome = (next: Outcome) => {
     setOutcome(next);
     if (next.kind === "declined") {
-      rememberDeclined(next.code);
+      rememberDeclined(next.code, TOUR_TARGETS[next.code] ? "shared" : "tab");
       // Nobody sent the visitor here from another page: they stay, and can have it asked again.
       if (search.get("return") === null) {
         setAsked(undefined);

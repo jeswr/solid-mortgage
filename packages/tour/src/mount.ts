@@ -20,6 +20,7 @@ import {
   type LensView,
   type SolidLens,
 } from "@mortgage/lens";
+import { waitForTarget } from "./cursor.js";
 import { parseTourParams, TourEngine, type TourOptions, type TourParams } from "./engine.js";
 import { focusKeeper, focusLost } from "./focus.js";
 import { type TargetHint, targetHint } from "./hint.js";
@@ -54,6 +55,7 @@ export interface MountOptions {
     sources?: Iterable<string>;
     /** The short version: which steps it keeps, and how to run the ones it leaves out. */
     short?: readonly string[];
+    requestCodes?: Readonly<Record<string, string>>;
     runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
     /** On a step whose earlier ones have not happened, offer to run them with `runStep`. */
     offerEarlier?: TourOptions["offerEarlier"];
@@ -170,11 +172,16 @@ function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): 
   const index = tour.path.indexOf(step);
   const { earlier, runningStep } = tour;
   const ranEarlier = tour.ranEarlierAt(step.id);
+  const request = tour.request;
   return {
     id: step.id,
     chapter: step.chapter,
     title: step.title,
-    body: step.body,
+    body:
+      request === "declined"
+        ? "You declined this request. Only you can approve a new one."
+        : step.body,
+    ...(request ? { request } : {}),
     index: index + 1,
     total: tour.path.length,
     ...(runningStep ? { running: runningStep.title } : {}),
@@ -192,7 +199,7 @@ function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): 
     awaiting: tour.awaiting,
     summary: step.mode === "summary",
     realWorld: { stage, ...(rule ? { rule } : {}), ...(source ? { source } : {}) },
-    ...(step.action ? { actionLabel: step.action.label } : {}),
+    ...(step.action && request !== "declined" ? { actionLabel: step.action.label } : {}),
     ...(step.clock ? { day: step.clock.day } : {}),
     headline: step.lens.headline,
     chips: step.lens.chips,
@@ -270,6 +277,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         app: opts.app,
         store: opts.store ?? idbStore(),
         ...(opts.tour.short ? { short: opts.tour.short } : {}),
+        ...(opts.tour.requestCodes ? { requestCodes: opts.tour.requestCodes } : {}),
         ...(opts.tour.runStep ? { runStep: opts.tour.runStep } : {}),
         ...(opts.tour.offerEarlier ? { offerEarlier: opts.tour.offerEarlier } : {}),
         navigate: (to: string) => {
@@ -321,6 +329,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       tour.mode !== "free" &&
         step &&
         !tour.isDone(step.id) &&
+        !tour.request &&
         !tour.runningStep &&
         tour.earlier.length === 0
         ? step.action?.target
@@ -392,6 +401,18 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     if (tour?.current && tour.mode !== "free" && tour.current.id !== from) lens.focusStep();
   };
   const offs = [
+    on("lens-review", async () => {
+      const step = tour?.current;
+      if (!tour?.request || !step?.action) return;
+      if (!tour.onStepPage(step)) return tour.goto(step.id);
+      if (lens.layout === "sheet") lens.collapsed = true;
+      // The request may still be arriving. Never press its answer button.
+      const button = await waitForTarget(step.action.target, { doc }).catch(() => undefined);
+      if (tour.current !== step) return;
+      const card = button?.closest<HTMLElement>("[data-tour-request]");
+      card?.scrollIntoView({ block: "start" });
+      card?.focus({ preventScroll: true });
+    }),
     on("lens-act", () => tour?.doIt()),
     on("lens-earlier", () => tour?.runEarlier()),
     on("lens-next", () => move(() => tour?.next())),

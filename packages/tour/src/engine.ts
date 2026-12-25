@@ -7,6 +7,7 @@
  * the keyboard, moves focus into it: a "Look" step has no button to press).
  */
 import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
+import { onDeclineChange, wasDeclined } from "@mortgage/demo-kit/declined";
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { PREPARATION_STEP } from "@mortgage/lens/model";
@@ -31,6 +32,8 @@ export interface TourOptions {
   doc?: Document;
   /** The steps of the short version, in tour order: the first and the last step included. */
   short?: readonly string[];
+  /** Steps at which the visitor can decline a request, keyed by step id. */
+  requestCodes?: Readonly<Record<string, string>>;
   /**
    * How to do for real what a step does, without its page: the way the short version gets past the
    * steps it leaves out. No function for a step that nothing later depends on, which is then left
@@ -108,6 +111,8 @@ export class TourEngine extends EventTarget {
   private readonly cursor = new TourCursor();
   private state: TourState;
   private readonly settleMs: number;
+  private readonly requestCodes: TourOptions["requestCodes"];
+  private readonly stopListening?: () => void;
   private readonly short: readonly string[];
   private readonly runStep: TourOptions["runStep"];
   private readonly offerEarlier: ((step: TourStep) => boolean) | undefined;
@@ -139,6 +144,12 @@ export class TourEngine extends EventTarget {
     this.doc = opts.doc ?? document;
     this.settleMs = opts.settleMs ?? 8000;
     this.short = opts.short ?? [];
+    this.requestCodes = opts.requestCodes;
+    if (opts.requestCodes)
+      this.stopListening = onDeclineChange(() => {
+        if (this.request === "declined") this.endAttempt();
+        this.announceChange();
+      });
     this.runStep = opts.runStep;
     const { offerEarlier } = opts;
     this.offerEarlier =
@@ -252,6 +263,11 @@ export class TourEngine extends EventTarget {
     return this.steps
       .slice(this.steps.indexOf(before) + 1, this.steps.indexOf(step))
       .filter((s) => this.isDone(s.id));
+  }
+
+  get request(): "review" | "declined" | undefined {
+    const code = this.requestCodes?.[this.state.stepId];
+    return code ? (wasDeclined(code) ? "declined" : "review") : undefined;
   }
 
   get mode(): TourMode {
@@ -608,7 +624,7 @@ export class TourEngine extends EventTarget {
    * not work is the card's to say ({@link stuck}).
    */
   async doIt(): Promise<void> {
-    if (this.flight || this.isActing) return;
+    if (this.flight || this.isActing || this.request === "declined") return;
     if (this.earlier.length > 0) await this.runEarlier({ act: true });
     else await this.act().catch((error) => console.warn("[tour] could not act:", error));
   }
@@ -747,7 +763,7 @@ export class TourEngine extends EventTarget {
    */
   async act(opts: ActOptions = {}): Promise<"clicked" | "navigating" | "no-action"> {
     const step = this.current;
-    if (!step?.action) return "no-action";
+    if (!step?.action || this.request === "declined") return "no-action";
     if (!this.onStepPage(step)) {
       this.navigateTo(this.stepUrl(step, { act: "1" }));
       return "navigating";
@@ -777,6 +793,7 @@ export class TourEngine extends EventTarget {
   }
 
   dispose(): void {
+    this.stopListening?.();
     if (this.flight) this.flight.run.stopped = true;
     if (this.settle) clearTimeout(this.settle.timer);
     this.settle = undefined;
