@@ -32,6 +32,8 @@ export interface GrantInfo {
 
 /** The demo calendar functions the Lens uses to show simulated dates. */
 export interface LensCalendar {
+  /** The simulated calendar date, when the host provides it. */
+  date?(day: number): string;
   /** "Day 12 · Fri". */
   label(day: number): string;
   /** Day number of a `YYYY-MM-DD` date. */

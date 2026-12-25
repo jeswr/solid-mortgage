@@ -3,8 +3,7 @@
 import type { LensCalendar } from "./types.js";
 
 const DAY_MS = 86_400_000;
-/** Any date will do: the calendar's own count says how far from it a demo day is. */
-const ANCHOR = "2026-01-01";
+const EPOCH = new Date(0).toISOString().slice(0, 10);
 
 const FORMAT = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
@@ -26,7 +25,9 @@ export function dateText(iso: string): string {
 /** The date of demo day `day`; the calendar's own label when it does not count plain days. */
 export function dayText(day: number, calendar: LensCalendar | undefined): string {
   if (calendar === undefined) return `Day ${day}`;
-  const time = Date.parse(ANCHOR) + (day - calendar.dayOf(ANCHOR)) * DAY_MS;
+  if (calendar.date) return dateText(calendar.date(day));
+  // Hosts with only dayOf can still supply a count of ordinary calendar days.
+  const time = (day - calendar.dayOf(EPOCH)) * DAY_MS;
   if (!Number.isFinite(time)) return calendar.label(day);
   const iso = new Date(time).toISOString().slice(0, 10);
   return calendar.dayOf(iso) === day ? dateText(iso) : calendar.label(day);

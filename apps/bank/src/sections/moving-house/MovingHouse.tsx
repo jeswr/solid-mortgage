@@ -107,7 +107,7 @@ export function MovingAddressOnFile() {
   return (
     <div className="mh-held">
       <h1>Address on file</h1>
-      <p>Alex Rivera, customer since 2019.</p>
+      <p>Alex Rivera · Statements and cards</p>
       {outcome.state === "loading" ? <p role="status">Opening the record…</p> : null}
       {outcome.state === "error" ? <p role="alert">{outcome.message}</p> : null}
       {opened?.file !== undefined && opened.refused ? (

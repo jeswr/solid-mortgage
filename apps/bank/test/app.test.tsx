@@ -30,6 +30,13 @@ describe("Alder Bank before the pods connect", () => {
 });
 
 describe("who the bank shows as signed in", () => {
+  it("gives the purpose of Alex's address without inventing an account date", async () => {
+    const { container } = render(<App hook={at("/moving/address")} />);
+    await screen.findByRole("heading", { name: "Address on file" });
+    expect(container.textContent).not.toMatch(/customer since \d{4}/i);
+    expect(screen.getByText("Alex Rivera · Statements and cards")).toBeTruthy();
+  });
+
   const signedIn = (container: HTMLElement) =>
     container.querySelector("[data-demo-signed-in]")?.textContent ?? "";
 
