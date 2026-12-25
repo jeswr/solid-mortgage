@@ -13,6 +13,7 @@ import { idbStorage, type PodStorage } from "../host/storage.js";
 import { AGENTS_WORKER_NAME, EVENTS_CHANNEL } from "../protocol.js";
 import { startAgentWorker } from "./agent-worker.js";
 import { startBridgePage } from "./bridge-page.js";
+import { installConnectionHelp } from "./connection-help.js";
 import { startHostWorker } from "./host-worker.js";
 import { createSwRuntime, type SwRuntimeOptions } from "./runtime.js";
 import { type ServiceWorkerScope, startServiceWorker } from "./service-worker.js";
@@ -44,10 +45,8 @@ const runtime = (storage: PodStorage = idbStorage()) => {
   return createSwRuntime(options);
 };
 
-if (
-  typeof ServiceWorkerGlobalScope !== "undefined" &&
-  globalThis instanceof ServiceWorkerGlobalScope
-) {
+if (typeof ServiceWorkerGlobalScope !== "undefined" && scope instanceof ServiceWorkerGlobalScope) {
+  if (!__HOST_MODE__) installConnectionHelp(scope);
   startServiceWorker(globalThis as unknown as ServiceWorkerScope, runtime(), {
     hostMode: __HOST_MODE__,
   });
