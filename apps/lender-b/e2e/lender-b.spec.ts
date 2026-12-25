@@ -92,6 +92,9 @@ test("what we received: a yes, who vouches for it, and no numbers", async ({ pag
 
   await open(page, "result");
   await expect(page.getByText("You pre-qualify.")).toBeVisible();
+  const displayed = page.locator(".quote");
+  await expect(displayed).toContainText("$2,205.23");
+  await expect(displayed).toContainText(/taxes and insurance are separate/i);
   await checkPage(page);
   await open(page, "./");
   await expect(page.getByText("You already pre-qualified.")).toBeVisible();

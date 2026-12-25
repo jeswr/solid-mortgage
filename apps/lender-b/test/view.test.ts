@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { COPPERFIELD_QUOTE, LOAN } from "@mortgage/content/mortgage/facts";
 import { MORT } from "@mortgage/data-model";
 import { describe, expect, it } from "vitest";
 import {
@@ -7,6 +8,7 @@ import {
   monthlyPayment,
   organisationName,
   statementText,
+  usd,
 } from "../src/view.ts";
 
 describe("Copperfield view logic", () => {
@@ -64,5 +66,13 @@ describe("Copperfield view logic", () => {
 
   it("computes the illustrative payment", () => {
     expect(Math.round(monthlyPayment(300_000, 6.375, 360))).toBe(1872);
+  });
+
+  it("retains cents on the comparison quote without adding cents to a threshold", () => {
+    const { ratePercent, months, monthlyPrincipalAndInterestUsd } = COPPERFIELD_QUOTE;
+    const payment = monthlyPayment(LOAN.principalUsd, ratePercent, months);
+    expect(payment).toBeCloseTo(monthlyPrincipalAndInterestUsd, 2);
+    expect(usd(payment)).toBe("$2,205.23");
+    expect(usd(7000)).toBe("$7,000");
   });
 });

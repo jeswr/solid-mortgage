@@ -9,6 +9,7 @@ const USD = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
   style: "currency",
 });
+const USD_WITH_CENTS = new Intl.NumberFormat("en-US", { currency: "USD", style: "currency" });
 
 export interface Statement {
   readonly field: string;
@@ -81,5 +82,5 @@ export function monthlyPayment(principal: number, ratePercent: number, months: n
 }
 
 export function usd(amount: number): string {
-  return USD.format(amount);
+  return (Number.isInteger(amount) ? USD : USD_WITH_CENTS).format(amount);
 }
