@@ -323,7 +323,7 @@ export function ConsentCard({
           </dd>
         </div>
         <div>
-          <dt>Until</dt>
+          <dt>Duration</dt>
           <dd>{words.end}</dd>
         </div>
       </dl>

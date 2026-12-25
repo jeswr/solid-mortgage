@@ -45,7 +45,7 @@ const PATH_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "banking/": "Banking",
   "banking/payment-mandate": "Autopay instruction",
   "consents/": "Consent records",
-  "consents/g4-credit-report-authorisation": "Credit report authorisation",
+  "consents/g4-credit-report-authorisation": "Credit report authorization",
   "credentials/": "Signed records (income, savings, credit)",
   "credentials/assets": "Bank account summary",
   "credentials/credit-summary": "Credit summary",

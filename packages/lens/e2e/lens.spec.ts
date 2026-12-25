@@ -269,6 +269,10 @@ test.describe("accessibility", () => {
     await expect(lens).toHaveAttribute("collapsed", "");
     // Room for the step's whole title and its buttons.
     expect((await lens.boundingBox())?.height).toBe(184);
+    // Short copy must not leave a transparent strip of the app below the sheet.
+    expect(
+      await lens.locator("aside.lens").evaluate((el) => el.getBoundingClientRect().bottom),
+    ).toBe(844);
     await expect(page.locator("solid-lens .peek-title")).toContainText("Step 7 of 7");
     await axe(page);
     await page.locator("solid-lens .bar button[aria-expanded=false]").click();

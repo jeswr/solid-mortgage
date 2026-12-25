@@ -97,8 +97,9 @@ aside.lens {
 .peek-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Fit the story, including larger text. On short screens keep the app usable above it. */
 :host([layout="sheet"][collapsed][guided-bar]) { height: auto; min-height: min(184px, 48dvh); }
+:host([layout="sheet"][collapsed][guided-bar]) aside.lens { min-height: inherit; }
 :host([layout="sheet"][collapsed][guided-bar]) .bar {
-  align-items: flex-start; max-height: calc(48dvh - 1px); overflow-y: auto; overscroll-behavior: contain;
+  flex-grow: 1; align-items: flex-start; max-height: calc(48dvh - 1px); overflow-y: auto; overscroll-behavior: contain;
 }
 :host([layout="sheet"][collapsed][guided-bar]) .brand,
 :host([layout="sheet"][collapsed][guided-bar]) .pulse { display: none; }

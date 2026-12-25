@@ -341,6 +341,8 @@ test("step 7: Juniper's request explained, approved, enforced, and the visitor s
   await expect(card).toContainText("Juniper Home Loans");
   await expect(card).toContainText("may read");
   await expect(card).toContainText("Castellan Housing Finance may read");
+  await expect(card.locator("dt").last()).toHaveText("Duration");
+  await expect(card).toContainText("Credit report authorization");
   await expect(card).toContainText(/Until \w+ \d+, \d{4}, or when you end it/);
   const credit = card.locator(".answer").getByText(/full credit report from Quillon Credit Bureau/);
   await expect(credit).toBeInViewport();

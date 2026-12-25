@@ -199,7 +199,7 @@ function GrantCard({
             <li key={item.url} className={`history-${state}`}>
               <span>
                 {item.url.endsWith("credit-report-authorisation") && state === "given"
-                  ? "Credit check authorised"
+                  ? "Credit check authorized"
                   : timing.label}
               </span>{" "}
               <span className="muted">{timing.date}</span>
