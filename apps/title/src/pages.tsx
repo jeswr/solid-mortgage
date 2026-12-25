@@ -89,9 +89,9 @@ export function Overview({ file }: { file: FileState }) {
               <tbody>
                 {file.messages.map((message) => (
                   <tr key={message.url}>
-                    <td>{longDate(message.published)}</td>
-                    <td>{message.from}</td>
-                    <td>{message.summary}</td>
+                    <td data-label="Date">{longDate(message.published)}</td>
+                    <td data-label="From">{message.from}</td>
+                    <td data-label="Subject">{message.summary}</td>
                   </tr>
                 ))}
               </tbody>
@@ -312,9 +312,9 @@ export function ClosingRoom({ file }: { file: FileState }) {
           <tbody>
             {CLOSING_DOCUMENTS.map((document) => (
               <tr key={document.name}>
-                <td>{document.name}</td>
-                <td>{document.signer}</td>
-                <td>
+                <td data-label="Document">{document.name}</td>
+                <td data-label="Signs">{document.signer}</td>
+                <td data-label="Signature">
                   <span className={`sig-field ${file.closed ? "signed" : ""}`}>
                     {file.closed ? "Signed (simulated)" : "Awaiting signature"}
                   </span>
@@ -525,13 +525,13 @@ export function Recording({ file }: { file: FileState }) {
             <tbody>
               {recorded.outcome.value.map((instrument) => (
                 <tr key={instrument.reference}>
-                  <td>{instrument.name}</td>
-                  <td>
+                  <td data-label="Instrument">{instrument.name}</td>
+                  <td data-label="Number">
                     <a href={appUrl("county", `records/${instrument.reference}`)}>
                       {instrument.reference}
                     </a>
                   </td>
-                  <td>{longDate(instrument.recordedAt)}</td>
+                  <td data-label="Recorded">{longDate(instrument.recordedAt)}</td>
                 </tr>
               ))}
             </tbody>

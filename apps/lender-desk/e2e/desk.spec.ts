@@ -242,3 +242,23 @@ test("free play: a tab whose step has to wait offers to run the earlier steps", 
   expect(await press(page, "desk-refresh-clear")).toContain("Cleared to close");
   await expect(page.locator(".catch-up")).toHaveCount(0);
 });
+
+test("phone layout keeps the loan file near the top with a usable role and section picker", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, `${LOAN}/credit`);
+  const role = page.getByRole("combobox", { name: "Role" });
+  await expect(role).toBeVisible();
+  expect.soft((await role.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  const file = page.locator(".tab-body");
+  await expect(file).toBeVisible();
+  expect.soft((await file.boundingBox())?.y).toBeLessThan(410);
+  const section = page.getByRole("combobox", { name: "Loan file" });
+  await expect(section).toHaveValue("credit", { timeout: 2000 });
+  await section.selectOption("verifications");
+  await expect(page).toHaveURL(/\/verifications$/);
+  await expect(section).toHaveValue("verifications");
+  await expectNoHorizontalScroll(page);
+  await expectAccessible(page, WCAG_21);
+});

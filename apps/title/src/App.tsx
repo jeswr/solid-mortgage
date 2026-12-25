@@ -40,9 +40,21 @@ const SECTIONS: {
 ];
 
 function FileTree() {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   return (
     <nav aria-label="File" className="tree">
+      <select
+        className="file-picker"
+        aria-label="File section"
+        value={location}
+        onChange={(event) => navigate(event.target.value)}
+      >
+        {SECTIONS.map((section) => (
+          <option key={section.path} value={`${FILE_PATH}${section.path}`}>
+            {section.label}
+          </option>
+        ))}
+      </select>
       <p className="tree-root">Files</p>
       <ul>
         <li>
@@ -137,11 +149,13 @@ function FileList() {
             </thead>
             <tbody>
               <tr>
-                <td>
+                <td data-label="File">
                   <Link href={FILE_PATH}>{FILE_NUMBER}</Link>
                 </td>
-                <td>{file.outcome.value.order?.customer ?? "Awaiting the lender's order"}</td>
-                <td>{file.outcome.value.order?.loanNumber ?? "—"}</td>
+                <td data-label="Lender">
+                  {file.outcome.value.order?.customer ?? "Awaiting the lender's order"}
+                </td>
+                <td data-label="Loan">{file.outcome.value.order?.loanNumber ?? "—"}</td>
               </tr>
             </tbody>
           </table>

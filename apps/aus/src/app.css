@@ -334,3 +334,72 @@ table.checks tbody th {
 .catch-up .failure {
   color: var(--cas-fail);
 }
+
+@media (max-width: 760px) {
+  .split {
+    min-height: 0;
+  }
+  .list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block: 4px;
+    overflow-wrap: anywhere;
+  }
+  .list-head {
+    margin: 4px 12px;
+  }
+  .case {
+    padding: 4px 12px;
+    min-height: 44px;
+    border-bottom: none;
+  }
+  .case-sub,
+  .mark {
+    font-size: 0.82rem;
+  }
+  .pane {
+    padding: 12px;
+  }
+  .rt {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px;
+    font-size: 0.85rem;
+  }
+  .sys,
+  table.checks {
+    font-size: 0.9rem;
+  }
+  /* Keep the column headers for screen readers. Repeat labels visually beside each value. */
+  .table-wrap {
+    overflow-wrap: anywhere;
+    background: none;
+  }
+  .table-wrap table.checks:has(td[data-label]) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table-wrap table.checks tbody tr:has(td[data-label]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border-top: 2px solid var(--cas-navy);
+  }
+  .table-wrap table.checks td[data-label] {
+    display: flow-root;
+    padding: 0.45rem 0.3rem 0.45rem 5.8rem;
+    text-align: left;
+    white-space: normal;
+  }
+  .table-wrap table.checks td[data-label]::before {
+    content: attr(data-label) / "";
+    float: left;
+    margin-left: calc(0.3rem - 5.8rem);
+    width: calc(5.8rem - 0.6rem);
+    color: var(--cas-dim);
+    font-weight: 600;
+  }
+}

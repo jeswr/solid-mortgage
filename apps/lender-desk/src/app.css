@@ -237,11 +237,6 @@ a {
 .table-wrap code {
   overflow-wrap: anywhere;
 }
-@media (max-width: 640px) {
-  .table-wrap table.grid {
-    min-width: 34rem;
-  }
-}
 
 table.grid,
 table.facts {
@@ -494,4 +489,96 @@ table.grid.pipeline td {
 }
 .catch-up .failure {
   color: var(--desk-bad);
+}
+
+.file-picker {
+  display: none;
+}
+@media (max-width: 640px) {
+  html {
+    font-size: 15px;
+  }
+  .desk {
+    grid-template-rows: auto 1fr;
+  }
+  .side {
+    gap: 0 0.5rem;
+    padding-block: 4px;
+    justify-content: space-between;
+  }
+  .side-nav a,
+  .side-links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .role {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .role label {
+    font-size: 0.85rem;
+    margin: 0;
+  }
+  .tabs {
+    display: none;
+  }
+  .file-picker {
+    display: block;
+    width: 100%;
+    margin-bottom: 12px;
+    padding: 6px;
+    font: inherit;
+    background: var(--desk-surface);
+    color: var(--desk-ink);
+    border: 1px solid var(--desk-slate);
+    border-radius: var(--radius);
+  }
+  .role select,
+  .file-picker,
+  .btn-primary,
+  .catch-up .secondary {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .chip {
+    font-size: 0.85rem;
+    white-space: normal;
+  }
+  .panel-head h3 {
+    font-size: 0.95rem;
+  }
+  /* Keep the column headers for screen readers. Repeat labels visually beside each value. */
+  .table-wrap {
+    overflow-wrap: anywhere;
+    background: none;
+  }
+  table.grid:has(td[data-label]) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table.grid tbody tr:has(td[data-label]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border-top: 2px solid var(--desk-line);
+  }
+  table.grid td[data-label] {
+    display: flow-root;
+    padding: 0.45rem 0.3rem 0.45rem 7rem;
+    text-align: left;
+    white-space: normal;
+  }
+  table.grid td[data-label]::before {
+    content: attr(data-label) / "";
+    float: left;
+    margin-left: calc(0.3rem - 7rem);
+    width: calc(7rem - 0.6rem);
+    color: var(--desk-dim);
+    font-weight: 600;
+  }
 }

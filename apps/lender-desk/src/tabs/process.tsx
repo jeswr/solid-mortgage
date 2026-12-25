@@ -175,11 +175,11 @@ function Pointers() {
               {file.pointers.map((pointer) =>
                 isOk(pointer) ? (
                   <tr key={pointer.url}>
-                    <td>
+                    <td data-label="Credential">
                       <Mono>{podPath(pointer.value.url)}</Mono>
                     </td>
-                    <td>{issuerName(pointer.value.issuerIri)}</td>
-                    <td>
+                    <td data-label="Issuer">{issuerName(pointer.value.issuerIri)}</td>
+                    <td data-label="As of">
                       <Mono>{day(pointer.value.asOf)}</Mono>
                       {lastSegment(pointer.url) === "employment-income" && (
                         <div className="dim">
@@ -192,13 +192,13 @@ function Pointers() {
                         </div>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Checked">
                       <Mono>{day(pointer.value.checkedAt)}</Mono>
                     </td>
-                    <td>
+                    <td data-label="SHA-256">
                       <Mono>{shortDigest(pointer.value.sha256)}</Mono>
                     </td>
-                    <td>
+                    <td data-label="Signature · status">
                       <Chip tone={pointer.value.signatureVerified ? "ok" : "warn"}>
                         {pointer.value.signatureVerified ? "verified" : "unchecked"}
                       </Chip>{" "}
@@ -252,14 +252,14 @@ function Orders() {
               const order = file.orders[service];
               return (
                 <tr key={service}>
-                  <td>{ORDER_LABEL[service]}</td>
-                  <td>
+                  <td data-label="Service">{ORDER_LABEL[service]}</td>
+                  <td data-label="Order">
                     <Mono>{isOk(order) ? order.value.orderNumber : "—"}</Mono>
                   </td>
-                  <td>
+                  <td data-label="Ordered">
                     <Mono>{isOk(order) ? day(order.value.orderDate) : "—"}</Mono>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     {isOk(order) ? (
                       order.value.orderStatus === SCHEMA.OrderDelivered ? (
                         <Chip tone="ok">delivered</Chip>
@@ -270,7 +270,7 @@ function Orders() {
                       <Chip tone="idle">not ordered</Chip>
                     )}
                   </td>
-                  <td className="dim">
+                  <td data-label="Borrower data" className="dim">
                     {service === "credit-report"
                       ? "Alex's authorisation only"
                       : service === "appraisal"
@@ -286,14 +286,14 @@ function Orders() {
               const back = file.state.appraisalOrder === "delivered";
               return (
                 <tr key={service.orderNumber}>
-                  <td>{service.label}</td>
-                  <td>
+                  <td data-label="Service">{service.label}</td>
+                  <td data-label="Order">
                     <Mono>{placed === undefined ? "—" : service.orderNumber}</Mono>
                   </td>
-                  <td>
+                  <td data-label="Ordered">
                     <Mono>{placed === undefined ? "—" : day(placed.orderDate)}</Mono>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     {placed === undefined ? (
                       <Chip tone="idle">not ordered</Chip>
                     ) : back ? (
@@ -303,7 +303,9 @@ function Orders() {
                     )}
                     {back && <div className="dim">{service.result}</div>}
                   </td>
-                  <td className="dim">{service.needs}</td>
+                  <td data-label="Borrower data" className="dim">
+                    {service.needs}
+                  </td>
                 </tr>
               );
             })}
@@ -384,11 +386,11 @@ function ReadAgain() {
               </thead>
               <tbody>
                 <tr>
-                  <td>Loan application (snapshot)</td>
-                  <td>
+                  <td data-label="Record">Loan application (snapshot)</td>
+                  <td data-label="Where">
                     <Mono>/loans/JHL-1001/application</Mono>
                   </td>
-                  <td>
+                  <td data-label="Read">
                     <Chip tone={outcome.read.ownFile === 200 ? "ok" : "bad"}>
                       {outcome.read.ownFile}
                     </Chip>
@@ -396,33 +398,35 @@ function ReadAgain() {
                 </tr>
                 {outcome.records.map((url) => (
                   <tr key={url}>
-                    <td>Filed record: {lastSegment(url).replaceAll("-", " ")}</td>
-                    <td>
+                    <td data-label="Record">
+                      Filed record: {lastSegment(url).replaceAll("-", " ")}
+                    </td>
+                    <td data-label="Where">
                       <Mono>{podPath(url)}</Mono>
                     </td>
-                    <td>
+                    <td data-label="Read">
                       <Chip tone="ok">kept</Chip>
                     </td>
                   </tr>
                 ))}
                 {isOk(file.decision) && (
                   <tr>
-                    <td>Underwriting decision</td>
-                    <td>
+                    <td data-label="Record">Underwriting decision</td>
+                    <td data-label="Where">
                       <Mono>{podPath(file.decision.url)}</Mono>
                     </td>
-                    <td>
+                    <td data-label="Read">
                       <Chip tone="ok">kept</Chip>
                     </td>
                   </tr>
                 )}
                 {isOk(file.closingRecord) && (
                   <tr>
-                    <td>Closing record</td>
-                    <td>
+                    <td data-label="Record">Closing record</td>
+                    <td data-label="Where">
                       <Mono>{podPath(file.closingRecord.url)}</Mono>
                     </td>
-                    <td>
+                    <td data-label="Read">
                       <Chip tone="ok">kept</Chip>
                     </td>
                   </tr>

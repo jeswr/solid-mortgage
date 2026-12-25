@@ -134,3 +134,23 @@ test("step 18: the closing is signed (simulated) and Sextant cannot read back wh
 
   await visitEveryRoom(page);
 });
+
+test("phone layout keeps signing details and file navigation in reach", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, `./${FILE}/closing`);
+  const documents = page.getByRole("region", { name: "Documents" });
+  await expect(documents).toBeVisible();
+  expect
+    .soft(await documents.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(1);
+  expect.soft((await page.locator(".paper").boundingBox())?.y).toBeLessThan(350);
+  const section = page.getByRole("combobox", { name: "File section" });
+  await expect(section).toBeVisible({ timeout: 2000 });
+  expect((await section.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await section.selectOption({ label: "Commitment" });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Commitment for title insurance",
+  );
+  await expectNoSideScroll(page);
+  await expectAccessible(page, OUTSIDE_LENS);
+});

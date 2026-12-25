@@ -112,14 +112,14 @@ export function SummaryTab() {
               <tbody>
                 {oks(inbox.messages).map((message) => (
                   <tr key={message.url}>
-                    <td>
+                    <td data-label="Received">
                       <Mono>{day(message.value.published)}</Mono>
                     </td>
-                    <td>{issuerName(message.value.actorIri)}</td>
-                    <td>
+                    <td data-label="From">{issuerName(message.value.actorIri)}</td>
+                    <td data-label="Kind">
                       <Mono>{term(message.value.messageKind)}</Mono>
                     </td>
-                    <td>{message.value.summary}</td>
+                    <td data-label="Summary">{message.value.summary}</td>
                   </tr>
                 ))}
               </tbody>
