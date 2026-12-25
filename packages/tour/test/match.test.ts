@@ -49,6 +49,13 @@ describe("matchesPartial", () => {
     expect(matchesPartial(write, {})).toBe(true);
   });
 
+  it("does not count a subfolder that is still loading as the root of a fresh pod", () => {
+    expect(matchesPartial({ path: "/policies/" }, { path: "/" })).toBe(false);
+    expect(matchesPartial({ path: "/pods/alex/consents/" }, { path: "/" })).toBe(false);
+    expect(matchesPartial({ path: "/pods/alex/" }, { path: "/" })).toBe(true);
+    expect(matchesPartial({ path: "/" }, { path: "/" })).toBe(true);
+  });
+
   it("matches pod-relative paths against full ones", () => {
     expect(matchesPartial(write, { path: "/certificates/first-aid" })).toBe(true);
     expect(matchesPartial(write, { path: "certificates/first-aid" })).toBe(true);

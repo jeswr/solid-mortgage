@@ -409,8 +409,20 @@ export class TourEngine extends EventTarget {
    * Take state saved by another window of the same demo (the popped-out Lens). Does not save
    * again, and ignores a state equal to the current one, so two windows never echo each other.
    */
-  adopt(state: TourState): void {
+  adopt(state: TourState, { progressOnly = false } = {}): void {
     if (state.demo !== this.demo || !this.steps.some((s) => s.id === state.stepId)) return;
+    // Two ordinary tabs can be looking at different pages of the same demo. Neither can
+    // safely change the other's instructions, route, mode or in-flight action.
+    if (progressOnly) {
+      const done = [...new Set([...this.state.done, ...state.done])];
+      const shared = { ...this.state, done };
+      if (state.ranAt) shared.ranAt = { ...this.state.ranAt, ...state.ranAt };
+      if (shared.failed && done.includes(shared.failed)) delete shared.failed;
+      if (JSON.stringify(shared) === JSON.stringify(this.state)) return;
+      this.state = shared;
+      this.announceChange();
+      return;
+    }
     if (JSON.stringify(state) === JSON.stringify(this.state)) return;
     // The other window has moved on (or restarted): what this one was running is not wanted now.
     if (this.flight && state.stepId !== this.state.stepId) this.flight.run.stopped = true;
@@ -644,7 +656,9 @@ export class TourEngine extends EventTarget {
           console.warn("[tour] could not run a step for the visitor:", error);
           return step;
         }
+        // Its live completion or an update from another tab can arrive during doStep().
         if (run.stopped) return undefined;
+        if (this.isDone(step.id)) continue;
         this.state.done = [...this.state.done, step.id];
         await this.store.save(this.state);
       }

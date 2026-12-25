@@ -31,7 +31,7 @@ import {
   setTourContext,
 } from "@mortgage/pod-runtime";
 import { idbStore } from "@mortgage/tour";
-import { mountDemo } from "@mortgage/tour/mount";
+import { mountDemo, resetTourSession } from "@mortgage/tour/mount";
 import { DEMOS } from "./demos.ts";
 import { guidedDemo } from "./demos-links.ts";
 
@@ -65,7 +65,7 @@ export async function mountGuidedTour(): Promise<void> {
     holder: MORTGAGE_HOLDER,
     lens: mortgageLens(),
     registry: ORGS,
-    runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
+    runtime: { onEvent, resetDemo: restartPods, setTourContext: trackTourContext(setTourContext) },
     tour: mortgageTour(
       // This page is nobody's: its own requests carry no name, so Alex's say whose they are.
       stepRunner({ actsAs: "alex", note, podFetch: crossOwnerFetch("alex"), ready, setDay }),
@@ -85,14 +85,24 @@ export async function mountGuidedTour(): Promise<void> {
   }
 }
 
+// On an immediate restart, finish any ledger reads against the old pods. Otherwise an old
+// request can ask the new seed for a record that no longer exists.
+let pendingGrants: Promise<GrantOnRecord[]> | undefined;
+
+async function restartPods(): Promise<void> {
+  await pendingGrants?.catch(() => undefined);
+  await resetDemo();
+}
+
 /** Restart the demo from its seed (fresh data), then open the tour at `href`. */
 export async function startFresh(href: string): Promise<void> {
   await startPods();
-  await resetDemo();
+  await restartPods();
   // Each tour keeps its own record of finished steps; left behind when the data goes back to its
   // seed, every step would open as already done.
   const progress = idbStore();
   for (const { tour } of DEMOS) if (tour !== undefined) await progress.clear(tour.demo);
+  resetTourSession();
   window.location.assign(href);
 }
 
@@ -163,7 +173,14 @@ export interface GrantOnRecord {
  * gives it. Only Alex may read these containers; the request is marked as Alex's back office, like
  * the wallet's own bookkeeping.
  */
-export async function readGrantsOnRecord(): Promise<GrantOnRecord[]> {
+export function readGrantsOnRecord(): Promise<GrantOnRecord[]> {
+  pendingGrants ??= loadGrants().finally(() => {
+    pendingGrants = undefined;
+  });
+  return pendingGrants;
+}
+
+async function loadGrants(): Promise<GrantOnRecord[]> {
   const dayOne = await startPods();
   const world = createBrowserWorld({ actsAs: "alex", dayOne, podFetch: crossOwnerFetch("alex") });
   const days = createDemoCalendar(dayOne);

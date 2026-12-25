@@ -18,6 +18,8 @@ export function matchesPartial(value: unknown, pattern: unknown, key?: string): 
   if (pattern === undefined) return true;
   if (pattern === null || typeof pattern !== "object") {
     if (key === "path" && typeof value === "string" && typeof pattern === "string") {
+      // Every container ends in a slash. Only the pod itself is its root.
+      if (pattern === "/") return value === "/" || /^\/pods\/[^/]+\/$/.test(value);
       return value === pattern || value.endsWith(pattern.startsWith("/") ? pattern : `/${pattern}`);
     }
     return Object.is(value, pattern);
