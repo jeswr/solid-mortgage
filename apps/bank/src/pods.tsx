@@ -8,7 +8,12 @@ import { createBrowserWorld, mortgageSeed } from "@mortgage/content/mortgage/bro
 import { JOURNEY } from "@mortgage/content/mortgage/journey";
 import type { World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
-import { createPodsContext, type Pods as SharedPods } from "@mortgage/demo-kit/react";
+import {
+  createPodsContext,
+  createUsePodLog,
+  hasWritten,
+  type Pods as SharedPods,
+} from "@mortgage/demo-kit/react";
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 import {
   configure,
@@ -20,6 +25,8 @@ import {
   ready,
   setDay,
 } from "@mortgage/pod-runtime";
+
+import { closingWire } from "./view.ts";
 
 export type { Loaded } from "@mortgage/demo-kit/react";
 export type Pods = SharedPods<World>;
@@ -40,3 +47,13 @@ export const { PodsProvider, usePodData, usePods } = createPodsContext<World, Ru
   events: { onEvent, onReset },
   setDay,
 });
+
+const usePodLog = createUsePodLog({ onEvent, onReset });
+
+/** Only the demo's settlement event triggers the bank-side wire. The bank never opens
+ * the settlement statement and never writes its transaction history to Alex's data vault. */
+export function useClosingWire() {
+  const pods = usePods();
+  const settled = hasWritten(usePodLog(), "alex", "/mortgage/closing/settlement-statement");
+  return settled && pods ? closingWire(pods.world().calendar) : undefined;
+}

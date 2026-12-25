@@ -1,10 +1,11 @@
 // AUTHORED-BY Claude Opus 5.5
+import { CLOSING_ACCOUNT } from "@mortgage/content/mortgage/facts";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { useEffect } from "react";
 import { Link } from "wouter";
 import { Balance, FigureTag } from "../components.tsx";
 import { org } from "../org.ts";
-import { usePods } from "../pods.tsx";
+import { useClosingWire, usePods } from "../pods.tsx";
 import { averageBalance, bankDate, ledger, money } from "../view.ts";
 import { ACCOUNT_LIST } from "./Accounts.tsx";
 
@@ -16,6 +17,8 @@ export function AccountDetail({ last4 }: { last4: string }) {
     [account],
   );
   const pods = usePods();
+  const wire = useClosingWire();
+  const payment = last4 === CLOSING_ACCOUNT.accountLast4 ? wire : undefined;
   if (account === undefined) {
     return (
       <div className="page">
@@ -27,7 +30,8 @@ export function AccountDetail({ last4 }: { last4: string }) {
     );
   }
   const calendar = pods?.world().calendar;
-  const transactions = calendar === undefined ? [] : ledger(calendar, account);
+  const statement = calendar === undefined ? [] : ledger(calendar, account);
+  const transactions = payment ? [payment, ...statement] : statement;
   return (
     <div className="page">
       <p className="crumbs">
@@ -39,20 +43,20 @@ export function AccountDetail({ last4 }: { last4: string }) {
             {account.name} <span className="digits">··{account.last4}</span>
           </h1>
           <p className="caption">Available balance</p>
-          <Balance amount={account.balanceUsd} label="Available balance" />
+          <Balance amount={payment?.balanceUsd ?? account.balanceUsd} label="Available balance" />
         </div>
         {calendar === undefined ? null : (
           <dl className="facts">
             <div>
               <dt>60-day average balance</dt>
-              <dd>{money(averageBalance(calendar, account, transactions))}</dd>
+              <dd>{money(averageBalance(calendar, account, statement))}</dd>
             </div>
             <div>
               <dt>Statement period</dt>
               <dd>
-                {transactions.length === 0
+                {statement.length === 0
                   ? "…"
-                  : `${bankDate(transactions.at(-1)?.date ?? "")} to ${bankDate(transactions[0]?.date ?? "")}`}
+                  : `${bankDate(statement.at(-1)?.date ?? "")} to ${bankDate(statement[0]?.date ?? "")}`}
               </dd>
             </div>
           </dl>
@@ -60,6 +64,9 @@ export function AccountDetail({ last4 }: { last4: string }) {
       </header>
       <section aria-labelledby="activity-heading">
         <h2 id="activity-heading">Activity</h2>
+        {payment ? (
+          <p>The closing wire came after your last statement. Its 60-day average is unchanged.</p>
+        ) : null}
         {calendar === undefined ? (
           <p role="status">Loading activity…</p>
         ) : (
@@ -87,7 +94,12 @@ export function AccountDetail({ last4 }: { last4: string }) {
                       {entry.amountUsd > 0 ? "+" : ""}
                       {money(entry.amountUsd)}
                     </td>
-                    <td className="num">{money(entry.balanceUsd)}</td>
+                    <td className="num">
+                      <span aria-hidden="true" className="narrow-label">
+                        Balance{" "}
+                      </span>
+                      {money(entry.balanceUsd)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

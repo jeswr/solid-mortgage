@@ -4,6 +4,13 @@
  * Alex's two accounts, and what the pod's answers mean. The ledger is the bank's record: it never
  * goes to a pod. Every figure is illustrative.
  */
+import {
+  ACCOUNTS,
+  BANK_ACTIVITY,
+  CLOSING_ACCOUNT,
+  DAY,
+  LOAN,
+} from "@mortgage/content/mortgage/facts";
 import type { DemoCalendar } from "@mortgage/demo-kit/calendar";
 
 /** "$18,400.00": a bank shows cents. */
@@ -77,6 +84,16 @@ export interface Transaction {
   readonly balanceUsd: number;
 }
 
+/** A single wire, shown only after settlement. Never mutate the statement or its signed balances. */
+export function closingWire(calendar: DemoCalendar): Transaction {
+  return {
+    amountUsd: -LOAN.cashToCloseUsd,
+    balanceUsd: CLOSING_ACCOUNT.balanceUsd - LOAN.cashToCloseUsd,
+    date: calendar.date(DAY.closing),
+    description: "Cash to close · wire to Sextant Title & Escrow",
+  };
+}
+
 const DAY_MS = 86_400_000;
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -87,8 +104,8 @@ function lastBusinessDay(year: number, month: number): Date {
 }
 
 /** Net pay from Northfield Engineering, after tax and deductions (illustrative). */
-export const NET_PAY_USD = 6214.32;
-export const SAVINGS_TRANSFER_USD = 2000;
+export const NET_PAY_USD = BANK_ACTIVITY.netPayUsd;
+export const SAVINGS_TRANSFER_USD = BANK_ACTIVITY.savingsTransferUsd;
 
 /**
  * Sixty days of the bank's ledger for one account, ending the day before the demo's day one, the
@@ -114,32 +131,40 @@ export function ledger(calendar: Pick<DemoCalendar, "dayOne">, account: Account)
         entries.push({
           amountUsd: -SAVINGS_TRANSFER_USD,
           date: iso(date),
-          description: "Transfer to Reserve Savings ··7730",
+          description: `Transfer to Reserve Savings ··${ACCOUNTS[1].accountLast4}`,
         });
       }
       if (day === 1) {
         entries.push({
-          amountUsd: -1650,
+          amountUsd: -BANK_ACTIVITY.rentUsd,
           date: iso(date),
           description: "Rent · 208 Fenwick Street",
         });
       }
       if (day === 6) {
         entries.push({
-          amountUsd: -142.18,
+          amountUsd: -BANK_ACTIVITY.utilitiesUsd,
           date: iso(date),
           description: "Marlow Power and Water",
         });
       }
       if (day === 12) {
-        entries.push({ amountUsd: -415, date: iso(date), description: "Auto loan payment" });
+        entries.push({
+          amountUsd: -BANK_ACTIVITY.autoLoanUsd,
+          date: iso(date),
+          description: "Auto loan payment",
+        });
       }
       if (date.getUTCDay() === 6) {
-        entries.push({ amountUsd: -126.4, date: iso(date), description: "Larch Market groceries" });
+        entries.push({
+          amountUsd: -BANK_ACTIVITY.groceriesUsd,
+          date: iso(date),
+          description: "Larch Market groceries",
+        });
       }
       if (day === 20) {
         entries.push({
-          amountUsd: -280,
+          amountUsd: -BANK_ACTIVITY.cardPaymentUsd,
           date: iso(date),
           description: "Card payment · Alder Rewards card",
         });
@@ -149,11 +174,15 @@ export function ledger(calendar: Pick<DemoCalendar, "dayOne">, account: Account)
         entries.push({
           amountUsd: SAVINGS_TRANSFER_USD,
           date: iso(date),
-          description: "Transfer from Everyday Checking ··2291",
+          description: `Transfer from Everyday Checking ··${ACCOUNTS[0].accountLast4}`,
         });
       }
       if (day === 28) {
-        entries.push({ amountUsd: 141.6, date: iso(date), description: "Interest paid" });
+        entries.push({
+          amountUsd: BANK_ACTIVITY.interestUsd,
+          date: iso(date),
+          description: "Interest paid",
+        });
       }
     }
   }

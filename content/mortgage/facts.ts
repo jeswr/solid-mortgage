@@ -60,6 +60,21 @@ export const ACCOUNTS = [
   { accountLast4: "7730", balanceUsd: 96_250, providerName: "Alder Bank" },
 ] as const;
 
+/** The buyer wires cash to close from savings. The signed application snapshot stays as issued. */
+export const CLOSING_ACCOUNT = ACCOUNTS[1];
+
+/** Illustrative amounts for Alder's private statement before the application. */
+export const BANK_ACTIVITY = {
+  autoLoanUsd: 415,
+  cardPaymentUsd: 280,
+  groceriesUsd: 126.4,
+  interestUsd: 141.6,
+  netPayUsd: 6214.32,
+  rentUsd: 1650,
+  savingsTransferUsd: 2000,
+  utilitiesUsd: 142.18,
+} as const;
+
 /** Proposed terms only. The instruction exists only after Alex chooses autopay. */
 export const AUTOPAY = {
   account: ACCOUNTS[0],

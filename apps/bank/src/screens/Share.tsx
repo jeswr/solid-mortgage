@@ -7,7 +7,7 @@ import { ErrorNote, FigureTag, IssuedCard } from "../components.tsx";
 import { loadIssuances } from "../data.ts";
 import { org } from "../org.ts";
 import { usePodData, usePods } from "../pods.tsx";
-import { averageBalance, largeDeposits, ledger, money } from "../view.ts";
+import { averageBalance, bankDate, largeDeposits, ledger, money } from "../view.ts";
 import { ACCOUNT_LIST } from "./Accounts.tsx";
 
 /** Tour step 3: Alex asks Alder Bank for a signed account summary in the pod. */
@@ -39,7 +39,14 @@ export function Share() {
       </p>
 
       <section className="panel" aria-labelledby="signed-heading">
-        <h2 id="signed-heading">What we sign</h2>
+        <h2 id="signed-heading">
+          {summary ? `Balances as of ${bankDate(summary.asOf)}` : "What we sign"}
+        </h2>
+        {summary ? (
+          <p>
+            This signed summary stays as issued. <Link href="/">See your current balances</Link>.
+          </p>
+        ) : null}
         <table className="summary">
           <caption className="sr-only">Accounts in the summary</caption>
           <thead>
@@ -95,8 +102,8 @@ export function Share() {
       <section className="panel send" aria-labelledby="send-heading">
         <h2 id="send-heading">Send it to your data vault</h2>
         <p>
-          We ask your wallet for one place to write in your vault: your account balances. When you
-          approve, we can write there and nowhere else.
+          We ask your wallet for permission to send your account balances to your data vault. When
+          you approve, we can write there and nowhere else.
         </p>
         <button
           type="button"
