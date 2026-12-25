@@ -103,6 +103,7 @@ import {
   presentThresholdProofs,
   verifyPresentation,
 } from "./prequalification.js";
+import { requireProcessing } from "./processing.js";
 import { identityCredentialUrl } from "./seed.js";
 import { vcKit } from "./vc.js";
 import {
@@ -935,6 +936,7 @@ export const intendToProceed = async (world: World): Promise<void> => {
 
 /** Step 12. Four orders. Two providers need part of Alex's data and ask Alex for that part. */
 export const orderServices = async (world: World): Promise<void> => {
+  await requireProcessing(world, "order");
   const lender = world.fetchAs("lender");
   const requests: string[] = [];
   for (const service of ["appraisal", "title"] as const) {
@@ -1129,6 +1131,14 @@ export const bindInsurance = async (world: World): Promise<void> => {
 
 /** Step 16. Employment is re-verified by re-issue, and the underwriter clears the loan to close. */
 export const refreshEmploymentAndClear = async (world: World): Promise<void> => {
+  await requireProcessing(world, "decide");
+  const url = alexUrl(world, CREDENTIALS["employment-income"].path);
+  // A stale tab can still show an open condition after the applicant ends access.
+  const access = await world.fetchAs("lender")(url, { method: "HEAD" });
+  if (!access.ok)
+    throw new Error(
+      "Employment check on hold. Confirm permission with Alex or arrange another way to verify employment.",
+    );
   const request = await deliver(world, {
     from: "lender",
     kind: MORT.MessageKind_RefreshRequest,
@@ -1150,7 +1160,6 @@ export const refreshEmploymentAndClear = async (world: World): Promise<void> => 
     // Beside the first statement, not over it: underwriting relied on that one.
     "employment-income-reverified",
   );
-  const url = alexUrl(world, CREDENTIALS["employment-income"].path);
   const refreshed = new EmploymentIncomeCredential(
     url,
     await readDataset(world.fetchAs("lender"), url),

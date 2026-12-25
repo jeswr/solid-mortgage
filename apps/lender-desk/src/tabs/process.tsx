@@ -5,15 +5,8 @@
  * content README names; each panel shows what the pods returned.
  */
 import { DAY, FLOOD, TRANSCRIPTS } from "@mortgage/content/mortgage/facts";
-import {
-  announceServicingTransfer,
-  type DeniedRead,
-  deliverLoan,
-  orderServices,
-  pullCreditAndRunAus,
-  readBankDataAgain,
-  refreshEmploymentAndClear,
-} from "@mortgage/content/mortgage/journey";
+import { type DeniedRead, readBankDataAgain } from "@mortgage/content/mortgage/journey";
+import { beatsOf, playBeat } from "@mortgage/content/mortgage/steps";
 import { PodRequestError } from "@mortgage/content/mortgage/world";
 import { CreditScoreNotice, LoanTransferNotice, SCHEMA } from "@mortgage/data-model";
 import { podUrl } from "@mortgage/pod-runtime";
@@ -49,6 +42,11 @@ import {
 import { FiledNote } from "./file.tsx";
 import { issuerName } from "./names.ts";
 
+/** On a retry, finish the interrupted step without sending a second order or repeating a sale. */
+async function runStep(step: string) {
+  for (const beat of beatsOf(step)) await runOn(beat.day, (world) => playBeat(beat, world));
+}
+
 /** A notice Juniper wrote to Alex's vault, or its own file copy once the vault refuses. */
 const noticeOrFiled = <T,>(name: string, ctor: Parameters<typeof loadOrFiled<T>>[2]) =>
   loadOrFiled(podUrl("alex", `mortgage/juniper/${name}`), loanUrl(`records/${name}`), ctor, {
@@ -62,6 +60,9 @@ export function CreditTab() {
   const read = useRead(() => noticeOrFiled("score-notice", CreditScoreNotice));
   const notice = read?.loaded;
   const report = file.creditReport;
+  const median = isOk(report)
+    ? report.value.scores.map(({ score }) => score).sort((a, b) => a - b)[1]
+    : undefined;
   return (
     <>
       <Panel
@@ -90,7 +91,9 @@ export function CreditTab() {
             />
             <TableScroll label="Credit scores">
               <table className="grid">
-                <caption>Scores used (the lender uses the middle one)</caption>
+                <caption>
+                  Scores from three repositories · Juniper uses the median score of {median}
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col">Repository</th>
@@ -135,7 +138,7 @@ export function CreditTab() {
         gate={canPullCredit(file.state)}
         step="desk-credit-aus"
         run={async () => {
-          await runOn(DAY.application, pullCreditAndRunAus);
+          await runStep("desk-credit-aus");
           return "Report received from Quillon, score notice written to Alex's vault, findings received from Castellan.";
         }}
         onDone={file.reload}
@@ -158,6 +161,12 @@ function Pointers() {
   return (
     <Panel title="Records checked at source" aside={stateChip(file.pointerList)}>
       <NotLoaded loaded={file.pointerList} what="pointers" />
+      {file.pointers.length > 0 && (
+        <p className="dim">
+          Juniper recorded the signature and revocation status at the time of the check. Open the
+          record again for its current status.
+        </p>
+      )}
       {file.pointers.length > 0 && (
         <TableScroll label="Records checked at source">
           <table className="grid">
@@ -316,7 +325,7 @@ function Orders() {
 
 /** Record-keeping rules make a lender keep its file: said apart from the refusal, not under it. */
 const KEPT =
-  "Juniper keeps the loan file from closing day, as the law requires. What it can no longer do is look at Alex's accounts today.";
+  "Juniper keeps the loan file from closing day under its retention rules. Alex has stopped fresh reads of the bank record through this permission.";
 
 type Outcome =
   | { kind: "denied"; read: DeniedRead; records: readonly string[] }
@@ -371,7 +380,11 @@ function ReadAgain() {
       )}
       {outcome?.kind === "denied" && (
         <div className="kept" data-testid="kept-records">
-          <p>{KEPT}</p>
+          <p>
+            {file.state.mortgageRecorded === "ok"
+              ? KEPT
+              : "Juniper keeps the application and the records already on file. Ask Alex for fresh permission or agree on another way to verify any outstanding items."}
+          </p>
           <TableScroll label="Records Juniper keeps">
             <table className="grid">
               <caption>Records Juniper keeps in its own vault (read just now)</caption>
@@ -457,7 +470,7 @@ export function VerificationsTab() {
         gate={canOrderServices(file.state)}
         step="order-services"
         run={async () => {
-          await runOn(DAY.orders, orderServices);
+          await runStep("order-services");
           return "Appraisal and title ordered; each provider asked Alex for its part. Alex's two approvals were given for you here. Flood and transcripts ordered outside the vault.";
         }}
         onDone={file.reload}
@@ -486,13 +499,11 @@ export function ConditionsTab() {
     },
     {
       done: file.state.appraisalOrder === "delivered",
-      label: "Flood zone determined, and tax transcripts match the application",
+      label: "Flood and tax checks complete (assumed in this example)",
     },
     { done: file.state.titleOrder === "delivered", label: "Title commitment received" },
     {
-      done: file.pointers.some(
-        (pointer) => isOk(pointer) && lastSegment(pointer.url) === "evidence-of-insurance",
-      ),
+      done: file.state.insuranceChecked,
       label: "Evidence of homeowner's insurance, Juniper as mortgagee",
     },
     {
@@ -553,7 +564,7 @@ export function ConditionsTab() {
         gate={canRefreshAndClear(file.state)}
         step="refresh-clear"
         run={async () => {
-          await runOn(DAY.clearToClose, refreshEmploymentAndClear);
+          await runStep("refresh-clear");
           return "Ledgerly re-issued the employment credential and revoked the old one. Cleared to close.";
         }}
         onDone={file.reload}
@@ -576,7 +587,7 @@ function NoticeRow({
         {stateChip(notice?.loaded)}{" "}
         {notice !== undefined &&
           isOk(notice.loaded) &&
-          `effective ${day(notice.loaded.value.transferEffectiveDate)}`}
+          `issued ${day(notice.loaded.value.issued)} · effective ${day(notice.loaded.value.transferEffectiveDate)}`}
       </td>
     </tr>
   );
@@ -593,7 +604,7 @@ export function PostClosingTab() {
   const record = file.closingRecord;
   return (
     <>
-      <Panel title="Closing record (delivered to Castellan)" aside={stateChip(record)}>
+      <Panel title="Closing record for Castellan" aside={stateChip(record)}>
         <NotLoaded loaded={record} what="closing record" />
         {isOk(record) && (
           <Facts
@@ -640,8 +651,7 @@ export function PostClosingTab() {
         gate={canDeliverLoan(file.state)}
         step="deliver-loan"
         run={async () => {
-          await runOn(DAY.sale, deliverLoan);
-          await runOn(DAY.transferNotice, announceServicingTransfer);
+          await runStep("deliver-loan");
           return "Castellan purchased the loan. The notice of sale and the servicing transfer notice are in Alex's vault.";
         }}
         onDone={file.reload}

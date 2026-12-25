@@ -4,14 +4,16 @@
  * partners shared with it. Reloads when the pods change (a write, grant or revoke from any
  * tab or agent), never on reads, so a screen's own reads cannot loop.
  */
+import { checkedInsurance, orderState } from "@mortgage/content/mortgage/processing";
 import {
   ClosingRecord,
   CredentialPointer,
   CreditReport,
   DeliveredDocument,
   LoanApplication,
+  LoanEstimate,
+  LoanTransferNotice,
   RecordedInstrument,
-  SCHEMA,
   ServiceOrder,
   UnderwritingDecision,
 } from "@mortgage/data-model";
@@ -66,41 +68,46 @@ const EMPTY: LoanFile = {
 
 const FileContext = createContext<LoanFile>(EMPTY);
 
-const orderState = (order: Loaded<ServiceOrder>): FileState["creditOrder"] =>
-  isOk(order)
-    ? order.value.orderStatus === SCHEMA.OrderDelivered
-      ? "delivered"
-      : "processing"
-    : "none";
-
 async function readFile(): Promise<Omit<LoanFile, "loading" | "version" | "reload">> {
-  const [application, credit, appraisal, title, decision, closingRecord, pointerList] =
-    await Promise.all([
-      load(loanUrl("application"), LoanApplication),
-      load(loanUrl("orders/credit-report"), ServiceOrder),
-      load(loanUrl("orders/appraisal"), ServiceOrder),
-      load(loanUrl("orders/title"), ServiceOrder),
-      load(loanUrl("decision"), UnderwritingDecision),
-      load(loanUrl("closing-record"), ClosingRecord),
-      list(loanUrl("pointers/")),
-    ]);
+  const [
+    application,
+    credit,
+    appraisal,
+    title,
+    decision,
+    closingRecord,
+    pointerList,
+    estimate,
+    findings,
+  ] = await Promise.all([
+    load(loanUrl("application"), LoanApplication),
+    load(loanUrl("orders/credit-report"), ServiceOrder),
+    load(loanUrl("orders/appraisal"), ServiceOrder),
+    load(loanUrl("orders/title"), ServiceOrder),
+    load(loanUrl("decision"), UnderwritingDecision),
+    load(loanUrl("closing-record"), ClosingRecord),
+    list(loanUrl("pointers/")),
+    load(loanUrl("records/loan-estimate"), LoanEstimate),
+    // A credit order can arrive well before Castellan has shared and Juniper has filed findings.
+    load(loanUrl("records/underwriting-findings"), DeliveredDocument, SHARED.findings()),
+  ]);
   const pointers = isOk(pointerList)
     ? await Promise.all(pointerList.value.map((url) => load(url, CredentialPointer)))
     : [];
-  const delivered = orderState(credit) === "delivered";
-  const [creditReport, findings] = delivered
-    ? await Promise.all([
-        load(SHARED.creditReport(), CreditReport),
-        load(SHARED.findings(), DeliveredDocument),
-      ])
-    : [notYet(SHARED.creditReport()), notYet(SHARED.findings())];
+  const creditReport =
+    orderState(credit) === "delivered"
+      ? await load(SHARED.creditReport(), CreditReport)
+      : notYet(SHARED.creditReport());
   // The public register is read only once the loan is cleared to close (nothing to find earlier).
   const mortgageRecord = isOk(decision)
     ? await load(SHARED.mortgageRecord(), RecordedInstrument)
     : undefined;
-  const purchase = isOk(closingRecord)
-    ? await load(SHARED.purchase(), DeliveredDocument)
-    : notYet(SHARED.purchase());
+  const [purchase, transfer] = isOk(closingRecord)
+    ? await Promise.all([
+        load(loanUrl("records/purchase-confirmation"), DeliveredDocument, SHARED.purchase()),
+        load(loanUrl("records/servicing-transfer-notice"), LoanTransferNotice),
+      ])
+    : [notYet(SHARED.purchase()), notYet(loanUrl("records/servicing-transfer-notice"))];
   return {
     application,
     closingRecord,
@@ -118,7 +125,11 @@ async function readFile(): Promise<Omit<LoanFile, "loading" | "version" | "reloa
       closingRecord: closingRecord.state,
       creditOrder: orderState(credit),
       decision: decision.state,
-      findings: findings?.state ?? "missing",
+      findings: findings.state,
+      intentRecorded: isOk(estimate) && estimate.value.intentToProceedDate !== undefined,
+      insuranceChecked: pointers.some(checkedInsurance),
+      purchase: purchase.state,
+      transferNotice: transfer.state,
       mortgageRecorded: mortgageRecord?.state ?? "missing",
       titleOrder: orderState(title),
     },

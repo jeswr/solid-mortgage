@@ -1,0 +1,87 @@
+// AUTHORED-BY GPT-6.3 Astra
+import { expect, test } from "@playwright/test";
+import { beats, openHarness, read, UP_TO_APPLICATION } from "../../../test-support/e2e.ts";
+
+const loan = "loans/JHL-1001";
+const submitted = [...UP_TO_APPLICATION, "pull-credit-and-run-aus", "deliver-loan-estimate"];
+
+test("Juniper waits for recorded intent before it orders paid services", async ({
+  page,
+  context,
+}) => {
+  const harness = await openHarness(context);
+  await beats(harness, ...submitted);
+  await page.goto(`${loan}/verifications?tour=off`);
+  await expect(page.getByText("JHL-1001-CR")).toBeVisible();
+  const order = page.locator('[data-tour="desk-order-services"]');
+  await expect(order).toBeDisabled();
+  await expect(order).toHaveAccessibleDescription(/intent to proceed/i);
+  await beats(harness, "intend-to-proceed");
+  await expect(order).toBeEnabled();
+});
+
+test("the underwriter sees the next missing item until the file is complete", async ({
+  page,
+  context,
+}) => {
+  const harness = await openHarness(context);
+  await beats(harness, ...submitted, "intend-to-proceed", "order-services");
+  await page.goto(`${loan}/conditions?tour=off`);
+  const clear = page.locator('[data-tour="desk-refresh-clear"]');
+  await expect(page.getByText(/outside the 10-day rule/)).toBeVisible();
+  for (const [item, beat] of [
+    [/appraisal/i, "submit-appraisal"],
+    [/title/i, "issue-title-commitment"],
+    [/insurance/i, "bind-insurance"],
+  ] as const) {
+    await expect(clear).toBeDisabled();
+    await expect(clear).toHaveAccessibleDescription(item);
+    expect((await read(harness, "lender", `${loan}/decision`)).status).toBe(404);
+    await beats(harness, beat);
+  }
+  await expect(clear).toBeEnabled();
+});
+
+test("the desk distinguishes the score used and a historical check from current access", async ({
+  page,
+  context,
+}) => {
+  const harness = await openHarness(context);
+  await beats(harness, ...submitted, "revoke-juniper");
+  await page.goto(`${loan}/credit?tour=off`);
+  await expect(page.getByRole("table", { name: /median score.*742/i })).toBeVisible();
+  await page.goto(`${loan}/verifications?tour=off`);
+  await expect(page.getByText(/at the time of the check/i).first()).toBeVisible();
+  await page.locator('[data-tour="desk-read-again"]').click();
+  const kept = page.getByTestId("kept-records");
+  await expect(kept).toContainText("application");
+  await expect(kept).not.toContainText("from closing day");
+  await expect(kept).toContainText(/another way to verify/);
+});
+
+test("the sale and servicing notices show when sent and when effective", async ({
+  page,
+  context,
+}) => {
+  const harness = await openHarness(context);
+  await beats(
+    harness,
+    ...submitted,
+    "intend-to-proceed",
+    "order-services",
+    "submit-appraisal",
+    "issue-title-commitment",
+    "bind-insurance",
+    "refresh-employment-and-clear",
+    "deliver-closing-disclosure",
+    "acknowledge-closing-disclosure",
+    "sign-at-closing",
+    "record-with-county",
+    "deliver-loan",
+    "announce-servicing-transfer",
+  );
+  await page.goto(`${loan}/post-closing?tour=off`);
+  await expect(page.getByRole("row", { name: /Notice of servicing transfer/ })).toHaveText(
+    /issued \d{4}-\d\d-\d\d.*effective \d{4}-\d\d-\d\d/,
+  );
+});

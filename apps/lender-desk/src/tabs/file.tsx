@@ -226,7 +226,7 @@ export function AusTab() {
               ["Casefile", <Mono key="c">{findings.value.identifier ?? "—"}</Mono>],
               ["From", issuerName(findings.value.creatorIri)],
               ["Returned", <Mono key="r">{day(findings.value.issued)}</Mono>],
-              ["Held at", <Mono key="h">{podPath(findings.url)} (Castellan's vault)</Mono>],
+              ["Held at", <Mono key="h">{podPath(findings.url)} (Juniper's file)</Mono>],
             ]}
           />
           <p>{findings.value.description}</p>

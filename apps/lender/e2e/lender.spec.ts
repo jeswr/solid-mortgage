@@ -131,6 +131,7 @@ test("apply, submit, intend to proceed and acknowledge the Closing Disclosure", 
     expect(body).not.toContain("900004417");
   }
 
+  await runBeats(helperPage, ["pull-credit-and-run-aus"]);
   // Step 11: opening the screen delivers the Loan Estimate; the button records intent.
   await open(page, "disclosures");
   const intent = page.locator('[data-tour="lender-intent-to-proceed"]');
@@ -150,7 +151,13 @@ test("apply, submit, intend to proceed and acknowledge the Closing Disclosure", 
   );
 
   // Step 17 needs a loan cleared to close (the Loan Desk's step 16), set up here.
-  await runBeats(helperPage, ["refresh-employment-and-clear"]);
+  await runBeats(helperPage, [
+    "order-services",
+    "submit-appraisal",
+    "issue-title-commitment",
+    "bind-insurance",
+    "refresh-employment-and-clear",
+  ]);
   await open(page, "disclosures");
   const received = page.locator('[data-tour="lender-cd-received"]');
   await expect(received).toBeEnabled();
