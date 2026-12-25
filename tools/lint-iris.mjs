@@ -96,7 +96,21 @@ function shouldSkip(iri) {
 // coding system identifiers (http://loinc.org, http://snomed.info/sct) are canonical
 // identifiers that are not required to dereference, so they are not checked.
 const ANYURI_LITERAL =
-  /"(?:[^"\\\n]|\\.)*"\^\^(?:xsd:anyURI|<http:\/\/www\.w3\.org\/2001\/XMLSchema#anyURI>)/g;
+  /"((?:[^"\\\n]|\\.)*)"\^\^(?:xsd:anyURI|<http:\/\/www\.w3\.org\/2001\/XMLSchema#anyURI>)/g;
+
+// Concord repeats a linked field's allowed values in quotes in sh:description.
+// Only remove exact copies of typed values there. IRIs elsewhere still count.
+function withoutUriValues(source) {
+  const values = new Set();
+  const text = source.replace(ANYURI_LITERAL, (_, value) => {
+    values.add(value);
+    return '""';
+  });
+  if (!values.size) return text;
+  return text.replace(/sh:description\s+"(?:[^"\\\n]|\\.)*"/g, (description) =>
+    description.replace(/“([^”]+)”/g, (quoted, value) => (values.has(value) ? "" : quoted)),
+  );
+}
 
 const RELEASE_FILES = new Set(["vocab/mort.ttl", "vocab/mort.shacl.ttl"]);
 const PREFIX = /^\s*@prefix\s+[\w-]*:\s*<([^>]+)>/gm;
@@ -149,7 +163,7 @@ export async function trackedIris() {
 
 export function extractIris(source) {
   const iris = new Set();
-  const text = source.replace(ANYURI_LITERAL, '""');
+  const text = withoutUriValues(source);
   for (const match of text.matchAll(/https?:\/\/[^\s"'<>)\]}\\,;`]+/g)) {
     const term = match[0].replace(/[.>;,)`]+$/, "").split("#")[0];
     const iri = DEFINED_BY.get(term) ?? term;
