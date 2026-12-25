@@ -747,8 +747,8 @@ export const SINGLE_ORDER = [
   "medication-handover",
 ] as const;
 export const JOURNEY_ORDER = [
-  "small-dollar-lending",
   "business-kyb",
+  "small-dollar-lending",
   "small-business-loan",
 ] as const;
 

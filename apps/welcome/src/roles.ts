@@ -38,12 +38,12 @@ export const ROLES: readonly Role[] = [
         part: "take the application, order the services, disclose, close and sell the loan.",
       },
       {
-        demo: "small-dollar-lending",
-        part: "quote from a proof, then decide on the score alone or with cash flow.",
-      },
-      {
         demo: "business-kyb",
         part: "run due diligence on a company and hear when its owners change.",
+      },
+      {
+        demo: "small-dollar-lending",
+        part: "quote from a proof, then decide on the score alone or with cash flow.",
       },
       {
         demo: "small-business-loan",
@@ -91,11 +91,11 @@ export const ROLES: readonly Role[] = [
         demo: "business-kyb",
         part: "as the business register, sign who a company is and who owns it.",
       },
-      { demo: "small-business-loan", part: "as the revenue department, sign a tax clearance." },
       {
         demo: "mortgage",
         part: "record the deed. The land register stays public and outside the vault.",
       },
+      { demo: "small-business-loan", part: "as the revenue department, sign a tax clearance." },
     ],
   },
 ];

@@ -17,6 +17,7 @@ import {
   DEMOS,
   demoById,
   demosOfScale,
+  nextDemo,
   shortLength,
   tourLength,
   tourMinutes,
@@ -275,6 +276,19 @@ describe("the demo list", () => {
 });
 
 describe("the demo finder", () => {
+  it("keeps the two independent Northwind examples apart in every suggested sequence", () => {
+    const lists = [
+      demosOfScale("journey").map((demo) => demo.id),
+      ...ROLES.map((role) => demosFor(role).map(({ demo }) => demo.id)),
+      ...DEMOS.map((demo) => [demo.id, nextDemo(demo)?.id]),
+    ];
+    for (const list of lists) {
+      const kyb = list.indexOf("business-kyb");
+      const loan = list.indexOf("small-business-loan");
+      if (kyb !== -1 && loan !== -1) expect(Math.abs(loan - kyb), list.join(", ")).toBeGreaterThan(1);
+    }
+  });
+
   it("covers every demo, and starts each kind of visitor with a short one", () => {
     expect(ROLES.map((role) => role.id)).toEqual(["bank", "insurer", "health", "government"]);
     const listed = new Set(ROLES.flatMap((role) => role.demos.map(({ demo }) => demo)));
