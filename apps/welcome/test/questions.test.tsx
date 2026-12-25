@@ -47,6 +47,17 @@ afterEach(() => {
 });
 
 describe("the answers", () => {
+  it("distinguishes ownership certification from quarterly loan conditions and overlapping access", () => {
+    const loan = JOB_QUESTIONS["small-business-loan"];
+    const ownership = loan?.find((item) => item.id === "ownership-certification");
+    expect(ownership?.answer).toMatch(/first account.*certif/i);
+    expect(ownership?.sources?.some(({ href }) => href.includes("fincen.gov"))).toBe(true);
+    const early = loan?.find((item) => item.id === "ends-early");
+    expect(early?.answer).toMatch(/loan agreement.*quarter/i);
+    expect(early?.answer).toMatch(/30-day application/i);
+    expect(early?.answer).not.toMatch(/next read is refused/i);
+  });
+
   it("are one to three short sentences", () => {
     for (const { answer, id } of ALL) {
       expect(answer.split(/\s+/).length, id).toBeLessThanOrEqual(52);

@@ -458,7 +458,7 @@ export const DEMOS: readonly Demo[] = [
     title: "Business KYB with an LEI",
     videoTitle: "Know your business, once",
     today:
-      "Each bank collects the same formation papers, ownership form and owner IDs, and an ownership change often surfaces only at the next review.",
+      "A company can face the same questions at two banks. A change of ownership may go unnoticed until the next review.",
     here: "The business register signs the facts once. Two banks check them in the company's data vault, both see the change, and each keeps the file it must.",
     youAre:
       "the company's signatory, the register's analyst, one bank's analyst and another's credit officer",
@@ -468,7 +468,7 @@ export const DEMOS: readonly Demo[] = [
     parties: ["Business", "Business register (LEI issuer)", "Banks"],
     framing: {
       label: "Background",
-      text: "Know your business (KYB) is the check a bank runs before it serves a company: who the company is, who may act for it, and who owns 25% or more. Here the register signs those facts once, into the company's own data vault (a Solid pod acting as a vault). Each bank reads them there, checks the signatures, does its own due diligence, and keeps the signed records it relied on, as it must. The vault belongs to the company. Its signatory, Jordan Blake, manages it through a data vault provider, as a finance team would manage a bank account.",
+      text: "Know your business (KYB) includes checking who controls a company and who owns at least 25%. Jordan Blake manages Northwind's data vault, a Solid pod. In this demo a fictional register signs the ownership record. Both banks can see a change. Northwind still has to certify the details and the banks still have to verify the people's identities.",
     },
     durationSeconds: 121,
     status: "live",
@@ -606,7 +606,7 @@ export const DEMOS: readonly Demo[] = [
     title: "Small business loan",
     videoTitle: "A business loan from live data",
     today:
-      "The lender asks for a year of bank statements, then a compliance certificate from the borrower every quarter.",
+      "A lender may ask for a year of statements. Some loan agreements also call for a signed report each quarter.",
     here: "The bank keeps the company's cash flow up to date in its data vault. The lender decides from it, then checks it each quarter until the loan is repaid.",
     youAre: "the company's signatory and the lender's credit officer",
     steps: 9,
@@ -615,7 +615,7 @@ export const DEMOS: readonly Demo[] = [
     parties: ["Business", "Bank", "Tax authority", "Business lender"],
     framing: {
       label: "Background",
-      text: "Northwind Logistics also appears in the business KYB demo, but this one starts from its own fresh records: the business register's signed identity and ownership records are already in the company's data vault (a Solid pod acting as a vault). The vault belongs to the company, not to an employee: its signatory manages it through a data vault provider, and could hand that role to a finance team, an accountant or the company's own server. Its bank keeps twelve months of cash flow up to date there. A lender may read it for 30 days to decide on a loan, then each quarter until the loan is repaid.",
+      text: "Northwind Logistics starts with fresh identity and ownership records in its own data vault, a Solid pod. Jordan Blake lets the lender read four records for 30 days to decide on a loan. A separate permission lets the lender check cash flow each quarter. The certificate mentioned in the video reports the loan's financial conditions. The demo leaves out Northwind's separate certification of its beneficial owners.",
     },
     durationSeconds: 109,
     status: "live",

@@ -390,6 +390,10 @@ function DealSheet({ sheet }: { sheet: Assessment }) {
             </dd>
           </dl>
           <p className="muted small">
+            The register signed the ownership record. Northwind's certification of its beneficial
+            owners and our checks of their identities are separate steps outside this demo.
+          </p>
+          <p className="muted small">
             Credit reports and truck valuations are not part of this demo.
           </p>
         </section>
@@ -729,12 +733,9 @@ function MonthsTested({ rows }: { rows: readonly MonthlyCashFlowInit[] }) {
   );
 }
 
-/**
- * What the (fictional) loan agreement says when the lender cannot read the record. A late
- * certificate is a default only once the time the agreement allows to put it right has passed.
- */
+/** The alternative in this loan agreement covers the two financial conditions. */
 const CERTIFICATE =
-  "Under the loan agreement, Northwind must now send us a signed compliance certificate each quarter. If one is late and is not put right in the time the agreement allows, that is a default.";
+  "Under this loan agreement, Northwind sends us a signed compliance certificate each quarter instead. It shows cash flow coverage and average balance.";
 
 /** Step 7: `loan/covenants`. */
 export function LoanCovenants() {

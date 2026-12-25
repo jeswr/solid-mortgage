@@ -143,6 +143,8 @@ test("a declined request shares nothing, and withdrawing with the loan open says
   await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText(
     `to ${dateOfDay(DAY.apply + 30)}`,
   );
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText("this loan agreement");
+  await expect(page.getByTestId("wallet-loan-withdrawn")).not.toContainText("default");
   await checkPage(page);
 
   // The lender used to say Northwind "has not let us read its cash flow each quarter".
@@ -150,5 +152,7 @@ test("a declined request shares nothing, and withdrawing with the loan open says
   const ended = page.getByTestId("lender-monitoring-ended");
   await expect(ended).toContainText("Northwind withdrew our access on Jan", { timeout: 60_000 });
   await expect(ended).toContainText("signed compliance certificate each quarter");
+  await expect(ended).toContainText("cash flow");
+  await expect(ended).not.toContainText("default");
   await checkPage(page);
 });

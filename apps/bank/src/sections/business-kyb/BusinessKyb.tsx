@@ -147,8 +147,8 @@ function RecordCard({ file }: { file: BankFile & { record: CddDecisionRecord } }
       {record.decision === "pending-review" ? (
         <p data-testid="bank-cdd-waiting">
           The account opens once {possessives(people(record))} own identities are verified
-          {file.review === undefined ? "" : ", and those of anyone new in the later review"} (not
-          shown here).
+          {file.review === undefined ? "" : ", and those of anyone new in the later review"} and
+          Northwind certifies the ownership details. Neither step is shown here.
         </p>
       ) : null}
       <dl className="kyb-dl">

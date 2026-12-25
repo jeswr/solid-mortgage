@@ -47,6 +47,16 @@ const CIP_RULE: Source = {
   href: "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1020/subpart-B/section-1020.220",
   label: "31 CFR 1020.220, customer identification programs for banks",
 };
+const OWNERSHIP_SOURCES: readonly Source[] = [
+  {
+    href: "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1010/subpart-B/section-1010.230",
+    label: "31 CFR 1010.230, identifying and verifying beneficial owners",
+  },
+  {
+    href: "https://www.fincen.gov/resources/statutes-and-regulations/cdd-rule-faqs",
+    label: "FinCEN guidance on first accounts, repeat checks and changes of ownership",
+  },
+];
 
 export const BOSS_QUESTIONS: readonly BossQuestion[] = [
   {
@@ -446,7 +456,8 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "registers-sign",
       question: "Do registers really sign who owns a company?",
       answer:
-        "Not usually; that is this demo's assumption. Today the customer generally certifies its own owners to each bank.",
+        "That's an assumption in this demo. The person opening Northwind's first account at each bank certifies the ownership details. The same bank can skip repeat checks unless new facts cast doubt on its records or its risk review calls for one.",
+      sources: OWNERSHIP_SOURCES,
       see: {
         app: "registry",
         demo: "business-kyb",
@@ -459,7 +470,7 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "hear-of-change",
       question: "How do we hear that an owner has changed?",
       answer:
-        "The register signs a new record, and both banks read it into their files without asking Northwind. That works only while the company still lets you read.",
+        "While Northwind allows access, both banks can read the register's update. Dana now owns 30%, so Northwind still needs to certify her details and each bank must verify her identity.",
       see: {
         app: "business-lender",
         demo: "business-kyb",
@@ -518,10 +529,17 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "small-business-loan": [
     {
+      id: "ownership-certification",
+      question: "Does the register's signature cover beneficial ownership checks?",
+      answer:
+        "No. The person opening Northwind's first account at this bank must certify the ownership details to the best of their knowledge, and the bank must verify the owners' identities. The demo leaves both steps out.",
+      sources: OWNERSHIP_SOURCES,
+    },
+    {
       id: "ends-early",
       question: "What if the borrower ends our access before the loan is repaid?",
       answer:
-        "You can try it at step 7: withdraw the quarterly read in Northwind's vault. Your next read is refused, and in this story the loan agreement then asks Northwind for a signed certificate each quarter. A real agreement would have to say so.",
+        "Under this loan agreement, Northwind can send a signed report on the two financial conditions each quarter instead. Withdrawing the quarterly permission leaves any remaining 30-day application access in place. A real loan's reporting requirements depend on its terms.",
     },
     {
       id: "from-the-bank",

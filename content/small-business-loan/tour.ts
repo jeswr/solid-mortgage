@@ -126,7 +126,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "loan/requests",
     realWorld: {
-      rule: "Due diligence already done for the bank account is normally collected again by each lender.",
+      rule: "At Northwind's first account with this bank, its representative must certify the beneficial ownership details. The register's signature alone cannot do that (31 CFR 1010.230).",
       stage: "Loan application",
     },
     title: "Northwind applies to Brackenridge",
@@ -209,7 +209,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "loan/requests",
     realWorld: {
-      rule: "Covenants are usually reported each quarter on a compliance certificate the borrower prepares.",
+      rule: "This loan agreement gives Northwind a choice. It can allow a quarterly cash flow check or send a signed compliance certificate each quarter.",
       stage: "Loan servicing",
     },
     title: "A quarterly check, while the loan runs",
@@ -235,12 +235,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "pod read", label: "Quarterly read" },
         { kind: "grant", label: "30-day access ended" },
       ],
-      headline: "The covenant test is a read, not a certificate",
+      headline: "The lender checks coverage and balance from the bank record",
     },
     mode: "interactive",
     path: "loan/covenants",
     realWorld: {
-      rule: "Missing a quarterly certificate can itself be a default under the loan agreement.",
+      rule: "The quarterly check covers cash flow and account balance. The loan agreement sets the reporting terms and what happens if a report is late.",
       stage: "Loan servicing",
     },
     title: "One quarter on: the covenant check",

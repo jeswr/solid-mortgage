@@ -200,8 +200,9 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
     // check the account still waits for.
     evidence: [{ kind: "write", path: "/kyb/identities/", pod: "bank" }],
     id: "verify-people",
-    obligation: "Verify the identity of each of those people (not shown in this demo)",
-    rule: "31 CFR 1010.230(b)(2)",
+    obligation:
+      "Obtain the company's certification and verify each person's identity (neither shown)",
+    rule: "31 CFR 1010.230(b)(1)–(2)",
     source: CDD_RULE,
   },
   {

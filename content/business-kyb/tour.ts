@@ -65,7 +65,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "summary",
     path: "kyb",
     realWorld: {
-      rule: "Today each bank collects formation papers, an ownership form and IDs for every owner, separately.",
+      rule: "For a company like Northwind, each bank checks the people who own at least 25% and one person who controls the company.",
       stage: STAGE,
     },
     title: "A company about to open a bank account",
@@ -139,7 +139,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "ownership",
     realWorld: {
-      rule: "Today customers usually certify their own owners to each bank. A register that signs them is this demo's assumption.",
+      rule: "At the company's first account with each bank, the person opening it certifies the ownership details. The register's signature is extra evidence in this demo.",
       stage: STAGE,
     },
     title: "The register records who owns Northwind",
@@ -166,7 +166,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "kyb/requests",
     realWorld: {
-      rule: "Account opening normally means uploading the same documents again for each bank.",
+      rule: "Under FinCEN's relief, the same bank can skip repeat checks on a later account unless it has reason to doubt its records or its risk review calls for a check.",
       stage: STAGE,
     },
     title: "Approve Alder Bank's request",
@@ -289,7 +289,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "business-lender",
-    body: "You are Tomas Whitfield, Brackenridge's credit officer, and your file is already current. Dana Reyes now holds 30%, so you must identify her before you lend. Alder Bank read the same record and must identify her too. Nobody sent a form.",
+    body: "You are Tomas Whitfield at Brackenridge. Dana Reyes now owns 30%. Both banks saw the change without waiting for a form. Northwind still needs to certify Dana's details and each bank needs to verify her identity.",
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
     done: { event: read("northwind", "/credentials/beneficial-ownership", "business-lender") },
@@ -306,7 +306,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "summary",
     path: "deal",
     realWorld: {
-      rule: "Under FinCEN's February 2026 order, facts that call the ownership on file into question mean identifying owners again.",
+      rule: "A sale changes who qualifies as a beneficial owner here. The company must certify the new owner's details and the bank must verify her identity.",
       stage: "Ongoing monitoring",
     },
     title: "Both banks find a new owner",

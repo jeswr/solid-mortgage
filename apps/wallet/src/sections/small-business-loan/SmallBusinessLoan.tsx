@@ -189,7 +189,7 @@ export function LoanHome() {
 /** What Brackenridge does when Northwind says no. */
 const WITHOUT: Record<"S2" | "S3", string> = {
   S2: "It asks for bank statements and documents instead, or does not lend.",
-  S3: "Under the loan agreement, Northwind sends a signed compliance certificate each quarter instead.",
+  S3: "Under this loan agreement, Northwind sends a signed compliance certificate each quarter instead.",
 };
 
 /** Steps 3 and 6: Brackenridge's requests (`loan/requests`). */
@@ -275,7 +275,7 @@ export function LoanRequests() {
                 {code === "S3" ? (
                   <div className="field">
                     <dt>If you say no</dt>
-                    <dd>You send a signed compliance certificate each quarter instead.</dd>
+                    <dd>{WITHOUT.S3}</dd>
                   </div>
                 ) : null}
               </dl>
@@ -388,9 +388,7 @@ export function LoanSharing() {
             </dl>
             {code === "S3" && record?.state === "active" && !repaid ? (
               <p className="small" data-testid="wallet-loan-open">
-                <strong>The loan is still open.</strong> You can withdraw at any time. The loan
-                agreement then has Northwind send a signed compliance certificate each quarter
-                instead.
+                <strong>The loan is still open.</strong> You can withdraw at any time. {WITHOUT.S3}
               </p>
             ) : null}
             {code === "S3" && record?.state === "active" ? (
@@ -420,10 +418,8 @@ export function LoanSharing() {
                   {state.done.status === 200
                     ? `Its 30-day access for the application still runs, to ${endsOn(LOAN_GRANTS.S2.validDays ?? 0)}. `
                     : "Its next read, just now, was refused by the vault. "}
-                  The loan is still open, so Northwind now sends Brackenridge a signed compliance
-                  certificate each quarter. A certificate that does not arrive in time can be a
-                  default. Changed your mind? <Link href="/loan/requests">See its new request</Link>
-                  .
+                  {WITHOUT.S3} Changed your mind?{" "}
+                  <Link href="/loan/requests">See its new request</Link>.
                 </p>
               </div>
             ) : null}
