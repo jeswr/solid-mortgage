@@ -50,6 +50,14 @@ describe("the connection, from what the pods answered", () => {
     expect(connection(logOf("/consents/g8-given", "/consents/g8-expired"))).toBe("ended");
   });
 
+  it("honors the latest answer after a withdrawal and a fresh yes", () => {
+    const given = "/consents/g8-given";
+    const stop = "/consents/g8-withdrawn";
+    const writes = [given, "/mortgage/servicing/transfer-notice", stop, given];
+    expect(connection(logOf(...writes))).toBe("connected");
+    expect(connection(logOf(...writes, stop))).toBe("ended");
+  });
+
   it("reads only while G8 is active", () => {
     expect(["approved", "connected"].every((state) => canRead(state as never))).toBe(true);
     expect(["ready", "requested", "ended"].some((state) => canRead(state as never))).toBe(false);

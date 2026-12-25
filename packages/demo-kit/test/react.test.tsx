@@ -121,6 +121,14 @@ describe("small helpers", () => {
     expect(readFailure(new Error("boom"))).toEqual({ message: "boom", phase: "failed" });
   });
 
+  it("orders resources by their latest successful write, including repeat consent", () => {
+    let log = foldEntry(EMPTY_LOG, entry("alex", "/given"));
+    log = foldEntry(log, entry("alex", "/withdrawn"));
+    log = foldEntry(log, entry("alex", "/given"));
+    log = foldEntry(log, entry("alex", "/withdrawn", "write", 403));
+    expect([...log.written]).toEqual(["alex:/withdrawn", "alex:/given"]);
+  });
+
   it("folds successful writes and deletes, ignoring reads and failures", () => {
     let log = foldEntry(EMPTY_LOG, entry("alex", "/a?x=1"));
     log = foldEntry(log, entry("alex", "/b/c"));

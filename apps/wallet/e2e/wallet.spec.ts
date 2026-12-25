@@ -840,6 +840,73 @@ test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Jun
   await expect(page.locator("article.grant:has(#grant-G8)")).toContainText("Active");
 });
 
+test("reviewing a withdrawal stays private until Alex chooses to share again", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await harness.beats([...UP_TO_SERVICING, "connect-servicer"]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("sharing?tour=mortgage&step=revoke-juniper");
+  const juniper = page.getByRole("article", { name: "Juniper Home Loans" });
+  const review = page.getByRole("region", { name: "Review sharing again" });
+  const status = () => harness.status("lender", "alex", "credentials/assets");
+  await juniper.getByRole("button", { name: "Revoke", exact: true }).click();
+  const notice = page.getByRole("status").filter({ hasText: "Access withdrawn" });
+  await expect(notice).toBeVisible();
+  expect(await status()).toBe(403);
+  const back = notice.getByRole("button", { name: "Review sharing again" });
+  await expect(back).toBeInViewport({ timeout: 3000 });
+  await back.click();
+  await expect(review).toContainText("Castellan Housing Finance");
+  await expect(review).toContainText("Credit check");
+  await expect(review.locator("[data-tour]")).toHaveCount(0);
+  await expectAxeClean(page);
+  await expectNoSideScroll(page);
+  expect(await status()).toBe(403);
+  await review.getByRole("button", { name: "Keep access off" }).click();
+  await expect(review).toHaveCount(0);
+  await page.reload();
+  expect(await status()).toBe(403);
+  await expect(
+    page
+      .locator("article.grant:has(#grant-G2)")
+      .getByRole("button", { name: "Review sharing again" }),
+  ).toHaveCount(0);
+  await juniper.getByRole("button", { name: "Review sharing again" }).click();
+  await review.getByRole("button", { name: "Yes, share again" }).click();
+  await expect(review).toHaveCount(0);
+  await expect(juniper).toContainText("Active");
+  await expect.poll(status).toBe(200);
+  expect(await harness.status("aus", "alex", "credentials/assets")).toBe(200);
+  await expect(page.getByRole("status").filter({ hasText: "Sharing restored" })).toBeVisible();
+  await juniper.getByRole("button", { name: "Revoke", exact: true }).click();
+  await expect.poll(status).toBe(403);
+  await expect.poll(() => harness.status("aus", "alex", "credentials/assets")).toBe(403);
+  expect(await harness.status("alex", "alex", "banking/payment-mandate")).toBe(404);
+});
+
+test("a withdrawn delivery permission cannot be restored beyond its original term", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await harness.beats(["share-assets"]);
+  await page.goto("sharing?tour=mortgage&step=bank-share");
+  const grant = page.locator("article.grant:has(#grant-G2)");
+  await grant.getByRole("button", { name: "Revoke" }).click();
+  await expect(grant).toContainText("Withdrawn");
+  const access = () => harness.status("bank", "alex", "credentials/assets", "PUT");
+  expect(await access()).toBe(403);
+  await page.goto("sharing?tour=mortgage&step=appraisal-report");
+  await grant.getByRole("button", { name: "Review sharing again" }).click();
+  const review = page.getByRole("region", { name: "Review sharing again" });
+  await expect(review).toContainText("The original permission can no longer be used");
+  await expect(review.getByRole("button", { name: "Yes, share again" })).toHaveCount(0);
+  await review.getByRole("button", { name: "Back to Sharing" }).click();
+  expect(await access()).toBe(403);
+});
+
 test("holders: one wallet shows Alex's, Maya's, Rosa's and Northwind's pods, each as its holder", async ({
   context,
   page,

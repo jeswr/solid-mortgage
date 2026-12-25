@@ -22,7 +22,7 @@ import {
   safeReturnUrl,
   usd,
 } from "../explain.ts";
-import { holderRoot, type RequestItem, readRequests } from "../pod-data.ts";
+import { holderRoot, type RequestItem, readRequests, readWithdrawal } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
 import { continueTour, currentStepId, useTourStep } from "../tour-link.ts";
 
@@ -210,12 +210,14 @@ const READING_MS = 2500;
 
 type Outcome = { kind: "approved" | "declined"; who: string; code: string };
 
-function ConsentCard({
+export function ConsentCard({
   item,
+  reconsider = false,
   tourTarget,
   onOutcome,
 }: {
   item: RequestItem;
+  reconsider?: boolean;
   tourTarget: string | undefined;
   onOutcome: (outcome: Outcome) => void;
 }) {
@@ -237,7 +239,7 @@ function ConsentCard({
     // A real decline cancels the cursor's pending yes. Leaving the step cancels it too.
     clearTimeout(pending.current);
     if (byTour) {
-      if (wasDeclined(request.grantCode)) return;
+      if (reconsider || wasDeclined(request.grantCode)) return;
       const step = currentStepId();
       setBusy("reading");
       pending.current = setTimeout(() => {
@@ -249,9 +251,16 @@ function ConsentCard({
     setBusy(kind);
     setError(undefined);
     try {
-      if (kind === "approve") await run((world) => approveRequest(world, item.url));
-      // Declining shares nothing: the request leaves the inbox and no grant is written.
-      else await run((world) => remove(world.fetchAs(world.holder), item.url));
+      if (kind === "approve") {
+        await run(async (world) => {
+          if (reconsider && !(await readWithdrawal(world, item.url)))
+            throw new Error("This permission is no longer available. Check Sharing.");
+          await approveRequest(world, item.url);
+        });
+      } else if (!reconsider) {
+        // Keep the earlier answered request on file if Alex leaves access off.
+        await run((world) => remove(world.fetchAs(world.holder), item.url));
+      }
       onOutcome({
         code: request.grantCode,
         kind: kind === "approve" ? "approved" : "declined",
@@ -330,7 +339,7 @@ function ConsentCard({
         you give.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
-      {item.answered ? (
+      {item.answered && !reconsider ? (
         <p className="answered">
           <Icon name="check" /> Already answered. See <Link href="/sharing">Sharing</Link>.
         </p>
@@ -356,7 +365,7 @@ function ConsentCard({
             disabled={busy === "approve" || busy === "decline"}
             onClick={() => act("decline")}
           >
-            {busy === "decline" ? "Declining…" : "Decline"}
+            {reconsider ? "Keep access off" : busy === "decline" ? "Declining…" : "Decline"}
           </button>
           {limited ? (
             // A full navigation: the one-time screen mounts its own demo's tour.
@@ -380,7 +389,9 @@ function ConsentCard({
                 ? "Approving soon…"
                 : busy === "approve"
                   ? "Approving…"
-                  : "Approve"}
+                  : reconsider
+                    ? "Yes, share again"
+                    : "Approve"}
             </button>
           )}
         </div>

@@ -177,6 +177,23 @@ test("step 21: Connect asks, the wallet approves, Marigold delivers and reads un
   await injectHarness(page);
   expect(await mandateStatus()).toBe(404);
   expect((await readAs(page, "alex", "profile/contact", "servicer")).status).toBe(403);
+
+  // Restoring the original permission does not restore a canceled payment instruction.
+  await page
+    .getByRole("article", { name: /Marigold/ })
+    .getByRole("button", { name: "Review sharing again" })
+    .click();
+  const review = page.getByRole("region", { name: "Review sharing again" });
+  await expect(review).toContainText("Autopay is a separate choice");
+  await review.getByRole("button", { name: "Yes, share again" }).click();
+  await expect(payments.getByText("Autopay is off", { exact: true })).toBeVisible();
+  await expect
+    .poll(async () => (await readAs(page, "alex", "profile/contact", "servicer")).status)
+    .toBe(200);
+  expect(await mandateStatus()).toBe(404);
+  await page.goto("./account");
+  await expect(page.getByRole("heading", { name: "Where we reach you" })).toBeVisible();
+  await expect(page.getByText("Autopay is off", { exact: true })).toBeVisible();
 });
 
 test("Marigold asked for three things: reading income is refused", async ({ page }) => {

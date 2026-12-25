@@ -559,7 +559,7 @@ export function createUseRunAction(failureText: (error: unknown) => string) {
 
 /** Successful writes and deletes from the runtime's event log, folded in log order. */
 export interface PodLog {
-  /** `<pod>:<path>` of every resource that exists after the logged writes. */
+  /** `<pod>:<path>` of every existing resource, in order of last successful write. */
   readonly written: ReadonlySet<string>;
   /** Grows with every entry, so React sees a change. */
   readonly size: number;
@@ -574,8 +574,9 @@ export function foldEntry(log: PodLog, entry: LensEntry): PodLog {
   if (entry.source !== "pod" || entry.status < 200 || entry.status > 299) return log;
   if (entry.kind !== "write" && entry.kind !== "delete") return log;
   const written = new Set(log.written);
-  if (entry.kind === "write") written.add(keyOf(entry.pod, entry.path));
-  else written.delete(keyOf(entry.pod, entry.path));
+  const key = keyOf(entry.pod, entry.path);
+  written.delete(key);
+  if (entry.kind === "write") written.add(key);
   return { size: log.size + 1, written };
 }
 

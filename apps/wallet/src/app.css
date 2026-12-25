@@ -820,6 +820,11 @@ code {
   }
 }
 
+.withdrawn .button {
+  display: block;
+  margin-top: 10px;
+}
+
 /* What just ended, at the top of Sharing. */
 .withdrawn {
   display: flex;

@@ -11,7 +11,13 @@
  */
 
 import { AUTOPAY } from "@mortgage/content/mortgage/facts";
-import { type GrantRecord, grantRecords, membersOf } from "@mortgage/content/mortgage/grants";
+import {
+  GRANT_END_EVIDENCE,
+  type GrantRecord,
+  grantRecords,
+  isLimitedUse,
+  membersOf,
+} from "@mortgage/content/mortgage/grants";
 import type { CredentialName } from "@mortgage/content/mortgage/journey";
 import { MORTGAGE_HOLDER } from "@mortgage/content/mortgage/mount";
 import { PodRequestError, podUrl, readDataset, webid } from "@mortgage/content/mortgage/world";
@@ -375,6 +381,25 @@ export async function readRequest(world: World, url: string): Promise<RequestIte
 }
 
 // --- Sharing and activity ----------------------------------------------------------------------
+
+/** Only the original, still-current terms of a withdrawn request can be reconsidered. */
+export async function readWithdrawal(world: World, url: string): Promise<RequestItem | null> {
+  const item = await readRequest(world, url);
+  if (!item.answered || isLimitedUse(item.request)) return null;
+  const record = (await grantRecords(world)).find((grant) => grant.agreement.sourceIri === url);
+  if (record?.state !== "revoked" || record.code !== item.request.grantCode) return null;
+  for (const { end } of item.request.permissions) {
+    if (!end) continue;
+    if ("until" in end) {
+      if (end.until <= world.calendar.clock(world.day)) return null;
+    } else {
+      const path = GRANT_END_EVIDENCE[end.event];
+      if (path && (await fetcher(world)(holderUrl(world, path), { method: "HEAD" })).status !== 404)
+        return null;
+    }
+  }
+  return item;
+}
 
 /** Access to a payment instruction is distinct from the existence of that instruction. */
 export async function readAutopay(world: World): Promise<PaymentMandate | null> {

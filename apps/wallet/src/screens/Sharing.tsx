@@ -7,6 +7,7 @@ import {
   readAcl,
   revokeGrant,
 } from "@mortgage/content/mortgage/grants";
+import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
 import { useState } from "react";
 import { Link } from "wouter";
 import { Screen } from "../App.tsx";
@@ -27,9 +28,10 @@ import {
   orgOfWebid,
   podPathOf,
 } from "../explain.ts";
-import { type GrantItem, holderRoot, readGrants } from "../pod-data.ts";
+import { type GrantItem, holderRoot, readGrants, readWithdrawal } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
 import { useClosingRecap } from "../tour-link.ts";
+import { ConsentCard } from "./Requests.tsx";
 
 const isGrantCode = (code: string): code is GrantCode =>
   (GRANT_CODES as readonly string[]).includes(code);
@@ -110,7 +112,15 @@ function AccessRules({ grant }: { grant: GrantItem }) {
   );
 }
 
-function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }) {
+function GrantCard({
+  grant,
+  onRevoked,
+  onReview,
+}: {
+  grant: GrantItem;
+  onRevoked(): void;
+  onReview(url: string): void;
+}) {
   const { day, run, world } = useWallet();
   const w = world();
   const { record, history } = grant;
@@ -141,6 +151,7 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }
     setError(undefined);
     try {
       await run((current) => revokeGrant(current, code));
+      if (code === "G4" || code === "G8") rememberDeclined(code, "shared");
       onRevoked();
     } catch (caught) {
       setError(caught);
@@ -221,6 +232,17 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }
             {busy ? "Revoking…" : "Revoke"}
           </button>
         ) : null}
+        {record.state === "revoked" && agreement.sourceIri && isGrantCode(record.code) ? (
+          <button
+            type="button"
+            className="button ghost"
+            onClick={() => {
+              if (agreement.sourceIri) onReview(agreement.sourceIri);
+            }}
+          >
+            Review sharing again
+          </button>
+        ) : null}
       </div>
       {showRules ? <AccessRules grant={grant} /> : null}
     </article>
@@ -230,11 +252,58 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }
 /** Revoke is at the foot of a long card, which then moves to "Ended": say what happened up here. */
 const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "center" });
 
+function showReview(element: HTMLElement | null) {
+  element?.focus({ preventScroll: true });
+  element?.scrollIntoView({ block: "start" });
+}
+
+/** Reuse the original request and keep access off until a new, manual yes. */
+function Review({ url, done }: { url: string; done(who?: string): void }) {
+  const { data, error } = usePodData((world) => readWithdrawal(world, url), [url]);
+  return (
+    <section aria-labelledby="review-sharing" tabIndex={-1} ref={showReview}>
+      <h2 id="review-sharing">Review sharing again</h2>
+      {error !== undefined ? (
+        <Problem error={error} />
+      ) : data === undefined ? (
+        <Loading what="the original request" />
+      ) : data === null ? (
+        <p>The original permission can no longer be used. The organization must ask again.</p>
+      ) : (
+        <>
+          <p>
+            Access is off. Sharing again restores the permissions below for the rest of the original
+            term.
+          </p>
+          <ConsentCard
+            item={data}
+            tourTarget={undefined}
+            reconsider
+            onOutcome={(outcome) => {
+              if (outcome.kind === "approved") {
+                takeBackDeclined([outcome.code]);
+                done(outcome.who);
+              } else done();
+            }}
+          />
+        </>
+      )}
+      {!data ? (
+        <button type="button" className="button ghost" onClick={() => done()}>
+          Back to Sharing
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
 /** Sharing: every grant by organisation, with scope, end and state; Revoke for active ones. */
 export function Sharing() {
   const grants = usePodData(readGrants);
   const recap = useClosingRecap();
-  const [withdrawn, setWithdrawn] = useState<string>();
+  const [withdrawn, setWithdrawn] = useState<{ who: string; url: string | undefined }>();
+  const [review, setReview] = useState<string>();
+  const [restored, setRestored] = useState<string>();
   /** The consent each withdrawal ended, by policy: approving again gives a newer one. */
   const [withdrawals, setWithdrawals] = useState<ReadonlyMap<string, number>>(new Map());
   // The grant just withdrawn is shown as withdrawn at once: the list is read again from the vault
@@ -252,8 +321,14 @@ export function Sharing() {
     <GrantCard
       key={grant.record.policy}
       grant={grant}
+      onReview={setReview}
       onRevoked={() => {
-        setWithdrawn(nameOfWebid(grant.record.agreement.assigneeIri));
+        setReview(undefined);
+        setRestored(undefined);
+        setWithdrawn({
+          who: nameOfWebid(grant.record.agreement.assigneeIri),
+          url: grant.record.agreement.sourceIri,
+        });
         setWithdrawals((map) =>
           new Map(map).set(grant.record.policy, grant.record.since.getTime()),
         );
@@ -282,12 +357,40 @@ export function Sharing() {
         </section>
       ) : null}
       <p className="lede">Who can use what in your data vault, and until when.</p>
-      {withdrawn === undefined ? null : (
-        <p className="withdrawn" role="status" ref={intoView}>
-          <Icon name="shield" /> Access withdrawn. The next request {withdrawn} makes under this
-          permission is refused.
+      {review ? (
+        <Review
+          key={review}
+          url={review}
+          done={(who) => {
+            setReview(undefined);
+            if (who) {
+              setWithdrawn(undefined);
+              setRestored(who);
+            }
+          }}
+        />
+      ) : withdrawn ? (
+        <div className="withdrawn" role="status" ref={intoView}>
+          <Icon name="shield" />
+          <div>
+            Access withdrawn. The next request {withdrawn.who} makes under this permission is
+            refused.
+            {withdrawn.url ? (
+              <button
+                type="button"
+                className="button ghost"
+                onClick={() => setReview(withdrawn.url)}
+              >
+                Review sharing again
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : restored ? (
+        <p role="status" className="withdrawn" ref={intoView}>
+          Sharing restored for {restored}. You can revoke access again at any time.
         </p>
-      )}
+      ) : null}
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
         <Loading what="your sharing" />

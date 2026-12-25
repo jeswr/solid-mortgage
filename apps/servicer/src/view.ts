@@ -57,8 +57,11 @@ export type Connection =
 
 /** Where the connection stands, from what the pods have answered. */
 export function connection(log: PodLog): Connection {
-  if (hasWritten(log, "alex", "/consents/g8-withdrawn")) return "ended";
-  if (hasWritten(log, "alex", "/consents/g8-expired")) return "ended";
+  // A later manual approval can restore sharing. The earlier withdrawal stays on file.
+  const answer = [...log.written].findLast((key) =>
+    /^alex:\/consents\/g8-(given|withdrawn|expired)$/.test(key),
+  );
+  if (answer && !answer.endsWith("-given")) return "ended";
   if (hasWritten(log, "alex", `/${TRANSFER_NOTICE_PATH}`)) return "connected";
   if (hasWritten(log, "alex", "/consents/g8-given")) return "approved";
   if (hasWrittenUnder(log, "alex", "/inbox/request-g8")) return "requested";
