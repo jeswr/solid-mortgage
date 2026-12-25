@@ -3,6 +3,8 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { DataFactory, Parser, Store } from "n3";
+import { Validator } from "shacl-engine";
 import { describe, expect, test } from "vitest";
 import { buildDocuments } from "../scripts/build-shapes.mjs";
 import { assertPinned, nextPin, pinFor } from "../scripts/release.mjs";
@@ -227,6 +229,49 @@ describe("building shapes", () => {
     ])
       expect(() => build("sh:maxCount 3", { extraShapes: bad })).toThrow();
   });
+
+  test.each([
+    ["requires", "sh:hasValue mort:HandoverTreeRoot", true],
+    [
+      "forbids",
+      "sh:qualifiedMaxCount 0 ; sh:qualifiedValueShape [ sh:in ( mort:HandoverTreeRoot ) ]",
+      false,
+    ],
+  ] as const)(
+    "a handover rule that %s the tree root checks the FHIR marker",
+    async (_, rule, required) => {
+      const buildStatement = (restriction: string) =>
+        buildDocuments({
+          ontology: "",
+          shacl: `${PREFIXES} [] a sh:NodeShape ; sh:targetClass mort:HandoverStatement ;
+          sh:property [ sh:path mort:handoverNodeRole ; ${restriction} ] .`,
+          records: {
+            HandoverStatement: {
+              shape: "MedicationStatementShape",
+              document: "statement",
+              target: "http://hl7.org/fhir/MedicationStatement",
+              role: "fhir",
+            },
+          },
+          additions: {},
+        }).statement;
+      const shapes = new Store(new Parser().parse(buildStatement(rule)));
+      const validator = new Validator(shapes, {
+        factory: { ...DataFactory, dataset: () => new Store() },
+      });
+      for (const present of [true, false]) {
+        const marker = present ? "; fhir:nodeRole fhir:treeRoot" : "";
+        const dataset = new Store(
+          new Parser().parse(`@prefix fhir: <http://hl7.org/fhir/> .
+        [] a fhir:MedicationStatement ${marker} .`),
+        );
+        expect((await validator.validate({ dataset })).conforms).toBe(present === required);
+      }
+      expect(() =>
+        buildStatement(rule.replace("mort:HandoverTreeRoot", "mort:ServiceOrder")),
+      ).toThrow(/no FHIR binding/);
+    },
+  );
 
   test("a handover list checks its one head and its members, including linked values", () => {
     const prefixes = `${PREFIXES}

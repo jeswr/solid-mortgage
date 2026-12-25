@@ -35,6 +35,22 @@ function element(term) {
   return { termType: "NamedNode", value: FHIR + key };
 }
 
+const dataValue = (term) => (term.termType === "Literal" ? term : element(term));
+
+// A qualified count puts its code list one level below the property shape.
+function bindValues([predicate, object]) {
+  switch (predicate) {
+    case `${SH}hasValue`:
+      return [predicate, dataValue(object)];
+    case `${SH}in`:
+      return [predicate, { termType: "List", items: object.items.map(dataValue) }];
+    case `${SH}qualifiedValueShape`:
+      return [predicate, { termType: "Node", entries: object.entries.map(bindValues) }];
+    default:
+      return [predicate, object];
+  }
+}
+
 const restStar = new Set([[`${SH}zeroOrMorePath`, `${RDF}rest`]]);
 
 // Compare a blank-node tree by its statements, independent of blank-node IDs and triple order.
@@ -151,12 +167,6 @@ export function handoverProperties(properties, model, hasListShape) {
           }
         : field,
     );
-    const codes = rules.get(`${SH}in`);
-    if (codes)
-      rules.set(`${SH}in`, {
-        termType: "List",
-        items: codes.items.map((value) => (value.termType === "Literal" ? value : element(value))),
-      });
     result.push(rules);
   }
   for (const at of new Set([...heads.keys(), ...members.keys()])) {
@@ -165,5 +175,5 @@ export function handoverProperties(properties, model, hasListShape) {
     const min = members.get(at).get(`${SH}minCount`);
     if (min?.value === "1") heads.get(at).set(`${SH}minCount`, min);
   }
-  return result.map((rules) => ({ entries: [...rules] }));
+  return result.map((rules) => ({ entries: [...rules].map(bindValues) }));
 }
