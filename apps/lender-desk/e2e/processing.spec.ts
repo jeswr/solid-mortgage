@@ -153,6 +153,8 @@ test("the sale and servicing notices show when sent and when effective", async (
   await expect(page.getByRole("row", { name: /Notice of servicing transfer/ })).toHaveText(
     /issued \d{4}-\d\d-\d\d.*effective \d{4}-\d\d-\d\d/,
   );
+  await expect(page.getByRole("row", { name: /eNote reference/i })).toContainText("MIN ");
+  await expect(page.getByRole("main")).toContainText(/transfer of control.*separate/i);
   // Juniper can still reconcile the two filed disclosures when the vault is no longer shared.
   await page.goto(`${loan}/insurance?tour=off`);
   await expect(page.getByRole("main")).toContainText("c/o Marigold Loan Servicing");

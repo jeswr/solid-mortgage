@@ -533,11 +533,17 @@ function Delivery() {
               <td className="mono">{record.value.recordingReference}</td>
             </tr>
             <tr>
-              <th scope="row">eNote</th>
+              <th scope="row">eNote reference</th>
               <td className="mono">{record.value.eNoteReference}</td>
             </tr>
           </tbody>
         </table>
+      )}
+      {isOk(record) && (
+        <p className="sys">
+          The registry number identifies the electronic note. Transfer of control requires a
+          separate registry transaction outside this demo.
+        </p>
       )}
     </section>
   );

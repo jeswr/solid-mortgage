@@ -655,7 +655,7 @@ export function PostClosingTab() {
               ["Term", `${record.value.loanTermMonths} months`],
               ["Closed", <Mono key="c">{day(record.value.closingDate)}</Mono>],
               ["Recorded as", <Mono key="r">{record.value.recordingReference}</Mono>],
-              ["eNote", <Mono key="e">{record.value.eNoteReference}</Mono>],
+              ["eNote reference", <Mono key="e">{record.value.eNoteReference}</Mono>],
             ]}
           />
         )}
@@ -682,7 +682,9 @@ export function PostClosingTab() {
         </TableScroll>
         <FiledNote show={saleNotice?.filed} />
         <p className="dim">
-          The sale is between Juniper and Castellan. No consent from Alex is needed.
+          Juniper sends Castellan the closing record. Transfer of control of the electronic note
+          requires a separate registry transaction outside this demo. The sale gives Castellan no
+          new access to Alex’s vault.
         </p>
       </Panel>
       <ActionBar

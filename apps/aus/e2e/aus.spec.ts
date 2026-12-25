@@ -123,6 +123,8 @@ test("source checks, the purchase, and the same checks refused after the revoke"
     expect((await read(harness, "aus", "deliveries/JHL-1001")).status).toBe(200);
     await open(page, "deliveries/JHL-1001");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("JHL-1001");
+    await expect(page.getByRole("row", { name: /eNote reference/i })).toContainText("MIN ");
+    await expect(page.getByRole("main")).toContainText(/transfer of control.*separate/i);
     await expect(page.getByText(/refused/i)).toHaveCount(0);
     await expectAccessible(page, WCAG_21);
   });
