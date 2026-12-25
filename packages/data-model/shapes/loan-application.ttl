@@ -65,6 +65,23 @@ mshape:LoanApplicationShape
   ] ;
   sh:property [
     sh:path dcterms:type ;
+    sh:qualifiedMaxCount 1 ;
+    sh:qualifiedMinCount 1 ;
+    sh:qualifiedValueShape [
+      sh:in (
+        fibo-loan-reln-org:AmortizationType-adjustableRate
+        fibo-loan-reln-org:AmortizationType-fixedRate
+        fibo-loan-reln-org:AmortizationType-graduatedPayment
+        fibo-loan-reln-org:AmortizationType-graduatedPaymentAdjustable
+        fibo-loan-reln-org:AmortizationType-growingEquity
+        fibo-loan-reln-org:AmortizationType-rateImprovement
+        fibo-loan-reln-org:AmortizationType-step
+      ) ;
+    ] ;
+    sh:message "exactly one FIBO AmortizationType individual is required"@en ;
+  ] ;
+  sh:property [
+    sh:path dcterms:type ;
     sh:minCount 3 ;
     sh:maxCount 4 ;
     sh:nodeKind sh:IRI ;
@@ -90,6 +107,35 @@ mshape:LoanApplicationShape
       fibo-loan-reln-org:PropertyUsage-secondHome
     ) ;
     sh:message "dcterms:type values must be URLA-aligned FIBO named individuals"@en ;
+  ] ;
+  sh:property [
+    sh:path dcterms:type ;
+    sh:qualifiedMaxCount 1 ;
+    sh:qualifiedMinCount 1 ;
+    sh:qualifiedValueShape [
+      sh:in (
+        fibo-loan-reln-org:MortgageLoanPurpose-BusinessOrCommercial
+        fibo-loan-reln-org:MortgageLoanPurpose-DwellingConstruction
+        fibo-loan-reln-org:MortgageLoanPurpose-HomeImprovement
+        fibo-loan-reln-org:MortgageLoanPurpose-LoanRefinancing
+        fibo-loan-reln-org:MortgageLoanPurpose-MortgageModification
+        fibo-loan-reln-org:MortgageLoanPurpose-RealPropertyPurchase
+      ) ;
+    ] ;
+    sh:message "exactly one FIBO MortgageLoanPurpose individual is required"@en ;
+  ] ;
+  sh:property [
+    sh:path dcterms:type ;
+    sh:qualifiedMaxCount 1 ;
+    sh:qualifiedMinCount 1 ;
+    sh:qualifiedValueShape [
+      sh:in (
+        fibo-loan-reln-org:PropertyUsage-investment
+        fibo-loan-reln-org:PropertyUsage-primaryResidence
+        fibo-loan-reln-org:PropertyUsage-secondHome
+      ) ;
+    ] ;
+    sh:message "exactly one FIBO PropertyUsage individual is required"@en ;
   ] ;
   sh:property [
     sh:path mort:loanTermMonths ;
@@ -118,50 +164,4 @@ mshape:LoanApplicationShape
     sh:maxCount 1 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:node mshape:MonetaryAmountShape ;
-  ] ;
-  sh:property [
-    sh:path dcterms:type ;
-    sh:qualifiedValueShape [
-      sh:in (
-        fibo-loan-reln-org:MortgageLoanPurpose-BusinessOrCommercial
-        fibo-loan-reln-org:MortgageLoanPurpose-DwellingConstruction
-        fibo-loan-reln-org:MortgageLoanPurpose-HomeImprovement
-        fibo-loan-reln-org:MortgageLoanPurpose-LoanRefinancing
-        fibo-loan-reln-org:MortgageLoanPurpose-MortgageModification
-        fibo-loan-reln-org:MortgageLoanPurpose-RealPropertyPurchase
-      ) ;
-    ] ;
-    sh:qualifiedMinCount 1 ;
-    sh:qualifiedMaxCount 1 ;
-    sh:message "exactly one FIBO MortgageLoanPurpose individual is required" ;
-  ] ;
-  sh:property [
-    sh:path dcterms:type ;
-    sh:qualifiedValueShape [
-      sh:in (
-        fibo-loan-reln-org:PropertyUsage-investment
-        fibo-loan-reln-org:PropertyUsage-primaryResidence
-        fibo-loan-reln-org:PropertyUsage-secondHome
-      ) ;
-    ] ;
-    sh:qualifiedMinCount 1 ;
-    sh:qualifiedMaxCount 1 ;
-    sh:message "exactly one FIBO PropertyUsage individual is required" ;
-  ] ;
-  sh:property [
-    sh:path dcterms:type ;
-    sh:qualifiedValueShape [
-      sh:in (
-        fibo-loan-reln-org:AmortizationType-adjustableRate
-        fibo-loan-reln-org:AmortizationType-fixedRate
-        fibo-loan-reln-org:AmortizationType-graduatedPayment
-        fibo-loan-reln-org:AmortizationType-graduatedPaymentAdjustable
-        fibo-loan-reln-org:AmortizationType-growingEquity
-        fibo-loan-reln-org:AmortizationType-rateImprovement
-        fibo-loan-reln-org:AmortizationType-step
-      ) ;
-    ] ;
-    sh:qualifiedMinCount 1 ;
-    sh:qualifiedMaxCount 1 ;
-    sh:message "exactly one FIBO AmortizationType individual is required" ;
   ] .

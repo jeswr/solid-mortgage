@@ -17,7 +17,7 @@
 
 <https://solid-mortgage-vocab.vercel.app/mort/shapes> a owl:Ontology ;
     rdfs:label "SHACL shapes derived from Solid Mortgage Showcase vocabulary and data model (mort)"@en ;
-    dcterms:source <https://solid-mortgage-vocab.vercel.app/mort/2.0.0> .
+    dcterms:source <https://solid-mortgage-vocab.vercel.app/mort/3.0.0> .
 
 #################################################################
 ### Shapes
@@ -380,7 +380,11 @@ mortsh:AppraisalCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:AppraisalCredential .
 
 mortsh:AppraisalReportShape a sh:NodeShape ;
@@ -486,7 +490,11 @@ mortsh:AssetCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:AssetCredential .
 
 mortsh:AssetSubjectShape a sh:NodeShape ;
@@ -545,7 +553,11 @@ mortsh:BeneficialOwnershipCredentialShape a sh:NodeShape ;
         [ sh:codeIdentifier "validUntil" ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:BeneficialOwnershipCredential .
 
 mortsh:BeneficialOwnershipSubjectShape a sh:NodeShape ;
@@ -807,7 +819,11 @@ mortsh:CashFlowCredentialShape a sh:NodeShape ;
         [ sh:codeIdentifier "validUntil" ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:CashFlowCredential .
 
 mortsh:CashFlowRecordShape a sh:NodeShape ;
@@ -1495,7 +1511,8 @@ mortsh:CredentialStatusEntryShape a sh:NodeShape ;
             sh:message "statusListCredential must be the http(s) IRI of the status list credential"@en ;
             sh:minCount 1 ;
             sh:nodeKind sh:IRI ;
-            sh:path <https://www.w3.org/ns/credentials/status#statusListCredential> ] ,
+            sh:path <https://www.w3.org/ns/credentials/status#statusListCredential> ;
+            sh:pattern "^https?://" ] ,
         [ sh:codeIdentifier "statusListIndex" ;
             sh:datatype xsd:string ;
             sh:maxCount 1 ;
@@ -1613,7 +1630,11 @@ mortsh:CreditScoreCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:CreditScoreCredential .
 
 mortsh:CreditScoreNoticeShape a sh:NodeShape ;
@@ -1921,7 +1942,11 @@ mortsh:EmploymentIncomeCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:EmploymentIncomeCredential .
 
 mortsh:EmploymentIncomeSubjectShape a sh:NodeShape ;
@@ -2056,7 +2081,11 @@ mortsh:EvidenceOfInsuranceCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:EvidenceOfInsuranceCredential .
 
 mortsh:EvidenceOfInsuranceSubjectShape a sh:NodeShape ;
@@ -2108,7 +2137,11 @@ mortsh:EvidenceOfInsuranceSubjectShape a sh:NodeShape ;
             sh:datatype xsd:date ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:path schema:validThrough ] ;
+            sh:path schema:validThrough ] ,
+        [ sh:description "Valid from must be before (or less than) valid through"@en ;
+            sh:lessThan schema:validThrough ;
+            sh:message "valid through must be after valid from"@en ;
+            sh:path schema:validFrom ] ;
     sh:targetClass mort:EvidenceOfInsuranceSubject .
 
 mortsh:FinancialCovenantShape a sh:NodeShape ;
@@ -2205,7 +2238,11 @@ mortsh:GrantConstraintShape a sh:NodeShape ;
                 ) ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:path <http://www.w3.org/ns/odrl/2/operator> ] ;
+            sh:path <http://www.w3.org/ns/odrl/2/operator> ] ,
+        [ sh:codeIdentifier "rightOperand" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path <http://www.w3.org/ns/odrl/2/rightOperand> ] ;
     sh:targetClass mort:GrantConstraint .
 
 mortsh:GrantPermissionShape a sh:NodeShape ;
@@ -2369,6 +2406,7 @@ mortsh:IdentityCheckShape a sh:NodeShape ;
     sh:codeIdentifier "IdentityCheck" ;
     sh:name "Identity check"@en ;
     sh:property [ sh:codeIdentifier "checkedAttribute" ;
+            sh:in ( schema:address schema:birthDate schema:name mort:taxIdLast4 ) ;
             sh:maxCount 4 ;
             sh:minCount 1 ;
             sh:nodeKind sh:IRI ;
@@ -2430,7 +2468,11 @@ mortsh:IdentityCredentialShape a sh:NodeShape ;
         [ sh:codeIdentifier "validUntil" ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:IdentityCredential .
 
 mortsh:IdentitySubjectShape a sh:NodeShape ;
@@ -2473,6 +2515,7 @@ mortsh:IllustrativeLeiShape a sh:NodeShape ;
             sh:pattern "^([0-9A-Z]{18}[0-9]{2})$" ] ,
         [ sh:codeIdentifier "isIllustrativeLei" ;
             sh:datatype xsd:boolean ;
+            sh:hasValue true ;
             sh:maxCount 1 ;
             sh:message "every LEI in the demo is a flagged illustrative value, never a real GLEIF-issued one"@en ;
             sh:minCount 1 ;
@@ -2577,7 +2620,11 @@ mortsh:KycAttestationCredentialShape a sh:NodeShape ;
             sh:message "a KYC attestation must say when it lapses"@en ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:KycAttestationCredential .
 
 mortsh:KycAttestationSubjectShape a sh:NodeShape ;
@@ -2802,7 +2849,11 @@ mortsh:LoanEstimateShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
             sh:minLength 1 ;
-            sh:path schema:name ] ;
+            sh:path schema:name ] ,
+        [ sh:description "Application date must be before expires"@en ;
+            sh:lessThan schema:expires ;
+            sh:message "the estimate must expire after the application date"@en ;
+            sh:path mort:applicationDate ] ;
     sh:targetClass mort:LoanEstimate .
 
 mortsh:LoanPaymentHistoryShape a sh:NodeShape ;
@@ -2897,6 +2948,10 @@ mortsh:LoanPaymentHistoryShape a sh:NodeShape ;
             sh:datatype xsd:date ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
+            sh:path schema:startDate ] ,
+        [ sh:description "Start date must be before (or less than) end date"@en ;
+            sh:lessThan schema:endDate ;
+            sh:message "the reporting period must end after it starts"@en ;
             sh:path schema:startDate ] ;
     sh:targetClass mort:LoanPaymentHistory .
 
@@ -3113,10 +3168,19 @@ mortsh:MortgageApplicationShape a sh:NodeShape ;
             sh:path mort:loanTermMonths ;
             sh:pattern "^[+-]?([0-9]+(\\.0*)?|\\.0+)$" ] ,
         [ sh:codeIdentifier "type_" ;
-            sh:maxCount 4 ;
-            sh:message "dcterms:type values must be URLA-aligned FIBO named individuals"@en ;
-            sh:minCount 3 ;
-            sh:path dcterms:type ] ,
+            sh:message "exactly one FIBO AmortizationType individual is required"@en ;
+            sh:path dcterms:type ;
+            sh:qualifiedMaxCount 1 ;
+            sh:qualifiedMinCount 1 ;
+            sh:qualifiedValueShape [ sh:in (
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-adjustableRate>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-fixedRate>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-graduatedPayment>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-graduatedPaymentAdjustable>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-growingEquity>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-rateImprovement>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-step>
+                        ) ] ] ,
         [ sh:in (
                     <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-adjustableRate>
                     <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/AmortizationType-fixedRate>
@@ -3139,7 +3203,32 @@ mortsh:MortgageApplicationShape a sh:NodeShape ;
                     <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/PropertyUsage-secondHome>
                 ) ;
             sh:message "dcterms:type values must be URLA-aligned FIBO named individuals"@en ;
-            sh:path dcterms:type ] ;
+            sh:path dcterms:type ] ,
+        [ sh:maxCount 4 ;
+            sh:message "dcterms:type values must be URLA-aligned FIBO named individuals"@en ;
+            sh:minCount 3 ;
+            sh:path dcterms:type ] ,
+        [ sh:message "exactly one FIBO MortgageLoanPurpose individual is required"@en ;
+            sh:path dcterms:type ;
+            sh:qualifiedMaxCount 1 ;
+            sh:qualifiedMinCount 1 ;
+            sh:qualifiedValueShape [ sh:in (
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/MortgageLoanPurpose-BusinessOrCommercial>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/MortgageLoanPurpose-DwellingConstruction>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/MortgageLoanPurpose-HomeImprovement>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/MortgageLoanPurpose-LoanRefinancing>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/MortgageLoanPurpose-MortgageModification>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/MortgageLoanPurpose-RealPropertyPurchase>
+                        ) ] ] ,
+        [ sh:message "exactly one FIBO PropertyUsage individual is required"@en ;
+            sh:path dcterms:type ;
+            sh:qualifiedMaxCount 1 ;
+            sh:qualifiedMinCount 1 ;
+            sh:qualifiedValueShape [ sh:in (
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/PropertyUsage-investment>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/PropertyUsage-primaryResidence>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/PropertyUsage-secondHome>
+                        ) ] ] ;
     sh:targetClass mort:MortgageApplication .
 
 mortsh:MotorIncidentReportShape a sh:NodeShape ;
@@ -3196,7 +3285,11 @@ mortsh:MotorIncidentReportShape a sh:NodeShape ;
         [ sh:codeIdentifier "otherParty" ;
             sh:maxCount 1 ;
             sh:nodeKind sh:IRI ;
-            sh:path mort:otherParty ] ;
+            sh:path mort:otherParty ] ,
+        [ sh:description "Occurred at must not be after created"@en ;
+            sh:lessThanOrEquals dcterms:created ;
+            sh:message "an incident can only be reported once it has happened"@en ;
+            sh:path mort:occurredAt ] ;
     sh:targetClass mort:MotorIncidentReport .
 
 mortsh:MotorPolicyCredentialShape a sh:NodeShape ;
@@ -3234,7 +3327,11 @@ mortsh:MotorPolicyCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:MotorPolicyCredential .
 
 mortsh:MotorPolicySubjectShape a sh:NodeShape ;
@@ -3270,7 +3367,11 @@ mortsh:MotorPolicySubjectShape a sh:NodeShape ;
             sh:datatype xsd:date ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
-            sh:path schema:validThrough ] ;
+            sh:path schema:validThrough ] ,
+        [ sh:description "Valid from must be before (or less than) valid through"@en ;
+            sh:lessThan schema:validThrough ;
+            sh:message "valid through must be after valid from"@en ;
+            sh:path schema:validFrom ] ;
     sh:targetClass mort:MotorPolicySubject .
 
 mortsh:NamedOrganizationShape a sh:NodeShape ;
@@ -3325,7 +3426,11 @@ mortsh:OfficerAuthorisationCredentialShape a sh:NodeShape ;
         [ sh:codeIdentifier "validUntil" ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:OfficerAuthorisationCredential .
 
 mortsh:OfficerAuthorisationSubjectShape a sh:NodeShape ;
@@ -3373,7 +3478,11 @@ mortsh:OrganisationalIdentityCredentialShape a sh:NodeShape ;
         [ sh:codeIdentifier "validUntil" ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:OrganisationalIdentityCredential .
 
 mortsh:OrganisationalIdentitySubjectShape a sh:NodeShape ;
@@ -3832,7 +3941,11 @@ mortsh:RepaymentHistoryCredentialShape a sh:NodeShape ;
         [ sh:codeIdentifier "validUntil" ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:RepaymentHistoryCredential .
 
 mortsh:RepaymentHistorySubjectShape a sh:NodeShape ;
@@ -4057,7 +4170,11 @@ mortsh:TaxComplianceCredentialShape a sh:NodeShape ;
         [ sh:codeIdentifier "validUntil" ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:TaxComplianceCredential .
 
 mortsh:TaxComplianceSubjectShape a sh:NodeShape ;
@@ -4132,7 +4249,11 @@ mortsh:TitleClearCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:TitleClearCredential .
 
 mortsh:TitleClearSubjectShape a sh:NodeShape ;
@@ -4194,7 +4315,11 @@ mortsh:TitleCommitmentCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:TitleCommitmentCredential .
 
 mortsh:TitleCommitmentSubjectShape a sh:NodeShape ;
@@ -4277,7 +4402,11 @@ mortsh:TrustedIssuerEntryShape a sh:NodeShape ;
         [ sh:codeIdentifier "validThrough" ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path schema:validThrough ] ;
+            sh:path schema:validThrough ] ,
+        [ sh:description "Valid from must be before (or less than) valid through"@en ;
+            sh:lessThan schema:validThrough ;
+            sh:message "valid through must be after valid from"@en ;
+            sh:path schema:validFrom ] ;
     sh:targetClass mort:TrustedIssuerEntry .
 
 mortsh:TrustedIssuerListShape a sh:NodeShape ;
@@ -4313,7 +4442,11 @@ mortsh:TrustedIssuerListShape a sh:NodeShape ;
             sh:message "a trusted-issuer list must say until when it is in force"@en ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path schema:validThrough ] ;
+            sh:path schema:validThrough ] ,
+        [ sh:description "Date published must be before (or less than) valid through"@en ;
+            sh:lessThan schema:validThrough ;
+            sh:message "valid through must be after the publication date"@en ;
+            sh:path schema:datePublished ] ;
     sh:targetClass mort:TrustedIssuerList .
 
 mortsh:UnderwritingOutcomeShape a sh:NodeShape ;
@@ -4487,7 +4620,11 @@ mortsh:ZkOperandAnchorShape a sh:NodeShape ;
         [ sh:codeIdentifier "validUntil" ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
-            sh:path cred:validUntil ] ;
+            sh:path cred:validUntil ] ,
+        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+            sh:lessThan cred:validUntil ;
+            sh:message "valid until must be after valid from"@en ;
+            sh:path cred:validFrom ] ;
     sh:targetClass mort:ZkOperandAnchor .
 
 mortsh:ZkOperandAnchorSubjectShape a sh:NodeShape ;
@@ -4505,5 +4642,16 @@ mortsh:ZkOperandAnchorSubjectShape a sh:NodeShape ;
             sh:message "operandEnc must be a 0x-prefixed lowercase hex field element"@en ;
             sh:minCount 1 ;
             sh:path mort:operandEnc ;
-            sh:pattern "^(0x[0-9a-f]{1,64})$" ] ;
+            sh:pattern "^(0x[0-9a-f]{1,64})$" ] ,
+        [ sh:in (
+                    mort:beneficialOwnershipArrayCommitment
+                    mort:cashFlowScoreValue
+                    mort:creditScoreValue
+                    mort:monthlyGrossIncomeUsd
+                    mort:nsf90Count
+                    mort:ownershipPercentageBps
+                    mort:totalMonthlyDebtUsd
+                ) ;
+            sh:message "field must be one of decision 0005's ZK scaled-unit field IRIs, or a business KYB ownership field"@en ;
+            sh:path mort:field ] ;
     sh:targetClass mort:ZkOperandAnchorSubject .

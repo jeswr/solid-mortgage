@@ -23,6 +23,7 @@ mshape:LegalEntityIdentifierShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:datatype xsd:boolean ;
+    sh:hasValue true ;
     sh:message "every LEI in the demo is a flagged illustrative value, never a real GLEIF-issued one"@en ;
   ] ;
   sh:property [
@@ -32,11 +33,6 @@ mshape:LegalEntityIdentifierShape
     sh:datatype xsd:string ;
     sh:pattern "^([0-9A-Z]{18}[0-9]{2})$" ;
     sh:message "an LEI is 20 characters (ISO 17442): 18 alphanumerics and two check digits"@en ;
-  ] ;
-  sh:property [
-    sh:path mort:isIllustrativeLei ;
-    sh:hasValue true ;
-    sh:message "every LEI in the demo is a flagged illustrative value, never a real GLEIF-issued one" ;
   ] .
 
 mshape:EntityOwnershipShape

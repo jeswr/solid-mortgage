@@ -28,6 +28,11 @@ mshape:TrustedIssuerListShape
     sh:datatype xsd:dateTime ;
   ] ;
   sh:property [
+    sh:path schema:datePublished ;
+    sh:lessThan schema:validThrough ;
+    sh:message "valid through must be after the publication date"@en ;
+  ] ;
+  sh:property [
     sh:path schema:itemListElement ;
     sh:maxCount 64 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
@@ -58,10 +63,6 @@ mshape:TrustedIssuerListShape
     sh:path rdf:type ;
     sh:hasValue mort:TrustedIssuerList ;
     sh:in ( mort:TrustedIssuerList schema:ItemList ) ;
-  ] ;
-  sh:property [
-    sh:path schema:datePublished ;
-    sh:lessThan schema:validThrough ;
   ] .
 
 mshape:TrustedIssuerEntryShape
@@ -98,6 +99,11 @@ mshape:TrustedIssuerEntryShape
     sh:datatype xsd:dateTime ;
   ] ;
   sh:property [
+    sh:path schema:validFrom ;
+    sh:lessThan schema:validThrough ;
+    sh:message "valid through must be after valid from"@en ;
+  ] ;
+  sh:property [
     sh:path schema:validThrough ;
     sh:maxCount 1 ;
     sh:datatype xsd:dateTime ;
@@ -107,8 +113,4 @@ mshape:TrustedIssuerEntryShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:hasValue schema:ListItem ;
-  ] ;
-  sh:property [
-    sh:path schema:validFrom ;
-    sh:lessThan schema:validThrough ;
   ] .

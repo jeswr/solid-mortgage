@@ -53,13 +53,14 @@ mshape:ZkOperandAnchorShape
     sh:datatype xsd:dateTime ;
   ] ;
   sh:property [
+    sh:path cred:validFrom ;
+    sh:lessThan cred:validUntil ;
+    sh:message "valid until must be after valid from"@en ;
+  ] ;
+  sh:property [
     sh:path cred:validUntil ;
     sh:maxCount 1 ;
     sh:datatype xsd:dateTime ;
-  ] ;
-  sh:property [
-    sh:path cred:validFrom ;
-    sh:lessThan cred:validUntil ;
   ] .
 
 mshape:ZkOperandAnchorSubjectShape
@@ -71,6 +72,15 @@ mshape:ZkOperandAnchorSubjectShape
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
+    sh:in (
+      mort:beneficialOwnershipArrayCommitment
+      mort:cashFlowScoreValue
+      mort:creditScoreValue
+      mort:monthlyGrossIncomeUsd
+      mort:nsf90Count
+      mort:ownershipPercentageBps
+      mort:totalMonthlyDebtUsd
+    ) ;
     sh:message "field must be one of decision 0005's ZK scaled-unit field IRIs, or a business KYB ownership field"@en ;
   ] ;
   sh:property [
@@ -80,17 +90,4 @@ mshape:ZkOperandAnchorSubjectShape
     sh:datatype xsd:string ;
     sh:pattern "^(0x[0-9a-f]{1,64})$" ;
     sh:message "operandEnc must be a 0x-prefixed lowercase hex field element"@en ;
-  ] ;
-  sh:property [
-    sh:path mort:field ;
-    sh:in (
-      mort:monthlyGrossIncomeUsd
-      mort:totalMonthlyDebtUsd
-      mort:creditScoreValue
-      mort:cashFlowScoreValue
-      mort:nsf90Count
-      mort:ownershipPercentageBps
-      mort:beneficialOwnershipArrayCommitment
-    ) ;
-    sh:message "field must be one of decision 0005's ZK scaled-unit field IRIs, or a business KYB ownership field" ;
   ] .

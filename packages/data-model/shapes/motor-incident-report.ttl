@@ -68,6 +68,11 @@ mshape:MotorIncidentReportShape
     sh:datatype xsd:dateTime ;
   ] ;
   sh:property [
+    sh:path mort:occurredAt ;
+    sh:lessThanOrEquals dcterms:created ;
+    sh:message "an incident can only be reported once it has happened"@en ;
+  ] ;
+  sh:property [
     sh:path mort:otherParty ;
     sh:maxCount 1 ;
     sh:nodeKind sh:IRI ;
@@ -78,8 +83,4 @@ mshape:MotorIncidentReportShape
     sh:maxCount 1 ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:node mshape:VehicleShape ;
-  ] ;
-  sh:property [
-    sh:path mort:occurredAt ;
-    sh:lessThanOrEquals dcterms:created ;
   ] .

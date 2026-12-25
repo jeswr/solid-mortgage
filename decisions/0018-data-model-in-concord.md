@@ -17,9 +17,8 @@ for this one. **Amends:** 0010 (what `vocab/mort.ttl` is and how it changes).
 - A record whose data states only borrowed types (`schema:Order`, `odrl:Agreement`) gets a class of
   its own in `mort` (`mort:ServiceOrder ⊑ schema:Order`), so the rules are about our records and
   claim nothing about other people's terms. Such a class is a *role*: data never states it.
-- What Concord can't say goes in `packages/data-model/shapes/additions/`: date order, SPARQL,
-  constraints that depend on another value, codes that are also properties. Each is written as a
-  property shape beside the release's own, so it can refuse more and never less.
+- What Concord can't say goes in `packages/data-model/shapes/additions/`: which types data states,
+  a rule that depends on another value, SPARQL. An addition can refuse more and never less.
 - The eight FHIR documents stay written by hand. Their rules follow RDF lists, which Concord has
   no way to express.
 
@@ -37,9 +36,20 @@ shorter code lists moved from `additions/` and the build script into the model. 
 asking for an address as a breaking change, hence 2.0.0. The built shapes hold the same 2,986
 rules as before, and the 10,283 changed records got the same verdict from both. The words changed for one property:
 a loan payment history's missing start date is no longer reported as a period that ends too early.
-Still in `additions/`: order between two dates (24), the application's loan facets, rules about
-`rdf:type`, two lists of properties, `^https?://` on the status list address, a value that must be
-`true`, and one SPARQL rule.
+
+## Release 3.0.0 (2026-12-25)
+
+Concord 0.74.0 can compare two fields, fix a yes/no value, ask how an address starts, count the
+values from one list of codes, use properties as codes, and give a property a link or text. The 24
+date orders and eight other rules moved from `additions/` into the model. New rules can refuse data
+the published 2.0.0 allowed, hence 3.0.0. The built shapes hold the same 2,986 rules, and the 10,283
+changed records got the same verdict from both. 23 date orders now say in words what is wrong.
+
+`additions/` keeps three things: rules about `rdf:type` (six records), the cash-out status that only
+a refinance states, and the SPARQL rule that an appraisal's evidence is about the credential's
+property. The build refuses any other `sh:property` addition, and tests list the 32 moved rules, so
+a later release can't drop one unnoticed. A comparison between two dates is
+checked only where both are present, as before.
 
 ## Consequences
 
@@ -49,5 +59,5 @@ Still in `additions/`: order between two dates (24), the application's loan face
 - The vocabulary site serves only the current release. A release names the one before it, whose
   address then answers 404: an exception to the rule that every IRI dereferences, which
   `lint:iris` makes for that one address. 1.0.0 was never on the site.
-- The public Concord site is not used yet; both releases were made on a local Concord server. A
+- The public Concord site is not used yet; all releases were made on a local Concord server. A
   release imports back into Concord without loss, so the files here are enough to continue from.
