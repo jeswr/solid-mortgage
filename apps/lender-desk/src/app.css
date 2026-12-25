@@ -555,6 +555,9 @@ table.grid.pipeline td {
     overflow-wrap: anywhere;
     background: none;
   }
+  .grid .chip {
+    overflow-wrap: normal;
+  }
   table.grid:has(td[data-label]) thead {
     position: absolute;
     width: 1px;
