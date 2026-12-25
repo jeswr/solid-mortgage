@@ -10,6 +10,64 @@ const step = (page: Page, id: string) =>
 const next = (page: Page) => page.locator('solid-lens [data-lens="next"]:visible');
 const preparation = ["welcome", "payroll-share", "bank-share", "bureau-share"];
 
+test("the credit shortcut brings the whole button above the projector panel", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 576 });
+  await page.goto(first);
+  await step(page, "welcome");
+  await page.evaluate(
+    (ids) => window.__demo?.run(ids),
+    [...preparation, "apply-consent", "apply-submit"],
+  );
+  const url = appUrl("lender-desk", "loans/JHL-1001/credit", {
+    tour: "mortgage",
+    step: "desk-credit-aus",
+  });
+  await page.goto(url);
+  await step(page, "desk-credit-aus");
+  const credit = page.locator('[data-tour="desk-credit-aus"]');
+  await expect(credit).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
+  const shortcut = page.locator("[data-tour-hint] button");
+  await expect(shortcut).toBeVisible();
+  await expect(shortcut).toHaveText(/below/);
+  await shortcut.click();
+  await expect(credit).toBeFocused();
+  await expect
+    .poll(() =>
+      credit.evaluate((el) => {
+        const bottom = parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue("--solid-lens-inset-bottom"),
+        );
+        const rect = el.getBoundingClientRect();
+        return bottom > 0 && rect.top >= 0 && rect.bottom <= innerHeight - bottom;
+      }),
+    )
+    .toBe(true);
+  await expect(shortcut).toBeHidden();
+});
+
+test("Finish survives a ledger reload while preserving the reader's position", async ({ page }) => {
+  await page.goto(first);
+  await step(page, "welcome");
+  await page.evaluate((ids) => window.__demo?.run(ids), preparation);
+  await page.goto("./journey?tour=mortgage&step=ledger&view=examiner#lender-questions");
+  await step(page, "ledger");
+  await expect(next(page)).toHaveText(/Finish/);
+  await next(page).click();
+  await expect.poll(async () => (await state(page))?.mode).toBe("free");
+  const done = (await state(page))?.done;
+  await page.reload();
+  await step(page, "ledger");
+  expect((await state(page))?.mode).toBe("free");
+  expect((await state(page))?.done).toEqual(done);
+  expect(new URL(page.url()).hash).toBe("#lender-questions");
+  expect(new URL(page.url()).searchParams.get("view")).toBe("examiner");
+  await expect(next(page)).toHaveCount(0);
+  await page.getByRole("link", { name: "Start the mortgage demo again" }).click();
+  await step(page, "welcome");
+  expect((await state(page))?.done).toEqual([]);
+});
+
 test("starting again on the ledger accepts new events even after a long first run", async ({
   page,
 }) => {

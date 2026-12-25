@@ -21,6 +21,12 @@ export function whereIs(
   viewport: number,
 ): "above" | "below" | undefined {
   if (rect.height === 0) return undefined;
+  // Keep a partly covered action reachable. For a panel taller than the available
+  // space, centering it is as close as the shortcut can get.
+  if (rect.height <= viewport) {
+    if (rect.bottom > viewport) return "below";
+    return rect.top < 0 ? "above" : undefined;
+  }
   const middle = (rect.top + rect.bottom) / 2;
   if (middle > viewport) return "below";
   return middle < 0 ? "above" : undefined;

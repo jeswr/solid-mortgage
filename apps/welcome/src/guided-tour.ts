@@ -73,6 +73,15 @@ export async function mountGuidedTour(): Promise<void> {
   });
   if (tour === undefined) return;
   if (guided) {
+    // Finish puts the tour in free mode. Retire the deep link that would undo that
+    // on reload, keeping the current ledger view and the reader's place in it.
+    tour.addEventListener("finish", () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tour", "off");
+      for (const name of ["step", "act", "present", "route", "guided"])
+        url.searchParams.delete(name);
+      window.history.replaceState(window.history.state, "", url.href);
+    });
     if (tour.mode === "free") await tour.setMode("guided");
   } else if (tour.current?.id === tour.steps[0]?.id && !tour.isDone(tour.steps[0]?.id ?? "")) {
     // Nobody has asked for the tour yet, and this page has its Start button only once they do:
