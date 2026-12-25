@@ -2,7 +2,8 @@
 /**
  * Generates src/vocab/mort.ts (committed) from vocab/mort.ttl, the single
  * source of truth for the mort vocabulary. Left out are the terms no data names, so apps
- * neither carry nor write them: datatypes, and the roles that shapes/records.json marks.
+ * neither carry nor write them: datatypes, the roles that shapes/records.json marks and the
+ * local terms whose values and paths the medication handover writes in FHIR.
  *
  *   node scripts/generate-vocab.mjs          # (re)write the constants module
  *   node scripts/generate-vocab.mjs --check  # exit 1 if the committed module drifted
@@ -10,6 +11,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Parser } from "n3";
+import { isHandoverTerm } from "./handover.mjs";
 
 const PACKAGE_ROOT = path.resolve(import.meta.dirname, "..");
 const VOCAB_TTL = path.resolve(PACKAGE_ROOT, "..", "..", "vocab", "mort.ttl");
@@ -24,7 +26,8 @@ function termLocalNames(quads, records) {
   const locals = new Set();
   for (const quad of quads) {
     if (quad.subject.termType === "NamedNode" && quad.subject.value.startsWith(MORT_NAMESPACE)) {
-      locals.add(quad.subject.value.slice(MORT_NAMESPACE.length));
+      const name = quad.subject.value.slice(MORT_NAMESPACE.length);
+      if (!isHandoverTerm(name)) locals.add(name);
     }
   }
   for (const quad of quads)

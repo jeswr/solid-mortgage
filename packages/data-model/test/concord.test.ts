@@ -208,7 +208,10 @@ describe("building shapes", () => {
         ) .`;
     const extraShapes = condition("A", "B") + condition("B", "A");
     const result = build("sh:maxCount 3", { extraShapes });
-    expect(result?.match(/sh:node \[/g)).toHaveLength(2);
+    // The vocabulary page lists top-level sh:node values as named parent shapes. Exposing
+    // anonymous nodes there would show internal blank-node IDs to the reader.
+    expect(result).not.toContain("sh:node [");
+    expect(result?.match(/sh:and \(/g)).toHaveLength(1);
     expect(result?.match(/sh:or \(/g)).toHaveLength(2);
     expect(result).toContain('"A needs B"@en');
     expect(result).toContain('"B needs A"@en');
@@ -221,6 +224,78 @@ describe("building shapes", () => {
       extraShapes.replace("sh:or (", "sh:or ( [ ]"),
     ])
       expect(() => build("sh:maxCount 3", { extraShapes: bad })).toThrow();
+  });
+
+  test("a handover list checks its one head and its members, including linked values", () => {
+    const prefixes = `${PREFIXES}
+      @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+      @prefix mortsh: <https://solid-mortgage-vocab.vercel.app/mort/shapes#> .`;
+    const ordered = "https://w3id.org/linkml/list_elements_ordered";
+    const ontology = `${prefixes} mort:handoverNote <${ordered}> true .`;
+    const shacl = `${prefixes}
+      mortsh:OrderedList a sh:NodeShape ;
+        sh:property [ sh:path [ sh:zeroOrMorePath rdf:rest ] ; sh:hasValue rdf:nil ;
+          sh:node [ sh:property [ sh:path rdf:first ; sh:maxCount 1 ] ,
+                                [ sh:path rdf:rest ; sh:maxCount 1 ] ] ] ,
+          [ sh:path [ sh:zeroOrMorePath rdf:rest ] ; sh:qualifiedMaxCount 1 ;
+            sh:qualifiedValueShape [ sh:property [ sh:path rdf:first ; sh:maxCount 0 ] ] ] .
+      [] a sh:NodeShape ; sh:targetClass mort:HandoverAnnotation ;
+        sh:property [ sh:path mort:handoverNote ; sh:maxCount 1 ; sh:node mortsh:OrderedList ;
+                      sh:message "A complete list" ] ,
+          [ sh:path ( mort:handoverNote [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+            sh:minCount 1 ; sh:class mort:HandoverAnnotation ] ,
+          [ sh:path ( mort:handoverText mort:handoverPrimitive ) ; sh:in ( "a" "b" ) ] .`;
+    const buildNotes = (source: string, model = ontology) =>
+      buildDocuments({
+        ontology: model,
+        shacl: source,
+        records: {
+          HandoverAnnotation: { shape: "FhirAnnotationShape", document: "notes", role: "fhir" },
+        },
+        additions: {},
+      }).notes;
+    const notes = buildNotes(shacl);
+    expect(notes).toContain("sh:path fhir:note");
+    expect(notes).toContain("sh:zeroOrMorePath rdf:rest");
+    expect(notes).toContain("rdf:first");
+    expect(notes).toContain("sh:node mshape:FhirAnnotationShape");
+    expect(notes).toContain("sh:path ( fhir:text fhir:v )");
+    expect(notes).toContain('sh:in ( "a" "b" )');
+    expect(notes).not.toContain("OrderedList");
+    expect(notes).not.toContain("A complete list");
+    expect(notes).not.toContain("ignoredProperties");
+    expect(notes).not.toContain("nodeKind");
+    for (const bad of [
+      shacl.replace("rdf:nil", "rdf:rest"),
+      shacl.replace("sh:maxCount 0", 'sh:maxCount ""^^xsd:integer'),
+      shacl.replace("sh:maxCount 0", "sh:maxCount 1"),
+      shacl.replace("sh:node mortsh:OrderedList", "sh:node schema:Order"),
+      shacl.replace(
+        "sh:node mortsh:OrderedList",
+        'sh:node "https://solid-mortgage-vocab.vercel.app/mort/shapes#OrderedList"',
+      ),
+      shacl.replace(
+        "sh:node mortsh:OrderedList",
+        "sh:deactivated true ; sh:node mortsh:OrderedList",
+      ),
+      shacl.replace("rdf:rest ] rdf:first", "rdf:first ] rdf:first"),
+      shacl.replace(
+        "rdf:rest ] rdf:first",
+        'rdf:rest ] "http://www.w3.org/1999/02/22-rdf-syntax-ns#first"',
+      ),
+      shacl.replace("rdf:rest ] rdf:first", "rdf:rest ]"),
+      shacl.replace(
+        "mort:handoverText mort:handoverPrimitive",
+        "mort:handoverNote mort:handoverPrimitive",
+      ),
+      shacl.replace(
+        "mort:handoverText mort:handoverPrimitive",
+        "schema:name mort:handoverPrimitive",
+      ),
+    ])
+      expect(() => buildNotes(bad)).toThrow();
+    expect(() => buildNotes(shacl, "")).toThrow();
+    expect(() => buildNotes(shacl, ontology.replace("true", '"true"'))).toThrow();
   });
 
   test("additions say which types a record has, and nothing about its other properties", () => {
