@@ -7,6 +7,29 @@ import { TOUR } from "../../mortgage/tour.js";
 
 const read = (path: string) => readFileSync(resolve(import.meta.dirname, "../../..", path), "utf8");
 
+test("the live pitch describes what stays on file and the limits of electronic delivery", () => {
+  const pitch = read("docs/sales/master-narrative.md").replace(/\s+/g, " ");
+  expect(pitch).toMatch(/participating bank|Alder .*voluntary/);
+  expect(pitch).not.toMatch(
+    /nothing for them to retain|written once|date it reached the vault is the date that counts|Today that means a phone call/,
+  );
+  expect(pitch).toMatch(/electronic delivery/);
+});
+
+test("the live pitch gives Castellan exactly the two records it checked", () => {
+  const pitch = read("docs/sales/master-narrative.md").replace(/\s+/g, " ");
+  expect(pitch).not.toContain("it read three credentials");
+  expect(pitch).toMatch(/Castellan checks .*income and assets/);
+});
+
+test("servicing protection is for on-time receipt, not an extension", () => {
+  const transfer = TOUR.find(({ id }) => id === "servicer-connect");
+  expect(transfer?.realWorld.rule).toMatch(/receive/i);
+  for (const name of ["master-narrative.md", "benefits-one-sheet.md", "one-pagers/truist.md"]) {
+    expect(read(`docs/sales/${name}`)).not.toMatch(/60-day (?:payment )?grace/i);
+  }
+});
+
 test("the six application items start the estimate clock without mandatory supporting documents", () => {
   const submission = TOUR.find(({ id }) => id === "apply-submit");
   expect(submission?.realWorld.rule).toMatch(/Loan Estimate/i);

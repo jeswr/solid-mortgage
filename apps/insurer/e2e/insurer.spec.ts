@@ -76,6 +76,8 @@ test("step 15: Bind reads the property facts and writes the evidence into Alex's
 test("the evidence is write-only for Wrenfield: reading it back is refused", async ({ page }) => {
   await page.goto("./evidence");
   await podsReady(page);
+  await expect(page.getByRole("main")).toContainText("No policy yet");
+  await expect(page.getByRole("main")).not.toContainText(/covered/i);
   await injectHarness(page);
   await runUntil(page, "bind-insurance");
   await page.goto("./quote");

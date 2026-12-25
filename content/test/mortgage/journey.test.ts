@@ -5,7 +5,7 @@
  * No app, no mocked pod, no mocked access check: every 200, 401 and 403 below is the server's.
  */
 
-import { RecordedInstrument } from "@mortgage/data-model";
+import { LoanTransferNotice, RecordedInstrument } from "@mortgage/data-model";
 import type { AppNote, PodEvent } from "@mortgage/demo-kit/contracts";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { verifyCredential } from "@mortgage/vc-kit";
@@ -306,6 +306,23 @@ const matches = (event: object, expected: object): boolean =>
   );
 
 describe("the journey runs on real pods", () => {
+  test.each(["juniper/servicing-transfer-notice", "servicing/transfer-notice"])(
+    "%s includes transfer day in the 60 days and protects payments received on time",
+    async (path) => {
+      const url = podUrl(host.world, "alex", `mortgage/${path}`);
+      const notice = new LoanTransferNotice(
+        url,
+        await readDataset(host.fetchAs("alex"), url),
+        DataFactory,
+      );
+      const start = notice.transferEffectiveDate.getTime();
+      const last = notice.paymentProtectionEnds?.getTime();
+      expect(((last ?? 0) - start) / 86400000 + 1).toBe(60);
+      expect(notice.description).toMatch(/Juniper receives/i);
+      expect(notice.description).toMatch(/grace period/i);
+    },
+  );
+
   test("every beat completes", () => {
     expect(failures).toEqual([]);
   });

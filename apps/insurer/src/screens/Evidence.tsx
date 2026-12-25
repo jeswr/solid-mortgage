@@ -78,7 +78,7 @@ export function Evidence() {
     pointer.phase === "ok" && calendar?.dayOf(pointer.value.asOf) === DAY.transferNotice;
   return (
     <Shell stage={3} page="Evidence of insurance">
-      <p className="eyebrow">Covered</p>
+      <p className="eyebrow">{bound ? "Coverage bound" : "Before binding"}</p>
       <h1>Evidence of insurance</h1>
       {!bound ? (
         <p className="lede">

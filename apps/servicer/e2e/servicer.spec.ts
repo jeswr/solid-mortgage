@@ -97,6 +97,8 @@ test("step 21: Connect asks, the wallet approves, Marigold delivers and reads un
     timeout: 20_000,
   });
   await expect(page.getByText("Late-fee protection until")).toBeVisible();
+  await expect(page.getByRole("article")).toContainText(/Juniper receives/i);
+  await expect(page.getByRole("article")).toContainText(/inclusive/i);
   await expectAccessible(page, OUTSIDE_LENS);
 
   await page.goto("./account");
@@ -160,6 +162,11 @@ test("the self-hosted font loads from the app's own origin", async ({ page }) =>
 test("free play: a loan that has not moved yet offers to run the earlier steps", async ({
   page,
 }) => {
+  await page.goto("./");
+  await podsReady(page);
+  await expect(page.getByRole("main")).not.toContainText("now serviced by Marigold");
+  await expect(page.getByRole("main")).toContainText("Juniper");
+  await expect(page.getByRole("main")).toContainText(/optional/i);
   await page.goto("./connect");
   const connect = page.getByRole("button", { name: "Connect with Cairn" });
   await expect(connect).toBeDisabled();

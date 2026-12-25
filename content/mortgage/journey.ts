@@ -1450,6 +1450,12 @@ export const deliverLoan = async (world: World): Promise<void> => {
   await agents.walletApplyExpiries(world);
 };
 
+// 12 CFR 1024.33(c)(1) starts with the effective date itself. Both notices store
+// the last protected day, not the first day without that protection.
+const LAST_PROTECTED_DAY = DAY.servicingTransfer + 59;
+const PAYMENT_PROTECTION =
+  "For 60 days starting on the transfer date, payments Juniper receives by the due date, including any grace period in the loan terms, cannot be treated as late.";
+
 /** Step 20, second beat (day 52). Juniper tells Alex that servicing will move, at least 15 days ahead. */
 export const announceServicingTransfer = async (world: World): Promise<void> => {
   const effective = world.calendar.date(DAY.servicingTransfer);
@@ -1460,13 +1466,13 @@ export const announceServicingTransfer = async (world: World): Promise<void> => 
     buildLoanTransferNotice({
       borrower: webid(world, "alex"),
       creator: webid(world, "lender"),
-      description: `From ${effective}, Marigold Loan Servicing will collect your payments. Juniper Home Loans stops accepting payments on that date. For 60 days after it, a payment sent to Juniper on time is not late.`,
+      description: `Send payments to Marigold Loan Servicing starting ${effective}. Juniper Home Loans stops collecting them on that date. ${PAYMENT_PROTECTION}`,
       iri,
       issued: at(world, "09:00"),
       loanNumber: LOAN.loanNumber,
       name: "Notice of servicing transfer",
       noticeKind: MORT.NoticeKind_ServicingTransferFromTransferor,
-      paymentProtectionEnds: dateOf(world, DAY.servicingTransfer + 60),
+      paymentProtectionEnds: dateOf(world, LAST_PROTECTED_DAY),
       telephone: "+1-614-555-0190",
       transfereeName: "Marigold Loan Servicing",
       transferEffectiveDate: dateOf(world, DAY.servicingTransfer),
@@ -1532,14 +1538,13 @@ export const completeServicerConnection = async (world: World): Promise<void> =>
     buildLoanTransferNotice({
       borrower: webid(world, "alex"),
       creator: webid(world, "servicer"),
-      description:
-        "Marigold Loan Servicing now services your loan. Send payments to Marigold from today. For 60 days, a payment sent to Juniper Home Loans on time is not late and carries no late fee.",
+      description: `Marigold Loan Servicing now collects your payments. Your due date stays the same. ${PAYMENT_PROTECTION}`,
       iri: alexUrl(world, "mortgage/servicing/transfer-notice"),
       issued: at(world, "10:10"),
       loanNumber: LOAN.loanNumber,
       name: "Welcome: notice of servicing transfer",
       noticeKind: MORT.NoticeKind_ServicingTransferFromTransferee,
-      paymentProtectionEnds: dateOf(world, DAY.servicingTransfer + 60),
+      paymentProtectionEnds: dateOf(world, LAST_PROTECTED_DAY),
       telephone: "+1-614-555-0123",
       transfereeName: "Marigold Loan Servicing",
       transferEffectiveDate: dateOf(world, DAY.servicingTransfer),

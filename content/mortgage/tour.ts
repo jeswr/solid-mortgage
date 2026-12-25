@@ -801,7 +801,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/requests",
     realWorld: {
-      rule: "The old servicer gives notice at least 15 days before the transfer; the new one within 15 days after. For 60 days a payment sent on time to the old servicer is not late.",
+      rule: "Here the old servicer gives notice at least 15 days before transfer and the new one no later than 15 days after. For 60 days starting on transfer day, payments the old servicer receives on time cannot count as late.",
       source: "C20",
       stage: "Servicing transfer",
     },
