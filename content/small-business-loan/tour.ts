@@ -94,7 +94,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "revenue",
     realWorld: {
-      rule: "A tax clearance letter is usually requested by post or portal and emailed on as a PDF.",
+      rule: "A business usually requests a tax clearance letter by mail or online and emails the PDF to the bank.",
       stage: "Preparing to borrow",
     },
     title: "The state confirms tax filings",

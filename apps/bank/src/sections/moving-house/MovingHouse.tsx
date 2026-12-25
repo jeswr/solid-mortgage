@@ -28,7 +28,7 @@ function File({ file }: { file: OrgFile }) {
           <p>
             We asked your data vault for your address on {file.staleSince} and it refused, so we
             treat this one as out of date. We keep this record, marked out of date, and will not
-            post anything to it.
+            mail anything to it.
           </p>
         </div>
       )}

@@ -227,7 +227,7 @@ test("the small-dollar lending tour, all twelve steps, with the pods read back",
   );
   const position = page.getByTestId("sd-position");
   await expect(position.getByRole("row", { name: /Credit score/ })).toContainText("668");
-  await expect(page.getByText("No organisation.")).toBeVisible();
+  await expect(page.getByText("No organization.")).toBeVisible();
   await expect(page.getByRole("main").or(page.locator("body")).first()).not.toContainText(
     /\b(?:S[1-4]|A1|L[123])\b/,
   );

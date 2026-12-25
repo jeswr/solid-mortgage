@@ -462,14 +462,14 @@ export function MotorClaimRequests() {
                   <dt>Can add</dt>
                   <dd>New documents, such as its estimate and invoice</dd>
                   <dt>Cannot see</dt>
-                  <dd>Your licence, your policy, your report, the other driver's details</dd>
+                  <dd>Your license, your policy, your report, the other driver's details</dd>
                   <dt>Ends</dt>
                   <dd>When the job is complete</dd>
                 </dl>
               ) : (
                 <dl className="mc-terms">
                   <dt>Can read</dt>
-                  <dd>Driver's licence, auto policy, this claim file</dd>
+                  <dd>Driver's license, auto policy, this claim file</dd>
                   <dt>Can add</dt>
                   <dd>New documents, such as its damage report and settlement letter</dd>
                   <dt>Cannot change</dt>
@@ -642,7 +642,7 @@ export function MotorClaimSeen() {
       <Matrix rows={claimMatrix(log)} />
       <p className="muted small">
         Counted from the log this demo keeps of every request to the vault. "Added" means that party
-        put the record there. Your wallet added the licence and the policy when they were issued to
+        put the record there. Your wallet added the license and the policy when they were issued to
         you.
       </p>
     </Screen>
@@ -679,8 +679,8 @@ async function loadSharing(world: WalletWorld) {
 /** What each permission is for, and what its end leaves behind, in a line. */
 const SHARING: Readonly<Record<(typeof MOTOR_CODES)[number], { what: string; ended: string }>> = {
   C1: {
-    ended: "Can no longer open the licence or the claim file.",
-    what: "Reads your licence, policy and claim file, for this claim.",
+    ended: "Can no longer open the license or the claim file.",
+    what: "Reads your license, policy and claim file, for this claim.",
   },
   C2: {
     ended: "Ended when the job was completed. Can no longer open anything of yours.",
@@ -749,7 +749,7 @@ export function MotorClaimSharing() {
       <Totals totals={totals} />
       <p className="muted small">
         Counted from the log this demo keeps of every request to the vault. Your wallet added the
-        licence and the policy when they were issued to you.
+        license and the policy when they were issued to you.
       </p>
     </>
   );
@@ -791,7 +791,7 @@ export function MotorClaimSharing() {
             {state.running ? "Sharing…" : "Share again with Wrenfield"}
           </button>
           <p className="muted small">
-            On the same terms: your licence, your policy and this claim file, until the claim closes
+            On the same terms: your license, your policy and this claim file, until the claim closes
             or you end it.
           </p>
         </>
@@ -799,7 +799,7 @@ export function MotorClaimSharing() {
       {ended && settled ? (
         <Result title="Wrenfield can no longer open your claim file" testId="mc-closed">
           It keeps its own claim open while it recovers the money from Pellmore, working from its
-          own copies. It can no longer open your licence either, but can still read the policy it
+          own copies. It can no longer open your license either, but can still read the policy it
           issued to you.
         </Result>
       ) : null}
@@ -822,7 +822,7 @@ export function MotorClaimSharing() {
           </button>
           <p className="muted small">
             {settled
-              ? "Wrenfield has approved its share of the bill. It can no longer open the claim file or your licence after this. Its own claim stays open while it recovers the money from Pellmore."
+              ? "Wrenfield has approved its share of the bill. It can no longer open the claim file or your license after this. Its own claim stays open while it recovers the money from Pellmore."
               : "Wrenfield has not finished your claim. If you end its access now, it cannot read the estimate and your claim will stop until you share again."}
           </p>
         </>

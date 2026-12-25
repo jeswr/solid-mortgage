@@ -47,7 +47,7 @@ describe("Cairn's motor-claim screens", () => {
   it("lists what the workshop did not see, from an empty log", () => {
     render(<App hook={at("/claim/seen")} started={never} />);
     const list = screen.getByTestId("mc-not-seen");
-    expect(list.textContent).toContain("Driver's licence");
+    expect(list.textContent).toContain("Driver's license");
     expect(list.textContent).toContain("Other driver's details");
   });
 });

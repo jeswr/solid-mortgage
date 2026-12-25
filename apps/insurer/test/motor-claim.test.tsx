@@ -30,7 +30,7 @@ describe("Wrenfield's claims (motor-claim demo)", () => {
     const asks = container.querySelectorAll('[aria-label="What we ask to read"] li');
     expect(asks).toHaveLength(3);
     expect([...asks].map((ask) => ask.textContent)).toEqual([
-      expect.stringContaining("Your driver's licence"),
+      expect.stringContaining("Your driver's license"),
       expect.stringContaining("Your auto policy"),
       expect.stringContaining("This claim file"),
     ]);

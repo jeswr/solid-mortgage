@@ -10,7 +10,7 @@ import { PATHS } from "./facts.js";
 
 /** What the wallet lists under "Anvil did not see", with the path in Alex's pod. */
 export const NOT_FOR_THE_REPAIRER = Object.freeze([
-  { label: "Driver's licence", path: PATHS.licence },
+  { label: "Driver's license", path: PATHS.licence },
   { label: "Auto policy", path: PATHS.policy },
   { label: "Incident report", path: PATHS.incident },
   { label: "Other driver's details", path: PATHS.otherParty },
@@ -107,7 +107,7 @@ export interface Touch {
 
 /** The records of the claim, in the order the claim makes them. */
 export const RECORDS: readonly { readonly label: string; readonly path: string }[] = Object.freeze([
-  { label: "Driver's licence", path: PATHS.licence },
+  { label: "Driver's license", path: PATHS.licence },
   { label: "Auto policy", path: PATHS.policy },
   { label: "Incident report", path: PATHS.incident },
   { label: "Other driver's details", path: PATHS.otherParty },

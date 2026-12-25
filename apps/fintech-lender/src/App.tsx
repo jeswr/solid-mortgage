@@ -188,7 +188,7 @@ function Apply() {
           ) : (
             <p data-testid="fintech-quote">
               Not a commitment to lend. Your wallet answered our three questions with a yes, each
-              vouched for by the organisation that holds the figure. We did not receive your income,
+              vouched for by the organization that holds the figure. We did not receive your income,
               a score or any transaction.
             </p>
           )}
@@ -423,8 +423,8 @@ function CreditDesk({ decision }: { decision: Decision }) {
           ))}
         </ol>
         <p className="small">
-          From Quillon's report. All three records were checked: signed by the organisation named,
-          about Maya, unchanged and not cancelled. This decision and its inputs are on Finchly's own
+          From Quillon's report. All three records were checked: signed by the organization named,
+          about Maya, unchanged and not canceled. This decision and its inputs are on Finchly's own
           file.
         </p>
       </div>
@@ -520,7 +520,7 @@ function Offer({ disclosed, reload }: { disclosed: boolean; reload: () => void }
           {L3.endLabel}. Repaying early does not end it by itself; you can.
         </p>
         <p className="small">
-          Demonstration only: state licensing and rate limits are not modelled.
+          Demonstration only: state licensing and rate limits are not modeled.
         </p>
         <button
           type="button"
@@ -729,8 +729,8 @@ function Servicing() {
             </ul>
           ) : (
             <p className="muted">
-              Nothing yet. Each payment made on time counts towards your credit file at Quillon and
-              a signed record of your own.
+              Nothing yet. Each payment made on time counts toward your credit file at Quillon and a
+              signed record of your own.
             </p>
           )}
         </li>

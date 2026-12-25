@@ -89,7 +89,7 @@ export function LendingHome() {
               </p>
               <p className="muted small">
                 Lenders will ask who she is, what she earns, how her account runs and what her
-                credit file says. Four organisations hold the answers. Next, each adds its own.
+                credit file says. Four organizations hold the answers. Next, each adds its own.
               </p>
             </section>
           ) : null}
@@ -368,7 +368,7 @@ export function LendingSharing() {
       <li key={row.code} className="card" data-testid={`sd-grant-${row.code.toLowerCase()}`}>
         <div className="sd-grant-head">
           {to === undefined ? null : <OrgBadge slug={to} />}
-          <strong>{to === undefined ? "Organisation" : ORGS[to].organisation}</strong>
+          <strong>{to === undefined ? "Organization" : ORGS[to].organisation}</strong>
           <span className={`sd-state sd-state-${row.state}`}>{stateOf(row)}</span>
         </div>
         <p className="small">{spec?.description}.</p>
@@ -454,7 +454,7 @@ export function LendingSharing() {
       {rows.length > 0 ? (
         <>
           <h2 className="sd-group">Can open records now</h2>
-          {readers.length === 0 ? <Empty>No organisation.</Empty> : null}
+          {readers.length === 0 ? <Empty>No organization.</Empty> : null}
           <ul className="sd-grants">{readers.map(card)}</ul>
           <h2 className="sd-group">Everyone else you dealt with</h2>
           <ul className="sd-grants">{others.map(card)}</ul>
@@ -498,7 +498,7 @@ function Totals({ totals }: { totals: LendingTotals }) {
     ["lenders", totals.lenders, "lenders"],
     ["paymentServices", totals.paymentServices, "payment service"],
     ["credentials", totals.credentials, "credentials"],
-    ["reads", totals.reads, "reads by organisations"],
+    ["reads", totals.reads, "reads by organizations"],
     ["denied", totals.denied, totals.denied === 1 ? "refused read" : "refused reads"],
   ];
   return (

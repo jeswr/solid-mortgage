@@ -26,7 +26,7 @@ export { MotorClaimsDesk } from "./Desk.tsx";
 
 /** What the claim permission covers, one line per record, with the reason. */
 const ASKS = [
-  ["Your driver's licence", "To confirm who is claiming"],
+  ["Your driver's license", "To confirm who is claiming"],
   ["Your auto policy", "The one we issued you, to confirm the car was covered that day"],
   ["This claim file", "Your report and photos. We add our damage report and letter"],
 ] as const;
@@ -59,7 +59,7 @@ export function MotorClaims() {
             so there is no form to fill in again.
           </p>
           <ol className="mc-next">
-            <li>We check your licence and your coverage, and assess the damage.</li>
+            <li>We check your license and your coverage, and assess the damage.</li>
             <li>A repairer sends us an estimate. You decide what it may see.</li>
             <li>
               You pay the {usd(MOTOR_POLICY.deductibleUsd)} deductible. We pay the rest of an
@@ -67,7 +67,7 @@ export function MotorClaims() {
             </li>
           </ol>
           <p className="muted">
-            You can end our access to the claim file and your licence at any time in Cairn. Until we
+            You can end our access to the claim file and your license at any time in Cairn. Until we
             have paid, that stops the claim. <Link href="/claims/desk">See the claims desk</Link>
           </p>
         </section>

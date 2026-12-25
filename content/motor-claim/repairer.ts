@@ -185,7 +185,7 @@ export function takeAuthorisation(
   return answerMotorOnce(world, "repairer", authorisationUrl, "15:01", async () => {
     const message = await readMotorMessage(world, "repairer", authorisationUrl);
     const estimate = [...message.objectIris].find((url) => url === alexUrl(world, PATHS.estimate));
-    if (estimate === undefined) throw new Error("the authorisation names no estimate of this job");
+    if (estimate === undefined) throw new Error("the authorization names no estimate of this job");
     // Usually 3 PM on the day of the estimate; later when Wrenfield had lost its access for a while.
     const [then, time] = onMoment(world, minutesAfter(message.published, 1));
     return writeJob(then, {

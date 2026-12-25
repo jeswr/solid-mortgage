@@ -153,7 +153,7 @@ export async function writeAddressProduct(
     alex,
     buildDataProduct({
       description:
-        "Alex Rivera's postal address: one record, kept by Alex. Organisations read it under a standing grant instead of keeping their own form.",
+        "Alex Rivera's postal address: one record, kept by Alex. Organizations read it under a standing grant instead of keeping their own form.",
       endpoint: podUrl(world, "alex", ADDRESS_PATH),
       iri: url,
       modified: at(world, time),

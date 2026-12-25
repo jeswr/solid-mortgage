@@ -16,7 +16,7 @@ export const GRANT_LABELS: Readonly<Record<MedCode, string>> = Object.freeze({
   M1: "the hospital's access for the stay",
   M2: "Corner Dispensary's access",
   M3: "Larch Lane's access",
-  M4: "Alex's access as carer",
+  M4: "Alex's access as caregiver",
 });
 
 const WHO: Readonly<Record<MedCode, string>> = {

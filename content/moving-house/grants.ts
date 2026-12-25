@@ -70,14 +70,14 @@ export interface HolderGrant {
 
 export const HOLDER_GRANTS: Readonly<Record<HolderCode, HolderGrant>> = Object.freeze({
   H1: {
-    also: "Also reads your deed receipt, to check the address, and replaces your licence",
+    also: "Also reads your deed receipt, to check the address, and replaces your license",
     code: "H1",
     permissions: [
       { modes: ["Read"], paths: [ADDRESS_PATH, RECEIPT_PATH] },
       { modes: ["Write"], paths: [LICENCE_PATH] },
     ],
     to: "state",
-    use: "Driver's licence and state tax records",
+    use: "Driver's license and state tax records",
   },
   H2: {
     code: "H2",

@@ -167,7 +167,7 @@ function LongForm() {
               Choose a document
             </option>
             <option>Passport</option>
-            <option>Driver's licence</option>
+            <option>Driver's license</option>
             <option>State ID card</option>
           </select>
         </label>

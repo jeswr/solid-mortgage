@@ -283,7 +283,7 @@ export async function decide(world: World, time = "15:00"): Promise<Decision> {
     buildDeliveredDocument({
       about,
       creator: webid(world, LENDER),
-      description: `Brackenridge Bank approved your application for a ${usd(LOAN.principalUsd)} ${LOAN.name.toLowerCase()} on the terms delivered with this notice, subject to two financial covenants tested quarterly. Reasons: identity, ownership and tax compliance were checked with the organisations that signed them, and twelve months of cash flow signed by your bank show debt service coverage of ${assessment.debtServiceCoverageRatio.toFixed(2)}x with the new payment.`,
+      description: `Brackenridge Bank approved your application for a ${usd(LOAN.principalUsd)} ${LOAN.name.toLowerCase()} on the terms delivered with this notice, subject to two financial covenants tested quarterly. Reasons: identity, ownership and tax compliance were checked with the organizations that signed them, and twelve months of cash flow signed by your bank show debt service coverage of ${assessment.debtServiceCoverageRatio.toFixed(2)}x with the new payment.`,
       identifier: "Notice of action taken (12 CFR 1002.9)",
       iri,
       issued,

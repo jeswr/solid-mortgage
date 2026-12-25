@@ -112,7 +112,7 @@ export function MovingAddressOnFile() {
     <Shell page="Mailing address">
       <div className="mh-held">
         <h1>Mailing address</h1>
-        <p>Loan JHL-1001. Escrow statements and notices are posted here.</p>
+        <p>Loan JHL-1001. We mail escrow statements and notices to this address.</p>
         {outcome.state === "loading" ? <p role="status">Opening the record…</p> : null}
         {outcome.state === "error" ? <p role="alert">{outcome.message}</p> : null}
         {opened?.file !== undefined && opened.refused ? (

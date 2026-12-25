@@ -310,7 +310,7 @@ export function MovingAddress() {
       {state.done === "saved" && !correctable && !corrected ? (
         <div className="notice success" role="status">
           <strong>Saved once, in your data vault</strong>
-          <p>No organisation has it yet. Next, you choose who should know.</p>
+          <p>No organization has it yet. Next, you choose who should know.</p>
         </div>
       ) : null}
       {corrected ? <Reach entries={entries} title="Correction saved" /> : null}
@@ -319,8 +319,8 @@ export function MovingAddress() {
           <h2 id="mh-correct">“{current?.unit}” should not be there</h2>
           <p>
             {flagged ? "The state and the county have both flagged it. " : null}
-            {streetLine(NEW_ADDRESS)} is a house. {current?.unit} was your old flat, and everyone
-            you told has it too.
+            {streetLine(NEW_ADDRESS)} is a house. {current?.unit} was your old apartment. Everyone
+            you told has that number too.
           </p>
           <p className="mh-swap">
             <s>{streetLine(NEW_ADDRESS_AS_SAVED)}</s>
@@ -396,8 +396,8 @@ export function MovingWho() {
   return (
     <Screen title="Who should know" page="Who should know" back={BACK}>
       <p className="muted small mh-note">
-        Each one you tick may read this record, only to “{PURPOSE_TEXT.toLowerCase()}”, until you
-        withdraw it.
+        Each organization you choose can read this record only to “{PURPOSE_TEXT.toLowerCase()}”.
+        You can end access at any time.
       </p>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
@@ -405,7 +405,7 @@ export function MovingWho() {
       ) : null}
       {grants.data !== undefined && pending.length < grants.data.length ? (
         <div className="notice success" role="status">
-          <strong>{grants.data.length - pending.length} organisations may read your address</strong>
+          <strong>{grants.data.length - pending.length} organizations may read your address</strong>
           <p>
             Each was told. Those that say “Has read it” already updated their records; the others
             read it when you open their page.
@@ -414,7 +414,7 @@ export function MovingWho() {
       ) : null}
       {grants.data !== undefined ? (
         <fieldset className="card mh-choose">
-          <legend>Organisations</legend>
+          <legend>Organizations</legend>
           {grants.data.map((row) => (
             <label key={row.holder} className="mh-choice">
               <input
@@ -446,7 +446,7 @@ export function MovingWho() {
               {state.running
                 ? "Approving…"
                 : selected.length === 0
-                  ? "Tick an organisation first"
+                  ? "Choose an organization first"
                   : `Approve ${selected.length}`}
             </button>
           )}
@@ -488,7 +488,7 @@ function useLog(): LensEntry[] {
 function Totals({ totals }: { totals: MovingHouseTotals }) {
   const items: [string, number, string][] = [
     ["records", totals.records, totals.records === 1 ? "record" : "records"],
-    ["organisations", totals.organisations, "organisations"],
+    ["organisations", totals.organisations, "organizations"],
     ["reads", totals.reads, "reads of your address"],
     ["denied", totals.denied, totals.denied === 1 ? "refused read" : "refused reads"],
   ];
@@ -567,7 +567,7 @@ export function MovingSharing() {
       ) : null}
       {grants.data !== undefined && shown.length === 0 ? (
         <Empty>
-          No organisation can read your address yet.{" "}
+          No organization can read your address yet.{" "}
           <Link href="/moving/who">Choose who should know</Link>
         </Empty>
       ) : null}

@@ -550,7 +550,7 @@ export function MedRequests() {
                     <p>
                       <strong>
                         {code === "M4"
-                          ? `Add ${HOLDERS.alex.name}, my son, as my carer`
+                          ? `Add ${HOLDERS.alex.name}, my son, as my caregiver`
                           : granteeName(code)}
                       </strong>
                     </p>
@@ -864,7 +864,7 @@ function Totals({ totals }: { totals: MedicationTotals }) {
     [
       "writers",
       totals.writers,
-      plural(totals.writers, "organisation wrote to it", "organisations wrote to it"),
+      plural(totals.writers, "organization wrote to it", "organizations wrote to it"),
     ],
     ["readers", totals.readers, plural(totals.readers, "reader", "readers")],
     ["changes", totals.changes, plural(totals.changes, "change", "changes")],

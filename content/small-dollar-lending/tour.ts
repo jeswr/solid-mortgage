@@ -174,7 +174,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "Alder Bank chooses to share this summary with Maya. A federal court has barred the CFPB from enforcing its Section 1033 rule during the agency’s review.",
       stage: "Before applying",
     },
-    title: "Alder Bank summarises cash flow",
+    title: "Alder Bank summarizes cash flow",
   },
   {
     action: { label: "Send to my data vault", target: "bureau-lending-send" },

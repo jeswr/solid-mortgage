@@ -194,7 +194,7 @@ export function YourIdentity() {
         <div role="status" className="kyc-ok">
           <strong>New statement signed. The old one is withdrawn.</strong>
           <p>
-            We checked your replacement ID. Any organisation that relied on the old statement can
+            We checked your replacement ID. Any organization that relied on the old statement can
             see that it no longer stands.{" "}
             <a href={appUrl("card-issuer", "apply")}>See what Pennant does about it</a>
           </p>
