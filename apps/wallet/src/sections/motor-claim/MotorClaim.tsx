@@ -452,6 +452,10 @@ export function MotorClaimRequests() {
         {rows.map((row: ClaimRequest) => {
           const spec = MOTOR_GRANTS[row.code];
           const repairer = row.code === "C2";
+          const terms =
+            row.state === "active"
+              ? { read: "Can read", add: "Can add", limit: "Ends" }
+              : { read: "Asked to read", add: "Asked to add", limit: "Time limit" };
           return (
             <li key={row.url} className="card" data-testid={`mc-request-${row.code.toLowerCase()}`}>
               <div className="card-head">
@@ -472,24 +476,24 @@ export function MotorClaimRequests() {
               </div>
               {repairer ? (
                 <dl className="mc-terms">
-                  <dt>Can read</dt>
+                  <dt>{terms.read}</dt>
                   <dd>Damage report, photos</dd>
-                  <dt>Can add</dt>
+                  <dt>{terms.add}</dt>
                   <dd>New documents, such as its estimate and invoice</dd>
                   <dt>Cannot see</dt>
                   <dd>Your license, your policy, your report, the other driver's details</dd>
-                  <dt>Ends</dt>
+                  <dt>{terms.limit}</dt>
                   <dd>When the job is complete</dd>
                 </dl>
               ) : (
                 <dl className="mc-terms">
-                  <dt>Can read</dt>
+                  <dt>{terms.read}</dt>
                   <dd>Driver's license, auto policy, this claim file</dd>
-                  <dt>Can add</dt>
+                  <dt>{terms.add}</dt>
                   <dd>New documents, such as its damage report and settlement letter</dd>
                   <dt>Cannot change</dt>
                   <dd>Your report, your photos or the other driver's details</dd>
-                  <dt>Ends</dt>
+                  <dt>{terms.limit}</dt>
                   <dd>When the claim closes, or when you end it</dd>
                 </dl>
               )}

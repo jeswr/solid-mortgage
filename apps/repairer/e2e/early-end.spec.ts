@@ -73,7 +73,12 @@ test("Alex ends the insurer's access early: the claim stops, says so, and carrie
   await expect(choice.getByRole("button", { name: "Do it for me" })).toHaveCount(0);
   await page.reload();
   await expect(choice).toHaveAttribute("ended", "");
-  await expect(page.getByTestId("mc-request-c2")).toContainText("Declined");
+  const shop = page.getByTestId("mc-request-c2");
+  await expect(shop).toContainText("Declined");
+  await expect(shop).not.toContainText(/Can read|Can add/);
+  await expect(shop).toContainText("Asked to read");
+  await expect(shop).toContainText("Asked to add");
+  await expect(page.getByTestId("mc-request-c1")).toContainText("Can read");
   await expect(page.getByTestId("mc-request-c1")).toContainText(
     "New documents, such as its damage report and settlement letter",
   );
@@ -81,6 +86,7 @@ test("Alex ends the insurer's access early: the claim stops, says so, and carrie
   expect((await readAs(page, "repairer", `${CLAIM}/damage-report`)).status).toBe(403);
   await act(page, "repairer-consent");
   await expect(choice).not.toHaveAttribute("ended", "");
+  await expect(shop).toContainText("Can read");
   await gotoStep(page, "job-card", "/repairer/jobs/CLM-1");
   await act(page, "job-card");
 
