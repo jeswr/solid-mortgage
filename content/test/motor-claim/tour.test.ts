@@ -135,6 +135,7 @@ describe("what a visitor reads", () => {
 
   test("every path the tour expects in Alex's vault has a plain name", () => {
     const labels = motorClaimLens().labels;
+    expect(labels["/consents/c2-expired"]).toBe("Expiration record: Anvil, repair");
     for (const step of TOUR) {
       for (const pattern of step.expect) {
         if (!("path" in pattern) || pattern.pod !== "alex") continue;

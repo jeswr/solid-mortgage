@@ -387,7 +387,7 @@ function describeAcl(model: LensModel, rec: Received): Sentence {
         "expire",
         "pod",
         [{ b: names }, " access ended"],
-        [`expiry applied automatically${app ? ` by ${app}` : ""}`, ...meta],
+        [app ? `${app} ended access automatically` : "Access ended automatically", ...meta],
       );
     }
     if (model.endedAsAgreed(rec.seq)) {

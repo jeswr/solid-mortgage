@@ -211,7 +211,7 @@ suite("sentences", () => {
     const x = describe(m, byId(m, 18));
     expect(x.kind).toBe("expire");
     expect(x.text).toBe("Ridgeline's access ended");
-    expect(x.meta[0]).toBe("expiry applied automatically by Waymark");
+    expect(x.meta[0]).toBe("Waymark ended access automatically");
   });
 
   it("explain a refusal from the grant history", () => {

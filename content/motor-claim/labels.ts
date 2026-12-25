@@ -20,7 +20,7 @@ export const MOTOR_CLAIM_LABELS: Readonly<Record<string, string>> = Object.freez
   "/claims/CLM-1/settlement": "Settlement letter",
   "/consents/c1-given": "Consent record: Wrenfield, claim",
   "/consents/c1-withdrawn": "Withdrawal record: Wrenfield, claim",
-  "/consents/c2-expired": "Expiry record: Anvil, repair",
+  "/consents/c2-expired": "Expiration record: Anvil, repair",
   "/consents/c2-given": "Consent record: Anvil, repair",
   "/consents/p1-given": "Consent record: Wrenfield, policy",
   "/consents/": "Consent records",

@@ -26,10 +26,10 @@ fictional organizations, each under its own path (`/wallet/`, `/lender/`, `/aus/
 borrower's pod provider, payroll, bank, credit bureau, two competing lenders and the lender's
 staff desk, an AUS, appraisal, title and settlement, insurer, county recorder and servicer.
 They share one Solid data layer: the borrower and each organization have a pod and a WebID.
-Verifications are W3C Verifiable Credentials 2.0 stored in the borrower's pod; access is
-governed by WAC, which the pod server enforces against the calling organization's WebID; every
-approval, withdrawal and expiry the wallet applies writes a DPV consent record; pre-qualification thresholds are proved
-with zero-knowledge proofs so the underlying values never leave the pod (decision 0017;
+Verifications are W3C Verifiable Credentials 2.0 stored in the borrower's pod. The pod server
+enforces WAC against the calling organization's WebID. The wallet logs each approval, withdrawal
+and expiration in a DPV consent record. Zero-knowledge proofs establish that the borrower meets
+pre-qualification thresholds without disclosing the underlying values (decision 0017,
 `docs/rebuild/design.md`).
 
 ### Pods and identity
@@ -73,7 +73,7 @@ with zero-knowledge proofs so the underlying values never leave the pod (decisio
 - **WAC** (Web Access Control) throughout, written only through typed access-control wrappers —
   never hand-built ACL documents. Grants are scoped to named resources, revocable, and created
   or revoked by the borrower's wallet.
-- **Each approval, withdrawal and expiry the wallet applies writes a DPV consent record** into
+- **The wallet logs each approval, withdrawal and expiration in a DPV consent record** in
   the borrower's pod (sharing between two organizations does not); the journey ledger
   the guided path ends on (step 24) is built from the vault's own request log: who read what,
   under which grant, which grants ended. It is an **application-level feature, not a Solid
