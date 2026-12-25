@@ -21,7 +21,7 @@ import {
   readRecorded,
   urls,
 } from "./data.ts";
-import { journey, useAction, useCatchUp, usePodState, worldOn } from "./runtime.ts";
+import { journey, resumeSigning, useAction, useCatchUp, usePodState, worldOn } from "./runtime.ts";
 import { canCommit, canSign, type FileFlags, longDate, usd } from "./view.ts";
 
 export const FILE_PATH = `/files/${FILE_NUMBER}`;
@@ -286,7 +286,7 @@ export function ClosingRoom({ file }: { file: FileState }) {
         seller.
       </p>
       <CatchUp
-        needed={file.commitment === undefined}
+        needed={file.commitment === undefined || file.waiting}
         step="closing-sign"
         label="The closing is held after the commitment, clear to close and the Closing Disclosure (steps 14 to 17)."
       />
@@ -325,14 +325,28 @@ export function ClosingRoom({ file }: { file: FileState }) {
         registered original of the note is controlled by the lender; the deed and the mortgage go to
         the county. A loan to buy a home has no three-day right to cancel.
       </p>
+      {file.waiting && (
+        <p id="signing-hold">
+          Wait for Juniper to clear the loan and Alex to confirm receipt of the Closing Disclosure.
+        </p>
+      )}
+      {file.instructions && !file.closed && action.outcome.state !== "running" && (
+        <p>Juniper sent instructions. Continue the signing to finish settlement.</p>
+      )}
       <div className="actions">
         <button
           type="button"
           className="seal-button"
           data-tour="title-sign"
-          disabled={!canSign(flags) || catchingUp || action.outcome.state === "running"}
+          aria-describedby={file.waiting ? "signing-hold" : undefined}
+          disabled={
+            file.waiting || !canSign(flags) || catchingUp || action.outcome.state === "running"
+          }
           onClick={() =>
-            action.run(async () => (await journey()).signAtClosing(await worldOn(DAY.closing)))
+            action.run(async () => {
+              if (file.instructions && resumeSigning) return resumeSigning();
+              await (await journey()).signAtClosing(await worldOn(DAY.closing));
+            })
           }
         >
           {action.outcome.state === "running" ? "Signing…" : file.closed ? "Signed" : "Sign"}

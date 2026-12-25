@@ -32,9 +32,39 @@ import {
   setTourContext,
 } from "@mortgage/pod-runtime";
 import { mountDemo } from "@mortgage/tour/mount";
+import { useEffect, useState } from "react";
 
 export const APP = "title" as const;
 export const ACTS_AS: PodOwner = "title";
+
+const runStep = stepRunner({ actsAs: ACTS_AS, note, podFetch, ready, setDay });
+export const resumeSigning = runStep({ id: "closing-sign" });
+
+export type ClosingStage = "waiting" | "ready" | "closed";
+
+/** The demo only offers this joint action after Alex's acknowledgment. See the
+ * same two milestones in the tour. Sextant never reads the private disclosure.
+ * Juniper independently checks its file and the wait before sending funds. */
+export function useClosingStage(): ClosingStage {
+  const [stage, setStage] = useState<ClosingStage>("waiting");
+  useEffect(() => {
+    const stop = onEvent(
+      (entry) => {
+        if (entry.source !== "pod" || entry.kind !== "write" || entry.pod !== "alex") return;
+        if (entry.path === "/mortgage/juniper/closing-disclosure" && entry.status === 204)
+          setStage("ready");
+        if (entry.path === "/consents/g1-expired") setStage("closed");
+      },
+      { replay: true },
+    );
+    const reset = onReset(() => setStage("waiting"));
+    return () => {
+      stop();
+      reset();
+    };
+  }, []);
+  return stage;
+}
 
 export { beatsBefore, SKIPPED_IN_CATCH_UP, stepsBefore } from "@mortgage/content/mortgage/catch-up";
 export type { CatchUpState, Outcome } from "@mortgage/demo-kit/react";
@@ -55,7 +85,7 @@ export function startDemo(): Promise<string> {
       lens: mortgageLens(),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-      tour: mortgageTour(stepRunner({ actsAs: "title", note, podFetch, ready, setDay })),
+      tour: mortgageTour(runStep),
     });
     return info.dayOne;
   })();

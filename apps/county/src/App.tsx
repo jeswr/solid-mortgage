@@ -1,5 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 import { DAY } from "@mortgage/content/mortgage/facts";
+import { hasWritten, hasWrittenUnder } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
@@ -14,7 +15,15 @@ import {
   urls,
 } from "./data.ts";
 import { org, TREASURER_CLERK, treasurer } from "./org.ts";
-import { journey, useAction, useCatchUp, usePodState, worldOn } from "./runtime.ts";
+import {
+  journey,
+  resumeRecording,
+  useAction,
+  useCatchUp,
+  usePodLog,
+  usePodState,
+  worldOn,
+} from "./runtime.ts";
 import { sections } from "./sections/index.ts";
 import { matches, recordedOn, type SearchField } from "./view.ts";
 
@@ -94,7 +103,14 @@ function Intake() {
   const action = useAction();
   const catchingUp = useCatchUp().running;
   const value = queue.outcome.state === "ok" ? queue.outcome.value : undefined;
-  const recorded = value !== undefined && value.register.length > 0;
+  // Follow the demo handoffs without reading anyone's private documents as the county.
+  const log = usePodLog();
+  const closed = hasWritten(log, "alex", "/mortgage/juniper/initial-escrow-statement");
+  const submitted = value !== undefined && value.submissions.length > 0;
+  const recorded =
+    value !== undefined &&
+    value.register.length >= 2 &&
+    hasWrittenUnder(log, "lender", "/inbox/recordingconfirmation-");
   return (
     <Page title="eRecording intake" trail={[{ label: "eRecording intake" }]}>
       <p>
@@ -118,7 +134,11 @@ function Intake() {
               <tbody>
                 {value.submissions.length === 0 ? (
                   <tr>
-                    <td colSpan={3}>No submissions in the queue.</td>
+                    <td colSpan={3}>
+                      {closed
+                        ? "Sextant is ready to submit the signed deed and mortgage."
+                        : "No submissions in the queue."}
+                    </td>
                   </tr>
                 ) : (
                   value.submissions.map((submission) => (
@@ -135,18 +155,31 @@ function Intake() {
           <div className="record-box">
             <h2>Record the package from Sextant Title &amp; Escrow</h2>
             <p>
-              Recording assigns each instrument a number and enters it in the public register. The
-              county reads nothing from the buyer's own data store: the register is public by law.
+              The county enters each instrument in the public register without reading Alex’s vault.
+              Sextant sends Alex the receipt and confirms recording to Juniper.
             </p>
+            {!closed ? (
+              <p id="recording-hold">Wait for signing and settlement before recording.</p>
+            ) : recorded ? (
+              <p>Receipt delivered to Alex. Juniper has confirmation.</p>
+            ) : submitted ? (
+              action.outcome.state !== "running" && (
+                <p>Continue to finish this submission and send the receipt.</p>
+              )
+            ) : (
+              <p>Record submits the package from Sextant and records both instruments.</p>
+            )}
             <button
               type="button"
               className="gov-button"
               data-tour="county-record"
-              disabled={recorded || catchingUp || action.outcome.state === "running"}
+              aria-describedby={!closed ? "recording-hold" : undefined}
+              disabled={!closed || recorded || catchingUp || action.outcome.state === "running"}
               onClick={() =>
-                action.run(async () =>
-                  (await journey()).recordWithCounty(await worldOn(DAY.closing)),
-                )
+                action.run(async () => {
+                  if (submitted && resumeRecording) return resumeRecording();
+                  await (await journey()).recordWithCounty(await worldOn(DAY.closing));
+                })
               }
             >
               {action.outcome.state === "running" ? "Recording…" : recorded ? "Recorded" : "Record"}
@@ -160,7 +193,7 @@ function Intake() {
             </>
           ) : null}
           <CatchUp
-            needed={!recorded}
+            needed={!closed}
             step="county-record"
             label="In the journey the package arrives after the closing (step 18). Recording before the signing would put the steps out of order."
           />
