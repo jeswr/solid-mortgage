@@ -65,8 +65,11 @@ const RELEASE_DOCUMENTS = new Set([
 // document of their own. The checker dereferences the defining document instead. The W3C VC
 // Bitstring Status List terms (status#BitstringStatusListEntry, statusPurpose, ...) are defined
 // by the VC 2.0 JSON-LD context; https://www.w3.org/ns/credentials/status answers 404.
+// The release borrows one LinkML term, list_elements_ordered. w3id.org redirects both the LinkML
+// namespace and the term to addresses that answer 404; LinkML defines the term on its own page.
 export const DEFINED_BY = new Map([
   ["https://www.w3.org/ns/credentials/status", "https://www.w3.org/ns/credentials/v2"],
+  ["https://w3id.org/linkml/", "https://linkml.io/linkml-model/latest/docs/list_elements_ordered/"],
 ]);
 
 function trackedRdfFiles() {
