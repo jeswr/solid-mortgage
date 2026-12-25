@@ -105,23 +105,39 @@ describe("what", () => {
 });
 
 describe("until when, why, state", () => {
-  const calendar = createDemoCalendar("2026-08-03");
+  const calendar = createDemoCalendar();
 
   it("gives a fixed end as a date and an end event in words", () => {
-    const until = new Date(`${calendar.date(8)}T00:00:00Z`);
-    expect(calendar.date(8)).toBe("2026-08-10");
-    expect(explainEnd({ until })).toBe("Until August 10, 2026");
-    expect(explainEnd({ until }, true)).toBe("Until August 10, 2026, or when you end it");
+    const until = calendar.clock(8, "00:00");
+    const weekLater = new Date(calendar.dayOne);
+    weekLater.setUTCDate(weekLater.getUTCDate() + 7);
+    expect(until).toEqual(weekLater);
+    const date = weekLater.toLocaleDateString("en-US", {
+      day: "numeric",
+      month: "long",
+      timeZone: "UTC",
+      year: "numeric",
+    });
+    expect(explainEnd({ until })).toBe(`Until ${date}`);
+    expect(explainEnd({ until }, true)).toBe(`Until ${date}, unless you end access sooner`);
     expect(explainEnd({ event: MORT.GrantEnd_Closing }, true)).toBe(
-      "Until closing, or when you end it",
+      "Until closing, unless you end access sooner",
     );
     expect(explainEnd({ event: MORT.GrantEnd_Closing })).toBe("Until closing");
     expect(explainEnd(undefined)).toBe("No end date given");
   });
 
+  it("says when the company managing the loan will lose access", () => {
+    const event = MORT.GrantEnd_ServicingEnds;
+    expect(explainEnd({ event }, true)).toBe(
+      "Until this company stops managing your loan, unless you end access sooner",
+    );
+    expect(explainEnd({ event })).toBe("Until this company stops managing your loan");
+  });
+
   it("takes the earliest fixed end of a policy's permissions", () => {
-    const a = new Date("2026-08-10T00:00:00Z");
-    const b = new Date("2026-08-20T00:00:00Z");
+    const a = calendar.clock(8, "00:00");
+    const b = calendar.clock(18, "00:00");
     expect(endOfPermissions([{ until: b }, { until: a }])).toEqual({ until: a });
     expect(endOfPermissions([undefined, { event: MORT.GrantEnd_Closing }])).toEqual({
       event: MORT.GrantEnd_Closing,

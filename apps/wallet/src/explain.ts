@@ -161,14 +161,14 @@ const END_EVENTS: Readonly<Record<string, string>> = Object.freeze({
   [MORT.GrantEnd_PolicyIssued]: "Until the owner's title policy is issued",
   [MORT.GrantEnd_PolicyLapses]: "While the insurance policy is in force",
   [MORT.GrantEnd_ReportDelivered]: "Until the appraisal report is delivered",
-  [MORT.GrantEnd_ServicingEnds]: "While this servicer services the loan",
+  [MORT.GrantEnd_ServicingEnds]: "Until this company stops managing your loan",
 });
 
 export type EndView = { until: Date } | { event: string } | undefined;
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
-/** "March 1, 2027": the calendar date, as a person writes it. */
+/** The full calendar date in US English. */
 export const longDate = (date: Date): string => dateFormat.format(date);
 
 /** Write the payment day as it appears in an English calendar. */
@@ -179,7 +179,7 @@ export function ordinal(day: number): string {
   return `${day}${suffix}`;
 }
 
-/** "$2,149.03", "$340,000", "-$8,500". */
+/** Show cents only for fractional amounts. */
 export function usd(amount: number): string {
   const text = Math.abs(amount).toLocaleString("en-US", {
     maximumFractionDigits: 2,
@@ -188,11 +188,10 @@ export function usd(amount: number): string {
   return `${amount < 0 ? "-" : ""}$${text}`;
 }
 
-/** "Until March 1, 2027", "Until closing", or "No end date given". While the access can still be
- * ended by the holder (`open`), it adds "or when you end it". */
+/** Show the agreed end date or event, and whether the holder can end access sooner. */
 export function explainEnd(end: EndView, open = false): string {
   if (end === undefined) return "No end date given";
-  const orEnded = open ? ", or when you end it" : "";
+  const orEnded = open ? ", unless you end access sooner" : "";
   if ("until" in end) return `Until ${longDate(end.until)}${orEnded}`;
   return `${END_EVENTS[end.event] ?? `Until ${end.event}`}${orEnded}`;
 }

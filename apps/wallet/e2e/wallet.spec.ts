@@ -333,7 +333,7 @@ test("step 7: Juniper's request explained, approved, enforced, and the visitor s
   const harness = await openHarness(context);
   await harness.beats(ISSUED);
   expect(await harness.status("lender", "alex", "credentials/assets")).toBe(403);
-  const request = await harness.request("G4", 3);
+  const request = await harness.request("G4", DAY.application);
   await page.goto(
     `requests?request=${encodeURIComponent(request)}&return=${encodeURIComponent("/lender/application")}`,
   );
@@ -343,7 +343,10 @@ test("step 7: Juniper's request explained, approved, enforced, and the visitor s
   await expect(card).toContainText("Castellan Housing Finance may read");
   await expect(card.locator("dt").last()).toHaveText("Duration");
   await expect(card).toContainText("Credit report authorization");
-  await expect(card).toContainText(/Until \w+ \d+, \d{4}, or when you end it/);
+  const end = GRANTS.G4.end;
+  if (!("daysAfterClosing" in end)) throw new Error("Expected a term tied to closing");
+  const expires = longDate(harness.calendar.clock(DAY.closing + end.daysAfterClosing));
+  await expect(card).toContainText(`Until ${expires}, unless you end access sooner`);
   const credit = card.locator(".answer").getByText(/full credit report from Quillon Credit Bureau/);
   await expect(credit).toBeInViewport();
   await expect(
@@ -848,6 +851,8 @@ test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Jun
   // agents catch up on every inbox message, and pod reads queue behind them for a while.
   await expect(card).toContainText("Contact details", { timeout: 90_000 });
   await expect(card).toContainText("Autopay instruction");
+  const duration = "Until this company stops managing your loan, unless you end access sooner";
+  await expect(card).toContainText(duration);
   // Seeing the terms or approving data sharing never authorizes a payment.
   await expect(card).toContainText("Autopay is a separate choice");
   await expect(card).toContainText(
@@ -886,6 +891,7 @@ test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Jun
   // Grants that ended on their own are shown as ended, Marigold's is still active.
   await expect(page.locator("article.grant:has(#grant-G2)")).toContainText("Ended");
   await expect(page.locator("article.grant:has(#grant-G8)")).toContainText("Active");
+  await expect(page.locator("article.grant:has(#grant-G8)")).toContainText(duration);
 });
 
 test("reviewing a withdrawal stays private until Alex chooses to share again", async ({
