@@ -9,6 +9,8 @@ export interface TourState {
   stepId: string;
   done: string[];
   mode: TourMode;
+  /** Only an explicit Leave tour offers a way back. Finish and free browsing do not. */
+  paused?: true;
   /** The visitor took the short version: only the steps of {@link TourOptions.short}. */
   route?: "short";
   /** A step that could not be run for the visitor, handed to them. */

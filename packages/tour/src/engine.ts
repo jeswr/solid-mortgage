@@ -179,10 +179,12 @@ export class TourEngine extends EventTarget {
     if (params.route === "full") delete state.route;
     if (params.free) state.mode = "free";
     if (params.present) state.mode = "present";
+    if (state.mode !== "free") delete state.paused;
     const engine = new TourEngine({ ...opts, store }, state);
     // Opened by a link, a step to look at is reached, not gone to: it is done like any other.
     const { current } = engine;
     if (
+      !state.paused &&
       engine.offerEarlier &&
       current &&
       engine.doneOnArrival(current) &&
@@ -403,7 +405,14 @@ export class TourEngine extends EventTarget {
     if (this.clickListener) return;
     this.clickListener = (ev: Event) => {
       const step = this.current;
-      if (!step || this.isDone(step.id) || completesByEntry(step) || !step.done.target) return;
+      if (
+        this.state.paused ||
+        !step ||
+        this.isDone(step.id) ||
+        completesByEntry(step) ||
+        !step.done.target
+      )
+        return;
       // Focus completes only a step with nothing to press; focusing a button is not pressing it.
       if (ev.type === "focusin" && step.action) return;
       const el = ev.target instanceof Element ? ev.target.closest("[data-tour]") : null;
@@ -429,13 +438,15 @@ export class TourEngine extends EventTarget {
     if (state.demo !== this.demo || !this.steps.some((s) => s.id === state.stepId)) return;
     if (JSON.stringify(state) === JSON.stringify(this.state)) return;
     // The other window has moved on (or restarted): what this one was running is not wanted now.
-    if (this.flight && state.stepId !== this.state.stepId) this.flight.run.stopped = true;
+    if (this.flight && (state.paused || state.stepId !== this.state.stepId))
+      this.flight.run.stopped = true;
+    if (state.paused && !this.state.paused) this.leaveStep();
     const ran = Object.keys(state.ranAt ?? {}).some((id) => !this.state.ranAt?.[id]);
     this.state = structuredClone(state);
     this.announceChange();
     // The other window ran earlier steps: this page was drawn before they had happened.
     const { current } = this;
-    if (ran && !this.flight && current && this.onStepPage(current))
+    if (!state.paused && ran && !this.flight && current && this.onStepPage(current))
       this.navigateTo(this.stepUrl(current));
   }
 
@@ -469,6 +480,7 @@ export class TourEngine extends EventTarget {
     if (this.state.failed !== stepId) delete this.state.failed;
     this.state.stepId = stepId;
     if (this.state.mode === "free") this.state.mode = "guided";
+    delete this.state.paused;
     await this.commit();
     if (this.doneOnArrival(step)) await this.markDone(step.id);
     if (!this.onStepPage(step)) this.navigateTo(this.stepUrl(step));
@@ -660,7 +672,8 @@ export class TourEngine extends EventTarget {
           console.warn("[tour] could not run a step for the visitor:", error);
           return step;
         }
-        if (run.stopped) return undefined;
+        // A pause keeps successful writes. Resuming must not run the same signing or delivery twice.
+        if (run.stopped && !this.paused) return undefined;
         this.state.done = [...this.state.done, step.id];
         await this.store.save(this.state);
       }
@@ -685,7 +698,29 @@ export class TourEngine extends EventTarget {
     await flight.done;
   }
 
+  get paused(): boolean {
+    return this.state.paused === true;
+  }
+
+  /** Keep the app and any handoff parameters open, without replaying the step on reload. */
+  private leaveStep(): void {
+    this.endAttempt();
+    const url = new URL(this.href());
+    for (const key of ["tour", "step", "route", "guided", "act"]) url.searchParams.delete(key);
+    this.replaceUrl(url.href);
+  }
+
+  async pause(): Promise<void> {
+    if (this.mode !== "guided") return;
+    this.state.paused = true;
+    this.state.mode = "free";
+    this.leaveStep();
+    await this.stopRun();
+    await this.commit();
+  }
+
   async setMode(mode: TourMode): Promise<void> {
+    delete this.state.paused;
     this.state.mode = mode;
     await this.commit();
   }
@@ -763,7 +798,7 @@ export class TourEngine extends EventTarget {
    */
   async act(opts: ActOptions = {}): Promise<"clicked" | "navigating" | "no-action"> {
     const step = this.current;
-    if (!step?.action || this.request === "declined") return "no-action";
+    if (!step?.action || this.paused || this.request === "declined") return "no-action";
     if (!this.onStepPage(step)) {
       this.navigateTo(this.stepUrl(step, { act: "1" }));
       return "navigating";
@@ -776,12 +811,14 @@ export class TourEngine extends EventTarget {
     }
     try {
       const button = () => waitForTarget(step.action?.target ?? "", { doc: this.doc, ...opts });
+      const stillHere = () => !this.paused && this.current === step && this.request !== "declined";
       let el = await button();
+      if (!stillHere()) return "no-action";
       if (this.attempt === attempt) this.waitForAnswer(attempt);
       // A page that has just read the vault again may draw its button afresh while the cursor moves.
       const until = Date.now() + (opts.timeoutMs ?? 10_000);
-      while (!(await this.cursor.clickElement(el, this.doc))) {
-        if (this.current?.id !== step.id) return "no-action";
+      while (!(await this.cursor.clickElement(el, this.doc, stillHere))) {
+        if (!stillHere()) return "no-action";
         if (Date.now() > until) throw new Error("the page kept drawing its button again");
         el = await button();
       }

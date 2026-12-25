@@ -230,6 +230,7 @@ export class SolidLens extends HTMLElement {
     aside: HTMLElement;
     toggle: HTMLButtonElement;
     railToggle: HTMLButtonElement;
+    resume: HTMLAnchorElement;
     railCount: HTMLElement;
     pulse: HTMLElement;
     peek: HTMLElement;
@@ -368,6 +369,30 @@ export class SolidLens extends HTMLElement {
       if (noSolid && !isPod(noSolid.entry)) this.lensMap?.dim(noSolid.entry.text);
     }
     this.invalidate();
+  }
+
+  /** Keep a way back in the small header while the visitor explores the apps. */
+  setResume(href: string | null): void {
+    const { resume } = this.els;
+    resume.hidden = href === null;
+    if (href) resume.href = href;
+    else resume.removeAttribute("href");
+    this.toggleAttribute("paused", href !== null);
+  }
+
+  focusResume(): void {
+    this.els.resume.focus();
+  }
+
+  private leaveButton(attr: "data-bar" | "data-lens"): HTMLButtonElement | null {
+    if (!this.hasAttribute("pausable")) return null;
+    const leave = h(
+      "button",
+      { type: "button", class: "restart leave", [attr]: "leave" },
+      "Leave tour",
+    );
+    leave.addEventListener("click", () => this.emit("lens-leave"));
+    return leave;
   }
 
   /** Put the end of the tour in the step's place (`null` takes it away). */
@@ -631,7 +656,8 @@ export class SolidLens extends HTMLElement {
         h("span", { class: "brand-sub" }, "where Solid is involved"),
       ),
     );
-    const bar = h("div", { class: "bar" }, brand, peek, pulse, popout, toggle);
+    const resume = h("a", { class: "btn", hidden: true }, "Resume tour");
+    const bar = h("div", { class: "bar" }, brand, peek, resume, pulse, popout, toggle);
     const inspector = h(
       "section",
       { class: "zone inspector", "aria-labelledby": `insp-${this.n}` },
@@ -716,6 +742,7 @@ export class SolidLens extends HTMLElement {
     this.els = {
       aside,
       toggle,
+      resume,
       railToggle,
       railCount,
       pulse,
@@ -986,6 +1013,7 @@ export class SolidLens extends HTMLElement {
       this.keepFocus(this.els.peek, () =>
         replace(
           this.els.peek,
+          this.collapsed ? this.leaveButton("data-bar") : null,
           h(
             "div",
             { class: "peek-title", tabindex: -1, "data-bar": "title" },
@@ -1357,6 +1385,7 @@ export class SolidLens extends HTMLElement {
           { class: "step-actions" },
           ...this.stepButtons(st, "data-lens"),
           h("span", { class: "spacer" }),
+          this.leaveButton("data-lens"),
           restart,
         ),
       ),

@@ -109,6 +109,7 @@ export function mortgageTour(runStep?: (step: TourStep) => (() => Promise<void>)
   sourceLinks: Record<string, { label: string; href: string }>;
   short: readonly string[];
   requestCodes: Readonly<Record<string, string>>;
+  pausable: true;
   end: TourEnd;
   runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
   offerEarlier?: (step: TourStep) => boolean;
@@ -122,6 +123,7 @@ export function mortgageTour(runStep?: (step: TourStep) => (() => Promise<void>)
     end: END,
     short: SHORT_TOUR,
     requestCodes: REQUEST_CODES,
+    pausable: true,
     sourceLinks: { ...SOURCE_LINKS },
     sources: [...SOURCE_IDS],
     steps: [...TOUR],

@@ -90,7 +90,9 @@ aside.lens {
 .brand-name { font-weight: 700; letter-spacing: 0.01em; }
 .brand-sub { color: var(--ink-3); font-size: 0.86em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .peek { display: none; min-width: 0; flex: 1; }
-:host([layout="sheet"][collapsed]) .peek { display: block; }
+:host([layout="sheet"][collapsed]:not([paused])) .peek { display: block; }
+.peek .leave { float: right; margin-left: 6px; }
+.restart.leave { min-height: 32px; font-size: 0.94em; color: var(--brand); }
 :host([layout="sheet"][collapsed]) .brand-sub { display: none; }
 .peek-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Fit the story, including larger text. On short screens keep the app usable above it. */

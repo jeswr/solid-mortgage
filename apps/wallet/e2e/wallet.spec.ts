@@ -504,6 +504,64 @@ test("Decline can interrupt the cursor while the request is still being read", a
   expect(await harness.status("alex", "alex", "consents/g4-given")).toBe(404);
 });
 
+for (const [route, width, height] of [
+  ["short", 390, 844],
+  ["full", 1440, 900],
+] as const) {
+  test(`leave and resume the ${route} tour after a no, without changing that answer`, async ({
+    context,
+    page,
+  }) => {
+    const harness = await openHarness(context);
+    await harness.beats(ISSUED);
+    await page.setViewportSize({ width, height });
+    await page.goto(`requests?tour=mortgage&step=apply-consent&route=${route}`);
+    const guide = page.locator("solid-lens");
+    const leave = guide.getByRole("button", { name: "Leave tour" });
+    const resume = guide.getByRole("link", { name: "Resume tour" });
+    const declined = page.getByRole("button", { name: "Let Juniper Home Loans ask again" });
+    await page.getByRole("button", { name: "Decline" }).click();
+    await expect(declined).toBeVisible();
+    await expect(leave).toBeInViewport({ timeout: 3000 });
+    await leave.click();
+    await expect(resume).toBeInViewport();
+    await expect(leave).toHaveCount(0);
+    expect(new URL(page.url()).searchParams.has("step")).toBe(false);
+    await page.getByRole("link", { name: "Documents", exact: true }).click();
+    await page.reload();
+    await expect(resume).toBeInViewport();
+    await expectNoSideScroll(page);
+    await expectAxeClean(page);
+    await resume.click();
+    await expect(page).toHaveURL(/wallet\/requests\?.*step=apply-consent/);
+    await expect(declined).toBeVisible();
+    await expect(leave).toBeVisible();
+    await expect(guide.getByRole("button", { name: "Review my choice" })).toBeVisible();
+    await expect(guide.getByRole("button", { name: "Do it for me" })).toHaveCount(0);
+    const path = route === "short" ? SHORT_TOUR : TOUR.map(({ id }) => id);
+    await expect(guide).toContainText(`of ${path.length}`);
+    expect(await harness.status("alex", "alex", "policies/g4")).toBe(404);
+  });
+}
+
+test("leaving while the cursor moves cancels the delegated approval", async ({ context, page }) => {
+  const harness = await openHarness(context);
+  await harness.beats(ISSUED);
+  await page.goto("requests?tour=mortgage&step=apply-consent");
+  await expect(page.locator("article.consent").first()).toContainText("Juniper");
+  const guide = page.locator("solid-lens");
+  const leave = guide.getByRole("button", { name: "Leave tour" });
+  await expect(leave).toBeVisible({ timeout: 3000 });
+  await page.evaluate(() => {
+    void (window as unknown as { __demo: { act(): Promise<string> } }).__demo.act();
+  });
+  await leave.click();
+  await expect(guide.getByRole("link", { name: "Resume tour" })).toBeVisible();
+  await page.waitForTimeout(3000);
+  await expect(page.getByRole("button", { name: "Decline" })).toBeEnabled();
+  expect(await harness.status("alex", "alex", "policies/g4")).toBe(404);
+});
+
 test("the phone guide shows the whole story and follows the reader's text size", async ({
   page,
 }) => {

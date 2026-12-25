@@ -56,6 +56,7 @@ export interface MountOptions {
     /** The short version: which steps it keeps, and how to run the ones it leaves out. */
     short?: readonly string[];
     requestCodes?: Readonly<Record<string, string>>;
+    pausable?: boolean;
     runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
     /** On a step whose earlier ones have not happened, offer to run them with `runStep`. */
     offerEarlier?: TourOptions["offerEarlier"];
@@ -226,6 +227,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   }
 
   const lens = doc.createElement("solid-lens");
+  if (opts.tour?.pausable) lens.setAttribute("pausable", "");
   if (windowMode) lens.setAttribute("layout", "window");
   else lens.setAttribute("popout", "");
   if (opts.folded && !windowMode) lens.setAttribute("collapsed", "");
@@ -322,6 +324,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     }
     lens.setMode(windowMode && tour.mode === "guided" ? "guided" : tour.mode);
     const step = tour.current;
+    if (opts.tour?.pausable) lens.setResume(tour.paused && step ? tour.stepUrl(step) : null);
     lens.setStep(
       tour.mode === "free" || !step ? null : toLensStep(tour, step, opts.tour?.sourceLinks),
     );
@@ -412,6 +415,12 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       const card = button?.closest<HTMLElement>("[data-tour-request]");
       card?.scrollIntoView({ block: "start" });
       card?.focus({ preventScroll: true });
+    }),
+    on("lens-leave", async () => {
+      if (!opts.tour?.pausable || !tour) return;
+      await tour.pause();
+      if (lens.layout === "sheet") lens.collapsed = true;
+      lens.focusResume();
     }),
     on("lens-act", () => tour?.doIt()),
     on("lens-earlier", () => tour?.runEarlier()),
