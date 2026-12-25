@@ -181,7 +181,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Send summary to my data vault", target: "bureau-send" },
     app: "bureau",
-    body: "Quillon is a credit bureau. Alex asks for a signed summary of the credit file: one score and total monthly debt. This is Alex's own copy, for shopping around. A lender must still order its own report later. Press Send.",
+    body: "Quillon signs a summary of Alex’s credit file. One score and total monthly debt go to Alex’s vault for shopping around. Juniper orders a separate report for underwriting. Press Send.",
     chapter: "1 Get ready",
     clock: { day: DAY.credentials },
     done: { event: put("bureau", "/issued/credit-summary-anchor") },
@@ -206,8 +206,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/summary",
     realWorld: {
-      rule: "Juniper uses its own three-bureau report for underwriting. The summary helps Alex shop without handing every lender a full report.",
-      source: "C7",
+      rule: "A valid credit report for the loan can be reissued for underwriting. Alex’s shopping summary alone does not meet Juniper’s requirements.",
+      source: "C24",
       stage: "Getting documents together",
     },
     title: "The bureau signs a credit summary",
@@ -733,7 +733,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Deliver the loan", target: "desk-deliver-loan" },
     app: "lender-desk",
-    body: "A week after closing, Juniper sells the loan to Castellan, with control of the electronic note. No consent is needed. The owner's notice lands in the vault. A week later comes notice that servicing will move, and the insurer names the new owner.",
+    body: "Castellan buys the loan. Juniper’s closing record includes the electronic note’s registry number. Transfer of control is a separate process outside this demo. Alex gets the sale notice, then the servicing notice and revised insurance evidence a week later.",
     chapter: "6 After closing",
     clock: { day: DAY.sale },
     done: { event: put("insurer", "/issued/evidence-of-insurance", 204) },
@@ -764,7 +764,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/loans/JHL-1001/post-closing",
     realWorld: {
-      rule: "The new owner of a mortgage loan must tell the borrower in writing within 30 days of the sale or transfer.",
+      rule: "For this sale, Castellan has 30 calendar days to send Alex written notice of the change in ownership. Servicing transfers separately.",
       source: "C19",
       stage: "Sale to an investor",
     },
@@ -913,5 +913,5 @@ export const SHORT_TOUR: readonly string[] = Object.freeze([
 
 /** The source ids of design.md section a. A step may cite only these. */
 export const SOURCE_IDS: readonly string[] = Object.freeze(
-  Array.from({ length: 23 }, (_, index) => `C${index + 1}`),
+  Array.from({ length: 24 }, (_, index) => `C${index + 1}`),
 );

@@ -47,6 +47,26 @@ test("the bureau checks authorization in Alex's vault and supplies the full repo
   expect(credit?.lens.chips).toContainEqual({ kind: "pod read", label: "Credit authorization" });
 });
 
+test("the full credit report is Juniper’s underwriting choice, with reissue available", () => {
+  const summary = TOUR.find(({ id }) => id === "bureau-share");
+  expect(summary?.body).toMatch(/Juniper .*report/i);
+  expect(summary?.body).not.toMatch(/a lender must .*order/i);
+  expect(summary?.realWorld.rule).toMatch(/valid.*report.*reissu/i);
+  expect(SOURCE_LINKS[summary?.realWorld.source ?? ""]?.href).toContain(
+    "/associating_a_credit_report.htm",
+  );
+  expect(SEATS.find(({ seat }) => seat === "Lender")?.stays).toMatch(/obtain.*acceptable.*report/i);
+  const design = read("docs/rebuild/design.md").replace(/\s+/g, " ");
+  expect(design).not.toMatch(/lenders must (?:still )?pull their own/i);
+});
+
+test("the sale references the eNote and scopes the notice to this transfer", () => {
+  const sale = TOUR.find(({ id }) => id === "deliver-loan");
+  expect(sale?.body).toMatch(/reference|registry number/i);
+  expect(sale?.body).toMatch(/control.*(separate|simulated)|does not transfer control/i);
+  expect(sale?.realWorld.rule).toMatch(/Castellan.*30 calendar days/i);
+});
+
 test("getting a signed bank summary depends on a participating bank and the customer", () => {
   const bank = TOUR.find(({ id }) => id === "bank-share");
   expect(bank?.body).toMatch(/voluntarily|chooses to|offers this service/i);

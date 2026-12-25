@@ -74,6 +74,10 @@ export const SOURCE_LINKS: Readonly<Record<string, { label: string; href: string
       href: "https://www.consumerfinance.gov/ask-cfpb/whats-the-difference-between-a-prequalification-letter-and-a-preapproval-letter-en-127/",
       label: "CFPB, prequalification and preapproval",
     },
+    C24: {
+      href: "https://singlefamily.fanniemae.com/job-aid/new-desktop-underwriter/topic/associating_a_credit_report.htm",
+      label: "Investor guide, ordering or reissuing a credit report",
+    },
   });
 
 /** One seat at the table: what this journey changed for it, and what stayed as it is. */
@@ -89,7 +93,7 @@ export const SEATS: readonly SeatOutcome[] = Object.freeze([
       "Juniper and Castellan check the same signed pay and asset records. Juniper files the versions it relied on. One request gets a fresh employment statement before closing.",
     seat: "Lender",
     stays:
-      "Order your own credit report, review the figures and exceptions, make the decision and retain the file.",
+      "Obtain an acceptable credit report, review the figures and exceptions, make the decision and retain the file.",
   },
   {
     changes:
