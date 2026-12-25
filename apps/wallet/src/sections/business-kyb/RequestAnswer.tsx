@@ -4,7 +4,9 @@
  * equipment loan): Decline beside Approve, and what a no means. A declined request leaves the
  * inbox. It does not come straight back; the visitor can let the organisation ask again.
  */
-import { useState } from "react";
+import { appUrl } from "@mortgage/demo-kit/urls";
+import { useEffect, useRef, useState } from "react";
+import { endOnDecision, useTourStep } from "../../tour-link.ts";
 
 export function AnswerButtons({
   busy,
@@ -49,22 +51,43 @@ export function AnswerButtons({
 export function Declined({
   busy,
   children,
+  demo,
   name,
   onAskAgain,
+  step,
 }: {
   busy: boolean;
   /** What the organisation does without the access. */
   children: string;
+  demo: "business-kyb" | "small-business-loan";
   name: string;
   onAskAgain: () => void;
+  step: string;
 }) {
+  const current = useTourStep();
+  const resume = useRef<(() => Promise<void>) | undefined>(undefined);
+  useEffect(() => {
+    if (busy || current !== step) return;
+    resume.current = endOnDecision({
+      title: `Northwind declined ${name}'s request`,
+      body: children,
+      links: [
+        { href: appUrl("welcome"), label: "All demos" },
+        { href: appUrl("welcome", `watch/${demo}`), label: "Watch the full demo" },
+      ],
+    });
+  }, [busy, current, step, children, demo, name]);
+  const reconsider = () => {
+    void resume.current?.();
+    onAskAgain();
+  };
   return (
     <div className="notice success" role="status" data-testid="wallet-declined">
       <strong>Declined</strong>
       <p>
         Nothing was shared with {name}. {children}
       </p>
-      <button type="button" className="button ghost" disabled={busy} onClick={onAskAgain}>
+      <button type="button" className="button ghost" disabled={busy} onClick={reconsider}>
         Let it ask again
       </button>
     </div>
