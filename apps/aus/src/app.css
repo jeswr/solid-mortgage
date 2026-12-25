@@ -230,6 +230,11 @@ table.checks tbody th {
   color: var(--cas-dim);
 }
 
+.mark {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
 table.sources {
   table-layout: fixed;
 }
@@ -286,10 +291,6 @@ table.sources td {
   }
 }
 
-.mark {
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
 .mark-pass {
   color: var(--cas-pass);
 }
