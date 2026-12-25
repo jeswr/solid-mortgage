@@ -56,7 +56,7 @@ export function matchesExpectation(
 
 /** Does an entry complete the step? Pod events match `done.event`, app notes `done.note`. */
 export function completesStep(step: TourStep, entry: LensEntry): boolean {
-  if (step.done.event && entry.source === "pod") return matchesPartial(entry, step.done.event);
+  if (step.done.event && entry.source === "pod") return matchesExpectation(entry, step.done.event);
   if (step.done.note && entry.source === "app") return matchesPartial(entry, step.done.note);
   return false;
 }

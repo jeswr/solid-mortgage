@@ -98,6 +98,33 @@ describe("step completion", () => {
     expect(matchesExpectation({ ...post, method: "PUT" } as LensEntry, pattern)).toBe(false);
   });
 
+  it("waits for the settlement agent's POST and accepts the new inbox resource as completion", () => {
+    const event = {
+      ...write,
+      source: "pod",
+      method: "POST",
+      path: "/inbox/confirmation-1",
+      pod: "lender",
+      actor: { ...write.actor, org: "title" },
+    } as const;
+    const step = {
+      ...certify,
+      done: {
+        event: {
+          pod: event.pod,
+          actor: event.actor,
+          method: event.method,
+          path: "/inbox/",
+          status: 201,
+        },
+      },
+    };
+    expect(completesStep(step, event)).toBe(true);
+    expect(completesStep(step, { ...event, path: "/inbox/nested/other" })).toBe(false);
+    expect(completesStep(step, { ...event, actor: write.actor })).toBe(false);
+    expect(completesStep(step, { ...event, status: 403 })).toBe(false);
+  });
+
   it("treats the runtime's notified and grant-used notes as notes", () => {
     const notice: LensEntry = {
       ...note,
