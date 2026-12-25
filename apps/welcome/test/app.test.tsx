@@ -526,6 +526,23 @@ describe("the guided tour", () => {
     expect(link.getAttribute("aria-busy")).toBe("true");
   });
 
+  it("keeps the visitor at the link and offers a retry if fresh records cannot be loaded", async () => {
+    const { startFresh } = await import("../src/guided-tour.ts");
+    vi.mocked(startFresh).mockClear().mockRejectedValueOnce(new Error("storage full"));
+    render(<App hook={at("/")} probe={missing} />);
+    const card = document.getElementById("demo-moving-house") as HTMLElement;
+    const link = within(card).getByRole("link", { name: /^Try it yourself/ });
+    link.click();
+    link.click();
+    const alert = await within(card).findByRole("alert");
+    expect(alert.textContent).toMatch(/fresh records.*try again/i);
+    expect(startFresh).toHaveBeenCalledTimes(1);
+    expect(link.hasAttribute("aria-busy")).toBe(false);
+    link.click();
+    await waitFor(() => expect(startFresh).toHaveBeenCalledTimes(2));
+    expect(within(card).queryByRole("alert")).toBeNull();
+  });
+
   it("shows the Start button of step 1 only on a page the tour opened", () => {
     render(<App hook={at("/")} probe={missing} />);
     expect(document.querySelector('[data-tour="tour-start"]')).toBeNull();
