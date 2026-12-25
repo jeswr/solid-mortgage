@@ -34,15 +34,31 @@ describe("every demo's script checks", () => {
     });
 });
 
+function slideText(id: string, slide: string) {
+  const html = readFileSync(path.join(VIDEO, id, "cards.html"), "utf8");
+  return html.split(`id="${slide}"`)[1]?.split("</section>")[0]?.replace(/\s+/g, " ");
+}
+
 test.each([
   ["business-kyb", "pack"],
   ["small-business-loan", "reuse"],
 ])("%s separates the company's certification from the bank's identity checks", (id, slide) => {
-  const html = readFileSync(path.join(VIDEO, id, "cards.html"), "utf8");
-  const card = html.split(`id="${slide}"`)[1]?.split("</section>")[0];
+  const card = slideText(id, slide);
   expect(card).toMatch(/Northwind.*certif/i);
   expect(card).toMatch(/bank.*verif.*identit/i);
   expect(card).not.toMatch(/every bank, every time|does not need doing twice/i);
+});
+
+test("moving house ends on the correction without implying a previous demo carried over", () => {
+  const card = slideText("moving-house", "join");
+  expect(card).not.toMatch(/same data vault|carried Alex/i);
+  expect(card).toMatch(/correction/i);
+});
+
+test("the identity video describes this issuer's choice to keep a copy", () => {
+  const card = slideText("reusable-kyc", "twice");
+  expect(card).not.toMatch(/every institution/i);
+  expect(card).toMatch(/card issuer.*copy/i);
 });
 
 describe("the checker catches", () => {
