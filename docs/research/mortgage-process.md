@@ -13,7 +13,7 @@ Research input for the EDMA Solid Community of Practice mortgage showcase. Maps 
 | 5 | Processing | Processor assembles the file: orders credit, verifications, appraisal, title; chases missing documents | Credit documents must be ≤ 4 months old on the note date [12] |
 | 6 | Credit — tri-merge | Residential Mortgage Credit Report merges Equifax + Experian + TransUnion files and scores; qualifying score = middle of three (lower borrower's middle score on joint apps) [6] | — |
 | 7 | VOE / VOI | Employment/income verified instantly against payroll databases — The Work Number (Equifax): ~5M employer contributors, 823M+ records — or via Argyle, Truework, Truv, Finicity [7][8][9] | Verbal VOE ≤ **10 business days** before note date (≤ 120 calendar days if self-employed) [10] |
-| 8 | VOA — open banking | Borrower permissions read access to bank accounts via aggregators (Finicity/Mastercard, Plaid, Akoya, Blend, PointServ...); report feeds DU validation service / Freddie AIM for rep-and-warranty relief [8][9][11] | Asset statements ≤ 4 months old on note date [12] |
+| 8 | VOA — open banking | Where a bank participates, the borrower can authorize an aggregator to obtain account data. Eligible vendor reports can support investor validation [8][9][11]. The demo assumes [voluntary bank participation](../glossary.md#22-parties-and-roles). | Asset statements ≤ 4 months old on note date [12] |
 | 9 | Tax transcripts (IRS 4506-C / IVES) | Borrower signs Form 4506-C authorizing an IVES participant to pull return/W-2/1099 transcripts direct from the IRS; 1–3 business days, $4/transcript [13] | — |
 | 10 | Appraisal | Lender (usually via an AMC for appraiser independence) orders valuation. Legacy: URAR Form 1004/UAD 2.6. New: single dynamic URAR under **UAD 3.6** — limited production 8 Sep 2025, broad production 26 Jan 2026, mandatory for GSE loans 2 Nov 2026 [14][15] | Copy to borrower promptly upon completion or 3 business days before consummation, whichever earlier (ECOA Reg B §1002.14) [16] |
 | 11 | Title search + commitment | Title company searches public records; issues ALTA Commitment (Sch. A facts, Sch. B-I requirements, Sch. B-II exceptions) promising a lender's (and owner's) title policy at closing [17][18] | — |
@@ -36,7 +36,7 @@ eNote adoption: 15.19% of MERS System registrations (Jan 2026; 12.86% in Oct 202
 | Underwriter | Decisions the loan against AUS findings + conditions | Fold into lender app |
 | Credit bureaus (Equifax, Experian, TransUnion) + CRA reseller | Tri-merge credit report + scores [6] | Yes — issuer of credit VC |
 | Employer / payroll verifier (The Work Number, Argyle, Truework, Truv) | Instant VOE/VOI from payroll data [7][9] | Yes — issuer of employment/income VC |
-| Bank-data aggregator (Finicity, Plaid, Akoya) | Consumer-permissioned account data for VOA; Akoya is bank-owned, API-only, FDX-based [11][33] | Yes — issuer of asset VC |
+| Bank-data aggregator (Finicity, Plaid, Akoya) | Consumer-permissioned account data for VOA; Akoya is bank-owned, API-only, FDX-based [11][33] | Possible issuer under agreement. In the mortgage the participating bank issues directly. |
 | IRS (via IVES participant) | Tax transcripts on 4506-C consent [13] | Optional |
 | Appraiser / AMC | URAR valuation (UAD 3.6 XML) [14] | Yes — issuer of valuation VC |
 | Title company / title insurer | Search, ALTA commitment, lender's + owner's policies [17] | Yes — issuer of title VC |
@@ -113,7 +113,7 @@ Product-phase extensions (not in the 10 min): appraisal VC on UAD 3.6 data, ALTA
 13. IRS — Income Verification Express Service (IVES) / Form 4506-C: https://www.irs.gov/individuals/income-verification-express-service and https://www.irs.gov/individuals/irs-income-verification-express-service-ives-faqs
 14. Fannie Mae — Uniform Appraisal Dataset (UAD 3.6): https://singlefamily.fanniemae.com/delivering/uniform-mortgage-data-program/uniform-appraisal-dataset
 15. Freddie Mac — UAD redesign timeline (broad production 26 Jan 2026; mandatory 2 Nov 2026): https://sf.freddiemac.com/docs/pdf/fact-sheet/uad-redesign-timeline.pdf
-16. CFPB — Regulation B §1002.14, appraisal copy delivery: https://www.consumerfinance.gov/rules-policy/regulations/1002/14/
+16. CFPB — Regulation B §1002.14, appraisal copy delivery: https://www.law.cornell.edu/cfr/text/12/1002.14
 17. ALTA — Policy forms and commitment structure: https://www.alta.org/policies-and-standards/policy-forms/
 18. First American — Understanding your title commitment: https://www.firstam.com/home-buying-guide/understanding-your-title-commitment/
 19. Fannie Mae — Desktop Underwriter and DU Findings Report: https://singlefamily.fanniemae.com/applications-technology/desktop-underwriter-desktop-originator and https://selling-guide.fanniemae.com/sel/b3-2-11/du-underwriting-findings-report
@@ -127,7 +127,7 @@ Product-phase extensions (not in the 10 min): appraisal VC on UAD 3.6 data, ALTA
 27. MBA — RON adoption map / MISMO RON standards: https://www.mba.org/advocacy-and-policy/residential-policy-issues/remote-online-notarization
 28. MERS — eRegistry FAQ (transferable records, Authoritative Copy, ESIGN §201(c)/UETA §16): https://www.mersinc.org/products-services/mers-esuite/eregistry/faq
 29. ICE — eNotes and the MERS eRegistry whitepaper: https://mortgagetech.ice.com/publicdocs/mortgage/whitepaper-enote.pdf
-30. CFPB — Regulation X §1024.33 servicing transfers (15-day notices, 60-day grace): https://www.consumerfinance.gov/rules-policy/regulations/1024/33/
+30. CFPB — Regulation X §1024.33 servicing transfers (15-day notices, 60-day grace): https://www.law.cornell.edu/cfr/text/12/1024.33
 31. ICE — MERS eRegistry surpasses 3M eNotes; record 12.86% eNote share (Oct 2025): https://ir.theice.com/press/news-details/2026/ICE-Announces-MERS-eRegistry-Surpasses-3-Million-eNotes/default.aspx and https://mortgagetech.ice.com/blog/a-digital-milestone-mers-system-hits-record-enote-share. Update: 15.19% in January 2026, and 3,235,712 eNotes registered as of 1 July 2026: https://nationalmortgageprofessional.com/news/mismo-updates-enote-standard-digital-mortgage-adoption-tops-32m-registered-loans
 32. Docutech — eNote growth, ~5 days faster funding, >$200/loan savings: https://blog.docutech.com/enotes-at-scale-what-mers-eregistry-growth-means-for-digital-mortgage-execution
 33. Akoya — bank-owned open-finance network (Fidelity, The Clearing House + 11 banks; FDX APIs; lending/verification use cases): https://akoya.com/ and https://akoya.com/use-cases/lending-and-credit-enhancement

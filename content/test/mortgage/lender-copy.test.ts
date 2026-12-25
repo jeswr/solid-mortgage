@@ -1,0 +1,81 @@
+// AUTHORED-BY GPT-6.3 Astra
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { expect, test } from "vitest";
+import { COPIES_TODAY, MORTGAGE_COMPLIANCE, SEATS, SOURCE_LINKS } from "../../mortgage/outcomes.js";
+import { TOUR } from "../../mortgage/tour.js";
+
+const read = (path: string) => readFileSync(resolve(import.meta.dirname, "../../..", path), "utf8");
+
+test("getting a signed bank summary depends on a participating bank and the customer", () => {
+  const bank = TOUR.find(({ id }) => id === "bank-share");
+  expect(bank?.body).toMatch(/voluntarily|chooses to|offers this service/i);
+  expect(bank?.body).toMatch(/Alex (asks|approves|allows|agrees)/);
+  expect(bank?.realWorld.rule).toMatch(/voluntary|participating|no .*duty/i);
+  expect(read("apps/welcome/src/story-mortgage.ts")).toMatch(
+    /participating bank|bank .*voluntarily/i,
+  );
+});
+
+test("the glossary dates the injunction and separates the 2024 text from today's practice", () => {
+  const glossary = read("docs/glossary.md");
+  expect(glossary).toContain("October 29, 2025");
+  expect(glossary).toContain("December 22, 2026");
+  expect(glossary).toMatch(/barred .*enforcing|enjoined .*enforcing/i);
+  expect(glossary).toMatch(/Alder Bank .*directly/);
+  expect(glossary).not.toMatch(/In the demo, this is the asset verification provider/);
+});
+
+test("no present bank sharing obligation in the mortgage story, narration or walkthrough", () => {
+  const text = [
+    ...TOUR.map((step) => JSON.stringify(step)),
+    ...SEATS.map((seat) => JSON.stringify(seat)),
+    ...[
+      "content/mortgage/README.md",
+      "apps/welcome/src/story-mortgage.ts",
+      "apps/welcome/src/mortgage/LenderQuestions.tsx",
+      "apps/bank/src/screens/Share.tsx",
+      "video/mortgage/narration.md",
+      "video/published/mortgage/captions.vtt",
+      "docs/research/mortgage-process.md",
+      "docs/rebuild/design.md",
+      "docs/glossary.md",
+    ].map(read),
+  ]
+    .join("\n")
+    .replace(/\s+/g, " ");
+  expect(text).not.toMatch(
+    /\b(?:banks?|financial institutions?|data providers?) (?:today |now )?(?:must|ha(?:s|ve) to|(?:is|are) (?:required|obliged) to) (?:share|provide access|release|make available|send .*?data)/i,
+  );
+  expect(text).not.toMatch(
+    /(?:1033|open banking rule) (?:now )?(?:requires|compels|forces|mandates)\b/i,
+  );
+});
+
+test.each([
+  ["C1", "1026.2"],
+  ["C2", "1026.19"],
+  ["C13", "1002.14"],
+  ["C18", "1026.23"],
+  ["C19", "1026.39"],
+  ["C20", "1024.33"],
+] as const)("%s links to the text of §%s instead of the general index", (key, section) => {
+  expect(SOURCE_LINKS[key]?.href).toBe(`https://www.law.cornell.edu/cfr/text/12/${section}`);
+});
+
+test("a delivery and a receipt or intent are different events", () => {
+  const evidence = (id: string) => MORTGAGE_COMPLIANCE.find((item) => item.id === id)?.evidence;
+  expect(evidence("loan-estimate")).toEqual([expect.objectContaining({ status: 201 })]);
+  expect(evidence("closing-disclosure")).toEqual([expect.objectContaining({ status: 204 })]);
+  expect(
+    MORTGAGE_COMPLIANCE.find((item) => item.id === "closing-disclosure")?.obligation,
+  ).toContain("at least");
+});
+
+test("the comparison leaves underwriting with the lender and avoids assuming the servicer gets income", () => {
+  expect(SEATS.find((seat) => seat.seat === "Lender")?.stays).toMatch(/accuracy|review|evaluate/);
+  expect(SEATS.map((seat) => seat.changes).join(" ")).not.toMatch(
+    /No verification calls|instead of the document/,
+  );
+  expect(COPIES_TODAY.slice(0, 2).flatMap((row) => row.holders)).not.toContain("Servicer");
+});

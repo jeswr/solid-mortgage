@@ -500,6 +500,28 @@ describe("honesty and ledger", () => {
     expect(list.querySelectorAll("details a")).toHaveLength(0);
   });
 
+  it("gives a lender a direct route to five operational answers", async () => {
+    render(<App hook={at("/journey")} />);
+    const region = await screen.findByRole("region", { name: "Questions a lender asks" });
+    expect(
+      screen.getByRole("link", { name: /questions a lender asks/i }).getAttribute("href"),
+    ).toBe("#lender-questions");
+    const answers = [...region.querySelectorAll("details p")].map((p) => p.textContent);
+    expect(answers).toHaveLength(5);
+    expect(answers[0]).toMatch(/accurate|accuracy/);
+    expect(answers[0]).toMatch(/revok|status/);
+    expect(answers[1]).toMatch(/investor/i);
+    expect(answers[1]).toMatch(/vendor|supplier|source/);
+    expect(answers[2]).toMatch(/hold|pause/);
+    expect(answers[2]).toMatch(/participating|voluntary|chooses/);
+    expect(answers[3]).toMatch(/incomplete/);
+    expect(answers[3]).toMatch(/withdraw/);
+    expect(answers[4]).toMatch(/adverse action/i);
+    expect(answers[4]).toMatch(/reasons/);
+    expect(answers[4]).toMatch(/dispute/);
+    expect(answers[4]).toMatch(/30 days/);
+  });
+
   it("shows no grants table when the pod has no grant on record", async () => {
     const { readGrantsOnRecord } = await import("../src/guided-tour.ts");
     render(<App hook={at("/journey")} />);

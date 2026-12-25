@@ -13,9 +13,9 @@ or solicitation of credit (decision 0002, R1).*
 
 ## Where you sit in the ecosystem
 
-Asset verification / open banking: borrowers permission read access to their bank accounts and
-the resulting report feeds the GSEs' validation programmes for rep-and-warranty relief
-[8][9][11]. Your open-banking arm (Finicity) was the first service provider for Freddie Mac's
+With a participating bank and borrower authorization, a verification provider can obtain
+account data. Eligible reports can support the GSEs’ validation programs [8][9][11].
+The demo assumes a voluntary arrangement. See [US rule status](../../glossary.md#22-parties-and-roles). Your open-banking arm (Finicity) was the first service provider for Freddie Mac's
 borrower-capacity assessment programmes and is also a report supplier in Fannie Mae's
 validation programme — the only open-banking player with both (sheet-listed) member status and
 dual-GSE acceptance (org-map role 5).

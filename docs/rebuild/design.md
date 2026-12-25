@@ -89,8 +89,8 @@ The demo calendar (§d.7) implements both and is unit-tested against the CFPB ex
 
 ### Sources
 
-- [C1] CFPB, Reg Z §1026.2 definitions: https://www.consumerfinance.gov/rules-policy/regulations/1026/2/
-- [C2] CFPB, Reg Z §1026.19: https://www.consumerfinance.gov/rules-policy/regulations/1026/19/
+- [C1] CFPB, Reg Z §1026.2 definitions: https://www.law.cornell.edu/cfr/text/12/1026.2
+- [C2] CFPB, Reg Z §1026.19: https://www.law.cornell.edu/cfr/text/12/1026.19
 - [C3] CFPB, TRID FAQs: https://www.consumerfinance.gov/compliance/compliance-resources/mortgage-resources/tila-respa-integrated-disclosures/tila-respa-integrated-disclosure-faqs/
 - [C4] Fannie Mae Selling Guide B3-3.1-04 (03/04/2026): https://selling-guide.fanniemae.com/sel/b3-3.1-04/verbal-verification-employment
 - [C5] Fannie Mae SEL-2026-09 (7 Oct 2026): https://singlefamily.fanniemae.com/media/document/pdf/announcement-sel-2026-09-selling-guide-updates
@@ -99,17 +99,17 @@ The demo calendar (§d.7) implements both and is unit-tested against the CFPB ex
 - [C8] 15 U.S.C. 1681g: https://www.govinfo.gov/link/uscode/15/1681g
 - [C9] Fannie Mae DU validation service: https://singlefamily.fanniemae.com/applications-technology/du-validation-service ; B3-2-02: https://selling-guide.fanniemae.com/sel/b3-2-02/du-validation-service
 - [C10] IRS IVES: https://www.irs.gov/individuals/income-verification-express-service
-- [C11] Fannie Mae Appraiser Independence Requirements: https://singlefamily.fanniemae.com/property-valuations/appraiser-independence-requirements ; Reg Z §1026.42: https://www.consumerfinance.gov/rules-policy/regulations/1026/42/
+- [C11] Fannie Mae Appraiser Independence Requirements: https://singlefamily.fanniemae.com/property-valuation/appraiser-independence-requirements ; Reg Z §1026.42: https://www.law.cornell.edu/cfr/text/12/1026.42
 - [C12] Fannie Mae UAD: https://singlefamily.fanniemae.com/delivering/uniform-mortgage-data-program/uniform-appraisal-dataset ; exception notice: https://www.cotality.com/resources/gse-sept30-announcement-uad-3-6
-- [C13] CFPB, Reg B §1002.14: https://www.consumerfinance.gov/rules-policy/regulations/1002/14/
+- [C13] CFPB, Reg B §1002.14: https://www.law.cornell.edu/cfr/text/12/1002.14
 - [C14] ALTA policy forms: https://www.alta.org/policies-and-standards/policy-forms/
 - [C15] 42 U.S.C. 4104b: https://law.justia.com/codes/us/2021/title-42/chapter-50/subchapter-iii/sec-4104b/
 - [C16] CFPB, why homeowner's insurance is required: https://www.consumerfinance.gov/ask-cfpb/what-is-homeowners-insurance-why-is-homeowners-insurance-required-en-162/
 - [C17] MERS eRegistry FAQ: https://www.mersinc.org/products-services/mers-esuite/eregistry/faq ; RON states: https://www.mba.org/advocacy-and-policy/residential-policy-issues/remote-online-notarization
-- [C18] CFPB, Reg Z §1026.23: https://www.consumerfinance.gov/rules-policy/regulations/1026/23/
-- [C19] CFPB, Reg Z §1026.39: https://www.consumerfinance.gov/rules-policy/regulations/1026/39/
-- [C20] CFPB, Reg X §1024.33: https://www.consumerfinance.gov/rules-policy/regulations/1024/33/
-- [C21] CFPB, Reg X §1024.17: https://www.consumerfinance.gov/rules-policy/regulations/1024/17/
+- [C18] CFPB, Reg Z §1026.23: https://www.law.cornell.edu/cfr/text/12/1026.23
+- [C19] CFPB, Reg Z §1026.39: https://www.law.cornell.edu/cfr/text/12/1026.39
+- [C20] CFPB, Reg X §1024.33: https://www.law.cornell.edu/cfr/text/12/1024.33
+- [C21] CFPB, Reg X §1024.17: https://www.law.cornell.edu/cfr/text/12/1024.17
 - [C22] Fannie Mae URLA: https://singlefamily.fanniemae.com/delivering/uniform-mortgage-data-program/uniform-residential-loan-application
 - [C23] CFPB, prequalification vs preapproval: https://www.consumerfinance.gov/ask-cfpb/whats-the-difference-between-a-prequalification-letter-and-a-preapproval-letter-en-127/
 
@@ -185,7 +185,7 @@ Solid storage in the demo, standing in for its existing systems). Grants are lis
   Inter body. Forest `#1F5135`, cream `#F4EFE3`.
 - **Screens:** Accounts · Account detail (transactions) · Share verified account summary (accounts, two-month period,
   balances, 60-day average, large-deposit flag) · Connected services.
-- **Does:** issue the asset credential.
+- Alder voluntarily offers signed asset summaries. Alex authorizes delivery. See the [US rule status](../glossary.md#22-parties-and-roles).
 - **Pod:** W `own:/issued/`, `own:/status/`; A `alex:/credentials/`.
 - **Grants needed:** G2.
 
@@ -317,7 +317,7 @@ alex:/
 | Grant | To | Access | Purpose | Ends | State at end of tour |
 |---|---|---|---|---|---|
 | G1 | Ledgerly | Append `credentials/`; may re-issue on Juniper's request | Deliver employment verification | Closing | Expired |
-| G2 | Alder Bank | Append `credentials/` | Deliver asset verification | 7 days | Expired |
+| G2 | Alder Bank | Append `credentials/` and write `credentials/assets` | Deliver asset verification at Alex’s request | 7 days | Expired |
 | G3 | Quillon | Append `credentials/` | Deliver credit summary | 7 days | Expired |
 | G4 | Juniper; onward: Castellan (income and assets only); Quillon (the credit-report authorisation only) | Read `profile/`, `identity/`, `credentials/`, `property/`, `insurance/`; read and write `mortgage/juniper/` | Mortgage origination and underwriting | 120 days after closing (quality control) | **Revoked by Alex** |
 | G5 | Plumbline | Read two `property/` resources | Appraisal | Report delivered | Expired |

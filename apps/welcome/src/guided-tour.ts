@@ -114,6 +114,7 @@ export async function startFresh(href: string): Promise<void> {
 export async function mountJourneyLedger(
   mount: HTMLElement,
   onChange: (hasEntries: boolean) => void,
+  refreshPermissions: () => void,
 ): Promise<() => void> {
   defineJourneyLedger();
   const ledger = document.createElement("journey-ledger") as JourneyLedger;
@@ -144,6 +145,19 @@ export async function mountJourneyLedger(
     },
     { replay: true },
   );
+  // A second tab may still be finishing the tour. Only new consent writes change the
+  // table. The replay above and our own GETs must not start a new round of reads.
+  const stopPermissions = onEvent((entry) => {
+    if (
+      entry.source !== "pod" ||
+      entry.pod !== "alex" ||
+      entry.kind !== "write" ||
+      !entry.path.startsWith("/consents/")
+    )
+      return;
+    if (pendingGrants) void pendingGrants.then(refreshPermissions, refreshPermissions);
+    else refreshPermissions();
+  });
   const stopReset = onReset(() => {
     entries = 0;
     ledger.configure(config, options);
@@ -151,6 +165,7 @@ export async function mountJourneyLedger(
   });
   return () => {
     stopEvents();
+    stopPermissions();
     stopReset();
     ledger.remove();
   };
@@ -193,7 +208,7 @@ async function loadGrants(): Promise<GrantOnRecord[]> {
       to:
         (ORGS as Readonly<Record<string, { organisation: string } | undefined>>)[spec?.to ?? ""]
           ?.organisation ?? "",
-      when: days.label(days.dayOf(record.since)),
+      when: days.date(days.dayOf(record.since)),
     };
   });
 }

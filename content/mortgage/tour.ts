@@ -90,7 +90,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Start", target: "tour-start" },
     app: "welcome",
-    body: "Alex Rivera is buying a $425,000 house. Today lender, investor and servicer each collect and check the same records. Here they are signed once, into Alex's data vault (a Solid pod), and each company reads only its part. The Lens shows every read. Press Start.",
+    body: "Alex Rivera is buying a $425,000 house. With Alex’s permission, the lender and investor can check the same signed records in a data vault (a Solid pod). Follow the reads in the Lens. Press Start.",
     chapter: "Welcome",
     clock: { day: DAY.credentials },
     done: { event: read("alex", "/") },
@@ -104,7 +104,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     path: "/",
     realWorld: {
       stage: "Before the mortgage",
-      rule: "Today each company in a mortgage keeps its own copy of the borrower's documents.",
+      rule: "Lenders need evidence for their decisions. Other companies may hold copies or check directly with an approved provider.",
     },
     title: "Alex's data vault: Alex decides",
   },
@@ -140,7 +140,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/share",
     realWorld: {
-      rule: "Lenders verify employment and income with the employer or a verification vendor. Credit documents may be no more than four months old on the note date.",
+      rule: "Lenders can check pay with the employer or a verification vendor. This investor guide generally limits income documents to four months at the note date.",
       source: "C6",
       stage: "Getting documents together",
     },
@@ -149,7 +149,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Send", target: "bank-send" },
     app: "bank",
-    body: "Alder Bank holds Alex's accounts. Alex asks for a signed summary: two accounts and their balances. The bank asks for one slot in the vault, Alex approves, and the bank writes the summary there. Press Send.",
+    body: "Alder Bank offers this service voluntarily. Alex asks for a signed summary of two accounts and approves delivery to the vault. Later, with permission, Juniper can check the balances without asking for uploads. Press Send.",
     chapter: "1 Get ready",
     clock: { day: DAY.credentials },
     done: { event: put("bank", "/issued/assets") },
@@ -172,7 +172,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/share",
     realWorld: {
-      rule: "Lenders verify the funds for the down payment and closing costs, usually from recent statements. Credit documents may be no more than four months old on the note date.",
+      rule: "A participating bank can provide data with permission. Lenders can also accept statements. The investor guide used here generally limits asset documents to four months at the note date.",
       source: "C6",
       stage: "Getting documents together",
     },
@@ -206,7 +206,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/summary",
     realWorld: {
-      rule: "A score the consumer holds is not accepted for underwriting. The lender pulls its own three-bureau report.",
+      rule: "Juniper uses its own three-bureau report for underwriting. The summary helps Alex shop without handing every lender a full report.",
       source: "C7",
       stage: "Getting documents together",
     },
@@ -263,7 +263,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "summary",
     path: "/received",
     realWorld: {
-      rule: "Pre-qualification is not pre-approval. For a pre-approval the lender verifies credit, income and assets.",
+      rule: "Lenders use these terms differently. Here both offers are preliminary estimates. Juniper checks the actual records after Alex applies.",
       source: "C23",
       stage: "Pre-qualification",
     },
@@ -627,7 +627,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/loans/JHL-1001/conditions",
     realWorld: {
-      rule: "Employment is re-verified within 10 business days before the note date. An underwriter makes the credit decision; the automated findings are a recommendation.",
+      rule: "For this salaried borrower, the investor guide calls for an employment check within 10 business days of the note date. The underwriter decides whether to clear the loan.",
       source: "C4",
       stage: "Underwriting and clear to close",
     },
