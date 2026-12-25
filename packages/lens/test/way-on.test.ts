@@ -245,7 +245,7 @@ describe("the detail of a step", () => {
     const main = [...(panel?.children ?? [])].find((el) => el.matches("ol.entries"));
     expect(main?.querySelectorAll("li")).toHaveLength(1);
     expect(panel?.querySelector("details.behind summary")?.textContent).toBe(
-      "Organisations’ own files and set-up: 2 requests",
+      "Organizations’ own files and set-up: 2 requests",
     );
   });
 

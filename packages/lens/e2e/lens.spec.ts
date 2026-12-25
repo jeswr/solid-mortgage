@@ -108,7 +108,7 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
   await expect(svg).toHaveAttribute("data-last", "org-to-org");
   await expect(svg.locator('.arc[data-kind="org-to-org"]')).toHaveCount(1);
   await expect(page.locator("solid-lens .map-caption")).toHaveText(
-    "between organisations, not through the vault",
+    "between organizations, not through the vault",
   );
   await shot(page, info, "organisation to organisation");
 

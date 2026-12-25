@@ -171,7 +171,7 @@ export function renderLedger(
     h(
       "ul",
       { class: "totals" },
-      tile("organisations", t.organisations, "Organisations that took part"),
+      tile("organisations", t.organisations, "Organizations that took part"),
       tile(
         "grants",
         t.grants.active + t.grants.expired + t.grants.revoked,
@@ -184,7 +184,7 @@ export function renderLedger(
         "Signed records issued",
         t.credentialsIssued === 0
           ? undefined
-          : `read ${reuse} time${reuse === 1 ? "" : "s"} by organisations other than the one that signed them`,
+          : `read ${reuse} time${reuse === 1 ? "" : "s"} by organizations other than the one that signed them`,
       ),
       tile("documents", t.documentsDelivered, "Documents delivered to the data vault"),
       tile("denied", t.denied, "Requests refused"),
@@ -311,7 +311,7 @@ export function renderLedger(
               h(
                 "span",
                 { class: "cap" },
-                "What each organisation did with each record. Organisations are in the order they appeared.",
+                "What each organization did with each record. Organizations are in the order they appeared.",
               ),
             ),
             thead,
@@ -637,9 +637,9 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
   const register = h(
     "section",
     { "aria-labelledby": "register-h" },
-    h(sec, { id: "register-h" }, "Access register: every request by an organisation"),
+    h(sec, { id: "register-h" }, "Access register: every request by an organization"),
     x.register.length === 0
-      ? h("p", { class: "src-note" }, "No organisation has made a request yet.")
+      ? h("p", { class: "src-note" }, "No organization has made a request yet.")
       : h(
           "div",
           {
@@ -655,7 +655,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
             h(
               "caption",
               {},
-              "One row per request a data vault answered for an organisation other than its owner, in order.",
+              "One row per request a data vault answered for an organization other than its owner, in order.",
             ),
             h(
               "thead",
@@ -663,7 +663,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
               h(
                 "tr",
                 { role: "row" },
-                ...["When", "Organisation", "Action", "Record", "Outcome", "Under"].map((c) =>
+                ...["When", "Organization", "Action", "Record", "Outcome", "Under"].map((c) =>
                   h("th", { scope: "col", role: "columnheader" }, c),
                 ),
               ),
@@ -683,7 +683,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
                   cell("When", dateText(r.at)),
                   h(
                     "th",
-                    { scope: "row", role: "rowheader", "data-label": "Organisation" },
+                    { scope: "row", role: "rowheader", "data-label": "Organization" },
                     h(
                       "span",
                       {},
@@ -750,7 +750,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
     h(
       "p",
       { class: "lede" },
-      `What an examiner would ask of this session: who reached ${holder}'s data and the organisations' data vaults, under which grant, and what evidences each obligation. Built from the same log as the journey view. This demo keeps that log itself: it is not a feature of the Solid protocol.`,
+      `What an examiner would ask of this session: who reached ${holder}'s data and the organizations' data vaults, under which grant, and what evidences each obligation. Built from the same log as the journey view. This demo keeps that log itself: it is not a feature of the Solid protocol.`,
     ),
     obligations,
     register,
