@@ -12,7 +12,7 @@ import { ArrowIcon } from "./icons.tsx";
 
 export function Launcher() {
   return (
-    <ul className="launcher" aria-label="Organisation apps">
+    <ul className="launcher" aria-label="Organization apps">
       {ORG_SLUGS.map((slug) => {
         const org = ORGS[slug];
         const style = {

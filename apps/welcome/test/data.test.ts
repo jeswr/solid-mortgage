@@ -23,6 +23,7 @@ import {
 } from "../src/demos.ts";
 import { guidedDemo, tourUrl } from "../src/demos-links.ts";
 import { formatClock, formatDuration, isoDuration } from "../src/format.ts";
+import { BOSS_QUESTIONS, JOB_QUESTIONS } from "../src/questions.ts";
 import { demosFor, ROLES, roleFrom, searchFor } from "../src/roles.ts";
 
 describe("the demo list", () => {
@@ -89,6 +90,48 @@ describe("the demo list", () => {
   it("does not repeat claims the tours no longer make", () => {
     const text = DEMOS.map((d) => [d.today, d.here, d.youAre, d.framing?.text].join(" ")).join(" ");
     expect(text).not.toMatch(/collecting its own copies|30-day grant|no copies/i);
+  });
+
+  it("uses US spelling in the cards, transcripts, answers and guided steps", () => {
+    // Check visitor copy only. A path, step id or published term can legitimately
+    // contain the same word in a different spelling.
+    const copy = [
+      ...DEMOS.flatMap((d) => [
+        d.title,
+        d.videoTitle,
+        d.today,
+        d.here,
+        d.youAre,
+        ...d.parties,
+        d.framing?.text,
+        ...d.chapters.flatMap((c) => [c.title, ...c.transcript]),
+      ]),
+      ...[...BOSS_QUESTIONS, ...Object.values(JOB_QUESTIONS).flat()].flatMap((q) => [
+        q.question,
+        q.answer,
+        q.see?.label,
+      ]),
+      ...BOSS_QUESTIONS.flatMap((q) => q.detail),
+      ...[
+        ...BUSINESS_KYB_TOUR,
+        ...MEDICATION_TOUR,
+        ...MOTOR_CLAIM_TOUR,
+        ...MOVING_HOUSE_TOUR,
+        ...REUSABLE_KYC_TOUR,
+        ...SMALL_BUSINESS_LOAN_TOUR,
+        ...SMALL_DOLLAR_TOUR,
+      ].flatMap((s) => [
+        s.title,
+        s.body,
+        s.action?.label,
+        s.lens.headline,
+        ...s.lens.chips.map((c) => c.label),
+        s.realWorld.rule,
+      ]),
+    ];
+    const british =
+      /\b(?:organisations?|licences?|authorisation|authorised|colours?|labour|instalments?|per cent|cancelled|idealised|summarises|old flat)\b/i;
+    expect(copy.filter((line) => line && british.test(line))).toEqual([]);
   });
 
   it("starts the mortgage tour at its first step, on this page", () => {

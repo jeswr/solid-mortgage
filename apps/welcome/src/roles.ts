@@ -85,7 +85,7 @@ export const ROLES: readonly Role[] = [
     demos: [
       {
         demo: "moving-house",
-        part: "reissue a driver licence and update the property tax address.",
+        part: "reissue a driver's license and update the property tax address.",
       },
       {
         demo: "business-kyb",

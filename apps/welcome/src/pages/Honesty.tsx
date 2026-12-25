@@ -96,7 +96,7 @@ export function Honesty() {
               payment.
             </li>
             <li>
-              <strong>Simulated back offices.</strong> When one organisation reacts while you look
+              <strong>Simulated back offices.</strong> When one organization reacts while you look
               at another, a small program in your browser stands in for its back office.
             </li>
           </ul>
@@ -118,18 +118,18 @@ export function Honesty() {
         </section>
 
         <section aria-labelledby="orgs-heading" className="prose">
-          <h2 id="orgs-heading">Every organisation is fictional</h2>
+          <h2 id="orgs-heading">Every organization is fictional</h2>
           <p>
-            The organisations illustrate market roles only. None of them exists, none built these
+            The organizations illustrate market roles only. None of them exists, none built these
             demos, and none is affiliated with or endorses them. The demos were built by the{" "}
             {CONVENER}.
           </p>
           <div className="table-wrap">
             <table className="org-table">
-              <caption className="visually-hidden">Fictional organisations and their roles</caption>
+              <caption className="visually-hidden">Fictional organizations and their roles</caption>
               <thead>
                 <tr>
-                  <th scope="col">Organisation</th>
+                  <th scope="col">Organization</th>
                   <th scope="col">Role in the demos</th>
                 </tr>
               </thead>

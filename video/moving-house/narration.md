@@ -10,7 +10,7 @@ steps: address, change, who, driver-services, treasurer, insurer, readers, revok
 ## One address {#intro}
 
 [do: card title]
-Alex moved house yesterday. Six organisations still have the old address.
+Alex moved house yesterday. Six organizations still have the old address.
 
 [do: card forms]
 Each one has its own form to key in, and mail keeps going to the old place.
@@ -31,7 +31,7 @@ Now Alex picks who should know.
 
 [do: act]
 [then: ring-lens map]
-Each organisation may read that one record until Alex says stop. The bank, payroll and mortgage company do it straight away.
+Each organization may read that one record until Alex says stop. The bank, payroll and mortgage company do it straight away.
 
 ## Everyone reads the same record {#read}
 
@@ -39,7 +39,7 @@ Each organisation may read that one record until Alex says stop. The bank, payro
 The state checks the address against the deed, and queries the apartment number.
 
 [do: act]
-It still signs a new driver's licence, and withdraws the old one.
+It still signs a new driver's license, and withdraws the old one.
 
 [do: step treasurer]
 The county's records show a single house, so the tax bill leaves the apartment off.
@@ -60,11 +60,11 @@ So the bank loses its access, and the other five keep theirs.
 A week later, Alex gets round to that apartment number.
 
 [do: act]
-It's fixed once, with nobody to call. Five organisations read the correction and update their files.
+It's fixed once, with nobody to call. Five organizations read the correction and update their files.
 
 The bank asks as well, and the vault turns it down. Its file is still wrong, but at least it's marked out of date.
 
-## One record, six organisations {#ledger}
+## One record, six organizations {#ledger}
 
 [do: step ledger]
 [do: lens totals]

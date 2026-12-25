@@ -69,7 +69,7 @@ export function Ledger() {
             {!closed
               ? "The mortgage demo ends here"
               : "Alex has the house, and a record of who read what"}
-            : every organisation, every record, every grant, and what each one never saw. Most of
+            : every organization, every record, every grant, and what each one never saw. Most of
             the other demos end with a summary of their own.
           </p>
         </header>

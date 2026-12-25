@@ -80,7 +80,7 @@ test("home: title, order, demos, launcher and join-in links", async ({ page }) =
     "/welcome/?tour=mortgage&step=welcome",
   );
 
-  const tiles = page.getByRole("list", { name: "Organisation apps" }).getByRole("link");
+  const tiles = page.getByRole("list", { name: "Organization apps" }).getByRole("link");
   // One tile per organisation app in the registry.
   await expect(tiles).toHaveCount(ORG_SLUGS.length);
 

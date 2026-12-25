@@ -83,7 +83,7 @@ describe("the checker catches", () => {
 
   test("a spoken total that differs from the ledger", async () => {
     const errors = await errorsOf(mortgage, [
-      { says: "Nine organisations were given access.", metric: "grants.total", value: 8 },
+      { says: "Nine organizations were given access.", metric: "grants.total", value: 8 },
       { says: "Alex uploaded no documents.", metric: "uploads", value: 0 },
     ]);
     expect(errors.join("\n")).toMatch(/says 9, claims 8/);
@@ -107,7 +107,7 @@ describe("the checker catches", () => {
       { says: "Alex uploaded no documents.", metric: "uploads", value: 0 },
     ]);
     expect(errors.join("\n")).toMatch(
-      /"Nine organisations were given access\." states a total with no entry/,
+      /"Nine organizations were given access\." states a total with no entry/,
     );
   });
 

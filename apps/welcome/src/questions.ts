@@ -66,7 +66,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
       "In the demos a fictional company, Cairn, runs each customer's vault, and the customer decides who may read it. Who would supervise a real provider is an open question: we know of no US rule written for one.",
     detail: [
       "Solid leaves the choice of provider to the customer. It could be a specialist company, a bank or a public body, and each would bring its own supervision and security duties. A pilot has to settle this first.",
-      "In health care, note that a patient may send records to an app that is not run by or for an organisation covered by HIPAA. The US health department says HIPAA no longer protects them once they arrive there.",
+      "In health care, note that a patient may send records to an app that is not run by or for an organization covered by HIPAA. The US health department says HIPAA no longer protects them once they arrive there.",
       "The demos need no provider: the vaults run inside your browser.",
     ],
     sources: [
@@ -100,7 +100,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     answer:
       "New reads would wait, and you would work from the records you already keep. The demos do not show an outage, a lost sign-in or a provider closing.",
     detail: [
-      "Each organisation in the demos keeps its own file of what it relied on, so its past work does not depend on the vault.",
+      "Each organization in the demos keeps its own file of what it relied on, so its past work does not depend on the vault.",
       "Solid is designed to let a customer change provider, but moving a vault is not shown here. A provider's duty to hand the records over when it closes would have to be in its contract.",
       "Getting back in after losing a phone or password would be the provider's job. Sign-in is simulated in these demos.",
     ],
@@ -120,7 +120,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
       "They can withdraw your access at any time, and your next read is refused. A signed record that has been changed fails its check, but nothing in the vault tells you that a record was left out.",
     detail: [
       "What you have already read and must keep, you keep. Withdrawing access does not delete your file.",
-      "A record the customer writes, such as an address, can be changed by the customer. The organisations in the moving-house demo check it against something they trust: the deed or the parcel record.",
+      "A record the customer writes, such as an address, can be changed by the customer. The organizations in the moving-house demo check it against something they trust: the deed or the parcel record.",
       "The demos do not show a customer deleting a record. If a missing record matters to you, ask a trusted signer to say what the complete set is.",
     ],
     see: {
@@ -137,8 +137,8 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     answer:
       "We have no figures, and we claim no savings. The demos show fewer requests and less retyping in invented cases, which is not a business case.",
     detail: [
-      "The costs to estimate are the vault service, connecting your own systems, signing records and checking signatures, the agreements between organisations, and helping customers who get stuck.",
-      "Who pays for the customer's vault is also open: the customer, the organisations that read from it, or a public body.",
+      "The costs to estimate are the vault service, connecting your own systems, signing records and checking signatures, the agreements between organizations, and helping customers who get stuck.",
+      "Who pays for the customer's vault is also open: the customer, the organizations that read from it, or a public body.",
     ],
   },
   {
@@ -163,10 +163,10 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     id: "our-systems",
     question: "How does it connect to our systems?",
     answer:
-      "That is not shown here: the demos connect to no real claims, core banking, pharmacy or tax system. A read is an ordinary web request, so you would need software to make it, a sign-in for your organisation, and a mapping from each record to your own fields.",
+      "That is not shown here: the demos connect to no real claims, core banking, pharmacy or tax system. A read is an ordinary web request, so you would need software to make it, a sign-in for your organization, and a mapping from each record to your own fields.",
     detail: [
       "The records use published vocabularies where they exist, such as HL7 FHIR for medicines and FIBO for finance. That makes the mapping a one-time job for each kind of record, though still a job.",
-      "In the demos, organisations are told when a record they may read has changed, and read it again without anyone opening a page. A small program in your browser stands in for their back offices.",
+      "In the demos, organizations are told when a record they may read has changed, and read it again without anyone opening a page. A small program in your browser stands in for their back offices.",
     ],
     sources: [SOLID_PROTOCOL],
     see: {
@@ -208,7 +208,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     see: {
       app: "wallet",
       demo: "moving-house",
-      label: "five organisations read a correction a week later",
+      label: "five organizations read a correction a week later",
       path: "moving/address",
       step: "correction",
     },
@@ -221,7 +221,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     detail: [
       "The Solid Protocol says it is not a W3C Standard. The W3C Linked Web Storage working group publishes drafts that build on it.",
       "A regional government in Belgium chose Solid for its citizens' data vaults, and its supplier says citizens can use them. We have not checked that ourselves.",
-      "The server, the access checks and the signatures in these demos are working software. The organisations are invented, and none has endorsed this.",
+      "The server, the access checks and the signatures in these demos are working software. The organizations are invented, and none has endorsed this.",
     ],
     sources: [
       SOLID_PROTOCOL,
@@ -243,7 +243,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     id: "first-pilot",
     question: "What would a first pilot look like?",
     answer:
-      "Small: one record, one organisation that signs it, one or two that read it, and volunteers, run beside today's process. That is our suggestion; no such pilot has been agreed.",
+      "Small: one record, one organization that signs it, one or two that read it, and volunteers, run beside today's process. That is our suggestion; no such pilot has been agreed.",
     detail: [
       "Two candidates from the demos are a change of address, and an identity statement between two banks that already have a reliance contract.",
       "Settle first who runs the vault, who is liable for a wrong record, and what staff do when the vault is down. Then measure the time taken, the errors, how many people withdraw access and how many call for help.",
@@ -323,7 +323,7 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       see: {
         app: "wallet",
         demo: "moving-house",
-        label: "the correction reaching five organisations",
+        label: "the correction reaching five organizations",
         path: "moving/address",
         step: "correction",
       },
@@ -428,7 +428,7 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "genuine-photos",
       question: "How do we know the photos are genuine?",
       answer:
-        "The vault does not tell you: Alex adds them, and nobody signs them. Only the licence and the policy carry a signature that Wrenfield checks.",
+        "The vault does not tell you: Alex adds them, and nobody signs them. Only the license and the policy carry a signature that Wrenfield checks.",
       see: {
         app: "insurer",
         demo: "motor-claim",

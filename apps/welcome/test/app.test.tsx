@@ -203,7 +203,7 @@ describe("home", () => {
   it("frames the medication demo as an idealised future flow", () => {
     render(<App hook={at("/")} probe={missing} />);
     const card = document.getElementById("demo-medication-handover") as HTMLElement;
-    expect(within(card).getByText("An idealised future flow")).toBeTruthy();
+    expect(within(card).getByText("An idealized future flow")).toBeTruthy();
   });
 
   it("offers the mortgage story first, with Watch and Try it yourself", () => {
@@ -254,7 +254,7 @@ describe("home", () => {
 
   it("launches every organisation app in its own colours", () => {
     render(<App hook={at("/")} probe={missing} />);
-    const tiles = within(screen.getByRole("list", { name: "Organisation apps" })).getAllByRole(
+    const tiles = within(screen.getByRole("list", { name: "Organization apps" })).getAllByRole(
       "link",
     );
     expect(tiles).toHaveLength(ORG_SLUGS.length);
