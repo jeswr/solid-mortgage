@@ -1,9 +1,31 @@
 // AUTHORED-BY GPT-6.3 Astra
 import { expect, test } from "@playwright/test";
 import { beats, openHarness, read, UP_TO_APPLICATION } from "../../../test-support/e2e.ts";
+import { interruptWrite } from "../../../test-support/interrupt-write.ts";
 
 const loan = "loans/JHL-1001";
 const submitted = [...UP_TO_APPLICATION, "pull-credit-and-run-aus", "deliver-loan-estimate"];
+
+test("an interrupted second request can finish without a second order", async ({
+  page,
+  context,
+}) => {
+  const harness = await openHarness(context);
+  await beats(harness, ...submitted, "intend-to-proceed");
+  await page.goto(`${loan}/verifications?tour=off`);
+  const order = page.locator('[data-tour="desk-order-services"]');
+  await expect(order).toBeEnabled();
+  await interruptWrite(page, order, "/pods/alex/consents/g6-given");
+  await expect(order).toBeEnabled();
+  await expect(order).toHaveText(/resume/i);
+  const before = await read(harness, "title", "inbox/");
+  expect(before.status).toBe(200);
+  await order.click();
+  await expect(order).toHaveAccessibleDescription("Services ordered.");
+  await expect(order).toBeDisabled();
+  expect((await read(harness, "alex", "consents/g6-given")).status).toBe(200);
+  expect((await read(harness, "title", "inbox/")).body).toBe(before.body);
+});
 
 test("Juniper waits for recorded intent before it orders paid services", async ({
   page,
@@ -65,6 +87,45 @@ test("the desk distinguishes the score used and a historical check from current 
   await expect(file).toContainText("$1,180, from the three-bureau report");
   await expect(file).not.toContainText("Each record came from Alex's vault");
   await expect(file).toContainText(/credit report directly from Quillon/i);
+});
+
+test("a sale awaiting a revised insurance record can finish without a second purchase", async ({
+  page,
+  context,
+}) => {
+  const harness = await openHarness(context);
+  await beats(
+    harness,
+    ...submitted,
+    "intend-to-proceed",
+    "order-services",
+    "submit-appraisal",
+    "issue-title-commitment",
+    "bind-insurance",
+    "refresh-employment-and-clear",
+    "deliver-closing-disclosure",
+    "acknowledge-closing-disclosure",
+    "sign-at-closing",
+    "record-with-county",
+  );
+  await page.goto(`${loan}/post-closing?tour=off`);
+  const send = page.locator('[data-tour="desk-deliver-loan"]');
+  await expect(send).toBeEnabled();
+  const issued = "issued/evidence-of-insurance";
+  const original = await read(harness, "insurer", issued);
+  expect(original.status).toBe(200);
+  await interruptWrite(page, send, `/pods/insurer/${issued}`);
+  const purchase = await read(harness, "lender", `${loan}/records/purchase-confirmation`);
+  expect(purchase.status).toBe(200);
+  await expect(send).toBeEnabled();
+  await expect(send).toHaveText(/resume/i);
+  await send.click();
+  await expect(send).toHaveAccessibleDescription(/delivered to Castellan/i);
+  await expect(send).toBeDisabled();
+  expect((await read(harness, "lender", `${loan}/records/purchase-confirmation`)).body).toBe(
+    purchase.body,
+  );
+  expect((await read(harness, "insurer", issued)).body).not.toBe(original.body);
 });
 
 test("the sale and servicing notices show when sent and when effective", async ({

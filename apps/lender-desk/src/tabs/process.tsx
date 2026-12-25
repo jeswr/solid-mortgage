@@ -6,11 +6,15 @@
  */
 import { DAY, FLOOD, TRANSCRIPTS } from "@mortgage/content/mortgage/facts";
 import { type DeniedRead, readBankDataAgain } from "@mortgage/content/mortgage/journey";
+import { EMPLOYMENT_HOLD, ORDER_HOLD } from "@mortgage/content/mortgage/processing";
 import { beatsOf, playBeat } from "@mortgage/content/mortgage/steps";
+import { TOUR } from "@mortgage/content/mortgage/tour";
 import { PodRequestError } from "@mortgage/content/mortgage/world";
 import { CreditScoreNotice, LoanTransferNotice, SCHEMA } from "@mortgage/data-model";
-import { podUrl } from "@mortgage/pod-runtime";
-import { useState } from "react";
+import { createUsePodLog, hasWritten } from "@mortgage/demo-kit/react";
+import { onEvent, onReset, podUrl } from "@mortgage/pod-runtime";
+import { completesStep } from "@mortgage/tour";
+import { useEffect, useState } from "react";
 import { runOn, worldOn } from "../demo.ts";
 import { useDesk, whoLabel } from "../desk.tsx";
 import { loanUrl, useLoanFile, useRead } from "../file.tsx";
@@ -41,6 +45,32 @@ import {
 } from "../view.ts";
 import { FiledNote } from "./file.tsx";
 import { issuerName } from "./names.ts";
+
+// The demo can explain an interrupted handoff from its log without giving the
+// desk read access to Alex's private consent history.
+const usePodLog = createUsePodLog({ onEvent, onReset });
+
+/** The desk can have both orders or both notices before the last participating
+ * office has finished. Follow the same acknowledgment as the guide on reload. */
+function useHandoff(id: "order-services" | "deliver-loan"): boolean {
+  const [complete, setComplete] = useState(false);
+  useEffect(() => {
+    const step = TOUR.find((item) => item.id === id);
+    if (!step) return;
+    const stop = onEvent(
+      (event) => {
+        if (completesStep(step, event)) setComplete(true);
+      },
+      { replay: true },
+    );
+    const reset = onReset(() => setComplete(false));
+    return () => {
+      stop();
+      reset();
+    };
+  }, [id]);
+  return complete;
+}
 
 /** On a retry, finish the interrupted step without sending a second order or repeating a sale. */
 async function runStep(step: string) {
@@ -459,15 +489,19 @@ function ReadAgain() {
 export function VerificationsTab() {
   const file = useLoanFile();
   const { role } = useDesk();
+  const withdrawn = hasWritten(usePodLog(), "alex", "/consents/g4-withdrawn");
+  const approved = useHandoff("order-services");
+  const pending = !approved && file.state.appraisalOrder === "processing";
+  const gate = canOrderServices(file.state, pending);
   return (
     <>
       <Pointers />
       <Orders />
       <ActionBar
         tour="desk-order-services"
-        label="Order services"
+        label={pending ? "Resume service requests" : "Order services"}
         who={whoLabel(role)}
-        gate={canOrderServices(file.state)}
+        gate={gate.allowed && withdrawn ? { allowed: false, reason: ORDER_HOLD } : gate}
         step="order-services"
         run={async () => {
           await runStep("order-services");
@@ -484,6 +518,11 @@ export function VerificationsTab() {
 export function ConditionsTab() {
   const file = useLoanFile();
   const { role, calendar } = useDesk();
+  const log = usePodLog();
+  const withdrawn =
+    hasWritten(log, "alex", "/consents/g1-withdrawn") ||
+    hasWritten(log, "alex", "/consents/g4-withdrawn");
+  const gate = canRefreshAndClear(file.state);
   const employment = file.pointers.find(
     (pointer) => isOk(pointer) && lastSegment(pointer.url) === "employment-income",
   );
@@ -561,7 +600,7 @@ export function ConditionsTab() {
         tour="desk-refresh-clear"
         label="Refresh employment and clear to close"
         who={whoLabel(role)}
-        gate={canRefreshAndClear(file.state)}
+        gate={gate.allowed && withdrawn ? { allowed: false, reason: EMPLOYMENT_HOLD } : gate}
         step="refresh-clear"
         run={async () => {
           await runStep("refresh-clear");
@@ -597,6 +636,8 @@ function NoticeRow({
 export function PostClosingTab() {
   const file = useLoanFile();
   const { role } = useDesk();
+  const updated = useHandoff("deliver-loan");
+  const pending = file.state.purchase === "ok" && !updated;
   const saleNotice = useRead(() => noticeOrFiled("sale-notice", LoanTransferNotice));
   const transferNotice = useRead(() =>
     noticeOrFiled("servicing-transfer-notice", LoanTransferNotice),
@@ -646,9 +687,9 @@ export function PostClosingTab() {
       </Panel>
       <ActionBar
         tour="desk-deliver-loan"
-        label="Deliver the loan"
+        label={pending ? "Resume transfer follow-up" : "Deliver the loan"}
         who={whoLabel(role)}
-        gate={canDeliverLoan(file.state)}
+        gate={canDeliverLoan(file.state, pending)}
         step="deliver-loan"
         run={async () => {
           await runStep("deliver-loan");

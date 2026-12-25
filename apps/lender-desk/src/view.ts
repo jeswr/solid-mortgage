@@ -111,10 +111,11 @@ export function canPullCredit(file: FileState): Gate {
   return ok();
 }
 
-export function canOrderServices(file: FileState): Gate {
+export function canOrderServices(file: FileState, approvalsPending = false): Gate {
   const hold = orderHold(file);
   if (hold) return early(hold);
-  if (file.appraisalOrder !== "none" && file.titleOrder !== "none") return no("Services ordered.");
+  if (!approvalsPending && file.appraisalOrder !== "none" && file.titleOrder !== "none")
+    return no("Services ordered.");
   return ok();
 }
 
@@ -125,11 +126,11 @@ export function canRefreshAndClear(file: FileState): Gate {
   return hold ? early(hold) : ok();
 }
 
-export function canDeliverLoan(file: FileState): Gate {
+export function canDeliverLoan(file: FileState, transferPending = false): Gate {
   if (file.decision !== "ok") return early("The loan is not cleared to close yet.");
   if (file.mortgageRecorded !== "ok")
     return early("Waiting for the county to record the mortgage.");
-  if (file.purchase === "ok" && file.transferNotice === "ok")
+  if (file.purchase === "ok" && file.transferNotice === "ok" && !transferPending)
     return no("Loan delivered to Castellan.");
   return ok();
 }
