@@ -45,7 +45,7 @@ export function Autopay({ sharing }: { sharing: boolean }) {
           <p>
             {usd(mandate.amountUsd ?? LOAN.estimatedTotalMonthlyPaymentUsd)} from {mandate.bankName}{" "}
             ··{mandate.accountLast4} on day {mandate.debitDayOfMonth} of each month.{" "}
-            <Link href={`/papers/${AUTOPAY.path}`}>View instruction</Link>
+            <Link href={`/papers/${AUTOPAY.path}?from=sharing`}>View instruction</Link>
           </p>
           <p>Cancel here to stop future debits. Your payments will still be due.</p>
           <button

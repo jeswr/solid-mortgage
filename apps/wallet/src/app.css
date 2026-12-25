@@ -480,6 +480,18 @@ code {
 
 /* --- Documents -------------------------------------------------------------------------- */
 
+.stack.papers {
+  gap: 0;
+}
+
+.papers a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+}
+
 .credential {
   display: flex;
   align-items: center;

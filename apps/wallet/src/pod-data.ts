@@ -250,6 +250,25 @@ function summaryOf(credential: CredentialResource): string {
   return "";
 }
 
+/** List the actual deliveries without opening every paper on the Documents screen. */
+export async function readMortgagePapers(world: World) {
+  if (!isMortgageHolder(world)) return [];
+  const folders = ["mortgage/juniper/", "mortgage/closing/", "mortgage/closing/signed/"];
+  const entries = await Promise.all(
+    folders.map((folder) => membersIfAny(world, holderUrl(world, folder))),
+  );
+  const present = new Set(entries.flat().map((url) => pathOf(world, url)));
+  return [
+    "mortgage/juniper/loan-estimate",
+    "mortgage/juniper/closing-disclosure",
+    "mortgage/closing/signed/promissory-note",
+    "mortgage/closing/signed/warranty-deed",
+    "mortgage/closing/signed/mortgage",
+    "mortgage/closing/settlement-statement",
+    "mortgage/closing/recording-receipt",
+  ].filter((path) => present.has(path) && isPaper(path));
+}
+
 /** The credentials the journey puts in Alex's pod that are there now. */
 export async function readCredentials(world: World): Promise<CredentialCard[]> {
   if (!isMortgageHolder(world)) return [];

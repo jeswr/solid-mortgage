@@ -3,18 +3,38 @@ import { Link } from "wouter";
 import { Screen } from "../App.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Empty, Field, Loading, OrgBadge, Problem } from "../components/ui.tsx";
-import { longDate, nameOfWebid } from "../explain.ts";
-import { type CredentialCard, readCredentials } from "../pod-data.ts";
+import { labelOfPath, longDate, nameOfWebid } from "../explain.ts";
+import { type CredentialCard, readCredentials, readMortgagePapers } from "../pod-data.ts";
 import { usePodData } from "../runtime.tsx";
 
-/** Documents: the signed credentials in the pod, as cards. */
+/** Loan and closing papers first, then the records that can be checked with their issuers. */
 export function Documents() {
   const credentials = usePodData(readCredentials);
+  const papers = usePodData(readMortgagePapers);
   return (
     <Screen title="Documents">
+      {papers.error !== undefined ? <Problem error={papers.error} /> : null}
+      {papers.data?.length ? (
+        <section className="card" aria-labelledby="mortgage-papers">
+          <h2 id="mortgage-papers">Mortgage papers</h2>
+          <ul className="stack papers">
+            {papers.data.map((path) => (
+              <li key={path}>
+                <Link href={`/papers/${path}?from=documents`}>
+                  {labelOfPath(path)}
+                  <Icon name="chevron-right" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p>
+            See <Link href="/inbox">Inbox</Link> for all deliveries and notices.
+          </p>
+        </section>
+      ) : null}
+      <h2>Signed records</h2>
       <p className="lede">
-        Signed by the organisation that knows the fact. Anyone you share one with can check it with
-        the issuer, without calling them.
+        Anyone you share a record with can check its signature with the issuer.
       </p>
       {credentials.error !== undefined ? <Problem error={credentials.error} /> : null}
       {credentials.data === undefined && credentials.error === undefined ? (

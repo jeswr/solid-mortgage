@@ -267,8 +267,10 @@ export function Sharing() {
           <h2 id="closing-recap">What the demo did for you</h2>
           <p>
             The demo acknowledged your{" "}
-            <Link href="/papers/mortgage/juniper/closing-disclosure">Closing Disclosure</Link> and
-            signed as Alex.
+            <Link href="/papers/mortgage/juniper/closing-disclosure?from=sharing">
+              Closing Disclosure
+            </Link>{" "}
+            and signed as Alex.
           </p>
           <p>
             Juniper sold the loan to Castellan. Marigold now collects payments and received contact

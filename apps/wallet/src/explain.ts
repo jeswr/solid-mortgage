@@ -41,7 +41,7 @@ export function nameOfWebid(webid: string): string {
 
 /** Plain-word labels for the paths of Alex's pod (design.md section b.4). */
 const PATH_LABELS: Readonly<Record<string, string>> = Object.freeze({
-  "": "the whole vault",
+  "": "the whole data vault",
   "banking/": "Banking",
   "banking/payment-mandate": "Autopay instruction",
   "consents/": "Consent records",
@@ -62,6 +62,8 @@ const PATH_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "mortgage/closing/owners-policy": "Owner's title policy",
   "mortgage/closing/signed/": "Signed papers",
   "mortgage/juniper/": "Loan documents from Juniper",
+  "mortgage/juniper/loan-estimate": "Loan Estimate",
+  "mortgage/juniper/closing-disclosure": "Closing Disclosure",
   "mortgage/juniper/appraisal": "Appraisal copy",
   "mortgage/servicing/": "Servicing documents",
   "policies/": "Sharing agreements",

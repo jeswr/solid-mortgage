@@ -6,7 +6,7 @@
  * about access is a request the pod server answered: nothing is mocked.
  */
 import AxeBuilder from "@axe-core/playwright";
-import { ACCOUNTS, DAY, LOAN } from "@mortgage/content/mortgage/facts";
+import { ACCOUNTS, APPRAISAL, DAY, LOAN } from "@mortgage/content/mortgage/facts";
 import { GRANTS } from "@mortgage/content/mortgage/grants";
 import { SHORT_TOUR, TOUR } from "@mortgage/content/mortgage/tour";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
@@ -555,17 +555,41 @@ test("the loan's papers open from the vault, in plain words", async ({ context, 
   test.setTimeout(600_000);
   const harness = await openHarness(context);
   await harness.beats(UP_TO_SERVICING);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("documents");
+  const papers = page.getByRole("region", { name: "Mortgage papers" });
+  await expect(papers).toBeVisible({ timeout: 4000 });
+  await expectAxeClean(page);
+  await expectNoSideScroll(page);
+  for (const [name, path] of [
+    ["Loan Estimate", "juniper/loan-estimate"],
+    ["Closing Disclosure", "juniper/closing-disclosure"],
+    ["Promissory note", "closing/signed/promissory-note"],
+    ["Warranty deed", "closing/signed/warranty-deed"],
+  ] as const) {
+    await papers.getByRole("link", { name: new RegExp(name) }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
+    await expect(page.locator("main code")).toHaveText(`/mortgage/${path}`);
+    if (name !== "Warranty deed") {
+      await expect(page.locator("main")).toContainText(usd(LOAN.principalUsd));
+    }
+    const back = page.locator("a.back");
+    await expect(back).toHaveText("Documents");
+    await back.click();
+    await expect(papers).toBeVisible();
+  }
   await page.goto("inbox");
   // Every delivery is listed with its page, the appraiser's report among them: its copy here keeps
   // the appraiser's own IRI, and reading it by its address in the vault broke the whole list.
   const appraisal = page.getByRole("link", { name: /Appraisal/ });
   await appraisal.click();
-  await expect(page.locator("main")).toContainText("$428,000");
+  await expect(page.locator("main")).toContainText(usd(APPRAISAL.appraisedValueUsd));
   await page.goBack();
   await page.getByRole("link", { name: /Closing Disclosure/ }).click();
   await expect(page).toHaveURL(/papers\/mortgage\/juniper\/closing-disclosure/);
   const paper = page.locator("main");
-  await expect(paper).toContainText("$86,350");
+  await expect(paper).toContainText(usd(LOAN.cashToCloseUsd));
+  await expect(page.locator("a.back")).toHaveText("Inbox");
   await expectAxeClean(page);
   await expectNoSideScroll(page);
   // And from its drawer on the home screen.
@@ -587,7 +611,7 @@ test("the loan's papers open from the vault, in plain words", async ({ context, 
   // An address that is no paper says so instead of failing.
   await page.goto("papers/no/such-paper");
   await expectTrust(page);
-  await expect(paper).toContainText("There is no page for that document in this vault.");
+  await expect(paper).toContainText("There is no page for that document in this data vault.");
 });
 
 test("a return URL outside the site is never followed", async ({ context, page }) => {
