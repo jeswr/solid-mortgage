@@ -61,6 +61,17 @@ describe("extractIris", () => {
     expect(outwardLinks(text)).toBe("<https://a.org/y>");
   });
 
+  it("recognises an anyURI value quoted in Concord's description and still checks actual links", () => {
+    const system = "http://www.nlm.nih.gov/research/umls/rxnorm";
+    const text = `sh:description "The coding system’s primitive value must be “${system}”. See https://a.org/doc"@en ;
+      sh:in ( "${system}"^^xsd:anyURI ) .`;
+    expect([...extractIris(text)]).toEqual(["https://a.org/doc"]);
+    expect([...extractIris(`${text}\n<${system}> a owl:Class .`)]).toEqual([
+      "https://a.org/doc",
+      system,
+    ]);
+  });
+
   it("checks a release's spelled-out term by its namespace only if a file declares that", () => {
     const text = withPrefixedTerms(
       "<https://a.org/ns/term> <https://b.org/ns/term>",

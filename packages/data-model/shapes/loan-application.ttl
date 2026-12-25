@@ -14,43 +14,52 @@ mshape:LoanApplicationShape
   a sh:NodeShape ;
   sh:targetClass fibo-loan-ln-app:LoanApplication ;
   sh:closed true ;
-  sh:or (
+  sh:and (
     [
-      sh:property [
-        sh:path dcterms:type ;
-        sh:hasValue fibo-loan-reln-org:MortgageLoanPurpose-LoanRefinancing ;
-      ] ;
-      sh:property [
-        sh:path dcterms:type ;
-        sh:qualifiedValueShape [
-          sh:in (
-            fibo-loan-reln-org:CashOutStatus-CashOut
-            fibo-loan-reln-org:CashOutStatus-LimitedCashOut
-            fibo-loan-reln-org:CashOutStatus-NoCashOut
-          ) ;
-        ] ;
-        sh:qualifiedMinCount 1 ;
-        sh:qualifiedMaxCount 1 ;
-      ] ;
+      sh:or (
+        [
+          sh:path dcterms:type ;
+          sh:qualifiedMaxCount 0 ;
+          sh:qualifiedValueShape [
+            sh:in (
+              fibo-loan-reln-org:CashOutStatus-CashOut
+              fibo-loan-reln-org:CashOutStatus-LimitedCashOut
+              fibo-loan-reln-org:CashOutStatus-NoCashOut
+            ) ;
+          ] ;
+        ]
+        [
+          sh:path dcterms:type ;
+          sh:qualifiedMinCount 1 ;
+          sh:qualifiedValueShape [
+            sh:in ( fibo-loan-reln-org:MortgageLoanPurpose-LoanRefinancing ) ;
+          ] ;
+        ]
+      ) ;
+      sh:message "Only a refinance can have a cash-out status."@en ;
     ]
     [
-      sh:property [
-        sh:path dcterms:type ;
-        sh:qualifiedValueShape [
-          sh:in (
-            fibo-loan-reln-org:CashOutStatus-CashOut
-            fibo-loan-reln-org:CashOutStatus-LimitedCashOut
-            fibo-loan-reln-org:CashOutStatus-NoCashOut
-          ) ;
-        ] ;
-        sh:qualifiedMaxCount 0 ;
-      ] ;
-      sh:not [
-        sh:property [
+      sh:or (
+        [
           sh:path dcterms:type ;
-          sh:hasValue fibo-loan-reln-org:MortgageLoanPurpose-LoanRefinancing ;
-        ] ;
-      ] ;
+          sh:qualifiedMaxCount 0 ;
+          sh:qualifiedValueShape [
+            sh:in ( fibo-loan-reln-org:MortgageLoanPurpose-LoanRefinancing ) ;
+          ] ;
+        ]
+        [
+          sh:path dcterms:type ;
+          sh:qualifiedMinCount 1 ;
+          sh:qualifiedValueShape [
+            sh:in (
+              fibo-loan-reln-org:CashOutStatus-CashOut
+              fibo-loan-reln-org:CashOutStatus-LimitedCashOut
+              fibo-loan-reln-org:CashOutStatus-NoCashOut
+            ) ;
+          ] ;
+        ]
+      ) ;
+      sh:message "A refinance needs a cash-out status."@en ;
     ]
   ) ;
   sh:property [
@@ -107,6 +116,18 @@ mshape:LoanApplicationShape
       fibo-loan-reln-org:PropertyUsage-secondHome
     ) ;
     sh:message "dcterms:type values must be URLA-aligned FIBO named individuals"@en ;
+  ] ;
+  sh:property [
+    sh:path dcterms:type ;
+    sh:qualifiedMaxCount 1 ;
+    sh:qualifiedValueShape [
+      sh:in (
+        fibo-loan-reln-org:CashOutStatus-CashOut
+        fibo-loan-reln-org:CashOutStatus-LimitedCashOut
+        fibo-loan-reln-org:CashOutStatus-NoCashOut
+      ) ;
+    ] ;
+    sh:message "Choose at most one cash-out status."@en ;
   ] ;
   sh:property [
     sh:path dcterms:type ;

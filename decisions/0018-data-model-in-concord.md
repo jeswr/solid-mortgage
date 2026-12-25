@@ -17,10 +17,10 @@ for this one. **Amends:** 0010 (what `vocab/mort.ttl` is and how it changes).
 - A record whose data states only borrowed types (`schema:Order`, `odrl:Agreement`) gets a class of
   its own in `mort` (`mort:ServiceOrder ⊑ schema:Order`), so the rules are about our records and
   claim nothing about other people's terms. Such a class is a *role*: data never states it.
-- What Concord can't say goes in `packages/data-model/shapes/additions/`: which types data states,
-  a rule that depends on another value, SPARQL. An addition can refuse more and never less.
-- The eight FHIR documents stay written by hand. Their rules follow RDF lists, which Concord has
-  no way to express.
+- The medication handover has its own roles and fields in `mort`. The build maps these to the
+  FHIR RDF in the pods. The ontology makes no assertions about FHIR's terms.
+- `packages/data-model/shapes/additions/` holds notes and the remaining checks on stated types
+  and appraisal evidence. An addition can refuse more and never less.
 
 ## Check that nothing changed
 
@@ -45,11 +45,61 @@ date orders and eight other rules moved from `additions/` into the model. New ru
 the published 2.0.0 allowed, hence 3.0.0. The built shapes hold the same 2,986 rules, and the 10,283
 changed records got the same verdict from both. 23 date orders now say in words what is wrong.
 
-`additions/` keeps three things: rules about `rdf:type` (six records), the cash-out status that only
+`additions/` still held rules about `rdf:type` (six records), the cash-out status that only
 a refinance states, and the SPARQL rule that an appraisal's evidence is about the credential's
 property. The build refuses any other `sh:property` addition, and tests list the 32 moved rules, so
 a later release can't drop one unnoticed. A comparison between two dates is
 checked only where both are present, as before.
+
+## Release 4.0.0 (2026-12-25)
+
+Concord 0.76.0 classified the two new conditions and the count on the existing mortgage
+application as a breaking change to the released model. The pod validator already enforced them.
+The handover adds new terms. Both changes went into the same major release.
+
+On `dcterms:type`, a refinance requires a cash-out code and any cash-out code requires a
+refinance. A qualified maximum of one counts just the three cash-out codes. Concord gives each
+condition a separate `sh:or` node shape with the application's target. The build puts both
+inside one `sh:and`. Putting both lists directly on one node lets the validator accept either
+condition on its own.
+
+All eight handover documents now come from the release. Order is a property-wide setting, so
+the summary's list of subjects and the single subject of other records need distinct local
+properties. Both map to `fhir:subject`. The 13 properties marked with `setOrdered` give 19 list
+paths. The pod shapes keep the original single head and reachable member checks. The build
+recognises Concord's exact list helper and omits its extra requirement for complete cells ending
+at `rdf:nil`. Enforcing that would reject some graphs the original shapes accept.
+
+### Comparison with 3.0.0
+
+`cmp.mjs` compared all 67 documents. It counted 3,009 rules on main, including the 23 new
+date messages from 3.0.0, and 3,054 here. Of these, 2,994 matched directly. All 130 previous
+shapes and 65 targets remain. The counts below include messages, document names and declarations
+for the eight new shapes, all reached through `sh:node` and none with a target of its own.
+
+| Changed rules | Before | After | Why the verdict is the same |
+|---|---:|---:|---|
+| Cash-out status | 1 | 2 | The two implications and the maximum express the original two cases. |
+| Summary type, adherence and provenance activity | 9 | 39 | Each required concept still checks every coding. Three pairs of support shapes require a nonempty list and check each linked code. Every coding already requires exactly one code with exactly one value. |
+| Medicine and allergen codings | 2 | 6 | Every coding still satisfies the coding shape and uses the RxNorm system, now checked on that coding. |
+| Allergy category | 1 | 4 | The open member shape checks only the values present, just as the longer path did. |
+| Linked reference | 0 | 2 | A link must already be an IRI and reference text must already have a value node. The extra node kinds follow from the parent shape. |
+| Statement status | 2 | 0 | One required status with one required primitive value already implies both counts on the two-step path. |
+| Messages on other linked values | 0 | 7 | The same code lists now say which values to use. |
+
+`fuzz.mjs` found **zero verdict differences** on 13,991 distinct altered records from 66
+fixtures, including 2,678 alterations to handover records. The 272 changes in reported details
+were all in the handover. Errors now point to the nearer coding or category, use the new
+messages, or reflect the redundant counts and datatype checks above. The identifier pattern
+gained parentheses and the decimal lower bound now prints as `0.0`. A separate comparison of
+all 2,048 subsets of the six purposes, three cash-out statuses and the fixture's occupancy and
+amortization codes also matched on both versions.
+
+Only six `rdf:type` checks and the appraisal evidence query stay in `additions/`. Concord can
+require or forbid specific types, but these records restrict the entire set of stated types or
+its size. The query compares the endpoints of two different paths through the appraisal. A
+linked rule can follow only one link. The [shape guide](../packages/data-model/shapes/README.md)
+describes how to change these contracts.
 
 ## Consequences
 

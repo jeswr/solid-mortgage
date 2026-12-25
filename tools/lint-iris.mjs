@@ -65,8 +65,11 @@ const RELEASE_DOCUMENTS = new Set([
 // document of their own. The checker dereferences the defining document instead. The W3C VC
 // Bitstring Status List terms (status#BitstringStatusListEntry, statusPurpose, ...) are defined
 // by the VC 2.0 JSON-LD context; https://www.w3.org/ns/credentials/status answers 404.
+// The release borrows one LinkML term, list_elements_ordered. w3id.org redirects both the LinkML
+// namespace and the term to addresses that answer 404; LinkML defines the term on its own page.
 export const DEFINED_BY = new Map([
   ["https://www.w3.org/ns/credentials/status", "https://www.w3.org/ns/credentials/v2"],
+  ["https://w3id.org/linkml/", "https://linkml.io/linkml-model/latest/docs/list_elements_ordered/"],
 ]);
 
 function trackedRdfFiles() {
@@ -96,7 +99,21 @@ function shouldSkip(iri) {
 // coding system identifiers (http://loinc.org, http://snomed.info/sct) are canonical
 // identifiers that are not required to dereference, so they are not checked.
 const ANYURI_LITERAL =
-  /"(?:[^"\\\n]|\\.)*"\^\^(?:xsd:anyURI|<http:\/\/www\.w3\.org\/2001\/XMLSchema#anyURI>)/g;
+  /"((?:[^"\\\n]|\\.)*)"\^\^(?:xsd:anyURI|<http:\/\/www\.w3\.org\/2001\/XMLSchema#anyURI>)/g;
+
+// Concord repeats a linked field's allowed values in quotes in sh:description.
+// Only remove exact copies of typed values there. IRIs elsewhere still count.
+function withoutUriValues(source) {
+  const values = new Set();
+  const text = source.replace(ANYURI_LITERAL, (_, value) => {
+    values.add(value);
+    return '""';
+  });
+  if (!values.size) return text;
+  return text.replace(/sh:description\s+"(?:[^"\\\n]|\\.)*"/g, (description) =>
+    description.replace(/“([^”]+)”/g, (quoted, value) => (values.has(value) ? "" : quoted)),
+  );
+}
 
 const RELEASE_FILES = new Set(["vocab/mort.ttl", "vocab/mort.shacl.ttl"]);
 const PREFIX = /^\s*@prefix\s+[\w-]*:\s*<([^>]+)>/gm;
@@ -149,7 +166,7 @@ export async function trackedIris() {
 
 export function extractIris(source) {
   const iris = new Set();
-  const text = source.replace(ANYURI_LITERAL, '""');
+  const text = withoutUriValues(source);
   for (const match of text.matchAll(/https?:\/\/[^\s"'<>)\]}\\,;`]+/g)) {
     const term = match[0].replace(/[.>;,)`]+$/, "").split("#")[0];
     const iri = DEFINED_BY.get(term) ?? term;

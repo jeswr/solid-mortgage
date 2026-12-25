@@ -6,6 +6,7 @@
 @prefix mortsh: <https://solid-mortgage-vocab.vercel.app/mort/shapes#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix schema: <https://schema.org/> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -17,7 +18,7 @@
 
 <https://solid-mortgage-vocab.vercel.app/mort/shapes> a owl:Ontology ;
     rdfs:label "SHACL shapes derived from Solid Mortgage Showcase vocabulary and data model (mort)"@en ;
-    dcterms:source <https://solid-mortgage-vocab.vercel.app/mort/3.0.0> .
+    dcterms:source <https://solid-mortgage-vocab.vercel.app/mort/4.0.0> .
 
 #################################################################
 ### Shapes
@@ -381,7 +382,7 @@ mortsh:AppraisalCredentialShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -491,7 +492,7 @@ mortsh:AssetCredentialShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -554,7 +555,7 @@ mortsh:BeneficialOwnershipCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -820,7 +821,7 @@ mortsh:CashFlowCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -1631,7 +1632,7 @@ mortsh:CreditScoreCredentialShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -1943,7 +1944,7 @@ mortsh:EmploymentIncomeCredentialShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -2082,7 +2083,7 @@ mortsh:EvidenceOfInsuranceCredentialShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -2138,7 +2139,7 @@ mortsh:EvidenceOfInsuranceSubjectShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
             sh:path schema:validThrough ] ,
-        [ sh:description "Valid from must be before (or less than) valid through"@en ;
+        [ sh:description "Valid from must be before valid through"@en ;
             sh:lessThan schema:validThrough ;
             sh:message "valid through must be after valid from"@en ;
             sh:path schema:validFrom ] ;
@@ -2270,6 +2271,767 @@ mortsh:GrantPermissionShape a sh:NodeShape ;
             sh:nodeKind sh:IRI ;
             sh:path <http://www.w3.org/ns/odrl/2/target> ] ;
     sh:targetClass mort:GrantPermission .
+
+mortsh:HandoverActivityCodingShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverActivityCoding" ;
+    sh:name "Handover activity coding"@en ;
+    sh:property [ sh:description "The recorded code’s primitive value must be “CREATE” or “UPDATE”"@en ;
+            sh:in ( "CREATE" "UPDATE" ) ;
+            sh:message "Use CREATE or UPDATE for the activity."@en ;
+            sh:path ( mort:handoverCode mort:handoverPrimitive ) ] ;
+    sh:targetClass mort:HandoverActivityCoding .
+
+mortsh:HandoverActivityShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverActivity" ;
+    sh:name "Handover change activity"@en ;
+    sh:property [ sh:class mort:HandoverActivityCoding ;
+            sh:codeIdentifier "handoverCoding" ;
+            sh:minCount 1 ;
+            sh:path ( mort:handoverCoding [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverCoding ] ;
+    sh:targetClass mort:HandoverActivity .
+
+mortsh:HandoverAdherenceCodingShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverAdherenceCoding" ;
+    sh:name "Handover adherence coding"@en ;
+    sh:property [ sh:description "The recorded code’s primitive value must be “stopped-as-directed” or “taking-as-directed”"@en ;
+            sh:in ( "stopped-as-directed" "taking-as-directed" ) ;
+            sh:message "Use taking-as-directed or stopped-as-directed for adherence."@en ;
+            sh:path ( mort:handoverCode mort:handoverPrimitive ) ] ;
+    sh:targetClass mort:HandoverAdherenceCoding .
+
+mortsh:HandoverAdherenceShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverAdherence" ;
+    sh:name "Handover adherence"@en ;
+    sh:property [ sh:class mort:HandoverAdherenceStatus ;
+            sh:codeIdentifier "handoverCode" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverCode ] ,
+        [ sh:class mort:HandoverConcept ;
+            sh:codeIdentifier "handoverReason" ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverReason ] ;
+    sh:targetClass mort:HandoverAdherence .
+
+mortsh:HandoverAdherenceStatusShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverAdherenceStatus" ;
+    sh:name "Handover adherence status"@en ;
+    sh:property [ sh:class mort:HandoverAdherenceCoding ;
+            sh:codeIdentifier "handoverCoding" ;
+            sh:minCount 1 ;
+            sh:path ( mort:handoverCoding [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverCoding ] ;
+    sh:targetClass mort:HandoverAdherenceStatus .
+
+mortsh:HandoverAgentShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverAgent" ;
+    sh:name "Handover change participant"@en ;
+    sh:property [ sh:class mort:HandoverConcept ;
+            sh:codeIdentifier "handoverType" ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverType ] ,
+        [ sh:class mort:HandoverLinkedReference ;
+            sh:codeIdentifier "handoverOnBehalfOf" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverOnBehalfOf ] ,
+        [ sh:class mort:HandoverReference ;
+            sh:codeIdentifier "handoverWho" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverWho ] ;
+    sh:targetClass mort:HandoverAgent .
+
+mortsh:HandoverAllergyCategoryShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverAllergyCategory" ;
+    sh:name "Handover allergy category"@en ;
+    sh:property [ sh:codeIdentifier "handoverPrimitive" ;
+            sh:datatype xsd:string ;
+            sh:in ( "food" "medication" "environment" "biologic" ) ;
+            sh:path mort:handoverPrimitive ] ;
+    sh:targetClass mort:HandoverAllergyCategory .
+
+mortsh:HandoverAllergyIntoleranceShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverAllergyIntolerance" ;
+    sh:name "Handover allergy record"@en ;
+    sh:property [ sh:class mort:HandoverAllergyCategory ;
+            sh:codeIdentifier "handoverCategory" ;
+            sh:path ( mort:handoverCategory [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverAnnotation ;
+            sh:codeIdentifier "handoverNote" ;
+            sh:path ( mort:handoverNote [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverConcept ;
+            sh:codeIdentifier "handoverClinicalStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverClinicalStatus ] ,
+        [ sh:class mort:HandoverConcept ;
+            sh:codeIdentifier "handoverVerificationStatus" ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverVerificationStatus ] ,
+        [ sh:class mort:HandoverDateTime ;
+            sh:codeIdentifier "handoverRecordedDate" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverRecordedDate ] ,
+        [ sh:class mort:HandoverId ;
+            sh:codeIdentifier "handoverId" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverId ] ,
+        [ sh:class mort:HandoverLinkedReference ;
+            sh:codeIdentifier "handoverPatient" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverPatient ] ,
+        [ sh:class mort:HandoverRxNormConcept ;
+            sh:codeIdentifier "handoverCode" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverCode ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverCriticality" ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverCriticality ] ,
+        [ sh:codeIdentifier "handoverNodeRole" ;
+            sh:in ( mort:HandoverTreeRoot ) ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverNodeRole ] ,
+        [ sh:description "The allergy criticality’s primitive value must be “high”, “low” or “unable-to-assess”"@en ;
+            sh:in ( "high" "low" "unable-to-assess" ) ;
+            sh:message "Use low, high or unable-to-assess for criticality."@en ;
+            sh:path ( mort:handoverCriticality mort:handoverPrimitive ) ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverCategory ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverNote ] ;
+    sh:targetClass mort:HandoverAllergyIntolerance .
+
+mortsh:HandoverAnnotationShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverAnnotation" ;
+    sh:name "Handover note"@en ;
+    sh:property [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverText" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverText ] ;
+    sh:targetClass mort:HandoverAnnotation .
+
+mortsh:HandoverCodingShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverCoding" ;
+    sh:name "Handover coding"@en ;
+    sh:property [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverCode" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverCode ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverDisplay" ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverDisplay ] ,
+        [ sh:class mort:HandoverUri ;
+            sh:codeIdentifier "handoverSystem" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverSystem ] ;
+    sh:targetClass mort:HandoverCoding .
+
+mortsh:HandoverConceptShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverConcept" ;
+    sh:name "Handover concept"@en ;
+    sh:property [ sh:class mort:HandoverCoding ;
+            sh:codeIdentifier "handoverCoding" ;
+            sh:path ( mort:handoverCoding [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverText" ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverText ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverCoding ] ;
+    sh:targetClass mort:HandoverConcept .
+
+mortsh:HandoverDateTimeShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverDateTime" ;
+    sh:name "Handover date and time"@en ;
+    sh:property [ sh:codeIdentifier "handoverPrimitive" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
+            sh:path mort:handoverPrimitive ] ;
+    sh:targetClass mort:HandoverDateTime .
+
+mortsh:HandoverDecimalShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverDecimal" ;
+    sh:name "Handover decimal"@en ;
+    sh:property [ sh:codeIdentifier "handoverPrimitive" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minInclusive 0.0 ;
+            sh:or (
+                    [ sh:datatype xsd:decimal ]
+                    [ sh:datatype xsd:integer ]
+                    [ sh:datatype xsd:nonPositiveInteger ]
+                    [ sh:datatype xsd:negativeInteger ]
+                    [ sh:datatype xsd:long ]
+                    [ sh:datatype xsd:int ]
+                    [ sh:datatype xsd:short ]
+                    [ sh:datatype xsd:byte ]
+                    [ sh:datatype xsd:nonNegativeInteger ]
+                    [ sh:datatype xsd:unsignedLong ]
+                    [ sh:datatype xsd:unsignedInt ]
+                    [ sh:datatype xsd:unsignedShort ]
+                    [ sh:datatype xsd:unsignedByte ]
+                    [ sh:datatype xsd:positiveInteger ]
+                ) ;
+            sh:path mort:handoverPrimitive ] ;
+    sh:targetClass mort:HandoverDecimal .
+
+mortsh:HandoverDischargeSummaryShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverDischargeSummary" ;
+    sh:name "Handover discharge summary"@en ;
+    sh:property [ sh:class mort:HandoverAnnotation ;
+            sh:codeIdentifier "handoverNote" ;
+            sh:path ( mort:handoverNote [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverDateTime ;
+            sh:codeIdentifier "handoverDate" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverDate ] ,
+        [ sh:class mort:HandoverId ;
+            sh:codeIdentifier "handoverId" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverId ] ,
+        [ sh:class mort:HandoverLinkedReference ;
+            sh:codeIdentifier "handoverSummarySubject" ;
+            sh:minCount 1 ;
+            sh:path ( mort:handoverSummarySubject [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverReference ;
+            sh:codeIdentifier "handoverAuthor" ;
+            sh:minCount 1 ;
+            sh:path ( mort:handoverAuthor [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverSection ;
+            sh:codeIdentifier "handoverSection" ;
+            sh:minCount 1 ;
+            sh:path ( mort:handoverSection [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverSummaryType ;
+            sh:codeIdentifier "handoverType" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverType ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverStatus ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverTitle" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverTitle ] ,
+        [ sh:codeIdentifier "handoverNodeRole" ;
+            sh:in ( mort:HandoverTreeRoot ) ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverNodeRole ] ,
+        [ sh:description "The record status’s primitive value must be “amended”, “final” or “preliminary”"@en ;
+            sh:in ( "amended" "final" "preliminary" ) ;
+            sh:message "For the discharge summary, use preliminary, final or amended."@en ;
+            sh:path ( mort:handoverStatus mort:handoverPrimitive ) ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverAuthor ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverNote ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverSection ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverSummarySubject ] ;
+    sh:targetClass mort:HandoverDischargeSummary .
+
+mortsh:HandoverDispenseShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverDispense" ;
+    sh:name "Handover supply of medicine"@en ;
+    sh:property [ sh:class mort:HandoverDateTime ;
+            sh:codeIdentifier "handoverWhenHandedOver" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverWhenHandedOver ] ,
+        [ sh:class mort:HandoverDosage ;
+            sh:codeIdentifier "handoverDosageInstruction" ;
+            sh:path ( mort:handoverDosageInstruction [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverId ;
+            sh:codeIdentifier "handoverId" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverId ] ,
+        [ sh:class mort:HandoverLinkedReference ;
+            sh:codeIdentifier "handoverAuthorizingPrescription" ;
+            sh:path (
+                    mort:handoverAuthorizingPrescription
+                    [ sh:zeroOrMorePath rdf:rest ]
+                    rdf:first
+                ) ] ,
+        [ sh:class mort:HandoverLinkedReference ;
+            sh:codeIdentifier "handoverSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverSubject ] ,
+        [ sh:class mort:HandoverMedicine ;
+            sh:codeIdentifier "handoverMedication" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverMedication ] ,
+        [ sh:class mort:HandoverPerformer ;
+            sh:codeIdentifier "handoverPerformer" ;
+            sh:minCount 1 ;
+            sh:path ( mort:handoverPerformer [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverQuantity ;
+            sh:codeIdentifier "handoverQuantity" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverQuantity ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverStatus ] ,
+        [ sh:codeIdentifier "handoverNodeRole" ;
+            sh:in ( mort:HandoverTreeRoot ) ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverNodeRole ] ,
+        [ sh:description "The record status’s primitive value must be “completed”, “declined” or “in-progress”"@en ;
+            sh:in ( "completed" "declined" "in-progress" ) ;
+            sh:message "For the supply of medicine, use completed, in-progress or declined."@en ;
+            sh:path ( mort:handoverStatus mort:handoverPrimitive ) ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverAuthorizingPrescription ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverDosageInstruction ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverPerformer ] ;
+    sh:targetClass mort:HandoverDispense .
+
+mortsh:HandoverDosageShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverDosage" ;
+    sh:name "Handover dosage"@en ;
+    sh:property [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverText" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverText ] ;
+    sh:targetClass mort:HandoverDosage .
+
+mortsh:HandoverEncounterShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverEncounter" ;
+    sh:name "Handover consultation"@en ;
+    sh:property [ sh:class mort:HandoverId ;
+            sh:codeIdentifier "handoverId" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverId ] ,
+        [ sh:class mort:HandoverLinkedReference ;
+            sh:codeIdentifier "handoverServiceProvider" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverServiceProvider ] ,
+        [ sh:class mort:HandoverLinkedReference ;
+            sh:codeIdentifier "handoverSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverSubject ] ,
+        [ sh:class mort:HandoverPeriod ;
+            sh:codeIdentifier "handoverActualPeriod" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverActualPeriod ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverStatus ] ,
+        [ sh:codeIdentifier "handoverNodeRole" ;
+            sh:in ( mort:HandoverTreeRoot ) ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverNodeRole ] ,
+        [ sh:description "The record status’s primitive value must be “cancelled”, “completed”, “in-progress” or “planned”"@en ;
+            sh:in ( "cancelled" "completed" "in-progress" "planned" ) ;
+            sh:message "For the consultation, use planned, in-progress, completed or cancelled."@en ;
+            sh:path ( mort:handoverStatus mort:handoverPrimitive ) ] ;
+    sh:targetClass mort:HandoverEncounter .
+
+mortsh:HandoverIdShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverId" ;
+    sh:name "Handover identifier"@en ;
+    sh:property [ sh:codeIdentifier "handoverPrimitive" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverPrimitive ;
+            sh:pattern "^([A-Za-z0-9.-]{1,64})$" ] ;
+    sh:targetClass mort:HandoverId .
+
+mortsh:HandoverLinkedReferenceShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverLinkedReference" ;
+    sh:name "Handover resolved reference"@en ;
+    sh:property [ sh:codeIdentifier "handoverLink" ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path mort:handoverLink ] ,
+        [ sh:codeIdentifier "handoverReference" ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path mort:handoverReference ] ;
+    sh:targetClass mort:HandoverLinkedReference .
+
+mortsh:HandoverMedicineShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverMedicine" ;
+    sh:name "Handover medicine"@en ;
+    sh:property [ sh:class mort:HandoverRxNormConcept ;
+            sh:codeIdentifier "handoverConcept" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverConcept ] ;
+    sh:targetClass mort:HandoverMedicine .
+
+mortsh:HandoverPerformerShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverPerformer" ;
+    sh:name "Handover dispensing participant"@en ;
+    sh:property [ sh:class mort:HandoverLinkedReference ;
+            sh:codeIdentifier "handoverActor" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverActor ] ;
+    sh:targetClass mort:HandoverPerformer .
+
+mortsh:HandoverPeriodShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverPeriod" ;
+    sh:name "Handover period"@en ;
+    sh:property [ sh:class mort:HandoverDateTime ;
+            sh:codeIdentifier "handoverEnd" ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverEnd ] ,
+        [ sh:class mort:HandoverDateTime ;
+            sh:codeIdentifier "handoverStart" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverStart ] ;
+    sh:targetClass mort:HandoverPeriod .
+
+mortsh:HandoverPrescriptionShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverPrescription" ;
+    sh:name "Handover prescription"@en ;
+    sh:property [ sh:class mort:HandoverDateTime ;
+            sh:codeIdentifier "handoverAuthoredOn" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverAuthoredOn ] ,
+        [ sh:class mort:HandoverDosage ;
+            sh:codeIdentifier "handoverDosageInstruction" ;
+            sh:minCount 1 ;
+            sh:path ( mort:handoverDosageInstruction [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverId ;
+            sh:codeIdentifier "handoverId" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverId ] ,
+        [ sh:class mort:HandoverLinkedReference ;
+            sh:codeIdentifier "handoverRequester" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverRequester ] ,
+        [ sh:class mort:HandoverLinkedReference ;
+            sh:codeIdentifier "handoverSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverSubject ] ,
+        [ sh:class mort:HandoverMedicine ;
+            sh:codeIdentifier "handoverMedication" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverMedication ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverIntent" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverIntent ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverStatus ] ,
+        [ sh:codeIdentifier "handoverNodeRole" ;
+            sh:in ( mort:HandoverTreeRoot ) ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverNodeRole ] ,
+        [ sh:description "The prescription intent’s primitive value must be “order”, “plan” or “proposal”"@en ;
+            sh:in ( "order" "plan" "proposal" ) ;
+            sh:message "Use order, plan or proposal for the prescription intent."@en ;
+            sh:path ( mort:handoverIntent mort:handoverPrimitive ) ] ,
+        [ sh:description "The record status’s primitive value must be “active”, “cancelled”, “completed”, “draft”, “ended”, “entered-in-error”, “on-hold”, “stopped” or “unknown”"@en ;
+            sh:in (
+                    "active"
+                    "cancelled"
+                    "completed"
+                    "draft"
+                    "ended"
+                    "entered-in-error"
+                    "on-hold"
+                    "stopped"
+                    "unknown"
+                ) ;
+            sh:message "For the prescription, use active, on-hold, ended, stopped, completed, cancelled, entered-in-error, draft or unknown."@en ;
+            sh:path ( mort:handoverStatus mort:handoverPrimitive ) ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverDosageInstruction ] ;
+    sh:targetClass mort:HandoverPrescription .
+
+mortsh:HandoverProvenanceShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverProvenance" ;
+    sh:name "Handover change record"@en ;
+    sh:property [ sh:class mort:HandoverActivity ;
+            sh:codeIdentifier "handoverActivity" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverActivity ] ,
+        [ sh:class mort:HandoverAgent ;
+            sh:codeIdentifier "handoverAgent" ;
+            sh:minCount 1 ;
+            sh:path ( mort:handoverAgent [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverDateTime ;
+            sh:codeIdentifier "handoverRecorded" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverRecorded ] ,
+        [ sh:class mort:HandoverId ;
+            sh:codeIdentifier "handoverId" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverId ] ,
+        [ sh:class mort:HandoverLinkedReference ;
+            sh:codeIdentifier "handoverPatient" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverPatient ] ,
+        [ sh:class mort:HandoverLinkedReference ;
+            sh:codeIdentifier "handoverTarget" ;
+            sh:minCount 1 ;
+            sh:path ( mort:handoverTarget [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverWhy" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverWhy ] ,
+        [ sh:codeIdentifier "handoverNodeRole" ;
+            sh:in ( mort:HandoverTreeRoot ) ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverNodeRole ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverAgent ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverTarget ] ;
+    sh:targetClass mort:HandoverProvenance .
+
+mortsh:HandoverQuantityShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverQuantity" ;
+    sh:name "Handover quantity"@en ;
+    sh:property [ sh:class mort:HandoverDecimal ;
+            sh:codeIdentifier "handoverValue" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverValue ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverUnit" ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverUnit ] ;
+    sh:targetClass mort:HandoverQuantity .
+
+mortsh:HandoverReferenceShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverReference" ;
+    sh:name "Handover reference"@en ;
+    sh:property [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverDisplay" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverDisplay ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverReference" ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverReference ] ,
+        [ sh:codeIdentifier "handoverLink" ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:path mort:handoverLink ] ;
+    sh:targetClass mort:HandoverReference .
+
+mortsh:HandoverRxNormCodingShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverRxNormCoding" ;
+    sh:name "Handover RxNorm coding"@en ;
+    sh:property [ sh:description "The coding system’s primitive value must be “http://www.nlm.nih.gov/research/umls/rxnorm”"@en ;
+            sh:in ( "http://www.nlm.nih.gov/research/umls/rxnorm"^^xsd:anyURI ) ;
+            sh:message "Use the RxNorm coding system for medicines and allergens."@en ;
+            sh:path ( mort:handoverSystem mort:handoverPrimitive ) ] ;
+    sh:targetClass mort:HandoverRxNormCoding .
+
+mortsh:HandoverRxNormConceptShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverRxNormConcept" ;
+    sh:name "Handover medicine or allergen"@en ;
+    sh:property [ sh:class mort:HandoverRxNormCoding ;
+            sh:codeIdentifier "handoverCoding" ;
+            sh:minCount 1 ;
+            sh:path ( mort:handoverCoding [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverText" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverText ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverCoding ] ;
+    sh:targetClass mort:HandoverRxNormConcept .
+
+mortsh:HandoverSectionShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverSection" ;
+    sh:name "Handover summary section"@en ;
+    sh:property [ sh:class mort:HandoverLinkedReference ;
+            sh:codeIdentifier "handoverEntry" ;
+            sh:path ( mort:handoverEntry [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverTitle" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverTitle ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverEntry ] ;
+    sh:targetClass mort:HandoverSection .
+
+mortsh:HandoverStatementShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverStatement" ;
+    sh:name "Handover medicine statement"@en ;
+    sh:property [ sh:class mort:HandoverAdherence ;
+            sh:codeIdentifier "handoverAdherence" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverAdherence ] ,
+        [ sh:class mort:HandoverDateTime ;
+            sh:codeIdentifier "handoverDateAsserted" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverDateAsserted ] ,
+        [ sh:class mort:HandoverDosage ;
+            sh:codeIdentifier "handoverDosage" ;
+            sh:minCount 1 ;
+            sh:path ( mort:handoverDosage [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:class mort:HandoverId ;
+            sh:codeIdentifier "handoverId" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverId ] ,
+        [ sh:class mort:HandoverLinkedReference ;
+            sh:codeIdentifier "handoverSubject" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverSubject ] ,
+        [ sh:class mort:HandoverMedicine ;
+            sh:codeIdentifier "handoverMedication" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverMedication ] ,
+        [ sh:class mort:HandoverText ;
+            sh:codeIdentifier "handoverStatus" ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverStatus ] ,
+        [ sh:codeIdentifier "handoverNodeRole" ;
+            sh:in ( mort:HandoverTreeRoot ) ;
+            sh:maxCount 1 ;
+            sh:path mort:handoverNodeRole ] ,
+        [ sh:description "The record status’s primitive value must be “draft”, “entered-in-error” or “recorded”"@en ;
+            sh:in ( "draft" "entered-in-error" "recorded" ) ;
+            sh:message "For the medicine statement, use recorded, entered-in-error or draft."@en ;
+            sh:path ( mort:handoverStatus mort:handoverPrimitive ) ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverDosage ] ;
+    sh:targetClass mort:HandoverStatement .
+
+mortsh:HandoverSummaryCodingShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverSummaryCoding" ;
+    sh:name "Handover summary coding"@en ;
+    sh:property [ sh:description "The recorded code’s primitive value must be “18842-5”"@en ;
+            sh:in ( "18842-5" ) ;
+            sh:message "Use the discharge summary code 18842-5."@en ;
+            sh:path ( mort:handoverCode mort:handoverPrimitive ) ] ;
+    sh:targetClass mort:HandoverSummaryCoding .
+
+mortsh:HandoverSummaryTypeShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverSummaryType" ;
+    sh:name "Handover summary type"@en ;
+    sh:property [ sh:class mort:HandoverSummaryCoding ;
+            sh:codeIdentifier "handoverCoding" ;
+            sh:minCount 1 ;
+            sh:path ( mort:handoverCoding [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ] ,
+        [ sh:maxCount 1 ;
+            sh:message "The order of these values matters, so give them in one complete list, not one by one."@en ;
+            sh:node mortsh:OrderedList ;
+            sh:path mort:handoverCoding ] ;
+    sh:targetClass mort:HandoverSummaryType .
+
+mortsh:HandoverTextShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverText" ;
+    sh:name "Handover text"@en ;
+    sh:property [ sh:codeIdentifier "handoverPrimitive" ;
+            sh:datatype xsd:string ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:minLength 1 ;
+            sh:path mort:handoverPrimitive ] ;
+    sh:targetClass mort:HandoverText .
+
+mortsh:HandoverUriShape a sh:NodeShape ;
+    sh:codeIdentifier "HandoverUri" ;
+    sh:name "Handover system identifier"@en ;
+    sh:property [ sh:codeIdentifier "handoverPrimitive" ;
+            sh:datatype xsd:anyURI ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:path mort:handoverPrimitive ] ;
+    sh:targetClass mort:HandoverUri .
 
 mortsh:HomeFactsShape a sh:NodeShape ;
     sh:codeIdentifier "HomeFacts" ;
@@ -2469,7 +3231,7 @@ mortsh:IdentityCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -2621,7 +3383,7 @@ mortsh:KycAttestationCredentialShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -2949,7 +3711,7 @@ mortsh:LoanPaymentHistoryShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
             sh:path schema:startDate ] ,
-        [ sh:description "Start date must be before (or less than) end date"@en ;
+        [ sh:description "Start date must be before end date"@en ;
             sh:lessThan schema:endDate ;
             sh:message "the reporting period must end after it starts"@en ;
             sh:path schema:startDate ] ;
@@ -3208,6 +3970,14 @@ mortsh:MortgageApplicationShape a sh:NodeShape ;
             sh:message "dcterms:type values must be URLA-aligned FIBO named individuals"@en ;
             sh:minCount 3 ;
             sh:path dcterms:type ] ,
+        [ sh:message "Choose at most one cash-out status."@en ;
+            sh:path dcterms:type ;
+            sh:qualifiedMaxCount 1 ;
+            sh:qualifiedValueShape [ sh:in (
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/CashOutStatus-CashOut>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/CashOutStatus-LimitedCashOut>
+                            <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/CashOutStatus-NoCashOut>
+                        ) ] ] ,
         [ sh:message "exactly one FIBO MortgageLoanPurpose individual is required"@en ;
             sh:path dcterms:type ;
             sh:qualifiedMaxCount 1 ;
@@ -3229,6 +3999,44 @@ mortsh:MortgageApplicationShape a sh:NodeShape ;
                             <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/PropertyUsage-primaryResidence>
                             <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/PropertyUsage-secondHome>
                         ) ] ] ;
+    sh:targetClass mort:MortgageApplication .
+
+mortsh:MortgageApplicationShape-when-type-type a sh:NodeShape ;
+    sh:description "When type includes Cash-out status: cash out, Cash-out status: limited cash out or Cash-out status: no cash out, it must also include Loan purpose: loan refinancing"@en ;
+    sh:message "Only a refinance can have a cash-out status."@en ;
+    sh:or (
+            [ sh:path dcterms:type ;
+                sh:qualifiedMaxCount 0 ;
+                sh:qualifiedValueShape [ sh:in (
+                                <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/CashOutStatus-CashOut>
+                                <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/CashOutStatus-LimitedCashOut>
+                                <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/CashOutStatus-NoCashOut>
+                            ) ] ]
+            [ sh:path dcterms:type ;
+                sh:qualifiedMinCount 1 ;
+                sh:qualifiedValueShape [ sh:in (
+                                <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/MortgageLoanPurpose-LoanRefinancing>
+                            ) ] ]
+        ) ;
+    sh:targetClass mort:MortgageApplication .
+
+mortsh:MortgageApplicationShape-when-type-type-2 a sh:NodeShape ;
+    sh:description "When type includes Loan purpose: loan refinancing, it must also include Cash-out status: cash out, Cash-out status: limited cash out or Cash-out status: no cash out"@en ;
+    sh:message "A refinance needs a cash-out status."@en ;
+    sh:or (
+            [ sh:path dcterms:type ;
+                sh:qualifiedMaxCount 0 ;
+                sh:qualifiedValueShape [ sh:in (
+                                <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/MortgageLoanPurpose-LoanRefinancing>
+                            ) ] ]
+            [ sh:path dcterms:type ;
+                sh:qualifiedMinCount 1 ;
+                sh:qualifiedValueShape [ sh:in (
+                                <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/CashOutStatus-CashOut>
+                                <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/CashOutStatus-LimitedCashOut>
+                                <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/CashOutStatus-NoCashOut>
+                            ) ] ]
+        ) ;
     sh:targetClass mort:MortgageApplication .
 
 mortsh:MotorIncidentReportShape a sh:NodeShape ;
@@ -3328,7 +4136,7 @@ mortsh:MotorPolicyCredentialShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -3368,7 +4176,7 @@ mortsh:MotorPolicySubjectShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
             sh:path schema:validThrough ] ,
-        [ sh:description "Valid from must be before (or less than) valid through"@en ;
+        [ sh:description "Valid from must be before valid through"@en ;
             sh:lessThan schema:validThrough ;
             sh:message "valid through must be after valid from"@en ;
             sh:path schema:validFrom ] ;
@@ -3427,7 +4235,7 @@ mortsh:OfficerAuthorisationCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -3447,6 +4255,18 @@ mortsh:OfficerAuthorisationSubjectShape a sh:NodeShape ;
             sh:minLength 1 ;
             sh:path schema:name ] ;
     sh:targetClass mort:OfficerAuthorisationSubject .
+
+mortsh:OrderedList a sh:NodeShape ;
+    sh:property [ sh:hasValue rdf:nil ;
+            sh:node [ sh:property [ sh:maxCount 1 ;
+                            sh:path rdf:first ] ,
+                        [ sh:maxCount 1 ;
+                            sh:path rdf:rest ] ] ;
+            sh:path [ sh:zeroOrMorePath rdf:rest ] ] ,
+        [ sh:path [ sh:zeroOrMorePath rdf:rest ] ;
+            sh:qualifiedMaxCount 1 ;
+            sh:qualifiedValueShape [ sh:property [ sh:maxCount 0 ;
+                            sh:path rdf:first ] ] ] .
 
 mortsh:OrganisationalIdentityCredentialShape a sh:NodeShape ;
     sh:codeIdentifier "OrganisationalIdentityCredential" ;
@@ -3479,7 +4299,7 @@ mortsh:OrganisationalIdentityCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -3942,7 +4762,7 @@ mortsh:RepaymentHistoryCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -4171,7 +4991,7 @@ mortsh:TaxComplianceCredentialShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -4250,7 +5070,7 @@ mortsh:TitleClearCredentialShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -4316,7 +5136,7 @@ mortsh:TitleCommitmentCredentialShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;
@@ -4403,7 +5223,7 @@ mortsh:TrustedIssuerEntryShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path schema:validThrough ] ,
-        [ sh:description "Valid from must be before (or less than) valid through"@en ;
+        [ sh:description "Valid from must be before valid through"@en ;
             sh:lessThan schema:validThrough ;
             sh:message "valid through must be after valid from"@en ;
             sh:path schema:validFrom ] ;
@@ -4443,7 +5263,7 @@ mortsh:TrustedIssuerListShape a sh:NodeShape ;
             sh:minCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path schema:validThrough ] ,
-        [ sh:description "Date published must be before (or less than) valid through"@en ;
+        [ sh:description "Date published must be before valid through"@en ;
             sh:lessThan schema:validThrough ;
             sh:message "valid through must be after the publication date"@en ;
             sh:path schema:datePublished ] ;
@@ -4621,7 +5441,7 @@ mortsh:ZkOperandAnchorShape a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:or ( [ sh:datatype xsd:dateTime ] [ sh:datatype xsd:dateTimeStamp ] ) ;
             sh:path cred:validUntil ] ,
-        [ sh:description "Valid from (credentials) must be before (or less than) valid until"@en ;
+        [ sh:description "Valid from (credentials) must be before valid until"@en ;
             sh:lessThan cred:validUntil ;
             sh:message "valid until must be after valid from"@en ;
             sh:path cred:validFrom ] ;

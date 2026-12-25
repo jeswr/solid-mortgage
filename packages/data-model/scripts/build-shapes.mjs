@@ -11,18 +11,18 @@
  *   vocab/mort.shacl.ttl      the release's shapes (never edited)
  *   vocab/mort.ttl            the release's ontology, read for each record's superclasses
  *   shapes/records.json       which shape and document each record becomes, and its target class
- *   shapes/additions/*.ttl    extra SHACL: rules about types, a condition, SPARQL
+ *   shapes/additions/*.ttl    extra SHACL for types and appraisal evidence
  *
  *   node scripts/build-shapes.mjs          # (re)write the shape documents
  *   node scripts/build-shapes.mjs --check  # exit 1 if a committed document drifted
  *
- * It refuses anything it does not understand instead of dropping it. The FHIR documents are
- * written by hand (see shapes/README.md) and are left alone.
+ * scripts/handover.mjs binds local records to FHIR paths. Unknown rules stop the build.
  */
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { Parser, Store } from "n3";
+import { checkOrderedList, FHIR, handoverProperties, ORDERED_LIST } from "./handover.mjs";
 import { readRelease } from "./release.mjs";
 
 const PACKAGE_ROOT = path.resolve(import.meta.dirname, "..");
@@ -50,6 +50,7 @@ const PREFIXES = {
   rdf: RDF,
   mort: MORT,
   mshape: MSHAPE,
+  fhir: FHIR,
   schema: "https://schema.org/",
   dcterms: "http://purl.org/dc/terms/",
   cred: "https://www.w3.org/2018/credentials#",
@@ -102,18 +103,6 @@ const FAMILIES = {
 /** How Concord writes "a whole number": a decimal whose text matches this. Here, xsd:integer. */
 const WHOLE_NUMBER = "^[+-]?([0-9]+(\\.0*)?|\\.0+)$";
 
-/** Documents written by hand, because their rules follow RDF lists (see shapes/README.md). */
-const HAND_WRITTEN = new Set([
-  "allergy-intolerance",
-  "discharge-summary",
-  "encounter-record",
-  "fhir-support",
-  "medication-dispense",
-  "medication-request",
-  "medication-statement",
-  "provenance-record",
-]);
-
 /** What a shape of the release may hold. */
 const RELEASE_PREDICATES = new Set([
   RDF_TYPE,
@@ -121,11 +110,11 @@ const RELEASE_PREDICATES = new Set([
 ]);
 
 /** What an addition may say about a whole record. Each can only refuse more. */
-const ADDABLE_TO_RECORD = new Set(["property", "sparql", "or", "not"]);
+const ADDABLE_TO_RECORD = new Set(["property", "sparql"]);
 
 const iri = (value) => ({ termType: "NamedNode", value });
 const list = (items) => ({ termType: "List", items });
-const isIri = (term) => term.termType === "NamedNode";
+const isIri = (term) => term?.termType === "NamedNode";
 
 /** A parsed file whose blank nodes are read as trees: {predicate: [value]} and lists. */
 function open(turtle, source) {
@@ -155,6 +144,42 @@ function only(entries, name, where) {
   const values = valuesOf(entries, name);
   if (values.length > 1) throw new Error(`${where} has more than one sh:${name}`);
   return values[0];
+}
+
+function checkCodes(shape, where) {
+  const [codes, ...rest] = shape?.entries ?? [];
+  if (codes?.[0] !== `${SH}in` || rest.length || !codes[1].items?.every(isIri))
+    throw new Error(`${where} counts values that are not a list of codes`);
+}
+
+/**
+ * Concord gives each implication its own node shape with the record's target. Keep the two
+ * branches together on their own member of sh:and. shacl-engine flattens all sh:or lists
+ * on the same node into one choice, which would let either implication stand in for both.
+ */
+function condition(entries, target) {
+  const allowed = [RDF_TYPE, `${SH}targetClass`, `${SH}description`, `${SH}message`, `${SH}or`];
+  const branches = only(entries, "or", target);
+  if (entries.some(([p]) => !allowed.includes(p)) || branches.items?.length !== 2)
+    throw new Error(`unsupported condition on ${target}`);
+  // "When a code is present, include another" is "zero of these OR at least one of those".
+  for (const [i, branch] of branches.items.entries()) {
+    const count = i === 0 ? "qualifiedMaxCount" : "qualifiedMinCount";
+    const rules = branch.entries ?? [];
+    const number = only(rules, count, target);
+    if (
+      rules.length !== 3 ||
+      !isIri(only(rules, "path", target)) ||
+      number?.datatype?.value !== `${XSD}integer` ||
+      number.value !== (i === 0 ? "0" : "1")
+    )
+      throw new Error(`unsupported branch of a condition on ${target}`);
+    checkCodes(only(rules, "qualifiedValueShape", target), target);
+  }
+  return {
+    termType: "Node",
+    entries: entries.filter(([p]) => p === `${SH}or` || p === `${SH}message`),
+  };
 }
 
 /** The datatype a list of alternatives stands for. */
@@ -203,14 +228,10 @@ function fromConcord(entries, records, where) {
         if (!isIri(object)) throw new Error(`${where} is compared with something not a property`);
         out.set(rule, object);
         break;
-      case "qualifiedValueShape": {
-        // How many values come from one list of codes.
-        const [codes, ...rest] = object.termType === "Node" ? object.entries : [];
-        if (codes?.[0] !== `${SH}in` || rest.length || !codes[1].items?.every(isIri))
-          throw new Error(`${where} counts values that are not a list of codes`);
+      case "qualifiedValueShape":
+        checkCodes(object, where);
         out.set(rule, object);
         break;
-      }
       case "or":
         if (out.has("datatype") || valuesOf(entries, "datatype").length)
           throw new Error(`${where} asks for a datatype twice`);
@@ -232,7 +253,10 @@ function fromConcord(entries, records, where) {
         // Data never says it is one of the model's records, so the record's shape is checked.
         const record = records.get(object.value);
         if (!record) throw new Error(`${where} links to ${object.value}, which is not a record`);
-        if (!only(entries, "nodeKind", where)) out.set("nodeKind", iri(`${SH}BlankNodeOrIRI`));
+        // The handover contracts check the nested shape itself. A concept can have no
+        // required fields, so adding an implicit node kind here would change verdicts.
+        if (record.role !== "fhir" && !only(entries, "nodeKind", where))
+          out.set("nodeKind", iri(`${SH}BlankNodeOrIRI`));
         out.set("node", iri(MSHAPE + record.shape));
         break;
       }
@@ -299,7 +323,7 @@ function refuseSwitches(entries, where) {
 
 /**
  * Every shape document, as Turtle by file stem.
- * @param {{ontology: string, shacl: string, records: Record<string, {shape: string, document: string, target?: string, role?: boolean}>, additions: Record<string, string>}} input
+ * @param {{ontology: string, shacl: string, records: Record<string, {shape: string, document: string, target?: string, role?: boolean | "fhir", open?: boolean}>, additions: Record<string, string>}} input
  */
 export function buildDocuments({ ontology, shacl, records: bindings, additions }) {
   const note = /^# Note: .*/m.exec(shacl)?.[0];
@@ -321,10 +345,22 @@ export function buildDocuments({ ontology, shacl, records: bindings, additions }
   }
 
   const concordShapes = new Map();
+  const conditions = new Map();
+  let hasListShape = false;
   for (const subject of derived.store.getSubjects(RDF_TYPE, `${SH}NodeShape`, null)) {
     const entries = derived.entriesOf(subject);
+    if (subject.value === ORDERED_LIST) {
+      checkOrderedList(entries);
+      hasListShape = true;
+      continue;
+    }
     const target = only(entries, "targetClass", subject.value)?.value;
     if (!target) throw new Error(`${subject.value} in the release has no target class`);
+    if (only(entries, "or", target)) {
+      if (!records.has(target)) throw new Error(`condition on ${target} is not in records.json`);
+      conditions.set(target, [...(conditions.get(target) ?? []), condition(entries, target)]);
+      continue;
+    }
     if (concordShapes.has(target)) throw new Error(`two shapes in the release target ${target}`);
     const unknown = entries.find(([predicate]) => !RELEASE_PREDICATES.has(predicate));
     if (unknown) throw new Error(`${target} uses ${unknown[0]}, which this script can't take`);
@@ -340,6 +376,9 @@ export function buildDocuments({ ontology, shacl, records: bindings, additions }
     const superclasses = model.getObjects(name, SUB_CLASS_OF, null).filter(isIri);
     const parents = superclasses.filter((s) => records.has(s.value));
     const isCredential = superclasses.some((s) => s.value === VERIFIABLE_CREDENTIAL);
+    const handover = record.role === "fhir";
+    if (record.open && (!handover || record.target))
+      throw new Error(`only a nested handover value can be open: ${name}`);
 
     const entries = [[RDF_TYPE, iri(`${SH}NodeShape`)]];
     if (record.target) entries.push([`${SH}targetClass`, iri(record.target)]);
@@ -351,14 +390,24 @@ export function buildDocuments({ ontology, shacl, records: bindings, additions }
       // Closed by the record it is a kind of, which knows all the properties.
       for (const parent of parents)
         entries.push([`${SH}node`, iri(MSHAPE + records.get(parent.value).shape)]);
-    } else {
+    } else if (!record.open) {
       entries.push([`${SH}closed`, { termType: "Raw", text: "true" }]);
-      const typed = types.length > 0 || saysTypes(extra.get(MSHAPE + record.shape));
+      // Handover resources accept only the stated FHIR type. Their parts forbid rdf:type.
+      const typed = handover || types.length > 0 || saysTypes(extra.get(MSHAPE + record.shape));
       const ignored = [...(typed ? [] : [iri(RDF_TYPE)]), ...(isCredential ? [iri(PROOF)] : [])];
       if (ignored.length) entries.push([`${SH}ignoredProperties`, list(ignored)]);
     }
 
+    const checks = conditions.get(name);
+    if (checks) entries.push([`${SH}and`, list(checks)]);
     const properties = [];
+    if (handover && record.target)
+      properties.push(
+        new Map([
+          ["path", iri(RDF_TYPE)],
+          ["in", list([iri(record.target)])],
+        ]),
+      );
     if (!parents.length)
       for (const type of types)
         properties.push(
@@ -368,10 +417,13 @@ export function buildDocuments({ ontology, shacl, records: bindings, additions }
           ]),
         );
     const byPath = new Map();
-    for (const { entries: rules } of valuesOf(shape, "property")) {
+    const fields = valuesOf(shape, "property");
+    const bound = handover ? handoverProperties(fields, model, hasListShape) : fields;
+    for (const { entries: rules } of bound) {
       const path = only(rules, "path", name);
-      if (!path || !isIri(path)) throw new Error(`${name} has a rule about no single property`);
-      const at = path.value;
+      if (!isIri(path) && !(handover && path?.items))
+        throw new Error(`${name} has a rule about no single property`);
+      const at = path.value ?? path.items.map((step) => step.value ?? "*").join("/");
       const property = fromConcord(rules, records, `${at} on ${name}`);
       byPath.set(at, [...(byPath.get(at) ?? []), property]);
     }
@@ -489,10 +541,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const documents = buildDocuments(await readInput());
   for (const file of (await readdir(SHAPES_DIR)).filter((name) => name.endsWith(".ttl"))) {
     const name = file.slice(0, -4);
-    if (name in documents || HAND_WRITTEN.has(name)) continue;
+    if (name in documents) continue;
     // Left behind, it would still be bundled and enforced.
     const wasBuilt = (await readFile(path.join(SHAPES_DIR, file), "utf8")).startsWith(HEADER);
-    if (!wasBuilt) throw new Error(`shapes/${file} is neither built nor listed as hand-written`);
+    if (!wasBuilt) throw new Error(`shapes/${file} is not a generated document`);
     stale.push(file);
     if (!isCheck) await rm(path.join(SHAPES_DIR, file));
   }
