@@ -43,7 +43,7 @@ export function AccountCard({ account }: { account: Account }) {
 export function Refusal({ status, slot }: { status: number; slot: SlotName }) {
   return (
     <div className="refusal" role="status">
-      <strong>Alex's vault refused.</strong> {podAnswer(status, SLOTS[slot].grant)}
+      <strong>Alex's data vault refused.</strong> {podAnswer(status, SLOTS[slot].grant)}
     </div>
   );
 }
@@ -53,7 +53,7 @@ export function ErrorNote({ error }: { error: unknown }) {
   if (status === 401 || status === 403) {
     return (
       <div className="refusal" role="status">
-        <strong>Alex's vault refused.</strong>{" "}
+        <strong>Alex's data vault refused.</strong>{" "}
         {status === 403 ? "403 Forbidden" : "401 Unauthorized"}. Alder Bank does not have the access
         this needed.
       </div>

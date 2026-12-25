@@ -113,7 +113,7 @@ function underWords(model: LensModel, rec: Received): { under: string; grant?: s
   const info = model.grantBehind(rec);
   const under = info
     ? [info.label, info.purpose, info.until].filter((x) => x !== undefined && x !== "").join(" · ")
-    : `the access rules of ${possessive(model.nameOf(e.pod))} vault`;
+    : `the access rules of ${possessive(model.nameOf(e.pod))} data vault`;
   return { under, ...(e.grant === undefined ? {} : { grant: e.grant }) };
 }
 

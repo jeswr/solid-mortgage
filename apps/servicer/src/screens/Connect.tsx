@@ -44,10 +44,10 @@ function NotAskedCheck() {
       {typeof status === "number" ? (
         status === 401 || status === 403 ? (
           <Refusal status={status}>
-            Your income credential is outside Marigold's grant, so the vault said no.
+            Your income credential is outside Marigold's grant, so the data vault said no.
           </Refusal>
         ) : (
-          <p className="muted">The vault answered {status}.</p>
+          <p className="muted">The data vault answered {status}.</p>
         )
       ) : null}
     </section>

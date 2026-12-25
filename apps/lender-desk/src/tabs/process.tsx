@@ -66,7 +66,7 @@ export function CreditTab() {
     <>
       <Panel
         title="Tri-merge credit report"
-        aside={<Chip tone="info">bureau to lender · not through the vault</Chip>}
+        aside={<Chip tone="info">bureau to lender · not through the data vault</Chip>}
       >
         <NotLoaded loaded={report} what="credit report" />
         {isOk(report) && (
@@ -74,11 +74,11 @@ export function CreditTab() {
             <Facts
               rows={[
                 ["Report", <Mono key="r">{report.value.reportNumber}</Mono>],
-                ["Held at", <Mono key="u">{podPath(report.url)} (Quillon's vault)</Mono>],
+                ["Held at", <Mono key="u">{podPath(report.url)} (Quillon's data vault)</Mono>],
                 ["Permissible purpose", report.value.permissiblePurpose],
                 [
                   "Consumer's authorisation",
-                  <Mono key="a">{podPath(report.value.authorisedByIri)} (Alex's vault)</Mono>,
+                  <Mono key="a">{podPath(report.value.authorisedByIri)} (Alex's data vault)</Mono>,
                 ],
                 [
                   "Monthly debt",
@@ -136,7 +136,7 @@ export function CreditTab() {
         step="desk-credit-aus"
         run={async () => {
           await runOn(DAY.application, pullCreditAndRunAus);
-          return "Report received from Quillon, score notice written to Alex's vault, findings received from Castellan.";
+          return "Report received from Quillon, score notice written to Alex's data vault, findings received from Castellan.";
         }}
         onDone={file.reload}
       />
@@ -224,11 +224,11 @@ function Pointers() {
 }
 
 const OUTSIDE_THE_VAULT = [
-  { ...FLOOD, label: "Flood zone determination", needs: "Address only: no vault request" },
+  { ...FLOOD, label: "Flood zone determination", needs: "Address only, outside the data vault" },
   {
     ...TRANSCRIPTS,
     label: "IRS tax transcripts (Form 4506-C)",
-    needs: "IRS answers Juniper: no vault request",
+    needs: "IRS replies directly to Juniper",
   },
 ] as const;
 
@@ -336,7 +336,7 @@ function ReadAgain() {
   return (
     <Panel
       title="Read bank data again"
-      aside={<Chip tone="info">GET {assetsPath} on Alex's vault</Chip>}
+      aside={<Chip tone="info">GET {assetsPath} on Alex's data vault</Chip>}
     >
       <p className="dim">
         Sends Juniper's read of Alex's asset credential at source, the read the application used.
@@ -353,11 +353,11 @@ function ReadAgain() {
             const read = await readBankDataAgain(worldOn(DAY.revoke));
             const records = await list(loanUrl("records/"));
             setOutcome({ kind: "denied", read, records: isOk(records) ? records.value : [] });
-            return "The vault refused the read.";
+            return "The data vault refused the read.";
           } catch (error) {
             if (error instanceof PodRequestError && error.status < 400) {
               setOutcome({ kind: "allowed", status: error.status });
-              return `The vault allowed the read (${error.status}): Alex's grant is still in force.`;
+              return `Alex's permission is still active, so the data vault allowed the read (${error.status}).`;
             }
             throw error;
           }
@@ -368,7 +368,9 @@ function ReadAgain() {
           <p className="denied-line">
             <Chip tone="bad">{outcome.read.assets} Forbidden</Chip> <Mono>GET {assetsPath}</Mono>
           </p>
-          <p className="caveat">Alex's vault refused Juniper: Alex withdrew this permission.</p>
+          <p className="caveat">
+            Alex withdrew this permission. The data vault blocked Juniper's request.
+          </p>
         </div>
       )}
       {outcome?.kind === "denied" && (
@@ -376,7 +378,7 @@ function ReadAgain() {
           <p>{KEPT}</p>
           <TableScroll label="Records Juniper keeps">
             <table className="grid">
-              <caption>Records Juniper keeps in its own vault (read just now)</caption>
+              <caption>Records Juniper keeps in its own data vault (read just now)</caption>
               <thead>
                 <tr>
                   <th scope="col">Record</th>
@@ -468,7 +470,7 @@ export function VerificationsTab() {
         step="order-services"
         run={async () => {
           await runOn(DAY.orders, orderServices);
-          return "Appraisal and title ordered; each provider asked Alex for its part. Alex's two approvals were given for you here. Flood and transcripts ordered outside the vault.";
+          return "The demo approved access for Plumbline and Sextant. Juniper ordered the flood check and tax transcripts outside the data vault.";
         }}
         onDone={file.reload}
       />
@@ -652,7 +654,7 @@ export function PostClosingTab() {
         run={async () => {
           await runOn(DAY.sale, deliverLoan);
           await runOn(DAY.transferNotice, announceServicingTransfer);
-          return "Castellan purchased the loan. The notice of sale and the servicing transfer notice are in Alex's vault.";
+          return "Castellan purchased the loan. The notice of sale and the servicing transfer notice are in Alex's data vault.";
         }}
         onDone={file.reload}
       />

@@ -99,9 +99,9 @@ export function payslips(
 /** What a status a pod answered means, in Ledgerly's words. */
 export function refusalText(status: number): string {
   if (status === 403)
-    return "403 Forbidden: the vault refused. Ledgerly's grant lets it write this slot, not read it.";
-  if (status === 401) return "401 Unauthorized: the vault refused an anonymous request.";
+    return "403 Forbidden · The data vault refused the request. Ledgerly can write here but cannot read it back.";
+  if (status === 401) return "401 Unauthorized · The data vault refused an anonymous request.";
   if (status === 404) return "404 Not Found: nothing is there yet.";
-  if (status >= 200 && status < 300) return `${status}: the vault answered.`;
-  return `${status}: the vault could not answer.`;
+  if (status >= 200 && status < 300) return `${status} · The data vault answered.`;
+  return `${status} · The data vault could not answer.`;
 }

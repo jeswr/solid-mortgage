@@ -55,7 +55,7 @@ test("Connected services: the seeded identity credential, and no access to read 
   await expect(card).toContainText("/identity/identity-credential");
   await expect(card.getByText(/Entry \d+: not revoked/)).toBeVisible();
   await card.getByRole("button", { name: /Try to read it back/ }).click();
-  await expect(card.locator(".refusal")).toContainText("no access to this part of the vault");
+  await expect(card.locator(".refusal")).toContainText("no access to this part of the data vault");
   expect((await asOwner(page, "bank", "alex/identity/identity-credential")).status).toBe(403);
   expect((await asOwner(page, "alex", "alex/identity/identity-credential")).status).toBe(200);
 });

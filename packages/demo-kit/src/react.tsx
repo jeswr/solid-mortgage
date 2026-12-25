@@ -509,7 +509,7 @@ export function Refusal({
 }) {
   return (
     <div className="refusal" role="alert">
-      <strong>Refused by the vault ({status}).</strong> {method} {podPath(url)}
+      <strong>Refused by the data vault ({status}).</strong> {method} {podPath(url)}
       {why === undefined ? null : <span className="refusal-why"> {why}</span>}
     </div>
   );

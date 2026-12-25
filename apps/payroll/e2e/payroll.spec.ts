@@ -34,7 +34,7 @@ test("step 2: Sign and send writes a signed credential into Alex's pod", async (
   // The table shows the status-list entry, read from Ledgerly's own list.
   await expect(page.getByText(/not revoked/).first()).toBeVisible();
   // Ledgerly cannot read back what it wrote: the pod refuses, and the screen says so.
-  await page.getByRole("button", { name: "Try to read it back from Alex's vault" }).click();
+  await page.getByRole("button", { name: "Try to read it back from Alex's data vault" }).click();
   await expect(page.locator(".refusal")).toContainText("403 Forbidden");
   expect((await asOwner(page, "payroll", "alex/credentials/employment-income")).status).toBe(403);
   await expectAccessible(page);

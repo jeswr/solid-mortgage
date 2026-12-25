@@ -162,7 +162,7 @@ function Intake() {
           <CatchUp
             needed={!recorded}
             step="county-record"
-            label="In the journey the package arrives after the closing (step 18). Recording before the signing would put the steps out of order."
+            label="Sextant sends the deed and mortgage for recording after the buyer signs at closing."
           />
         </>
       )}
@@ -306,7 +306,7 @@ function PrivateQueue() {
           why="Only recording staff may read the queue."
         />
       ) : (
-        <p role="status">The vault answered {status}.</p>
+        <p role="status">The data vault answered {status}.</p>
       )}
     </section>
   );

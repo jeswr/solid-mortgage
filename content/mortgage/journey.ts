@@ -396,7 +396,7 @@ export const SIX_ITEMS = Object.freeze([
   { item: "Income", source: "credentials/employment-income" },
   {
     item: "Social Security number",
-    source: "typed by Alex into Juniper's form; the vault holds only the last four digits",
+    source: "from Juniper's form. The data vault holds only the last four digits",
   },
   { item: "Property address", source: "property/subject-property" },
   { item: "Estimated value of the property", source: "property/purchase-agreement" },
@@ -706,7 +706,7 @@ export const agents = {
         kind: "no-solid",
         org: "county",
         refs: recorded,
-        text: "Land records are public by law. The deed and the mortgage are recorded in the county's own system, readable by anyone. Nothing was read from Alex's vault.",
+        text: "Land records are public by law. The deed and the mortgage are recorded in the county's own system, readable by anyone. Nothing was read from Alex's data vault.",
       });
       return deliver(world, {
         from: "county",
@@ -973,12 +973,12 @@ export const orderServices = async (world: World): Promise<void> => {
   world.note({
     kind: "no-solid",
     org: "lender-desk",
-    text: "Flood zone determination ordered from a flood vendor. It needs the property address only: no vault request.",
+    text: "Juniper sent the address to a flood zone service. The service needs no access to the data vault.",
   });
   world.note({
     kind: "no-solid",
     org: "lender-desk",
-    text: "Tax transcripts requested from the IRS under Alex's signed Form 4506-C. The IRS answers the lender directly: no vault request.",
+    text: "Alex signed Form 4506-C. The IRS sends tax transcripts directly to Juniper without opening the data vault.",
   });
   // Alex approves both requests in the wallet.
   for (const [index, request] of requests.entries()) {
@@ -1305,7 +1305,7 @@ export const signAtClosing = async (world: World): Promise<void> => {
   world.note({
     kind: "no-solid",
     org: "title",
-    text: "Funding and disbursement: Juniper wires the loan funds, and Sextant pays off the seller's old mortgage, pays the fees and pays the seller from its escrow ledger. Money movement uses no vault.",
+    text: "Juniper wires the loan funds to Sextant. Sextant pays the seller’s mortgage and fees, then sends the rest to the seller. These transfers happen outside the data vault.",
   });
   const confirmation = await deliver(world, {
     from: "title",

@@ -102,7 +102,7 @@ export function Board() {
       <CatchUp
         needed={stage === undefined}
         step={STEP}
-        label="No lender has ordered an appraisal yet. Juniper orders one at step 12."
+        label="Juniper requests the appraisal when it orders services."
       />
     </>
   );
@@ -122,7 +122,7 @@ export function OrderDetail() {
         <CatchUp
           needed
           step={STEP}
-          label="This order has not been placed yet. Juniper places it at step 12."
+          label="Juniper has not ordered the appraisal yet. Choose Order services at the loan desk."
         />
       </>
     );
@@ -132,7 +132,7 @@ export function OrderDetail() {
       <CatchUp
         needed={false}
         step={STEP}
-        label="This order has not been placed yet. Juniper places it at step 12."
+        label="Juniper has not ordered the appraisal yet. Choose Order services at the loan desk."
       />
       <div className="page-head">
         <h1>Order {order.number}</h1>
@@ -165,7 +165,7 @@ export function OrderDetail() {
         </p>
       </section>
       <section className="panel" aria-labelledby="access">
-        <h2 id="access">What we may read in Alex's vault</h2>
+        <h2 id="access">What we may read in Alex's data vault</h2>
         <ul className="access-list">
           <li>
             <code>{podPath(urls.property())}</code>: the property record
@@ -198,7 +198,7 @@ export function OrderDetail() {
             why="Alex's grant covers the property record and the purchase agreement only."
           />
         ) : (
-          <p role="status">The vault answered {probeStatus}.</p>
+          <p role="status">The data vault answered {probeStatus}.</p>
         )}
       </section>
       <section className="panel" aria-labelledby="messages">
@@ -277,7 +277,7 @@ export function Field() {
           <CatchUp
             needed={order === undefined}
             step={STEP}
-            label="No order is assigned to you yet. Juniper orders the appraisal at step 12."
+            label="There is no assignment yet. Juniper requests an appraisal when it orders services."
           />
           {report !== undefined ? (
             <div className="done-card" role="status">
@@ -320,7 +320,7 @@ export function Field() {
                     <dd>{factsValue.agreement.sellerName}</dd>
                   </dl>
                 )}
-                <p className="phone-source">Read from Alex's vault under Alex's grant.</p>
+                <p className="phone-source">Read from Alex's data vault under Alex's grant.</p>
               </section>
               <section aria-labelledby="checklist">
                 <h2 id="checklist">Inspection</h2>
@@ -399,7 +399,7 @@ export function Review() {
       <CatchUp
         needed={report === undefined}
         step="title-commitment"
-        label="No report has been submitted yet. The appraiser submits it at step 13."
+        label="The appraiser submits the report after inspecting the property."
       />
       {report === undefined ? null : (
         <>
@@ -428,12 +428,12 @@ export function Review() {
             <h2 id="delivery">Delivery</h2>
             <p>
               {order?.delivered
-                ? `${order.customer} checked the signature and marked order ${order.number} delivered. As creditor, it puts Alex's copy in Alex's vault.`
+                ? `${order.customer} checked the signature and marked order ${order.number} delivered. As creditor, it puts Alex's copy in Alex's data vault.`
                 : "Sent to the lender's inbox; the lender has not yet marked the order delivered."}
             </p>
             <p className="muted">
-              Plumbline's access ends with delivery. Alex's wallet sees the copy in the vault and
-              removes the access rule.
+              Plumbline's access ends with delivery. Alex's wallet sees the copy in the data vault
+              and removes the access rule.
             </p>
           </section>
         </>

@@ -60,7 +60,7 @@ export function Shell({ page, children }: { page?: string; children: ReactNode }
 export function Refusal({ status, children }: { status: number; children: ReactNode }) {
   return (
     <div className="refusal" role="status">
-      <strong>Alex's vault refused this read ({status})</strong>
+      <strong>Alex's data vault refused this read ({status})</strong>
       <p>{children}</p>
     </div>
   );

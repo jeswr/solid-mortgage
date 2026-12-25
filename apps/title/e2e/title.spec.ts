@@ -129,7 +129,7 @@ test("step 18: the closing is signed (simulated) and Sextant cannot read back wh
 
   // G6 is write-only on mortgage/closing/: the read-back is refused, and the screen says so.
   await page.getByRole("button", { name: "Try to open Alex's settlement statement" }).click();
-  await expect(page.getByRole("alert")).toContainText("Refused by the vault (403)");
+  await expect(page.getByRole("alert")).toContainText("Refused by the data vault (403)");
   await expectAccessible(page, OUTSIDE_LENS);
 
   await visitEveryRoom(page);

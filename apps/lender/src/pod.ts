@@ -126,7 +126,7 @@ export function refusalOf(error: unknown): Loaded<never> | undefined {
 
 class Missing extends Error {
   constructor(readonly resource: MissingResource) {
-    super(`${resource.label} is not in the vault`);
+    super(`${resource.label} is not in the data vault`);
   }
 }
 

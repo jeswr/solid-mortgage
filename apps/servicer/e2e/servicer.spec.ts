@@ -199,7 +199,7 @@ test("step 21: Connect asks, the wallet approves, Marigold delivers and reads un
 test("Marigold asked for three things: reading income is refused", async ({ page }) => {
   await connectThroughTheWallet(page);
   await page.getByRole("button", { name: "Read income as Marigold" }).click();
-  await expect(page.getByText("Alex's vault refused this read (403)")).toBeVisible();
+  await expect(page.getByText("Alex's data vault refused this read (403)")).toBeVisible();
   await expectAccessible(page, OUTSIDE_LENS);
 });
 

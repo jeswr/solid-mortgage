@@ -39,7 +39,7 @@ function ReadBack() {
             it under their own grants.
           </Refusal>
         ) : (
-          <p className="muted">The vault answered {status}.</p>
+          <p className="muted">The data vault answered {status}.</p>
         )
       ) : null}
     </section>

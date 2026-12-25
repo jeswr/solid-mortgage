@@ -108,7 +108,7 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
   await expect(svg).toHaveAttribute("data-last", "org-to-org");
   await expect(svg.locator('.arc[data-kind="org-to-org"]')).toHaveCount(1);
   await expect(page.locator("solid-lens .map-caption")).toHaveText(
-    "between organisations, not through the vault",
+    "between organisations, not through the data vault",
   );
   await shot(page, info, "organisation to organisation");
 
@@ -117,7 +117,7 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
   await through(page, 14);
   await expect(svg).toHaveAttribute("data-last", "proof");
   await expect(page.locator("solid-lens .map-caption")).toHaveText(
-    "answer only: the vault was not opened",
+    "Only the answer was shared. The data vault stayed closed.",
   );
   await shot(page, info, "proof");
 

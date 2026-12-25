@@ -248,7 +248,7 @@ suite("sentences", () => {
     expect(n.text).toBe(
       "Fernhollow sent the trip dates to Kestrel Weather Desk (not through the pod).",
     );
-    expect(n.meta).toEqual(["Fernhollow to Kestrel", "not through the vault"]);
+    expect(n.meta).toEqual(["Fernhollow to Kestrel", "not through the data vault"]);
     expect(describe(m, byId(m, 12)).text).toBe(
       "Kestrel sent Mountain forecast to Fernhollow's inbox",
     );

@@ -40,8 +40,8 @@ const term = (iri: string | undefined) => {
 export function FiledNote({ show }: { show: boolean | undefined }) {
   return show === true ? (
     <p className="dim" data-testid="filed-record">
-      Alex ended Juniper's access, so the vault refused this read. Shown here: the copy in Juniper's
-      loan file, which the law requires a lender to keep.
+      Alex ended Juniper's access to the data vault. This copy comes from the loan file Juniper must
+      keep.
     </p>
   ) : null;
 }
@@ -168,7 +168,7 @@ export function UrlaTab() {
                 `${application.value.subjectProperty.address.streetAddress}, ${application.value.subjectProperty.address.addressLocality}, ${application.value.subjectProperty.address.addressRegion} ${application.value.subjectProperty.address.postalCode}`,
               ],
               ["Submitted by", issuerName(application.value.submittedByIri)],
-              ["Held at", <Mono key="h">{podPath(application.url)} (Juniper's vault)</Mono>],
+              ["Held at", <Mono key="h">{podPath(application.url)} (Juniper's data vault)</Mono>],
             ]}
           />
         )}
@@ -203,9 +203,9 @@ export function UrlaTab() {
             ]}
           />
           <p className="dim">
-            Each record came from Alex's vault and was checked with its issuer. Juniper files the
-            signed record it relied on. The Social Security number was typed in the portal and is
-            not stored in any data vault.
+            Each record came from Alex's data vault and was checked with its issuer. Juniper files
+            the signed record it relied on. The Social Security number was typed in the portal and
+            is not stored in any data vault.
           </p>
         </Panel>
       )}
@@ -226,7 +226,7 @@ export function AusTab() {
               ["Casefile", <Mono key="c">{findings.value.identifier ?? "—"}</Mono>],
               ["From", issuerName(findings.value.creatorIri)],
               ["Returned", <Mono key="r">{day(findings.value.issued)}</Mono>],
-              ["Held at", <Mono key="h">{podPath(findings.url)} (Castellan's vault)</Mono>],
+              ["Held at", <Mono key="h">{podPath(findings.url)} (Castellan's data vault)</Mono>],
             ]}
           />
           <p>{findings.value.description}</p>
@@ -276,7 +276,7 @@ export function AppraisalTab() {
             [
               read?.filed === true ? "Held at" : "Borrower's copy",
               <Mono key="b">
-                {podPath(copy.url)} ({read?.filed === true ? "Juniper's" : "Alex's"} vault)
+                {podPath(copy.url)} ({read?.filed === true ? "Juniper's" : "Alex's"} data vault)
               </Mono>,
             ],
           ]}

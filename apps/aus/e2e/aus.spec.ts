@@ -105,7 +105,7 @@ test("source checks, the purchase, and the same checks refused after the revoke"
     await open(page, CHECKS);
     const rows = page.locator('[data-tour="aus-source-checks"] tbody tr');
     await expect(rows.filter({ hasText: "/credentials/assets" })).toContainText(
-      "REFUSED 403: the vault no longer lets Castellan read this credential at source",
+      "REFUSED 403 · The data vault no longer lets Castellan read this credential at source",
     );
     // With nothing to read there is nothing to alter.
     await expect(page.getByRole("button", { name: "Try an altered record" })).toHaveCount(0);

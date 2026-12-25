@@ -71,8 +71,8 @@ const NOTE_SOURCE: Record<string, string> = {
 
 /** What a chip says: the kinds keep their protocol names; visitors read "vault". */
 const CHIP_TEXT: Partial<Record<ChipKind, string>> = {
-  "pod read": "vault read",
-  "pod write": "vault write",
+  "pod read": "data vault read",
+  "pod write": "data vault write",
   denied: "refused",
 };
 
@@ -149,7 +149,7 @@ const RESTART = "Restart the demo";
 const STUCK_TEXT: Record<NonNullable<LensStep["stuck"]>, string> = {
   "no-answer": "The button was pressed, but the step has not happened.",
   "no-button": "This step's button is not on the page, or cannot be pressed.",
-  refused: "The vault refused a request that this step needs.",
+  refused: "The data vault refused a request that this step needs.",
 };
 const STUCK_WHY =
   "Something it relies on may have changed: a permission withdrawn, for example. Restart the demo to put everything back.";
@@ -684,7 +684,7 @@ export class SolidLens extends HTMLElement {
           h("li", {}, legendLine("var(--denied)", "1 5"), "withdrawn"),
           h("li", {}, legendDot("var(--read)"), "read"),
           h("li", {}, legendDot("var(--write)"), "write"),
-          h("li", {}, legendArc(), "not through the vault"),
+          h("li", {}, legendArc(), "not through the data vault"),
           h("li", {}, legendKey(), "shared now"),
           h("li", {}, legendDot("var(--seal)"), "signed credential"),
           h("li", {}, legendBar(), "drawers the highlighted organisation reaches (in its colour)"),
@@ -1206,7 +1206,7 @@ export class SolidLens extends HTMLElement {
         "div",
         { class: "step-actions" },
         button("earlier", DO_THEM, true, "lens-earlier"),
-        button("from-start", "Start from step 1", false, "lens-restart"),
+        button("from-start", "Start at the beginning", false, "lens-restart"),
       ),
     );
   }
@@ -1244,7 +1244,7 @@ export class SolidLens extends HTMLElement {
     const facts = endFacts(this.model);
     const fact = (n: number, one: string, many: string) =>
       n === 0 ? null : h("li", {}, h("strong", {}, n), " ", n === 1 ? one : many);
-    const vault = `${possessive(this.model.holderName)} vault`;
+    const vault = `${possessive(this.model.holderName)} data vault`;
     const { organisations: orgs, people } = facts.openedBy;
     const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
     const openers = [
@@ -1845,7 +1845,7 @@ export class SolidLens extends HTMLElement {
       h(
         "p",
         { class: "chips-note" },
-        "Vault saw: every write the Solid server accepted in this session. Writes made before the demo started are not listed.",
+        "The data vault lists each write the Solid server accepted during this session.",
       ),
     ];
   }
@@ -1876,12 +1876,7 @@ export class SolidLens extends HTMLElement {
         h(
           "p",
           { class: "key-note" },
-          h(
-            "span",
-            {},
-            h("span", { class: "swatch" }),
-            "Vault saw: the data vault answered this request",
-          ),
+          h("span", {}, h("span", { class: "swatch" }), "The data vault answered this request"),
           h("span", {}, h("span", { class: "swatch dashed" }), "App said: the app reports it"),
         ),
         recs.length === 0
@@ -2113,7 +2108,9 @@ export class SolidLens extends HTMLElement {
     });
     const touched = p.read.length + p.wrote.length + p.listed.length + p.signed.length > 0;
     return [
-      ...(touched ? [] : [h("p", { class: "ns-row" }, "Opened and wrote nothing in the vault.")]),
+      ...(touched
+        ? []
+        : [h("p", { class: "ns-row" }, "Opened and wrote nothing in the data vault.")]),
       ...row("Read:", p.read),
       ...row("Saw the list of:", p.listed),
       ...row("Signed:", p.signed),
@@ -2183,7 +2180,7 @@ export class SolidLens extends HTMLElement {
           "span",
           { class: "src" },
           sentence.source === "pod"
-            ? "Vault saw"
+            ? "Data vault saw"
             : RUNTIME_NOTES.has(sentence.kind)
               ? "Runtime said"
               : "App said",

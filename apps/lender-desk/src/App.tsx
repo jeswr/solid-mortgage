@@ -62,7 +62,7 @@ function Pipeline() {
       <header className="work-head">
         <h1>Pipeline</h1>
         <span className="dim">
-          1 loan · {file.loading ? "reading…" : "read from Juniper's vault"}
+          1 loan · {file.loading ? "reading…" : "read from Juniper's data vault"}
         </span>
       </header>
       <TableScroll label="Pipeline">
@@ -216,8 +216,8 @@ function Sidebar({ role, onRole }: { role: Role; onRole(role: Role): void }) {
           ))}
         </select>
         <p className="side-note">
-          Acting as <strong>{persona.name}</strong>. Sign-in is simulated; every request is made as
-          Juniper Home Loans and the vault checks it.
+          Acting as <strong>{persona.name}</strong>. Sign-in is simulated. The data vault checks
+          each request from Juniper Home Loans.
         </p>
       </div>
       <nav aria-label="Elsewhere" className="side-links">

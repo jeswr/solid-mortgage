@@ -52,26 +52,26 @@ function Probe() {
       <h2 id="probe-heading" className="band-title">
         See for yourself
       </h2>
-      <p>Ask Alex's vault for the income credential, as Copperfield.</p>
+      <p>Ask Alex's data vault for the income credential, as Copperfield.</p>
       <button
         type="button"
         className="cta cta-quiet"
         onClick={run}
         disabled={probe.kind === "busy"}
       >
-        {probe.kind === "busy" ? "Asking…" : "Ask Alex's vault for the income"}
+        {probe.kind === "busy" ? "Asking…" : "Ask Alex's data vault for the income"}
       </button>
       {probe.kind === "done" ? (
         probe.status === 401 || probe.status === 403 ? (
           <div className="refusal" role="alert">
             <p className="refusal-code">{probe.status} Forbidden</p>
             <p>
-              The vault refused <code>GET {new URL(probe.url).pathname}</code>. Copperfield has no
-              grant in Alex's vault.
+              The data vault refused <code>GET {new URL(probe.url).pathname}</code>. Copperfield has
+              no grant in Alex's data vault.
             </p>
           </div>
         ) : (
-          <p role="status">The vault answered {probe.status}.</p>
+          <p role="status">The data vault answered {probe.status}.</p>
         )
       ) : null}
       {probe.kind === "failed" ? <p role="alert">{probe.message}</p> : null}

@@ -61,8 +61,11 @@ export function Refusal({
         {status} {status === 403 ? "Forbidden" : "Unauthorized"}
       </p>
       <p>
-        Alex's vault refused Juniper's request: <code>{method}</code> <code>{path}</code>. No rule
-        in force lets Juniper do this.
+        Juniper has no permission for this request to Alex's data vault (
+        <code>
+          {method} {path}
+        </code>
+        ).
       </p>
       {children}
     </div>

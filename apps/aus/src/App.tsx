@@ -91,7 +91,8 @@ function Missing({ loaded, what }: { loaded: Loaded<unknown> | undefined; what: 
   if (loaded.state === "refused")
     return (
       <p className="sys sys-fail" role="status">
-        REFUSED {loaded.status}: the vault would not show {what} to Castellan ({podPath(loaded.url)}
+        REFUSED {loaded.status} · The data vault would not show {what} to Castellan (
+        {podPath(loaded.url)}
         ).
       </p>
     );
@@ -356,8 +357,8 @@ function AlteredRecord({ rows, day }: { rows: readonly Row[]; day: number }) {
     <section className="altered" aria-labelledby="altered-title">
       <h2 id="altered-title">What if someone changed the number?</h2>
       <p>
-        Take the income record above, raise the pay, and run the same checks on the altered copy. A
-        test on this page only: nothing in Alex's vault changes.
+        Try raising the pay on a copy of the income record, then check it again. Alex's data vault
+        stays unchanged.
       </p>
       <button
         type="button"
@@ -450,7 +451,8 @@ function CheckRow({ row, index }: { row: Row; index: number }) {
       ) : live?.state === "refused" ? (
         <td data-label="Result" colSpan={3}>
           <Mark pass={false}>
-            REFUSED {live.status}: the vault no longer lets Castellan read this credential at source
+            REFUSED {live.status} · The data vault no longer lets Castellan read this credential at
+            source
           </Mark>
         </td>
       ) : (
@@ -485,7 +487,7 @@ function Delivery() {
       </header>
       <p className="sys">
         The closed loan comes from Juniper, organisation to organisation. Nothing here is read from
-        the borrower's vault.
+        the borrower's data vault.
       </p>
       <Missing loaded={purchase} what="purchase confirmation" />
       <CatchUp

@@ -74,8 +74,8 @@ describe("the ending", () => {
       [...(zone?.querySelectorAll(".end-facts li") ?? [])].map((li) => li.textContent),
     ).toEqual([
       "5 organisations took part",
-      "4 records in Alex's vault opened by 2 organisations",
-      "2 requests Alex's vault refused",
+      "4 records in Alex's data vault opened by 2 organisations",
+      "2 requests Alex's data vault refused",
     ]);
     expect([...(zone?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"))).toEqual([
       "/next",
@@ -93,7 +93,7 @@ describe("the ending", () => {
     lens.flush();
     expect([...root.querySelectorAll(".end-facts li")].map((li) => li.textContent)).toEqual([
       "1 organisation took part",
-      "1 record in Alex's vault opened by 1 organisation",
+      "1 record in Alex's data vault opened by 1 organisation",
     ]);
   });
 
