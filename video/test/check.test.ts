@@ -34,6 +34,17 @@ describe("every demo's script checks", () => {
     });
 });
 
+test.each([
+  ["business-kyb", "pack"],
+  ["small-business-loan", "reuse"],
+])("%s separates the company's certification from the bank's identity checks", (id, slide) => {
+  const html = readFileSync(path.join(VIDEO, id, "cards.html"), "utf8");
+  const card = html.split(`id="${slide}"`)[1]?.split("</section>")[0];
+  expect(card).toMatch(/Northwind.*certif/i);
+  expect(card).toMatch(/bank.*verif.*identit/i);
+  expect(card).not.toMatch(/every bank, every time|does not need doing twice/i);
+});
+
 describe("the checker catches", () => {
   test("a tour step that does not exist", async () => {
     const errors = await errorsOf(
