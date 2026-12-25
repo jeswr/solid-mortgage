@@ -359,7 +359,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "bank",
-    body: "You are Ruth again, with an examiner to answer. Alder Bank's screen puts each due diligence duty beside Alder's own entries that show it was met. One duty is still open: verifying each person's own identity.",
+    body: "You are Ruth at Alder Bank, showing an examiner your records. Each row pairs a duty with evidence. One row stays open because the demo omits Northwind's certification and the bank's identity checks on the people it names.",
     chapter: "Summary",
     clock: { day: DAY.sale },
     done: {},

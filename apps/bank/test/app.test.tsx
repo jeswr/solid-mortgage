@@ -22,6 +22,14 @@ describe("Alder Bank before the pods connect", () => {
     expect(button?.disabled).toBe(true);
   });
 
+  it("names both checks still needed before Northwind's account opens", async () => {
+    const { container } = render(<App hook={at("/kyb")} />);
+    await screen.findByRole("heading", { name: "Business onboarding" });
+    const steps = container.querySelector(".kyb-steps")?.textContent;
+    expect(steps).toMatch(/Northwind certifies the ownership details/);
+    expect(steps).toMatch(/verify .*identit/i);
+  });
+
   it("keeps the banner on a not-found route", () => {
     render(<App hook={at("/no-such-page")} />);
     expect(screen.getByRole("heading", { name: "We could not find that page" })).toBeTruthy();

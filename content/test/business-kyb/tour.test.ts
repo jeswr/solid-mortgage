@@ -30,6 +30,7 @@ describe("the business KYB tour", () => {
     expect(rule("ownership")).toMatch(/first account.*certif/i);
     expect(rule("both-banks")).toMatch(/certif.*verif/i);
     expect(rule("both-banks")).not.toMatch(/\b20\d{2}\b/);
+    expect(TOUR.find((step) => step.id === "examiner")?.body).toMatch(/certif.*identit/i);
   });
 
   test("passes the tour engine's own validator (shape, editorial limits)", () => {

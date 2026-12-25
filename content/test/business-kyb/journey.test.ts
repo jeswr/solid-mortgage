@@ -367,6 +367,10 @@ describe("business KYB, step by step", () => {
     expect(desk.review?.name).toBe("New owner to identify");
     expect(desk.review?.description).toContain("Dana Reyes now holds 30%");
     expect(desk.review?.description).toContain("The offer is on hold");
+    for (const review of [desk.review, desk.alderReview]) {
+      expect(review?.description).toMatch(/Northwind.*certif/i);
+      expect(review?.description).toContain("verify");
+    }
     // Opening the page again reads, but finds nothing new: no second monitoring read.
     const again = await dealPage(h.world());
     expect(again.changed).toBe(false);
@@ -419,6 +423,9 @@ describe("business KYB, step by step", () => {
     slices.set("examiner", [h.log.length, h.log.length]);
     expect(
       h.log.some((e) => e.source === "app" && e.text.includes("The account opens once their own")),
+    ).toBe(true);
+    expect(
+      h.log.some((e) => e.source === "app" && /account opens.*Northwind certifies/.test(e.text)),
     ).toBe(true);
     const own = h.log.filter((entry) => onBanksFile(entry, "bank"));
     expect(own.length).toBeGreaterThan(0);
