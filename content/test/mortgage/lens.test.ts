@@ -168,6 +168,13 @@ describe("the Lens over the mortgage journey's log", () => {
     );
   });
 
+  test("a root read names the list of folders in the applicant or organization view", () => {
+    const model = lens();
+    expect(model.labelOf("/", "alex")).toBe("The vault’s folder list");
+    expect(model.labelOf("/", "lender")).toBe("The organization’s folder list");
+    expect(model.labelOf("/credentials/", "alex")).toBe("The Credentials drawer");
+  });
+
   test("every record in an organisation's own store has a name, not its path", () => {
     const model = lens();
     const given = new Set(Object.values(mortgageLens().labels));

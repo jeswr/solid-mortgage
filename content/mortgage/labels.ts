@@ -60,6 +60,8 @@ export const MORTGAGE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   ...STORE_LABELS,
   ...bookkeeping,
   ...filed,
+  "/": "The vault’s folder list",
+  "*:/": "The organization’s folder list",
   "/banking/": "The Banking drawer",
   "/consents/": "The Consent records drawer",
   "/credentials/": "The Credentials drawer",
