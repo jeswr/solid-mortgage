@@ -483,8 +483,9 @@ export function ClosingTab() {
     <>
       <Panel title="Clear to close" aside={stateChip(file.decision)}>
         <p className="dim">
-          Closing runs in Sextant's closing room. Juniper sends its closing instructions with the
-          underwriting decision; the signing is simulated and says so.
+          Juniper checks approval and Alex’s receipt of the Closing Disclosure. At least three
+          business days must pass after receipt before signing. In this demo Juniper sends
+          instructions to Sextant on closing day for a simulated signing.
         </p>
         <p>
           <a href={appUrl("title", "files/STE-2026-0417/closing")}>Open Sextant's closing room</a>

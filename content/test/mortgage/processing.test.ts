@@ -76,3 +76,31 @@ test("an early withdrawal holds the file before contacting payroll again", async
     await run(action);
   await blocked("refresh-employment-and-clear", /employment.*permission/i);
 }, 60_000);
+
+test("a title commitment alone cannot authorize signing or public recording", async () => {
+  const { blocked, run } = await application();
+  for (const action of [
+    "pull-credit-and-run-aus",
+    "deliver-loan-estimate",
+    "intend-to-proceed",
+    "order-services",
+    "issue-title-commitment",
+  ])
+    await run(action);
+  await blocked("sign-at-closing", /clear to close/i);
+  await run("submit-appraisal");
+  await run("bind-insurance");
+  await run("refresh-employment-and-clear");
+  await blocked("sign-at-closing", /Closing Disclosure/i);
+  await run("deliver-closing-disclosure");
+  await blocked("sign-at-closing", /receipt/i);
+  await run("acknowledge-closing-disclosure");
+  await blocked("record-with-county", /signing|settlement/i);
+  await run("sign-at-closing");
+  await run("record-with-county");
+}, 60_000);
+
+test("no unsigned transfer to the public register even on a stale county tab", async () => {
+  const { blocked } = await application();
+  await blocked("record-with-county", /signing|settlement/i);
+}, 60_000);

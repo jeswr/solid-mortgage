@@ -103,7 +103,7 @@ import {
   presentThresholdProofs,
   verifyPresentation,
 } from "./prequalification.js";
-import { requireProcessing } from "./processing.js";
+import { requireClosing, requireProcessing, requireSettlement } from "./processing.js";
 import { identityCredentialUrl } from "./seed.js";
 import { vcKit } from "./vc.js";
 import {
@@ -1227,6 +1227,7 @@ export const acknowledgeClosingDisclosure = async (world: World): Promise<void> 
 
 /** Step 18. The settlement agent runs the signing and puts Alex's copies in the pod. */
 export const signAtClosing = async (world: World): Promise<void> => {
+  await requireClosing(world);
   const title = world.fetchAs("title");
   await shareInOwnPod(world, "lender", `loans/${LOAN.loanNumber}/decision`, ["title"]);
   const instructions = await deliver(world, {
@@ -1333,6 +1334,7 @@ export const signAtClosing = async (world: World): Promise<void> => {
 
 /** Step 19. The settlement agent records the instruments; the receipt links the public record. */
 export const recordWithCounty = async (world: World): Promise<void> => {
+  await requireSettlement(world);
   const title = world.fetchAs("title");
   const submission = await deliver(world, {
     from: "title",

@@ -40,6 +40,9 @@ test("the underwriter sees the next missing item until the file is complete", as
     await beats(harness, beat);
   }
   await expect(clear).toBeEnabled();
+  await page.goto(`${loan}/closing?tour=off`);
+  await expect(page.getByRole("main")).toContainText(/receipt of the Closing Disclosure/);
+  await expect(page.getByRole("main")).toContainText(/three business days/);
 });
 
 test("the desk distinguishes the score used and a historical check from current access", async ({

@@ -1,15 +1,44 @@
 // AUTHORED-BY GPT-6.3 Astra
 /** Juniper's processing policy. Both the desk and its actions check what the loan file contains. */
 import {
+  ClosingDisclosure,
   CredentialPointer,
   DeliveredDocument,
   LoanEstimate,
+  MORT,
   SCHEMA,
   ServiceOrder,
+  UnderwritingDecision,
 } from "@mortgage/data-model";
+import { earliestConsummationAfterClosingDisclosure, isoDate } from "@mortgage/demo-kit/calendar";
 import { LOAN } from "./facts.js";
 import { isOk, type LoadedResource, loadWrapped } from "./reads.js";
-import { podUrl, type World } from "./world.js";
+import { podUrl, statusOf, type World } from "./world.js";
+
+/** Juniper checks its own file before releasing instructions, even on a stale tab. */
+export async function requireClosing(world: World): Promise<void> {
+  const lender = world.fetchAs("lender");
+  const file = (path: string) => podUrl(world, "lender", `loans/${LOAN.loanNumber}/${path}`);
+  const decision = await loadWrapped(lender, file("decision"), UnderwritingDecision);
+  if (!isOk(decision) || decision.value.decisionStatus !== MORT.DecisionStatus_Approved)
+    throw new Error("Wait for Juniper to issue the clear to close.");
+  const cd = await loadWrapped(lender, file("records/closing-disclosure"), ClosingDisclosure);
+  if (!isOk(cd) || !cd.value.receivedDate)
+    throw new Error("Wait for Alex to confirm receipt of the Closing Disclosure.");
+  const earliest = earliestConsummationAfterClosingDisclosure(isoDate(cd.value.receivedDate));
+  const scheduled = isoDate(cd.value.closingDate);
+  if (world.calendar.date(world.day) !== scheduled || scheduled < earliest)
+    throw new Error("Check the scheduled signing date and the Closing Disclosure waiting period.");
+}
+
+/** Juniper files the initial escrow statement only after the signing and disbursement. */
+export async function requireSettlement(world: World): Promise<void> {
+  const url = podUrl(world, "lender", `loans/${LOAN.loanNumber}/records/initial-escrow-statement`);
+  if ((await statusOf(world.fetchAs("lender"), url)) !== 200)
+    throw new Error(
+      "Wait for signing and settlement before submitting the documents to the county.",
+    );
+}
 
 export type OrderState = "none" | "processing" | "delivered";
 
