@@ -363,11 +363,17 @@ export function Field() {
               </section>
             </>
           ) : null}
+          {needFacts && !done && (
+            <p className="phone-source" id="inspection-hold">
+              Complete the inspection checklist before submitting the report.
+            </p>
+          )}
           <button
             type="button"
             className="big-button"
             data-tour="appraisal-submit-report"
-            disabled={!submittable || catchingUp || action.outcome.state === "running"}
+            aria-describedby={needFacts && !done ? "inspection-hold" : undefined}
+            disabled={!done || !submittable || catchingUp || action.outcome.state === "running"}
             onClick={() =>
               action.run(async () =>
                 (await journey()).submitAppraisal(await worldOn(DAY.appraisal)),

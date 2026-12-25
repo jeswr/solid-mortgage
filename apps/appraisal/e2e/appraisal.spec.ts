@@ -55,6 +55,18 @@ test("step 13: the appraiser reads two documents, then submits the signed report
   await expect(page.getByText("14 Larch Lane").first()).toBeVisible();
   const submit = page.locator('[data-tour="appraisal-submit-report"]');
   await expect(submit).toBeEnabled();
+  const item = page.getByRole("checkbox").first();
+  await item.uncheck();
+  await expect(submit).toBeDisabled();
+  await expect(submit).toHaveAccessibleDescription(/inspection/i);
+  await page.reload();
+  await expect(item).not.toBeChecked();
+  await expect(submit).toBeDisabled();
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await other.getByRole("checkbox").first().check();
+  await expect(submit).toBeEnabled();
+  await other.close();
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
   await submit.click();
