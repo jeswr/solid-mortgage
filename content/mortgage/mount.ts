@@ -90,7 +90,7 @@ const END: TourEnd = tourEnd(
   "mortgage",
   "welcome",
   "A mortgage with nothing to upload",
-  "Juniper decided from signed pay and bank records in Alex's vault and its own credit report. It checked employment again before closing without asking Alex. It keeps its loan file; its access has ended.",
+  "Juniper checked signed pay and bank records in Alex’s data vault and ordered its own credit report. After the sale, Alex ended Juniper’s access. Juniper keeps its loan file.",
 );
 
 /** Steps the runner can do that no later step or page relies on: never offered as missing. */
