@@ -21,7 +21,7 @@ describe("State Online Services", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Online services" })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "State services" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/State Online Services is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/State Online Services is a fictional organization\./)).toBeTruthy();
   });
 
   it("shows Driver Services with three numbered steps and the tour's action target", () => {

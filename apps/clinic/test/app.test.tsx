@@ -22,7 +22,7 @@ describe("Larch Lane Family Practice", () => {
     expect(screen.getByRole("navigation", { name: "Practice" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
     expect(
-      screen.getByText(/Larch Lane Family Practice is a fictional organisation\./),
+      screen.getByText(/Larch Lane Family Practice is a fictional organization\./),
     ).toBeTruthy();
     expect(screen.getByText(/Not clinical guidance/)).toBeTruthy();
   });

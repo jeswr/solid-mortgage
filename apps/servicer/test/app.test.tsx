@@ -20,7 +20,7 @@ describe("Marigold app", () => {
       render(<App hook={at(path)} />);
       expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
       expect(
-        screen.getByText(/Marigold Loan Servicing is a fictional organisation\./),
+        screen.getByText(/Marigold Loan Servicing is a fictional organization\./),
       ).toBeTruthy();
     },
   );

@@ -11,6 +11,6 @@ describe("Copperfield shell", () => {
     render(<App hook={memoryLocation({ path: "/nowhere" }).hook} />);
     expect(screen.getByRole("heading", { name: "Nothing here." })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Copperfield Mortgage is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Copperfield Mortgage is a fictional organization\./)).toBeTruthy();
   });
 });

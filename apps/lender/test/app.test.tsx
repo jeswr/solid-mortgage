@@ -13,7 +13,7 @@ describe("Juniper borrower portal shell", () => {
     render(<App hook={at("/no-such-page")} />);
     expect(screen.getByRole("heading", { name: "We could not find that page" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Juniper Home Loans is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Juniper Home Loans is a fictional organization\./)).toBeTruthy();
   });
 
   it("renders the hand-filled route inside the milestone tracker", () => {

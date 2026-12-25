@@ -23,7 +23,7 @@ describe("Finchly Loans", () => {
     expect(screen.getByText("$2,000")).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Your loan" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Finchly Loans is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Finchly Loans is a fictional organization\./)).toBeTruthy();
   });
 
   it("lists what Finchly asks to read, in plain words, with the tour's action target", () => {

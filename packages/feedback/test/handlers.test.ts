@@ -126,7 +126,7 @@ describe("turn", () => {
 
   it("returns the reply, merged answers and the next question", async () => {
     const interviewer = client({
-      reply: "Thanks. Which best describes your organisation?",
+      reply: "Thanks. Which best describes your organization?",
       updates: [{ id: "context_role", value: "Data architect" }],
       nextQuestionId: "context_org",
       done: false,

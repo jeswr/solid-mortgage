@@ -101,7 +101,7 @@ import { DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 
 `TrustBanner` renders the `@jeswr/solid-showcase-kit` concept-demo banner (convener: EDMA Solid
 Community of Practice; the "own" variant, since no real organisation is modelled), then
-"<Organisation> is a fictional organisation." and, when a persona is set, "Signed in as <name>,
+"<Organization> is a fictional organization." and, when a persona is set, "Signed in as <name>,
 <role> (simulated)". Pass `signedInAs` to show the session's persona instead of the registry's.
 The About link goes to `appUrl("welcome", "honesty")`. Each app also sets `<title>`,
 `theme-color`, a favicon and `<meta name="robots" content="noindex, nofollow">` in its

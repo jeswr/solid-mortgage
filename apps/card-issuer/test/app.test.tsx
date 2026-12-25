@@ -25,7 +25,7 @@ describe("Pennant Card", () => {
     expect(screen.getByRole("heading", { level: 1, name: /Pennant Everyday Card/ })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Pennant" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Pennant Card is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Pennant Card is a fictional organization\./)).toBeTruthy();
   });
 
   it("offers one main way, keeps the long form folded, and has the buttons the tour presses", () => {

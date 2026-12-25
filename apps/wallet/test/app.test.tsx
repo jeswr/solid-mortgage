@@ -16,7 +16,7 @@ describe("Cairn shell", () => {
   it("renders the trust banner and the fictional-organisation line", () => {
     render(<App hook={at("/")} started={never} />);
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Cairn is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Cairn is a fictional organization\./)).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Your data vault" })).toBeTruthy();
   });
 

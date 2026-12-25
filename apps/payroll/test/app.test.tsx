@@ -15,7 +15,7 @@ describe("Ledgerly before the pods connect", () => {
   it("renders the trust banner and the fictional-organisation line", () => {
     render(<App hook={at("/")} />);
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Ledgerly Payroll is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Ledgerly Payroll is a fictional organization\./)).toBeTruthy();
   });
 
   it("keeps Sign and send disabled until the pods are there", () => {

@@ -13,7 +13,7 @@ describe("Alder Bank before the pods connect", () => {
   it("renders the trust banner and the fictional-organisation line", () => {
     render(<App hook={at("/")} />);
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Alder Bank is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Alder Bank is a fictional organization\./)).toBeTruthy();
   });
 
   it("keeps Send disabled until the pods are there", () => {

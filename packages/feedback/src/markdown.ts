@@ -78,7 +78,7 @@ export function renderMarkdown(
       "incident_best",
       "incident_stuck",
     ]),
-    section("For their organisation", ["org_fit", "org_needs", "org_blockers"]),
+    section("For their organization", ["org_fit", "org_needs", "org_blockers"]),
     section("Values and ladders", [
       "values_control",
       "values_privacy",

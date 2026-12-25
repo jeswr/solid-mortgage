@@ -34,7 +34,7 @@ test.describe("every route", () => {
       await page.goto(route);
       await expect(page.getByRole("note", { name: "Concept demonstration notice" })).toBeVisible();
       await expect(
-        page.getByText("Every organisation in these demos is a fictional organisation."),
+        page.getByText("Every organization in these demos is a fictional organization."),
       ).toBeVisible();
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
         "content",
@@ -42,7 +42,7 @@ test.describe("every route", () => {
       );
       await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#13212E");
       await expect(page.getByRole("contentinfo")).toContainText(
-        "All organisations and people are fictional.",
+        "All organizations and people are fictional.",
       );
       await expectAccessible(page, WCAG_21);
     });

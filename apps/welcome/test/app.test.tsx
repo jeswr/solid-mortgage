@@ -43,10 +43,10 @@ describe("every route", () => {
       render(<App hook={at(path)} probe={missing} />);
       expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
       expect(
-        screen.getByText("Every organisation in these demos is a fictional organisation."),
+        screen.getByText("Every organization in these demos is a fictional organization."),
       ).toBeTruthy();
       expect(screen.getByText(FOOTER_LINE)).toBeTruthy();
-      expect(screen.getByText(/All organisations and people are fictional\./)).toBeTruthy();
+      expect(screen.getByText(/All organizations and people are fictional\./)).toBeTruthy();
     });
   }
 });
@@ -486,7 +486,7 @@ describe("honesty and ledger", () => {
     );
     render(<App hook={at("/journey")} />);
     await screen.findByRole("table");
-    expect(document.body.textContent).toContain("3 still stand: Ledgerly, Alder and Quillon.");
+    expect(document.body.textContent).toContain("3 still stand: Ledgerly, Alder, and Quillon.");
     expect(document.body.textContent).not.toContain("Alex has the house");
     expect(document.body.textContent).toContain("The mortgage demo ends here");
   });

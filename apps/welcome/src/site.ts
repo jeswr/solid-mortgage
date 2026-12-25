@@ -3,7 +3,7 @@
  * The welcome app's identity: the convener's own branding, not a fictional organisation's
  * (design.md §e). The trust wiring in demo-kit is keyed to an organisation record, so the front
  * door passes a stand-in whose `organisation` reads as a sentence subject in the banner's
- * fictional line ("Every organisation in these demos is a fictional organisation.") and which
+ * fictional line ("Every organization in these demos is a fictional organization.") and which
  * shows nobody as signed in.
  */
 import type { OrgRecord } from "@mortgage/demo-kit/registry";
@@ -20,7 +20,7 @@ export const THEME_COLOR = "#13212E";
  */
 export const SITE_RECORD: OrgRecord = Object.freeze({
   actsAs: "alex",
-  organisation: "Every organisation in these demos",
+  organisation: "Every organization in these demos",
   persona: null,
   role: "Front door of the demo site",
   short: "Solid demos",

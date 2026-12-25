@@ -65,7 +65,7 @@ test("every route has the trust banner, noindex and its own metadata", async ({ 
     await page.goto(route);
     await expect(page.getByRole("note", { name: "Concept demonstration notice" })).toBeVisible();
     await expect(
-      page.getByText("Marigold Loan Servicing is a fictional organisation."),
+      page.getByText("Marigold Loan Servicing is a fictional organization."),
     ).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       "content",

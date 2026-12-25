@@ -20,7 +20,7 @@ describe("Trueline Identity", () => {
     render(<App hook={at("/")} />);
     expect(screen.getByRole("heading", { level: 1, name: "Identity, checked once" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Trueline Identity is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Trueline Identity is a fictional organization\./)).toBeTruthy();
   });
 
   it("shows the funnel's three camera frames, the ring and the tour's action target", () => {

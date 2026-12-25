@@ -21,7 +21,7 @@ describe("Halyard LEI Services", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Search the register" })).toBeTruthy();
     expect(document.querySelector("search form")).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Halyard LEI Services is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Halyard LEI Services is a fictional organization\./)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Northwind Logistics LLC" })).toBeTruthy();
   });
 
