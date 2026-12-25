@@ -1,12 +1,12 @@
 // AUTHORED-BY Claude Opus 5.5
-import { DAY, FIGURE_TAG, INSURANCE } from "@mortgage/content/mortgage/facts";
+import { DAY, FIGURE_TAG, INSURANCE, LOAN } from "@mortgage/content/mortgage/facts";
 import { bindInsurance } from "@mortgage/content/mortgage/journey";
 import { useCallback } from "react";
 import { Link } from "wouter";
 import { useAction } from "../action.ts";
 import { CatchUp, useCatchingUp } from "../catch-up.ts";
-import { usePodLog } from "../log.ts";
-import { worldOn } from "../pods.ts";
+import { hasWritten, usePodLog } from "../log.ts";
+import { resumeCheck, worldOn } from "../pods.ts";
 import { bindState, usd } from "../view.ts";
 import { Shell } from "./Shell.tsx";
 
@@ -20,12 +20,23 @@ const TERMS = [
 export function Quote() {
   const log = usePodLog();
   const state = bindState(log);
-  const bind = useCallback(async () => bindInsurance(await worldOn(DAY.insurance)), []);
+  const bind = useCallback(async () => {
+    if (state === "bound" && resumeCheck) return resumeCheck();
+    await bindInsurance(await worldOn(DAY.insurance));
+  }, [state]);
   const [action, run] = useAction(bind);
   const catchingUp = useCatchingUp();
   const bound = state === "bound" || action.phase === "done";
+  const pending =
+    bound && !hasWritten(log, "lender", `/loans/${LOAN.loanNumber}/pointers/evidence-of-insurance`);
   const label =
-    action.phase === "running" ? "Binding…" : bound ? "Coverage bound" : "Bind coverage";
+    action.phase === "running"
+      ? "Binding…"
+      : pending
+        ? "Resume Juniper’s check"
+        : bound
+          ? "Coverage bound"
+          : "Bind coverage";
   return (
     <Shell stage={2} page="Your quote">
       <p className="eyebrow">Question 2 of 2</p>
@@ -51,7 +62,7 @@ export function Quote() {
         type="button"
         className="cta"
         data-tour="insurer-bind"
-        disabled={state !== "ready" || catchingUp || action.phase === "running" || bound}
+        disabled={(!pending && state !== "ready") || catchingUp || action.phase === "running"}
         onClick={run}
       >
         {label}
@@ -69,6 +80,7 @@ export function Quote() {
       {bound ? (
         <div className="success" role="status">
           <strong>You are covered.</strong> The policy starts on closing day.{" "}
+          {pending && "Juniper still needs to check the evidence. "}
           <Link href="/evidence">See what was written</Link>
         </div>
       ) : null}

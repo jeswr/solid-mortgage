@@ -7,9 +7,34 @@ import { DAY, INSURANCE } from "@mortgage/content/mortgage/facts";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { expect, type Page, test } from "@playwright/test";
 import { catchUp, expectAccessible, OUTSIDE_LENS } from "../../../test-support/e2e.ts";
+import { interruptWrite } from "../../../test-support/interrupt-write.ts";
 import { injectHarness, noHorizontalScroll, podsReady, readAs, runUntil } from "./pods.ts";
 
 const ROUTES = ["./", "./property", "./quote", "./evidence", "./no-such-page"];
+
+test("after binding, a reload can finish the lender check on the same evidence", async ({
+  page,
+}) => {
+  await page.goto("./quote");
+  await podsReady(page);
+  await injectHarness(page);
+  await runUntil(page, "bind-insurance");
+  const bind = page.locator('[data-tour="insurer-bind"]');
+  await expect(bind).toBeEnabled();
+  const pointer = "loans/JHL-1001/pointers/evidence-of-insurance";
+  await interruptWrite(page, bind, `/pods/lender/${pointer}`);
+  await injectHarness(page);
+  await expect(bind).toBeEnabled();
+  await expect(bind).toHaveText(/resume.*check/i);
+  expect((await readAs(page, "lender", pointer)).status).toBe(404);
+  const original = await readAs(page, "alex", "insurance/evidence-of-insurance");
+  expect(original.status).toBe(200);
+  await bind.click();
+  await bindSettled(page);
+  await expect(bind).toBeDisabled();
+  expect((await readAs(page, "lender", pointer)).status).toBe(200);
+  expect((await readAs(page, "alex", "insurance/evidence-of-insurance")).body).toBe(original.body);
+});
 
 /**
  * "You are covered." shows as soon as the evidence is in Alex's pod (the screen reads the pod

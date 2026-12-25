@@ -3,13 +3,13 @@ import { DAY, INSURANCE } from "@mortgage/content/mortgage/facts";
 import { statusOf } from "@mortgage/content/mortgage/world";
 import { CredentialPointer } from "@mortgage/data-model";
 import { createDemoCalendar, type DemoCalendar } from "@mortgage/demo-kit/calendar";
-import { onEvent, podFetch } from "@mortgage/pod-runtime";
+import { onEvent, podFetch, ready } from "@mortgage/pod-runtime";
 import type { DatasetCore } from "@rdfjs/types";
 import { DataFactory } from "n3";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { hasWritten, usePodLog } from "../log.ts";
-import { podUrl, startPods } from "../pods.ts";
+import { podUrl } from "../pods.ts";
 import { usePodResource } from "../read.ts";
 import { bindState, EVIDENCE_PATH, ISSUED_PATH } from "../view.ts";
 import { Refusal, Shell } from "./Shell.tsx";
@@ -50,10 +50,15 @@ function ReadBack() {
 export function Evidence() {
   const log = usePodLog();
   const bound = bindState(log) === "bound";
+  const issued = hasWritten(log, "insurer", `/${ISSUED_PATH}`);
   const [calendar, setCalendar] = useState<DemoCalendar>();
   const [revision, setRevision] = useState(0);
   useEffect(() => {
-    void startPods().then(({ dayOne }) => setCalendar(createDemoCalendar(dayOne)));
+    // The app initializes the runtime. An empty file needs no dates.
+    if (!issued) return;
+    void ready().then(({ dayOne }) => setCalendar(createDemoCalendar(dayOne)));
+  }, [issued]);
+  useEffect(() => {
     // A second tab can replace the evidence. Only refresh Wrenfield's own record.
     return onEvent((event) => {
       if (
@@ -66,7 +71,6 @@ export function Evidence() {
       }
     });
   }, []);
-  const issued = hasWritten(log, "insurer", `/${ISSUED_PATH}`);
   const pointer = usePodResource(
     podUrl("insurer", ISSUED_PATH),
     bound && issued,
