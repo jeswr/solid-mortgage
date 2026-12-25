@@ -67,7 +67,7 @@ export function CreditTab() {
     <>
       <Panel
         title="Tri-merge credit report"
-        aside={<Chip tone="info">bureau to lender · not through the vault</Chip>}
+        aside={<Chip tone="info">Quillon directly to Juniper</Chip>}
       >
         <NotLoaded loaded={report} what="credit report" />
         {isOk(report) && (
@@ -78,7 +78,7 @@ export function CreditTab() {
                 ["Held at", <Mono key="u">{podPath(report.url)} (Quillon's vault)</Mono>],
                 ["Permissible purpose", report.value.permissiblePurpose],
                 [
-                  "Consumer's authorisation",
+                  "Consumer's authorization",
                   <Mono key="a">{podPath(report.value.authorisedByIri)} (Alex's vault)</Mono>,
                 ],
                 [
@@ -281,7 +281,7 @@ function Orders() {
                   </td>
                   <td className="dim">
                     {service === "credit-report"
-                      ? "Alex's authorisation only"
+                      ? "Alex's authorization only"
                       : service === "appraisal"
                         ? "Asks Alex: property, contract"
                         : "Asks Alex: name, contract"}

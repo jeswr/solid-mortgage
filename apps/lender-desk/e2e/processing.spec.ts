@@ -60,6 +60,11 @@ test("the desk distinguishes the score used and a historical check from current 
   await expect(kept).toContainText("application");
   await expect(kept).not.toContainText("from closing day");
   await expect(kept).toContainText(/another way to verify/);
+  await page.goto(`${loan}/1003?tour=off`);
+  const file = page.getByRole("main");
+  await expect(file).toContainText("$1,180, from the three-bureau report");
+  await expect(file).not.toContainText("Each record came from Alex's vault");
+  await expect(file).toContainText(/credit report directly from Quillon/i);
 });
 
 test("the sale and servicing notices show when sent and when effective", async ({
@@ -102,4 +107,12 @@ test("the sale and servicing notices show when sent and when effective", async (
   await expect(file).toContainText("$9,810");
   await expect(file).toContainText("$9,850");
   await expect(file).toContainText(/\$40 .*recording fee/i);
+  await page.goto(`${loan}/summary?tour=off`);
+  const messages = page.getByRole("region", { name: "Inbox messages" }).locator("tbody tr");
+  await expect(messages).toHaveCount(8);
+  await expect(messages.first()).toContainText("Purchase confirmation");
+  await expect(messages.nth(1)).toContainText("Recording confirmation");
+  await expect(messages.nth(2)).toContainText("Closing confirmation");
+  const days = await messages.locator("td:first-child").allTextContents();
+  expect(days).toEqual([...days].sort().reverse());
 });

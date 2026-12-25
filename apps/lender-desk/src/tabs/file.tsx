@@ -52,12 +52,13 @@ export function SummaryTab() {
   const inbox = useRead(async () => {
     const members = await list(podUrl("lender", "inbox/"));
     if (!isOk(members)) return { members, messages: [] };
-    const messages = await Promise.all(
-      members.value
-        .filter((url) => !url.endsWith("/"))
-        .slice(-12)
-        .map((url) => load(url, InboxMessage)),
+    const loaded = await Promise.all(
+      members.value.filter((url) => !url.endsWith("/")).map((url) => load(url, InboxMessage)),
     );
+    // Resource names describe message types. Only the publication time orders deliveries.
+    const messages = oks(loaded)
+      .sort((a, b) => b.value.published.getTime() - a.value.published.getTime())
+      .slice(0, 12);
     return { members, messages };
   });
   return (
@@ -110,7 +111,7 @@ export function SummaryTab() {
                 </tr>
               </thead>
               <tbody>
-                {oks(inbox.messages).map((message) => (
+                {inbox.messages.map((message) => (
                   <tr key={message.url}>
                     <td>
                       <Mono>{day(message.value.published)}</Mono>
@@ -203,9 +204,9 @@ export function UrlaTab() {
             ]}
           />
           <p className="dim">
-            Each record came from Alex's vault and was checked with its issuer. Juniper files the
-            signed record it relied on. The Social Security number was typed in the portal and is
-            not stored in any data vault.
+            The pay and bank records came from Alex’s vault. Juniper checks the signatures and files
+            the versions used. Juniper obtains the credit report directly from Quillon. The Social
+            Security number was typed in the portal and is not stored in any data vault.
           </p>
         </Panel>
       )}
