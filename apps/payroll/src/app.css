@@ -16,6 +16,11 @@ body {
   line-height: 1.5;
 }
 
+[data-tour-request] {
+  scroll-margin-block-start: 0.5rem;
+}
+
+[data-tour-request]:focus,
 :focus-visible {
   outline: 3px solid var(--lg-focus);
   outline-offset: 2px;

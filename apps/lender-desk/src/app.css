@@ -412,6 +412,11 @@ table.grid.pipeline td {
   margin: 4px 0;
 }
 
+[data-tour-request] {
+  scroll-margin-block-start: 0.5rem;
+}
+
+[data-tour-request]:focus,
 :focus-visible {
   outline: 2px solid var(--desk-focus);
   outline-offset: 2px;

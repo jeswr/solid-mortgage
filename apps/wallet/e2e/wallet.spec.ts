@@ -458,6 +458,7 @@ for (const [step, code, name] of [
     await expect(delegate).not.toHaveClass(/primary/);
     await review.click();
     await expect(card).toBeFocused();
+    await expect(card).toHaveCSS("outline-style", "solid", { timeout: 1500 });
     await expect(card.getByRole("button", { name: "Approve", exact: true })).toBeInViewport();
     expect(await harness.status("alex", "alex", `consents/${code}-given`)).toBe(404);
     await card.getByRole("button", { name: "Decline" }).click();
@@ -1132,6 +1133,9 @@ for (const [id, codes] of [
     await expect(guide.getByRole("button", { name: "Do it for me" })).not.toHaveClass(/primary/);
     await review.click();
     await expect(page.locator("[data-tour-request]")).toBeFocused();
+    await expect(page.locator("[data-tour-request]")).toHaveCSS("outline-style", "solid", {
+      timeout: 1500,
+    });
     await expect(decline).toBeInViewport({ ratio: 1 });
     for (const code of codes)
       expect(await harness.status("alex", "alex", `consents/${code}-given`)).toBe(404);

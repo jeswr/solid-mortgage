@@ -59,6 +59,20 @@ test("step 2: Sign and send writes a signed credential into Alex's pod", async (
   await page.setViewportSize({ width: 1440, height: 900 });
 });
 
+test("review highlights the request without moving a fully visible page", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("share?tour=mortgage&step=payroll-share");
+  const terms = page.locator("[data-tour-request]");
+  await expect(page.locator('[data-tour="payroll-sign-send"]')).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(terms).toBeInViewport({ ratio: 1 });
+  const position = await page.evaluate(() => window.scrollY);
+  await page.locator("solid-lens").getByRole("button", { name: "Show me the request" }).click();
+  await expect(terms).toBeFocused();
+  await expect.soft(terms).toHaveCSS("outline-style", "solid", { timeout: 1500 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(position);
+});
+
 test("the back office answers a refresh request: new credential, old one revoked", async ({
   page,
 }) => {

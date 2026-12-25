@@ -414,7 +414,9 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       if (tour.current !== step) return;
       const card = button?.closest<HTMLElement>("[data-tour-request]");
       const review = card ?? button;
-      review?.scrollIntoView({ block: card ? "start" : "center" });
+      const rect = card?.getBoundingClientRect();
+      const inView = rect && rect.top >= 0 && rect.bottom <= window.innerHeight - bottomInset;
+      review?.scrollIntoView({ block: !card ? "center" : inView ? "nearest" : "start" });
       review?.focus({ preventScroll: true });
     }),
     on("lens-leave", async () => {

@@ -20,6 +20,11 @@ a {
   color: var(--qc-blue-deep);
 }
 
+[data-tour-request] {
+  scroll-margin-block-start: 0.5rem;
+}
+
+[data-tour-request]:focus,
 :focus-visible {
   outline: 2px solid var(--qc-blue-deep);
   outline-offset: 2px;

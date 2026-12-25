@@ -45,6 +45,11 @@ a {
   text-underline-offset: 3px;
 }
 
+[data-tour-request] {
+  scroll-margin-block-start: 0.5rem;
+}
+
+[data-tour-request]:focus,
 :focus-visible {
   outline: 3px solid var(--ab-focus);
   outline-offset: 2px;
