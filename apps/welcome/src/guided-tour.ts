@@ -33,7 +33,7 @@ import {
 } from "@mortgage/pod-runtime";
 import { idbStore } from "@mortgage/tour";
 import { mountDemo } from "@mortgage/tour/mount";
-import { DEMOS } from "./demos.ts";
+import { DEMOS, demoById } from "./demos.ts";
 import { guidedDemo } from "./demos-links.ts";
 
 const APP = "welcome" as const;
@@ -83,6 +83,20 @@ export async function mountGuidedTour(): Promise<void> {
     // Back here part-way through the tour: its step is what they want to see.
     lens.collapsed = false;
   }
+}
+
+/** A step link within the same example must keep the visitor's answers, including a refusal. */
+export async function openStep(href: string): Promise<void> {
+  const demo = guidedDemo(new URL(href).search);
+  if (demo) {
+    const saved = await idbStore().load(demo);
+    // Just loading Welcome mounts the first mortgage step, even before starting any demo.
+    if (saved && (saved.done.length > 0 || saved.stepId !== demoById(demo)?.tour?.step)) {
+      window.location.assign(href);
+      return;
+    }
+  }
+  await startFresh(href);
 }
 
 /** Restart the demo from its seed (fresh data), then open the tour at `href`. */

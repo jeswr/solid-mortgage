@@ -27,8 +27,8 @@ export function Questions() {
           </p>
           <p className="page__meta">This is not legal advice. Open “More detail” for sources.</p>
           <p className="page__meta">
-            “See it in the demo” opens a guided tour at that step. If the step needs earlier ones,
-            its card offers to do them for you.
+            “See it in the demo” opens that step and offers to run any steps it needs first.
+            Switching demos starts fresh. In the same demo, you keep your choices.
           </p>
         </header>
 

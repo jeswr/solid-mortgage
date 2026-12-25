@@ -426,6 +426,45 @@ test("the finder starts a role's first demo at its first step", async ({ page })
   await page.waitForURL(/\/wallet\/claim\?tour=motor-claim&step=new-claim$/, { timeout: 120_000 });
 });
 
+test("a Questions link into a different demo starts with that demo's records", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("./");
+  await page
+    .locator("#demo-small-business-loan")
+    .getByRole("link", { name: /^Try it yourself/ })
+    .click();
+  await page.locator('[data-tour="bank-business-publish-cash-flow"]').click();
+  await expect(page.getByTestId("bank-s1-state")).toContainText("active", { timeout: 60_000 });
+  const cashFlow = () => podRequest(page, "northwind", "northwind/finance/cash-flow");
+  expect((await cashFlow()).status).toBe(200);
+  await page.goto("./questions");
+  await page.getByRole("link", { name: /each due diligence duty/ }).click();
+  await page.waitForURL(/\/bank\/kyb\/examiner\?tour=business-kyb&step=examiner/);
+  await expect(page.locator("solid-lens")).toBeAttached({ timeout: 60_000 });
+  // The application belongs to a different Northwind story, after the sale.
+  expect((await cashFlow()).status).toBe(404);
+});
+
+test("a question in the same demo keeps the answer the visitor gave", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./watch/medication-handover");
+  await page.getByRole("link", { name: /Rosa's approvals/ }).click();
+  const lens = page.locator("solid-lens");
+  const earlier = lens.getByRole("button", { name: "Do them for me" });
+  await earlier.click();
+  await expect(earlier).toHaveCount(0, { timeout: 60_000 });
+  await page.getByRole("button", { name: /^Decline Corner/ }).click();
+  await expect(page.getByTestId("med-declined")).toContainText("Corner Dispensary");
+  await page.goto("./watch/medication-handover");
+  await page.getByRole("link", { name: /the pharmacist's check/ }).click();
+  await earlier.click();
+  await expect(page.getByTestId("med-declined")).toContainText("Corner Dispensary", {
+    timeout: 60_000,
+  });
+  expect((await podRequest(page, "rosa", "rosa/policies/m2")).status).toBe(404);
+});
+
 test("the self-hosted font loads from the app's own origin", async ({ page }) => {
   const fontRequests: string[] = [];
   page.on("request", (request) => {
