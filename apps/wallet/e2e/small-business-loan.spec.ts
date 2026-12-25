@@ -119,6 +119,16 @@ test("a declined request shares nothing, and withdrawing with the loan open says
     "Nothing was shared with Brackenridge Bank",
     { timeout: 60_000 },
   );
+  // The application still lets the lender read cash flow even when monitoring is declined.
+  expect((await readAs(page, "business-lender", "northwind/finance/cash-flow")).status).toBe(200);
+  await expect(page.getByTestId("wallet-declined")).toContainText(
+    "Nothing was shared with Brackenridge Bank through this request.",
+  );
+  await expect(page.getByTestId("wallet-declined")).toContainText(
+    "The 30-day application permission is unchanged.",
+  );
+  await expect(page.locator("solid-lens")).toHaveAttribute("ended", "");
+  await expect(page.locator("solid-lens")).toContainText("30-day application permission");
   expect((await readAs(page, "northwind", "northwind/policies/s3")).status).toBe(404);
   await checkPage(page);
   await page.getByRole("button", { name: "Let it ask again" }).click();

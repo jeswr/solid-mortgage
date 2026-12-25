@@ -191,6 +191,9 @@ test("declined and then approved, the quarterly read names its grant in the exam
   await actStep(page, "monitoring");
   await openStep(page, "quarter");
   await expect(page.getByText(/prepares no certificate/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/prepares no certificate/)).toContainText(
+    "prepares no certificate for this quarterly check",
+  );
   await actStep(page, "quarter");
   await openStep(page, "revoke");
   await actStep(page, "revoke");

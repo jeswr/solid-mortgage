@@ -305,7 +305,9 @@ export function LoanRequests() {
             name={ORGS["business-lender"].organisation}
             onAskAgain={() => answer(code, "again")}
           >
-            {WITHOUT[code]}
+            {code === "S3"
+              ? `The 30-day application permission is unchanged. ${WITHOUT.S3}`
+              : WITHOUT.S2}
           </Declined>
         ))}
       {done?.answer === "approved" ? (

@@ -796,7 +796,7 @@ export function LoanCovenants() {
           <p className="muted small">
             {view?.ended !== undefined || view?.notAllowed === true
               ? "Northwind does not let us read its cash flow each quarter. We test this quarter from its signed certificate, which this demo does not show."
-              : "We read the last three months of the cash flow record, which Alder Bank keeps up to date and signs. We check the signature first. Northwind prepares no certificate."}
+              : "Alder Bank signs the cash flow record. We check its signature and read the last three months. Northwind prepares no certificate for this quarterly check."}
           </p>
         ) : null}
         {result === undefined ? null : <MonthsTested rows={result.months} />}

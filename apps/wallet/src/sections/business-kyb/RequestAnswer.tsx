@@ -85,7 +85,7 @@ export function Declined({
     <div className="notice success" role="status" data-testid="wallet-declined">
       <strong>Declined</strong>
       <p>
-        Nothing was shared with {name}. {children}
+        Nothing was shared with {name} through this request. {children}
       </p>
       <button type="button" className="button ghost" disabled={busy} onClick={reconsider}>
         Let it ask again
