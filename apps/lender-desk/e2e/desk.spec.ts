@@ -241,6 +241,23 @@ test("free play: a tab whose step has to wait offers to run the earlier steps", 
   await expect(page.locator(".catch-up")).toHaveCount(0);
   expect(await press(page, "desk-refresh-clear")).toContain("Cleared to close");
   await expect(page.locator(".catch-up")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("cell", { name: /Approve\/Eligible/ })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const broken = await page.locator(".facts th").evaluateAll((labels) => {
+    const range = document.createRange();
+    return labels.flatMap((label) => {
+      const node = label.firstChild;
+      if (!node) return [];
+      return [...(node.textContent ?? "").matchAll(/\w+/g)].flatMap((word) => {
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        return range.getClientRects().length > 1 ? [word[0]] : [];
+      });
+    });
+  });
+  expect(broken).toEqual([]);
+  await expectNoHorizontalScroll(page);
 });
 
 test("phone layout keeps the loan file near the top with a usable role and section picker", async ({

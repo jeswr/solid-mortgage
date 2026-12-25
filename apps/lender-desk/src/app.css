@@ -555,7 +555,8 @@ table.grid.pipeline td {
     overflow-wrap: anywhere;
     background: none;
   }
-  .grid .chip {
+  .grid .chip,
+  table.facts th {
     overflow-wrap: normal;
   }
   table.grid:has(td[data-label]) thead {
