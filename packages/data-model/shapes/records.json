@@ -530,5 +530,183 @@
     "shape": "ZkOperandAnchorSubjectShape",
     "document": "zk-operand-anchor",
     "role": true
+  },
+  "HandoverText": {
+    "shape": "FhirStringShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverId": {
+    "shape": "FhirIdShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverDateTime": {
+    "shape": "FhirDateTimeShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverUri": {
+    "shape": "FhirUriShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverDecimal": {
+    "shape": "FhirDecimalShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverCoding": {
+    "shape": "FhirCodingShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverConcept": {
+    "shape": "FhirCodeableConceptShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverRxNormCoding": {
+    "shape": "FhirRxNormCodingShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverRxNormConcept": {
+    "shape": "FhirRxNormConceptShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverReference": {
+    "shape": "FhirReferenceShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverLinkedReference": {
+    "shape": "FhirLinkedReferenceShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverMedicine": {
+    "shape": "FhirMedicineShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverDosage": {
+    "shape": "FhirDosageShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverAnnotation": {
+    "shape": "FhirAnnotationShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverQuantity": {
+    "shape": "FhirQuantityShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverPeriod": {
+    "shape": "FhirPeriodShape",
+    "document": "fhir-support",
+    "role": "fhir"
+  },
+  "HandoverAllergyIntolerance": {
+    "shape": "AllergyIntoleranceShape",
+    "document": "allergy-intolerance",
+    "target": "http://hl7.org/fhir/AllergyIntolerance",
+    "role": "fhir"
+  },
+  "HandoverAllergyCategory": {
+    "shape": "AllergyCategoryShape",
+    "document": "allergy-intolerance",
+    "role": "fhir",
+    "open": true
+  },
+  "HandoverDischargeSummary": {
+    "shape": "DischargeSummaryShape",
+    "document": "discharge-summary",
+    "target": "http://hl7.org/fhir/Composition",
+    "role": "fhir"
+  },
+  "HandoverSection": {
+    "shape": "CompositionSectionShape",
+    "document": "discharge-summary",
+    "role": "fhir"
+  },
+  "HandoverSummaryType": {
+    "shape": "DischargeSummaryTypeShape",
+    "document": "discharge-summary",
+    "role": "fhir"
+  },
+  "HandoverSummaryCoding": {
+    "shape": "DischargeSummaryCodingShape",
+    "document": "discharge-summary",
+    "role": "fhir"
+  },
+  "HandoverEncounter": {
+    "shape": "EncounterRecordShape",
+    "document": "encounter-record",
+    "target": "http://hl7.org/fhir/Encounter",
+    "role": "fhir"
+  },
+  "HandoverDispense": {
+    "shape": "MedicationDispenseShape",
+    "document": "medication-dispense",
+    "target": "http://hl7.org/fhir/MedicationDispense",
+    "role": "fhir"
+  },
+  "HandoverPerformer": {
+    "shape": "DispensePerformerShape",
+    "document": "medication-dispense",
+    "role": "fhir"
+  },
+  "HandoverPrescription": {
+    "shape": "MedicationRequestShape",
+    "document": "medication-request",
+    "target": "http://hl7.org/fhir/MedicationRequest",
+    "role": "fhir"
+  },
+  "HandoverStatement": {
+    "shape": "MedicationStatementShape",
+    "document": "medication-statement",
+    "target": "http://hl7.org/fhir/MedicationStatement",
+    "role": "fhir"
+  },
+  "HandoverAdherence": {
+    "shape": "MedicationAdherenceShape",
+    "document": "medication-statement",
+    "role": "fhir"
+  },
+  "HandoverAdherenceStatus": {
+    "shape": "MedicationAdherenceStatusShape",
+    "document": "medication-statement",
+    "role": "fhir"
+  },
+  "HandoverAdherenceCoding": {
+    "shape": "MedicationAdherenceCodingShape",
+    "document": "medication-statement",
+    "role": "fhir"
+  },
+  "HandoverProvenance": {
+    "shape": "ProvenanceRecordShape",
+    "document": "provenance-record",
+    "target": "http://hl7.org/fhir/Provenance",
+    "role": "fhir"
+  },
+  "HandoverAgent": {
+    "shape": "ProvenanceAgentShape",
+    "document": "provenance-record",
+    "role": "fhir"
+  },
+  "HandoverActivity": {
+    "shape": "ProvenanceActivityShape",
+    "document": "provenance-record",
+    "role": "fhir"
+  },
+  "HandoverActivityCoding": {
+    "shape": "ProvenanceActivityCodingShape",
+    "document": "provenance-record",
+    "role": "fhir"
   }
 }

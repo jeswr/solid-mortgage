@@ -1,0 +1,10 @@
+# AUTHORED-BY GPT-6.3 Astra
+# Notes on the medication handover. All eight documents are generated from Concord.
+#
+# The pod data follows FHIR R5 RDF (https://hl7.org/fhir/R5/rdf.html). A primitive wraps
+# its value in fhir:v. A repeating element has one RDF list head, even for one member.
+# The shapes follow rdf:rest zero or more times and check each reachable rdf:first.
+#
+# A reference can carry just a display name. Where the handover needs to resolve one,
+# it also requires both the fhir:reference text and a fhir:link to a resource or a WebID.
+# The demo names medicines and allergens with RxNorm codings and a description in words.

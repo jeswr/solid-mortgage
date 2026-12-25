@@ -159,6 +159,8 @@ describe("building shapes", () => {
 
   test.each([
     ["switch the record off", "sh:deactivated true", /shacl#deactivated/],
+    ["add an alternative", "sh:or ( [ ] [ ] )", /is not an addition/],
+    ["negate a condition", "sh:not [ ]", /is not an addition/],
     ["lower its severity", "sh:severity sh:Info", /shacl#severity/],
     [
       "switch a nested rule off",

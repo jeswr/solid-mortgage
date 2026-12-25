@@ -11,13 +11,12 @@
  *   vocab/mort.shacl.ttl      the release's shapes (never edited)
  *   vocab/mort.ttl            the release's ontology, read for each record's superclasses
  *   shapes/records.json       which shape and document each record becomes, and its target class
- *   shapes/additions/*.ttl    extra SHACL: rules about types, a condition, SPARQL
+ *   shapes/additions/*.ttl    extra SHACL for types and appraisal evidence
  *
  *   node scripts/build-shapes.mjs          # (re)write the shape documents
  *   node scripts/build-shapes.mjs --check  # exit 1 if a committed document drifted
  *
- * It refuses anything it does not understand instead of dropping it. The FHIR documents are
- * written by hand (see shapes/README.md) and are left alone.
+ * scripts/handover.mjs binds local records to FHIR paths. Unknown rules stop the build.
  */
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -104,18 +103,6 @@ const FAMILIES = {
 /** How Concord writes "a whole number": a decimal whose text matches this. Here, xsd:integer. */
 const WHOLE_NUMBER = "^[+-]?([0-9]+(\\.0*)?|\\.0+)$";
 
-/** Documents written by hand, because their rules follow RDF lists (see shapes/README.md). */
-const HAND_WRITTEN = new Set([
-  "allergy-intolerance",
-  "discharge-summary",
-  "encounter-record",
-  "fhir-support",
-  "medication-dispense",
-  "medication-request",
-  "medication-statement",
-  "provenance-record",
-]);
-
 /** What a shape of the release may hold. */
 const RELEASE_PREDICATES = new Set([
   RDF_TYPE,
@@ -123,7 +110,7 @@ const RELEASE_PREDICATES = new Set([
 ]);
 
 /** What an addition may say about a whole record. Each can only refuse more. */
-const ADDABLE_TO_RECORD = new Set(["property", "sparql", "or", "not"]);
+const ADDABLE_TO_RECORD = new Set(["property", "sparql"]);
 
 const iri = (value) => ({ termType: "NamedNode", value });
 const list = (items) => ({ termType: "List", items });
@@ -554,10 +541,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const documents = buildDocuments(await readInput());
   for (const file of (await readdir(SHAPES_DIR)).filter((name) => name.endsWith(".ttl"))) {
     const name = file.slice(0, -4);
-    if (name in documents || HAND_WRITTEN.has(name)) continue;
+    if (name in documents) continue;
     // Left behind, it would still be bundled and enforced.
     const wasBuilt = (await readFile(path.join(SHAPES_DIR, file), "utf8")).startsWith(HEADER);
-    if (!wasBuilt) throw new Error(`shapes/${file} is neither built nor listed as hand-written`);
+    if (!wasBuilt) throw new Error(`shapes/${file} is not a generated document`);
     stale.push(file);
     if (!isCheck) await rm(path.join(SHAPES_DIR, file));
   }

@@ -1,11 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { Parser, type Quad_Object, Store, type Term } from "n3";
+import type { Term } from "@rdfjs/types";
+import { Parser, type Quad_Object, Store } from "n3";
 import { describe, expect, test } from "vitest";
 import { type MortgageResourceKind, RESOURCE_TARGET_CLASSES, validate } from "../src/shacl.js";
 import { ALL_SHAPES_DOCUMENTS, SHAPES_DOCUMENT_KEYS } from "../src/shapes/shapes.js";
-import { MORT } from "../src/vocab/mort.js";
+import { MORT, MORT_NAMESPACE } from "../src/vocab/mort.js";
 import { ZK_ANCHORABLE_FIELD_IRIS, ZK_FIELD_BUDGETS } from "../src/zk-budgets.js";
 
 const PACKAGE_ROOT = path.resolve(import.meta.dirname, "..");
@@ -525,12 +526,18 @@ describe("loan purpose and cash-out status", () => {
       expect(report.conforms, codes.join(", ")).toBe(
         selected.length === (purpose === "LoanRefinancing" ? 1 : 0),
       );
+      const reasons = report.violations.map((v) => v.message);
+      if (purpose === "LoanRefinancing" && !selected.length)
+        expect(reasons).toContain("A refinance needs a cash-out status.");
+      if (purpose !== "LoanRefinancing" && selected.length)
+        expect(reasons).toContain("Only a refinance can have a cash-out status.");
+      if (selected.length > 1) expect(reasons).toContain("Choose at most one cash-out status.");
     }
   });
 });
 
 // These rules used to be written here, where pulling a release could not remove them. They now come
-// from Concord (release 3.0.0), so a release that lost one would otherwise drop it unnoticed.
+// from Concord, so a release that lost one would otherwise drop it unnoticed.
 describe("the release still holds the rules that used to be written by hand", () => {
   const store = shapesStore();
   const CRED = "https://www.w3.org/2018/credentials#";
@@ -613,7 +620,7 @@ describe("the release still holds the rules that used to be written by hand", ()
     ]);
   });
 
-  test("a loan application states exactly one purpose, occupancy and amortization type", () => {
+  test("the application counts purpose, cash-out status, occupancy and amortization separately", () => {
     const counts = store
       .getObjects(`${MSHAPE}LoanApplicationShape`, `${SH}property`, null)
       .flatMap((p) =>
@@ -623,14 +630,390 @@ describe("the release still holds the rules that used to be written by hand", ()
           const [family] = new Set(codes.map((code) => code.replace(/^.*\/|-[^-]*$/g, "")));
           const [min] = store.getObjects(p, `${SH}qualifiedMinCount`, null);
           const [max] = store.getObjects(p, `${SH}qualifiedMaxCount`, null);
-          return `${family} ${codes.length} codes: ${min?.value} to ${max?.value}`;
+          return `${family} ${codes.length} codes: ${min?.value ?? "0"} to ${max?.value}`;
         }),
       );
     expect(counts.sort()).toEqual([
       "AmortizationType 7 codes: 1 to 1",
+      "CashOutStatus 3 codes: 0 to 1",
       "MortgageLoanPurpose 6 codes: 1 to 1",
       "PropertyUsage 3 codes: 1 to 1",
     ]);
+  });
+});
+
+// Pin the handover independently of the release. These tables describe the pod data, including
+// linked primitives, and deliberately do not read the generator's bindings.
+describe("medication handover (FHIR R5 RDF)", () => {
+  const store = shapesStore();
+  const lists = store.extractLists();
+  const FHIR = "http://hl7.org/fhir/";
+  const shape = (name: string) => `https://solid-mortgage-vocab.vercel.app/shapes#${name}Shape`;
+  const get = (node: string | Term, rule: string) => store.getObjects(node, SH + rule, null);
+  const values = (node: string | Term, rule: string) => get(node, rule).map((t) => t.value);
+  const members = (head: Term) => lists[head.value] ?? [];
+  function property(name: string, field: string, kind: "direct" | "list" | "linked" = "direct") {
+    const found = get(shape(name), "property").filter((p) => {
+      const [path] = get(p, "path");
+      if (!path) return false;
+      if (kind === "direct")
+        return path.value === (field === "rdf:type" ? `${RDF}type` : FHIR + field);
+      const steps = members(path);
+      if (steps[0]?.value !== FHIR + field) return false;
+      if (kind === "linked") return steps.length === 2 && steps[1]?.value === `${FHIR}v`;
+      return (
+        steps.length === 3 &&
+        steps[1] &&
+        values(steps[1], "zeroOrMorePath").join() === `${RDF}rest` &&
+        steps[2]?.value === `${RDF}first`
+      );
+    });
+    const [match] = found;
+    if (!match || found.length !== 1)
+      throw new Error(`Expected one ${name} ${field} (${kind}) rule, found ${found.length}`);
+    return match;
+  }
+
+  function single(node: Term, required: boolean) {
+    expect(values(node, "minCount")).toEqual(required ? ["1"] : []);
+    expect(values(node, "maxCount")).toEqual(["1"]);
+  }
+  const allowed = (node: Term) => get(node, "in").flatMap(members);
+
+  test("only local terms are ordered and the release makes no assertions about FHIR terms", () => {
+    const ontology = new Store(
+      new Parser().parse(readFileSync(path.resolve(PACKAGE_ROOT, "../../vocab/mort.ttl"), "utf8")),
+    );
+    const ordered = ontology.getQuads(
+      null,
+      "https://w3id.org/linkml/list_elements_ordered",
+      null,
+      null,
+    );
+    expect(ordered.map((q) => q.subject.value).sort()).toEqual(
+      [
+        "Agent",
+        "Author",
+        "AuthorizingPrescription",
+        "Category",
+        "Coding",
+        "Dosage",
+        "DosageInstruction",
+        "Entry",
+        "Note",
+        "Performer",
+        "Section",
+        "SummarySubject",
+        "Target",
+      ].map((key) => `${MORT_NAMESPACE}handover${key}`),
+    );
+    expect(ordered.every((q) => q.object.value === "true")).toBe(true);
+    const fhirTerms = ontology
+      .getQuads(null, null, null, null)
+      .filter((q) =>
+        [q.subject, q.predicate, q.object].some(
+          (term) => term.termType === "NamedNode" && term.value.startsWith(FHIR),
+        ),
+      );
+    expect(fhirTerms).toEqual([]);
+    expect(Object.keys(MORT).filter((key) => /^handover/i.test(key))).toEqual([]);
+  });
+
+  test.each([
+    ["AllergyIntolerance", "AllergyIntolerance"],
+    ["DischargeSummary", "Composition"],
+    ["EncounterRecord", "Encounter"],
+    ["MedicationDispense", "MedicationDispense"],
+    ["MedicationRequest", "MedicationRequest"],
+    ["MedicationStatement", "MedicationStatement"],
+    ["ProvenanceRecord", "Provenance"],
+  ])(
+    "%s has only the resource type, a required id and an optional tree root marker",
+    (name, type) => {
+      expect(values(shape(name), "targetClass")).toEqual([FHIR + type]);
+      expect(allowed(property(name, "rdf:type")).map((t) => t.value)).toEqual([FHIR + type]);
+      const id = property(name, "id");
+      single(id, true);
+      expect(values(id, "node")).toEqual([shape("FhirId")]);
+      const role = property(name, "nodeRole");
+      single(role, false);
+      expect(allowed(role).map((t) => t.value)).toEqual([`${FHIR}treeRoot`]);
+    },
+  );
+
+  test.each([
+    "FhirString",
+    "FhirId",
+    "FhirDateTime",
+    "FhirUri",
+    "FhirDecimal",
+    "FhirCoding",
+    "FhirCodeableConcept",
+    "FhirRxNormConcept",
+    "FhirReference",
+    "FhirMedicine",
+    "FhirDosage",
+    "FhirAnnotation",
+    "FhirQuantity",
+    "FhirPeriod",
+    "CompositionSection",
+    "DispensePerformer",
+    "MedicationAdherence",
+    "ProvenanceAgent",
+  ])("%s is closed even to rdf:type and checked only where referenced", (name) => {
+    expect(values(shape(name), "closed")).toEqual(["true"]);
+    expect(values(shape(name), "ignoredProperties")).toEqual([]);
+    expect(values(shape(name), "targetClass")).toEqual([]);
+    expect(get(shape(name), "property").flatMap((p) => values(p, "path"))).not.toContain(
+      `${RDF}type`,
+    );
+  });
+
+  test.each([
+    ["FhirString", "string"],
+    ["FhirId", "string"],
+    ["FhirDateTime", "dateTime"],
+    ["FhirUri", "anyURI"],
+    ["FhirDecimal", "decimal"],
+  ])("%s holds one literal of the stated datatype", (name, datatype) => {
+    const value = property(name, "v");
+    single(value, true);
+    expect(values(value, "datatype")).toEqual([XSD + datatype]);
+  });
+
+  test("strings are nonempty, identifiers have a restricted alphabet and quantities cannot be negative", () => {
+    expect(values(property("FhirString", "v"), "minLength")).toEqual(["1"]);
+    expect(values(property("FhirId", "v"), "pattern")).toEqual(["^([A-Za-z0-9.-]{1,64})$"]);
+    expect(values(property("FhirDecimal", "v"), "minInclusive").map(Number)).toEqual([0]);
+  });
+
+  test.each([
+    ["FhirCoding", "system", "FhirUri", true],
+    ["FhirCoding", "code", "FhirString", true],
+    ["FhirCoding", "display", "FhirString", false],
+    ["FhirCodeableConcept", "text", "FhirString", false],
+    ["FhirRxNormConcept", "text", "FhirString", true],
+    ["FhirReference", "reference", "FhirString", false],
+    ["FhirReference", "display", "FhirString", true],
+    ["FhirMedicine", "concept", "FhirRxNormConcept", true],
+    ["FhirDosage", "text", "FhirString", true],
+    ["FhirAnnotation", "text", "FhirString", true],
+    ["FhirQuantity", "value", "FhirDecimal", true],
+    ["FhirQuantity", "unit", "FhirString", false],
+    ["FhirPeriod", "start", "FhirDateTime", true],
+    ["FhirPeriod", "end", "FhirDateTime", false],
+    ["AllergyIntolerance", "clinicalStatus", "FhirCodeableConcept", true],
+    ["AllergyIntolerance", "verificationStatus", "FhirCodeableConcept", false],
+    ["AllergyIntolerance", "criticality", "FhirString", false],
+    ["AllergyIntolerance", "code", "FhirRxNormConcept", true],
+    ["AllergyIntolerance", "patient", "FhirLinkedReference", true],
+    ["AllergyIntolerance", "recordedDate", "FhirDateTime", true],
+    ["DischargeSummary", "status", "FhirString", true],
+    ["DischargeSummary", "type", "DischargeSummaryType", true],
+    ["DischargeSummary", "date", "FhirDateTime", true],
+    ["DischargeSummary", "title", "FhirString", true],
+    ["CompositionSection", "title", "FhirString", true],
+    ["EncounterRecord", "status", "FhirString", true],
+    ["EncounterRecord", "subject", "FhirLinkedReference", true],
+    ["EncounterRecord", "serviceProvider", "FhirLinkedReference", true],
+    ["EncounterRecord", "actualPeriod", "FhirPeriod", true],
+    ["MedicationDispense", "status", "FhirString", true],
+    ["MedicationDispense", "medication", "FhirMedicine", true],
+    ["MedicationDispense", "subject", "FhirLinkedReference", true],
+    ["MedicationDispense", "quantity", "FhirQuantity", true],
+    ["MedicationDispense", "whenHandedOver", "FhirDateTime", true],
+    ["DispensePerformer", "actor", "FhirLinkedReference", true],
+    ["MedicationRequest", "status", "FhirString", true],
+    ["MedicationRequest", "intent", "FhirString", true],
+    ["MedicationRequest", "medication", "FhirMedicine", true],
+    ["MedicationRequest", "subject", "FhirLinkedReference", true],
+    ["MedicationRequest", "authoredOn", "FhirDateTime", true],
+    ["MedicationRequest", "requester", "FhirLinkedReference", true],
+    ["MedicationStatement", "status", "FhirString", true],
+    ["MedicationStatement", "medication", "FhirMedicine", true],
+    ["MedicationStatement", "subject", "FhirLinkedReference", true],
+    ["MedicationStatement", "dateAsserted", "FhirDateTime", true],
+    ["MedicationStatement", "adherence", "MedicationAdherence", true],
+    ["MedicationAdherence", "code", "MedicationAdherenceStatus", true],
+    ["MedicationAdherence", "reason", "FhirCodeableConcept", false],
+    ["ProvenanceRecord", "recorded", "FhirDateTime", true],
+    ["ProvenanceRecord", "why", "FhirString", true],
+    ["ProvenanceRecord", "activity", "ProvenanceActivity", true],
+    ["ProvenanceRecord", "patient", "FhirLinkedReference", true],
+    ["ProvenanceAgent", "type", "FhirCodeableConcept", false],
+    ["ProvenanceAgent", "who", "FhirReference", true],
+    ["ProvenanceAgent", "onBehalfOf", "FhirLinkedReference", true],
+  ] as const)("%s.%s points to a single %s (required %s)", (name, field, expected, required) => {
+    const p = property(name, field);
+    single(p, required);
+    expect(values(p, "node")).toEqual([shape(expected)]);
+  });
+
+  test("references take at most one IRI, resolved references need both link and reference", () => {
+    const link = property("FhirReference", "link");
+    single(link, false);
+    expect(values(link, "nodeKind")).toEqual([`${SH}IRI`]);
+    for (const field of ["link", "reference"])
+      expect(values(property("FhirLinkedReference", field), "minCount")).toEqual(["1"]);
+  });
+
+  test.each([
+    ["FhirLinkedReference", "FhirReference"],
+    ["FhirRxNormCoding", "FhirCoding"],
+    ["DischargeSummaryType", "FhirCodeableConcept"],
+    ["DischargeSummaryCoding", "FhirCoding"],
+    ["MedicationAdherenceStatus", "FhirCodeableConcept"],
+    ["MedicationAdherenceCoding", "FhirCoding"],
+    ["ProvenanceActivity", "FhirCodeableConcept"],
+    ["ProvenanceActivityCoding", "FhirCoding"],
+  ])("%s still requires the full %s", (name, parent) => {
+    expect(values(shape(name), "node")).toEqual([shape(parent)]);
+    expect(values(shape(name), "targetClass")).toEqual([]);
+  });
+
+  test.each([
+    ["FhirCodeableConcept", "coding", "FhirCoding", false],
+    ["FhirRxNormConcept", "coding", "FhirRxNormCoding", true],
+    ["AllergyIntolerance", "category", "AllergyCategory", false],
+    ["AllergyIntolerance", "note", "FhirAnnotation", false],
+    ["DischargeSummary", "subject", "FhirLinkedReference", true],
+    ["DischargeSummary", "author", "FhirReference", true],
+    ["DischargeSummary", "note", "FhirAnnotation", false],
+    ["DischargeSummary", "section", "CompositionSection", true],
+    ["DischargeSummaryType", "coding", "DischargeSummaryCoding", true],
+    ["CompositionSection", "entry", "FhirLinkedReference", false],
+    ["MedicationDispense", "performer", "DispensePerformer", true],
+    ["MedicationDispense", "authorizingPrescription", "FhirLinkedReference", false],
+    ["MedicationDispense", "dosageInstruction", "FhirDosage", false],
+    ["MedicationRequest", "dosageInstruction", "FhirDosage", true],
+    ["MedicationStatement", "dosage", "FhirDosage", true],
+    ["MedicationAdherenceStatus", "coding", "MedicationAdherenceCoding", true],
+    ["ProvenanceRecord", "target", "FhirLinkedReference", true],
+    ["ProvenanceRecord", "agent", "ProvenanceAgent", true],
+    ["ProvenanceActivity", "coding", "ProvenanceActivityCoding", true],
+  ] as const)(
+    "%s.%s has one list head and checks each %s (required %s)",
+    (name, field, expected, required) => {
+      const head = property(name, field);
+      single(head, required);
+      expect(values(head, "node")).toEqual([]);
+      const item = property(name, field, "list");
+      expect(values(item, "minCount")).toEqual(required ? ["1"] : []);
+      expect(values(item, "maxCount")).toEqual([]);
+      expect(values(item, "node")).toEqual([shape(expected)]);
+    },
+  );
+
+  test("allergy category restricts only the values present", () => {
+    expect(values(shape("AllergyCategory"), "closed")).toEqual([]);
+    const v = property("AllergyCategory", "v");
+    for (const rule of ["minCount", "maxCount"]) expect(values(v, rule)).toEqual([]);
+    expect(
+      allowed(v)
+        .map((t) => t.value)
+        .sort(),
+    ).toEqual(["biologic", "environment", "food", "medication"]);
+  });
+
+  test.each([
+    ["AllergyIntolerance", "criticality", "high low unable-to-assess"],
+    ["DischargeSummary", "status", "amended final preliminary"],
+    ["EncounterRecord", "status", "cancelled completed in-progress planned"],
+    ["MedicationDispense", "status", "completed declined in-progress"],
+    [
+      "MedicationRequest",
+      "status",
+      "active cancelled completed draft ended entered-in-error on-hold stopped unknown",
+    ],
+    ["MedicationRequest", "intent", "order plan proposal"],
+    ["MedicationStatement", "status", "draft entered-in-error recorded"],
+    ["MedicationAdherenceCoding", "code", "stopped-as-directed taking-as-directed"],
+    ["DischargeSummaryCoding", "code", "18842-5"],
+    ["ProvenanceActivityCoding", "code", "CREATE UPDATE"],
+    ["FhirRxNormCoding", "system", "http://www.nlm.nih.gov/research/umls/rxnorm"],
+  ])("%s restricts the primitive value of %s", (name, field, codes) => {
+    const linked = property(name, field, "linked");
+    const terms = allowed(linked);
+    expect(terms.map((t) => t.value).sort()).toEqual(codes.split(" "));
+    for (const term of terms)
+      expect(term.termType === "Literal" && term.datatype.value).toBe(
+        XSD + (field === "system" ? "anyURI" : "string"),
+      );
+    expect(values(linked, "message")).toHaveLength(1);
+  });
+
+  test.each([
+    [
+      "medication-statement",
+      "taking-as-directed",
+      "stopped-as-directed",
+      "http://hl7.org/fhir/CodeSystem/medication-statement-adherence",
+    ],
+    ["discharge-summary", "Discharge summary", "18842-5", "http://loinc.org"],
+    [
+      "provenance-record",
+      "UPDATE",
+      "CREATE",
+      "http://terminology.hl7.org/CodeSystem/v3-DataOperation",
+    ],
+    ["medication-request", "atorvastatin", "83367", "http://www.nlm.nih.gov/research/umls/rxnorm"],
+  ] as const)(
+    "%s checks every coding, including a second one",
+    async (kind, last, code, system) => {
+      const source = fixture(`${kind}.valid`);
+      const end = `fhir:v "${last}" ] ] )`;
+      expect(source).toContain(end);
+      const two = (uri: string, value: string) =>
+        source.replace(
+          end,
+          `fhir:v "${last}" ] ] [ fhir:system [ fhir:v "${uri}"^^xsd:anyURI ]; fhir:code [ fhir:v "${value}" ] ] )`,
+        );
+      expect((await validate(two(system, code), { expect: kind })).conforms).toBe(true);
+      const invalid =
+        kind === "medication-request" ? two("http://loinc.org", code) : two(system, "wrong");
+      const report = await validate(invalid, { expect: kind });
+      expect(report.conforms).toBe(false);
+      expect(report.violations.map((v) => v.constraintComponent)).toContain(
+        `${SH}InConstraintComponent`,
+      );
+    },
+  );
+
+  test("a required dosage list has one head and at least one reachable member", async () => {
+    const source = fixture("medication-statement.valid");
+    const item = '[ fhir:text [ fhir:v "One tablet each morning" ] ]';
+    const list = `( ${item} )`;
+    expect(source).toContain(list);
+    for (const [replacement, expected] of [
+      ["()", false],
+      [`${list}, ${list}`, false],
+      [`( ${item} ${item} )`, true],
+      [`( ${item} [] )`, false],
+      // The original member path did not require a final rdf:rest rdf:nil.
+      [`[ <${RDF}first> ${item} ]`, true],
+    ] as const) {
+      const report = await validate(source.replace(list, replacement), {
+        expect: "medication-statement",
+      });
+      expect(report.conforms, replacement).toBe(expected);
+    }
+  });
+
+  test("category checks each available value without closing the member or requiring a value", async () => {
+    const source = fixture("allergy-intolerance.valid");
+    const list = '( [ fhir:v "medication" ] )';
+    expect(source).toContain(list);
+    for (const [replacement, expected] of [
+      ["()", true],
+      ['( [] [ fhir:v "food", "biologic"; fhir:text "more" ] )', true],
+      ['( [ fhir:v "food" ] [ fhir:v "unknown" ] )', false],
+      ['( [ fhir:v "food"@en ] )', false],
+    ] as const) {
+      const report = await validate(source.replace(list, replacement), {
+        expect: "allergy-intolerance",
+      });
+      expect(report.conforms, replacement).toBe(expected);
+    }
   });
 });
 

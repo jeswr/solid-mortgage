@@ -1,9 +1,3 @@
-# What the Concord release can't say about these records, and notes on why they are as they are.
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix mshape: <https://solid-mortgage-vocab.vercel.app/shapes#> .
-@prefix fibo-loan-reln-org: <https://spec.edmcouncil.org/fibo/ontology/LOAN/RealEstateLoans/MortgageOrigination/> .
-
 # Resource 7 (vocab.md section 5): the URLA-subset loan application written by the lender app from
 # pod data (scene 3). The URLA controlled vocabularies are FIBO named individuals (loan purpose,
 # occupancy, amortization type, cash-out status) attached via dcterms:type: FIBO's own
@@ -15,46 +9,4 @@
 # ExplicitDate node whose term IRIs do not dereference - dcterms instead.
 # fibo-fnd-arr-rep:isSubmittedBy: The borrower WebID (FIBO: applications are submitted by
 # requesters).
-# dcterms:type: Value space: the URLA-aligned FIBO named individuals, all facets.
-mshape:LoanApplicationShape
-  # Facet: cash-out status is CONDITIONAL - exactly one on refinance applications, none otherwise
-  # (URLA section 4a).
-  sh:or (
-    [
-      sh:property [
-        sh:path dcterms:type ;
-        sh:hasValue fibo-loan-reln-org:MortgageLoanPurpose-LoanRefinancing ;
-      ] ;
-      sh:property [
-        sh:path dcterms:type ;
-        sh:qualifiedValueShape [
-          sh:in (
-            fibo-loan-reln-org:CashOutStatus-CashOut
-            fibo-loan-reln-org:CashOutStatus-LimitedCashOut
-            fibo-loan-reln-org:CashOutStatus-NoCashOut
-          ) ;
-        ] ;
-        sh:qualifiedMinCount 1 ;
-        sh:qualifiedMaxCount 1 ;
-      ] ;
-    ]
-    [
-      sh:property [
-        sh:path dcterms:type ;
-        sh:qualifiedValueShape [
-          sh:in (
-            fibo-loan-reln-org:CashOutStatus-CashOut
-            fibo-loan-reln-org:CashOutStatus-LimitedCashOut
-            fibo-loan-reln-org:CashOutStatus-NoCashOut
-          ) ;
-        ] ;
-        sh:qualifiedMaxCount 0 ;
-      ] ;
-      sh:not [
-        sh:property [
-          sh:path dcterms:type ;
-          sh:hasValue fibo-loan-reln-org:MortgageLoanPurpose-LoanRefinancing ;
-        ] ;
-      ] ;
-    ]
-  ) .
+# A refinance must state one cash-out status. Other purposes cannot state one (URLA section 4a).
