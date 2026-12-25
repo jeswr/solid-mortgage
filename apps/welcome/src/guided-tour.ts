@@ -19,6 +19,7 @@ import { mortgageLedger } from "@mortgage/content/mortgage/outcomes";
 import { TOUR } from "@mortgage/content/mortgage/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
+import { forgetDeclined } from "@mortgage/demo-kit/declined";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import {
   configure,
@@ -89,6 +90,8 @@ export async function mountGuidedTour(): Promise<void> {
 export async function startFresh(href: string): Promise<void> {
   await startPods();
   await resetDemo();
+  // Only a reset starts over. Going Back to the first step must preserve a refusal.
+  forgetDeclined();
   // Each tour keeps its own record of finished steps; left behind when the data goes back to its
   // seed, every step would open as already done.
   const progress = idbStore();

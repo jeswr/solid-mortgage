@@ -138,3 +138,20 @@ test("the medication-handover tour, all ten steps, with the pods read back", asy
   await expect(metric(page, "denied")).toHaveAttribute("data-value", "1");
   await checkPage(page);
 });
+
+test("going back to Rosa's first step preserves a refusal during catch-up", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await startTour(page);
+  await gotoStep(page, "discharge", "/hospital/discharge");
+  await act(page, "discharge");
+  await gotoStep(page, "grants", "/wallet/health/requests");
+  await page.getByRole("button", { name: /^Decline Corner/ }).click();
+  await page.goBack();
+  await page.goBack();
+  await expect(page.getByTestId("med-take-now")).toBeVisible();
+  await page.goto("/pharmacy/queue?tour=medication-handover&step=dispense");
+  await page.locator("solid-lens").getByRole("button", { name: "Do them for me" }).click();
+  await expect(page.getByTestId("med-declined")).toContainText("Corner Dispensary");
+  for (const code of ["m2", "m3", "m4"])
+    expect((await readAs(page, "rosa", `rosa/policies/${code}`)).status, code).toBe(404);
+});
