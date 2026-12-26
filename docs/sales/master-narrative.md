@@ -89,12 +89,11 @@ only a standards community can:
 
 One borrower, **Alex Rivera** (fictional, like every person and organization in the demo;
 `content/orgs.ts`), buys 14 Larch Lane for $425,000 and goes from gathering documents to a
-sold, transferred loan. Every step is a real action in a real app: a press of the step's
-button writes to or reads from Alex's pod, and the pod's own access rules decide whether the
-request succeeds. Source of the path: `content/mortgage/tour.ts` (the 24 steps, their copy and
-the rule each one dramatizes) and `docs/rebuild/design.md` §b.5; the design calls it 24 steps in
-7 chapters, about 12 minutes with "Do it for me" (on screen: a Welcome step, chapters 1 to 6,
-and a Summary).
+sold, transferred loan. Allow about 16 minutes for the full tour. On steps 6, 10 and 24,
+pause to read the results. On the other steps, use the action on screen or “Do it for me”.
+Review a request before asking the demo to approve it. The data vault checks access on
+each request. See `content/mortgage/tour.ts` for the steps and sources and
+`docs/rebuild/design.md` §b.5 for the route.
 
 > **Before you start.** Open <https://solid-mortgage.vercel.app/?guided=1>: the front door
 > with the guided tour's Start button. Everything runs in the visitor's browser; there is no
@@ -147,11 +146,7 @@ transactions, the full credit file.
 - “A permitted reader can check the signature and query the issuer’s status list.
   A signature can still cover an inaccurate figure.”
 - "Each issuer can write its own credential and read nothing else in the vault."
-- Alder Bank volunteers the signed summary. A US pilot needs a willing bank. The
-  [Section 1033 injunction](../research/small-dollar-lending-sources.md#data-rails--verification)
-  bars the CFPB from enforcing its rule while the agency reconsiders it.
-- Honest beat (step 4): Alex's credit summary is for shopping around. A lender still orders
-  its own report later; a consumer-held score is not accepted for underwriting.
+- Alex uses the credit summary to shop. Juniper orders a separate report for underwriting.
 
 ### Chapter 2 — Shop (steps 5–6, ~1 min)
 
@@ -230,12 +225,10 @@ so builds credibility. Pre-qualification is an estimate, not a commitment to len
 
 ### Chapter 5 — Closing (steps 17–19, ~2 min)
 
-**What you show.** The Closing Disclosure lands in the vault and Alex confirms receipt; the
-three-business-day wait is shown on the simulated date. At Sextant's closing table Alex signs
-the note, the mortgage and the deed (the signing is simulated); Alex's copies and the
-settlement statement go to the vault. Marlow County records the deed: the land register is
-public, so the county reads nothing from the vault, and Sextant files a receipt linking to the
-public record.
+**What you show.** Alex confirms receipt of the Closing Disclosure. The simulated
+calendar shows the three-business-day wait. At Sextant’s closing table Alex signs the note
+and mortgage. The seller signs the deed. Signing is simulated. Alex’s copies and settlement
+statement go to the data vault. Marlow County records the deed and mortgage.
 
 **Talking points.**
 - “Alex must receive the Closing Disclosure at least three business days before closing
@@ -243,15 +236,16 @@ public record.
   The log alone cannot show compliance with delivery and disclosure requirements.
 - "eClosing is real industry plumbing: eNotes were 15% of MERS registrations in January
   2026, and eNote loans fund up to 5 days faster, saving over $200 per loan [31][32]."
-- Step 19 is the second "no Solid here" beat: public records stay public.
+- Point out that anyone can search the public register. The county reads nothing from
+  Alex’s data vault. Sextant puts a private receipt there linking to the public records.
 
 ### Chapter 6 — After closing (steps 20–23, ~2 min)
 
-**What you show.** Juniper sells the loan to Castellan (between organizations; the notice to
-Alex lands in the vault). Marigold Loan Servicing takes over servicing and asks for three
-things only: contact details, the insurance evidence and a payment instruction. Alex
-approves. Then Alex withdraws Juniper's grant in Cairn, and, back at Juniper's desk, the
-same read that worked on application day returns **403: the vault refused**.
+**What you show.** Juniper sells the loan to Castellan. Alex receives notices of the sale
+and the servicing transfer. Marigold asks for contact details and proof of insurance.
+Sharing these leaves autopay off. Alex can opt in separately. Alex then ends Juniper’s
+access in Cairn. Back at Juniper’s desk, the data vault refuses the same request for
+bank data that succeeded at application.
 
 **Talking points.**
 - “The sale and the servicing change have different dates. In this example Juniper
@@ -261,8 +255,8 @@ same read that worked on application day returns **403: the vault refused**.
 - “Marigold still needs loan terms, balances and payment history from Juniper.
   It can check the updated insurance evidence without asking Alex for a copy.
   Sharing permission is separate from the transfer.”
-- "That 403 is real: the Solid server checked the request against the access rules and
-  refused it. Nothing is mocked."
+- “The Solid server returned 403 because Juniper no longer has permission to read
+  the balance summary in Alex’s data vault.”
 - "Juniper still holds the loan file it must keep by law. What ended is its access to Alex's
   data at source." Say this before anyone asks.
 

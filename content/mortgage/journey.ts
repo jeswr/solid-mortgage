@@ -712,12 +712,6 @@ export const agents = {
           ),
         );
       }
-      world.note({
-        kind: "no-solid",
-        org: "county",
-        refs: recorded,
-        text: "Land records are public by law. The deed and the mortgage are recorded in the county's own system, readable by anyone. Nothing was read from Alex's data vault.",
-      });
       return deliver(world, {
         from: "county",
         inReplyTo: messageUrl,

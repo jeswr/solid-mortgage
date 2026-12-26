@@ -7,6 +7,28 @@ import { TOUR } from "../../mortgage/tour.js";
 
 const read = (path: string) => readFileSync(resolve(import.meta.dirname, "../../..", path), "utf8");
 
+test("the live script agrees with the signers, the three stops to read and the time on screen", () => {
+  const pitch = read("docs/sales/master-narrative.md").replace(/\s+/g, " ");
+  expect(pitch).toMatch(
+    /Alex signs the note and (?:the )?mortgage.*seller signs the (?:warranty )?deed/i,
+  );
+  expect(pitch).toMatch(/16 minutes/);
+  expect(pitch).not.toMatch(/Nothing is mocked|Every step is a real action/);
+  const readOnly = TOUR.flatMap((step, i) => (step.action ? [] : [i + 1]));
+  expect(readOnly).toEqual([6, 10, 24]);
+  expect(pitch).toMatch(/steps 6, 10 and 24/i);
+});
+
+test("the public register and the private recording receipt are separate", () => {
+  const recording = TOUR.find(({ id }) => id === "county-record");
+  expect(recording?.lens.headline).toMatch(/public.*receipt/i);
+  expect(recording?.lens).not.toMatchObject({ headline: expect.stringMatching(/no Solid here/i) });
+  expect(recording?.lens.chips.map((chip) => chip.kind)).toEqual(["pod write"]);
+  expect(recording?.lens.notShared?.join(" ")).toMatch(/county.*nothing.*Alex/i);
+  const docs = ["docs/rebuild/design.md", "docs/sales/master-narrative.md"].map(read).join("\n");
+  expect(docs).not.toMatch(/no Solid here|Solid is not involved in the register/i);
+});
+
 test("the live pitch describes what stays on file and the limits of electronic delivery", () => {
   const pitch = read("docs/sales/master-narrative.md").replace(/\s+/g, " ");
   expect(pitch).toMatch(/participating bank|Alder .*voluntary/);

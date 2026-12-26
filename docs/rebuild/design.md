@@ -16,7 +16,7 @@ Design of record for the rebuild in `jeswr/solid-mortgage`. Companion files: `fl
 | Organisations | All fictional. 12 organisations, 13 apps, each a separate workspace package with its own design language |
 | Access control | Real. Every pod request is evaluated by the pod server against WAC as the calling organisation's WebID. Sign-in is simulated and says so |
 | Visualiser | "Solid Lens": a dock on every app page fed only by requests the pod actually answered |
-| Guided path | 24 steps, 7 chapters, about 12 minutes; every step is a real action in a real app |
+| Guided path | 24 steps, 7 chapters, about 16 minutes including three stops to read |
 | Engine | New, domain-generic packages (pod runtime, tour, lens) built in this repo and used by every demo; upstreamed to `jeswr/solid-sdk` once two demos run on them |
 | Kept from the old repo | `data-model` (extended), `vc-kit` (issue, verify, status, re-issue, live threshold proof), `vocab/mort.ttl`, the lint scripts, research docs |
 | Deleted | All 9 Next.js apps, `scripts/demo/*` (gateway, overlay, proxies, LLM assistants), `deploy/hosted`, the dev OIDC issuer and DPoP service identities, vendored solid-server tarball |
@@ -283,7 +283,7 @@ Solid storage in the demo, standing in for its existing systems). Grants are lis
 - **Screens:** eRecording intake (Sextant's submission; accept; instrument numbers) · Public records search.
 - **Does:** record the deed and the security instrument.
 - **Pod:** R/W `own:/records/` (public read). Nothing from `alex:`.
-- **Grants needed:** none. **Solid is not involved in the register**: land records are public by law. The Lens says so.
+- **Grants needed:** none. The public register is readable without a grant. Sextant writes a separate receipt to Alex’s data vault.
   Showing a step where Solid does nothing makes the other steps credible.
 
 #### `servicer` — Marigold Loan Servicing
@@ -354,13 +354,13 @@ statement) are plain RDF resources with a `schema:DigitalDocument` description a
 | 12 | 4 Processing | lender-desk / Verifications | Order services | Four orders. Two need borrower data, and each asks for only its part |
 | 13 | | appraisal / Field | Submit the report | The appraiser read the property and the contract. Not income, assets or credit |
 | 14 | | title / Commitment | Issue commitment | The title agent read the name and the contract. The commitment lands in the pod |
-| 15 | | insurer / Quote → Bind | Bind | Property facts reused from the appraisal. Evidence of insurance is written once and read by the lender |
+| 15 | | insurer / Quote → Bind | Bind | Property facts reused from the appraisal. The lender checks the evidence of insurance. The insurer updates it after the sale |
 | 16 | | lender-desk / Conditions | Refresh employment, clear to close | Re-verification is a re-issue, not a phone call. The old credential is revoked |
 | 17 | 5 Closing | lender / Disclosures | I have received this | The Closing Disclosure is in the pod; three business days must pass |
 | 18 | | title / Closing room | Sign | Signed copies go to the pod. The originals follow their own rules |
-| 19 | | county / Recorder intake | Record | No Solid here: the land register is public. The receipt is linked from the pod |
+| 19 | | county / Recorder intake | Record | The land register is public. Sextant puts a receipt linking to the public records in Alex’s data vault |
 | 20 | 6 After closing | lender-desk / Post-closing | Deliver the loan | The sale is between organisations. The notice to Alex lands in the pod |
-| 21 | | servicer / Connect → wallet / Requests | Approve | The new servicer asks for three things and nothing more |
+| 21 | | servicer / Connect → wallet / Requests | Approve | Marigold asks for contact details and insurance. Autopay requires separate approval |
 | 22 | | wallet / Sharing | Revoke Juniper | The grant is withdrawn; the access rule is removed |
 | 23 | | lender-desk / Verifications | Read bank data again | 403. The pod refused. Records Juniper must keep by law are unaffected |
 | 24 | Summary | Journey ledger | Read; follow a call to action | Who read what, under which grant, and what never left the pod |
@@ -457,7 +457,7 @@ now, and for a credential what it proves: issuer, signature result, valid-from, 
 | Grant revoked | The edge turns red, retracts into the pod, and the key drops off the drawer |
 | Denied | The dot leaves the organisation, stops at the cabinet wall, shows `403`, and returns red |
 | Organisation to organisation | A dashed arc between the two organisations that does not touch the pod |
-| No Solid | The map dims and a caption names the reason ("public register") |
+| No Solid | The map dims and a caption names the reason ("funding and disbursement") |
 
 All motion is under 800 ms, honours `prefers-reduced-motion` (state changes without travel), and every animated event
 also appears as text in *This step*, so nothing is conveyed by motion alone. Colours meet WCAG AA and every state has a
