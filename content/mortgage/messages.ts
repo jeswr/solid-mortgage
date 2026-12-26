@@ -128,7 +128,7 @@ export async function claimMessage(
     about: messageUrl,
     creator: webid(world, owner),
     description:
-      "Taken in hand by this organisation's back office. Kept so that a message is answered once, whoever picks it up first.",
+      "Taken in hand by this organization's back office. Kept so that a message is answered once, whoever picks it up first.",
     issued: at(world, time),
     iri: handledUrl(world, owner, messageUrl),
     loanNumber: LOAN.loanNumber,

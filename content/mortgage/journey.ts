@@ -474,7 +474,7 @@ export const agents = {
       const message = await readMessage(world, "bureau", messageUrl);
       const authorisationUrl = alexUrl(world, CREDIT_AUTHORISATION);
       if (!message.objectIris.has(authorisationUrl)) {
-        throw new Error("the order names no authorisation from the consumer");
+        throw new Error("the order names no authorization from the consumer");
       }
       const authorisation = new ConsentReceipt(
         authorisationUrl,
@@ -486,7 +486,7 @@ export const agents = {
         authorisation.dataControllerIri !== message.actorIri ||
         authorisation.purposeIri !== DPV.CreditChecking
       ) {
-        throw new Error("the authorisation does not cover a credit report for this lender");
+        throw new Error("the authorization does not cover a credit report for this lender");
       }
       const report = await putResource(
         bureau,
@@ -822,7 +822,7 @@ export const orderCreditReport = async (world: World): Promise<string> => {
     from: "lender",
     kind: MORT.MessageKind_CreditReportOrder,
     objects: [order, alexUrl(world, CREDIT_AUTHORISATION)],
-    summary: "Order for a tri-merge credit report, with the consumer's authorisation",
+    summary: "Order for a tri-merge credit report, with the consumer's authorization",
     time: "11:00",
     to: "bureau",
   });

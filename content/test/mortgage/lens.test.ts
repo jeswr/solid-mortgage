@@ -210,7 +210,7 @@ describe("the Lens over the mortgage journey's log", () => {
         expect(sentence.text).toMatch(/ shared Questions for Alex's quote with Alex$/);
         expect(sentence.meta).toContain("in its own data vault");
       } else {
-        expect(sentence.meta).toContain("in its own data vault, between organisations");
+        expect(sentence.meta).toContain("in its own data vault, between organizations");
       }
     }
     const application = shares.find(

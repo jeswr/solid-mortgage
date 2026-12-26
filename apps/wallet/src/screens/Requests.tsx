@@ -520,7 +520,7 @@ export function Requests() {
       focused === undefined &&
       !arriving &&
       awaiting === undefined ? (
-        <Empty>No organisation is waiting for an answer.</Empty>
+        <Empty>No organization is waiting for an answer.</Empty>
       ) : null}
       {waiting.map((item) => (
         <ConsentCard key={item.url} item={item} tourTarget={targetOf(item)} onOutcome={onOutcome} />

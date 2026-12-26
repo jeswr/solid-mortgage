@@ -97,7 +97,7 @@ export function SummaryTab() {
           />
         )}
       </Panel>
-      <Panel title="Inbox (organisation to organisation)" aside={stateChip(inbox?.members)}>
+      <Panel title="Inbox (organization to organization)" aside={stateChip(inbox?.members)}>
         <NotLoaded loaded={inbox?.members} what="inbox" />
         {inbox !== undefined && inbox.messages.length > 0 && (
           <TableScroll label="Inbox messages">
@@ -273,7 +273,7 @@ export function AppraisalTab() {
                 : usd(copy.value.credentialSubject.subjectProperty.appraisedValue.amountValue),
             ],
             ["Appraiser", copy.value.evidence.generatedBy.appraiserName],
-            ["Licence", <Mono key="l">{copy.value.evidence.generatedBy.licenseId}</Mono>],
+            ["License", <Mono key="l">{copy.value.evidence.generatedBy.licenseId}</Mono>],
             ["Signed by", issuerName(copy.value.issuer)],
             [
               read?.filed === true ? "Held at" : "Borrower's copy",

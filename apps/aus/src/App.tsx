@@ -495,7 +495,7 @@ function Delivery() {
         </h1>
       </header>
       <p className="sys">
-        The closed loan comes from Juniper, organisation to organisation. Nothing here is read from
+        The closed loan comes from Juniper, organization to organization. Nothing here is read from
         the borrower's data vault.
       </p>
       <Missing loaded={purchase} what="purchase confirmation" />

@@ -66,7 +66,7 @@ export function Orders() {
                 <th scope="col">Lender</th>
                 <th scope="col">Loan</th>
                 <th scope="col">Permissible purpose</th>
-                <th scope="col">Authorisation</th>
+                <th scope="col">Authorization</th>
                 <th scope="col">Report</th>
                 <th scope="col">Status</th>
               </tr>

@@ -41,7 +41,7 @@ export const { PodsProvider, usePodData, usePods } = createPodsContext<World, Ru
   beatDayOf: (run) => JOURNEY.find((beat) => beat.run === run)?.day,
   createWorld(app, day, info) {
     const actsAs = ORGS[app as keyof typeof ORGS]?.actsAs;
-    if (actsAs === undefined) throw new Error(`${app} is not an organisation app`);
+    if (actsAs === undefined) throw new Error(`${app} is not an organization app`);
     return createBrowserWorld({ actsAs, day, dayOne: info.dayOne, note, podFetch });
   },
   events: { onEvent, onReset },

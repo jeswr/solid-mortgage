@@ -68,7 +68,7 @@ function orderReport(world: World): Promise<string> {
     from: "lender",
     kind: MORT.MessageKind_CreditReportOrder,
     objects: [podUrl(world, "alex", CREDIT_AUTHORISATION)],
-    summary: "Order for a tri-merge credit report, with the consumer's authorisation",
+    summary: "Order for a tri-merge credit report, with the consumer's authorization",
     time: "11:00",
     to: "bureau",
   });

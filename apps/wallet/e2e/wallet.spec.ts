@@ -695,7 +695,7 @@ test("declining shares nothing and removes the request", async ({ context, page 
   await harness.request("G3", 1);
   await page.goto("requests");
   await page.getByRole("button", { name: "Decline" }).click();
-  await expect(page.getByText("No organisation is waiting for an answer.")).toBeVisible();
+  await expect(page.getByText("No organization is waiting for an answer.")).toBeVisible();
   expect(await harness.status("alex", "alex", "policies/g3")).toBe(404);
   expect(await harness.status("bureau", "alex", "credentials/credit-summary", "PUT")).toBe(403);
 });

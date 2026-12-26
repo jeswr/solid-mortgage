@@ -41,7 +41,7 @@ export function Documents() {
         <Loading what="your documents" />
       ) : null}
       {credentials.data?.length === 0 ? (
-        <Empty>No signed documents yet. Organisations add them when you approve a request.</Empty>
+        <Empty>No signed documents yet. Organizations add them when you approve a request.</Empty>
       ) : null}
       <ul className="stack">
         {credentials.data?.map((card) => (
