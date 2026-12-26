@@ -22,7 +22,7 @@ describe("Wrenfield's claims (motor-claim demo)", () => {
   it.each(["/claims", "/claims/desk"])("renders the trust banner on %s", (path) => {
     render(<App hook={at(path)} />);
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Wrenfield Mutual is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Wrenfield Mutual is a fictional organization\./)).toBeTruthy();
   });
 
   it("asks for exactly the claim grant's three things, until the claim closes", () => {
@@ -30,7 +30,7 @@ describe("Wrenfield's claims (motor-claim demo)", () => {
     const asks = container.querySelectorAll('[aria-label="What we ask to read"] li');
     expect(asks).toHaveLength(3);
     expect([...asks].map((ask) => ask.textContent)).toEqual([
-      expect.stringContaining("Your driver's licence"),
+      expect.stringContaining("Your driver's license"),
       expect.stringContaining("Your auto policy"),
       expect.stringContaining("This claim file"),
     ]);

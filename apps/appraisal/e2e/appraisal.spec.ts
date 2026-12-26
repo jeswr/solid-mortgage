@@ -36,7 +36,7 @@ test("the board renders with the trust banner, its own metadata, axe and no side
 }) => {
   await open(page, "./");
   await expect(page.getByRole("note", { name: "Concept demonstration notice" })).toBeVisible();
-  await expect(page.getByText("Plumbline Valuation is a fictional organisation.")).toBeVisible();
+  await expect(page.getByText("Plumbline Valuation is a fictional organization.")).toBeVisible();
   await expect(page).toHaveTitle(/Plumbline Valuation/);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#E8590C");

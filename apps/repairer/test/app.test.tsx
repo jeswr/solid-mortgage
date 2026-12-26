@@ -23,7 +23,7 @@ describe("Anvil Collision Repair", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Job board" })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Workshop" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Anvil Collision Repair is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Anvil Collision Repair is a fictional organization\./)).toBeTruthy();
   });
 
   it("shows the job card with the tour's three action targets, disabled until a job exists", () => {

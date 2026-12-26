@@ -195,7 +195,7 @@ export function describe(model: LensModel, rec: Received): Sentence {
       case "grant-used": {
         const [url, agent] = e.refs ?? [];
         const org = agent === undefined ? undefined : model.orgOfAgent(agent);
-        const user = org === undefined ? "An organisation" : model.nameOf(org);
+        const user = org === undefined ? "An organization" : model.nameOf(org);
         const what = url === undefined ? "a resource" : resourceLabel(model, url);
         return sentence(
           "grant-used",
@@ -387,7 +387,7 @@ function describeAcl(model: LensModel, rec: Received): Sentence {
         "expire",
         "pod",
         [{ b: names }, " access ended"],
-        [`expiry applied automatically${app ? ` by ${app}` : ""}`, ...meta],
+        [app ? `${app} ended access automatically` : "Access ended automatically", ...meta],
       );
     }
     if (model.endedAsAgreed(rec.seq)) {
@@ -438,7 +438,7 @@ function describeShare(
       [vault, `readable by ${model.holderName}`, notGrant],
     );
   }
-  const meta = [`${vault}, between organisations`, notGrant];
+  const meta = [`${vault}, between organizations`, notGrant];
   for (const [org, rules] of granted) meta.push(describeRules(model, org, rules, e.pod));
   for (const [org, rules] of revoked)
     meta.push(`Removed: ${describeRules(model, org, rules, e.pod)}`);

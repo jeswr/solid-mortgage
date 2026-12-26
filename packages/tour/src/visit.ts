@@ -46,6 +46,9 @@ export function demoUnderWay(demo: string): { href: string } | undefined {
   return at === undefined || at.demo === demo ? undefined : { href: at.href };
 }
 
+/** A page within this demo can be a handoff from the current step. */
+export const continuingDemo = (demo: string): boolean => underWay()?.demo === demo;
+
 /** The step card is about to open another page. */
 export const arriveByTour = (): void => set(ARRIVING, "1");
 

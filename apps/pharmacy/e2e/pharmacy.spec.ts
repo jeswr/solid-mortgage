@@ -24,6 +24,16 @@ test("before Rosa shares anything, the pod refuses the queue's read of her medic
   );
   await expect(page.getByTestId("pharmacy-lines")).toHaveCount(0);
   await expect(page.locator('[data-tour="pharmacy-dispense"]')).toHaveCount(0);
+  // A bookmarked queue is not the first step in the patient's wallet.
+  const lens = page.locator("solid-lens");
+  await expect(lens).toBeAttached();
+  await expect(lens.locator('[data-lens="title"], [data-bar="title"]')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Rosa's data vault refused",
+  );
+  await expect(lens).toBeAttached();
+  await expect(lens.locator('[data-lens="title"], [data-bar="title"]')).toHaveCount(0);
   // The refusal is the pod's: M2 is requested, not given.
   expect([401, 403]).toContain((await readAs(page, "pharmacy", "rosa/medications/")).status);
   await expectAccessible(page, OUTSIDE_LENS);
@@ -138,6 +148,33 @@ test("steps 4 and 7 from their tour buttons, then the refusal after Rosa changes
   await expectAccessible(page, OUTSIDE_LENS);
 });
 
+test("a reload during Rosa's last refusal still ends the hospital stay", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/wallet/health/requests?tour=medication-handover&step=grants");
+  const lens = page.locator("solid-lens");
+  const earlier = lens.getByRole("button", { name: "Do them for me" });
+  await earlier.click();
+  await expect(earlier).toHaveCount(0, { timeout: 60_000 });
+  await page.getByRole("button", { name: /^Decline Corner/ }).click();
+  await page.getByRole("button", { name: /^Decline Larch/ }).click();
+  // Reload in the same task, after the choice but before its asynchronous writes can finish.
+  const last = page.getByRole("button", { name: /^Decline Alex$/ });
+  await Promise.all([
+    page.waitForEvent("load"),
+    last.evaluate((button: HTMLButtonElement) => {
+      button.click();
+      location.reload();
+    }),
+  ]);
+  await expect(page.getByTestId("med-private")).toBeVisible({ timeout: 60_000 });
+  await expect(lens).toHaveAttribute("ended", "");
+  expect((await readAs(page, "rosa", "rosa/consents/m1-expired")).status).toBe(200);
+  expect((await readAs(page, "hospital", "rosa/medications/lisinopril")).status).toBe(403);
+  for (const code of ["m2", "m3", "m4"])
+    expect((await readAs(page, "rosa", `rosa/policies/${code}`)).status, code).toBe(404);
+});
+
 // She could only approve all of them, or leave.
 test("Rosa can decline the pharmacy, the practice and her son, and approve one later", async ({
   page,
@@ -152,6 +189,16 @@ test("Rosa can decline the pharmacy, the practice and her son, and approve one l
     await page.getByRole("button", { name: who }).click();
   await expect(page.getByTestId("med-declined").getByRole("listitem")).toHaveCount(3);
   await expect(page.locator('[data-tour="wallet-med-approve"]')).toHaveCount(0);
+  const end = page.locator("solid-lens[ended]");
+  await expect(
+    end.getByText("Rosa declined all three requests", { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
+  await expect(end.getByRole("link", { name: "All demos" })).toBeVisible();
+  await expect(page.getByTestId("med-private")).toContainText("No new access");
+  await expect(page.getByTestId("med-approved")).toHaveCount(0);
+  await expect(page.locator('solid-lens [data-bar="act"]')).toHaveCount(0);
+  expect((await readAs(page, "rosa", "rosa/consents/m1-expired")).status).toBe(200);
+  expect((await readAs(page, "hospital", "rosa/medications/lisinopril")).status).toBe(403);
   for (const code of ["m2", "m3", "m4"])
     expect((await readAs(page, "rosa", `rosa/policies/${code}`)).status, code).toBe(404);
   await expectAccessible(page, OUTSIDE_LENS);
@@ -161,8 +208,11 @@ test("Rosa can decline the pharmacy, the practice and her son, and approve one l
   await page.reload();
   const declined = page.getByTestId("med-declined");
   await expect(declined.getByRole("listitem")).toHaveCount(3, { timeout: 60_000 });
+  await expect(end).toHaveAttribute("ended", "");
   await declined.getByRole("button", { name: /^Approve Larch/ }).click();
   await expect(page.getByTestId("med-approved")).toContainText("Larch Lane", { timeout: 60_000 });
+  await expect(page.getByTestId("med-private")).toHaveCount(0);
+  await expect(page.locator("solid-lens")).not.toContainText("Rosa declined all three requests");
   await expect(declined.getByRole("listitem")).toHaveCount(2);
   expect((await readAs(page, "clinic", "rosa/medications/lisinopril")).status).toBe(200);
   expect((await readAs(page, "pharmacy", "rosa/medications/lisinopril")).status).toBe(403);

@@ -59,7 +59,7 @@ test("the moving-house tour, all ten steps, with the pods read back", async ({ p
   await expect(page.getByText("Filled in from your old address")).toBeVisible();
   await checkPage(page);
   await act(page, "change");
-  await expect(page.getByText("No organisation has it yet.")).toBeVisible();
+  await expect(page.getByText("No organization has it yet.")).toBeVisible();
   await expect(page.locator('[data-tour="wallet-mh-correct-unit"]')).toHaveCount(0);
   const saved = await readAs(page, "alex", "alex/profile/address");
   expect(saved.body).toContain("Larch Lane");

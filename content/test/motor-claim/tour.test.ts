@@ -130,11 +130,12 @@ describe("what a visitor reads", () => {
       Object.values(motorClaimLens().labels),
       Object.values(motorClaimLens().grants).map((g) => [g.label, g.purpose, g.until]),
     ]);
-    expect(words).not.toMatch(/\b[PC][12]\b|CLM-1|\b403\b|at source|driver licence/i);
+    expect(words).not.toMatch(/\b[PC][12]\b|CLM-1|\b403\b|at source|driver licen[cs]e/i);
   });
 
   test("every path the tour expects in Alex's vault has a plain name", () => {
     const labels = motorClaimLens().labels;
+    expect(labels["/consents/c2-expired"]).toBe("Expiration record: Anvil, repair");
     for (const step of TOUR) {
       for (const pattern of step.expect) {
         if (!("path" in pattern) || pattern.pod !== "alex") continue;
@@ -208,7 +209,7 @@ describe("the ledger totals", () => {
     ]);
     expect(totals).toMatchObject({ claimGrants: 2, denied: 1, parties: 3, repairerThings: 2 });
     expect(totals.notSeen).toEqual([
-      "Driver's licence",
+      "Driver's license",
       "Auto policy",
       "Incident report",
       "Other driver's details",
@@ -218,7 +219,7 @@ describe("the ledger totals", () => {
 
   test("a read by the repairer outside its slice shows in what it saw", () => {
     const totals = motorClaimTotals([event("repairer", "/identity/driver-licence")]);
-    expect(totals.notSeen).not.toContain("Driver's licence");
+    expect(totals.notSeen).not.toContain("Driver's license");
     expect(totals.parties).toBe(0);
   });
 

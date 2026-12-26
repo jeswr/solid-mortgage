@@ -21,7 +21,7 @@ const STATE_WORDS: Readonly<Record<GrantOnRecord["state"], string>> = {
   revoked: "Withdrawn",
 };
 
-const AND = new Intl.ListFormat("en-GB");
+const AND = new Intl.ListFormat("en-US");
 
 export function Ledger() {
   useEffect(() => applyMeta("Access log"), []);

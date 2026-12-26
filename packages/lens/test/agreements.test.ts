@@ -298,6 +298,15 @@ suite("an empty place the owner makes for someone else's record", () => {
 });
 
 suite("dates", () => {
+  it("takes the date from the supplied calendar even when it skips days", () => {
+    const workdays = {
+      date: (day: number) => (day === 2 ? "2031-03-03" : "2031-02-28"),
+      dayOf: (iso: string) => (iso === "2031-03-03" ? 2 : 1),
+      label: (day: number) => `Workday ${day}`,
+    };
+    expect(dayText(2, workdays)).toBe("Mon, Mar 3, 2031");
+  });
+
   it("are said as dates, not as a count of days", () => {
     const calendar = {
       dayOf: (d: string) => Math.round((Date.parse(d) - Date.parse("2026-09-14")) / 86_400_000) + 1,

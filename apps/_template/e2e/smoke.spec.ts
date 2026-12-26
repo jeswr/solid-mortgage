@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 test("home renders with the trust banner, metadata and no axe violations", async ({ page }) => {
   await page.goto("./");
   await expect(page.getByRole("note", { name: "Concept demonstration notice" })).toBeVisible();
-  await expect(page.getByText("Example Organisation is a fictional organisation.")).toBeVisible();
+  await expect(page.getByText("Example Organization is a fictional organization.")).toBeVisible();
   await expect(page).toHaveTitle("App template");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#5B4B8A");

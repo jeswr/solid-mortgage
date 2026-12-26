@@ -97,7 +97,7 @@ describe("interviewPlan", () => {
       "About you",
       "The demos you saw",
       "Solid's role",
-      "For your organisation",
+      "For your organization",
       "Values",
       "Overall and what next",
     ]);

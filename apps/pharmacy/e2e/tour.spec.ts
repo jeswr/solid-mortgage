@@ -50,7 +50,7 @@ test("the medication-handover tour, all ten steps, with the pods read back", asy
   // 3. Rosa approves the pharmacy, the practice and Alex; the ward's stay grant has ended.
   await gotoStep(page, "grants", "/wallet/health/requests");
   await expect(page.locator('[data-tour="wallet-med-approve"]')).toBeEnabled({ timeout: 60_000 });
-  await expect(page.locator(".med-carer")).toContainText(/Add .* as my carer/);
+  await expect(page.locator(".med-carer")).toContainText(/Add .* as my caregiver/);
   await expect(page.locator(".med-carer")).toContainText(
     "what the pharmacy supplied and the reason for each change",
   );
@@ -137,4 +137,40 @@ test("the medication-handover tour, all ten steps, with the pods read back", asy
   await expect(metric(page, "attributed")).toContainText("recorded with a name and a reason");
   await expect(metric(page, "denied")).toHaveAttribute("data-value", "1");
   await checkPage(page);
+});
+
+test("going back to Rosa's first step preserves a refusal during catch-up", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await startTour(page);
+  await gotoStep(page, "discharge", "/hospital/discharge");
+  await act(page, "discharge");
+  await gotoStep(page, "grants", "/wallet/health/requests");
+  await page.getByRole("button", { name: /^Decline Corner/ }).click();
+  await page.goBack();
+  await page.goBack();
+  await expect(page.getByTestId("med-take-now")).toBeVisible();
+  await page.goto("/pharmacy/queue?tour=medication-handover&step=dispense");
+  await page.locator("solid-lens").getByRole("button", { name: "Do them for me" }).click();
+  await expect(page.getByTestId("med-declined")).toContainText("Corner Dispensary");
+  for (const code of ["m2", "m3", "m4"])
+    expect((await readAs(page, "rosa", `rosa/policies/${code}`)).status, code).toBe(404);
+
+  // Approving the two remaining requests still leaves the pharmacy outside.
+  await page.locator('[data-tour="wallet-med-approve"]').click();
+  const lens = page.locator("solid-lens");
+  await expect(lens).toHaveAttribute("ended", "");
+  await expect(lens).toContainText("Rosa limited who can see her list");
+  expect((await rosa(page, "policies/m2")).status).toBe(404);
+  for (const code of ["m3", "m4"]) expect((await rosa(page, `policies/${code}`)).status).toBe(200);
+
+  // Rosa can explicitly change her mind and finish the guided example.
+  await page
+    .getByTestId("med-declined")
+    .getByRole("button", { name: /^Approve Corner/ })
+    .click();
+  await expect(page.getByTestId("med-approved")).toContainText("Corner Dispensary");
+  await expect(page.getByTestId("med-declined")).toHaveCount(0);
+  await expect(lens).not.toHaveAttribute("ended", "");
+  await lens.locator('[data-lens="next"]').click();
+  await expect(page.getByTestId("line-atorvastatin")).toBeVisible();
 });

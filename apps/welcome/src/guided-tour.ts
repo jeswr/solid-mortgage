@@ -32,7 +32,7 @@ import {
 } from "@mortgage/pod-runtime";
 import { idbStore } from "@mortgage/tour";
 import { mountDemo, resetTourSession } from "@mortgage/tour/mount";
-import { DEMOS } from "./demos.ts";
+import { DEMOS, demoById } from "./demos.ts";
 import { guidedDemo } from "./demos-links.ts";
 
 const APP = "welcome" as const;
@@ -50,8 +50,7 @@ function startPods(): Promise<string> {
 
 /** The demo calendar from day 1, as the Lens and the ledger show dates. */
 async function calendar() {
-  const days = createDemoCalendar(await startPods());
-  return { dayOf: (date: string) => days.dayOf(date), label: (day: number) => days.label(day) };
+  return createDemoCalendar(await startPods());
 }
 
 /** Mount the tour's step card and the Solid Lens on this page. */
@@ -101,6 +100,23 @@ let pendingGrants: Promise<GrantOnRecord[]> | undefined;
 async function restartPods(): Promise<void> {
   await pendingGrants?.catch(() => undefined);
   await resetDemo();
+}
+
+/** A step link within the same example must keep the visitor's answers, including a refusal. */
+export async function openStep(href: string): Promise<void> {
+  const demo = guidedDemo(new URL(href).search);
+  if (demo) {
+    const saved = await idbStore().load(demo);
+    // An unguided visit can include decisions without a single completed tour step.
+    // The exception is the mortgage's empty first step, mounted on Welcome itself.
+    const first = demoById(demo)?.tour;
+    const frontDoor = first?.app === APP && saved?.stepId === first.step && !saved.done.length;
+    if (saved && !frontDoor) {
+      window.location.assign(href);
+      return;
+    }
+  }
+  await startFresh(href);
 }
 
 /** Restart the demo from its seed (fresh data), then open the tour at `href`. */

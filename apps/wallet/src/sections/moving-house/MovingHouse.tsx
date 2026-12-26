@@ -34,6 +34,7 @@ import { TOUR } from "@mortgage/content/moving-house/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
@@ -42,7 +43,7 @@ import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet } from "../../runtime.tsx";
-import { useTourStep } from "../../tour-link.ts";
+import { endOnDecision, useTourStep } from "../../tour-link.ts";
 
 const journey = () => import("@mortgage/content/moving-house/journey");
 
@@ -310,7 +311,7 @@ export function MovingAddress() {
       {state.done === "saved" && !correctable && !corrected ? (
         <div className="notice success" role="status">
           <strong>Saved once, in your data vault</strong>
-          <p>No organisation has it yet. Next, you choose who should know.</p>
+          <p>No organization has it yet. Next, you choose who should know.</p>
         </div>
       ) : null}
       {corrected ? <Reach entries={entries} title="Correction saved" /> : null}
@@ -319,8 +320,8 @@ export function MovingAddress() {
           <h2 id="mh-correct">“{current?.unit}” should not be there</h2>
           <p>
             {flagged ? "The state and the county have both flagged it. " : null}
-            {streetLine(NEW_ADDRESS)} is a house. {current?.unit} was your old flat, and everyone
-            you told has it too.
+            {streetLine(NEW_ADDRESS)} is a house. {current?.unit} was your old apartment. Everyone
+            you told has that number too.
           </p>
           <p className="mh-swap">
             <s>{streetLine(NEW_ADDRESS_AS_SAVED)}</s>
@@ -381,31 +382,45 @@ export function MovingWho() {
   const grants = usePodData(loadGrants);
   const totals = movingHouseTotals(useLog());
   const { go, state } = useRun();
-  const [chosen, setChosen] = useState<Set<Holder>>(new Set(HOLDERS));
+  const step = useTourStep();
+  const resume = useRef<(() => Promise<void>) | undefined>(undefined);
+  const [choices, setChoices] = useState<Partial<Record<Holder, boolean>>>({});
   const pending = grants.data?.filter((row) => row.state !== "active") ?? [];
-  const toggle = (holder: Holder) =>
-    setChosen((previous) => {
-      const next = new Set(previous);
-      if (next.has(holder)) next.delete(holder);
-      else next.add(holder);
-      return next;
+  const active = (grants.data?.length ?? 0) - pending.length;
+  const readers = `${active} ${active === 1 ? "organization" : "organizations"}`;
+  const chosen = ({ holder, state }: GrantRow) =>
+    choices[holder] ?? (state === "none" && !wasDeclined(codeOf(holder)));
+  const selected = pending.filter(chosen).map(({ holder }) => holder);
+  const toggle = (holder: Holder, checked: boolean) => {
+    // Rechecking a box just stages the change. Only approval can undo the previous refusal.
+    if (!checked) rememberDeclined(codeOf(holder));
+    setChoices((previous) => ({ ...previous, [holder]: checked }));
+  };
+  const decided = selected.length === 0 && pending.some((row) => row.state === "none");
+  useEffect(() => {
+    if (step !== "who" || !decided || state.running) return;
+    resume.current = endOnDecision({
+      title: active ? `Alex shared with ${readers}` : "Alex kept the address private",
+      body: "The full example uses all six readers. You can still change your choices here.",
+      links: [
+        { href: appUrl("welcome"), label: "All demos" },
+        { href: appUrl("welcome", "watch/moving-house"), label: "Watch the full move" },
+      ],
     });
-  const selected = HOLDERS.filter(
-    (holder) => chosen.has(holder) && pending.some((row) => row.holder === holder),
-  );
+  }, [step, decided, state.running, active, readers]);
   return (
     <Screen title="Who should know" page="Who should know" back={BACK}>
       <p className="muted small mh-note">
-        Each one you tick may read this record, only to “{PURPOSE_TEXT.toLowerCase()}”, until you
-        withdraw it.
+        Each organization you choose can read this record only to “{PURPOSE_TEXT.toLowerCase()}”.
+        You can end access at any time.
       </p>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
         <Loading what="who has access" />
       ) : null}
-      {grants.data !== undefined && pending.length < grants.data.length ? (
+      {active > 0 ? (
         <div className="notice success" role="status">
-          <strong>{grants.data.length - pending.length} organisations may read your address</strong>
+          <strong>{readers} may read your address</strong>
           <p>
             Each was told. Those that say “Has read it” already updated their records; the others
             read it when you open their page.
@@ -414,14 +429,14 @@ export function MovingWho() {
       ) : null}
       {grants.data !== undefined ? (
         <fieldset className="card mh-choose">
-          <legend>Organisations</legend>
+          <legend>Organizations</legend>
           {grants.data.map((row) => (
             <label key={row.holder} className="mh-choice">
               <input
                 type="checkbox"
-                checked={row.state === "active" || chosen.has(row.holder)}
+                checked={row.state === "active" || chosen(row)}
                 disabled={row.state === "active" || state.running}
-                onChange={() => toggle(row.holder)}
+                onChange={(event) => toggle(row.holder, event.currentTarget.checked)}
               />
               <HolderLine holder={row.holder} />
               {row.state === "active" ? (
@@ -431,23 +446,28 @@ export function MovingWho() {
               ) : null}
             </label>
           ))}
-          {pending.length === 0 ? null : (
+          {pending.length === 0 ? null : selected.length === 0 ? (
+            <p role="status">
+              {active
+                ? "No other organization will get access."
+                : "Only you can read your address."}
+            </p>
+          ) : (
             <button
               type="button"
               className="button primary wide"
               data-tour="wallet-mh-approve"
-              disabled={selected.length === 0 || state.running}
+              disabled={state.running}
               onClick={() =>
-                go("approved", async (world) =>
-                  (await journey()).approveWhoShouldKnow(world, selected),
-                )
+                go("approved", async (world) => {
+                  await resume.current?.();
+                  resume.current = undefined;
+                  await (await journey()).approveWhoShouldKnow(world, selected);
+                  takeBackDeclined(selected.map(codeOf));
+                })
               }
             >
-              {state.running
-                ? "Approving…"
-                : selected.length === 0
-                  ? "Tick an organisation first"
-                  : `Approve ${selected.length}`}
+              {state.running ? "Approving…" : `Approve ${selected.length}`}
             </button>
           )}
         </fieldset>
@@ -488,7 +508,7 @@ function useLog(): LensEntry[] {
 function Totals({ totals }: { totals: MovingHouseTotals }) {
   const items: [string, number, string][] = [
     ["records", totals.records, totals.records === 1 ? "record" : "records"],
-    ["organisations", totals.organisations, "organisations"],
+    ["organisations", totals.organisations, "organizations"],
     ["reads", totals.reads, "reads of your address"],
     ["denied", totals.denied, totals.denied === 1 ? "refused read" : "refused reads"],
   ];
@@ -567,7 +587,7 @@ export function MovingSharing() {
       ) : null}
       {grants.data !== undefined && shown.length === 0 ? (
         <Empty>
-          No organisation can read your address yet.{" "}
+          No organization can read your address yet.{" "}
           <Link href="/moving/who">Choose who should know</Link>
         </Empty>
       ) : null}
@@ -596,6 +616,7 @@ export function MovingSharing() {
                   onClick={() =>
                     go(row.holder, async (world) => {
                       await (await journey()).approveWhoShouldKnow(world, [row.holder]);
+                      takeBackDeclined([codeOf(row.holder)]);
                     })
                   }
                 >
@@ -610,9 +631,10 @@ export function MovingSharing() {
                 data-tour={row.holder === "bank" ? "wallet-mh-revoke-bank" : undefined}
                 disabled={state.running}
                 onClick={() =>
-                  go(row.holder, async (world) =>
-                    (await journey()).withdrawAddressGrant(world, row.holder),
-                  )
+                  go(row.holder, async (world) => {
+                    await (await journey()).withdrawAddressGrant(world, row.holder);
+                    rememberDeclined(codeOf(row.holder));
+                  })
                 }
               >
                 Withdraw {fullName(row.holder)}

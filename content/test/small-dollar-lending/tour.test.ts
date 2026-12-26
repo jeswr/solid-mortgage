@@ -48,6 +48,13 @@ const narration = readFileSync(
 );
 
 describe("the small-dollar lending tour", () => {
+  test("Maya's bank volunteers the record while enforcement of the US rule is barred", () => {
+    const rule = TOUR.find((step) => step.id === "cash-flow")?.realWorld?.rule;
+    expect(rule).toMatch(/Alder Bank (chooses|agrees|offers)/);
+    expect(rule).toMatch(/court.*CFPB.*enforc.*1033/i);
+    expect(rule).not.toMatch(/right to .*account data|\b20\d{2}\b/i);
+  });
+
   test("passes the tour engine's own validator (shape, editorial limits)", () => {
     expect(validateTour([...TOUR])).toHaveLength(12);
   });

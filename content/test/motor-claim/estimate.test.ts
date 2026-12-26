@@ -27,15 +27,24 @@ describe("the repair estimate", () => {
     const groups = groupLines(estimateLines());
     expect(groups.map((g) => [g.group, g.subtotalUsd])).toEqual([
       ["Parts", 718.9],
-      ["Labour", 727],
+      ["Labor", 727],
       ["Paint", 205.8],
       ["Tax", 64.73],
     ]);
     expect(total(estimateLines())).toBe(1716.43);
   });
 
+  test("an estimate saved with the previous labor heading still checks out", () => {
+    const saved = estimateLines().map((line) => ({
+      ...line,
+      name: line.name.replace(/^Labor: /, "Labour: "),
+    }));
+    expect(groupLines(saved)).toEqual(groupLines(estimateLines()));
+    expect(failed(estimate(saved))).toEqual([]);
+  });
+
   test("each labour line's hours are the sum of the hours per item in its brackets", () => {
-    const labour = estimateLines().filter((line) => line.name.startsWith("Labour: "));
+    const labour = estimateLines().filter((line) => line.name.startsWith("Labor: "));
     expect(labour).toHaveLength(3);
     for (const line of labour) {
       const { detail, text } = splitDetail(line.name);
@@ -62,11 +71,11 @@ describe("the repair estimate", () => {
     ]);
     const edit = (from: RegExp, name: string, amountUsd: number) =>
       estimateLines().map((line) => (from.test(line.name) ? { amountUsd, name } : line));
-    expect(failed(estimate(edit(/Body/, "Labour: Body, 5.6 h at $80.00", 448)))).toEqual([
+    expect(failed(estimate(edit(/Body/, "Labor: Body, 5.6 h at $80.00", 448)))).toEqual([
       "No rate is above the rates agreed with Anvil",
     ]);
-    expect(failed(estimate(edit(/Body/, "Labour: Body, 5.6 h at $64.00", 400)))).toEqual([
-      "Hours times rate is right on every labour and paint line",
+    expect(failed(estimate(edit(/Body/, "Labor: Body, 5.6 h at $64.00", 400)))).toEqual([
+      "Hours times rate is right on every labor and paint line",
     ]);
     expect(
       failed(estimate(edit(/materials, /, "Paint: Paint materials, 6.0 h at $42.00", 252))),

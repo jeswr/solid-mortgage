@@ -12,7 +12,7 @@ describe("Quillon before the pods connect", () => {
   it("renders the trust banner with the consumer persona on the consumer pages", () => {
     const { container } = render(<App hook={at("/summary")} />);
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Quillon Credit Bureau is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Quillon Credit Bureau is a fictional organization\./)).toBeTruthy();
     expect(container.querySelector("[data-demo-signed-in]")?.textContent).toMatch(/Alex Rivera/);
   });
 

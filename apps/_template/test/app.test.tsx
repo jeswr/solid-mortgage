@@ -12,7 +12,7 @@ describe("template app", () => {
   it("renders the trust banner and the fictional-organisation line", () => {
     render(<App hook={at("/")} />);
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Example Organisation is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Example Organization is a fictional organization\./)).toBeTruthy();
   });
 
   it("exposes a data-tour target that does something", () => {

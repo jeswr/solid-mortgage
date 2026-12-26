@@ -1,4 +1,4 @@
 [
-  { "says": "Nine organisations were given access.", "metric": "grants.total", "value": 9 },
+  { "says": "Nine organizations were given access.", "metric": "grants.total", "value": 9 },
   { "says": "Alex uploaded no documents.", "metric": "uploads", "value": 0 }
 ]

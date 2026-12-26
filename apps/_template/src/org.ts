@@ -11,9 +11,9 @@ import type { OrgRecord } from "@mortgage/demo-kit/registry";
  */
 export const org: OrgRecord = {
   actsAs: "county",
-  organisation: "Example Organisation",
+  organisation: "Example Organization",
   persona: { name: "Sample Persona", role: "example role" },
-  role: "Template for organisation apps",
+  role: "Template for organization apps",
   short: "Example",
   slug: "county",
   themeColor: "#5B4B8A",

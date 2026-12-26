@@ -20,13 +20,13 @@ This time the claim file stays with Alex, in a personal data vault built on Soli
 
 [do: step report]
 [do: act]
-The insurer asks to see that file, the driver's licence and the policy. Alex says yes, and the claim's open.
+The insurer asks to see that file, the driver's license and the policy. Alex says yes, and the claim's open.
 
 [do: step claims-desk]
 Nadia picks it up the next morning.
 
 [do: act]
-She can tell the licence is genuine without calling anyone, because the state signed it. The car's covered, so her damage report goes into Alex's file.
+She can tell the license is genuine without calling anyone, because the state signed it. The car's covered, so her damage report goes into Alex's file.
 
 ## The body shop {#repairer}
 
@@ -39,7 +39,7 @@ She's referred the car to Anvil, a body shop. Alex lets Anvil see the damage rep
 That's enough for Sam to price the repair, and the estimate goes into the same file.
 
 [do: step not-shared]
-Anvil hasn't seen Alex's licence, or the other driver's phone number. It doesn't need them to fix a bumper.
+Anvil hasn't seen Alex's license, or the other driver's phone number. It doesn't need them to fix a bumper.
 
 ## The estimate {#estimate}
 

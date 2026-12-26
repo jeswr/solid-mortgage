@@ -107,8 +107,15 @@ managing member. Owners: Jordan 42%, Priya 28%, Marcus 18%, Dana 12%. Design of 
 
 - **Pod:** `northwind:` (an organisation's pod, operated by Jordan). `credentials/` holds company identity, signing
   authority and ownership, all signed by Halyard, the business register.
-- **Assumption to state:** customers usually certify their own owners to each bank. A register that signs them is this
-  demo's assumption.
+- **Ownership checks.** Halyard signing an ownership record is a demo assumption. For Northwind's first account at
+  a bank, the person opening it certifies the beneficial ownership details to the best of their knowledge. The
+  bank verifies the identities of each owner at 25% or more and one control person. The demo leaves the certification
+  and personal identity checks open. See [31 CFR 1010.230(b), (d)](https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1010/subpart-B/section-1010.230).
+- [FinCEN order FIN-2026-R001](https://www.fincen.gov/system/files/2026-02/FinCEN-Order-CCDExceptiveRelief.pdf)
+  allows a bank to forgo routine repetition on later accounts. Facts casting reasonable doubt on the information or
+  the bank's risk-based procedures can trigger another check. Dana's purchase creates a new beneficial owner whose
+  details need certification and verification. See [FinCEN FAQs B.1 and B.19](https://www.fincen.gov/resources/statutes-and-regulations/cdd-rule-faqs).
+  The [November 2026 proposal](https://www.fincen.gov/system/files/2026-11/CDD-Fact-Sheet.pdf) is still a proposal.
 - **Standards shown:** LEI (ISO 17442) with illustrative, never-issued identifiers; FIBO Business Entities
   (LegalEntities, OwnershipAndControl); the FinCEN customer due diligence rule (31 CFR 1010.230) as the test being
   run; VC 2.0; Bitstring Status List; a zero-knowledge threshold proof.
@@ -194,7 +201,8 @@ fictional and labelled "not clinical guidance". The demo is an idealised future:
 
 ## 6. Small business loan
 
-Northwind Logistics, whose identity and ownership the register signed in demo 3 (the sale included), asks Brackenridge Bank for a $150,000 loan for two refrigerated trucks.
+Northwind Logistics asks Brackenridge Bank for a $150,000 loan for two refrigerated trucks. This demo starts
+with fresh records, including the register's signed identity and ownership records after the sale.
 
 - **Pod:** `northwind:`. New: `finance/cash-flow` (twelve months of account activity, kept current by the bank), the tax
   clearance, `loans/brackenridge/`.
@@ -215,12 +223,19 @@ Northwind Logistics, whose identity and ownership the register signed in demo 3 
 | 4 | `assessment` | business-lender | Tomas reads the four records; three signatures checked | – | Read from the vault: nothing exported, nothing retyped |
 | 5 | `decision` | business-lender | Approves; writes decision, terms and notice | – | The decision and its reasons, written back to the borrower |
 | 6 | `monitoring` | wallet | Jordan approves the quarterly check | S3: read cash flow until repaid, by agreement once a quarter | Access for one purpose, while the loan is open |
-| 7 | `quarter` | business-lender | Three months on, both conditions are met | S2 ends as the page opens | The covenant test is a read, not a certificate |
+| 7 | `quarter` | business-lender | Three months on, both conditions are met | S2 ends as the page opens | The lender checks coverage and balance from the bank record |
 | 8 | `revoke` | wallet | Two years later, repaid early; the lender's next read is refused | S3 withdrawn | Repaid, withdrawn, refused |
 | 9 | `ledger` | wallet | Who put data in, who read it, what came back | – | Two issuers, one lender, one decision written back |
 
 - **Revoke moment:** step 8. The lender keeps its own credit file.
 - **Frequency is a term of the agreement, not a lock:** the vault logs every read, so an extra one would show.
+- **Two separate documents.** The beneficial ownership certification described in section 3 is outside this
+  credit assessment. The quarterly compliance certificate reports how the company meets financial conditions.
+  See [a public loan agreement, §5.2.1.5 and Exhibit G](https://www.sec.gov/Archives/edgar/data/889936/000088993605000046/exh10_1.pdf#page=25)
+  for one example. Reporting intervals, alternative evidence and consequences of late delivery depend on the
+  agreement. Only the fictional loan here offers a choice between a cash flow read and a signed report each
+  quarter. Declining or withdrawing the quarterly permission is allowed. Application access can continue until
+  the separate 30-day grant expires.
 
 ## 7. Motor claim
 

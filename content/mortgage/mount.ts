@@ -45,6 +45,7 @@ export interface MortgageLensOptions {
   drawers: { path: string; label: string }[];
   labels: Record<string, string>;
   grants: Record<string, GrantName>;
+  fullPhoneStory: true;
   recordDrawers: string[];
   revokeCaveat: string;
   grantsHref: string;
@@ -71,6 +72,7 @@ export function mortgageLens(): MortgageLensOptions {
   return {
     drawers: MORTGAGE_DRAWERS.map((drawer) => ({ ...drawer })),
     grants,
+    fullPhoneStory: true,
     labels: { ...MORTGAGE_LABELS },
     // Access requests, agreements and consent records are bookkeeping, not documents. So is the
     // optional autopay mandate for Marigold (banking/payment-mandate): an instruction

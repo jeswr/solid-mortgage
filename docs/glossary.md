@@ -84,7 +84,7 @@ Source keys (`[R…]` repo, `[E…]` external) resolve in the source list at the
 
 ### 2.2 Parties and roles
 
-**US bank participation and Section 1033.** Alder Bank chooses to sign Alex’s asset summary. A request alone creates no duty to supply it. The 2024 Personal Financial Data Rights Rule remains on the books. On October 29, 2025, the federal court in the Eastern District of Kentucky barred the CFPB from enforcing it while the Bureau reconsiders it. As of December 22, 2026, the proposed rewrite was still unpublished. Read the definitions below as terminology from that text. Recheck the status before presenting. [E8-status]
+**US bank participation and Section 1033.** Alder Bank chooses to sign Alex’s asset summary. A request alone creates no duty to supply it. The 2024 Personal Financial Data Rights Rule remains on the books. On October 29, 2025, the federal court in the Eastern District of Kentucky barred the CFPB from enforcing it while the Bureau reconsiders it. As of December 22, 2026, the proposed rewrite was still unpublished. Read the definitions below as terminology from that text. The other [banking examples](research/small-dollar-lending-sources.md#data-rails--verification) also assume a participating bank. Recheck the status before presenting. [E8-status]
 
 | Preferred term | Definition | Use instead of | Source |
 |---|---|---|---|
@@ -138,7 +138,7 @@ Source keys (`[R…]` repo, `[E…]` external) resolve in the source list at the
 |---|---|---|---|
 | **consumer-permissioned data** | Data that a third party obtains because the consumer authorised it. This is the term Freddie Mac uses for AIM. | "Borrowers own their data", "borrower-owned data", "trust inversion" | [R-org] row 2; [E10] |
 | **authorization** (by the consumer) | Permission for a third party to access specified data for a stated purpose. The 2024 text describes an authorization disclosure. It does not set the rules of the demo. See [E8-status]. | "consent per source" (acceptable in the assistant UI), "scoped pod access" | [E8] §1033.401, §1033.411 |
-| **grant access** / **access permission** | The borrower allows a named organisation to read named items in the pod. | "grant" (bare noun), "access grant", "scoped write grant", "access rules" (in borrower-facing copy) | [E14] WAC |
+| **grant access** / **access permission** | The borrower allows a named organization to read named items in the pod. | "grant" (bare noun), "access grant", "scoped write grant", "access rules" (in borrower-facing copy) | [E14] WAC |
 | **revoke access** | The borrower withdraws a permission. In the mortgage this blocks new reads through that permission. The 2024 text separately describes how to end collection. See [E8-status]. | "Take the lender's access away", "withdrawn organisation" | [E8] §1033.421(h) |
 | **re-authorization** | Fresh consumer permission for continued collection. The 2024 text describes a one-year limit without renewal. Do not apply that limit to the demo. See [E8-status]. | "the grant they already gave" (when the meaning is continuing authority) | [E8] §1033.421(b) |
 | **purpose** (purpose limitation) | The stated reason data may be used, for example "mortgage underwriting". | "for the lender" | [E15]; [R-vocab] §3.4 (`dpv:Purpose`) |

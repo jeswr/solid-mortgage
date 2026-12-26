@@ -90,7 +90,7 @@ export const FIRST_HEARD: Readonly<Record<Holder, { how: string; day?: number }>
   insurer: { how: "Car policy application" },
   payroll: { how: "Employee details form" },
   servicer: { day: MORTGAGE_DAY.application, how: "Loan application" },
-  state: { how: "Licence application" },
+  state: { how: "License application" },
 });
 
 /** Before the story: every organisation's own record of the old address, from its own paperwork. */

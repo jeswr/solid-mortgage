@@ -130,7 +130,7 @@ export async function bureauAnswers(
   if (lender === undefined) throw new InquiryRefused("the inquiry is from no lender Quillon knows");
   const authorisation = mayaUrl(world, AUTHORISATIONS[AUTHORISATION_OF[lender]]);
   if (![...message.objectIris].includes(authorisation)) {
-    throw new InquiryRefused("the inquiry cites no authorisation");
+    throw new InquiryRefused("the inquiry cites no authorization");
   }
   const fetcher = world.fetchAs("bureau");
   const receipt = new ConsentReceipt(
@@ -144,7 +144,7 @@ export async function bureauAnswers(
     receipt.dataControllerIri !== webid(world, lender) ||
     receipt.dataSubjectIri !== webid(world, MAYA)
   ) {
-    throw new InquiryRefused("the authorisation does not cover this inquiry");
+    throw new InquiryRefused("the authorization does not cover this inquiry");
   }
   const report = await putResource(
     fetcher,
@@ -176,7 +176,7 @@ export async function bureauAnswers(
     inReplyTo: messageUrl,
     kind: MORT.MessageKind_ScoreDelivery,
     objects: [report],
-    summary: `Credit score for loan ${LOAN.loanNumber}, released to the lender Maya authorised`,
+    summary: `Credit score for loan ${LOAN.loanNumber}, released to the lender Maya authorized`,
     time,
     to: lender,
   });
@@ -204,7 +204,7 @@ export async function inquireScore(
         from: lender,
         kind: MORT.MessageKind_ScoreInquiry,
         objects: [authorisation],
-        summary: `Credit score request for loan ${LOAN.loanNumber}, with Maya's authorisation`,
+        summary: `Credit score request for loan ${LOAN.loanNumber}, with Maya's authorization`,
         time: times[0],
         to: "bureau",
       }));

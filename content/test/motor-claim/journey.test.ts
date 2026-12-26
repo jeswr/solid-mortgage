@@ -177,7 +177,7 @@ describe("motor claim, step by step", () => {
       review = await checkClaim(h.world());
     });
     expect(review?.checks.map((c) => [c.label, c.verified])).toEqual([
-      ["Driver's licence", true],
+      ["Driver's license", true],
       ["Auto policy", true],
     ]);
     expect(review?.photos).toHaveLength(2);
@@ -271,7 +271,7 @@ describe("motor claim, step by step", () => {
     const totals = motorClaimTotals(h.log);
     expect(totals.repairerThings).toBe(2);
     expect(totals.notSeen).toEqual([
-      "Driver's licence",
+      "Driver's license",
       "Auto policy",
       "Incident report",
       "Other driver's details",
@@ -385,7 +385,7 @@ describe("motor claim, step by step", () => {
     expect(rows.Photos?.repairer).toEqual({ read: true, refused: true, wrote: false });
     expect(rows["Repair estimate"]?.repairer).toEqual({ read: false, refused: false, wrote: true });
     expect(rows["Settlement letter"]?.insurer.wrote).toBe(true);
-    for (const label of ["Driver's licence", "Auto policy", "Incident report"]) {
+    for (const label of ["Driver's license", "Auto policy", "Incident report"]) {
       expect(rows[label]?.insurer.read, label).toBe(true);
       expect(rows[label]?.repairer, label).toEqual({ read: false, refused: false, wrote: false });
     }

@@ -181,9 +181,19 @@ test("declined and then approved, the quarterly read names its grant in the exam
   await expect(page.getByText(/prepares no certificate/)).toHaveCount(0);
 
   await openStep(page, "monitoring");
+  // Coming back is not permission for a new request. Northwind must ask to reconsider.
+  await expect(page.getByTestId("wallet-declined")).toBeVisible();
+  await expect(request).toHaveCount(0);
+  await expect(page.locator("solid-lens")).toHaveAttribute("ended", "");
+  await page.getByRole("button", { name: "Let it ask again" }).click();
+  await expect(request).toBeVisible();
+  await expect(page.locator("solid-lens")).not.toHaveAttribute("ended", "");
   await actStep(page, "monitoring");
   await openStep(page, "quarter");
   await expect(page.getByText(/prepares no certificate/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/prepares no certificate/)).toContainText(
+    "prepares no certificate for this quarterly check",
+  );
   await actStep(page, "quarter");
   await openStep(page, "revoke");
   await actStep(page, "revoke");

@@ -30,13 +30,16 @@ export function guidedDemo(search: string): string | undefined {
 /**
  * Click handler for a "Try it yourself" link: the guided tour starts with fresh data
  * (design.md §e), so the demo restarts from its seed before the link is followed. A modified
- * click (new tab, new window) follows the plain link. If the restart fails, the link is
- * followed anyway: the tour still runs on the data the pods have.
+ * click (new tab, new window) follows the plain link. A failed restart stays here so nobody
+ * begins a new example with records from a previous one.
  */
 export function startTourFresh(event: MouseEvent<HTMLAnchorElement>): void {
-  if (event.defaultPrevented || event.button !== 0) return;
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   restartInto(event);
+}
+
+/** A question can take someone back into the example they were already exploring. */
+export function seeTourStep(event: MouseEvent<HTMLAnchorElement>): void {
+  restartInto(event, "step");
 }
 
 /**
@@ -45,23 +48,29 @@ export function startTourFresh(event: MouseEvent<HTMLAnchorElement>): void {
  * them into the wallet with the tour still on the step they left.
  */
 export function startFromFrontDoor(event: MouseEvent<HTMLAnchorElement>): void {
-  if (event.defaultPrevented || event.button !== 0) return;
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const at = window.__demo?.state()?.step;
   if (at === undefined || at === "welcome") return;
   restartInto(event);
 }
 
-function restartInto(event: MouseEvent<HTMLAnchorElement>): void {
+function restartInto(event: MouseEvent<HTMLAnchorElement>, mode: "fresh" | "step" = "fresh"): void {
+  if (event.defaultPrevented || event.button !== 0) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   const link = event.currentTarget;
   if (link.getAttribute("aria-busy") === "true") return;
+  if (link.nextElementSibling?.hasAttribute("data-restart-error")) link.nextElementSibling.remove();
   link.setAttribute("aria-busy", "true");
   const href = link.href;
   import("./guided-tour.ts")
-    .then((tour) => tour.startFresh(href))
+    .then((tour) => (mode === "step" ? tour.openStep(href) : tour.startFresh(href)))
     .catch((error: unknown) => {
       console.error("welcome: could not restart the demo before the tour", error);
-      window.location.assign(href);
+      link.removeAttribute("aria-busy");
+      const message = document.createElement("span");
+      message.setAttribute("role", "alert");
+      message.setAttribute("data-restart-error", "");
+      message.textContent = "We couldn’t load fresh records. Try again or reload this page.";
+      link.after(message);
     });
 }

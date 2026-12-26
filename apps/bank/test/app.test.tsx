@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { ACCOUNT_OPENED } from "@mortgage/content/small-business-loan/facts";
 import { cashFlowScore } from "@mortgage/content/small-dollar-lending/account";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -13,13 +14,29 @@ describe("Alder Bank before the pods connect", () => {
   it("renders the trust banner and the fictional-organisation line", () => {
     render(<App hook={at("/")} />);
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Alder Bank is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Alder Bank is a fictional organization\./)).toBeTruthy();
   });
 
   it("keeps Send disabled until the pods are there", () => {
     const { container } = render(<App hook={at("/share")} />);
     const button = container.querySelector<HTMLButtonElement>('[data-tour="bank-send"]');
     expect(button?.disabled).toBe(true);
+  });
+
+  it("names both checks still needed before Northwind's account opens", async () => {
+    const { container } = render(<App hook={at("/kyb")} />);
+    await screen.findByRole("heading", { name: "Business onboarding" });
+    const steps = container.querySelector(".kyb-steps")?.textContent;
+    expect(steps).toMatch(/Northwind certifies the ownership details/);
+    expect(steps).toMatch(/verify .*identit/i);
+  });
+
+  it("gives the loan its own starting records and states the account year once", async () => {
+    const { container } = render(<App hook={at("/business")} />);
+    const note = await screen.findByTestId("bank-separate-story");
+    expect(container.textContent?.split(ACCOUNT_OPENED)).toHaveLength(2);
+    expect(note.textContent).toContain("fresh records");
+    expect(note.textContent).toContain(`since ${ACCOUNT_OPENED}`);
   });
 
   it("keeps the banner on a not-found route", () => {
@@ -30,6 +47,13 @@ describe("Alder Bank before the pods connect", () => {
 });
 
 describe("who the bank shows as signed in", () => {
+  it("gives the purpose of Alex's address without inventing an account date", async () => {
+    const { container } = render(<App hook={at("/moving/address")} />);
+    await screen.findByRole("heading", { name: "Address on file" });
+    expect(container.textContent).not.toMatch(/customer since \d{4}/i);
+    expect(screen.getByText("Alex Rivera · Statements and cards")).toBeTruthy();
+  });
+
   const signedIn = (container: HTMLElement) =>
     container.querySelector("[data-demo-signed-in]")?.textContent ?? "";
 

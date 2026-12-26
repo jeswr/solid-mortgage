@@ -34,7 +34,7 @@ test.describe("every route", () => {
       await page.goto(route);
       await expect(page.getByRole("note", { name: "Concept demonstration notice" })).toBeVisible();
       await expect(
-        page.getByText("Every organisation in these demos is a fictional organisation."),
+        page.getByText("Every organization in these demos is a fictional organization."),
       ).toBeVisible();
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
         "content",
@@ -42,7 +42,7 @@ test.describe("every route", () => {
       );
       await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#13212E");
       await expect(page.getByRole("contentinfo")).toContainText(
-        "All organisations and people are fictional.",
+        "All organizations and people are fictional.",
       );
       await expectAccessible(page, WCAG_21);
     });
@@ -80,7 +80,7 @@ test("home: title, order, demos, launcher and join-in links", async ({ page }) =
     "/welcome/?tour=mortgage&step=welcome",
   );
 
-  const tiles = page.getByRole("list", { name: "Organisation apps" }).getByRole("link");
+  const tiles = page.getByRole("list", { name: "Organization apps" }).getByRole("link");
   // One tile per organisation app in the registry.
   await expect(tiles).toHaveCount(ORG_SLUGS.length);
 
@@ -424,6 +424,60 @@ test("the finder starts a role's first demo at its first step", async ({ page })
     .first()
     .click();
   await page.waitForURL(/\/wallet\/claim\?tour=motor-claim&step=new-claim$/, { timeout: 120_000 });
+});
+
+test("a Questions link into a different demo starts with that demo's records", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("./");
+  await page
+    .locator("#demo-small-business-loan")
+    .getByRole("link", { name: /^Try it yourself/ })
+    .click();
+  await page.locator('[data-tour="bank-business-publish-cash-flow"]').click();
+  await expect(page.getByTestId("bank-s1-state")).toContainText("active", { timeout: 60_000 });
+  const cashFlow = () => podRequest(page, "northwind", "northwind/finance/cash-flow");
+  expect((await cashFlow()).status).toBe(200);
+  await page.goto("./questions");
+  await page.getByRole("link", { name: /each due diligence duty/ }).click();
+  await page.waitForURL(/\/bank\/kyb\/examiner\?tour=business-kyb&step=examiner/);
+  await expect(page.locator("solid-lens")).toBeAttached({ timeout: 60_000 });
+  // The application belongs to a different Northwind story, after the sale.
+  expect((await cashFlow()).status).toBe(404);
+});
+
+test("a question in the same demo keeps the answer the visitor gave", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./watch/medication-handover");
+  await page.getByRole("link", { name: /Rosa's approvals/ }).click();
+  const lens = page.locator("solid-lens");
+  const earlier = lens.getByRole("button", { name: "Do them for me" });
+  await earlier.click();
+  await expect(earlier).toHaveCount(0, { timeout: 60_000 });
+  await page.getByRole("button", { name: /^Decline Corner/ }).click();
+  await expect(page.getByTestId("med-declined")).toContainText("Corner Dispensary");
+  await page.goto("./watch/medication-handover");
+  await page.getByRole("link", { name: /the pharmacist's check/ }).click();
+  await earlier.click();
+  await expect(page.getByTestId("med-declined")).toContainText("Corner Dispensary", {
+    timeout: 60_000,
+  });
+  expect((await podRequest(page, "rosa", "rosa/policies/m2")).status).toBe(404);
+});
+
+test("a question keeps a refusal made without a tour", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/wallet/health/requests");
+  await page.getByRole("button", { name: /^Decline Corner/ }).click();
+  await expect(page.getByTestId("med-declined")).toContainText("Corner Dispensary");
+  await page.goto("./watch/medication-handover");
+  await page.getByRole("link", { name: /the pharmacist's check/ }).click();
+  const earlier = page.locator("solid-lens").getByRole("button", { name: "Do them for me" });
+  await earlier.click();
+  await expect(earlier).toHaveCount(0, { timeout: 60_000 });
+  expect((await podRequest(page, "rosa", "rosa/policies/m2")).status).toBe(404);
+  await expect(page.getByTestId("med-declined")).toContainText("Corner Dispensary");
 });
 
 test("the self-hosted font loads from the app's own origin", async ({ page }) => {

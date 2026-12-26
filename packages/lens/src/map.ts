@@ -130,7 +130,7 @@ export class LensMap {
         class: "map",
         viewBox: `0 0 ${W} 300`,
         role: "group",
-        "aria-label": `Map of ${model.holderName}'s data vault and the organisations that reached it. The Grants tab holds the same information as a table.`,
+        "aria-label": `Map of ${model.holderName}'s data vault and the organizations that reached it. The Grants tab holds the same information as a table.`,
         "data-dimmed": "false",
         "data-travels": "0",
       },
@@ -544,7 +544,7 @@ export class LensMap {
         await this.travel([start, from], "proof", dur, reduced);
       } else if (kind === "org-to-org") {
         const peer = this.model.peerOf(e);
-        this.opts.onCaption("between organisations, not through the data vault", "org-to-org");
+        this.opts.onCaption("between organizations, not through the data vault", "org-to-org");
         if (peer !== undefined) await this.arc(from, this.nodePoint(peer), false, reduced);
         else await this.flash(this.model.speaker(e), reduced);
       } else if (kind === "no-solid") {

@@ -3,7 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organization in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1). Cotality is not an EDMA member — this is an
 external approach (org-map).*
 
@@ -18,13 +18,13 @@ requires the borrower's copy promptly on completion or 3 business days before co
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Plumbline Valuation (`apps/appraisal`, [`/appraisal/`](https://solid-mortgage.vercel.app/appraisal/)). Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
+> **Current demo (static rebuild, decision 0017):** this role is played by Plumbline Valuation (`apps/appraisal`, [`/appraisal/`](https://solid-mortgage.vercel.app/appraisal/)). Every organization in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
 Plumbline is ordered by the lender's processor (step 12) and asks the borrower for two records
 only, the property and the purchase contract. At step 13 the appraiser reads both in the field
 app and signs the report as a credential. It goes to the lender, who gives the borrower a copy,
 and Plumbline's access ends with delivery. A read outside its two records is refused on
-screen. The report's figures are illustrative; the UAD form itself is not modelled.
+screen. The report's figures are illustrative; the UAD form itself is not modeled.
 
 ![Plumbline Valuation, step 13](img/cotality-appraisal.png)
 
@@ -39,7 +39,7 @@ durable copy the moment it exists, *supporting* the creditor's Reg B delivery ob
 credential's) — and put CLIP forward as the property
 identifier the CoP's bindings resolve to — the role-map's identifier pitch, "make your
 identifier the default in every conformant pod" (role-map sheet, R5), applied to property
-rather than organisations.
+rather than organizations.
 
 ## What building it for real entails
 
@@ -56,7 +56,7 @@ rather than organisations.
 
 For a data-and-analytics business approaching EDMA from outside, CDMC-anchored conformance is
 the introduction: property-data custody and issuance assessed against the framework EDMA's 371
-member organisations already use (role-map sheet, read-me) — and a seat at the table where the
+member organizations already use (role-map sheet, read-me) — and a seat at the table where the
 sector's property-identifier binding gets decided.
 
 ## The ask + next step

@@ -20,7 +20,7 @@ import {
 import { TOUR } from "@mortgage/content/small-business-loan/tour";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
+import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import { type ComplianceItem, defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
@@ -189,35 +189,38 @@ export function LoanHome() {
 /** What Brackenridge does when Northwind says no. */
 const WITHOUT: Record<"S2" | "S3", string> = {
   S2: "It asks for bank statements and documents instead, or does not lend.",
-  S3: "Under the loan agreement, Northwind sends a signed compliance certificate each quarter instead.",
+  S3: "Under this loan agreement, Northwind sends a signed compliance certificate each quarter instead.",
 };
 
 /** Steps 3 and 6: Brackenridge's requests (`loan/requests`). */
 export function LoanRequests() {
-  // Told no on this page: Brackenridge does not ask again by itself.
-  const declined = useRef(new Set<LoanGrantCode>());
+  // A fresh page must remember earlier answers before it asks either bank for a request.
+  const declined = useRef(new Set((["S2", "S3"] as const).filter(wasDeclined)));
   const { data, error } = usePodData((world) =>
     single("requests", async () => (await journey()).requestsWaiting(world, declined.current)),
   );
   const { go, state } = useRun<{ code: "S2" | "S3"; answer: "approved" | "declined" | "again" }>();
   const done = state.done;
   // The one just answered goes at once, not when the pods have been read again.
-  const pending = data?.pending.filter((code) => done?.answer === "again" || code !== done?.code);
+  const pending = data?.pending.filter(
+    (code) => !declined.current.has(code) && (done?.answer === "again" || code !== done?.code),
+  );
   const decided = data?.rows.filter((row) => row.record !== undefined) ?? [];
   const answer = (code: "S2" | "S3", kind: "approved" | "declined" | "again") =>
     go(async (world) => {
-      if (kind !== "declined") takeBackDeclined([code]);
       if (kind === "declined") {
         declined.current.add(code);
         rememberDeclined(code);
         const { declineLoanRequest } = await import("@mortgage/content/small-business-loan/grants");
         await declineLoanRequest(world, code);
       } else if (kind === "again") {
+        // This reopens the question. Only a successful approval lifts the catch-up block.
         declined.current.delete(code);
       } else {
         const steps = await journey();
         if (code === "S2") await steps.approveApplication(world);
         else await steps.approveMonitoring(world);
+        takeBackDeclined([code]);
       }
       return { answer: kind, code };
     });
@@ -229,7 +232,9 @@ export function LoanRequests() {
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="Northwind's inbox" /> : null}
-      {pending?.length === 0 ? <Empty>No request is waiting.</Empty> : null}
+      {pending?.length === 0 && !declined.current.size ? (
+        <Empty>No request is waiting.</Empty>
+      ) : null}
       <ul className="sbl-list">
         {pending?.map((code) => {
           const spec = LOAN_GRANTS[code];
@@ -275,7 +280,7 @@ export function LoanRequests() {
                 {code === "S3" ? (
                   <div className="field">
                     <dt>If you say no</dt>
-                    <dd>You send a signed compliance certificate each quarter instead.</dd>
+                    <dd>{WITHOUT.S3}</dd>
                   </div>
                 ) : null}
               </dl>
@@ -290,15 +295,21 @@ export function LoanRequests() {
         })}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {done?.answer === "declined" ? (
+      {[...declined.current].map((code) => (
         <Declined
+          key={code}
           busy={state.running}
+          inboxReady={data !== undefined}
+          demo="small-business-loan"
+          step={code === "S2" ? "apply" : "monitoring"}
           name={ORGS["business-lender"].organisation}
-          onAskAgain={() => answer(done.code, "again")}
+          onAskAgain={() => answer(code, "again")}
         >
-          {WITHOUT[done.code]}
+          {code === "S3"
+            ? `The 30-day application permission is unchanged. ${WITHOUT.S3}`
+            : WITHOUT.S2}
         </Declined>
-      ) : null}
+      ))}
       {done?.answer === "approved" ? (
         <div className="notice success" role="status" data-testid="wallet-loan-approved">
           <strong>
@@ -388,9 +399,7 @@ export function LoanSharing() {
             </dl>
             {code === "S3" && record?.state === "active" && !repaid ? (
               <p className="small" data-testid="wallet-loan-open">
-                <strong>The loan is still open.</strong> You can withdraw at any time. The loan
-                agreement then has Northwind send a signed compliance certificate each quarter
-                instead.
+                <strong>The loan is still open.</strong> You can withdraw at any time. {WITHOUT.S3}
               </p>
             ) : null}
             {code === "S3" && record?.state === "active" ? (
@@ -420,10 +429,8 @@ export function LoanSharing() {
                   {state.done.status === 200
                     ? `Its 30-day access for the application still runs, to ${endsOn(LOAN_GRANTS.S2.validDays ?? 0)}. `
                     : "Its next read, just now, was refused by the vault. "}
-                  The loan is still open, so Northwind now sends Brackenridge a signed compliance
-                  certificate each quarter. A certificate that does not arrive in time can be a
-                  default. Changed your mind? <Link href="/loan/requests">See its new request</Link>
-                  .
+                  {WITHOUT.S3} Changed your mind?{" "}
+                  <Link href="/loan/requests">See its new request</Link>.
                 </p>
               </div>
             ) : null}

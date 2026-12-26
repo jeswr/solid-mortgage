@@ -171,10 +171,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "lending/cash-flow",
     realWorld: {
-      rule: "Consumers have a right to their own account data in a usable electronic form (Dodd-Frank Act, section 1033).",
+      rule: "Alder Bank chooses to share this summary with Maya. A federal court has barred the CFPB from enforcing its Section 1033 rule during the agency’s review.",
       stage: "Before applying",
     },
-    title: "Alder Bank summarises cash flow",
+    title: "Alder Bank summarizes cash flow",
   },
   {
     action: { label: "Send to my data vault", target: "bureau-lending-send" },

@@ -181,7 +181,7 @@ function csvCell(value: string | number): string {
 export function registerCsv(model: LensModel, rows: AccessRow[]): string {
   const head = [
     "When",
-    "Organisation",
+    "Organization",
     "Back office",
     "Action",
     "Data vault",

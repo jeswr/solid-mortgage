@@ -157,7 +157,7 @@ test("the motor-claim tour, all ten steps, with the pods read back", async ({ pa
   // Who saw what: the three parties, by record.
   const row = (record: string) =>
     page.getByTestId("mc-seen").getByRole("row").filter({ hasText: record }).getByRole("cell");
-  await expect(row("Driver's licence")).toHaveText(["Added", "Read", "Not seen"]);
+  await expect(row("Driver's license")).toHaveText(["Added", "Read", "Not seen"]);
   await expect(row("Other driver's details")).toHaveText(["Added", "Read", "Not seen"]);
   await expect(row("Photos")).toHaveText(["Added", "Read", "ReadRefused"]);
   await expect(row("Repair estimate")).toHaveText([/Read|Not seen/, "Read", "Added"]);

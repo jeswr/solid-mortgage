@@ -23,11 +23,13 @@ import {
   issueIdentity,
   issueOfficers,
   issueOwnership,
+  prepareBusinessKyb,
   recordSale,
 } from "../business-kyb/journey.js";
-import { issuedVersions, prepareBusinessKyb } from "../business-kyb/register.js";
+import { issuedVersions } from "../business-kyb/register.js";
 import { statusListUrl } from "../mortgage/issuers.js";
 import { podUrl, statusOf, type World } from "../mortgage/world.js";
+import { queuePreparation } from "../steps.js";
 import { DAY, HOLDER, PATHS } from "./facts.js";
 import { ensureInbox } from "./grants.js";
 import { ensureStateIssuer } from "./tax.js";
@@ -48,7 +50,7 @@ export async function isPrepared(world: World): Promise<boolean> {
  * Bring the pods to demo 3's register records as the sale left them. Returns `false` when they were already there.
  * Runs as the visitor's own browser (every owner's fetch), never by an organisation agent.
  */
-export async function prepareSmallBusinessLoan(world: World): Promise<boolean> {
+export const prepareSmallBusinessLoan = queuePreparation(async (world) => {
   if (await isPrepared(world)) return false;
   const register = on(world, DAY.register);
   await prepareBusinessKyb(register);
@@ -62,7 +64,7 @@ export async function prepareSmallBusinessLoan(world: World): Promise<boolean> {
     kind: "org-to-org",
     org: "wallet",
     refs: [podUrl(world, HOLDER, PATHS.identity), podUrl(world, HOLDER, PATHS.ownership)],
-    text: "The business register has already signed who Northwind is, who may sign for it and who owns it, after December's sale. The loan reuses those records; nothing is collected again.",
+    text: "Northwind starts this demo with three signed records from the business register. They show the company's identity, who can sign for it and who owns it after the sale.",
   });
   return true;
-}
+});

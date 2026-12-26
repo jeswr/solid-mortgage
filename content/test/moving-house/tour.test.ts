@@ -78,7 +78,7 @@ describe("words a visitor sees", () => {
       lens.revokeCaveat,
     ]);
     expect(shown).not.toMatch(
-      /\bH[1-6]\b|\b40[13]\b|\bresource\b|at source|status list|driving licence|driver licence/i,
+      /\bH[1-6]\b|\b40[13]\b|\bresource\b|at source|status list|driving licen[cs]e|driver licen[cs]e/i,
     );
   });
 });

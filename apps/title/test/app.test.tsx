@@ -11,6 +11,6 @@ describe("Sextant", () => {
     render(<App hook={memoryLocation({ path: "/no-such-document" }).hook} />);
     expect(screen.getByRole("heading", { name: "No such document" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Sextant Title & Escrow is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Sextant Title & Escrow is a fictional organization\./)).toBeTruthy();
   });
 });

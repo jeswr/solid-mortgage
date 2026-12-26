@@ -32,7 +32,7 @@ import {
   setTourContext,
   watch,
 } from "@mortgage/pod-runtime";
-import { mountDemo } from "@mortgage/tour/mount";
+import { type MountedDemo, mountDemo } from "@mortgage/tour/mount";
 import { useSyncExternalStore } from "react";
 
 /** What the step card needs to do missed steps for the visitor. */
@@ -44,6 +44,9 @@ export const ACTS_AS: PodOwner = "card-issuer";
 export type { Outcome } from "@mortgage/demo-kit/react";
 
 let started: Promise<string> | undefined;
+let guide: MountedDemo | undefined;
+export const endOnDecision: MountedDemo["endOnDecision"] = (step, end) =>
+  guide?.endOnDecision(step, end);
 let openedOn = 1;
 let tourMode: () => string | undefined = () => undefined;
 let tourStep: () => string | undefined = () => undefined;
@@ -57,15 +60,16 @@ export function startDemo(): Promise<string> {
     const info = await ready();
     openedOn = info.day;
     const calendar = createDemoCalendar(info.dayOne);
-    const { tour } = await mountDemo({
+    guide = await mountDemo({
       app: APP,
-      calendar: { dayOf: (date) => calendar.dayOf(date), label: (day) => calendar.label(day) },
+      calendar,
       holder: REUSABLE_KYC_HOLDER,
       lens: reusableKycLens(),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
       tour: reusableKycTour(STEP_RUNTIME),
     });
+    const { tour } = guide;
     if (tour !== undefined) {
       tourMode = () => tour.mode;
       tourStep = () => (tour.mode === "free" ? undefined : tour.current?.id);

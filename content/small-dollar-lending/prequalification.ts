@@ -335,7 +335,7 @@ export async function verifyQuote(
     }
   }
   const qualified = errors.length === 0;
-  const received = `Maya's wallet answered ${proved.length === 1 ? "one question with a yes," : `${proved.length} questions with a yes, each`} vouched for by the organisation that holds the figure. We did not receive her income, a score or any transaction.`;
+  const received = `Maya's wallet answered ${proved.length === 1 ? "one question with a yes," : `${proved.length} questions with a yes, each`} vouched for by the organization that holds the figure. We did not receive her income, a score or any transaction.`;
   const record = await putResource(
     fetcher,
     buildDeliveredDocument({

@@ -45,6 +45,22 @@ export interface DemoSteps {
   readonly steps: Readonly<Record<string, DemoStep>>;
 }
 
+/**
+ * The page may still be setting up its records when someone starts catch-up. Let the first
+ * call finish before the next checks the pods. Keep no result across a reset or a failed run.
+ */
+export function queuePreparation(prepare: (world: World) => Promise<boolean>) {
+  let previous = Promise.resolve();
+  return (world: World) => {
+    const result = previous.then(() => prepare(world));
+    previous = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  };
+}
+
 /** What {@link tourSteps} needs of `@mortgage/pod-runtime`: pass its functions as they are. */
 export interface StepRuntime {
   /** The pod owner this page's `podFetch` acts as. */

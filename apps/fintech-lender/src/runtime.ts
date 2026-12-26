@@ -29,7 +29,7 @@ import {
   setDay,
   setTourContext,
 } from "@mortgage/pod-runtime";
-import { mountDemo } from "@mortgage/tour/mount";
+import { type MountedDemo, mountDemo } from "@mortgage/tour/mount";
 
 /** What the step card needs to do missed steps for the visitor. */
 const STEP_RUNTIME = { actingAs, note, podFetch, ready, setDay };
@@ -40,6 +40,9 @@ export const ACTS_AS: PodOwner = "fintech-lender";
 export type { Outcome } from "@mortgage/demo-kit/react";
 
 let started: Promise<string> | undefined;
+let guide: MountedDemo | undefined;
+export const endOnDecision: MountedDemo["endOnDecision"] = (step, end) =>
+  guide?.endOnDecision(step, end);
 
 /** Configure the runtime and mount the demo, once per page. Resolves with the demo's day 1. */
 export function startDemo(): Promise<string> {
@@ -47,9 +50,9 @@ export function startDemo(): Promise<string> {
     configure({ app: APP, registry: ORGS, seed: mortgageSeed() });
     const info = await ready();
     const calendar = createDemoCalendar(info.dayOne);
-    await mountDemo({
+    guide = await mountDemo({
       app: APP,
-      calendar: { dayOf: (date) => calendar.dayOf(date), label: (day) => calendar.label(day) },
+      calendar,
       holder: SMALL_DOLLAR_HOLDER,
       lens: smallDollarLens(),
       registry: ORGS,

@@ -3,7 +3,7 @@
  * Trust wiring over `@jeswr/solid-showcase-kit` (design.md §b.2, §d.3, §d.10). Every app renders
  * `<DemoTrust org={…}>` once at its root and `<TrustBanner />` at the top of every route,
  * including not-found pages. The kit's banner copy comes from one frozen disclaimer pack; this
- * module adds the line the kit does not have yet: "<Organisation> is a fictional organisation."
+ * module adds the line the kit does not have yet: "<Organization> is a fictional organization."
  */
 import {
   type BrandingConfig,
@@ -33,9 +33,9 @@ export const demoPack: DisclaimerPack = createDisclaimerPack(DEMO_BRANDING);
 /** The page that explains what is real and what is simulated (built by the welcome app). */
 export const HONESTY_PATH = "honesty";
 
-/** "Juniper Home Loans is a fictional organisation." */
+/** "Juniper Home Loans is a fictional organization." */
 export function fictionalLine(org: Pick<OrgRecord, "organisation">): string {
-  return `${org.organisation} is a fictional organisation.`;
+  return `${org.organisation} is a fictional organization.`;
 }
 
 /** "Signed in as Priya Nair, processor (simulated)". */

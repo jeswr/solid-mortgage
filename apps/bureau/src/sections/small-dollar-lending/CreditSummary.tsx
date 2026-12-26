@@ -148,7 +148,7 @@ export function LendingCreditSummary() {
         ) : null}
         <p className="sd-note">
           You let Quillon add this one record. It cannot open anything in your vault. A lender still
-          asks Quillon for the score itself, and only with your authorisation.
+          asks Quillon for the score itself, and only with your authorization.
         </p>
       </section>
     </div>

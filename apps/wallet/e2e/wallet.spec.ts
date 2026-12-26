@@ -113,7 +113,7 @@ const UP_TO_SERVICING = [
 
 async function expectTrust(page: Page) {
   await expect(page.getByRole("note", { name: "Concept demonstration notice" })).toBeVisible();
-  await expect(page.getByText("Cairn is a fictional organisation.").first()).toBeVisible();
+  await expect(page.getByText("Cairn is a fictional organization.").first()).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#0F5C5A");
 }

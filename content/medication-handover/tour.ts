@@ -68,7 +68,7 @@ const STAGE_WEEK = "A week later";
 export const TOUR: readonly TourStep[] = Object.freeze([
   {
     app: "wallet",
-    body: "You are Rosa Rivera, 68, leaving hospital with the medication list you keep yourself. It holds four medicines and one allergy, in your data vault. The Solid Lens, this panel, shows each read and write. An idealised future; every clinical detail is fictional.",
+    body: "You are Rosa Rivera, 68, leaving hospital with the medication list you keep yourself. It holds four medicines and one allergy, in your data vault. The Solid Lens, this panel, shows each read and write. An idealized future; every clinical detail is fictional.",
     chapter: "1 Leaving hospital",
     clock: { day: DAY.discharge },
     // Completes when the page has read the allergy, its last read.
@@ -144,7 +144,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "grant", label: "Pharmacy, practice and Alex" },
         { kind: "grant", label: "The hospital's access ends" },
       ],
-      headline: "Two organisations and Alex may see the list, each with different access",
+      headline: "Two organizations and Alex may see the list, each with different access",
     },
     mode: "interactive",
     path: "health/requests",
@@ -241,7 +241,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Refresh", target: "pharmacy-refresh" },
     app: "pharmacy",
-    body: "As pharmacist Grace Liu, press Refresh to see what the practice changed. Simvastatin now shows as stopped by Dr Marsh, with her reason, so the held refill can be closed. The practice did not have to send the pharmacy a message.",
+    body: "As pharmacist Grace Liu, check what the practice changed. Press Refresh. Simvastatin now shows as stopped by Dr Marsh, with her reason, so the held refill can be closed. The practice did not have to send the pharmacy a message.",
     chapter: "3 The practice",
     clock: { day: DAY.consultation },
     done: { event: read("rosa", "/medications/simvastatin", "pharmacy") },
@@ -276,12 +276,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "carer",
     lens: {
       chips: [{ kind: "pod read", label: "Medicines and allergy, read-only" }],
-      headline: "A carer sees the current list, read-only",
+      headline: "A caregiver sees the current list, read-only",
     },
     mode: "summary",
     path: "health/shared?holder=alex",
     realWorld: {
-      rule: "Carers often keep their own handwritten list of a relative's medicines.",
+      rule: "Caregivers often keep their own handwritten list of a relative's medicines.",
       stage: STAGE_WEEK,
     },
     title: "Alex sees what to take",
@@ -316,7 +316,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "One list, three organisations writing to it, and every change recorded with a name and a reason. The demo's log of every request shows who read the list and the one read the vault refused.",
+    body: "One list, three organizations writing to it, and every change recorded with a name and a reason. The demo's log of every request shows who read the list and the one read the vault refused.",
     chapter: "Summary",
     clock: { day: DAY.changePharmacy },
     done: {},

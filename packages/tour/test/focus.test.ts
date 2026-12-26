@@ -9,6 +9,7 @@ import { memoryStore } from "../src/store.js";
 import {
   arriveByTour,
   arrivedByTour,
+  continuingDemo,
   demoUnderWay,
   leaveDemo,
   rememberDemo,
@@ -106,12 +107,16 @@ describe("when a step is done", () => {
 describe("what a tab remembers", () => {
   it("is the demo under way, for the pages of any other", () => {
     expect(demoUnderWay("trail")).toBeUndefined();
+    expect(continuingDemo("trail")).toBe(false);
     rememberDemo("trail", "/payroll/?tour=trail&step=certify");
     expect(demoUnderWay("trail")).toBeUndefined();
+    expect(continuingDemo("trail")).toBe(true);
+    expect(continuingDemo("sailing")).toBe(false);
     expect(demoUnderWay("sailing")).toEqual({ href: "/payroll/?tour=trail&step=certify" });
     leaveDemo("sailing");
     expect(demoUnderWay("sailing")).toBeDefined();
     leaveDemo("trail");
+    expect(continuingDemo("trail")).toBe(false);
     expect(demoUnderWay("sailing")).toBeUndefined();
   });
 

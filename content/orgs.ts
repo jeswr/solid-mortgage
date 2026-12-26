@@ -188,7 +188,7 @@ export const ORGS: OrgRegistry = Object.freeze({
     actsAs: "fintech-lender",
     organisation: "Finchly Loans",
     persona: { name: HOLDERS.maya.name },
-    role: "Online instalment lender: quotes, decides, pays out and services small loans",
+    role: "Online installment lender: quotes, decides, pays out and services small loans",
     short: "Finchly",
     slug: "fintech-lender",
     themeColor: "#5B3FD1",

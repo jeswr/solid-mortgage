@@ -34,6 +34,14 @@ const narration = readFileSync(
 const CODES = /\b(K1|K2|S1|S2|S3|403)\b|at source|basis points|anchor\b|digest|status list/;
 
 describe("the small business loan tour", () => {
+  test("separates the applicant's ownership certification from financial reporting", () => {
+    const rule = (id: string) => TOUR.find((step) => step.id === id)?.realWorld.rule;
+    expect(rule("apply")).toMatch(/certif.*beneficial owner/i);
+    expect(rule("monitoring")).toMatch(/this loan agreement.*certificate/i);
+    expect(rule("quarter")).toMatch(/cash flow|balance/i);
+    expect(rule("quarter")).not.toMatch(/default/i);
+  });
+
   test("passes the tour engine's own validator (shape, editorial limits)", () => {
     expect(validateTour([...TOUR])).toHaveLength(9);
   });

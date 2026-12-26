@@ -65,8 +65,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <span>Solid demos for EDMA members, convened by the {CONVENER}.</span>
           </p>
           <p>
-            <strong>Concept demonstration.</strong> All organisations and people are fictional. Any
-            resemblance to a real organisation or person is unintended. Nothing here is a real offer
+            <strong>Concept demonstration.</strong> All organizations and people are fictional. Any
+            resemblance to a real organization or person is unintended. Nothing here is a real offer
             of credit, insurance or any other product.
           </p>
           <p className="site-footer__legal">{FOOTER_LINE}</p>

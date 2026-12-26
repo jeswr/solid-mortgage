@@ -124,6 +124,16 @@ beforeAll(async () => {
   });
 }, 180_000);
 
+test("the finance page and catch-up can prepare the same company at once", async () => {
+  const cold = await createHarness();
+  const started = await Promise.all([
+    prepareSmallBusinessLoan(cold.world(DAY.apply)),
+    STEPS.prepare(cold.world(DAY.cashFlow)),
+  ]);
+  expect(started.filter(Boolean)).toHaveLength(1);
+  expect(await isPrepared(cold.world())).toBe(true);
+}, 60_000);
+
 describe("small business loan, from a cold start", () => {
   test("the pods start without Northwind's credentials; preparing puts demo 3's there once", async () => {
     expect(await probe(() => isPrepared(h.world(DAY.cashFlow)))).toBe(false);
@@ -135,6 +145,9 @@ describe("small business loan, from a cold start", () => {
     expect(await prepareSmallBusinessLoan(h.world(DAY.cashFlow))).toBe(false);
     expect(h.log.length - writes).toBeLessThan(6); // only the checks, no writes
     await flushNotes();
+    const notes = h.log.flatMap((entry) => (entry.source === "app" ? [entry.text] : []));
+    expect(notes.join(" ")).toContain("Northwind");
+    expect(notes.join(" ")).not.toContain("December's sale");
     h.log.splice(0); // the preparation is not part of the journey's totals
   }, 180_000);
 

@@ -19,7 +19,7 @@ describe("Wrenfield app", () => {
     (path) => {
       render(<App hook={at(path)} />);
       expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-      expect(screen.getByText(/Wrenfield Mutual is a fictional organisation\./)).toBeTruthy();
+      expect(screen.getByText(/Wrenfield Mutual is a fictional organization\./)).toBeTruthy();
     },
   );
 

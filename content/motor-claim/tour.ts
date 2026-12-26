@@ -96,7 +96,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Report claim", target: "insurer-mc-report" },
     app: "insurer",
-    body: "Still as Alex, report the claim to your insurer, Wrenfield Mutual. It asks to read three things, your driver's licence, your auto policy and this claim file, until the claim closes. Pressing Report claim agrees to that and opens the claim.",
+    body: "Still as Alex, report the claim to your insurer, Wrenfield Mutual. It asks to read three things, your driver's license, your auto policy and this claim file, until the claim closes. Pressing Report claim agrees to that and opens the claim.",
     chapter: "2 The insurer",
     clock: { day: DAY.incident },
     // The case record is reportClaim's last write: the step is done only once nothing is in flight.
@@ -123,7 +123,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Check and assess", target: "insurer-mc-check" },
     app: "insurer",
-    body: "As Nadia Ferris, claims handler at Wrenfield, check the coverage and assess the damage. Press Check and assess: the desk checks the state's signature on the licence, matches the policy to its own record, reads Alex's report and photos, and writes a damage report.",
+    body: "As Nadia Ferris, claims handler at Wrenfield, check the coverage and assess the damage. Press Check and assess: the desk checks the state's signature on the license, matches the policy to its own record, reads Alex's report and photos, and writes a damage report.",
     chapter: "2 The insurer",
     clock: { day: DAY.desk },
     done: { event: write("insurer", "/claims/CLM-1", "insurer") },
@@ -140,10 +140,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "claims-desk",
     lens: {
       chips: [
-        { kind: "credential", label: "Licence and policy" },
+        { kind: "credential", label: "License and policy" },
         { kind: "pod write", label: "Damage report" },
       ],
-      headline: "Licence and coverage confirmed without a phone call",
+      headline: "License and coverage confirmed without a phone call",
     },
     mode: "interactive",
     path: "claims/desk",
@@ -210,7 +210,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "As Alex, you can see that Anvil opened the damage report and the photos, and nothing else. The access log shows who opened each record. Anvil has no permission to see the licence, the policy or the other driver's details.",
+    body: "As Alex, you can see that Anvil opened the damage report and the photos, and nothing else. The access log shows who opened each record. Anvil has no permission to see the license, the policy or the other driver's details.",
     chapter: "3 The repairer",
     clock: { day: DAY.estimate },
     done: {},
@@ -218,7 +218,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "not-shared",
     lens: {
       chips: [{ kind: "pod read", label: "Damage report and photos" }],
-      headline: "Anvil did not see the licence, the policy or the other driver's details",
+      headline: "Anvil did not see the license, the policy or the other driver's details",
     },
     mode: "summary",
     path: "claim/seen",
@@ -248,7 +248,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     path: "claims/desk",
     realWorld: {
       rule: "The insurer agrees the price. The car's owner still signs the shop's repair order.",
-      stage: "Repair authorisation",
+      stage: "Repair authorization",
     },
     title: "The insurer approves the estimate",
   },
@@ -308,7 +308,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "End Wrenfield's access", target: "wallet-mc-close" },
     app: "wallet",
-    body: "As Alex, end Wrenfield's access: it has approved its share of the repair and no longer needs your licence and claim file. Press End Wrenfield's access. Wrenfield keeps its own claim open while it recovers the money from Pellmore, the other driver's insurer.",
+    body: "As Alex, end Wrenfield's access: it has approved its share of the repair and no longer needs your license and claim file. Press End Wrenfield's access. Wrenfield keeps its own claim open while it recovers the money from Pellmore, the other driver's insurer.",
     chapter: "4 When the job ends",
     clock: { day: DAY.close },
     // The wallet rewrites the rules first (the claim's revoke, then the policy's, where Wrenfield

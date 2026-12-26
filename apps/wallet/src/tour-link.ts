@@ -4,10 +4,13 @@
  * "Do it for me" after a hand-off stand-in (Requests.tsx). main.tsx links the engine once
  * `mountDemo` has mounted it; until then, and outside the guided tour, there is no step.
  */
+import type { LensEnd } from "@mortgage/lens";
 import type { TourEngine } from "@mortgage/tour";
+import type { MountedDemo } from "@mortgage/tour/mount";
 import { useSyncExternalStore } from "react";
 
 let engine: TourEngine | undefined;
+let finish: MountedDemo["endOnDecision"] | undefined;
 const listeners = new Set<() => void>();
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -17,11 +20,17 @@ const notify = () => {
   for (const listener of listeners) listener();
 };
 
-export function linkTour(tour: TourEngine): void {
+export function linkTour(tour: TourEngine, decide: MountedDemo["endOnDecision"]): void {
   engine?.removeEventListener("change", notify);
   engine = tour;
+  finish = decide;
   tour.addEventListener("change", notify);
   notify();
+}
+
+export function endOnDecision(end: LensEnd): (() => Promise<void>) | undefined {
+  const step = currentStepId();
+  return step === undefined ? undefined : finish?.(step, end);
 }
 
 /** The id of the step the visitor is on, in guided or present mode; otherwise undefined. */

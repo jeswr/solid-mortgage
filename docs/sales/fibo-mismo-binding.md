@@ -86,7 +86,7 @@ schema.org nor core DPV has the property, hence residue vocab: vocab.md §4.)*
 | Total monthly debt (ZK operand, bureau-sourced tradelines) | `mort:totalMonthlyDebtUsd` — `xsd:integer` USD/month 0–9999 ✓ | liability monthly payment total | §2c |
 | Bureau | `cred:issuer` as `fibo-fnd-arr-rt:RatingAgency` (+ LEI) ✓ | credit repository/bureau identifier | — |
 
-*(Deliberate modelling note: the credential carries **no** disclosed FIBO `RatingScore` node
+*(Deliberate modeling note: the credential carries **no** disclosed FIBO `RatingScore` node
 beside the hidden ZK operand — a disclosed derivative would defeat hiding; the closed shape
 makes that a validation error. Decision 0005; shapes README.)*
 
@@ -176,7 +176,7 @@ identically in the SHACL shapes and the circuit budgets (test-enforced, no drift
 - **`mort:` residue vocabulary:** published at a real URL under CoP control (decision 0010);
   a term enters only after checking FIBO/schema.org/DPV, and each term's definition names the
   FIBO/MISMO concept it approximates. Long-term home could be an EDMA-hosted namespace in the
-  productisation phase (vocab.md §4).
+  production phase (vocab.md §4).
 - **MISMO verification path:** join the eMortgage/RON workgroups (open to non-members),
   verify the ◇ column against the licensed v3.4 Reference Model, then publish v1.0 of this
   table as the CoP deliverable (org-map role 9; SPEC §11).

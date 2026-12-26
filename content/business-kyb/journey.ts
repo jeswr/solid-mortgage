@@ -10,6 +10,7 @@
 
 import { withGrantLock } from "../mortgage/grant-lock.js";
 import type { World } from "../mortgage/world.js";
+import { queuePreparation } from "../steps.js";
 import {
   type DealDesk,
   type DueDiligence,
@@ -48,12 +49,13 @@ import {
   issuedVersions,
   issueOfficerAuthorisation,
   issueOrganisationalIdentity,
-  prepareBusinessKyb,
+  prepareBusinessKyb as prepareRegister,
   type RegisterCredential,
   readHeld,
 } from "./register.js";
 
 const on = (world: World, day: number): World => ({ ...world, day });
+export const prepareBusinessKyb = queuePreparation(prepareRegister);
 
 /** Step 1. Northwind's pod in the wallet: the credentials drawer, empty at the start. */
 export async function openVault(world: World) {

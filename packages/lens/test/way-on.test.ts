@@ -79,6 +79,36 @@ describe("the text of a phone's bar", () => {
     });
   });
 
+  it("keeps the whole permission explanation when a tour needs it on the phone", () => {
+    wide = false;
+    const body = "A ranger asks for your permit. The shortcut approves. Press Send.";
+    const { lens, root } = mount({ ...STEP, body, request: "review" });
+    lens.configure({ ...CONFIG, app: "county", fullPhoneStory: true });
+    lens.flush();
+    expect(root.querySelector(".peek-story")?.textContent).toBe(
+      "A ranger asks for your permit. The shortcut approves.",
+    );
+    expect(root.querySelector(".peek-todo")?.textContent).toBe("Press “Send”.");
+  });
+
+  it("shows one lead sentence and one instruction even when the step starts with the button", () => {
+    wide = false;
+    const body = "Press Send: the ranger checks your permit. A record stays in your vault.";
+    const { root } = mount({ ...STEP, body });
+    expect(root.querySelector(".peek-story")?.textContent).toBe("The ranger checks your permit.");
+    expect(root.querySelector(".peek-todo")?.textContent).toBe("Press “Send”.");
+    expect(root.querySelector("section.step")?.textContent).toContain(body);
+  });
+
+  it("does not echo a longer instruction or leave it cut in half above the button", () => {
+    wide = false;
+    const body = "A ranger is on duty. Press Send to ask the ranger for a permit.";
+    const { root } = mount({ ...STEP, body });
+    expect(root.querySelector(".peek-story")?.textContent).toBe("A ranger is on duty.");
+    expect(root.querySelector(".peek-todo")?.textContent).toBe("Press “Send”.");
+    expect(root.querySelector("section.step")?.textContent).toContain(body);
+  });
+
   it("keeps what to look at on a step with nothing to press", () => {
     const look = { body: "The permit is out. It took a day. Look at who signed it." };
     expect(barText(look)).toEqual({
@@ -245,7 +275,7 @@ describe("the detail of a step", () => {
     const main = [...(panel?.children ?? [])].find((el) => el.matches("ol.entries"));
     expect(main?.querySelectorAll("li")).toHaveLength(1);
     expect(panel?.querySelector("details.behind summary")?.textContent).toBe(
-      "Organisations’ own files and set-up: 2 requests",
+      "Organizations’ own files and set-up: 2 requests",
     );
   });
 

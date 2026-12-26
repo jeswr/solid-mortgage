@@ -245,7 +245,7 @@ export function FeedbackPage({ search = window.location.search }: { search?: str
         <h1>Give feedback</h1>
         <p className="lede">
           What did you make of the Solid demos? Tell us honestly what convinced you, what did not,
-          and what your organisation would need to see. It takes about ten minutes, and you can skip
+          and what your organization would need to see. It takes about ten minutes, and you can skip
           anything.
         </p>
       </header>

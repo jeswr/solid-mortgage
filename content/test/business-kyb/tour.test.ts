@@ -24,6 +24,15 @@ const narration = readFileSync(join(here, "../../../video/business-kyb/narration
 const CODES = /\b(K1|K2|S1|S2|S3|403)\b|at source|basis points|anchor\b|digest|status list/;
 
 describe("the business KYB tour", () => {
+  test("separates the register's record from certification at the first account and after a sale", () => {
+    const rule = (id: string) => TOUR.find((step) => step.id === id)?.realWorld.rule;
+    expect(rule("vault")).not.toMatch(/IDs for every owner/i);
+    expect(rule("ownership")).toMatch(/first account.*certif/i);
+    expect(rule("both-banks")).toMatch(/certif.*verif/i);
+    expect(rule("both-banks")).not.toMatch(/\b20\d{2}\b/);
+    expect(TOUR.find((step) => step.id === "examiner")?.body).toMatch(/certif.*identit/i);
+  });
+
   test("passes the tour engine's own validator (shape, editorial limits)", () => {
     expect(validateTour([...TOUR])).toHaveLength(12);
   });

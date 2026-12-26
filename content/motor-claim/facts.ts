@@ -198,6 +198,6 @@ export const WORKSHOP_LOG = Object.freeze([
   [3, "08:30", "car-in", "Car dropped off. Alex signed the repair order."],
   [3, "10:15", "stripped", "Bumper off. No further damage behind it, so no supplement."],
   [3, "15:20", "body", "Quarter panel dent repaired, new light fitted."],
-  [4, "16:40", "paint", "Bumper and quarter panel painted, colour matched."],
+  [4, "16:40", "paint", "Bumper and quarter panel painted, color matched."],
   [5, "14:10", "checked", "Sensors reinstalled, second scan clear, final check passed."],
 ] as const);

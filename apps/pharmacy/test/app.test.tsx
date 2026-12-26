@@ -22,7 +22,7 @@ describe("Corner Dispensary", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Rosa Rivera" })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Dispensary" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Corner Dispensary is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Corner Dispensary is a fictional organization\./)).toBeTruthy();
     expect(screen.getAllByText(/Not clinical guidance/).length).toBeGreaterThan(0);
   });
 

@@ -1,9 +1,9 @@
-# GLEIF — the organisational-identity seat
+# GLEIF — the organizational-identity seat
 
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organization in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1).*
 
 ## Where you sit in the ecosystem
@@ -11,13 +11,13 @@ or solicitation of credit (decision 0002, R1).*
 Every party in a mortgage — lender, verifier, title company, servicer — must be identifiable
 by every other party. GLEIF's LEI is the identifier, and the vLEI extends it to LEI-anchored
 verifiable credentials with role credentials (OOR/ECR) for signing officers — the natural
-credential behind every stakeholder organisation's WebID (org-map role 10). You are
+credential behind every stakeholder organization's WebID (org-map role 10). You are
 non-commercial and neutral, and the role-map already lists you as the identifier authority
 (role-map sheet, R5).
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Halyard LEI Services (`apps/registry`, [`/registry/`](https://solid-mortgage.vercel.app/registry/)), a business register and illustrative LEI issuer in the business-onboarding demo. Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the business-onboarding tour.
+> **Current demo (static rebuild, decision 0017):** this role is played by Halyard LEI Services (`apps/registry`, [`/registry/`](https://solid-mortgage.vercel.app/registry/)), a business register and illustrative LEI issuer in the business-onboarding demo. Every organization in the demo is fictional and no real name appears in it. Step numbers are those of the business-onboarding tour.
 
 Halyard is a business register in the business-onboarding demo, a separate short journey. It
 signs a company's registration, ownership and authority credentials into the company's vault
@@ -35,7 +35,7 @@ The role-map sheet's pitch, verbatim: *"Co-define the LEI/vLEI ↔ WebID binding
 identity backbone for every organisational Pod in the network"* — and R5's generic pitch:
 *"make your identifier the default in every conformant Pod"* (role-map sheet). Bindings are
 only as good as the identifiers they resolve to (role-map sheet, R5); the CoP's core
-deliverable is exactly such a binding table (master narrative §3), and the organisational-
+deliverable is exactly such a binding table (master narrative §3), and the organizational-
 identity column of it is yours to hold.
 
 ## What building it for real entails
@@ -57,7 +57,7 @@ non-commercial authority.
 
 ## The ask + next step
 
-Co-define the organisational-identity binding (SPEC §12 lists GLEIF in the member outreach
+Co-define the organizational-identity binding (SPEC §12 lists GLEIF in the member outreach
 set). **Next step:** a standards working session with the CoP conveners — review how the demo
 references LEIs today and scope the vLEI role-credential extension for the partner phase.
 

@@ -251,7 +251,7 @@ export function Home() {
             <p className="eyebrow">Free play</p>
             <h2 id="apps-title">Explore the apps</h2>
             <p className="section__lead">
-              {ORG_SLUGS.length} applications from {ORGANISATIONS} fictional organisations, each
+              {ORG_SLUGS.length} applications from {ORGANISATIONS} fictional organizations, each
               with its own design. Open any of them without the tour; the Solid Lens shows every
               request it makes.
             </p>

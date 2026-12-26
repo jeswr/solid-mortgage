@@ -39,7 +39,7 @@ for (const slug of APP_SLUGS) {
       ).toBeVisible();
       // The convener's own pages (the front door, the feedback page) name no organisation.
       if (!isConvenerApp(slug)) {
-        const line = `${ORGS[slug as OrgSlug].organisation} is a fictional organisation.`;
+        const line = `${ORGS[slug as OrgSlug].organisation} is a fictional organization.`;
         await expect(page.getByText(line).first(), `"${line}" on ${url}`).toBeVisible();
       }
       await expect(page.locator('meta[name="robots"]'), `robots meta on ${url}`).toHaveAttribute(

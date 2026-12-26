@@ -172,16 +172,23 @@ const ACTING = "Doing it for you…";
 /** What to press in this step, by the name its button has. */
 const pressText = (label: string) => `Press “${label}”.`;
 
-/**
- * Separate the story from the action. Only name the button once in the phone guide.
- */
+const sentencesOf = (body: string) => body.split(/(?<=[.?!])\s+(?=[A-Z])/);
+
+/** Keep the action separate so the phone can always show it, even on a long step. */
 export function barText(st: Pick<LensStep, "actionLabel" | "body">): {
   story: string;
   todo: string;
 } {
-  const sentences = (st.body ?? "").split(/(?<=[.?!])\s+(?=[A-Z])/);
+  const sentences = sentencesOf(st.body ?? "");
   if (st.actionLabel !== undefined) {
-    const told = sentences.filter((text) => !/^Press [^,;:]+\.$/.test(text));
+    const prefix = `Press ${st.actionLabel}: `;
+    const told = sentences
+      .filter((text) => !/^Press [^,;:]+\.$/.test(text))
+      .map((text) => {
+        if (!text.startsWith(prefix)) return text;
+        const story = text.slice(prefix.length);
+        return story.charAt(0).toUpperCase() + story.slice(1);
+      });
     return { story: told.join(" "), todo: pressText(st.actionLabel) };
   }
   const last = sentences.at(-1) ?? "";
@@ -676,7 +683,7 @@ export class SolidLens extends HTMLElement {
       h(
         "details",
         { class: "legend-box" },
-        h("summary", {}, "What the lines and colours mean"),
+        h("summary", {}, "What the lines and colors mean"),
         h(
           "ul",
           { class: "legend" },
@@ -688,7 +695,7 @@ export class SolidLens extends HTMLElement {
           h("li", {}, legendArc(), "not through the data vault"),
           h("li", {}, legendKey(), "shared now"),
           h("li", {}, legendDot("var(--seal)"), "signed credential"),
-          h("li", {}, legendBar(), "drawers the highlighted organisation reaches (in its colour)"),
+          h("li", {}, legendBar(), "drawers the highlighted organization reaches (in its color)"),
         ),
       ),
       (() => {
@@ -955,7 +962,7 @@ export class SolidLens extends HTMLElement {
   private renderRail(): void {
     const n = this.model.orgs().length;
     replace(this.els.railCount, h("strong", {}, n), n === 1 ? "org" : "orgs");
-    this.els.railCount.setAttribute("aria-label", `${n} organisation${n === 1 ? "" : "s"} so far`);
+    this.els.railCount.setAttribute("aria-label", `${n} organization${n === 1 ? "" : "s"} so far`);
     const bar = this.guidedBar;
     if (bar !== this.hasAttribute("guided-bar")) {
       this.toggleAttribute("guided-bar", bar);
@@ -1069,10 +1076,11 @@ export class SolidLens extends HTMLElement {
         : status(...doingEarlier(st.running));
     }
     const { story: told, todo } = barText(st);
+    const lead = this.model.config.fullPhoneStory ? told : sentencesOf(told)[0];
     return h(
       "div",
       { class: "peek-why" },
-      told ? h("p", { class: "peek-story" }, told) : null,
+      lead ? h("p", { class: "peek-story" }, lead) : null,
       st.acting
         ? h("p", { class: "peek-todo", role: "status" }, ACTING)
         : todo
@@ -1254,7 +1262,7 @@ export class SolidLens extends HTMLElement {
     const { organisations: orgs, people } = facts.openedBy;
     const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
     const openers = [
-      orgs === 0 ? "" : count(orgs, "organisation", "organisations"),
+      orgs === 0 ? "" : count(orgs, "organization", "organizations"),
       people === 0 ? "" : count(people, "person", "people"),
     ].filter(Boolean);
     const close = h(
@@ -1283,7 +1291,7 @@ export class SolidLens extends HTMLElement {
           h(
             "ul",
             { class: "end-facts", "aria-label": COUNTED_FROM },
-            fact(facts.organisations, "organisation took part", "organisations took part"),
+            fact(facts.organisations, "organization took part", "organizations took part"),
             facts.opened === 0
               ? null
               : h(
@@ -1895,7 +1903,7 @@ export class SolidLens extends HTMLElement {
         ),
         this.fold(
           "behind",
-          `Organisations’ own files and set-up: ${behind.length} request${behind.length === 1 ? "" : "s"}`,
+          `Organizations’ own files and set-up: ${behind.length} request${behind.length === 1 ? "" : "s"}`,
           behind,
         ),
       );
@@ -1991,7 +1999,7 @@ export class SolidLens extends HTMLElement {
       replace(
         panel,
         rows.length === 0
-          ? h("p", { class: "empty" }, "No organisation has appeared yet.")
+          ? h("p", { class: "empty" }, "No organization has appeared yet.")
           : h(
               "div",
               {},

@@ -121,13 +121,13 @@ suite("organisations sharing their own files", () => {
     const s = describe(m, shared);
     expect(s.text).toBe("Cobble Huts shared Hut orders with Sorrel and Kestrel");
     expect(s.meta.slice(0, 2)).toEqual([
-      "in its own data vault, between organisations",
+      "in its own data vault, between organizations",
       "not one of Alex's grants",
     ]);
     const t = describe(m, stopped);
     expect(t.text).toBe("Cobble Huts stopped sharing Hut orders with Kestrel");
-    // Not "access ended · expiry applied by Alex's wallet": that is said only of Alex's grants.
-    expect(t.meta.join(" ")).not.toMatch(/expiry/);
+    // Alex's wallet only ends his own grants automatically.
+    expect(t.meta.join(" ")).not.toMatch(/expiry|expiration|automatically/);
     expect(LensMap.motionOf(shared, s, m.holder)).toBe("self");
     expect(LensMap.motionOf(stopped, t, m.holder)).toBe("self");
     // The holder's own grant still draws its key.

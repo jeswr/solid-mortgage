@@ -20,7 +20,7 @@ import { REUSABLE_KYC_HOLDER, reusableKycLens } from "@mortgage/content/reusable
 import { TOUR } from "@mortgage/content/reusable-kyc/tour";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
+import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import { isAppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
@@ -180,7 +180,7 @@ interface ConsentView {
 export function KycConsent() {
   const search = new URLSearchParams(useSearch());
   const requestUrl = search.get("request");
-  const auto = search.get("auto") === "1";
+  const auto = search.get("auto") === "1" && !wasDeclined(ONE_TIME_READ);
   const returnTo = safeReturnUrl(search.get("return"), window.location, isAppSlug);
   const { run } = useWallet();
   const { data, error } = usePodData<ConsentView | undefined>(
@@ -234,15 +234,21 @@ export function KycConsent() {
 
   // Handed over by the tour (or presenting): the tour's cursor presses Approve, once, after the
   // visitor has had time to read what is being approved.
-  const pressed = useRef(false);
   useEffect(() => {
-    if (!auto || !approvable || pressed.current) return;
-    pressed.current = true;
-    void new Promise((resolve) => setTimeout(resolve, READ_FIRST_MS))
-      .then(() => waitForTarget("wallet-kyc-approve", { timeoutMs: 20_000 }))
-      .then((button) => new TourCursor().clickElement(button))
-      .catch(() => undefined);
-  }, [auto, approvable]);
+    if (!auto || !approvable || busy || failure) return;
+    let canceled = false;
+    const timer = setTimeout(() => {
+      void waitForTarget("wallet-kyc-approve", { timeoutMs: 20_000 })
+        .then(async (button) => {
+          if (!canceled && !wasDeclined(ONE_TIME_READ)) await new TourCursor().clickElement(button);
+        })
+        .catch(() => undefined);
+    }, READ_FIRST_MS);
+    return () => {
+      canceled = true;
+      clearTimeout(timer);
+    };
+  }, [auto, approvable, busy, failure]);
 
   return (
     <Screen title="Requests" page="One-time request" back={BACK}>

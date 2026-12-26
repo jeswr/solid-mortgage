@@ -43,10 +43,10 @@ describe("every route", () => {
       render(<App hook={at(path)} probe={missing} />);
       expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
       expect(
-        screen.getByText("Every organisation in these demos is a fictional organisation."),
+        screen.getByText("Every organization in these demos is a fictional organization."),
       ).toBeTruthy();
       expect(screen.getByText(FOOTER_LINE)).toBeTruthy();
-      expect(screen.getByText(/All organisations and people are fictional\./)).toBeTruthy();
+      expect(screen.getByText(/All organizations and people are fictional\./)).toBeTruthy();
     });
   }
 });
@@ -203,7 +203,7 @@ describe("home", () => {
   it("frames the medication demo as an idealised future flow", () => {
     render(<App hook={at("/")} probe={missing} />);
     const card = document.getElementById("demo-medication-handover") as HTMLElement;
-    expect(within(card).getByText("An idealised future flow")).toBeTruthy();
+    expect(within(card).getByText("An idealized future flow")).toBeTruthy();
   });
 
   it("offers the mortgage story first, with Watch and Try it yourself", () => {
@@ -254,7 +254,7 @@ describe("home", () => {
 
   it("launches every organisation app in its own colours", () => {
     render(<App hook={at("/")} probe={missing} />);
-    const tiles = within(screen.getByRole("list", { name: "Organisation apps" })).getAllByRole(
+    const tiles = within(screen.getByRole("list", { name: "Organization apps" })).getAllByRole(
       "link",
     );
     expect(tiles).toHaveLength(ORG_SLUGS.length);
@@ -499,7 +499,7 @@ describe("honesty and ledger", () => {
     );
     render(<App hook={at("/journey")} />);
     await screen.findByRole("table");
-    expect(document.body.textContent).toContain("3 still stand: Ledgerly, Alder and Quillon.");
+    expect(document.body.textContent).toContain("3 still stand: Ledgerly, Alder, and Quillon.");
     expect(document.body.textContent).not.toContain("Alex has the house");
     expect(document.body.textContent).toContain("The mortgage demo ends here");
   });
@@ -566,6 +566,23 @@ describe("the guided tour", () => {
       /\/welcome\/\?tour=mortgage&step=welcome$/,
     );
     expect(link.getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("keeps the visitor at the link and offers a retry if fresh records cannot be loaded", async () => {
+    const { startFresh } = await import("../src/guided-tour.ts");
+    vi.mocked(startFresh).mockClear().mockRejectedValueOnce(new Error("storage full"));
+    render(<App hook={at("/")} probe={missing} />);
+    const card = document.getElementById("demo-moving-house") as HTMLElement;
+    const link = within(card).getByRole("link", { name: /^Try it yourself/ });
+    link.click();
+    link.click();
+    const alert = await within(card).findByRole("alert");
+    expect(alert.textContent).toMatch(/fresh records.*try again/i);
+    expect(startFresh).toHaveBeenCalledTimes(1);
+    expect(link.hasAttribute("aria-busy")).toBe(false);
+    link.click();
+    await waitFor(() => expect(startFresh).toHaveBeenCalledTimes(2));
+    expect(within(card).queryByRole("alert")).toBeNull();
   });
 
   it("shows the Start button of step 1 only on a page the tour opened", () => {

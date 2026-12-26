@@ -169,7 +169,7 @@ function Covenants({ view }: { view: DealView }) {
       ),
     },
     {
-      basis: "Date of birth, address and taxpayer number (not shown in this demo)",
+      basis: "Northwind's certification and our identity checks (neither shown here)",
       covenant: "Each of those owners identified and verified",
       status: "pending",
       words: added.length === 0 ? "Before we lend" : `Before we lend, now with ${added.join(", ")}`,
