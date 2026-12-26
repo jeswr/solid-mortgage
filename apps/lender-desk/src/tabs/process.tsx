@@ -5,19 +5,16 @@
  * content README names; each panel shows what the pods returned.
  */
 import { DAY, FLOOD, TRANSCRIPTS } from "@mortgage/content/mortgage/facts";
-import {
-  announceServicingTransfer,
-  type DeniedRead,
-  deliverLoan,
-  orderServices,
-  pullCreditAndRunAus,
-  readBankDataAgain,
-  refreshEmploymentAndClear,
-} from "@mortgage/content/mortgage/journey";
+import { type DeniedRead, readBankDataAgain } from "@mortgage/content/mortgage/journey";
+import { EMPLOYMENT_HOLD, ORDER_HOLD } from "@mortgage/content/mortgage/processing";
+import { beatsOf, playBeat } from "@mortgage/content/mortgage/steps";
+import { TOUR } from "@mortgage/content/mortgage/tour";
 import { PodRequestError } from "@mortgage/content/mortgage/world";
 import { CreditScoreNotice, LoanTransferNotice, SCHEMA } from "@mortgage/data-model";
-import { podUrl } from "@mortgage/pod-runtime";
-import { useState } from "react";
+import { createUsePodLog, hasWritten } from "@mortgage/demo-kit/react";
+import { onEvent, onReset, podUrl } from "@mortgage/pod-runtime";
+import { completesStep } from "@mortgage/tour";
+import { useEffect, useState } from "react";
 import { runOn, worldOn } from "../demo.ts";
 import { useDesk, whoLabel } from "../desk.tsx";
 import { loanUrl, useLoanFile, useRead } from "../file.tsx";
@@ -49,6 +46,37 @@ import {
 import { FiledNote } from "./file.tsx";
 import { issuerName } from "./names.ts";
 
+// The demo can explain an interrupted handoff from its log without giving the
+// desk read access to Alex's private consent history.
+const usePodLog = createUsePodLog({ onEvent, onReset });
+
+/** The desk can have both orders or both notices before the last participating
+ * office has finished. Follow the same acknowledgment as the guide on reload. */
+function useHandoff(id: "order-services" | "deliver-loan"): boolean {
+  const [complete, setComplete] = useState(false);
+  useEffect(() => {
+    const step = TOUR.find((item) => item.id === id);
+    if (!step) return;
+    const stop = onEvent(
+      (event) => {
+        if (completesStep(step, event)) setComplete(true);
+      },
+      { replay: true },
+    );
+    const reset = onReset(() => setComplete(false));
+    return () => {
+      stop();
+      reset();
+    };
+  }, [id]);
+  return complete;
+}
+
+/** On a retry, finish the interrupted step without sending a second order or repeating a sale. */
+async function runStep(step: string) {
+  for (const beat of beatsOf(step)) await runOn(beat.day, (world) => playBeat(beat, world));
+}
+
 /** A notice Juniper wrote to Alex's vault, or its own file copy once the vault refuses. */
 const noticeOrFiled = <T,>(name: string, ctor: Parameters<typeof loadOrFiled<T>>[2]) =>
   loadOrFiled(podUrl("alex", `mortgage/juniper/${name}`), loanUrl(`records/${name}`), ctor, {
@@ -62,6 +90,9 @@ export function CreditTab() {
   const read = useRead(() => noticeOrFiled("score-notice", CreditScoreNotice));
   const notice = read?.loaded;
   const report = file.creditReport;
+  const median = isOk(report)
+    ? report.value.scores.map(({ score }) => score).sort((a, b) => a - b)[1]
+    : undefined;
   return (
     <>
       <Panel
@@ -90,7 +121,9 @@ export function CreditTab() {
             />
             <TableScroll label="Credit scores">
               <table className="grid">
-                <caption>Scores used (the lender uses the middle one)</caption>
+                <caption>
+                  Scores from three repositories · Juniper uses the median score of {median}
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col">Repository</th>
@@ -135,7 +168,7 @@ export function CreditTab() {
         gate={canPullCredit(file.state)}
         step="desk-credit-aus"
         run={async () => {
-          await runOn(DAY.application, pullCreditAndRunAus);
+          await runStep("desk-credit-aus");
           return "Report received from Quillon, score notice written to Alex's data vault, findings received from Castellan.";
         }}
         onDone={file.reload}
@@ -158,6 +191,12 @@ function Pointers() {
   return (
     <Panel title="Records checked at source" aside={stateChip(file.pointerList)}>
       <NotLoaded loaded={file.pointerList} what="pointers" />
+      {file.pointers.length > 0 && (
+        <p className="dim">
+          Juniper recorded the signature and revocation status at the time of the check. Open the
+          record again for its current status.
+        </p>
+      )}
       {file.pointers.length > 0 && (
         <TableScroll label="Records checked at source">
           <table className="grid">
@@ -318,7 +357,7 @@ function Orders() {
 
 /** Record-keeping rules make a lender keep its file: said apart from the refusal, not under it. */
 const KEPT =
-  "Juniper keeps the loan file from closing day, as the law requires. What it can no longer do is look at Alex's accounts today.";
+  "Juniper keeps the loan file from closing day under its retention rules. Alex has stopped fresh reads of the bank record through this permission.";
 
 type Outcome =
   | { kind: "denied"; read: DeniedRead; records: readonly string[] }
@@ -375,7 +414,11 @@ function ReadAgain() {
       )}
       {outcome?.kind === "denied" && (
         <div className="kept" data-testid="kept-records">
-          <p>{KEPT}</p>
+          <p>
+            {file.state.mortgageRecorded === "ok"
+              ? KEPT
+              : "Juniper keeps the application and the records already on file. Ask Alex for fresh permission or agree on another way to verify any outstanding items."}
+          </p>
           <TableScroll label="Records Juniper keeps">
             <table className="grid">
               <caption>Records Juniper keeps in its own data vault (read just now)</caption>
@@ -452,6 +495,10 @@ function ReadAgain() {
 export function VerificationsTab() {
   const file = useLoanFile();
   const { role } = useDesk();
+  const withdrawn = hasWritten(usePodLog(), "alex", "/consents/g4-withdrawn");
+  const approved = useHandoff("order-services");
+  const pending = !approved && file.state.appraisalOrder === "processing";
+  const gate = canOrderServices(file.state, pending);
   return (
     <>
       <Pointers />
@@ -461,7 +508,7 @@ export function VerificationsTab() {
         data-tour-request=""
         tabIndex={-1}
       >
-        {canOrderServices(file.state).allowed ? (
+        {gate.allowed && !withdrawn ? (
           <p>
             Plumbline can read the property details and contract until it delivers the appraisal.
             Sextant can read Alex’s name and contract and add closing papers until it issues the
@@ -470,12 +517,12 @@ export function VerificationsTab() {
         ) : null}
         <ActionBar
           tour="desk-order-services"
-          label="Order services"
+          label={pending ? "Resume service requests" : "Order services"}
           who={whoLabel(role)}
-          gate={canOrderServices(file.state)}
+          gate={gate.allowed && withdrawn ? { allowed: false, reason: ORDER_HOLD } : gate}
           step="order-services"
           run={async () => {
-            await runOn(DAY.orders, orderServices);
+            await runStep("order-services");
             return "The demo approved access for Plumbline and Sextant. Juniper ordered the flood check and tax transcripts outside the data vault.";
           }}
           onDone={file.reload}
@@ -490,6 +537,11 @@ export function VerificationsTab() {
 export function ConditionsTab() {
   const file = useLoanFile();
   const { role, calendar } = useDesk();
+  const log = usePodLog();
+  const withdrawn =
+    hasWritten(log, "alex", "/consents/g1-withdrawn") ||
+    hasWritten(log, "alex", "/consents/g4-withdrawn");
+  const gate = canRefreshAndClear(file.state);
   const employment = file.pointers.find(
     (pointer) => isOk(pointer) && lastSegment(pointer.url) === "employment-income",
   );
@@ -505,13 +557,11 @@ export function ConditionsTab() {
     },
     {
       done: file.state.appraisalOrder === "delivered",
-      label: "Flood zone determined, and tax transcripts match the application",
+      label: "Flood and tax checks complete (assumed in this example)",
     },
     { done: file.state.titleOrder === "delivered", label: "Title commitment received" },
     {
-      done: file.pointers.some(
-        (pointer) => isOk(pointer) && lastSegment(pointer.url) === "evidence-of-insurance",
-      ),
+      done: file.state.insuranceChecked,
       label: "Evidence of homeowner's insurance, Juniper as mortgagee",
     },
     {
@@ -569,10 +619,10 @@ export function ConditionsTab() {
         tour="desk-refresh-clear"
         label="Refresh employment and clear to close"
         who={whoLabel(role)}
-        gate={canRefreshAndClear(file.state)}
+        gate={gate.allowed && withdrawn ? { allowed: false, reason: EMPLOYMENT_HOLD } : gate}
         step="refresh-clear"
         run={async () => {
-          await runOn(DAY.clearToClose, refreshEmploymentAndClear);
+          await runStep("refresh-clear");
           return "Ledgerly re-issued the employment credential and revoked the old one. Cleared to close.";
         }}
         onDone={file.reload}
@@ -595,7 +645,7 @@ function NoticeRow({
         {stateChip(notice?.loaded)}{" "}
         {notice !== undefined &&
           isOk(notice.loaded) &&
-          `effective ${day(notice.loaded.value.transferEffectiveDate)}`}
+          `issued ${day(notice.loaded.value.issued)} · effective ${day(notice.loaded.value.transferEffectiveDate)}`}
       </td>
     </tr>
   );
@@ -605,6 +655,8 @@ function NoticeRow({
 export function PostClosingTab() {
   const file = useLoanFile();
   const { role } = useDesk();
+  const updated = useHandoff("deliver-loan");
+  const pending = file.state.purchase === "ok" && !updated;
   const saleNotice = useRead(() => noticeOrFiled("sale-notice", LoanTransferNotice));
   const transferNotice = useRead(() =>
     noticeOrFiled("servicing-transfer-notice", LoanTransferNotice),
@@ -612,7 +664,7 @@ export function PostClosingTab() {
   const record = file.closingRecord;
   return (
     <>
-      <Panel title="Closing record (delivered to Castellan)" aside={stateChip(record)}>
+      <Panel title="Closing record for Castellan" aside={stateChip(record)}>
         <NotLoaded loaded={record} what="closing record" />
         {isOk(record) && (
           <Facts
@@ -622,7 +674,7 @@ export function PostClosingTab() {
               ["Term", `${record.value.loanTermMonths} months`],
               ["Closed", <Mono key="c">{day(record.value.closingDate)}</Mono>],
               ["Recorded as", <Mono key="r">{record.value.recordingReference}</Mono>],
-              ["eNote", <Mono key="e">{record.value.eNoteReference}</Mono>],
+              ["eNote reference", <Mono key="e">{record.value.eNoteReference}</Mono>],
             ]}
           />
         )}
@@ -649,18 +701,19 @@ export function PostClosingTab() {
         </TableScroll>
         <FiledNote show={saleNotice?.filed} />
         <p className="dim">
-          The sale is between Juniper and Castellan. No consent from Alex is needed.
+          Juniper sends Castellan the closing record. Transfer of control of the electronic note
+          requires a separate registry transaction outside this demo. The sale gives Castellan no
+          new access to Alex’s vault.
         </p>
       </Panel>
       <ActionBar
         tour="desk-deliver-loan"
-        label="Deliver the loan"
+        label={pending ? "Resume transfer follow-up" : "Deliver the loan"}
         who={whoLabel(role)}
-        gate={canDeliverLoan(file.state)}
+        gate={canDeliverLoan(file.state, pending)}
         step="deliver-loan"
         run={async () => {
-          await runOn(DAY.sale, deliverLoan);
-          await runOn(DAY.transferNotice, announceServicingTransfer);
+          await runStep("deliver-loan");
           return "Castellan purchased the loan. The notice of sale and the servicing transfer notice are in Alex's data vault.";
         }}
         onDone={file.reload}

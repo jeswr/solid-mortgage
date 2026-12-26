@@ -122,6 +122,13 @@ Day 1 is always a Monday (`createDemoCalendar`). `DAY` in `facts.ts`:
 three years, because public holidays move against day 1. `demoDayOne()` also skips a start that would
 put one of these days on a federal holiday.
 
+## Bank participation
+
+Alder Bank voluntarily offers signed account summaries. Alex asks for one and approves delivery.
+The example assumes a commercial arrangement. It makes no general claim about a US bank’s obligations.
+The [Section 1033 status and sources](../../docs/glossary.md#22-parties-and-roles) distinguish the
+2024 text, the October 2025 injunction and the unpublished rewrite as of December 22, 2026.
+
 ## Pod layout
 
 Paths are relative to the pod (`<podOrigin>/pods/<owner>/`). In `PodEvent.path` and in `tour.ts`

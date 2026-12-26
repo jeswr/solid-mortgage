@@ -79,6 +79,33 @@ function checkBase(app, html) {
   }
 }
 
+/** A connection can fail after navigation succeeds but before the app's entry module arrives.
+ * Use the same self-contained page as the worker. A template keeps it inert (including the
+ * banner, styles and links) unless loading that module actually fails. No timeout on slow Wi-Fi.
+ */
+async function addMortgageRetry() {
+  const { TOUR } = await import("../content/dist/mortgage/tour.js");
+  const help = readFileSync(join(DIST, "welcome", "offline.html"), "utf8");
+  const style = help.match(/<style>[\s\S]*?<\/style>/)?.[0];
+  const body = help.match(/<body data-tour-connection-help>([\s\S]*?)<\/body>/)?.[1];
+  if (!style || !body) throw new Error("Missing connection help in the welcome build");
+  const template = `<template id="tour-retry">${style}${body}</template>`;
+  const show = "document.body.replaceChildren(document.getElementById('tour-retry').content)";
+  // The download can fail before the parser reaches the body.
+  const onError = `window.addEventListener('load',function(){${show}},{once:true})`;
+  for (const slug of new Set(TOUR.map((step) => step.app))) {
+    const index = join(DIST, slug, "index.html");
+    const html = readFileSync(index, "utf8");
+    // Preserve the external entry and its attributes for the gzip budget and asset checks.
+    const entry = html.match(/<script type="module"[^>]* src="[^"]*"[^>]*>/)?.[0];
+    if (!entry) throw new Error(`Missing app module in ${slug}`);
+    writeFileSync(
+      index,
+      html.replace(entry, () => `${template}\n    ${entry.slice(0, -1)} onerror="${onError}">`),
+    );
+  }
+}
+
 // --- The entry-chunk budget ------------------------------------------------------------------------
 
 /**
@@ -280,6 +307,7 @@ async function main() {
     checkBase(app, readFileSync(index, "utf8"));
     cpSync(built, join(DIST, app.slug), { recursive: true });
   }
+  await addMortgageRetry();
 
   const serviceWorker = join(ROOT, "packages", "pod-runtime", "dist", "pods-sw.js");
   const hasServiceWorker = existsSync(serviceWorker);

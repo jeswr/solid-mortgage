@@ -39,7 +39,7 @@ fanniemae.com, ecfr.gov and law.cornell.edu are blocked from the build container
 | 2 | Pre-approval | Lender verifies credit, income, assets; letter with conditions | Lender practice, 60–90 days | R | S (the lender's verified check is step 9) | – |
 | 3 | Purchase agreement | Offer accepted; contract names price, parties, closing date | State contract law | K | S (seeded document in the pod) | – |
 | 4 | Application (URLA / Form 1003) | Application exists once the lender has six items: name, income, SSN, property address, estimated value, loan amount | 12 CFR 1026.2(a)(3)(ii) [C1][C22] | K | I | 7, 8 |
-| 5 | Credit report | Lender pulls a tri-merge report (hard inquiry, permissible purpose). Lender chooses Classic FICO or VantageScore 4.0; tri-merge still required | FHFA / GSE policy 2026 [C7]; FCRA §604 | S | I | 9 |
+| 5 | Credit report | Juniper orders a three-bureau report for this loan. Underwriting systems can also associate a valid reissued report. The applicant’s shopping summary alone is insufficient. Score models depend on the investor and seller eligibility. | FHFA / GSE policy 2026 [C7][C24], FCRA §604 | S | I | 4, 9 |
 | 6 | Score disclosure | Lender gives the applicant the scores it used and the "Notice to the Home Loan Applicant" | FCRA §609(g), 15 U.S.C. 1681g(g) [C8] | S | I (lands in the pod) | 9 |
 | 7 | AUS first run | Lender (not the borrower) submits the casefile to DU or LPA; gets a recommendation and conditions. With validation services the AUS fetches the vendor report itself from a reference number | Fannie B3-2-02 [C9] | S | I | 9, 10 |
 | 8 | Loan Estimate | Delivered or mailed within 3 business days of application, and at least 7 business days before consummation | 12 CFR 1026.19(e)(1)(iii) [C2] | S | I | 11 |
@@ -58,8 +58,8 @@ fanniemae.com, ecfr.gov and law.cornell.edu are blocked from the build container
 | 21 | Closing | Settlement agent runs the signing (ink, hybrid, or eClosing with remote online notarisation where the state allows). Note, security instrument, deed. No 3-day rescission on a purchase | 12 CFR 1026.23(f)(1) [C18]; RON in 45 states + DC [C17] | K / R | I | 18 |
 | 22 | Funding and disbursement | Lender wires funds; settlement agent disburses to seller, payoffs, fees | State practice | K | S (ledger in the title app) | 18 |
 | 23 | Recording | Settlement agent records deed and security instrument with the county; public record | State recording law | K | I | 19 |
-| 24 | eNote / MERS | eNote in an eVault with control tracked on the MERS eRegistry; loan registered on the MERS System | MERS [C17] | R | S | 20 |
-| 25 | Sale to investor | Lender delivers the loan data and sells the loan; new owner notifies the borrower within 30 days | 12 CFR 1026.39 [C19] | S | I | 20 |
+| 24 | eNote / MERS | The authoritative copy resides in an eVault. The registry tracks control. Only the fictional reference is passed here. A transfer of control would require a separate registry transaction. | MERS [C17] | R | S | 20 |
+| 25 | Sale to investor | Juniper shares closing data and sells the loan. For this covered sale, Castellan sends written notice within 30 calendar days. | 12 CFR 1026.39 [C19] | S | I | 20 |
 | 26 | Servicing transfer | Old servicer's notice ≥ 15 days before the transfer date, new servicer's ≤ 15 days after; 60 days' protection for misdirected payments. The borrower's consent is not needed | 12 CFR 1024.33(b), (c) [C20] | S | I | 21 |
 | 27 | Escrow account | Servicer collects for taxes and insurance; initial escrow statement at settlement or within 45 days | 12 CFR 1024.17(g) [C21] | K | S (servicer dashboard) | 21 |
 | – | Mortgage insurance, HMDA demographic data, tolerance cures, changed circumstances, joint applicants, appraisal waivers | Real, deliberately left out; listed on the "what this demo leaves out" page | – | – | – | – |
@@ -73,7 +73,7 @@ The demo calendar (§d.7) implements both and is unit-tested against the CFPB ex
 | # | Old demo | Why it is wrong | Rebuild |
 |---|---|---|---|
 | 1 | Alex grants the AUS access, then the visitor presses "Run AUS" in the GSE app | The lender submits to the AUS; the borrower has no relationship with it | Loan officer runs the AUS from the lender desk. Alex's application consent names the AUS as the lender's underwriting service, and it reads credentials at source by reference (the DU validation pattern) |
-| 2 | A bureau-issued score credential in the pod is what the lender underwrites on | Lenders must pull their own tri-merge report; a consumer-held score is not accepted | Consumer-held credit summary is used only for pre-qualification. The lender's pull is its own step, and the FCRA score notice lands in the pod |
+| 2 | A bureau-issued score credential in the pod is what the lender underwrites on | Juniper needs a full credit report for this loan. An eligible existing report can also be reissued (C24). | Alex uses the credit summary to shop. Juniper orders its own report and sends the credit score notice to the pod. |
 | 3 | No purchase contract, no explicit six-item trigger, no intent to proceed | LE timing starts at the six items; fees are restricted until intent to proceed | Seeded purchase agreement; six-item checklist on submit; LE with a visible deadline; "I intend to proceed" |
 | 4 | Appraisal and title are "previews" after underwriting, one app with two tabs, no AMC | They are ordered in processing, by different companies, with appraiser independence | Separate appraisal (AMC + field appraiser) and title apps, ordered by the processor |
 | 5 | "Title-clear credential" | The real artefact is a commitment with requirements and exceptions, then a policy after closing | ALTA-shaped commitment, then policy |
@@ -89,8 +89,8 @@ The demo calendar (§d.7) implements both and is unit-tested against the CFPB ex
 
 ### Sources
 
-- [C1] CFPB, Reg Z §1026.2 definitions: https://www.consumerfinance.gov/rules-policy/regulations/1026/2/
-- [C2] CFPB, Reg Z §1026.19: https://www.consumerfinance.gov/rules-policy/regulations/1026/19/
+- [C1] CFPB, Reg Z §1026.2 definitions: https://www.law.cornell.edu/cfr/text/12/1026.2
+- [C2] CFPB, Reg Z §1026.19: https://www.law.cornell.edu/cfr/text/12/1026.19
 - [C3] CFPB, TRID FAQs: https://www.consumerfinance.gov/compliance/compliance-resources/mortgage-resources/tila-respa-integrated-disclosures/tila-respa-integrated-disclosure-faqs/
 - [C4] Fannie Mae Selling Guide B3-3.1-04 (03/04/2026): https://selling-guide.fanniemae.com/sel/b3-3.1-04/verbal-verification-employment
 - [C5] Fannie Mae SEL-2026-09 (7 Oct 2026): https://singlefamily.fanniemae.com/media/document/pdf/announcement-sel-2026-09-selling-guide-updates
@@ -99,19 +99,20 @@ The demo calendar (§d.7) implements both and is unit-tested against the CFPB ex
 - [C8] 15 U.S.C. 1681g: https://www.govinfo.gov/link/uscode/15/1681g
 - [C9] Fannie Mae DU validation service: https://singlefamily.fanniemae.com/applications-technology/du-validation-service ; B3-2-02: https://selling-guide.fanniemae.com/sel/b3-2-02/du-validation-service
 - [C10] IRS IVES: https://www.irs.gov/individuals/income-verification-express-service
-- [C11] Fannie Mae Appraiser Independence Requirements: https://singlefamily.fanniemae.com/property-valuations/appraiser-independence-requirements ; Reg Z §1026.42: https://www.consumerfinance.gov/rules-policy/regulations/1026/42/
+- [C11] Fannie Mae Appraiser Independence Requirements: https://singlefamily.fanniemae.com/property-valuation/appraiser-independence-requirements ; Reg Z §1026.42: https://www.law.cornell.edu/cfr/text/12/1026.42
 - [C12] Fannie Mae UAD: https://singlefamily.fanniemae.com/delivering/uniform-mortgage-data-program/uniform-appraisal-dataset ; exception notice: https://www.cotality.com/resources/gse-sept30-announcement-uad-3-6
-- [C13] CFPB, Reg B §1002.14: https://www.consumerfinance.gov/rules-policy/regulations/1002/14/
+- [C13] CFPB, Reg B §1002.14: https://www.law.cornell.edu/cfr/text/12/1002.14
 - [C14] ALTA policy forms: https://www.alta.org/policies-and-standards/policy-forms/
 - [C15] 42 U.S.C. 4104b: https://law.justia.com/codes/us/2021/title-42/chapter-50/subchapter-iii/sec-4104b/
 - [C16] CFPB, why homeowner's insurance is required: https://www.consumerfinance.gov/ask-cfpb/what-is-homeowners-insurance-why-is-homeowners-insurance-required-en-162/
 - [C17] MERS eRegistry FAQ: https://www.mersinc.org/products-services/mers-esuite/eregistry/faq ; RON states: https://www.mba.org/advocacy-and-policy/residential-policy-issues/remote-online-notarization
-- [C18] CFPB, Reg Z §1026.23: https://www.consumerfinance.gov/rules-policy/regulations/1026/23/
-- [C19] CFPB, Reg Z §1026.39: https://www.consumerfinance.gov/rules-policy/regulations/1026/39/
-- [C20] CFPB, Reg X §1024.33: https://www.consumerfinance.gov/rules-policy/regulations/1024/33/
-- [C21] CFPB, Reg X §1024.17: https://www.consumerfinance.gov/rules-policy/regulations/1024/17/
+- [C18] CFPB, Reg Z §1026.23: https://www.law.cornell.edu/cfr/text/12/1026.23
+- [C19] CFPB, Reg Z §1026.39: https://www.law.cornell.edu/cfr/text/12/1026.39
+- [C20] CFPB, Reg X §1024.33: https://www.law.cornell.edu/cfr/text/12/1024.33
+- [C21] CFPB, Reg X §1024.17: https://www.law.cornell.edu/cfr/text/12/1024.17
 - [C22] Fannie Mae URLA: https://singlefamily.fanniemae.com/delivering/uniform-mortgage-data-program/uniform-residential-loan-application
 - [C23] CFPB, prequalification vs preapproval: https://www.consumerfinance.gov/ask-cfpb/whats-the-difference-between-a-prequalification-letter-and-a-preapproval-letter-en-127/
+- [C24] Fannie Mae, associating a credit report with a casefile: https://singlefamily.fanniemae.com/job-aid/new-desktop-underwriter/topic/associating_a_credit_report.htm
 
 Each tour step carries its rule and source in `realWorld` (§d.6), and a lint test fails if a step cites a source not in this list.
 
@@ -185,7 +186,7 @@ Solid storage in the demo, standing in for its existing systems). Grants are lis
   Inter body. Forest `#1F5135`, cream `#F4EFE3`.
 - **Screens:** Accounts · Account detail (transactions) · Share verified account summary (accounts, two-month period,
   balances, 60-day average, large-deposit flag) · Connected services.
-- **Does:** issue the asset credential.
+- Alder voluntarily offers signed asset summaries. Alex authorizes delivery. See the [US rule status](../glossary.md#22-parties-and-roles).
 - **Pod:** W `own:/issued/`, `own:/status/`; A `alex:/credentials/`.
 - **Grants needed:** G2.
 
@@ -317,7 +318,7 @@ alex:/
 | Grant | To | Access | Purpose | Ends | State at end of tour |
 |---|---|---|---|---|---|
 | G1 | Ledgerly | Append `credentials/`; may re-issue on Juniper's request | Deliver employment verification | Closing | Expired |
-| G2 | Alder Bank | Append `credentials/` | Deliver asset verification | 7 days | Expired |
+| G2 | Alder Bank | Append `credentials/` and write `credentials/assets` | Deliver asset verification at Alex’s request | 7 days | Expired |
 | G3 | Quillon | Append `credentials/` | Deliver credit summary | 7 days | Expired |
 | G4 | Juniper; onward: Castellan (income and assets only); Quillon (the credit-report authorisation only) | Read `profile/`, `identity/`, `credentials/`, `property/`, `insurance/`; read and write `mortgage/juniper/` | Mortgage origination and underwriting | 120 days after closing (quality control) | **Revoked by Alex** |
 | G5 | Plumbline | Read two `property/` resources | Appraisal | Report delivered | Expired |

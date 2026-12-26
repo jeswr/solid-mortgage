@@ -117,7 +117,7 @@ export const DEMOS: readonly Demo[] = [
     title: "Buying a home",
     videoTitle: "A mortgage where nobody asks twice",
     today:
-      "The lender, the investor and the servicer each collect and check the same records, and the insurer and the title agent ask the borrower for details again.",
+      "Lenders often have to collect statements, check income again before closing and pass records to other companies. Borrowers may be asked for the same details twice.",
     here: "Each one asks the borrower's data vault for the part it needs. Nobody uploads a document, and the borrower can end a lender's access.",
     youAre: "the borrower, the loan officer, the processor, the appraiser and the title agent",
     steps: 24,

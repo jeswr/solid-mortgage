@@ -19,6 +19,13 @@ describe("whereIs", () => {
   it("says nothing for a button that is not laid out", () => {
     expect(whereIs(at(900, 0), 800)).toBeUndefined();
   });
+  it("keeps the shortcut until both edges clear the projector's bottom panel", () => {
+    expect(whereIs(at(371, 32), 392)).toBe("below");
+    expect(whereIs(at(360, 32), 392)).toBeUndefined();
+    expect(whereIs(at(-5, 32), 392)).toBe("above");
+    // A target taller than the visible region cannot fit even when centered.
+    expect(whereIs(at(-54, 500), 392)).toBeUndefined();
+  });
 });
 
 describe("targetHint", () => {

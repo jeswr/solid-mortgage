@@ -43,6 +43,7 @@ describe("formats", () => {
   it("spells out negative amounts for screen readers", () => {
     expect(usd(428000)).toBe("$428,000");
     expect(usd(-342400)).toBe("minus $342,400");
+    expect(usd(121.1)).toBe("$121.10");
   });
 
   it("writes long dates in UTC", () => {

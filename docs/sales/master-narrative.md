@@ -127,9 +127,8 @@ Valuation**, **Sextant Title & Escrow**, **Wrenfield Mutual** (homeowner's insur
 **What you show.** The front door, then Start: Cairn opens Alex's data vault. Organisations
 must ask before they read anything.
 
-**Talking point.** "Today each company in a mortgage keeps its own copy of the borrower's
-documents. Watch how many copies this journey makes." (Answer, at step 24: none that Alex
-uploaded.)
+**Talking point.** “Watch which teams can reuse evidence from an earlier check.
+Alex uploads no documents. Juniper still keeps the records it relied on.”
 
 ### Chapter 1 — Get ready (steps 2–4, ~2 min)
 
@@ -140,11 +139,13 @@ debt). The Lens shows each grant (G1–G3) and what stayed with the issuer: pays
 transactions, the full credit file.
 
 **Talking points.**
-- "These roles aren't inventions. Payroll-sourced employment data, account data and bureau
-  data are the verifications the GSEs already accept digitally [8][9]; the largest
-  employer-sourced database covers 823M+ records [7]."
-- "The difference from today: the signed result lands in Alex's vault, not only in a vendor
-  database. Any reader can check the signature later without calling the issuer."
+- “Alder is a participating bank. It chooses to sign a summary at Alex’s request.
+  Permission alone cannot make a bank provide this service.” Recheck the
+  [Section 1033 status](../glossary.md#22-parties-and-roles) before presenting.
+- “Investor programs accept specific vendors and reports [8][9]. Confirm eligibility,
+  age limits and retention requirements before relying on a new format.”
+- “A permitted reader can check the signature and query the issuer’s status list.
+  A signature can still cover an inaccurate figure.”
 - "Each issuer can write its own credential and read nothing else in the vault."
 - Honest beat (step 4): Alex's credit summary is for shopping around. A lender still orders
   its own report later; a consumer-held score is not accepted for underwriting.
@@ -158,10 +159,11 @@ yes to each question and the issuers who vouch for it. No grant, no access to th
 figures.
 
 **Talking points.**
-- "Pre-qualification today means handing income and asset detail to every lender you shop
-  [1]. Here Alex proves just the thresholds; the lenders learn 'yes', nothing else."
-- "Income is $8,500 a month and the score is 742. Neither lender knows that, and if Alex walks
-  away there is nothing for them to retain."
+- “A lender may ask for exact figures even at the shopping stage [1]. Here it
+  agrees to give an illustrative quote using two threshold checks.”
+- “Both lenders receive proof messages, including issuer and holder identifiers.
+  They do not learn the $8,500 monthly income or the 742 score at this step.
+  They still have data to protect.”
 - Point at the honesty items on Copperfield's page: the proving stack is research-grade and
   not yet externally audited. We say so on screen (§6).
 
@@ -172,34 +174,29 @@ so builds credibility. Pre-qualification is an estimate, not a commitment to len
 ### Chapter 3 — Apply (steps 7–11, ~3 min)
 
 **What you show.**
-- **Step 7.** Alex chooses Juniper. Juniper's request appears in Cairn: which resources
-  (identity, income, assets, credit summary, property), why, until when, and who else reads
-  them (Castellan's underwriting service). Alex approves and authorises a credit report
-  (grant G4).
-- **Step 8.** Juniper fills the application from the vault, each field showing its issuer, and
-  checks each credential's signature. Alex types the Social Security number (the vault holds
-  only the last four digits). With six items in, the application exists and the clock starts.
+- **Step 7.** Alex chooses Juniper. Cairn shows which records Juniper requests, why
+  and for how long. Castellan can read income and assets. Quillon can read the credit
+  authorization. Alex approves the request (G4).
+- **Step 8.** Juniper fills the application from the vault and checks signatures.
+  The six items start the Loan Estimate clock. Juniper cannot require verifying
+  documents before providing the estimate.
 - **Step 9.** On Juniper's Loan Desk the loan officer orders Juniper's own three-bureau
   report (bureau to lender, not through the vault) and submits the file to Castellan. The
   score notice is written to Alex's vault.
-- **Step 10.** Castellan did not take Juniper's word for the figures: it read three
-  credentials in the vault, by reference, and checked each signature at source. Its findings
-  are a recommendation; a person at Juniper decides.
+- **Step 10.** Castellan checks two credentials for income and assets at source.
+  The credit report comes from Quillon through Juniper. Castellan recommends a
+  result. Juniper makes the credit decision.
 - **Step 11.** The Loan Estimate is delivered into the vault the day after application. Alex
   presses "I intend to proceed".
 
 **Talking points.**
-- "Note what 'granted access' means: named resources, a stated purpose and period,
-  revocable, recorded. Juniper files the signed record it relied on, as a lender must; the underwriting service keeps a pointer and a digest.
-  Parties with legal retention duties still keep what regulation requires; own that if asked
-  (§6)."
-- "Prefill from data on file is the experience the industry's digital leaders already sell:
-  Bank of America reports 81% of its mortgage applications are initiated digitally
-  (`org-map.md`). The vault makes that experience portable to every lender."
-- "The regulation here is TRID: the Loan Estimate must be delivered within three business
-  days of application [4][5]. Watch it arrive in the vault, inside the window."
-- Step 9 is a deliberate "no Solid here" beat: the lender's own credit report goes bureau to
-  lender, as the rules require. The demo shows where Solid does not fit, too.
+- “Alex can stop new reads. Juniper files the signed evidence. The underwriting
+  service stores where it read the evidence, a fingerprint and the date of the
+  check. Ask which records the investor requires.” See §6.
+- “Juniper must deliver or mail the Loan Estimate within three business days of
+  application [4][5]. Watch it arrive the next day.”
+- Step 9 shows the lender ordering a report directly. That is the workflow in this
+  example. Alex’s shopping proof alone does not meet Juniper’s underwriting requirements.
 
 ### Chapter 4 — Processing (steps 12–16, ~3 min)
 
@@ -210,9 +207,9 @@ so builds credibility. Pre-qualification is an estimate, not a commitment to len
   nothing else, and signs the report; Alex's copy goes to the vault.
 - **Step 14.** Sextant reads Alex's name and the contract and issues a title commitment into
   the vault.
-- **Step 15.** Wrenfield Mutual binds homeowner's insurance from the property record and the
-  appraisal: Alex fills in no form. The evidence of insurance is written once and Juniper
-  reads it there.
+- **Step 15.** Wrenfield uses the property record and the appraisal. Coverage
+  starts at closing. Juniper reads the signed evidence. Wrenfield updates it
+  at the same address when the mortgagee changes after the sale.
 - **Step 16.** Closing is a week away, so Juniper re-verifies employment. Ledgerly signs a new
   credential from today's payroll record and revokes the old one; the underwriter, a person,
   clears the loan to close.
@@ -220,13 +217,11 @@ so builds credibility. Pre-qualification is an estimate, not a commitment to len
 **Talking points.**
 - "Each party reads only what its job needs: the Lens's 'not shared' list says so on every
   step. The appraiser never saw income, assets or credit."
-- "The rule behind step 16: employment re-verified no more than 10 business days before the
-  note date (Fannie Selling Guide B3-3.1-04) [10]; credit documents no older than 4 months
-  [12]. Today that means a phone call and re-collected paperwork. Here, freshness is a
-  re-issue through an existing relationship, in seconds."
-- "This is the beat the GSE numbers price: up to 12 days saved by DU validation [20],
-  $165–$388 per loan by LPA automation [34]. The showcase extends that arithmetic to the
-  whole chain."
+- “For Alex’s job, Juniper uses an investor guideline to check employment again
+  within ten business days before the note date [10]. Age limits vary by document
+  and program [12]. Juniper gets fresh evidence from payroll and keeps both versions.”
+- Published validation-program results [20][34] describe those programs. Measure
+  time, costs, discrepancies and manual reviews in a lender’s own pilot.
 
 ### Chapter 5 — Closing (steps 17–19, ~2 min)
 
@@ -238,8 +233,9 @@ public, so the county reads nothing from the vault, and Sextant files a receipt 
 public record.
 
 **Talking points.**
-- "TRID again: the borrower must receive the Closing Disclosure at least three business days
-  before closing [5][25]. The date it reached the vault is the date that counts."
+- “Alex must receive the Closing Disclosure at least three business days before closing
+  [5][25]. We assume consent to electronic delivery. Watch Alex confirm receipt.”
+  The log alone cannot show compliance with delivery and disclosure requirements.
 - "eClosing is real industry plumbing: eNotes were 15% of MERS registrations in January
   2026, and eNote loans fund up to 5 days faster, saving over $200 per loan [31][32]."
 - Step 19 is the second "no Solid here" beat: public records stay public.
@@ -253,10 +249,13 @@ approves. Then Alex withdraws Juniper's grant in Cairn, and, back at Juniper's d
 same read that worked on application day returns **403: the vault refused**.
 
 **Talking points.**
-- "RESPA's servicing-transfer notices: 15 days before from the old servicer, 15 days after
-  from the new one, and a 60-day grace for payments sent to the old one [30]. Today the
-  servicing file, a copy of almost everything, passes to every successive servicer
-  (`mortgage-process.md` §3). Here the new servicer asks for three things."
+- “The sale and the servicing change have different dates. In this example Juniper
+  gives notice at least 15 days before transfer. Marigold gives notice no later than
+  15 days after. For 60 days starting on transfer day, payments Juniper receives on
+  time cannot count as late [30]. The due date stays the same.”
+- “Marigold still needs loan terms, balances and payment history from Juniper.
+  It can check the updated insurance evidence without asking Alex for a copy.
+  Sharing permission is separate from the transfer.”
 - "That 403 is real: the Solid server checked the request against the access rules and
   refused it. Nothing is mocked."
 - "Juniper still holds the loan file it must keep by law. What ended is its access to Alex's
@@ -268,9 +267,8 @@ same read that worked on application day returns **403: the vault refused**.
 and what was never shared. Alex uploaded no document at any point.
 
 **Talking points.**
-- "This screen is the whole pitch: the borrower can enumerate who was given access to what,
-  and when each grant ended, something no participant in today's process can do
-  (`mortgage-process.md` §3)."
+- “Alex can see who had access, which requests the vault answered and when
+  a change was recorded. Open the five lender questions for exceptions and handoffs.”
 - The ledger is built from the vault's own request log by the demo, an application feature
   on top of the open standard (decision 0006). Never imply the protocol audits for free. It
   records the requests the vault answered; what a recipient did with data it fetched is

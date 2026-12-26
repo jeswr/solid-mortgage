@@ -6,9 +6,8 @@
  *   a refusal comes back as `{ kind: "refused" }` and the screen says so.
  * - Each credential is checked at source (signature against the issuer's key, status list,
  *   validity) as Juniper, and the form shows its issuer and the result.
- * - The disclosures live in `alex:/mortgage/juniper/`. G4 lets Juniper write that drawer but not
- *   read it, so the portal shows them as Alex reads them: the visitor here is Alex.
- * - Milestones come from Juniper's own loan file.
+ * - Alex reads the disclosures, settlement statement and notices as their owner, including
+ *   after Juniper's permission ends. Juniper's milestones come from its own loan file.
  */
 import { parseRdf } from "@jeswr/fetch-rdf";
 import { LOAN } from "@mortgage/content/mortgage/facts";
@@ -30,7 +29,9 @@ import {
   EmploymentIncomeCredential,
   IdentityCredential,
   LoanEstimate,
+  LoanTransferNotice,
   PurchaseAgreement,
+  SettlementStatement,
   SubjectProperty,
 } from "@mortgage/data-model";
 import type { DatasetCore } from "@rdfjs/types";
@@ -309,17 +310,43 @@ export async function loadDisclosures(world: World): Promise<DisclosureState> {
 
 // --- Status ------------------------------------------------------------------------------------
 
+/** Sextant deposits this at funding. Juniper's delivery file for the investor comes later. */
+export async function loadClosing(world: World) {
+  const disclosures = await loadDisclosures(world);
+  const settlement = disclosures.closing?.receivedDate
+    ? await optional(
+        world.fetchAs("alex"),
+        alexUrl(world, "mortgage/closing/settlement-statement"),
+        SettlementStatement,
+      )
+    : undefined;
+  return { ...disclosures, settlement };
+}
+
 /** Where the loan stands, from Juniper's own loan file and the disclosures in Alex's drawer. */
 export async function loadLoanFile(world: World): Promise<LoanFileState> {
   const lender = world.fetchAs("lender");
   const has = async (path: string) => (await statusOf(lender, loanFileUrl(world, path))) === 200;
-  const disclosures = await loadDisclosures(world);
+  const disclosures = await loadClosing(world);
+  const notice = (path: string) =>
+    optional(world.fetchAs("alex"), alexUrl(world, path), LoanTransferNotice);
+  const sale = disclosures.settlement && (await notice("mortgage/juniper/sale-notice"));
+  const transfer = sale && (await notice("mortgage/juniper/servicing-transfer-notice"));
+  const welcome = transfer && (await notice("mortgage/servicing/transfer-notice"));
+  const servicing = welcome ?? transfer;
   return {
     appraisalOrdered: await has("orders/appraisal"),
     applied: disclosures.submitted,
     clearToClose: disclosures.clearToClose,
-    closed: await hasClosed(world),
-    sold: await has("records/sale-notice"),
+    closed: disclosures.settlement !== undefined,
+    ...(sale && { sale: { date: sale.transferEffectiveDate, owner: sale.transfereeName } }),
+    ...(servicing && {
+      servicing: {
+        date: servicing.transferEffectiveDate,
+        name: servicing.transfereeName,
+        confirmed: welcome !== undefined,
+      },
+    }),
     closingDisclosureReceived: disclosures.closing?.receivedDate !== undefined,
     estimateDelivered: disclosures.estimate !== undefined,
     insured: await has("pointers/evidence-of-insurance"),

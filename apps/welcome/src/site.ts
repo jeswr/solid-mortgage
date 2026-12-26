@@ -43,6 +43,9 @@ export const LINKS = Object.freeze({
   source: "https://github.com/jeswr/solid-mortgage",
 });
 
+export const MEETING_HINT =
+  "Check the date and time zone before registering. If the date has passed, ask the forum about the next meeting.";
+
 /**
  * Title, robots, theme colour and description on the live document. Browser only. `path` is the
  * page's route when page-meta.ts describes it, so the live page says what its link preview says.

@@ -45,8 +45,13 @@ export function useInspection() {
       onReset(() => save(INSPECTION_ITEMS.map(() => true)));
     }
     listeners.add(setTicked);
+    const refresh = (event: StorageEvent) => {
+      if (event.key === KEY) setTicked(load());
+    };
+    window.addEventListener("storage", refresh);
     return () => {
       listeners.delete(setTicked);
+      window.removeEventListener("storage", refresh);
     };
   }, []);
   return {

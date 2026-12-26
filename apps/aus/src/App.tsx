@@ -10,6 +10,7 @@ import {
   type AlteredCheck,
   checkAlteredIncome,
   checkAtSource,
+  digestOf,
   type SourceCheck,
 } from "@mortgage/content/mortgage/issuers";
 import { ausSourceChecks, CREDENTIALS } from "@mortgage/content/mortgage/journey";
@@ -287,8 +288,9 @@ function SourceChecks({ day }: { day: number }) {
         <ReportTabs id={id} on="source-checks" />
       </header>
       <p className="sys">
-        Castellan checks pay and bank records in Alex's data vault. It checks who signed each record
-        and whether it is still valid.
+        Castellan checks the signatures, status and dates on pay and bank records in Alex’s data
+        vault. The saved fingerprint shows whether each version matches the one used for the
+        findings.
       </p>
       <Missing loaded={rows} what="source checks" />
       <CatchUp
@@ -300,22 +302,18 @@ function SourceChecks({ day }: { day: number }) {
         <div className="table-wrap">
           {/* Focusable so a keyboard visitor can reach the tour's "Look" step (it has no button). */}
           {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the tour completes this step on focus */}
-          <table className="checks" data-tour="aus-source-checks" tabIndex={0}>
+          <table className="checks sources" data-tour="aus-source-checks" tabIndex={0}>
             <caption className="visually-hidden">Credentials checked at source</caption>
             <thead>
               <tr>
-                <th scope="col">#</th>
-                <th scope="col">Credential URL</th>
-                <th scope="col">Issuer</th>
-                <th scope="col">Signature</th>
-                <th scope="col">Status list</th>
-                <th scope="col">As of</th>
-                <th scope="col">Recorded</th>
+                <th scope="col">Record and issuer</th>
+                <th scope="col">Latest read</th>
+                <th scope="col">At submission</th>
               </tr>
             </thead>
             <tbody>
-              {rows.value.map((row, index) => (
-                <CheckRow key={row.pointer.url} row={row} index={index} />
+              {rows.value.map((row) => (
+                <CheckRow key={row.pointer.url} row={row} />
               ))}
             </tbody>
           </table>
@@ -410,15 +408,11 @@ function issuerLabel(webid: string): string {
   return owner !== undefined && isOrgSlug(owner) ? ORGS[owner].organisation : webid;
 }
 
-function CheckRow({ row, index }: { row: Row; index: number }) {
-  const number = String(index + 1).padStart(2, "0");
+function CheckRow({ row }: { row: Row }) {
   if (!isOk(row.pointer))
     return (
       <tr>
-        <td data-label="Check" className="mono">
-          {number}
-        </td>
-        <td data-label="Result" colSpan={6}>
+        <td colSpan={3}>
           <Missing loaded={row.pointer} what={lastSegment(row.pointer.url)} />
         </td>
       </tr>
@@ -427,41 +421,56 @@ function CheckRow({ row, index }: { row: Row; index: number }) {
   const live = row.live;
   return (
     <tr>
-      <td data-label="Check" className="mono">
-        {number}
-      </td>
-      <td data-label="Record" className="mono">
-        {podPath(pointer.url)}
-      </td>
-      <td data-label="Issuer">{issuerLabel(pointer.issuerIri)}</td>
+      <th scope="row">
+        <strong>{issuerLabel(pointer.issuerIri)}</strong>
+        <span className="mono path">{podPath(pointer.url)}</span>
+      </th>
       {live?.state === "checked" ? (
-        <>
-          <td data-label="Signature">
-            <Mark pass={live.columns.signature.outcome === "pass"}>
-              {live.columns.signature.text}
+        <td>
+          <strong>
+            {digestOf(live.check.body) === pointer.sha256 ? "Same version" : "Different version"}
+          </strong>
+          <div>
+            As of <span className="mono">{isoDay(live.validFrom)}</span>
+          </div>
+          {live.columns.overall === "pass" ? (
+            <>
+              <Mark pass>{live.columns.signature.text}</Mark>
+              <Mark pass>{live.columns.status.text}</Mark>
+              <Mark pass>{live.columns.validity.text}</Mark>
+            </>
+          ) : (
+            <Mark pass={false}>
+              Hold for review.{" "}
+              {[live.columns.signature, live.columns.status, live.columns.validity]
+                .filter((item) => item.outcome === "fail")
+                .map((item) => item.text)
+                .join(", ") || "Verification failed."}
             </Mark>
-          </td>
-          <td data-label="Status">
-            <Mark pass={live.columns.status.outcome === "pass"}>{live.columns.status.text}</Mark>
-          </td>
-          <td data-label="As of" className="mono">
-            {isoDay(live.validFrom)}
-          </td>
-        </>
+          )}
+        </td>
       ) : live?.state === "refused" ? (
-        <td data-label="Result" colSpan={3}>
+        <td>
           <Mark pass={false}>
             REFUSED {live.status} · The data vault no longer lets Castellan read this credential at
             source
           </Mark>
         </td>
       ) : (
-        <td data-label="Result" colSpan={3}>
+        <td>
           <Mark pass={false}>{live?.state === "error" ? live.message : "not checked"}</Mark>
         </td>
       )}
-      <td data-label="Recorded" className="mono">
-        {isoDay(pointer.checkedAt)} · {pointer.sha256.slice(0, 10)}…
+      <td>
+        <div>
+          Checked on <span className="mono">{isoDay(pointer.checkedAt)}</span>
+        </div>
+        <div>
+          As of <span className="mono">{isoDay(pointer.asOf)}</span>
+        </div>
+        <div>
+          Fingerprint <span className="mono">{pointer.sha256.slice(0, 10)}…</span>
+        </div>
       </td>
     </tr>
   );
@@ -531,11 +540,17 @@ function Delivery() {
               <td className="mono">{record.value.recordingReference}</td>
             </tr>
             <tr>
-              <th scope="row">eNote</th>
+              <th scope="row">eNote reference</th>
               <td className="mono">{record.value.eNoteReference}</td>
             </tr>
           </tbody>
         </table>
+      )}
+      {isOk(record) && (
+        <p className="sys">
+          The registry number identifies the electronic note. Transfer of control requires a
+          separate registry transaction outside this demo.
+        </p>
       )}
     </section>
   );

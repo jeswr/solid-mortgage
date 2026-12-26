@@ -9,9 +9,43 @@ import {
   open,
   readAs,
 } from "../../../test-support/e2e.ts";
+import { interruptWrite } from "../../../test-support/interrupt-write.ts";
 import { usd } from "../src/view.ts";
 
 const FILE = "files/STE-2026-0417";
+
+test("a signed commitment can finish delivery without a second issue", async ({ page }) => {
+  await open(page, `./${FILE}/commitment`);
+  await catchUp(page);
+  const issue = page.locator('[data-tour="title-issue-commitment"]');
+  await expect(issue).toBeEnabled();
+  await interruptWrite(page, issue, "/pods/lender/loans/JHL-1001/orders/title");
+  await expect(issue).toBeEnabled();
+  await expect(issue).toHaveText(/resume/i);
+  await expect(page.getByText(/waiting for Juniper/i)).toBeVisible();
+  const before = await readAs(page, "title", `title/${FILE}/commitment`);
+  expect(before.status).toBe(200);
+  await issue.click();
+  await expect(page.getByText(/Juniper confirmed/i)).toBeVisible();
+  await expect(issue).toBeDisabled();
+  expect((await readAs(page, "title", `title/${FILE}/commitment`)).body).toBe(before.body);
+});
+
+test("a reload before settlement can finish the signing without showing a false close", async ({
+  page,
+}) => {
+  await open(page, `./${FILE}/closing`);
+  await catchUp(page);
+  const sign = page.locator('[data-tour="title-sign"]');
+  await interruptWrite(page, sign, "/pods/alex/mortgage/closing/settlement-statement");
+  await expect(sign).toBeEnabled();
+  await expect(page.getByText(/Closed\. 14 Larch Lane/)).toHaveCount(0);
+  await sign.click();
+  await expect(sign).toHaveText("Signed");
+  expect((await readAs(page, "alex", "alex/mortgage/closing/settlement-statement")).status).toBe(
+    200,
+  );
+});
 
 const ROOMS: { path: string; heading: string }[] = [
   { heading: "File STE-2026-0417", path: FILE },
@@ -32,6 +66,11 @@ async function visitEveryRoom(page: Page): Promise<void> {
       .click();
     await expect(page.getByRole("heading", { level: 1, name: room.heading })).toBeVisible();
     await expect(page.getByText("Reading the data vaults…")).toHaveCount(0);
+    if (room.heading === "Disbursement ledger") {
+      const costs = page.getByRole("table", { name: "What the closing costs are" });
+      await expect(costs).toContainText(/Prepaid interest.*day.*365/);
+      await expect(costs).toContainText("$9,850");
+    }
     await expectAccessible(page, OUTSIDE_LENS);
     await expectNoSideScroll(page);
   }
@@ -82,6 +121,10 @@ test("step 14: Sextant searches title and issues the signed commitment", async (
   expect((await readAs(page, "alex", "alex/mortgage/closing/title-commitment")).status).toBe(200);
 
   await visitEveryRoom(page);
+  await open(page, `./${FILE}/closing`);
+  const early = page.locator('[data-tour="title-sign"]');
+  await expect(early).toBeDisabled();
+  await expect(early).toHaveAccessibleDescription(/Closing Disclosure/i);
 });
 
 test("step 18: the closing is signed (simulated) and Sextant cannot read back what it delivered", async ({
@@ -113,8 +156,7 @@ test("step 18: the closing is signed (simulated) and Sextant cannot read back wh
   await sign.click();
   await expect(page.getByText("Signed (simulated)").first()).toBeVisible({ timeout: 60_000 });
   await expect(sign).toBeDisabled();
-  // "Signed (simulated)" follows the closing instructions, the run's first write; the signed
-  // copies and the settlement statement come after. "Signed" replaces "Signing…" when it is over.
+  // The signed copies and settlement statement must arrive before "Signed".
   await expect(sign).toHaveText("Signed", { timeout: 60_000 });
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
 

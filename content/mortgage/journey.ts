@@ -105,6 +105,14 @@ import {
   presentThresholdProofs,
   verifyPresentation,
 } from "./prequalification.js";
+import {
+  APPRAISAL_HOLD,
+  EMPLOYMENT_HOLD,
+  ORDER_HOLD,
+  requireClosing,
+  requireProcessing,
+  requireSettlement,
+} from "./processing.js";
 import { identityCredentialUrl } from "./seed.js";
 import { vcKit } from "./vc.js";
 import {
@@ -350,10 +358,12 @@ export const lenderBReceived = async (world: World): Promise<void> => {
 export const CREDIT_AUTHORISATION = "consents/g4-credit-report-authorisation";
 
 /** Throw unless grant `code` is active: a completion half runs only after Alex approved. */
-async function requireActive(world: World, code: GrantCode): Promise<void> {
+async function requireActive(world: World, code: GrantCode, hold?: string): Promise<void> {
   const record = (await grantRecords(world)).find((candidate) => candidate.code === code);
   if (record?.state !== "active") {
-    throw new Error(`${code} is not active: Alex has to approve the request in the wallet first`);
+    throw new Error(
+      hold ?? `${code} is not active: Alex has to approve the request in the wallet first`,
+    );
   }
 }
 
@@ -945,6 +955,8 @@ export const intendToProceed = async (world: World): Promise<void> => {
 
 /** Step 12. Four orders. Two providers need part of Alex's data and ask Alex for that part. */
 export const orderServices = async (world: World): Promise<void> => {
+  await requireProcessing(world, "order");
+  await requireActive(world, "G4", ORDER_HOLD);
   const lender = world.fetchAs("lender");
   const requests: string[] = [];
   for (const service of ["appraisal", "title"] as const) {
@@ -991,8 +1003,13 @@ export const orderServices = async (world: World): Promise<void> => {
   }
 };
 
+const appraisalReport = (world: World) =>
+  podUrl(world, "appraisal", `orders/${APPRAISAL.orderNumber}/appraisal`);
+
 /** Step 13. The appraiser reads the property and the contract, reports, and the copy reaches Alex. */
 export const submitAppraisal = async (world: World): Promise<void> => {
+  // Juniper must be able to deliver the applicant's copy, even if the order is already out.
+  await requireActive(world, "G4", APPRAISAL_HOLD);
   // G2 and G3 ran for seven days; the wallet has removed them by now.
   await agents.walletApplyExpiries(world);
   const appraiser = world.fetchAs("appraisal");
@@ -1003,7 +1020,6 @@ export const submitAppraisal = async (world: World): Promise<void> => {
     DataFactory,
   );
   await readDataset(appraiser, alexUrl(world, "property/purchase-agreement"));
-  const reportUrl = podUrl(world, "appraisal", `orders/${APPRAISAL.orderNumber}/appraisal`);
   await issueToPod(world, {
     claims: {
       appraiser: { licenseId: APPRAISAL.appraiserLicenseId, name: APPRAISAL.appraiserName },
@@ -1011,7 +1027,7 @@ export const submitAppraisal = async (world: World): Promise<void> => {
       property: { address: property.address, appraisedValueUsd: APPRAISAL.appraisedValueUsd },
       reportIssued: world.calendar.date(world.day),
     },
-    credentialId: reportUrl,
+    credentialId: appraisalReport(world),
     issuer: "appraisal",
     kind: "appraisal-credential",
     record: "appraisal",
@@ -1019,11 +1035,18 @@ export const submitAppraisal = async (world: World): Promise<void> => {
     time: "15:00",
     validDays: 120,
   });
+  await deliverAppraisal(world);
+};
+
+/** Also used when the signed report survived a reload but delivery did not. */
+export async function deliverAppraisal(world: World): Promise<void> {
+  // Alex can withdraw between signing and a retry of the delivery.
+  await requireActive(world, "G4", APPRAISAL_HOLD);
   await shareInOwnPod(world, "appraisal", `orders/${APPRAISAL.orderNumber}/`, ["lender"]);
   const delivery = await deliver(world, {
     from: "appraisal",
     kind: MORT.MessageKind_AppraisalDelivery,
-    objects: [reportUrl],
+    objects: [appraisalReport(world)],
     summary: `Appraisal report for 14 Larch Lane delivered: ${usd(APPRAISAL.appraisedValueUsd)}`,
     time: "15:05",
     to: "lender",
@@ -1041,7 +1064,10 @@ export const submitAppraisal = async (world: World): Promise<void> => {
   });
   // The report is delivered, so Plumbline's access ends.
   await agents.walletApplyExpiries(world);
-};
+}
+
+const titleDirectory = `files/${TITLE_FILE.commitmentNumber}/`;
+export const titleCommitmentPath = `${titleDirectory}commitment`;
 
 /** Step 14. The title agent reads the name and the contract, and issues the commitment. */
 export const issueTitleCommitment = async (world: World): Promise<void> => {
@@ -1079,14 +1105,21 @@ export const issueTitleCommitment = async (world: World): Promise<void> => {
     validDays: 180,
   });
   // The lender is a proposed insured too: it gets the same signed commitment from Sextant's file.
-  const file = `files/${TITLE_FILE.commitmentNumber}/`;
-  const lenderCopy = podUrl(world, "title", `${file}commitment`);
-  await put(title, lenderCopy, commitment.body, commitment.contentType);
-  await shareInOwnPod(world, "title", file, ["lender"]);
+  await put(
+    title,
+    podUrl(world, "title", titleCommitmentPath),
+    commitment.body,
+    commitment.contentType,
+  );
+  await deliverCommitment(world);
+};
+
+export async function deliverCommitment(world: World): Promise<void> {
+  await shareInOwnPod(world, "title", titleDirectory, ["lender"]);
   const delivery = await deliver(world, {
     from: "title",
     kind: MORT.MessageKind_CommitmentDelivery,
-    objects: [lenderCopy],
+    objects: [podUrl(world, "title", titleCommitmentPath)],
     summary: "Title commitment STE-2026-0417 issued: three requirements, two exceptions",
     time: "14:05",
     to: "lender",
@@ -1096,7 +1129,7 @@ export const issueTitleCommitment = async (world: World): Promise<void> => {
     await readAndFile(world, object, "title-commitment");
   }
   await putResource(lender, serviceOrder(world, "title", SCHEMA.OrderDelivered));
-};
+}
 
 /** Wrenfield signs the evidence of insurance, naming who holds the mortgage now. */
 async function issueEvidenceOfInsurance(world: World, mortgageeClause: string, time: string) {
@@ -1132,6 +1165,10 @@ export const bindInsurance = async (world: World): Promise<void> => {
   await readDataset(insurer, propertyUrl);
   await readText(insurer, alexUrl(world, "mortgage/juniper/appraisal"));
   await issueEvidenceOfInsurance(world, INSURANCE.mortgageeClause, "10:20");
+  await checkBoundPolicy(world);
+};
+
+export async function checkBoundPolicy(world: World): Promise<void> {
   // Written once. The lender does not ask Alex or the insurer for it: it reads the vault.
   await keepPointer(
     world,
@@ -1140,10 +1177,18 @@ export const bindInsurance = async (world: World): Promise<void> => {
     "evidence-of-insurance",
     "11:00",
   );
-};
+}
 
 /** Step 16. Employment is re-verified by re-issue, and the underwriter clears the loan to close. */
 export const refreshEmploymentAndClear = async (world: World): Promise<void> => {
+  await requireProcessing(world, "decide");
+  // The payroll provider needs permission to publish the replacement, independently
+  // of Juniper's right to read the existing record.
+  await requireActive(world, "G1", EMPLOYMENT_HOLD);
+  const url = alexUrl(world, CREDENTIALS["employment-income"].path);
+  // A stale tab can still show an open condition after the applicant ends access.
+  const access = await world.fetchAs("lender")(url, { method: "HEAD" });
+  if (!access.ok) throw new Error(EMPLOYMENT_HOLD);
   const request = await deliver(world, {
     from: "lender",
     kind: MORT.MessageKind_RefreshRequest,
@@ -1165,7 +1210,6 @@ export const refreshEmploymentAndClear = async (world: World): Promise<void> => 
     // Beside the first statement, not over it: underwriting relied on that one.
     "employment-income-reverified",
   );
-  const url = alexUrl(world, CREDENTIALS["employment-income"].path);
   const refreshed = new EmploymentIncomeCredential(
     url,
     await readDataset(world.fetchAs("lender"), url),
@@ -1233,6 +1277,7 @@ export const acknowledgeClosingDisclosure = async (world: World): Promise<void> 
 
 /** Step 18. The settlement agent runs the signing and puts Alex's copies in the pod. */
 export const signAtClosing = async (world: World): Promise<void> => {
+  await requireClosing(world);
   const title = world.fetchAs("title");
   await shareInOwnPod(world, "lender", `loans/${LOAN.loanNumber}/decision`, ["title"]);
   const instructions = await deliver(world, {
@@ -1339,6 +1384,7 @@ export const signAtClosing = async (world: World): Promise<void> => {
 
 /** Step 19. The settlement agent records the instruments; the receipt links the public record. */
 export const recordWithCounty = async (world: World): Promise<void> => {
+  await requireSettlement(world);
   const title = world.fetchAs("title");
   const submission = await deliver(world, {
     from: "title",
@@ -1456,6 +1502,12 @@ export const deliverLoan = async (world: World): Promise<void> => {
   await agents.walletApplyExpiries(world);
 };
 
+// 12 CFR 1024.33(c)(1) starts with the effective date itself. Both notices store
+// the last protected day, not the first day without that protection.
+const LAST_PROTECTED_DAY = DAY.servicingTransfer + 59;
+const PAYMENT_PROTECTION =
+  "For 60 days starting on the transfer date, payments Juniper receives by the due date, including any grace period in the loan terms, cannot be treated as late.";
+
 /** Step 20, second beat (day 52). Juniper tells Alex that servicing will move, at least 15 days ahead. */
 export const announceServicingTransfer = async (world: World): Promise<void> => {
   const effective = world.calendar.date(DAY.servicingTransfer);
@@ -1466,13 +1518,13 @@ export const announceServicingTransfer = async (world: World): Promise<void> => 
     buildLoanTransferNotice({
       borrower: webid(world, "alex"),
       creator: webid(world, "lender"),
-      description: `From ${effective}, Marigold Loan Servicing will collect your payments. Juniper Home Loans stops accepting payments on that date. For 60 days after it, a payment sent to Juniper on time is not late.`,
+      description: `Send payments to Marigold Loan Servicing starting ${effective}. Juniper Home Loans stops collecting them on that date. ${PAYMENT_PROTECTION}`,
       iri,
       issued: at(world, "09:00"),
       loanNumber: LOAN.loanNumber,
       name: "Notice of servicing transfer",
       noticeKind: MORT.NoticeKind_ServicingTransferFromTransferor,
-      paymentProtectionEnds: dateOf(world, DAY.servicingTransfer + 60),
+      paymentProtectionEnds: dateOf(world, LAST_PROTECTED_DAY),
       telephone: "+1-614-555-0190",
       transfereeName: "Marigold Loan Servicing",
       transferEffectiveDate: dateOf(world, DAY.servicingTransfer),
@@ -1542,14 +1594,13 @@ export const completeServicerConnection = async (world: World): Promise<void> =>
     buildLoanTransferNotice({
       borrower: webid(world, "alex"),
       creator: webid(world, "servicer"),
-      description:
-        "Marigold Loan Servicing now services your loan. Send payments to Marigold from today. For 60 days, a payment sent to Juniper Home Loans on time is not late and carries no late fee.",
+      description: `Marigold Loan Servicing now collects your payments. Your due date stays the same. ${PAYMENT_PROTECTION}`,
       iri: alexUrl(world, "mortgage/servicing/transfer-notice"),
       issued: at(world, "10:10"),
       loanNumber: LOAN.loanNumber,
       name: "Welcome: notice of servicing transfer",
       noticeKind: MORT.NoticeKind_ServicingTransferFromTransferee,
-      paymentProtectionEnds: dateOf(world, DAY.servicingTransfer + 60),
+      paymentProtectionEnds: dateOf(world, LAST_PROTECTED_DAY),
       telephone: "+1-614-555-0123",
       transfereeName: "Marigold Loan Servicing",
       transferEffectiveDate: dateOf(world, DAY.servicingTransfer),

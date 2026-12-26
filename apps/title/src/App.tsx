@@ -18,7 +18,7 @@ import {
   Recording,
   TitleSearch,
 } from "./pages.tsx";
-import { usePodState } from "./runtime.ts";
+import { useClosingStage, usePodState } from "./runtime.ts";
 import { checklist } from "./view.ts";
 
 /** The router base: Vite's `base` without its trailing slash ("/title"). */
@@ -107,7 +107,8 @@ function Side({ file }: { file: FileState }) {
 
 function Room({ section }: { section: (typeof SECTIONS)[number] }) {
   useEffect(() => applyDocumentMeta(org, section.page), [section.page]);
-  const file = usePodState(readFile, ["title", "lender", "county"]);
+  const stage = useClosingStage();
+  const file = usePodState(() => readFile(stage), ["title", "lender", "county"], [stage]);
   return (
     <div className="room">
       <FileTree />

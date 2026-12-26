@@ -150,6 +150,20 @@ function writeSeen(seen: Seen | null): void {
   }
 }
 
+// Pod log numbers start again at one after a reset, including a fresh start from the site.
+const resets = new EventTarget();
+
+function forgetRun(): void {
+  writeSeen(null);
+  forgetDeclined();
+}
+
+/** Call after clearing the shared progress, before leaving the old page. */
+export function resetTourSession(): void {
+  forgetRun();
+  resets.dispatchEvent(new Event("reset"));
+}
+
 /** The ending of a tour whose steps were not all done: it may not say what they would have shown. */
 export function endingFor(end: LensEnd, allDone: boolean): LensEnd {
   if (allDone) return end;
@@ -365,12 +379,28 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   // A second window (the popped-out Lens) follows the tour through a broadcast channel.
   const channel =
     typeof BroadcastChannel === "function" ? new BroadcastChannel("solid-lens-tour") : undefined;
-  tour?.addEventListener("change", () =>
-    channel?.postMessage({ demo: tour?.demo, state: tour?.snapshot() }),
-  );
-  channel?.addEventListener("message", (ev: MessageEvent<{ demo?: string; state?: TourState }>) => {
+  let receiving = false;
+  tour?.addEventListener("change", () => {
+    if (!receiving && !windowMode)
+      channel?.postMessage({ demo: tour?.demo, state: tour?.snapshot() });
+  });
+  const notifyReset = () => channel?.postMessage({ reset: true });
+  resets.addEventListener("reset", notifyReset);
+  type Update = { reset?: boolean; demo?: string; state?: TourState };
+  channel?.addEventListener("message", (ev: MessageEvent<Update>) => {
+    if (ev.data?.reset) {
+      // All tabs share the same pods. Discard the old page's file as well as its cursor.
+      forgetRun();
+      window.location.reload();
+      return;
+    }
     if (!tour || ev.data?.demo !== tour.demo || !ev.data.state) return;
-    tour.adopt(ev.data.state);
+    receiving = true;
+    try {
+      tour.adopt(ev.data.state, { progressOnly: !windowMode });
+    } finally {
+      receiving = false;
+    }
   });
 
   // Entries: replayed ones (already shown on an earlier page) rebuild state silently.
@@ -433,9 +463,8 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       // Before the pods are cleared: a step still being run would write into the fresh ones.
       await tour?.stopRun();
       await opts.runtime.resetDemo?.();
-      writeSeen(null);
-      forgetDeclined();
       await tour?.restart();
+      resetTourSession();
     }),
     on("lens-popout", () => {
       const u = new URL(window.location.href);
@@ -481,6 +510,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       tour?.dispose();
       hint?.remove();
       keepFocus?.();
+      resets.removeEventListener("reset", notifyReset);
       channel?.close();
       lens.remove();
       if (window.__demo === api) delete window.__demo;

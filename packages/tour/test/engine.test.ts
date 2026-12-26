@@ -424,6 +424,42 @@ describe("TourEngine", () => {
     expect(t.current?.id).toBe("permit");
   });
 
+  it("counts a live completion during a background action only once", async () => {
+    const t: TourEngine = await TourEngine.create(
+      options({
+        runStep: (step) => async () => t.markDone(step.id),
+      }),
+    );
+    await t.runUnseen(["certify"]);
+    expect(t.snapshot().done).toEqual(["certify"]);
+  });
+
+  it("shares progress between ordinary tabs without moving their step, mode or route", async () => {
+    const o = options();
+    const current = await TourEngine.create(o);
+    const remote = await TourEngine.create(options(), {
+      demo: "trail",
+      step: "permit",
+      present: true,
+    });
+    await current.markDone("certify");
+    await remote.markDone("permit");
+    const other = { ...remote.snapshot(), route: "short" as const, ranAt: { permit: "permit" } };
+    current.adopt(other, { progressOnly: true });
+    expect(current.snapshot()).toEqual({
+      demo: "trail",
+      stepId: "certify",
+      mode: "guided",
+      done: ["certify", "permit"],
+      ranAt: { permit: "permit" },
+    });
+    expect(o.visits).toEqual([]);
+    let echoes = 0;
+    current.addEventListener("change", () => echoes++);
+    current.adopt(other, { progressOnly: true });
+    expect(echoes).toBe(0);
+  });
+
   it("asks to navigate when acting on a step from another page", async () => {
     const o = options();
     const t = await TourEngine.create(o, { demo: "trail", step: "permit" });

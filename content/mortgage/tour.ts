@@ -9,6 +9,8 @@
  *   pod, path, method, status and kind. `actor` is left out: who may act is already fixed by the
  *   access rules the pod enforces. A `done` event that several organisations could produce names
  *   its actor's organisation (`actedBy`); the tour matches patterns as deep partials.
+ * - Complete on the final handoff. Earlier writes can leave an unfinished file if Next
+ *   navigates away when the settling timer expires.
  * - Paths are relative to the pod, with a leading slash. `/inbox/` is a POST to the container.
  * - Steps 7 and 21 start in another app and finish in the wallet. The starting app calls the
  *   request half (`requestApplicationAccess`, `requestServicerAccess`), the wallet approves, and
@@ -105,7 +107,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Start", target: "tour-start" },
     app: "welcome",
-    body: `Help Alex Rivera buy a ${usd(LOAN.purchasePriceUsd)} home. Alex keeps signed records in a personal data vault. Follow along to see who can read each one. Press Start.`,
+    body: `Help Alex Rivera buy a ${usd(LOAN.purchasePriceUsd)} home. With Alex’s permission, a lender and investor can check the same signed records in Alex’s data vault. Press Start.`,
     chapter: "Welcome",
     clock: { day: DAY.credentials },
     done: { event: read("alex", "/") },
@@ -119,7 +121,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     path: "/",
     realWorld: {
       stage: "Before the mortgage",
-      rule: "Today each company in a mortgage keeps its own copy of the borrower's documents.",
+      rule: "Lenders need evidence for their decisions. Other companies may hold copies or check directly with an approved provider.",
     },
     title: "Buying a home? Meet Alex",
   },
@@ -129,13 +131,14 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Ledgerly handles payroll for Alex’s employer. “Sign and send” or “Do it for me” lets Ledgerly send signed proof of Alex’s job and pay to the data vault.",
     chapter: "1 Get ready",
     clock: { day: DAY.credentials },
-    done: { event: put("alex", "/credentials/employment-income") },
+    done: { event: put("payroll", "/issued/employment-income-anchor") },
     expect: [
       post("alex"),
       grant("/credentials/employment-income"),
       put("alex", "/credentials/employment-income"),
       put("alex", "/credentials/employment-income-anchor"),
       put("payroll", "/issued/employment-income"),
+      put("payroll", "/issued/employment-income-anchor"),
     ],
     id: "payroll-share",
     lens: {
@@ -153,7 +156,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/share",
     realWorld: {
-      rule: "Lenders verify employment and income with the employer or a verification vendor. Credit documents may be no more than four months old on the note date.",
+      rule: "Lenders can check pay with the employer or a verification vendor. This investor guide generally limits income documents to four months at the note date.",
       source: "C6",
       stage: "Getting documents together",
     },
@@ -162,10 +165,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: REVIEW, target: "bank-send" },
     app: "bank",
-    body: "Alder Bank asks to send the balances of Alex’s two accounts. Transactions stay at the bank. “Do it for me” approves.",
+    body: "Alder Bank offers this service voluntarily. Alex asks for a signed summary of two account balances. Transactions stay at the bank. “Do it for me” approves.",
     chapter: "1 Get ready",
     clock: { day: DAY.credentials },
-    done: { event: put("alex", "/credentials/assets") },
+    done: { event: put("bank", "/issued/assets") },
     expect: [
       post("alex"),
       grant("/credentials/assets"),
@@ -188,7 +191,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/share",
     realWorld: {
-      rule: "Lenders verify the funds for the down payment and closing costs, usually from recent statements. Credit documents may be no more than four months old on the note date.",
+      rule: "A participating bank can provide data with permission. Lenders can also accept statements. The investor guide used here generally limits asset documents to four months at the note date.",
       source: "C6",
       stage: "Getting documents together",
     },
@@ -197,16 +200,17 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: REVIEW, target: "bureau-send" },
     app: "bureau",
-    body: "Quillon asks to send a credit score and monthly debt total. A lender orders its own report later. “Do it for me” approves.",
+    body: "Quillon asks to send a credit score and total monthly debt. Juniper orders a separate report for underwriting. “Do it for me” approves.",
     chapter: "1 Get ready",
     clock: { day: DAY.credentials },
-    done: { event: put("alex", "/credentials/credit-summary") },
+    done: { event: put("bureau", "/issued/credit-summary-anchor") },
     expect: [
       post("alex"),
       grant("/credentials/credit-summary"),
       put("alex", "/credentials/credit-summary"),
       put("alex", "/credentials/credit-summary-anchor"),
       put("bureau", "/issued/credit-summary"),
+      put("bureau", "/issued/credit-summary-anchor"),
     ],
     id: "bureau-share",
     lens: {
@@ -221,8 +225,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/summary",
     realWorld: {
-      rule: "A score the consumer holds is not accepted for underwriting. The lender pulls its own three-bureau report.",
-      source: "C7",
+      rule: "A valid credit report for the loan can be reissued for underwriting. Alex’s shopping summary alone does not meet Juniper’s requirements.",
+      source: "C24",
       stage: "Getting documents together",
     },
     title: "Get a credit summary",
@@ -278,7 +282,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "summary",
     path: "/received",
     realWorld: {
-      rule: "Pre-qualification is not pre-approval. For a pre-approval the lender verifies credit, income and assets.",
+      rule: "Lenders use these terms differently. Here both offers are preliminary estimates. Juniper checks the actual records after Alex applies.",
       source: "C23",
       stage: "Pre-qualification",
     },
@@ -290,7 +294,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Juniper asks to read your records and run a credit check. You can decline. “Do it for me” approves.",
     chapter: "3 Apply",
     clock: { day: DAY.application },
-    done: { event: put("alex", "/consents/g4-given") },
+    done: { event: put("alex", "/consents/g4-credit-report-authorisation") },
     expect: [
       post("alex"),
       put("alex", "/policies/g4"),
@@ -354,7 +358,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/application",
     realWorld: {
-      rule: "An application exists once the lender has six items: name, income, Social Security number, property address, estimated property value and loan amount sought.",
+      rule: "The Loan Estimate clock starts with six items here. They are name, income, Social Security number, property address, estimated property value and loan amount sought. Juniper cannot require verifying documents first.",
       source: "C1",
       stage: "Application",
     },
@@ -363,10 +367,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Pull credit and run underwriting", target: "desk-credit-aus" },
     app: "lender-desk",
-    body: "Now you’re at Juniper’s desk. Quillon sends the report directly to Juniper. Juniper sends Alex a score notice and asks Castellan to check the loan. Press Pull credit and run underwriting.",
+    body: "Quillon checks Alex’s credit authorization and sends the report directly to Juniper. Juniper sends Alex a score notice and asks Castellan to check the loan. Press Pull credit and run underwriting.",
     chapter: "3 Apply",
     clock: { day: DAY.application },
-    done: { event: put("alex", "/mortgage/juniper/score-notice") },
+    done: { event: put("lender", "/loans/JHL-1001/records/underwriting-findings") },
     expect: [
       post("bureau"),
       read("alex", "/consents/g4-credit-report-authorisation"),
@@ -375,19 +379,21 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       post("aus"),
       read("alex", "/credentials/employment-income"),
       put("aus", "/casefiles/JHL-1001/findings"),
+      put("lender", "/loans/JHL-1001/records/underwriting-findings"),
       note("org-to-org", "bureau"),
       note("org-to-org", "aus"),
     ],
     id: "desk-credit-aus",
     lens: {
       chips: [
-        { kind: "no Solid in this step", label: "The credit report" },
+        { kind: "pod read", label: "Credit authorization" },
         { kind: "pod write", label: "Score notice" },
         { kind: "pod read", label: "Underwriting service, by reference" },
       ],
-      headline: "Alex’s data vault gets the score notice. Juniper keeps the full report.",
+      headline:
+        "Alex’s data vault holds the authorization and score notice. Juniper gets the report directly.",
       notShared: [
-        "The three-bureau report goes from Quillon to Juniper and its underwriting service. It never enters the data vault",
+        "Quillon shares the full report with Juniper and Castellan. It stays out of Alex’s data vault.",
       ],
     },
     mode: "interactive",
@@ -430,7 +436,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "I intend to proceed", target: "lender-intent-to-proceed" },
     app: "lender",
-    body: "Compare the expected loan terms, monthly payment and closing costs. This tells Juniper whether Alex wants to move forward. Press I intend to proceed.",
+    body: "Compare the loan terms, monthly payment and cash to close in the Loan Estimate. To tell Juniper that Alex wants to move forward, press I intend to proceed.",
     chapter: "3 Apply",
     clock: { day: DAY.loanEstimate },
     done: { event: put("alex", "/mortgage/juniper/loan-estimate", 204) },
@@ -447,7 +453,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/disclosures",
     realWorld: {
-      rule: "The Loan Estimate must be delivered or mailed within three business days of the application, and at least seven business days before closing. No fee but a credit-report fee before the consumer indicates intent to proceed.",
+      rule: "Deliver or mail the Loan Estimate within three business days of application and at least seven business days before closing. Until Alex receives the estimate and indicates intent to proceed, only a bona fide, reasonable fee for the credit report is allowed.",
       source: "C2",
       stage: "Loan Estimate",
     },
@@ -459,7 +465,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Juniper orders an appraisal, title work, a flood check and tax transcripts. “Do it for me” grants access to the appraiser and title agent.",
     chapter: "4 Processing",
     clock: { day: DAY.orders },
-    done: { event: put("alex", "/consents/g6-given") },
+    done: { event: grant("/mortgage/closing/") },
     expect: [
       post("appraisal"),
       post("title"),
@@ -468,6 +474,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       put("alex", "/consents/g6-given"),
       grant("/property/subject-property"),
       grant("/profile/card"),
+      grant("/mortgage/closing/"),
       note("org-to-org", "lender"),
       note("no-solid", "lender-desk"),
     ],
@@ -499,7 +506,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "After inspecting the house, Plumbline checks the property record and purchase contract. The appraiser signs the report and Juniper sends Alex a copy. Press Submit the report.",
     chapter: "4 Processing",
     clock: { day: DAY.appraisal },
-    done: { event: put("alex", "/mortgage/juniper/appraisal") },
+    done: { event: put("alex", "/consents/g5-expired") },
     expect: [
       read("alex", "/property/subject-property"),
       read("alex", "/property/purchase-agreement"),
@@ -507,6 +514,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       post("lender"),
       put("alex", "/mortgage/juniper/appraisal"),
       revoke("/property/subject-property"),
+      put("alex", "/consents/g5-expired"),
       note("org-to-org", "appraisal"),
       note("verified", "lender-desk"),
     ],
@@ -540,13 +548,14 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Sextant checked public records, Alex’s name and the purchase contract. Its title commitment explains what the policy will cover and what needs to happen first. Press Issue commitment.",
     chapter: "4 Processing",
     clock: { day: DAY.titleCommitment },
-    done: { event: put("alex", "/mortgage/closing/title-commitment") },
+    done: { event: put("lender", "/loans/JHL-1001/orders/title", 204) },
     expect: [
       read("alex", "/profile/card"),
       read("alex", "/property/purchase-agreement"),
       put("alex", "/mortgage/closing/title-commitment"),
       put("title", "/files/STE-2026-0417/commitment"),
       post("lender"),
+      put("lender", "/loans/JHL-1001/orders/title", 204),
       note("org-to-org", "title"),
     ],
     id: "title-commitment",
@@ -571,10 +580,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: REVIEW, target: "insurer-bind" },
     app: "insurer",
-    body: "Wrenfield needs the property record and appraisal to insure the home. “Do it for me” shares both and starts coverage.",
+    body: "Wrenfield uses the property record and appraisal to insure the home starting at closing. “Do it for me” shares both and binds coverage.",
     chapter: "4 Processing",
     clock: { day: DAY.insurance },
-    done: { event: put("alex", "/insurance/evidence-of-insurance") },
+    done: { event: put("lender", "/loans/JHL-1001/pointers/evidence-of-insurance") },
     expect: [
       post("alex"),
       put("alex", "/consents/g7-given"),
@@ -582,6 +591,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       read("alex", "/mortgage/juniper/appraisal"),
       put("alex", "/insurance/evidence-of-insurance"),
       read("alex", "/insurance/evidence-of-insurance"),
+      put("lender", "/loans/JHL-1001/pointers/evidence-of-insurance"),
       note("verified", "lender"),
     ],
     id: "insurance-bind",
@@ -592,7 +602,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "credential", label: "Evidence of insurance" },
         { kind: "pod write" },
       ],
-      headline: "Alex got coverage without filling in the property details again.",
+      headline: "Wrenfield reuses the appraisal and Juniper checks the signed evidence",
       notShared: ["Income", "Assets", "Credit", "The loan application"],
     },
     mode: "interactive",
@@ -632,7 +642,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/loans/JHL-1001/conditions",
     realWorld: {
-      rule: "Employment is re-verified within 10 business days before the note date. An underwriter makes the credit decision; the automated findings are a recommendation.",
+      rule: "For this salaried borrower, the investor guide calls for an employment check within 10 business days of the note date. The underwriter decides whether to clear the loan.",
       source: "C4",
       stage: "Underwriting and clear to close",
     },
@@ -670,7 +680,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Check your loan amount, monthly payment and cash to close. You sign as Alex. The seller signs the deed separately.",
     chapter: "5 Closing",
     clock: { day: DAY.closing },
-    done: { event: put("alex", "/mortgage/closing/settlement-statement") },
+    done: { event: put("alex", "/consents/g1-expired") },
     expect: [
       post("title"),
       put("alex", "/mortgage/closing/signed/promissory-note"),
@@ -679,6 +689,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       put("alex", "/mortgage/closing/settlement-statement"),
       put("alex", "/mortgage/juniper/initial-escrow-statement"),
       revoke("/credentials/employment-income"),
+      put("alex", "/consents/g1-expired"),
       note("no-solid", "title"),
     ],
     id: "closing-sign",
@@ -709,12 +720,13 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Sextant sends both documents to Marlow County for the public record. The county doesn’t need access to Alex’s data vault. Press Record.",
     chapter: "5 Closing",
     clock: { day: DAY.closing },
-    done: { event: put("alex", "/mortgage/closing/recording-receipt") },
+    done: { event: { ...post("lender"), actor: actedBy("title") } },
     expect: [
       post("county"),
       put("county", "/records/2026-0048113"),
       put("county", "/records/2026-0048114"),
       put("alex", "/mortgage/closing/recording-receipt"),
+      { ...post("lender"), actor: actedBy("title") },
       note("no-solid", "county"),
     ],
     id: "county-record",
@@ -736,10 +748,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Deliver the loan", target: "desk-deliver-loan" },
     app: "lender-desk",
-    body: "Juniper sells the loan to Castellan. Alex receives notices about the new owner and who will collect payments. Press Deliver the loan.",
+    body: "Juniper sells the loan to Castellan and sends Alex notices about ownership and servicing. The electronic note’s registry number is a reference. Transfer of control is separate. Press Deliver the loan.",
     chapter: "6 After closing",
     clock: { day: DAY.sale },
-    done: { event: put("alex", "/mortgage/juniper/servicing-transfer-notice") },
+    done: { event: put("insurer", "/issued/evidence-of-insurance", 204) },
     expect: [
       put("lender", "/loans/JHL-1001/closing-record"),
       post("aus"),
@@ -748,6 +760,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       put("alex", "/mortgage/closing/owners-policy"),
       revoke("/mortgage/closing/"),
       put("alex", "/mortgage/juniper/servicing-transfer-notice"),
+      put("insurer", "/issued/evidence-of-insurance", 204),
       note("org-to-org", "lender"),
       note("org-to-org", "aus"),
     ],
@@ -766,7 +779,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/loans/JHL-1001/post-closing",
     realWorld: {
-      rule: "The new owner of a mortgage loan must tell the borrower in writing within 30 days of the sale or transfer.",
+      rule: "For this sale, Castellan has 30 calendar days to send Alex written notice of the change in ownership. Servicing transfers separately.",
       source: "C19",
       stage: "Sale to an investor",
     },
@@ -778,7 +791,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Marigold now collects payments. “Do it for me” shares contact details and proof of insurance. Autopay needs a separate yes.",
     chapter: "6 After closing",
     clock: { day: DAY.servicingTransfer },
-    done: { event: put("alex", "/mortgage/servicing/transfer-notice") },
+    done: { event: put("alex", "/mortgage/servicing/escrow-statement") },
     expect: [
       post("servicer"),
       post("alex"),
@@ -802,7 +815,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/requests",
     realWorld: {
-      rule: "The old servicer gives notice at least 15 days before the transfer; the new one within 15 days after. For 60 days a payment sent on time to the old servicer is not late.",
+      rule: "Here the old servicer gives notice at least 15 days before transfer and the new one no later than 15 days after. For 60 days starting on transfer day, payments the old servicer receives on time cannot count as late.",
       source: "C20",
       stage: "Servicing transfer",
     },
@@ -833,7 +846,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/sharing",
     realWorld: {
-      rule: "Withdrawing access to live data does not delete what a lender must keep. Lenders hold loan records for years under record-keeping rules.",
+      rule: "Withdrawing access leaves the lender’s filed copies in place. How long a lender must keep each record depends on the record and the rules that apply.",
       stage: "After the loan is sold",
     },
     title: "End Juniper’s access",
@@ -841,7 +854,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Read bank data again", target: "desk-read-again" },
     app: "lender-desk",
-    body: "Juniper keeps the loan file from closing. What it can no longer do is open Alex’s latest bank record. Try it from Juniper’s desk. Press Read bank data again.",
+    body: "Juniper keeps the loan file, including Alder’s dated balance summary. What it can no longer do is reopen that summary in Alex’s data vault. Press Read bank data again.",
     chapter: "6 After closing",
     clock: { day: DAY.revoke },
     done: {
@@ -867,14 +880,14 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "/loans/JHL-1001/verifications",
     realWorld: {
-      rule: "Today a borrower has no single place to see, or end, the access that past lenders were given to their data.",
+      rule: "Ending a permission blocks future reads through it. Lenders may already hold copies and have duties to keep them.",
       stage: "After the loan is sold",
     },
     title: "See what happens after withdrawal",
   },
   {
     app: "welcome",
-    body: "Alex bought a home without uploading documents. Look through the history to see who asked for access, what they read and which permissions ended.",
+    body: "Alex bought a home without uploading documents. Compare Juniper’s first and last requests in the log. The loan file stays with Juniper after access ends. Finish to see five lender questions.",
     chapter: "Summary",
     clock: { day: DAY.revoke },
     done: { event: read("alex", "/policies/"), target: "journey-ledger" },
@@ -882,12 +895,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "ledger",
     lens: {
       chips: [{ kind: "pod read", label: "Policies and consent records" }],
-      headline: "Alex can check every request to the data vault.",
+      headline: "Alex can check who read each record and which requests the data vault refused.",
     },
     mode: "summary",
     path: "/journey",
     realWorld: {
-      rule: "Today the same journey leaves copies of the borrower's documents with every company involved.",
+      rule: "A reviewer needs to check the evidence and dates in the lender’s file. The access log shows which requests this vault received.",
       stage: "Looking back",
     },
     title: "Who saw Alex’s records?",
@@ -913,5 +926,5 @@ export const SHORT_TOUR: readonly string[] = Object.freeze([
 
 /** The source ids of design.md section a. A step may cite only these. */
 export const SOURCE_IDS: readonly string[] = Object.freeze(
-  Array.from({ length: 23 }, (_, index) => `C${index + 1}`),
+  Array.from({ length: 24 }, (_, index) => `C${index + 1}`),
 );

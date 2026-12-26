@@ -13,7 +13,7 @@ servicer seat, keeping the servicing story inside the EDMA member base (decision
 servicing file is the worst copy-sprawl artifact in the whole process: "a full copy of most of
 the above", passed to **every successive servicer** (mortgage-process §3). RESPA governs the
 handoff — goodbye letter ≥ 15 days before the effective date, hello letter ≤ 15 days after,
-60-day payment grace (Reg X §1024.33) [30].
+60 days of protection for payments the old servicer receives on time (Reg X §1024.33) [30].
 
 ## Your seat in the demo
 

@@ -160,6 +160,7 @@ test("apply, submit, intend to proceed and acknowledge the Closing Disclosure", 
     expect(body).not.toContain("900004417");
   }
 
+  await runBeats(helperPage, ["pull-credit-and-run-aus"]);
   // Step 11: opening the screen delivers the Loan Estimate; the button records intent.
   await open(page, "disclosures");
   const intent = page.locator('[data-tour="lender-intent-to-proceed"]');
@@ -179,11 +180,24 @@ test("apply, submit, intend to proceed and acknowledge the Closing Disclosure", 
   );
 
   // Step 17 needs a loan cleared to close (the Loan Desk's step 16), set up here.
-  await runBeats(helperPage, ["refresh-employment-and-clear"]);
+  await runBeats(helperPage, [
+    "order-services",
+    "submit-appraisal",
+    "issue-title-commitment",
+    "bind-insurance",
+    "refresh-employment-and-clear",
+  ]);
   await open(page, "disclosures");
   const received = page.locator('[data-tour="lender-cd-received"]');
   await expect(received).toBeEnabled();
   await expect(page.getByText("Must be received by")).toBeVisible();
+  await expect(page.getByRole("table", { name: "What the closing costs are" })).toContainText(
+    /Prepaid interest.*day.*365/,
+  );
+  await page.getByText("Why this passes the 10% test").click();
+  await expect(page.getByText(/Alex could shop and chose/)).toBeVisible();
+  await expect(page.getByRole("main")).toContainText(/\$2,379.*\$2,419.*1\.68%/);
+  await expect(page.getByRole("main")).toContainText(/\$85,000.*\$9,850.*\$8,500.*\$86,350/);
   await received.click();
   await expect(received).toHaveText("Receipt confirmed");
   await expect(page.getByText("Closing date respects the waiting period")).toBeVisible();
@@ -204,6 +218,36 @@ test("apply, submit, intend to proceed and acknowledge the Closing Disclosure", 
   await checkPage(page);
   await open(page, "closing");
   await expect(page.getByText("Cash to close")).toBeVisible();
+  await expect(page.getByText("Bring")).toBeVisible();
+  await checkPage(page);
+
+  // Closing, the investor's purchase and the servicing change happen on different days.
+  const waiting = page.getByRole("region", { name: "Waiting on you" });
+  await runBeats(helperPage, ["sign-at-closing"]);
+  await open(page, "status");
+  await expect(page.getByRole("listitem").filter({ hasText: "Closed" })).toHaveClass("is-done");
+  await expect(waiting).toContainText("Your loan has closed");
+  await expect(waiting).not.toContainText(/Castellan|Marigold/);
+  await runBeats(helperPage, ["record-with-county"]);
+  await open(page, "closing");
+  await expect(page.getByRole("heading", { name: "Signed and funded" })).toBeVisible();
+  await expect(page.getByText("Bring")).toHaveCount(0);
+  await expect(page.getByRole("main")).toContainText("$86,350");
+  await expect(page.getByRole("main")).toContainText(`Day ${DAY.closing}`);
+  await checkPage(page);
+  await runBeats(helperPage, ["deliver-loan"]);
+  await open(page, "status");
+  await expect(waiting).toContainText("Castellan Housing Finance");
+  await expect(waiting).toContainText(`Day ${DAY.sale}`);
+  await expect(waiting).not.toContainText("Marigold");
+  await runBeats(helperPage, ["announce-servicing-transfer"]);
+  await open(page, "status");
+  await expect(waiting).toContainText("Marigold Loan Servicing will collect");
+  await expect(waiting).toContainText(`Day ${DAY.servicingTransfer}`);
+  await runBeats(helperPage, ["connect-servicer", "revoke-juniper"]);
+  await open(page, "status");
+  await expect(waiting).toContainText("Marigold Loan Servicing collects");
+  await expect(waiting).toContainText(`Day ${DAY.servicingTransfer}`);
   await checkPage(page);
 });
 

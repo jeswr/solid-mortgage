@@ -168,6 +168,8 @@ describe("serve-dist", () => {
     writeFileSync(join(dir, "secret.txt"), "top");
     mkdirSync(join(dir, "crs"));
     writeFileSync(join(dir, "crs", CRS_G2.file), "g2");
+    mkdirSync(join(dir, "video", "mortgage"), { recursive: true });
+    writeFileSync(join(dir, "video", "mortgage", "video.mp4"), "0123456789");
     const server = createSiteServer(dir);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -202,6 +204,41 @@ describe("serve-dist", () => {
       headers: { "If-Modified-Since": lastModified ?? "" },
     });
     expect(again.status).toBe(304);
+  });
+
+  it("lets a local player find and seek within the mortgage recording", async () => {
+    const movie = `${origin}/video/mortgage/video.mp4`;
+    const head = await fetch(movie, { method: "HEAD" });
+    expect(head.status).toBe(200);
+    expect(head.headers.get("accept-ranges")).toBe("bytes");
+    expect(head.headers.get("content-length")).toBe("10");
+    for (const [range, bounds, text] of [
+      ["0-", "0-9", "0123456789"],
+      ["3-5", "3-5", "345"],
+      ["7-", "7-9", "789"],
+      ["-2", "8-9", "89"],
+      ["9-13", "9-9", "9"],
+    ] as const) {
+      const response = await fetch(movie, { headers: { Range: `bytes=${range}` } });
+      expect(response.status).toBe(206);
+      expect(response.headers.get("content-range")).toBe(`bytes ${bounds}/10`);
+      expect(response.headers.get("content-length")).toBe(String(text.length));
+      expect(response.headers.get("content-type")).toBe("video/mp4");
+      expect(await response.text()).toBe(text);
+    }
+  });
+
+  it("reports an unsatisfiable seek and ignores a range for a different recording", async () => {
+    const movie = `${origin}/video/mortgage/video.mp4`;
+    for (const range of ["10-", "-0"]) {
+      const response = await fetch(movie, { headers: { Range: `bytes=${range}` } });
+      expect(response.status).toBe(416);
+      expect(response.headers.get("content-range")).toBe("bytes */10");
+      expect(await response.text()).toBe("");
+    }
+    const stale = await fetch(movie, { headers: { Range: "bytes=4-", "If-Range": '"other"' } });
+    expect(stale.status).toBe(200);
+    expect(await stale.text()).toBe("0123456789");
   });
 
   it("caches a pinned CRS file as immutable, but never a 404", async () => {

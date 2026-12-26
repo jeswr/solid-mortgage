@@ -48,6 +48,15 @@ export function notFoundHeaders(headers) {
   return result;
 }
 
+/** The player seeks with a single byte range. Ignore malformed or multipart requests. */
+function videoRange(value, size) {
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(value ?? "");
+  if (!match || (!match[1] && !match[2])) return undefined;
+  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  return { start, end };
+}
+
 export function createSiteServer(distDir) {
   const root = resolve(distDir);
   const exists = (relative) => {
@@ -102,12 +111,35 @@ export function createSiteServer(distDir) {
       return;
     }
     const type = TYPES[extname(route.file)] ?? "application/octet-stream";
-    response.writeHead(200, { ...headers, "Content-Type": type, "Last-Modified": lastModified });
+    const fields = { ...headers, "Content-Type": type, "Last-Modified": lastModified };
+    let range;
+    if (type === "video/mp4") {
+      fields["Accept-Ranges"] = "bytes";
+      fields["Content-Length"] = stat.size;
+      const validator = request.headers["if-range"];
+      if (request.method === "GET" && (!validator || validator === lastModified))
+        range = videoRange(request.headers.range, stat.size);
+      if (range) {
+        const { start, end } = range;
+        if (start > end) {
+          fields["Content-Range"] = `bytes */${stat.size}`;
+          fields["Content-Length"] = 0;
+          response.writeHead(416, fields).end();
+          return;
+        }
+        fields["Content-Range"] = `bytes ${start}-${end}/${stat.size}`;
+        fields["Content-Length"] = end - start + 1;
+      }
+    }
+    response.writeHead(range ? 206 : 200, fields);
     if (request.method === "HEAD") {
       response.end();
       return;
     }
-    createReadStream(join(root, route.file)).pipe(response);
+    const file = createReadStream(join(root, route.file), range);
+    response.on("close", () => file.destroy());
+    file.on("error", () => response.destroy());
+    file.pipe(response);
   });
 }
 

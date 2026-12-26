@@ -141,6 +141,10 @@ test("step 9, Quillon's side: its agent checks the authorisation and releases th
     });
   }).toPass({ timeout: 60_000 });
   const row = page.getByRole("row", { name: /Juniper Home Loans/ });
+  // Report issuance is a calendar date. Midnight would put it before the request.
+  await expect(row.getByRole("cell", { name: /Delivered/ })).toHaveText(
+    /^Delivered \d{4}-\d\d-\d\d$/,
+  );
   await expect(row).toContainText("Credit transaction initiated by the consumer");
   await expect(row).toContainText("/consents/g4-credit-report-authorisation");
   await row.getByRole("button", { name: /Check at source/ }).click();

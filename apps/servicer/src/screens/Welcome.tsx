@@ -35,7 +35,7 @@ function NoticeCard({ notice }: { notice: LoanTransferNotice }) {
         {notice.paymentProtectionEnds === undefined ? null : (
           <div>
             <dt>Late-fee protection until</dt>
-            <dd>{longDate(notice.paymentProtectionEnds)}</dd>
+            <dd>{longDate(notice.paymentProtectionEnds)} (inclusive)</dd>
           </div>
         )}
         {notice.telephone === undefined ? null : (
@@ -62,23 +62,33 @@ export function Welcome() {
       <section className="hero">
         <h1>Welcome to Marigold, Alex</h1>
         <p>
-          Your mortgage is now serviced by Marigold. Your loan terms do not change. Only where you
-          send payments does.
+          {state === "awaiting-notice"
+            ? "Juniper has not announced a servicing transfer. Follow the payment instructions from your current servicer."
+            : state === "ready"
+              ? "Juniper has announced the transfer. Follow its notice for the date to start paying Marigold. Your loan terms stay the same."
+              : "Marigold services your mortgage. The transfer changes where you send payments. Your loan terms stay the same."}
         </p>
       </section>
       {state === "connected" ? (
         <Outcome read={notice} what="your transfer notice">
           {(value) => <NoticeCard notice={value} />}
         </Outcome>
+      ) : state === "ended" ? (
+        <section className="panel">
+          <h2>Vault access ended</h2>
+          <p>
+            You still have your notices in the vault. Your loan and payment obligations continue.
+          </p>
+        </section>
       ) : (
         <section className="panel">
           <h2>Your welcome notice</h2>
           <p>
-            We deliver the notice of servicing transfer straight into your data vault, where you
-            keep Juniper's letter too. Connect your data vault and it arrives in seconds.
+            Connecting your vault is optional. It lets you keep both transfer notices together. The
+            change of servicer and the notices do not depend on your permission to share data.
           </p>
           <Link href="/connect" className="button">
-            Connect your data vault
+            {state === "awaiting-notice" ? "See how to start" : "Connect your data vault"}
           </Link>
         </section>
       )}

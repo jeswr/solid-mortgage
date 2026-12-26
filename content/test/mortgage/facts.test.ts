@@ -7,6 +7,7 @@ import {
   COMPARABLES,
   COPPERFIELD_QUOTE,
   CREDIT,
+  closingCostsOn,
   ESCROW,
   ESCROW_OPENING_DEPOSIT_USD,
   LOAN,
@@ -28,6 +29,20 @@ describe("the mortgage's figures", () => {
     const prices = COMPARABLES.map((sale) => sale.priceUsd);
     expect(Math.min(...prices)).toBeLessThan(APPRAISAL.appraisedValueUsd);
     expect(Math.max(...prices)).toBeGreaterThan(APPRAISAL.appraisedValueUsd);
+  });
+
+  test.each([
+    ["2026-11-25", 6, 363.29],
+    ["2027-01-31", 1, 60.55],
+    ["2028-02-28", 2, 121.1],
+    ["2027-03-01", 31, 1876.99],
+  ] as const)("prepaid interest from %s through month end on actual/365", (date, days, amount) => {
+    const costs = closingCostsOn(date);
+    const interest = costs.find((cost) => cost.name.startsWith("Prepaid interest"));
+    expect(interest?.name).toContain(`${days} day`);
+    expect(interest?.amountUsd).toBe(amount);
+    expect(Math.round(total(costs) * 100)).toBe(100 * LOAN.closingCostsUsd);
+    expect(closingCostsOn(new Date(`${date}T00:00:00Z`))).toEqual(costs);
   });
 
   test("closing costs and cash to close add up", () => {

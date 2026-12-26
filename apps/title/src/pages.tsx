@@ -2,7 +2,7 @@
 /** Sextant's document room: one paper-like page per section of the file. */
 import {
   BORROWER,
-  CLOSING_COSTS,
+  closingCostsOn,
   DAY,
   FIGURE_TAG,
   LOAN,
@@ -23,7 +23,15 @@ import {
   urls,
 } from "./data.ts";
 import { org } from "./org.ts";
-import { journey, useAction, useCatchUp, usePodState, worldOn } from "./runtime.ts";
+import {
+  journey,
+  resumeCommitment,
+  resumeSigning,
+  useAction,
+  useCatchUp,
+  usePodState,
+  worldOn,
+} from "./runtime.ts";
 import { canCommit, canSign, type FileFlags, longDate, usd } from "./view.ts";
 
 export const FILE_PATH = `/files/${FILE_NUMBER}`;
@@ -31,7 +39,7 @@ export const FILE_PATH = `/files/${FILE_NUMBER}`;
 export function flagsOf(file: FileState): FileFlags {
   return {
     closed: file.closed,
-    committed: file.commitment !== undefined,
+    committed: file.commitment !== undefined && file.order?.delivered === true,
     ordered: file.order !== undefined,
     recorded: file.recorded,
   };
@@ -232,6 +240,7 @@ export function Commitment({ file }: { file: FileState }) {
   const action = useAction();
   const catchingUp = useCatchUp().running;
   const flags = flagsOf(file);
+  const pending = file.commitment !== undefined && !flags.committed;
   return (
     <Paper title="Commitment for title insurance" kicker={`Commitment ${FILE_NUMBER}`}>
       <NotOrdered needed={file.order === undefined} step="title-commitment" />
@@ -243,8 +252,9 @@ export function Commitment({ file }: { file: FileState }) {
           </p>
           <Schedules commitment={file.commitment} />
           <p className="muted">
-            The signed commitment went into Alex's data vault and, as a proposed insured, to
-            Juniper.
+            {pending
+              ? "Alex’s copy is signed. Waiting for Juniper to confirm delivery."
+              : "Alex’s copy is in the data vault. Juniper confirmed receipt of the same signed commitment."}
           </p>
         </>
       ) : file.order !== undefined ? (
@@ -257,12 +267,17 @@ export function Commitment({ file }: { file: FileState }) {
           data-tour="title-issue-commitment"
           disabled={!canCommit(flags) || catchingUp || action.outcome.state === "running"}
           onClick={() =>
-            action.run(async () =>
-              (await journey()).issueTitleCommitment(await worldOn(DAY.titleCommitment)),
-            )
+            action.run(async () => {
+              if (pending && resumeCommitment) return resumeCommitment();
+              await (await journey()).issueTitleCommitment(await worldOn(DAY.titleCommitment));
+            })
           }
         >
-          {action.outcome.state === "running" ? "Signing and issuing…" : "Issue commitment"}
+          {action.outcome.state === "running"
+            ? "Issuing…"
+            : pending
+              ? "Resume delivery"
+              : "Issue commitment"}
         </button>
         <OutcomeNote outcome={action.outcome} />
       </div>
@@ -290,7 +305,7 @@ export function ClosingRoom({ file }: { file: FileState }) {
         signature or identity check here has legal effect.
       </p>
       <CatchUp
-        needed={file.commitment === undefined}
+        needed={file.commitment === undefined || file.waiting}
         step="closing-sign"
         label="Closing follows the title commitment, final approval and Closing Disclosure."
       />
@@ -328,6 +343,14 @@ export function ClosingRoom({ file }: { file: FileState }) {
         Sextant sends copies to your data vault. Juniper keeps the original note. The deed and
         mortgage go to the county.
       </p>
+      {file.waiting && (
+        <p id="signing-hold">
+          Wait for Juniper to clear the loan and Alex to confirm receipt of the Closing Disclosure.
+        </p>
+      )}
+      {file.instructions && !file.closed && action.outcome.state !== "running" && (
+        <p>Juniper sent instructions. Continue the signing to finish settlement.</p>
+      )}
       <section className="actions signing" aria-labelledby="signing-title">
         <h2 id="signing-title">Review before signing</h2>
         <dl id="signing-terms">
@@ -352,10 +375,17 @@ export function ClosingRoom({ file }: { file: FileState }) {
           type="button"
           className="seal-button"
           data-tour="title-sign"
-          aria-describedby="signing-terms cancellation"
-          disabled={!canSign(flags) || catchingUp || action.outcome.state === "running"}
+          aria-describedby={
+            file.waiting ? "signing-terms cancellation signing-hold" : "signing-terms cancellation"
+          }
+          disabled={
+            file.waiting || !canSign(flags) || catchingUp || action.outcome.state === "running"
+          }
           onClick={() =>
-            action.run(async () => (await journey()).signAtClosing(await worldOn(DAY.closing)))
+            action.run(async () => {
+              if (file.instructions && resumeSigning) return resumeSigning();
+              await (await journey()).signAtClosing(await worldOn(DAY.closing));
+            })
           }
         >
           {action.outcome.state === "running"
@@ -483,7 +513,7 @@ export function Ledger({ file }: { file: FileState }) {
       />
       <MoneyTable
         caption="What the closing costs are"
-        lines={CLOSING_COSTS}
+        lines={closingCostsOn(file.closingDate)}
         total="Closing costs"
       />
       <p className="muted">

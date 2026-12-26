@@ -65,7 +65,7 @@ re-issue by the issuer, which revokes the old credential — re-collection elimi
 | The Work Number (instant employment/income verification) | **~5M employer contributors, 823M+ records** | mortgage-process [7] |
 | BofA mortgage applications initiated digitally | **81%** | org-map, role 1 |
 | Value-chain roles in the demo held by EDMA members | **7 of 12** — incl. two Data Excellence Program founders (Freddie Mac, Fifth Third) | org-map |
-| Regulatory clocks the demo hits on screen | **Loan Estimate ≤ 3 business days [4][5]; Closing Disclosure ≥ 3 business days before closing [5][25]; servicing-transfer notices 15 days / 60-day grace [30]** | mortgage-process §1 |
+| Regulatory clocks the demo hits on screen | **Loan Estimate ≤ 3 business days [4][5]; Closing Disclosure ≥ 3 business days before closing [5][25]; servicing-transfer notices 15 days / 60 days of protection for payments received on time by the old servicer [30]** | mortgage-process §1 |
 
 ---
 
