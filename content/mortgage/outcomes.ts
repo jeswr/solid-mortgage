@@ -93,7 +93,7 @@ export const SEATS: readonly SeatOutcome[] = Object.freeze([
   },
   {
     changes:
-      "Contact details, evidence of insurance and the payment instruction come from the borrower's vault, under your own permission.",
+      "With permission, you read contact details and proof of insurance from the borrower's data vault. Autopay needs a separate choice.",
     seat: "Servicer",
     stays:
       "Loan balance, terms and history still come from the prior servicer. The notices, their deadlines and the 60-day payment protection are the same.",

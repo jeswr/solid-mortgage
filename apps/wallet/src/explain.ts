@@ -41,11 +41,11 @@ export function nameOfWebid(webid: string): string {
 
 /** Plain-word labels for the paths of Alex's pod (design.md section b.4). */
 const PATH_LABELS: Readonly<Record<string, string>> = Object.freeze({
-  "": "the whole vault",
+  "": "the whole data vault",
   "banking/": "Banking",
   "banking/payment-mandate": "Autopay instruction",
   "consents/": "Consent records",
-  "consents/g4-credit-report-authorisation": "Credit report authorisation",
+  "consents/g4-credit-report-authorisation": "Credit report authorization",
   "credentials/": "Signed records (income, savings, credit)",
   "credentials/assets": "Bank account summary",
   "credentials/credit-summary": "Credit summary",
@@ -62,6 +62,8 @@ const PATH_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "mortgage/closing/owners-policy": "Owner's title policy",
   "mortgage/closing/signed/": "Signed papers",
   "mortgage/juniper/": "Loan documents from Juniper",
+  "mortgage/juniper/loan-estimate": "Loan Estimate",
+  "mortgage/juniper/closing-disclosure": "Closing Disclosure",
   "mortgage/juniper/appraisal": "Appraisal copy",
   "mortgage/servicing/": "Servicing documents",
   "policies/": "Sharing agreements",
@@ -159,17 +161,25 @@ const END_EVENTS: Readonly<Record<string, string>> = Object.freeze({
   [MORT.GrantEnd_PolicyIssued]: "Until the owner's title policy is issued",
   [MORT.GrantEnd_PolicyLapses]: "While the insurance policy is in force",
   [MORT.GrantEnd_ReportDelivered]: "Until the appraisal report is delivered",
-  [MORT.GrantEnd_ServicingEnds]: "While this servicer services the loan",
+  [MORT.GrantEnd_ServicingEnds]: "Until this company stops managing your loan",
 });
 
 export type EndView = { until: Date } | { event: string } | undefined;
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
-/** "March 1, 2027": the calendar date, as a person writes it. */
+/** The full calendar date in US English. */
 export const longDate = (date: Date): string => dateFormat.format(date);
 
-/** "$2,149.03", "$340,000", "-$8,500". */
+/** Write the payment day as it appears in an English calendar. */
+export function ordinal(day: number): string {
+  const category = new Intl.PluralRules("en-US", { type: "ordinal" }).select(day);
+  const suffix =
+    category === "one" ? "st" : category === "two" ? "nd" : category === "few" ? "rd" : "th";
+  return `${day}${suffix}`;
+}
+
+/** Show cents only for fractional amounts. */
 export function usd(amount: number): string {
   const text = Math.abs(amount).toLocaleString("en-US", {
     maximumFractionDigits: 2,
@@ -178,11 +188,10 @@ export function usd(amount: number): string {
   return `${amount < 0 ? "-" : ""}$${text}`;
 }
 
-/** "Until March 1, 2027", "Until closing", or "No end date given". While the access can still be
- * ended by the holder (`open`), it adds "or when you end it". */
+/** Show the agreed end date or event, and whether the holder can end access sooner. */
 export function explainEnd(end: EndView, open = false): string {
   if (end === undefined) return "No end date given";
-  const orEnded = open ? ", or when you end it" : "";
+  const orEnded = open ? ", unless you end access sooner" : "";
   if ("until" in end) return `Until ${longDate(end.until)}${orEnded}`;
   return `${END_EVENTS[end.event] ?? `Until ${end.event}`}${orEnded}`;
 }
@@ -217,6 +226,22 @@ export function explainConsentState(state: ConsentState): string {
   if (state === "given") return "Given";
   if (state === "expired") return "Ended, applied by your wallet";
   return "Withdrawn by you";
+}
+
+/** A fixed permission can expire between demo days. Keep the actual removal timestamp
+ * distinct from the agreement's deadline, including in the consent history. */
+export function consentTiming(state: ConsentState, issued: Date, end: EndView) {
+  if (state === "expired" && end && "until" in end && end.until <= issued) {
+    const date = longDate(end.until);
+    const removed = longDate(issued);
+    return {
+      label: "Permission expired",
+      date,
+      later:
+        date === removed ? undefined : `Cairn removed access on ${removed}, when it next checked.`,
+    };
+  }
+  return { label: explainConsentState(state), date: longDate(issued), later: undefined };
 }
 
 /** The state of a grant (from `grantRecords`) as the sharing screen says it. */

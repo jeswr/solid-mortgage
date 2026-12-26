@@ -60,6 +60,28 @@ export const ACCOUNTS = [
   { accountLast4: "7730", balanceUsd: 96_250, providerName: "Alder Bank" },
 ] as const;
 
+/** The buyer wires cash to close from savings. The signed application snapshot stays as issued. */
+export const CLOSING_ACCOUNT = ACCOUNTS[1];
+
+/** Illustrative amounts for Alder's private statement before the application. */
+export const BANK_ACTIVITY = {
+  autoLoanUsd: 415,
+  cardPaymentUsd: 280,
+  groceriesUsd: 126.4,
+  interestUsd: 141.6,
+  netPayUsd: 6214.32,
+  rentUsd: 1650,
+  savingsTransferUsd: 2000,
+  utilitiesUsd: 142.18,
+} as const;
+
+/** Proposed terms only. The instruction exists only after Alex chooses autopay. */
+export const AUTOPAY = {
+  account: ACCOUNTS[0],
+  debitDayOfMonth: 1,
+  path: "banking/payment-mandate",
+} as const;
+
 export const CREDIT = {
   /** The score in the consumer's own credit summary. The other hidden value in the proof. */
   consumerSummaryScore: 742,
@@ -171,6 +193,13 @@ export const APPRAISAL = {
   appraiserName: "Sam Reyes",
   orderNumber: "PV-7731",
 } as const;
+
+/** Comparable sales on the appraiser's worksheet. Not stored in any pod. */
+export const COMPARABLES = [
+  { address: "9 Larch Lane", area: 1790, priceUsd: 419_500, sold: "4 months ago" },
+  { address: "31 Meadow Court", area: 1920, priceUsd: 436_000, sold: "2 months ago" },
+  { address: "112 Fenwick Street", area: 1880, priceUsd: 427_250, sold: "5 weeks ago" },
+] as const;
 
 export const TITLE_FILE = {
   commitmentNumber: "STE-2026-0417",

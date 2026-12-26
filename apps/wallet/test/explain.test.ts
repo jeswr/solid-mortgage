@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { MORTGAGE_LABELS } from "@mortgage/content/mortgage/labels";
 import { DPV, MORT } from "@mortgage/data-model";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { isAppSlug } from "@mortgage/demo-kit/registry";
@@ -13,6 +14,7 @@ import {
   labelOfPath,
   listOf,
   nameOfWebid,
+  ordinal,
   orgOfWebid,
   ownerOfWebid,
   safeReturnUrl,
@@ -42,10 +44,25 @@ describe("who", () => {
 });
 
 describe("what", () => {
+  it("formats a monthly payment day with the English ordinal suffix", () => {
+    expect([2, 3, 11, 12, 13, 21, 30].map(ordinal)).toEqual([
+      "2nd",
+      "3rd",
+      "11th",
+      "12th",
+      "13th",
+      "21st",
+      "30th",
+    ]);
+  });
+
   it("labels pod paths in plain words and humanises unknown ones", () => {
     expect(labelOfPath("credentials/assets")).toBe("Bank account summary");
     expect(labelOfPath("/mortgage/juniper/")).toBe("Loan documents from Juniper");
     expect(labelOfPath("mortgage/closing/settlement-statement")).toBe("Settlement statement");
+    const report = "/consents/g4-credit-report-authorisation";
+    expect(labelOfPath(report)).toBe("Credit report authorization");
+    expect(MORTGAGE_LABELS[report]).toBe(labelOfPath(report));
   });
 
   it("joins lists the English way", () => {
@@ -88,23 +105,39 @@ describe("what", () => {
 });
 
 describe("until when, why, state", () => {
-  const calendar = createDemoCalendar("2026-08-03");
+  const calendar = createDemoCalendar();
 
   it("gives a fixed end as a date and an end event in words", () => {
-    const until = new Date(`${calendar.date(8)}T00:00:00Z`);
-    expect(calendar.date(8)).toBe("2026-08-10");
-    expect(explainEnd({ until })).toBe("Until August 10, 2026");
-    expect(explainEnd({ until }, true)).toBe("Until August 10, 2026, or when you end it");
+    const until = calendar.clock(8, "00:00");
+    const weekLater = new Date(calendar.dayOne);
+    weekLater.setUTCDate(weekLater.getUTCDate() + 7);
+    expect(until).toEqual(weekLater);
+    const date = weekLater.toLocaleDateString("en-US", {
+      day: "numeric",
+      month: "long",
+      timeZone: "UTC",
+      year: "numeric",
+    });
+    expect(explainEnd({ until })).toBe(`Until ${date}`);
+    expect(explainEnd({ until }, true)).toBe(`Until ${date}, unless you end access sooner`);
     expect(explainEnd({ event: MORT.GrantEnd_Closing }, true)).toBe(
-      "Until closing, or when you end it",
+      "Until closing, unless you end access sooner",
     );
     expect(explainEnd({ event: MORT.GrantEnd_Closing })).toBe("Until closing");
     expect(explainEnd(undefined)).toBe("No end date given");
   });
 
+  it("says when the company managing the loan will lose access", () => {
+    const event = MORT.GrantEnd_ServicingEnds;
+    expect(explainEnd({ event }, true)).toBe(
+      "Until this company stops managing your loan, unless you end access sooner",
+    );
+    expect(explainEnd({ event })).toBe("Until this company stops managing your loan");
+  });
+
   it("takes the earliest fixed end of a policy's permissions", () => {
-    const a = new Date("2026-08-10T00:00:00Z");
-    const b = new Date("2026-08-20T00:00:00Z");
+    const a = calendar.clock(8, "00:00");
+    const b = calendar.clock(18, "00:00");
     expect(endOfPermissions([{ until: b }, { until: a }])).toEqual({ until: a });
     expect(endOfPermissions([undefined, { event: MORT.GrantEnd_Closing }])).toEqual({
       event: MORT.GrantEnd_Closing,

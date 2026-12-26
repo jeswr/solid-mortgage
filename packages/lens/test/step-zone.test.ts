@@ -92,7 +92,7 @@ describe("the step card", () => {
     lens.pushAll(events as LensEntry[], { replayed: true });
     lens.flush();
     expect(root.querySelector(".chip")?.getAttribute("data-seen")).toBe("true");
-    expect(root.querySelector(".chip")?.textContent).toContain("vault read: Fernhollow");
+    expect(root.querySelector(".chip")?.textContent).toContain("data vault read: Fernhollow");
     lens.remove();
   });
 });

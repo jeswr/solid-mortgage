@@ -1,42 +1,67 @@
 // AUTHORED-BY Claude Opus 5.6
 /**
- * Requests this visitor declined during the tour, by grant code. The wallet has the organisation
- * ask as the visitor arrives at a consent step; after a no it must not ask again by itself, and no
- * step is done for the visitor that would say yes instead (content/steps.ts).
- * Kept for the tab, and forgotten when the tour starts over.
+ * Requests the visitor declined. A no stops the tour both on the request page and when running
+ * earlier steps (content/steps.ts). Keep just the grant codes, until a manual yes or restart.
+ * Most demos remember them in this tab. A shared decision also applies in other tabs of the demo.
  */
 const KEY = "wallet:declined";
+type Scope = "tab" | "shared";
+const storage = (scope: Scope) => (scope === "shared" ? localStorage : sessionStorage);
+const memory: Partial<Record<Scope, string[]>> = {};
+const listeners = new Set<() => void>();
 
-const read = (): string[] => {
+/** A decline changes the guide even when no permission was written. */
+export function onDeclineChange(listener: () => void): () => void {
+  const changed = (event: StorageEvent) => {
+    if (event.key === KEY) listener();
+  };
+  listeners.add(listener);
+  window.addEventListener("storage", changed);
+  return () => {
+    window.removeEventListener("storage", changed);
+    listeners.delete(listener);
+  };
+}
+
+function read(scope: Scope): string[] {
+  if (memory[scope]) return memory[scope];
   try {
-    const stored: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? "[]");
+    const stored: unknown = JSON.parse(storage(scope).getItem(KEY) ?? "[]");
     return Array.isArray(stored) ? stored.filter((code) => typeof code === "string") : [];
   } catch {
     return [];
   }
-};
+}
 
-export const wasDeclined = (code: string): boolean => read().includes(code);
+export const wasDeclined = (code: string): boolean =>
+  read("tab").includes(code) || read("shared").includes(code);
 
-export function rememberDeclined(code: string): void {
+function store(scope: Scope, codes: string[]): void {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify([...new Set([...read(), code])]));
+    if (codes.length) storage(scope).setItem(KEY, JSON.stringify(codes));
+    else storage(scope).removeItem(KEY);
+    delete memory[scope];
   } catch {
-    // No storage (private mode): the answer is remembered on this page only.
+    // Privacy settings can deny storage. Still respect the answer on this page.
+    memory[scope] = codes;
   }
+  for (const listener of listeners) listener();
+}
+
+export function rememberDeclined(code: string, scope: Scope = "tab"): void {
+  store(scope, [...new Set([...read(scope), code])]);
 }
 
 /** Approved after all: a later request is a new question. */
 export function takeBackDeclined(codes: readonly string[]): void {
-  const left = read().filter((code) => !codes.includes(code));
-  forgetDeclined();
-  for (const code of left) rememberDeclined(code);
+  for (const scope of ["tab", "shared"] as const) {
+    const current = read(scope);
+    const left = current.filter((code) => !codes.includes(code));
+    if (left.length !== current.length) store(scope, left);
+  }
 }
 
 export function forgetDeclined(): void {
-  try {
-    sessionStorage.removeItem(KEY);
-  } catch {
-    // Nothing was stored.
-  }
+  store("tab", []);
+  store("shared", []);
 }

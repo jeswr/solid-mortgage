@@ -50,11 +50,15 @@ export function StatusPage() {
           </section>
           <section className="panel" aria-labelledby="outstanding-heading">
             <h2 id="outstanding-heading">Waiting on you</h2>
-            {state.value.closed ? (
+            {state.value.sold ? (
               <p>
                 Nothing. Your loan has closed, and Juniper has sold it to Castellan Housing Finance.
                 From {demoDate(calendar(), calendar().date(DAY.servicingTransfer))}, Marigold Loan
                 Servicing collects your payments.
+              </p>
+            ) : state.value.closed ? (
+              <p>
+                Nothing. Your loan has closed. You can find your signed copies in your data vault.
               </p>
             ) : outstanding.length === 0 ? (
               <p>Nothing right now. Juniper's team is working on the next step.</p>

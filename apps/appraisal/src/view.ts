@@ -37,7 +37,7 @@ export const INSPECTION_ITEMS = [
   "Exterior walk-around and photographs",
   "Interior rooms measured against the floor area on record",
   "Roof, heating and plumbing condition noted",
-  "Site, easements and neighbourhood observed",
+  "Site, easements and neighborhood observed",
 ] as const;
 
 export function usd(amount: number | undefined): string {

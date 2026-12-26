@@ -1,6 +1,9 @@
 // AUTHORED-BY Claude Opus 5.5
+
 import { DAY, FIGURE_TAG, INSURANCE } from "@mortgage/content/mortgage/facts";
 import { bindInsurance } from "@mortgage/content/mortgage/journey";
+import { permissionsFor } from "@mortgage/content/mortgage/tour";
+import { SharingAction } from "@mortgage/demo-kit/react";
 import { useCallback } from "react";
 import { Link } from "wouter";
 import { useAction } from "../action.ts";
@@ -43,19 +46,25 @@ export function Quote() {
           </div>
         ))}
       </dl>
-      <p className="lede">
-        Binding asks your data vault to let Wrenfield read the property record and the appraisal,
-        then writes the evidence of insurance into your data vault once. Your lender reads it there.
-      </p>
-      <button
-        type="button"
-        className="cta"
-        data-tour="insurer-bind"
-        disabled={state !== "ready" || catchingUp || action.phase === "running" || bound}
-        onClick={run}
-      >
-        {label}
-      </button>
+      <section aria-label="Permission for Wrenfield" data-tour-request="" tabIndex={-1}>
+        <p className="lede">
+          Bind coverage lets Wrenfield read the property record and appraisal and send proof of
+          insurance to your data vault. Juniper can read it there. Wrenfield’s access lasts while
+          the policy is in effect. You can end access in Sharing.
+        </p>
+        <SharingAction
+          codes={permissionsFor("insurance-bind")}
+          yes="Yes, share and bind coverage"
+          declineClassName="secondary"
+          type="button"
+          className="cta"
+          data-tour="insurer-bind"
+          disabled={state !== "ready" || catchingUp || action.phase === "running" || bound}
+          onClick={run}
+        >
+          {label}
+        </SharingAction>
+      </section>
       <CatchUp
         needed={state === "waiting-for-appraisal" && !bound}
         step="insurance-bind"

@@ -29,6 +29,7 @@ async function world(day: number) {
 
 const harness = {
   ready: () => started.then(() => true),
+  dayOne: () => started.then((info) => info.dayOne),
   /** Run journey beats by name, in journey order, each on its own day. */
   async beats(names: readonly string[]): Promise<string[]> {
     const ran: string[] = [];

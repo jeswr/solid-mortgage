@@ -66,7 +66,7 @@ export function CreditTab() {
     <>
       <Panel
         title="Tri-merge credit report"
-        aside={<Chip tone="info">bureau to lender · not through the vault</Chip>}
+        aside={<Chip tone="info">Direct from Quillon to Juniper</Chip>}
       >
         <NotLoaded loaded={report} what="credit report" />
         {isOk(report) && (
@@ -74,11 +74,11 @@ export function CreditTab() {
             <Facts
               rows={[
                 ["Report", <Mono key="r">{report.value.reportNumber}</Mono>],
-                ["Held at", <Mono key="u">{podPath(report.url)} (Quillon's vault)</Mono>],
+                ["Held at", <Mono key="u">{podPath(report.url)} (Quillon's data vault)</Mono>],
                 ["Permissible purpose", report.value.permissiblePurpose],
                 [
-                  "Consumer's authorisation",
-                  <Mono key="a">{podPath(report.value.authorisedByIri)} (Alex's vault)</Mono>,
+                  "Consumer's authorization",
+                  <Mono key="a">{podPath(report.value.authorisedByIri)} (Alex's data vault)</Mono>,
                 ],
                 [
                   "Monthly debt",
@@ -136,7 +136,7 @@ export function CreditTab() {
         step="desk-credit-aus"
         run={async () => {
           await runOn(DAY.application, pullCreditAndRunAus);
-          return "Report received from Quillon, score notice written to Alex's vault, findings received from Castellan.";
+          return "Report received from Quillon, score notice written to Alex's data vault, findings received from Castellan.";
         }}
         onDone={file.reload}
       />
@@ -175,11 +175,11 @@ function Pointers() {
               {file.pointers.map((pointer) =>
                 isOk(pointer) ? (
                   <tr key={pointer.url}>
-                    <td>
+                    <td data-label="Credential">
                       <Mono>{podPath(pointer.value.url)}</Mono>
                     </td>
-                    <td>{issuerName(pointer.value.issuerIri)}</td>
-                    <td>
+                    <td data-label="Issuer">{issuerName(pointer.value.issuerIri)}</td>
+                    <td data-label="As of">
                       <Mono>{day(pointer.value.asOf)}</Mono>
                       {lastSegment(pointer.url) === "employment-income" && (
                         <div className="dim">
@@ -192,13 +192,13 @@ function Pointers() {
                         </div>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Checked">
                       <Mono>{day(pointer.value.checkedAt)}</Mono>
                     </td>
-                    <td>
+                    <td data-label="SHA-256">
                       <Mono>{shortDigest(pointer.value.sha256)}</Mono>
                     </td>
-                    <td>
+                    <td data-label="Signature · status">
                       <Chip tone={pointer.value.signatureVerified ? "ok" : "warn"}>
                         {pointer.value.signatureVerified ? "verified" : "unchecked"}
                       </Chip>{" "}
@@ -224,11 +224,11 @@ function Pointers() {
 }
 
 const OUTSIDE_THE_VAULT = [
-  { ...FLOOD, label: "Flood zone determination", needs: "Address only: no vault request" },
+  { ...FLOOD, label: "Flood zone determination", needs: "Address only, outside the data vault" },
   {
     ...TRANSCRIPTS,
     label: "IRS tax transcripts (Form 4506-C)",
-    needs: "IRS answers Juniper: no vault request",
+    needs: "IRS replies directly to Juniper",
   },
 ] as const;
 
@@ -252,14 +252,14 @@ function Orders() {
               const order = file.orders[service];
               return (
                 <tr key={service}>
-                  <td>{ORDER_LABEL[service]}</td>
-                  <td>
+                  <td data-label="Service">{ORDER_LABEL[service]}</td>
+                  <td data-label="Order">
                     <Mono>{isOk(order) ? order.value.orderNumber : "—"}</Mono>
                   </td>
-                  <td>
+                  <td data-label="Ordered">
                     <Mono>{isOk(order) ? day(order.value.orderDate) : "—"}</Mono>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     {isOk(order) ? (
                       order.value.orderStatus === SCHEMA.OrderDelivered ? (
                         <Chip tone="ok">delivered</Chip>
@@ -270,9 +270,9 @@ function Orders() {
                       <Chip tone="idle">not ordered</Chip>
                     )}
                   </td>
-                  <td className="dim">
+                  <td data-label="Borrower data" className="dim">
                     {service === "credit-report"
-                      ? "Alex's authorisation only"
+                      ? "Alex's authorization only"
                       : service === "appraisal"
                         ? "Asks Alex: property, contract"
                         : "Asks Alex: name, contract"}
@@ -286,14 +286,14 @@ function Orders() {
               const back = file.state.appraisalOrder === "delivered";
               return (
                 <tr key={service.orderNumber}>
-                  <td>{service.label}</td>
-                  <td>
+                  <td data-label="Service">{service.label}</td>
+                  <td data-label="Order">
                     <Mono>{placed === undefined ? "—" : service.orderNumber}</Mono>
                   </td>
-                  <td>
+                  <td data-label="Ordered">
                     <Mono>{placed === undefined ? "—" : day(placed.orderDate)}</Mono>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     {placed === undefined ? (
                       <Chip tone="idle">not ordered</Chip>
                     ) : back ? (
@@ -303,7 +303,9 @@ function Orders() {
                     )}
                     {back && <div className="dim">{service.result}</div>}
                   </td>
-                  <td className="dim">{service.needs}</td>
+                  <td data-label="Borrower data" className="dim">
+                    {service.needs}
+                  </td>
                 </tr>
               );
             })}
@@ -334,7 +336,7 @@ function ReadAgain() {
   return (
     <Panel
       title="Read bank data again"
-      aside={<Chip tone="info">GET {assetsPath} on Alex's vault</Chip>}
+      aside={<Chip tone="info">GET {assetsPath} on Alex's data vault</Chip>}
     >
       <p className="dim">
         Sends Juniper's read of Alex's asset credential at source, the read the application used.
@@ -351,11 +353,11 @@ function ReadAgain() {
             const read = await readBankDataAgain(worldOn(DAY.revoke));
             const records = await list(loanUrl("records/"));
             setOutcome({ kind: "denied", read, records: isOk(records) ? records.value : [] });
-            return "The vault refused the read.";
+            return "The data vault refused the read.";
           } catch (error) {
             if (error instanceof PodRequestError && error.status < 400) {
               setOutcome({ kind: "allowed", status: error.status });
-              return `The vault allowed the read (${error.status}): Alex's grant is still in force.`;
+              return `Alex's permission is still active, so the data vault allowed the read (${error.status}).`;
             }
             throw error;
           }
@@ -366,7 +368,9 @@ function ReadAgain() {
           <p className="denied-line">
             <Chip tone="bad">{outcome.read.assets} Forbidden</Chip> <Mono>GET {assetsPath}</Mono>
           </p>
-          <p className="caveat">Alex's vault refused Juniper: Alex withdrew this permission.</p>
+          <p className="caveat">
+            Alex withdrew this permission. The data vault blocked Juniper's request.
+          </p>
         </div>
       )}
       {outcome?.kind === "denied" && (
@@ -374,7 +378,7 @@ function ReadAgain() {
           <p>{KEPT}</p>
           <TableScroll label="Records Juniper keeps">
             <table className="grid">
-              <caption>Records Juniper keeps in its own vault (read just now)</caption>
+              <caption>Records Juniper keeps in its own data vault (read just now)</caption>
               <thead>
                 <tr>
                   <th scope="col">Record</th>
@@ -384,11 +388,11 @@ function ReadAgain() {
               </thead>
               <tbody>
                 <tr>
-                  <td>Loan application (snapshot)</td>
-                  <td>
+                  <td data-label="Record">Loan application (snapshot)</td>
+                  <td data-label="Where">
                     <Mono>/loans/JHL-1001/application</Mono>
                   </td>
-                  <td>
+                  <td data-label="Read">
                     <Chip tone={outcome.read.ownFile === 200 ? "ok" : "bad"}>
                       {outcome.read.ownFile}
                     </Chip>
@@ -396,33 +400,35 @@ function ReadAgain() {
                 </tr>
                 {outcome.records.map((url) => (
                   <tr key={url}>
-                    <td>Filed record: {lastSegment(url).replaceAll("-", " ")}</td>
-                    <td>
+                    <td data-label="Record">
+                      Filed record: {lastSegment(url).replaceAll("-", " ")}
+                    </td>
+                    <td data-label="Where">
                       <Mono>{podPath(url)}</Mono>
                     </td>
-                    <td>
+                    <td data-label="Read">
                       <Chip tone="ok">kept</Chip>
                     </td>
                   </tr>
                 ))}
                 {isOk(file.decision) && (
                   <tr>
-                    <td>Underwriting decision</td>
-                    <td>
+                    <td data-label="Record">Underwriting decision</td>
+                    <td data-label="Where">
                       <Mono>{podPath(file.decision.url)}</Mono>
                     </td>
-                    <td>
+                    <td data-label="Read">
                       <Chip tone="ok">kept</Chip>
                     </td>
                   </tr>
                 )}
                 {isOk(file.closingRecord) && (
                   <tr>
-                    <td>Closing record</td>
-                    <td>
+                    <td data-label="Record">Closing record</td>
+                    <td data-label="Where">
                       <Mono>{podPath(file.closingRecord.url)}</Mono>
                     </td>
-                    <td>
+                    <td data-label="Read">
                       <Chip tone="ok">kept</Chip>
                     </td>
                   </tr>
@@ -450,18 +456,31 @@ export function VerificationsTab() {
     <>
       <Pointers />
       <Orders />
-      <ActionBar
-        tour="desk-order-services"
-        label="Order services"
-        who={whoLabel(role)}
-        gate={canOrderServices(file.state)}
-        step="order-services"
-        run={async () => {
-          await runOn(DAY.orders, orderServices);
-          return "Appraisal and title ordered; each provider asked Alex for its part. Alex's two approvals were given for you here. Flood and transcripts ordered outside the vault.";
-        }}
-        onDone={file.reload}
-      />
+      <section
+        aria-label="Permission for the appraiser and title agent"
+        data-tour-request=""
+        tabIndex={-1}
+      >
+        {canOrderServices(file.state).allowed ? (
+          <p>
+            Plumbline can read the property details and contract until it delivers the appraisal.
+            Sextant can read Alex’s name and contract and add closing papers until it issues the
+            owner’s title policy. Order services allows both. Decline to keep both requests off.
+          </p>
+        ) : null}
+        <ActionBar
+          tour="desk-order-services"
+          label="Order services"
+          who={whoLabel(role)}
+          gate={canOrderServices(file.state)}
+          step="order-services"
+          run={async () => {
+            await runOn(DAY.orders, orderServices);
+            return "The demo approved access for Plumbline and Sextant. Juniper ordered the flood check and tax transcripts outside the data vault.";
+          }}
+          onDone={file.reload}
+        />
+      </section>
       <ReadAgain />
     </>
   );
@@ -642,7 +661,7 @@ export function PostClosingTab() {
         run={async () => {
           await runOn(DAY.sale, deliverLoan);
           await runOn(DAY.transferNotice, announceServicingTransfer);
-          return "Castellan purchased the loan. The notice of sale and the servicing transfer notice are in Alex's vault.";
+          return "Castellan purchased the loan. The notice of sale and the servicing transfer notice are in Alex's data vault.";
         }}
         onDone={file.reload}
       />

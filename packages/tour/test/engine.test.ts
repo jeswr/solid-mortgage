@@ -241,6 +241,51 @@ describe("TourEngine", () => {
     expect(t.current?.id).toBe("finish");
   });
 
+  it("leaving during a short run remembers the write already in progress and stops there", async () => {
+    const { t, finish, first, visits } = await midRun();
+    const leaving = t.pause();
+    finish();
+    await Promise.all([first, leaving]);
+    expect(t.snapshot()).toMatchObject({
+      mode: "free",
+      paused: true,
+      route: "short",
+      stepId: "certify",
+      done: ["certify", "permit"],
+    });
+    expect(visits).toEqual([]);
+    expect(await t.act()).toBe("no-action");
+  });
+
+  it("pause preserves the current step, progress and handoff on reload, then resumes or restarts", async () => {
+    let url = `${BASE}/payroll/?tour=trail&step=certify&route=short&act=1&request=file#here`;
+    const opts = options({
+      href: () => url,
+      replaceUrl: (next) => {
+        url = next;
+      },
+      short: ["certify", "finish"],
+    });
+    const t = await TourEngine.create(opts, parseTourParams(new URL(url).search));
+    await t.markDone("certify");
+    await t.pause();
+    expect(url).toBe(`${BASE}/payroll/?request=file#here`);
+    const saved = await TourEngine.create(opts);
+    expect(saved.paused).toBe(true);
+    expect(saved.mode).toBe("free");
+    const back = await TourEngine.create(opts, { demo: "trail", step: "certify" });
+    expect(back.paused).toBe(false);
+    expect(back.mode).toBe("guided");
+    expect(back.path).toHaveLength(2);
+    expect(back.isDone("certify")).toBe(true);
+    await back.pause();
+    await back.restart();
+    expect(back.paused).toBe(false);
+    expect(back.isDone("certify")).toBe(false);
+    await back.setMode("free");
+    expect(back.paused).toBe(false);
+  });
+
   it("a restart waits for the step being run, then starts clean", async () => {
     const { t, finish, first } = await midRun();
     const restarted = t.restart();

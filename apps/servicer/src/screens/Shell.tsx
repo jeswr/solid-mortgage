@@ -60,7 +60,7 @@ export function Shell({ page, children }: { page?: string; children: ReactNode }
 export function Refusal({ status, children }: { status: number; children: ReactNode }) {
   return (
     <div className="refusal" role="status">
-      <strong>Alex's vault refused this read ({status})</strong>
+      <strong>Alex's data vault refused this read ({status})</strong>
       <p>{children}</p>
     </div>
   );
@@ -72,8 +72,8 @@ export function NotConnected() {
     <section className="panel empty">
       <h2>Your data vault is not connected yet</h2>
       <p>
-        Marigold reads your contact details, proof of insurance and autopay instruction from your
-        data vault once you allow it.
+        You can share contact details and proof of insurance from your data vault. Autopay is a
+        separate choice.
       </p>
       <Link href="/connect" className="button">
         Connect your data vault

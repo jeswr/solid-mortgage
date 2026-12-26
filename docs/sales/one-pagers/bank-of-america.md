@@ -68,8 +68,9 @@ partner phase makes that assessable, not aspirational.
 
 Take the flagship-lender seat in the partner phase (SPEC §12 sequences you immediately after
 the two DEP founders). **Next step:** a demo walkthrough with your digital-mortgage and data
-office leads — steps 5 to 11 and 16, or the five-minute version — then scope a prefill-portability pilot
-on one loan product.
+office leads. Show the lender comparison, application, Loan Estimate and employment recheck, or
+choose **Take the short version** on the welcome page. Then scope a prefill-portability pilot on
+one loan product.
 
 ---
 

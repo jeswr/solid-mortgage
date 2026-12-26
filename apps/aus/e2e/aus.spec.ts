@@ -105,7 +105,7 @@ test("source checks, the purchase, and the same checks refused after the revoke"
     await open(page, CHECKS);
     const rows = page.locator('[data-tour="aus-source-checks"] tbody tr');
     await expect(rows.filter({ hasText: "/credentials/assets" })).toContainText(
-      "REFUSED 403: the vault no longer lets Castellan read this credential at source",
+      "REFUSED 403 · The data vault no longer lets Castellan read this credential at source",
     );
     // With nothing to read there is nothing to alter.
     await expect(page.getByRole("button", { name: "Try an altered record" })).toHaveCount(0);
@@ -158,4 +158,26 @@ test("free play: the source checks offer to run the earlier steps", async ({ pag
   await expect(page.getByText("NO FINDINGS ON FILE.")).toBeVisible();
   await page.waitForTimeout(1000);
   await expect(page.locator(".catch-up")).toHaveCount(0);
+});
+
+test("phone layout shows the checks and their results without panning", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await beats(harness, ...UP_TO_APPLICATION, "pull-credit-and-run-aus");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, CHECKS);
+  const checks = page.locator(".table-wrap");
+  await expect(checks.locator("tbody tr")).toHaveCount(2);
+  await expect(checks).toContainText("not revoked");
+  expect.soft((await page.locator(".pane").boundingBox())?.y).toBeLessThan(380);
+  expect
+    .soft(await checks.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(1);
+  for (const link of await page.locator(".report-tabs a").all()) {
+    expect.soft((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
+  await expectNoHorizontalScroll(page);
+  await expectAccessible(page, WCAG_21);
 });

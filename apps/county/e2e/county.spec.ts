@@ -36,7 +36,7 @@ test("the search reads the register anonymously; the queue refuses an anonymous 
     .getByRole("button", { name: "Try to open the eRecording queue without signing in" })
     .click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    /Refused by the vault \(40[13]\)/,
+    /Refused by the data vault \(40[13]\)/,
   );
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
@@ -96,4 +96,32 @@ test("step 19: the county records the deed and mortgage, and anyone can find the
   ).toBeVisible();
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
+});
+
+test("phone layout fits both the county submission and recorded instruments", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "./intake");
+  await catchUp(page);
+  const record = page.locator('[data-tour="county-record"]');
+  await expect(record).toBeEnabled();
+  expect.soft((await record.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await record.click();
+  await expect(record).toHaveText("Recorded", { timeout: 60000 });
+  const tables = page.locator("main .table-scroll");
+  await expect(tables).toHaveCount(2);
+  for (const table of await tables.all()) {
+    await expect(table.locator("tbody tr").first()).toBeVisible();
+    const labelsFit = await table.locator("td[data-label]").evaluateAll((cells) =>
+      cells.every((cell) => {
+        const labelHeight = Number.parseFloat(getComputedStyle(cell, "::before").height);
+        return labelHeight <= cell.clientHeight;
+      }),
+    );
+    expect.soft(labelsFit).toBe(true);
+    expect
+      .soft(await table.evaluate((el) => el.scrollWidth - el.clientWidth))
+      .toBeLessThanOrEqual(1);
+  }
+  await expectNoSideScroll(page);
+  await expectAccessible(page, OUTSIDE_LENS);
 });

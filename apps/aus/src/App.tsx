@@ -91,7 +91,8 @@ function Missing({ loaded, what }: { loaded: Loaded<unknown> | undefined; what: 
   if (loaded.state === "refused")
     return (
       <p className="sys sys-fail" role="status">
-        REFUSED {loaded.status}: the vault would not show {what} to Castellan ({podPath(loaded.url)}
+        REFUSED {loaded.status} · The data vault would not show {what} to Castellan (
+        {podPath(loaded.url)}
         ).
       </p>
     );
@@ -109,34 +110,38 @@ function CasefileList({ current }: { current?: string }) {
     : [];
   return (
     <nav className="list" aria-label="Casefiles">
-      <h2 className="list-head">Casefiles</h2>
-      <Missing loaded={casefiles} what="casefiles" />
-      {isOk(casefiles) && ids.length === 0 && (
-        <p className="sys">QUEUE EMPTY. Awaiting submission.</p>
-      )}
-      <ul>
-        {ids.map((id) => (
-          <li key={id}>
-            <Link
-              href={`/casefiles/${id}`}
-              className={id === current ? "case case-on" : "case"}
-              aria-current={id === current ? "page" : undefined}
-            >
-              <span className="mono">{id}</span>
-              <span className="case-sub">Juniper Home Loans · purchase</span>
+      <div>
+        <h2 className="list-head">Casefiles</h2>
+        <Missing loaded={casefiles} what="casefiles" />
+        {isOk(casefiles) && ids.length === 0 && (
+          <p className="sys">QUEUE EMPTY. Awaiting submission.</p>
+        )}
+        <ul>
+          {ids.map((id) => (
+            <li key={id}>
+              <Link
+                href={`/casefiles/${id}`}
+                className={id === current ? "case case-on" : "case"}
+                aria-current={id === current ? "page" : undefined}
+              >
+                <span className="mono">{id}</span>
+                <span className="case-sub">Juniper Home Loans · purchase</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h2 className="list-head">Deliveries</h2>
+        <ul>
+          <li>
+            <Link href={`/deliveries/${CASEFILE}`} className="case">
+              <span className="mono">{CASEFILE}</span>
+              <span className="case-sub">Loan delivery and purchase</span>
             </Link>
           </li>
-        ))}
-      </ul>
-      <h2 className="list-head">Deliveries</h2>
-      <ul>
-        <li>
-          <Link href={`/deliveries/${CASEFILE}`} className="case">
-            <span className="mono">{CASEFILE}</span>
-            <span className="case-sub">Loan delivery and purchase</span>
-          </Link>
-        </li>
-      </ul>
+        </ul>
+      </div>
     </nav>
   );
 }
@@ -282,9 +287,8 @@ function SourceChecks({ day }: { day: number }) {
         <ReportTabs id={id} on="source-checks" />
       </header>
       <p className="sys">
-        Castellan does not take the lender's figures. Each credential is fetched where it lives, in
-        the borrower's vault, by reference; its signature is checked against the issuer's published
-        key and its status against the issuer's status list.
+        Castellan checks pay and bank records in Alex's data vault. It checks who signed each record
+        and whether it is still valid.
       </p>
       <Missing loaded={rows} what="source checks" />
       <CatchUp
@@ -353,8 +357,8 @@ function AlteredRecord({ rows, day }: { rows: readonly Row[]; day: number }) {
     <section className="altered" aria-labelledby="altered-title">
       <h2 id="altered-title">What if someone changed the number?</h2>
       <p>
-        Take the income record above, raise the pay, and run the same checks on the altered copy. A
-        test on this page only: nothing in Alex's vault changes.
+        Try raising the pay on a copy of the income record, then check it again. Alex's data vault
+        stays unchanged.
       </p>
       <button
         type="button"
@@ -411,8 +415,10 @@ function CheckRow({ row, index }: { row: Row; index: number }) {
   if (!isOk(row.pointer))
     return (
       <tr>
-        <td className="mono">{number}</td>
-        <td colSpan={6}>
+        <td data-label="Check" className="mono">
+          {number}
+        </td>
+        <td data-label="Result" colSpan={6}>
           <Missing loaded={row.pointer} what={lastSegment(row.pointer.url)} />
         </td>
       </tr>
@@ -421,33 +427,40 @@ function CheckRow({ row, index }: { row: Row; index: number }) {
   const live = row.live;
   return (
     <tr>
-      <td className="mono">{number}</td>
-      <td className="mono">{podPath(pointer.url)}</td>
-      <td>{issuerLabel(pointer.issuerIri)}</td>
+      <td data-label="Check" className="mono">
+        {number}
+      </td>
+      <td data-label="Record" className="mono">
+        {podPath(pointer.url)}
+      </td>
+      <td data-label="Issuer">{issuerLabel(pointer.issuerIri)}</td>
       {live?.state === "checked" ? (
         <>
-          <td>
+          <td data-label="Signature">
             <Mark pass={live.columns.signature.outcome === "pass"}>
               {live.columns.signature.text}
             </Mark>
           </td>
-          <td>
+          <td data-label="Status">
             <Mark pass={live.columns.status.outcome === "pass"}>{live.columns.status.text}</Mark>
           </td>
-          <td className="mono">{isoDay(live.validFrom)}</td>
+          <td data-label="As of" className="mono">
+            {isoDay(live.validFrom)}
+          </td>
         </>
       ) : live?.state === "refused" ? (
-        <td colSpan={3}>
+        <td data-label="Result" colSpan={3}>
           <Mark pass={false}>
-            REFUSED {live.status}: the vault no longer lets Castellan read this credential at source
+            REFUSED {live.status} · The data vault no longer lets Castellan read this credential at
+            source
           </Mark>
         </td>
       ) : (
-        <td colSpan={3}>
+        <td data-label="Result" colSpan={3}>
           <Mark pass={false}>{live?.state === "error" ? live.message : "not checked"}</Mark>
         </td>
       )}
-      <td className="mono">
+      <td data-label="Recorded" className="mono">
         {isoDay(pointer.checkedAt)} · {pointer.sha256.slice(0, 10)}…
       </td>
     </tr>
@@ -474,7 +487,7 @@ function Delivery() {
       </header>
       <p className="sys">
         The closed loan comes from Juniper, organisation to organisation. Nothing here is read from
-        the borrower's vault.
+        the borrower's data vault.
       </p>
       <Missing loaded={purchase} what="purchase confirmation" />
       <CatchUp

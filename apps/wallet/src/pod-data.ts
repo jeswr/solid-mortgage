@@ -10,7 +10,14 @@
  * holder adds its own screens under src/sections/<demo>/.
  */
 
-import { type GrantRecord, grantRecords, membersOf } from "@mortgage/content/mortgage/grants";
+import { AUTOPAY } from "@mortgage/content/mortgage/facts";
+import {
+  GRANT_END_EVIDENCE,
+  type GrantRecord,
+  grantRecords,
+  isLimitedUse,
+  membersOf,
+} from "@mortgage/content/mortgage/grants";
 import type { CredentialName } from "@mortgage/content/mortgage/journey";
 import { MORTGAGE_HOLDER } from "@mortgage/content/mortgage/mount";
 import { PodRequestError, podUrl, readDataset, webid } from "@mortgage/content/mortgage/world";
@@ -26,6 +33,7 @@ import {
   IdentityCredential,
   type MortgageResourceKind,
   ODRL,
+  PaymentMandate,
   SCHEMA,
   TitleCommitmentCredential,
 } from "@mortgage/data-model";
@@ -169,6 +177,8 @@ export interface CredentialCard {
   readonly expectedIssuer: PodOwner;
   readonly validFrom: Date;
   readonly validUntil: Date | undefined;
+  /** A replacement insurance certificate need not start on the policy's first day. */
+  readonly coverage?: { start: Date; end: Date };
   /** The status list the issuer publishes this credential's revocation bit in, if named. */
   readonly statusList: string | undefined;
   /** What the credential says, in a line, for the holder's own eyes. */
@@ -246,6 +256,25 @@ function summaryOf(credential: CredentialResource): string {
   return "";
 }
 
+/** List the actual deliveries without opening every paper on the Documents screen. */
+export async function readMortgagePapers(world: World) {
+  if (!isMortgageHolder(world)) return [];
+  const folders = ["mortgage/juniper/", "mortgage/closing/", "mortgage/closing/signed/"];
+  const entries = await Promise.all(
+    folders.map((folder) => membersIfAny(world, holderUrl(world, folder))),
+  );
+  const present = new Set(entries.flat().map((url) => pathOf(world, url)));
+  return [
+    "mortgage/juniper/loan-estimate",
+    "mortgage/juniper/closing-disclosure",
+    "mortgage/closing/signed/promissory-note",
+    "mortgage/closing/signed/warranty-deed",
+    "mortgage/closing/signed/mortgage",
+    "mortgage/closing/settlement-statement",
+    "mortgage/closing/recording-receipt",
+  ].filter((path) => present.has(path) && isPaper(path));
+}
+
 /** The credentials the journey puts in Alex's pod that are there now. */
 export async function readCredentials(world: World): Promise<CredentialCard[]> {
   if (!isMortgageHolder(world)) return [];
@@ -278,6 +307,14 @@ export async function readCredentials(world: World): Promise<CredentialCard[]> {
       statusList: statusListOf(url, dataset),
       summary: summaryOf(credential),
       url,
+      ...(credential instanceof EvidenceOfInsuranceCredential
+        ? {
+            coverage: {
+              start: credential.credentialSubject.policyStart,
+              end: credential.credentialSubject.policyEnd,
+            },
+          }
+        : {}),
       validFrom: credential.validFrom,
       validUntil: credential.validUntil,
     });
@@ -344,6 +381,37 @@ export async function readRequest(world: World, url: string): Promise<RequestIte
 }
 
 // --- Sharing and activity ----------------------------------------------------------------------
+
+/** Only the original, still-current terms of a withdrawn request can be reconsidered. */
+export async function readWithdrawal(world: World, url: string): Promise<RequestItem | null> {
+  const item = await readRequest(world, url);
+  if (!item.answered || isLimitedUse(item.request)) return null;
+  const record = (await grantRecords(world)).find((grant) => grant.agreement.sourceIri === url);
+  if (record?.state !== "revoked" || record.code !== item.request.grantCode) return null;
+  for (const { end } of item.request.permissions) {
+    if (!end) continue;
+    if ("until" in end) {
+      if (end.until <= world.calendar.clock(world.day)) return null;
+    } else {
+      const path = GRANT_END_EVIDENCE[end.event];
+      if (path && (await fetcher(world)(holderUrl(world, path), { method: "HEAD" })).status !== 404)
+        return null;
+    }
+  }
+  return item;
+}
+
+/** Access to a payment instruction is distinct from the existence of that instruction. */
+export async function readAutopay(world: World): Promise<PaymentMandate | null> {
+  if (!isMortgageHolder(world)) return null;
+  const url = holderUrl(world, AUTOPAY.path);
+  try {
+    return new PaymentMandate(url, await readDataset(fetcher(world), url), DataFactory);
+  } catch (error) {
+    if (error instanceof PodRequestError && error.status === 404) return null;
+    throw error;
+  }
+}
 
 export interface ReceiptItem {
   readonly url: string;

@@ -4,6 +4,7 @@
  * their buttons; the steps before them run as journey beats inside the page, over the same pods
  * (see harness.ts and pods.ts). Every resource a step writes is read back as its owner.
  */
+import { beatsBefore } from "@mortgage/content/mortgage/catch-up";
 import { DAY } from "@mortgage/content/mortgage/facts";
 import { podUrl, readDataset } from "@mortgage/content/mortgage/world";
 import { ClosingDisclosure, LoanEstimate } from "@mortgage/data-model";
@@ -41,6 +42,8 @@ async function helper(page: Page): Promise<{ world: TestWorld; helperPage: Page 
   await expect
     .poll(() => helperPage.evaluate(() => navigator.serviceWorker.controller !== null))
     .toBe(true);
+  // The controller can arrive before the data vaults are seeded. Juniper mounts the Lens after ready().
+  await expect(helperPage.locator("solid-lens")).toBeAttached({ timeout: 60_000 });
   await injectHarness(helperPage);
   return { helperPage, world: testWorld(helperPage) };
 }
@@ -74,7 +77,7 @@ test("apply, submit, intend to proceed and acknowledge the Closing Disclosure", 
   // Before any grant the application screen shows the pod's refusal.
   await open(page, "application");
   await expect(page.getByRole("main")).toContainText(
-    "your vault refused to open anything for it (status 403)",
+    "your data vault refused to open anything for it (status 403)",
     { timeout: 30_000 },
   );
   await checkPage(page);
@@ -108,8 +111,34 @@ test("apply, submit, intend to proceed and acknowledge the Closing Disclosure", 
   await checkPage(page);
   // A wrong number keeps the six items incomplete; the demo number completes them.
   const ssn = page.getByLabel("Social Security number");
+  const origin = page.locator(".field").filter({ has: ssn }).locator(".badge");
+  const sample = await ssn.inputValue();
+  await expect.soft(origin).toHaveText("Prefilled by the demo", { timeout: 1800 });
+  await expect
+    .soft(ssn)
+    .toHaveAccessibleDescription(/Do not enter a real number/, { timeout: 1800 });
   await ssn.fill("900-00-0000");
   await expect(submit).toBeDisabled();
+  await expect.soft(origin).toHaveText("Edited by you", { timeout: 1800 });
+  await expect
+    .soft(submit)
+    .toHaveAccessibleDescription(/Social Security number.*last four digits/i, { timeout: 1800 });
+  const desktop = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ssn.clear();
+  await submit.scrollIntoViewIfNeeded();
+  await expect(submit).toBeDisabled();
+  await expect(submit).toHaveAccessibleDescription(/Social Security number.*demo number/i, {
+    timeout: 1800,
+  });
+  await expect(page.locator(".checklist [role=status]")).toBeInViewport();
+  await checkPage(page);
+  await page.getByRole("button", { name: "Use demo number" }).click();
+  await expect(ssn).toHaveValue(sample);
+  await expect(origin).toHaveText("Prefilled by the demo");
+  await expect(submit).toBeEnabled();
+  await expect(submit).not.toHaveAttribute("aria-describedby");
+  if (desktop) await page.setViewportSize(desktop);
   await ssn.fill("900-00-4417");
   await submit.click();
   await expect(page.getByText(/Application received on/)).toBeVisible();
@@ -188,3 +217,43 @@ test("an application nobody has approved says how to start, and starts there", a
   await page.getByRole("link", { name: "Go to “Apply with your data vault”" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Your home loan");
 });
+
+for (const [before, closed] of [
+  ["county-record", true],
+  ["revoke-juniper", true],
+  ["desk-credit-aus", false],
+] as const) {
+  test(`withdrawal ${closed ? "after" : "before"} closing explains what happens to the application on the way to ${before}`, async ({
+    page,
+  }) => {
+    const { world, helperPage } = await helper(page);
+    await runBeats(
+      helperPage,
+      (await beatsBefore(before)).map((beat) => beat.name),
+    );
+    await runBeats(helperPage, ["revoke-juniper"]);
+    await open(page, "application");
+    const main = page.getByRole("main");
+    await expect
+      .soft(main)
+      .toContainText(
+        closed
+          ? "You ended Juniper's access. Your loan is not affected."
+          : "You ended Juniper's access. Your application is paused.",
+        { timeout: 5000 },
+      );
+    await expect
+      .soft(main)
+      .not.toContainText(/403 Forbidden|No rule in force|\/pods\//, { timeout: 1000 });
+    expect(await statusAs(helperPage, "lender", podUrl(world, "alex", "profile/card"))).toBe(403);
+    await checkPage(page);
+    if (closed) {
+      await main.getByRole("link", { name: "See where the loan stands" }).click();
+      await expect(page.getByText("Your loan has closed", { exact: false })).toBeVisible({
+        timeout: 5000,
+      });
+      if (before === "county-record") await expect(main).not.toContainText("sold it to Castellan");
+      else await expect(main).toContainText("sold it to Castellan");
+    }
+  });
+}

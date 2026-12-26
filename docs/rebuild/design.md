@@ -364,8 +364,10 @@ statement) are plain RDF resources with a `schema:DigitalDocument` description a
 | 23 | | lender-desk / Verifications | Read bank data again | 403. The pod refused. Records Juniper must keep by law are unaffected |
 | 24 | Summary | Journey ledger | Read; follow a call to action | Who read what, under which grant, and what never left the pod |
 
-Timing target: 30 seconds a step with "Do it for me", 12 minutes in total. Chapters are skippable; chapter 1 to 3 is a
-5-minute short path offered on the welcome page.
+The original timing target with "Do it for me" was 30 seconds per step, 12 minutes in total.
+The welcome page allows about 40 seconds per step for a first visit. The short version follows
+[`SHORT_TOUR`](../../content/mortgage/tour.ts) all the way to the ledger. The demo runs the
+required steps in between and recaps the closing and transfer in Sharing.
 
 ## c. The Solid visualisation: "Solid Lens"
 

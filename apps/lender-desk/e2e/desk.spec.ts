@@ -241,4 +241,71 @@ test("free play: a tab whose step has to wait offers to run the earlier steps", 
   await expect(page.locator(".catch-up")).toHaveCount(0);
   expect(await press(page, "desk-refresh-clear")).toContain("Cleared to close");
   await expect(page.locator(".catch-up")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("cell", { name: /Approve\/Eligible/ })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const broken = await page.locator(".facts th").evaluateAll((labels) => {
+    const range = document.createRange();
+    return labels.flatMap((label) => {
+      const node = label.firstChild;
+      if (!node) return [];
+      return [...(node.textContent ?? "").matchAll(/\w+/g)].flatMap((word) => {
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        return range.getClientRects().length > 1 ? [word[0]] : [];
+      });
+    });
+  });
+  expect(broken).toEqual([]);
+  await expectNoHorizontalScroll(page);
+});
+
+test("phone layout keeps the loan file near the top with a usable role and section picker", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, `${LOAN}/credit`);
+  const role = page.getByRole("combobox", { name: "Role" });
+  await expect(role).toBeVisible();
+  expect.soft((await role.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  const file = page.locator(".tab-body");
+  await expect(file).toBeVisible();
+  expect.soft((await file.boundingBox())?.y).toBeLessThan(410);
+  const section = page.getByRole("combobox", { name: "Loan file" });
+  await expect(section).toHaveValue("credit", { timeout: 2000 });
+  await section.selectOption("verifications");
+  await expect(page).toHaveURL(/\/verifications$/);
+  await expect(section).toHaveValue("verifications");
+  await expectNoHorizontalScroll(page);
+  await expectAccessible(page, WCAG_21);
+});
+
+test("on a phone the guide leaves the full credit button visible and notices have legible status", async ({
+  page,
+  context,
+}) => {
+  const harness = await openHarness(context);
+  await beats(harness, ...UP_TO_APPLICATION);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${LOAN}/credit?tour=mortgage&step=desk-credit-aus`);
+  const button = page.locator('[data-tour="desk-credit-aus"]');
+  const guide = page.locator("solid-lens[guided-bar]");
+  await expect(button).toBeEnabled();
+  await expect(guide).toBeVisible();
+  await expect(page.getByText("No score notice on file yet.")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const top = await guide.evaluate((el) => el.getBoundingClientRect().top);
+  expect
+    .soft(await button.evaluate((el) => el.getBoundingClientRect().bottom))
+    .toBeLessThanOrEqual(top);
+
+  await open(page, `${LOAN}/post-closing`);
+  const status = page.locator(".grid td .chip").filter({ hasText: /^none$/ });
+  await expect(status).toHaveCount(2);
+  // Even short words must fit on one line.
+  for (const chip of await status.all()) {
+    expect(
+      await chip.evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)),
+    ).toBe(1);
+  }
 });

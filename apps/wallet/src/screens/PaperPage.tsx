@@ -1,5 +1,6 @@
 // AUTHORED-BY Claude Opus 5.6
 import { MORTGAGE_HOLDER } from "@mortgage/content/mortgage/mount";
+import { useSearch } from "wouter";
 import { Screen } from "../App.tsx";
 import { Field, Loading, OrgBadge, Problem } from "../components/ui.tsx";
 import { labelOfPath, longDate, nameOfWebid } from "../explain.ts";
@@ -12,7 +13,7 @@ export function PaperPage({ path }: { path: string }) {
   if (!isPaper(path) || holder !== MORTGAGE_HOLDER.id)
     return (
       <Screen title="No such document" back={{ href: "/", label: "Home" }}>
-        <p>There is no page for that document in this vault.</p>
+        <p>There is no page for that document in this data vault.</p>
       </Screen>
     );
   return <Paper path={path} />;
@@ -20,12 +21,17 @@ export function PaperPage({ path }: { path: string }) {
 
 function Paper({ path }: { path: string }) {
   const paper = usePodData((world) => readPaper(world, path), [path]);
-  const delivered = path.startsWith("mortgage/");
+  const from = new URLSearchParams(useSearch()).get("from");
+  const back =
+    from === "documents"
+      ? { href: "/documents", label: "Documents" }
+      : from === "sharing"
+        ? { href: "/sharing", label: "Sharing" }
+        : path.startsWith("mortgage/")
+          ? { href: "/inbox", label: "Inbox" }
+          : { href: "/", label: "Home" };
   return (
-    <Screen
-      title={paper.data?.title ?? labelOfPath(path)}
-      back={delivered ? { href: "/inbox", label: "Inbox" } : { href: "/", label: "Home" }}
-    >
+    <Screen title={paper.data?.title ?? labelOfPath(path)} back={back}>
       {paper.error !== undefined ? <Problem error={paper.error} /> : null}
       {paper.data === undefined && paper.error === undefined ? <Loading what="the paper" /> : null}
       {paper.data !== undefined ? (

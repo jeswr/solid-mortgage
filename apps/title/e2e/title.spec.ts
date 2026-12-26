@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { BORROWER, LOAN } from "@mortgage/content/mortgage/facts";
 import { expect, type Page, test } from "@playwright/test";
 import {
   catchUp,
@@ -8,6 +9,7 @@ import {
   open,
   readAs,
 } from "../../../test-support/e2e.ts";
+import { usd } from "../src/view.ts";
 
 const FILE = "files/STE-2026-0417";
 
@@ -92,6 +94,20 @@ test("step 18: the closing is signed (simulated) and Sextant cannot read back wh
   await catchUp(page);
   const sign = page.locator('[data-tour="title-sign"]');
   await expect(sign).toBeEnabled();
+  await expect(sign).toHaveAccessibleName("Sign as Alex (simulated)");
+  await expect(page.locator("[data-demo-signed-in]")).toHaveText(
+    `Signed in as ${BORROWER.name}, buyer (simulated)`,
+  );
+  const signing = page.getByRole("region", { name: "Review before signing" });
+  await expect(signing).toContainText(usd(LOAN.principalUsd));
+  await expect(signing).toContainText(usd(LOAN.estimatedTotalMonthlyPaymentUsd));
+  await expect(signing).toContainText(usd(LOAN.cashToCloseUsd));
+  await expect(sign).toHaveAccessibleDescription(/no three-day right to cancel/);
+  await expect(page.getByText(/seller signs the deed separately/i)).toBeVisible();
+  await expect(page.getByText(/signs for everyone/)).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoSideScroll(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
   await sign.click();
@@ -113,8 +129,28 @@ test("step 18: the closing is signed (simulated) and Sextant cannot read back wh
 
   // G6 is write-only on mortgage/closing/: the read-back is refused, and the screen says so.
   await page.getByRole("button", { name: "Try to open Alex's settlement statement" }).click();
-  await expect(page.getByRole("alert")).toContainText("Refused by the vault (403)");
+  await expect(page.getByRole("alert")).toContainText("Refused by the data vault (403)");
   await expectAccessible(page, OUTSIDE_LENS);
 
   await visitEveryRoom(page);
+});
+
+test("phone layout keeps signing details and file navigation in reach", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, `./${FILE}/closing`);
+  const documents = page.getByRole("region", { name: "Documents" });
+  await expect(documents).toBeVisible();
+  expect
+    .soft(await documents.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(1);
+  expect.soft((await page.locator(".paper").boundingBox())?.y).toBeLessThan(350);
+  const section = page.getByRole("combobox", { name: "File section" });
+  await expect(section).toBeVisible({ timeout: 2000 });
+  expect((await section.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await section.selectOption({ label: "Commitment" });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Commitment for title insurance",
+  );
+  await expectNoSideScroll(page);
+  await expectAccessible(page, OUTSIDE_LENS);
 });

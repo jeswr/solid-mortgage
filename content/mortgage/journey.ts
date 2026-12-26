@@ -51,11 +51,13 @@ import {
   earliestConsummationAfterClosingDisclosure,
   loanEstimateDeadline,
 } from "@mortgage/demo-kit/calendar";
+import { wasDeclined } from "@mortgage/demo-kit/declined";
 import type { OrgSlug } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
 import {
   ACCOUNTS,
   APPRAISAL,
+  AUTOPAY,
   BORROWER,
   CREDIT,
   DAY,
@@ -114,6 +116,7 @@ import {
   putResource,
   readDataset,
   readText,
+  remove,
   statusOf,
   type World,
   webid,
@@ -225,6 +228,13 @@ async function keepPointer(
 
 // --- Chapter 1: get ready ----------------------------------------------------------------------
 
+/** Recheck at the point of approval, in case the visitor said no while the request travelled. */
+function approveForVisitor(world: World, code: GrantCode, request: string, time: string) {
+  if (wasDeclined(code))
+    throw new Error("You declined this request. Only you can change your answer.");
+  return approveRequest(world, request, time);
+}
+
 /** One issuer asks for its slot, Alex approves, and the signed credential is written to the pod. */
 async function shareCredential(
   world: World,
@@ -235,7 +245,7 @@ async function shareCredential(
 ): Promise<void> {
   const entry = CREDENTIALS[name];
   const request = await requestAccess(world, grant, "09:10");
-  await approveRequest(world, request, "09:12");
+  await approveForVisitor(world, grant, request, "09:12");
   const credential = await issueToPod(world, {
     claims,
     credentialId: alexUrl(world, entry.path),
@@ -376,7 +386,7 @@ export const completeApplicationAccess = async (world: World): Promise<void> => 
 
 /** Step 7 in one call: Juniper asks; Alex approves the grant and signs the credit-report authorisation. */
 export const approveApplicationAccess = async (world: World): Promise<void> => {
-  await approveRequest(world, await requestApplicationAccess(world), "10:02");
+  await approveForVisitor(world, "G4", await requestApplicationAccess(world), "10:02");
   await completeApplicationAccess(world);
 };
 
@@ -386,7 +396,7 @@ export const SIX_ITEMS = Object.freeze([
   { item: "Income", source: "credentials/employment-income" },
   {
     item: "Social Security number",
-    source: "typed by Alex into Juniper's form; the vault holds only the last four digits",
+    source: "from Juniper's form. The data vault holds only the last four digits",
   },
   { item: "Property address", source: "property/subject-property" },
   { item: "Estimated value of the property", source: "property/purchase-agreement" },
@@ -696,7 +706,7 @@ export const agents = {
         kind: "no-solid",
         org: "county",
         refs: recorded,
-        text: "Land records are public by law. The deed and the mortgage are recorded in the county's own system, readable by anyone. Nothing was read from Alex's vault.",
+        text: "Land records are public by law. The deed and the mortgage are recorded in the county's own system, readable by anyone. Nothing was read from Alex's data vault.",
       });
       return deliver(world, {
         from: "county",
@@ -963,16 +973,21 @@ export const orderServices = async (world: World): Promise<void> => {
   world.note({
     kind: "no-solid",
     org: "lender-desk",
-    text: "Flood zone determination ordered from a flood vendor. It needs the property address only: no vault request.",
+    text: "Juniper sent the address to a flood zone service. The service needs no access to the data vault.",
   });
   world.note({
     kind: "no-solid",
     org: "lender-desk",
-    text: "Tax transcripts requested from the IRS under Alex's signed Form 4506-C. The IRS answers the lender directly: no vault request.",
+    text: "Alex signed Form 4506-C. The IRS sends tax transcripts directly to Juniper without opening the data vault.",
   });
   // Alex approves both requests in the wallet.
   for (const [index, request] of requests.entries()) {
-    await approveRequest(world, request, index === 0 ? "12:00" : "12:01");
+    await approveForVisitor(
+      world,
+      index === 0 ? "G5" : "G6",
+      request,
+      index === 0 ? "12:00" : "12:01",
+    );
   }
 };
 
@@ -1111,7 +1126,7 @@ async function issueEvidenceOfInsurance(world: World, mortgageeClause: string, t
 /** Step 15. Alex buys insurance from pod data; the lender reads the evidence where it lies. */
 export const bindInsurance = async (world: World): Promise<void> => {
   const request = await requestAccess(world, "G7", "10:00");
-  await approveRequest(world, request, "10:01");
+  await approveForVisitor(world, "G7", request, "10:01");
   const insurer = world.fetchAs("insurer");
   const propertyUrl = alexUrl(world, "property/subject-property");
   await readDataset(insurer, propertyUrl);
@@ -1290,7 +1305,7 @@ export const signAtClosing = async (world: World): Promise<void> => {
   world.note({
     kind: "no-solid",
     org: "title",
-    text: "Funding and disbursement: Juniper wires the loan funds, and Sextant pays off the seller's old mortgage, pays the fees and pays the seller from its escrow ledger. Money movement uses no vault.",
+    text: "Juniper wires the loan funds to Sextant. Sextant pays the seller’s mortgage and fees, then sends the rest to the seller. These transfers happen outside the data vault.",
   });
   const confirmation = await deliver(world, {
     from: "title",
@@ -1493,31 +1508,35 @@ export const requestServicerAccess = async (world: World): Promise<string> => {
   return requestAccess(world, "G8", "10:00");
 };
 
-/**
- * Step 21, second half, after Alex approved G8 in the wallet: Alex sets up autopay, Marigold
- * reads what G8 gives it and writes its welcome notice and escrow statement. Safe to call again
- * while G8 is active: every write replaces the same resource.
- */
-export const completeServicerConnection = async (world: World): Promise<void> => {
+/** Only the wallet's separate autopay button can issue this instruction. No journey beat does. */
+export const turnOnAutopay = async (world: World): Promise<void> => {
   await requireActive(world, "G8");
   await putResource(
     world.fetchAs("alex"),
     buildPaymentMandate({
-      accountLast4: ACCOUNTS[0].accountLast4,
+      accountLast4: AUTOPAY.account.accountLast4,
       amountUsd: LOAN.estimatedTotalMonthlyPaymentUsd,
-      bankName: ACCOUNTS[0].providerName,
+      bankName: AUTOPAY.account.providerName,
       creator: webid(world, "alex"),
-      debitDayOfMonth: 1,
-      iri: alexUrl(world, "banking/payment-mandate"),
-      issued: at(world, "10:03"),
+      debitDayOfMonth: AUTOPAY.debitDayOfMonth,
+      iri: alexUrl(world, AUTOPAY.path),
+      issued: at(world, "10:15"),
       loanNumber: LOAN.loanNumber,
       payee: webid(world, "servicer"),
     }),
   );
+};
+
+/** The instruction belongs to Alex. It can be removed even after sharing has ended. */
+export const cancelAutopay = (world: World): Promise<void> =>
+  remove(world.fetchAs("alex"), alexUrl(world, AUTOPAY.path));
+
+/** After Alex approves sharing, deliver the notices. Retrying never changes autopay. */
+export const completeServicerConnection = async (world: World): Promise<void> => {
+  await requireActive(world, "G8");
   const servicer = world.fetchAs("servicer");
   await readDataset(servicer, alexUrl(world, "profile/contact"));
   await readText(servicer, alexUrl(world, CREDENTIALS["evidence-of-insurance"].path));
-  await readDataset(servicer, alexUrl(world, "banking/payment-mandate"));
   await putResource(
     servicer,
     buildLoanTransferNotice({
@@ -1556,9 +1575,9 @@ export const completeServicerConnection = async (world: World): Promise<void> =>
   );
 };
 
-/** Step 21 in one call: the new servicer asks for three things; Alex approves and sets up autopay. */
+/** The short tour runs the connection, never a payment authorization. */
 export const connectServicer = async (world: World): Promise<void> => {
-  await approveRequest(world, await requestServicerAccess(world), "10:02");
+  await approveForVisitor(world, "G8", await requestServicerAccess(world), "10:02");
   await completeServicerConnection(world);
 };
 

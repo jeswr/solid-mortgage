@@ -85,7 +85,9 @@ server, not this code, allows or refuses each request. `note()` is the Lens "app
     then `completeApplicationAccess(world)` (Alex's credit-report authorisation);
   - step 21: `requestServicerAccess(world)` (Juniper's boarding message to Marigold, then
     Marigold posts the G8 request, returns its URL), then `completeServicerConnection(world)`
-    (payment mandate, Marigold's three reads, its transfer notice and escrow statement).
+    (Marigold reads contact details and proof of insurance, then delivers a transfer notice
+    and escrow statement). Only the wallet's separate opt-in calls `turnOnAutopay(world)`.
+    `cancelAutopay(world)` removes that instruction even after the grant is withdrawn.
 
   A completion half throws unless the grant is active, and is safe to call again while it is.
   `approveApplicationAccess` and `connectServicer` are the one-call compositions the journey

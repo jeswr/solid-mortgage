@@ -11,14 +11,17 @@ export type Source =
       readonly issuer?: string;
       readonly verified?: boolean;
     }
-  | { readonly kind: "typed" }
+  | { readonly kind: "demo" }
+  | { readonly kind: "edited" }
   | { readonly kind: "form" };
 
 /** "From your pod · issued by Ledgerly Payroll · signature checked". */
 export function SourceBadge({ source }: { source: Source }) {
-  if (source.kind === "typed")
+  if (source.kind === "demo" || source.kind === "edited")
     return (
-      <span className="badge badge-typed">Typed by you · goes to Juniper, not into your vault</span>
+      <span className="badge badge-typed">
+        {source.kind === "demo" ? "Prefilled by the demo" : "Edited by you"}
+      </span>
     );
   if (source.kind === "form")
     return <span className="badge badge-typed">Chosen by you in this form</span>;
@@ -58,8 +61,11 @@ export function Refusal({
         {status} {status === 403 ? "Forbidden" : "Unauthorized"}
       </p>
       <p>
-        Alex's vault refused Juniper's request: <code>{method}</code> <code>{path}</code>. No rule
-        in force lets Juniper do this.
+        Juniper has no permission for this request to Alex's data vault (
+        <code>
+          {method} {path}
+        </code>
+        ).
       </p>
       {children}
     </div>

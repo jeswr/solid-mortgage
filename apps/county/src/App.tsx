@@ -123,9 +123,9 @@ function Intake() {
                 ) : (
                   value.submissions.map((submission) => (
                     <tr key={submission.url}>
-                      <td>{recordedOn(submission.received)}</td>
-                      <td>{submission.from}</td>
-                      <td>{submission.summary}</td>
+                      <td data-label="Received (UTC)">{recordedOn(submission.received)}</td>
+                      <td data-label="Submitter">{submission.from}</td>
+                      <td data-label="Package">{submission.summary}</td>
                     </tr>
                   ))
                 )}
@@ -136,7 +136,7 @@ function Intake() {
             <h2>Record the package from Sextant Title &amp; Escrow</h2>
             <p>
               Recording assigns each instrument a number and enters it in the public register. The
-              county reads nothing from the buyer's own data store: the register is public by law.
+              county needs no access to the buyer's data vault. Land records are public.
             </p>
             <button
               type="button"
@@ -162,7 +162,7 @@ function Intake() {
           <CatchUp
             needed={!recorded}
             step="county-record"
-            label="In the journey the package arrives after the closing (step 18). Recording before the signing would put the steps out of order."
+            label="Sextant sends the deed and mortgage for recording after the buyer signs at closing."
           />
         </>
       )}
@@ -188,14 +188,14 @@ function RecordTable({ records }: { records: RecordView[] }) {
         <tbody>
           {records.map((record) => (
             <tr key={record.reference}>
-              <td>
+              <td data-label="Instrument">
                 <Link href={`/records/${record.reference}`}>{record.reference}</Link>
               </td>
-              <td>{record.name}</td>
-              <td>{recordedOn(record.recordedAt)}</td>
-              <td>{record.grantors.join("; ")}</td>
-              <td>{record.grantees.join("; ")}</td>
-              <td>{record.parcel}</td>
+              <td data-label="Document">{record.name}</td>
+              <td data-label="Recorded (UTC)">{recordedOn(record.recordedAt)}</td>
+              <td data-label="Grantor">{record.grantors.join("; ")}</td>
+              <td data-label="Grantee">{record.grantees.join("; ")}</td>
+              <td data-label="Parcel">{record.parcel}</td>
             </tr>
           ))}
         </tbody>
@@ -306,7 +306,7 @@ function PrivateQueue() {
           why="Only recording staff may read the queue."
         />
       ) : (
-        <p role="status">The vault answered {status}.</p>
+        <p role="status">The data vault answered {status}.</p>
       )}
     </section>
   );

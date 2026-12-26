@@ -11,11 +11,12 @@ import {
 import { TOUR_STEP_LIMITS } from "@mortgage/demo-kit/contracts";
 import { ORG_SLUGS } from "@mortgage/demo-kit/registry";
 import { describe, expect, test } from "vitest";
-import { DAY } from "../../mortgage/facts.js";
+import { DAY, LOAN, PREQUALIFICATION } from "../../mortgage/facts.js";
 import { JOURNEY } from "../../mortgage/journey.js";
 import { MORTGAGE_LABELS } from "../../mortgage/labels.js";
+import { mortgageTour } from "../../mortgage/mount.js";
 import { SOURCE_LINKS } from "../../mortgage/outcomes.js";
-import { CHAPTERS, SOURCE_IDS, TOUR } from "../../mortgage/tour.js";
+import { CHAPTERS, SHORT_TOUR, SOURCE_IDS, TOUR } from "../../mortgage/tour.js";
 
 const words = (text: string) => text.trim().split(/\s+/).length;
 
@@ -79,6 +80,48 @@ describe("tour content", () => {
   test("only Juniper's refused read completes the denied-read step", () => {
     const denied = TOUR.find((step) => step.id === "denied-read");
     expect(denied?.done.event?.actor).toEqual({ org: "lender" });
+  });
+
+  test("the bank headline names what was shared and what remained private", () => {
+    const headline = TOUR.find((step) => step.id === "bank-share")?.lens.headline;
+    expect(headline).toMatch(/balances/i);
+    expect(headline).toMatch(/transactions/i);
+  });
+
+  test("the guide leads to the review link before asking Alex to revoke", () => {
+    const step = TOUR.find((step) => step.id === "revoke-juniper");
+    expect(step?.body).toMatch(/Review Juniper’s access.*Revoke/);
+  });
+
+  test("the short version lists completed actions without posing questions", () => {
+    const titles = TOUR.filter((step) => !SHORT_TOUR.includes(step.id) && step.action).map(
+      (step) => step.title,
+    );
+    expect(titles.filter((title) => /[?.!]$/.test(title))).toEqual([]);
+  });
+
+  test("the guide explains each action in borrower language and finishes in 35 words", () => {
+    const end = mortgageTour().end;
+    expect(words(end.body)).toBeLessThanOrEqual(35);
+    expect(end.body).toContain("data vault");
+    for (const step of TOUR) {
+      const story = [
+        step.title,
+        step.body,
+        step.lens.headline,
+        ...(step.lens.notShared ?? []),
+      ].join(" ");
+      expect(story, step.id).not.toMatch(
+        /(?<!data )\bvault\b|\bstep \d+|different issuer|\b403\b|by reference|re-issue/i,
+      );
+    }
+    expect(TOUR.find((s) => s.id === "welcome")?.body).toContain(
+      LOAN.purchasePriceUsd.toLocaleString("en-US"),
+    );
+    const proof = TOUR.find((s) => s.id === "wallet-prove")?.body;
+    expect(proof).toContain(PREQUALIFICATION.minimumMonthlyIncomeUsd.toLocaleString("en-US"));
+    expect(proof).toContain(String(PREQUALIFICATION.minimumCreditScore));
+    expect(TOUR.find((s) => s.id === "apply-submit")?.body).toContain("prefilled");
   });
 
   test("the refused read says the lender keeps its file, and what it can no longer do", () => {

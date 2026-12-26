@@ -1,6 +1,8 @@
 // AUTHORED-BY Claude Opus 5.5
 /** The desk's own small building blocks: status chips, read results, the action bar. */
+import { permissionsFor } from "@mortgage/content/mortgage/tour";
 import { PodRequestError } from "@mortgage/content/mortgage/world";
+import { SharingAction } from "@mortgage/demo-kit/react";
 import { type ReactNode, useState } from "react";
 import { CatchUp, useCatchingUp } from "./catch-up.ts";
 import { useLoanFile } from "./file.tsx";
@@ -38,7 +40,7 @@ export function NotLoaded({ loaded, what }: { loaded: Loaded<unknown> | undefine
     case "refused":
       return (
         <p className="refusal" role="status">
-          <Chip tone="bad">{loaded.status} refused</Chip> The vault refused to show {what} to
+          <Chip tone="bad">{loaded.status} refused</Chip> The data vault refused to show {what} to
           Juniper ({podPath(loaded.url)}).
         </p>
       );
@@ -63,7 +65,7 @@ export type ActionResult = { ok: true; message?: string } | { ok: false; message
 
 function describe(error: unknown): string {
   if (error instanceof PodRequestError)
-    return `The vault answered ${error.status} to ${error.method} ${podPath(error.url)}.`;
+    return `The data vault answered ${error.status} to ${error.method} ${podPath(error.url)}.`;
   return error instanceof Error ? error.message : String(error);
 }
 
@@ -114,7 +116,10 @@ export function ActionBar({
       <div className="action-who">
         <span className="dim">Action by</span> {who}
       </div>
-      <button
+      <SharingAction
+        codes={step ? permissionsFor(step) : []}
+        yes="Yes, share with both and order services"
+        declineClassName="btn-decline"
         type="button"
         className="btn-primary"
         data-tour={tour}
@@ -123,7 +128,7 @@ export function ActionBar({
         onClick={() => void click()}
       >
         {busy ? "Working…" : label}
-      </button>
+      </SharingAction>
       <span id={`${tour}-why`} className="dim action-why">
         {busy ? "Requests in flight, as Juniper Home Loans." : gate.allowed ? "" : gate.reason}
       </span>

@@ -42,6 +42,13 @@ describe("targetHint", () => {
     hint.inset(158);
     expect(pill.hidden).toBe(false);
     expect(pill.textContent).toContain("below");
+    // A link on the page already leads to this action. A floating hint would cover the app.
+    button.setAttribute("data-tour-inline-hint", "");
+    hint.refresh();
+    expect(pill.hidden).toBe(true);
+    button.removeAttribute("data-tour-inline-hint");
+    hint.refresh();
+    expect(pill.hidden).toBe(false);
     // An open sheet hides the page, so it used to sit on the Lens and lead under it.
     sheetOpen = true;
     hint.refresh();

@@ -1,6 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
-import { ACCOUNTS, LOAN } from "@mortgage/content/mortgage/facts";
-import { approveRequest, isLimitedUse } from "@mortgage/content/mortgage/grants";
+import { AUTOPAY, LOAN } from "@mortgage/content/mortgage/facts";
+import { approveRequest, GRANT_CODES, isLimitedUse } from "@mortgage/content/mortgage/grants";
 import type { World } from "@mortgage/content/mortgage/world";
 import { remove } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
@@ -19,26 +19,18 @@ import {
   explainPermissions,
   explainPurpose,
   nameOfWebid,
+  ordinal,
   safeReturnUrl,
   usd,
 } from "../explain.ts";
-import { holderRoot, type RequestItem, readRequests } from "../pod-data.ts";
+import { holderRoot, type RequestItem, readRequests, readWithdrawal } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
-import { continueTour, useTourStep } from "../tour-link.ts";
+import { continueTour, currentStepId, useTourStep } from "../tour-link.ts";
 
 /** The `data-tour` names of the two approvals the tour drives (content/mortgage/README.md). */
 const TOUR_TARGETS: Readonly<Record<string, string>> = {
   G4: "wallet-approve-g4",
   G8: "wallet-approve-g8",
-};
-
-/**
- * What Approve sets in motion beyond access to the vault. The journey does these as Alex straight
- * after the yes (content/mortgage/journey.ts), so the screen has to say so before it.
- */
-const ALSO: Readonly<Record<string, string>> = {
-  G4: "You agree to a credit check: Juniper will order your full credit report from Quillon Credit Bureau.",
-  G8: `You set up autopay: ${usd(LOAN.estimatedTotalMonthlyPaymentUsd)} on the 1st of each month, from ${ACCOUNTS[0].providerName} ··${ACCOUNTS[0].accountLast4} to Marigold.`,
 };
 
 /** What the visitor's no means, for the step they are on. */
@@ -147,6 +139,7 @@ function HandoffCard({
   const [error, setError] = useState<unknown>();
   const name = ORGS[handoff.org].organisation;
   const ask = async (byTour: boolean) => {
+    if (byTour && wasDeclined(handoff.code)) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -178,12 +171,15 @@ function HandoffCard({
     );
   }
   return (
-    <section className="card handoff" aria-labelledby="handoff-heading">
+    <section
+      className="card handoff"
+      data-tour-request=""
+      tabIndex={-1}
+      aria-labelledby="handoff-heading"
+    >
       <h2 id="handoff-heading">{declined ? `You said no to ${name}` : `Waiting for ${name}`}</h2>
       {declined ? (
-        <p>
-          {AFTER_NO[handoff.code]} To carry on with the demo, let {name} ask again.
-        </p>
+        <p>{AFTER_NO[handoff.code]} If you change your mind, you can review a new request.</p>
       ) : (
         <p>
           {name} has not sent its request yet. It starts on the{" "}
@@ -215,34 +211,57 @@ const READING_MS = 2500;
 
 type Outcome = { kind: "approved" | "declined"; who: string; code: string };
 
-function ConsentCard({
+export function ConsentCard({
   item,
+  reconsider = false,
   tourTarget,
   onOutcome,
 }: {
   item: RequestItem;
+  reconsider?: boolean;
   tourTarget: string | undefined;
   onOutcome: (outcome: Outcome) => void;
 }) {
   const { run } = useWallet();
   const { request } = item;
   const words = useRequestWords(request);
-  const [busy, setBusy] = useState<"approve" | "decline" | undefined>();
+  const [busy, setBusy] = useState<"reading" | "approve" | "decline" | undefined>();
+  const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(pending.current), []);
   const [error, setError] = useState<unknown>();
   const headingId = `request-${request.grantCode}-${item.url.split("/").pop()}`;
+  const creditCheck = request.grantCode === "G4";
+  const servicing = request.grantCode === "G8";
   // A request limited in uses is answered on the one-time screen, which registers the runtime's
   // one-time grant; the generic approval refuses it (content/mortgage/grants.ts).
   const limited = isLimitedUse(request);
 
   const act = async (kind: "approve" | "decline", byTour = false) => {
+    // A real decline cancels the cursor's pending yes. Leaving the step cancels it too.
+    clearTimeout(pending.current);
+    if (byTour) {
+      if (reconsider || wasDeclined(request.grantCode)) return;
+      const step = currentStepId();
+      setBusy("reading");
+      pending.current = setTimeout(() => {
+        if (wasDeclined(request.grantCode) || currentStepId() !== step) setBusy(undefined);
+        else void act("approve");
+      }, READING_MS);
+      return;
+    }
     setBusy(kind);
     setError(undefined);
-    // "Do it for me" is there to be watched: leave the request readable before it is answered.
-    if (byTour) await new Promise((resolve) => setTimeout(resolve, READING_MS));
     try {
-      if (kind === "approve") await run((world) => approveRequest(world, item.url));
-      // Declining shares nothing: the request leaves the inbox and no grant is written.
-      else await run((world) => remove(world.fetchAs(world.holder), item.url));
+      if (kind === "approve") {
+        await run(async (world) => {
+          if (reconsider && !(await readWithdrawal(world, item.url)))
+            throw new Error("This permission is no longer available. Check Sharing.");
+          await approveRequest(world, item.url);
+        });
+      } else if (!reconsider) {
+        // Keep the earlier answered request on file if Alex leaves access off.
+        await run((world) => remove(world.fetchAs(world.holder), item.url));
+      }
       onOutcome({
         code: request.grantCode,
         kind: kind === "approve" ? "approved" : "declined",
@@ -256,7 +275,12 @@ function ConsentCard({
   };
 
   return (
-    <article className="card consent" aria-labelledby={headingId}>
+    <article
+      className="card consent"
+      data-tour-request=""
+      tabIndex={-1}
+      aria-labelledby={headingId}
+    >
       <div className="card-head">
         <OrgBadge webid={request.assigneeIri} />
         <div>
@@ -300,34 +324,49 @@ function ConsentCard({
           </dd>
         </div>
         <div>
-          <dt>Until</dt>
+          <dt>Duration</dt>
           <dd>{words.end}</dd>
         </div>
-        {ALSO[request.grantCode] === undefined ? null : (
-          <div>
-            <dt>Also</dt>
-            <dd>{ALSO[request.grantCode]}</dd>
-          </div>
-        )}
       </dl>
+      {servicing ? (
+        <p>
+          Optional autopay would send {usd(LOAN.estimatedTotalMonthlyPaymentUsd)} on the{" "}
+          {ordinal(AUTOPAY.debitDayOfMonth)} of each month from {AUTOPAY.account.providerName} ··
+          {AUTOPAY.account.accountLast4} to Marigold. You can turn it on or cancel it in Sharing.
+        </p>
+      ) : null}
       <p className="small muted">
-        You can end this at any time in Sharing. Your yes is kept in your data vault as an
-        agreement, a consent record and the access rules the vault enforces.
+        You can end this at any time in Sharing. Your data vault records and enforces permissions
+        you give.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
-      {item.answered ? (
+      {item.answered && !reconsider ? (
         <p className="answered">
           <Icon name="check" /> Already answered. See <Link href="/sharing">Sharing</Link>.
         </p>
       ) : (
         <div className="actions answer">
+          {creditCheck || servicing ? (
+            <p className="decision-note" id={`${headingId}-decision`}>
+              {creditCheck ? (
+                <>
+                  <strong>Credit check</strong> · Approving also lets Juniper order your full credit
+                  report from Quillon Credit Bureau.
+                </>
+              ) : (
+                <>
+                  <strong>Autopay is a separate choice.</strong> Approving only shares data.
+                </>
+              )}
+            </p>
+          ) : null}
           <button
             type="button"
             className="button ghost"
-            disabled={busy !== undefined}
+            disabled={busy === "approve" || busy === "decline"}
             onClick={() => act("decline")}
           >
-            {busy === "decline" ? "Declining…" : "Decline"}
+            {reconsider ? "Keep access off" : busy === "decline" ? "Declining…" : "Decline"}
           </button>
           {limited ? (
             // A full navigation: the one-time screen mounts its own demo's tour.
@@ -343,10 +382,17 @@ function ConsentCard({
               type="button"
               className="button primary"
               data-tour={tourTarget}
+              aria-describedby={creditCheck || servicing ? `${headingId}-decision` : undefined}
               disabled={busy !== undefined}
               onClick={(event) => act("approve", !event.nativeEvent.isTrusted)}
             >
-              {busy === "approve" ? "Approving…" : "Approve"}
+              {busy === "reading"
+                ? "Approving soon…"
+                : busy === "approve"
+                  ? "Approving…"
+                  : reconsider
+                    ? "Yes, share again"
+                    : "Approve"}
             </button>
           )}
         </div>
@@ -374,7 +420,10 @@ export function Requests() {
   const onOutcome = (next: Outcome) => {
     setOutcome(next);
     if (next.kind === "declined") {
-      rememberDeclined(next.code);
+      rememberDeclined(
+        next.code,
+        GRANT_CODES.some((code) => code === next.code) ? "shared" : "tab",
+      );
       // Nobody sent the visitor here from another page: they stay, and can have it asked again.
       if (search.get("return") === null) {
         setAsked(undefined);

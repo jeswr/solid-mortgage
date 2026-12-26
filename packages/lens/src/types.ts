@@ -104,6 +104,8 @@ export interface LensStep {
   done: boolean;
   /** Label for "Do it for me"; absent when the step has no action. */
   actionLabel?: string;
+  /** Put review first. After a decline only the visitor can change their answer. */
+  request?: "review" | "declined";
   /** Simulated day of the step. */
   day?: number;
   /** How this stage works in practice, with the rule and its source. */

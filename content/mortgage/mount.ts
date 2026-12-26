@@ -19,7 +19,7 @@ import { ORGS } from "../orgs.js";
 import { GRANT_CODES, GRANTS } from "./grants.js";
 import { MORTGAGE_LABELS } from "./labels.js";
 import { SOURCE_LINKS } from "./outcomes.js";
-import { DEMO, SHORT_TOUR, SOURCE_IDS, TOUR } from "./tour.js";
+import { DEMO, REQUESTS, SHORT_TOUR, SOURCE_IDS, TOUR } from "./tour.js";
 
 /** The mortgage demo's holder, from the holder registry: Alex. */
 export const MORTGAGE_HOLDER: Readonly<{ id: HolderId; name: string }> = Object.freeze({
@@ -73,7 +73,7 @@ export function mortgageLens(): MortgageLensOptions {
     grants,
     labels: { ...MORTGAGE_LABELS },
     // Access requests, agreements and consent records are bookkeeping, not documents. So is the
-    // autopay mandate Alex sets up for Marigold (banking/payment-mandate, step 21): an instruction
+    // optional autopay mandate for Marigold (banking/payment-mandate): an instruction
     // she gives, like a consent, not a document she uploads. design.md c.5 counts uploads by the
     // borrower as zero, and the video says "No documents uploaded" over that total.
     recordDrawers: ["/inbox/", "/policies/", "/consents/", "/banking/"],
@@ -90,7 +90,7 @@ const END: TourEnd = tourEnd(
   "mortgage",
   "welcome",
   "A mortgage with nothing to upload",
-  "Juniper decided from signed pay and bank records in Alex's vault and its own credit report. It checked employment again before closing without asking Alex. It keeps its loan file; its access has ended.",
+  "Juniper checked signed pay and bank records in Alex’s data vault and ordered its own credit report. After the sale, Alex ended Juniper’s access. Juniper keeps its loan file.",
 );
 
 /** Steps the runner can do that no later step or page relies on: never offered as missing. */
@@ -108,6 +108,8 @@ export function mortgageTour(runStep?: (step: TourStep) => (() => Promise<void>)
   sources: string[];
   sourceLinks: Record<string, { label: string; href: string }>;
   short: readonly string[];
+  requests: typeof REQUESTS;
+  pausable: true;
   end: TourEnd;
   runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
   offerEarlier?: (step: TourStep) => boolean;
@@ -120,6 +122,8 @@ export function mortgageTour(runStep?: (step: TourStep) => (() => Promise<void>)
       : { offerEarlier: (step: TourStep) => !NOT_RELIED_ON.has(step.id), runStep }),
     end: END,
     short: SHORT_TOUR,
+    requests: REQUESTS,
+    pausable: true,
     sourceLinks: { ...SOURCE_LINKS },
     sources: [...SOURCE_IDS],
     steps: [...TOUR],

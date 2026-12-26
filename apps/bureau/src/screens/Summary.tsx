@@ -1,6 +1,9 @@
 // AUTHORED-BY Claude Opus 5.5
+
 import { BORROWER, CREDIT, CURRENT_ADDRESS, FIGURE_TAG } from "@mortgage/content/mortgage/facts";
 import { shareCreditSummary } from "@mortgage/content/mortgage/journey";
+import { permissionsFor } from "@mortgage/content/mortgage/tour";
+import { SharingAction } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { useEffect, useState } from "react";
 import { ErrorNote, IssuedTable, ReadBack } from "../components.tsx";
@@ -53,7 +56,7 @@ export function Summary() {
         <p className="note">Figures: {FIGURE_TAG}.</p>
       </fieldset>
 
-      <fieldset>
+      <fieldset data-tour-request="" tabIndex={-1}>
         <legend>Send to your data vault</legend>
         <p>
           The signed summary contains the two figures above and nothing else. Quillon also signs a
@@ -64,8 +67,11 @@ export function Summary() {
           A lender does not accept this summary for underwriting. It orders its own report from
           Quillon.
         </p>
-        <p>Quillon asks your wallet for one place to write in your vault: your credit summary.</p>
-        <button
+        <p>Sending lets Quillon write your credit summary to your data vault for seven days.</p>
+        <SharingAction
+          codes={permissionsFor("bureau-share")}
+          yes="Yes, send my credit summary"
+          declineClassName="decline"
           type="button"
           data-tour="bureau-send"
           disabled={pods === null || busy || issued.state !== "ready" || alreadySent}
@@ -83,7 +89,7 @@ export function Summary() {
           }}
         >
           {busy ? "Sending…" : alreadySent ? "Summary sent" : "Send summary to my data vault"}
-        </button>
+        </SharingAction>
         {error === undefined ? null : <ErrorNote error={error} />}
       </fieldset>
 

@@ -703,7 +703,7 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
                       "span",
                       {},
                       r.resource,
-                      h("span", { class: "sub" }, `${possessive(model.nameOf(r.pod))} vault`),
+                      h("span", { class: "sub" }, `${possessive(model.nameOf(r.pod))} data vault`),
                     ),
                   ),
                   cell(

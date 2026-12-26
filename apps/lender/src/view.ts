@@ -73,23 +73,21 @@ export interface SsnCheck {
 }
 
 /**
- * The number is typed into the form and never stored. Juniper checks its format and that its
+ * The form starts with a fictional number and never stores it. Juniper checks its format and that its
  * last four digits match the identity credential in the pod.
  */
 export function checkSsn(input: string, last4: string | undefined): SsnCheck {
   const digits = input.replace(/[\s-]/g, "");
-  if (digits === "") return { message: "Enter your Social Security number.", ok: false };
-  if (!/^\d{9}$/.test(digits)) return { message: "Use nine digits, as 123-45-6789.", ok: false };
-  if (last4 === undefined)
-    return { message: "Waiting for the identity credential to compare with.", ok: false };
+  if (digits === "") return { message: "Use the demo number.", ok: false };
+  if (!/^\d{9}$/.test(digits)) return { message: "The demo number needs nine digits.", ok: false };
+  if (last4 === undefined) return { message: "Waiting for proof of identity.", ok: false };
   if (digits.slice(5) !== last4)
     return {
-      message: "The last four digits do not match the identity credential in your data vault.",
+      message: "The last four digits do not match Alex’s ID.",
       ok: false,
     };
   return {
-    message:
-      "Last four digits match your identity credential. It goes to Juniper, not into your vault. This demo discards it.",
+    message: "The last four digits match Alex’s ID.",
     ok: true,
   };
 }
@@ -288,6 +286,7 @@ export interface LoanFileState {
   readonly clearToClose: boolean;
   readonly closingDisclosureReceived: boolean;
   readonly closed: boolean;
+  readonly sold: boolean;
 }
 
 export interface Milestone {

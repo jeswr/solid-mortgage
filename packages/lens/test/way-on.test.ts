@@ -130,7 +130,7 @@ describe("“Do it for me”", () => {
   // It used to do nothing the visitor could see.
   it.each([
     ["no-button", "This step's button is not on the page"],
-    ["refused", "The vault refused a request that this step needs."],
+    ["refused", "The data vault refused a request that this step needs."],
     ["no-answer", "the step has not happened"],
   ] as const)("that did not work (%s) says so and offers to restart", (stuck, text) => {
     const { lens, root } = mount({ ...STEP, stuck });
