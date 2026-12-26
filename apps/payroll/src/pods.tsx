@@ -5,7 +5,7 @@
  * whenever the pods report a change (the shared provider in `@mortgage/demo-kit/react`).
  */
 import { createBrowserWorld, mortgageSeed } from "@mortgage/content/mortgage/browser";
-import { JOURNEY } from "@mortgage/content/mortgage/journey";
+import { DAY } from "@mortgage/content/mortgage/facts";
 import type { World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { createPodsContext, type Pods as SharedPods } from "@mortgage/demo-kit/react";
@@ -20,6 +20,7 @@ import {
   ready,
   setDay,
 } from "@mortgage/pod-runtime";
+import { shareEmployment } from "./data.ts";
 
 export type { Loaded } from "@mortgage/demo-kit/react";
 export type Pods = SharedPods<World>;
@@ -31,7 +32,7 @@ export function startPods(app: AppSlug): Promise<RuntimeInfo> {
 }
 
 export const { PodsProvider, usePodData, usePods } = createPodsContext<World, RuntimeInfo>({
-  beatDayOf: (run) => JOURNEY.find((beat) => beat.run === run)?.day,
+  beatDayOf: (run) => (run === shareEmployment ? DAY.credentials : undefined),
   createWorld(app, day, info) {
     const actsAs = ORGS[app as keyof typeof ORGS]?.actsAs;
     if (actsAs === undefined) throw new Error(`${app} is not an organisation app`);

@@ -6,7 +6,6 @@
  */
 import { membersOf } from "@mortgage/content/mortgage/grants";
 import { statusListOf } from "@mortgage/content/mortgage/issuers";
-import { CREDENTIALS } from "@mortgage/content/mortgage/journey";
 import { handledUrl, readMessage } from "@mortgage/content/mortgage/messages";
 import { at, podUrl, readDataset, statusOf, type World } from "@mortgage/content/mortgage/world";
 import { CredentialPointer, MORT } from "@mortgage/data-model";
@@ -16,9 +15,13 @@ import { lastSegment, statusSeed } from "./view.ts";
 
 export const OWNER = "payroll" as const;
 
-/** Where Ledgerly's credential lives in Alex's pod. */
-export const slotUrl = (world: World): string =>
-  podUrl(world, "alex", CREDENTIALS["employment-income"].path);
+/** The dashboard can show pay and receipts without loading the mortgage actions. */
+const journey = () => import("@mortgage/content/mortgage/journey");
+
+export async function shareEmployment(world: World): Promise<void> {
+  const mortgage = await journey();
+  await mortgage.shareEmployment(world);
+}
 
 export interface Issuance {
   /** The record's URL in Ledgerly's pod. */
@@ -102,6 +105,8 @@ export async function loadRefreshRequests(world: World): Promise<RefreshRequest[
 }
 
 /** Ledgerly tries to read the credential it wrote. The pod answers; this returns the status. */
-export function tryReadBack(world: World): Promise<number> {
-  return statusOf(world.fetchAs(OWNER), slotUrl(world));
+export async function tryReadBack(world: World): Promise<number> {
+  const { CREDENTIALS } = await journey();
+  const slot = podUrl(world, "alex", CREDENTIALS["employment-income"].path);
+  return statusOf(world.fetchAs(OWNER), slot);
 }
