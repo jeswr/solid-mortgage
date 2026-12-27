@@ -1,9 +1,11 @@
 // AUTHORED-BY Claude Opus 5.5
 
 import { EMPLOYMENT, FIGURE_TAG } from "@mortgage/content/mortgage/facts";
+import { stopSharing } from "@mortgage/content/mortgage/grants";
 import { permissionsFor } from "@mortgage/content/mortgage/tour";
 import { SharingAction } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
+import { getDay } from "@mortgage/pod-runtime";
 import { useEffect, useState } from "react";
 import { ErrorNote, IssuanceTable, ReadBack } from "../components.tsx";
 import { loadIssuances, shareEmployment } from "../data.ts";
@@ -84,6 +86,10 @@ export function Share() {
             </li>
           </ol>
           <SharingAction
+            onDecline={async () => {
+              if (pods)
+                await stopSharing(pods.world(await getDay()), permissionsFor("payroll-share"));
+            }}
             codes={permissionsFor("payroll-share")}
             yes="Yes, sign and send"
             declineClassName="ghost"

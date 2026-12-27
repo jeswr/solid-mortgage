@@ -51,7 +51,6 @@ import {
   earliestConsummationAfterClosingDisclosure,
   loanEstimateDeadline,
 } from "@mortgage/demo-kit/calendar";
-import { wasDeclined } from "@mortgage/demo-kit/declined";
 import type { OrgSlug } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
 import {
@@ -72,7 +71,6 @@ import {
   SELLER_NAME,
   TITLE_FILE,
 } from "./facts.js";
-import { locked } from "./grant-lock.js";
 import {
   applyExpiries,
   approveRequest,
@@ -81,6 +79,7 @@ import {
   policyUrl,
   requestAccess,
   revokeGrant,
+  whileSharing,
 } from "./grants.js";
 import {
   checkAtSource,
@@ -238,11 +237,10 @@ async function keepPointer(
 
 // --- Chapter 1: get ready ----------------------------------------------------------------------
 
-/** Recheck at the point of approval, in case the visitor said no while the request travelled. */
-function approveForVisitor(world: World, code: GrantCode, request: string, time: string) {
-  if (wasDeclined(code))
-    throw new Error("You declined this request. Only you can change your answer.");
-  return approveRequest(world, request, time);
+/** Run the approval and its follow-through as one operation, including when a page
+ * comes back from the wallet to finish a delivery. */
+function sharing(codes: readonly GrantCode[], action: (world: World) => Promise<void>) {
+  return (world: World) => whileSharing(world, codes, action);
 }
 
 /** One issuer asks for its slot, Alex approves, and the signed credential is written to the pod. */
@@ -253,42 +251,44 @@ async function shareCredential(
   claims: Parameters<typeof sign>[1]["claims"],
   hiddenField?: string,
 ): Promise<void> {
-  const entry = CREDENTIALS[name];
-  const request = await requestAccess(world, grant, "09:10");
-  await approveForVisitor(world, grant, request, "09:12");
-  const credential = await issueToPod(world, {
-    claims,
-    credentialId: alexUrl(world, entry.path),
-    issuer: entry.issuer,
-    kind: entry.kind,
-    record: name,
-    subject: webid(world, "alex"),
-    time: "09:15",
-    // Credit documents may be at most four months old on the note date.
-    validDays: 120,
+  return whileSharing(world, [grant], async (world) => {
+    const entry = CREDENTIALS[name];
+    const request = await requestAccess(world, grant, "09:10");
+    await approveRequest(world, request, "09:12");
+    const credential = await issueToPod(world, {
+      claims,
+      credentialId: alexUrl(world, entry.path),
+      issuer: entry.issuer,
+      kind: entry.kind,
+      record: name,
+      subject: webid(world, "alex"),
+      time: "09:15",
+      // Credit documents may be at most four months old on the note date.
+      validDays: 120,
+    });
+    if (hiddenField === undefined) return;
+    // The same issuer signs the encoding of the hidden value, so a later proof can be checked
+    // against the issuer without showing the value.
+    const anchorId = alexUrl(world, `${entry.path}-anchor`);
+    const { deriveStatusIndex, mintCapturedOperandAnchor, validityOn } = await vcKit();
+    const anchor = await mintCapturedOperandAnchor({
+      anchorId,
+      credential,
+      field: hiddenField,
+      issuer: webid(world, entry.issuer),
+      key: await world.keyFor(entry.issuer),
+      status: (await statusListOf(world, entry.issuer)).entry(deriveStatusIndex(anchorId)),
+      subject: webid(world, "alex"),
+      validity: validityOn(world.calendar, world.day, { time: "09:15", validDays: 120 }),
+    });
+    await put(
+      world.fetchAs(entry.issuer),
+      anchorId,
+      anchor.credential.body,
+      anchor.credential.contentType,
+    );
+    await recordIssuance(world, entry.issuer, `${name}-anchor`, anchor.credential, "09:15");
   });
-  if (hiddenField === undefined) return;
-  // The same issuer signs the encoding of the hidden value, so a later proof can be checked
-  // against the issuer without showing the value.
-  const anchorId = alexUrl(world, `${entry.path}-anchor`);
-  const { deriveStatusIndex, mintCapturedOperandAnchor, validityOn } = await vcKit();
-  const anchor = await mintCapturedOperandAnchor({
-    anchorId,
-    credential,
-    field: hiddenField,
-    issuer: webid(world, entry.issuer),
-    key: await world.keyFor(entry.issuer),
-    status: (await statusListOf(world, entry.issuer)).entry(deriveStatusIndex(anchorId)),
-    subject: webid(world, "alex"),
-    validity: validityOn(world.calendar, world.day, { time: "09:15", validDays: 120 }),
-  });
-  await put(
-    world.fetchAs(entry.issuer),
-    anchorId,
-    anchor.credential.body,
-    anchor.credential.contentType,
-  );
-  await recordIssuance(world, entry.issuer, `${name}-anchor`, anchor.credential, "09:15");
 }
 
 export const welcome = async (world: World): Promise<void> => {
@@ -377,7 +377,7 @@ export const requestApplicationAccess = (world: World): Promise<string> =>
  * Step 7, second half, after Alex approved G4 in the wallet: Alex's credit-report authorisation
  * is recorded. A repeat visit preserves the date of the original authorization.
  */
-export const completeApplicationAccess = async (world: World): Promise<void> => {
+export const completeApplicationAccess = sharing(["G4"], async (world) => {
   await requireActive(world, "G4");
   // The authorisation is a record of its own: the lender has a permissible purpose because
   // Alex asked for credit. The grant makes this one record readable by the bureau.
@@ -394,13 +394,13 @@ export const completeApplicationAccess = async (world: World): Promise<void> => 
       target: webid(world, "bureau"),
     }),
   );
-};
+});
 
 /** Step 7 in one call: Juniper asks; Alex approves the grant and signs the credit-report authorisation. */
-export const approveApplicationAccess = async (world: World): Promise<void> => {
-  await approveForVisitor(world, "G4", await requestApplicationAccess(world), "10:02");
+export const approveApplicationAccess = sharing(["G4"], async (world) => {
+  await approveRequest(world, await requestApplicationAccess(world), "10:02");
   await completeApplicationAccess(world);
-};
+});
 
 /** The six pieces of information that make an application under Regulation Z. */
 export const SIX_ITEMS = Object.freeze([
@@ -950,7 +950,7 @@ export const intendToProceed = async (world: World): Promise<void> => {
 // --- Chapter 4: processing ---------------------------------------------------------------------
 
 /** Step 12. Four orders. Two providers need part of Alex's data and ask Alex for that part. */
-export const orderServices = async (world: World): Promise<void> => {
+export const orderServices = sharing(["G5", "G6"], async (world) => {
   await requireProcessing(world, "order");
   await requireActive(world, "G4", ORDER_HOLD);
   const lender = world.fetchAs("lender");
@@ -990,14 +990,9 @@ export const orderServices = async (world: World): Promise<void> => {
   });
   // Alex approves both requests in the wallet.
   for (const [index, request] of requests.entries()) {
-    await approveForVisitor(
-      world,
-      index === 0 ? "G5" : "G6",
-      request,
-      index === 0 ? "12:00" : "12:01",
-    );
+    await approveRequest(world, request, index === 0 ? "12:00" : "12:01");
   }
-};
+});
 
 const appraisalReport = (world: World) =>
   podUrl(world, "appraisal", `orders/${APPRAISAL.orderNumber}/appraisal`);
@@ -1153,16 +1148,16 @@ async function issueEvidenceOfInsurance(world: World, mortgageeClause: string, t
 }
 
 /** Step 15. Alex buys insurance from pod data; the lender reads the evidence where it lies. */
-export const bindInsurance = async (world: World): Promise<void> => {
+export const bindInsurance = sharing(["G7"], async (world) => {
   const request = await requestAccess(world, "G7", "10:00");
-  await approveForVisitor(world, "G7", request, "10:01");
+  await approveRequest(world, request, "10:01");
   const insurer = world.fetchAs("insurer");
   const propertyUrl = alexUrl(world, "property/subject-property");
   await readDataset(insurer, propertyUrl);
   await readText(insurer, alexUrl(world, "mortgage/juniper/appraisal"));
   await issueEvidenceOfInsurance(world, INSURANCE.mortgageeClause, "10:20");
   await checkBoundPolicy(world);
-};
+});
 
 export async function checkBoundPolicy(world: World): Promise<void> {
   // Written once. The lender does not ask Alex or the insurer for it: it reads the vault.
@@ -1580,7 +1575,7 @@ export const cancelAutopay = (world: World): Promise<void> =>
   remove(world.fetchAs("alex"), alexUrl(world, AUTOPAY.path));
 
 /** After Alex approves sharing, deliver the notices. Retrying never changes autopay. */
-export const completeServicerConnection = locked(async (world: World): Promise<void> => {
+export const completeServicerConnection = sharing(["G8"], async (world: World): Promise<void> => {
   await requireActive(world, "G8");
   const servicer = world.fetchAs("servicer");
   await readDataset(servicer, alexUrl(world, "profile/contact"));
@@ -1623,10 +1618,10 @@ export const completeServicerConnection = locked(async (world: World): Promise<v
 });
 
 /** The short tour runs the connection, never a payment authorization. */
-export const connectServicer = async (world: World): Promise<void> => {
-  await approveForVisitor(world, "G8", await requestServicerAccess(world), "10:02");
+export const connectServicer = sharing(["G8"], async (world) => {
+  await approveRequest(world, await requestServicerAccess(world), "10:02");
   await completeServicerConnection(world);
-};
+});
 
 /** Step 22. Alex withdraws Juniper's grant. */
 export const revokeJuniper = async (world: World): Promise<void> => {

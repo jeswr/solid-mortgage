@@ -27,6 +27,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { LensEntry } from "./contracts/index.js";
+import { declineSharing } from "./decision.js";
 import {
   forgetDeclined,
   onDeclineChange,
@@ -41,6 +42,7 @@ import { DemoTrust, TrustBanner } from "./trust.js";
 export function SharingAction({
   codes,
   declineClassName,
+  onDecline,
   yes,
   children,
   onClick,
@@ -48,6 +50,8 @@ export function SharingAction({
 }: ComponentPropsWithoutRef<"button"> & {
   codes: readonly string[];
   declineClassName?: string;
+  /** Finish withdrawing any access left by an interrupted or simultaneous approval. */
+  onDecline?: () => Promise<unknown>;
   yes: string;
 }) {
   const declined = useSyncExternalStore(
@@ -55,15 +59,35 @@ export function SharingAction({
     () => codes.some(wasDeclined),
     () => false,
   );
+  const [ending, setEnding] = useState<"pending" | "failed">();
   const offer = !button.disabled && codes.length > 0;
+  const decline = async () => {
+    if (!onDecline) {
+      for (const code of codes) rememberDeclined(code, "shared");
+      return;
+    }
+    setEnding("pending");
+    declineSharing(codes);
+    try {
+      await onDecline();
+      setEnding(undefined);
+    } catch {
+      setEnding("failed");
+    }
+  };
   return (
     <>
-      {offer && declined ? (
+      {ending === "pending" ? (
+        <p role="status">Turning off sharing…</p>
+      ) : ending === "failed" ? (
+        <p role="alert">Could not confirm sharing is off. Try declining again.</p>
+      ) : offer && declined ? (
         <p role="status">You declined. Sharing stays off unless you say yes.</p>
       ) : null}
       <button
         {...button}
         type="button"
+        disabled={button.disabled || ending !== undefined}
         onClick={(event) => {
           if (codes.some(wasDeclined)) {
             if (!declined || !event.nativeEvent.isTrusted) return;
@@ -74,14 +98,8 @@ export function SharingAction({
       >
         {offer && declined ? yes : children}
       </button>
-      {offer && !declined ? (
-        <button
-          type="button"
-          className={declineClassName}
-          onClick={() => {
-            for (const code of codes) rememberDeclined(code, "shared");
-          }}
-        >
+      {offer && (!declined || ending === "failed") ? (
+        <button type="button" className={declineClassName} onClick={decline}>
           Decline
         </button>
       ) : null}

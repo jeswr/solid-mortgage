@@ -1,10 +1,12 @@
 // AUTHORED-BY Claude Opus 5.5
 
 import { BORROWER, CREDIT, CURRENT_ADDRESS, FIGURE_TAG } from "@mortgage/content/mortgage/facts";
+import { stopSharing } from "@mortgage/content/mortgage/grants";
 import { shareCreditSummary } from "@mortgage/content/mortgage/journey";
 import { permissionsFor } from "@mortgage/content/mortgage/tour";
 import { SharingAction } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
+import { getDay } from "@mortgage/pod-runtime";
 import { useEffect, useState } from "react";
 import { ErrorNote, IssuedTable, ReadBack } from "../components.tsx";
 import { loadIssuances } from "../data.ts";
@@ -69,6 +71,9 @@ export function Summary() {
         </p>
         <p>Sending lets Quillon write your credit summary to your data vault for seven days.</p>
         <SharingAction
+          onDecline={async () => {
+            if (pods) await stopSharing(pods.world(await getDay()), permissionsFor("bureau-share"));
+          }}
           codes={permissionsFor("bureau-share")}
           yes="Yes, send my credit summary"
           declineClassName="decline"

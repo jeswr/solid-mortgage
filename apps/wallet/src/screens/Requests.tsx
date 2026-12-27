@@ -1,10 +1,16 @@
 // AUTHORED-BY Claude Opus 5.5
 import { AUTOPAY, LOAN } from "@mortgage/content/mortgage/facts";
-import { approveRequest, GRANT_CODES, isLimitedUse } from "@mortgage/content/mortgage/grants";
+import {
+  approveRequest,
+  isGrantCode,
+  isLimitedUse,
+  stopSharing,
+} from "@mortgage/content/mortgage/grants";
 import type { World } from "@mortgage/content/mortgage/world";
 import { remove } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import type { AccessRequest } from "@mortgage/data-model";
+import { checkDecision, declineSharing } from "@mortgage/demo-kit/decision";
 import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import { isAppSlug, type OrgSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
@@ -23,7 +29,13 @@ import {
   safeReturnUrl,
   usd,
 } from "../explain.ts";
-import { holderRoot, type RequestItem, readRequests, readWithdrawal } from "../pod-data.ts";
+import {
+  holderRoot,
+  type RequestItem,
+  readRequest,
+  readRequests,
+  readWithdrawal,
+} from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
 import { continueTour, currentStepId, useTourStep } from "../tour-link.ts";
 
@@ -225,6 +237,9 @@ export function ConsentCard({
   const { run } = useWallet();
   const { request } = item;
   const words = useRequestWords(request);
+  const code = request.grantCode;
+  // Only an explicit yes to this question can change a refusal the visitor has seen.
+  const [stillCurrent] = useState(() => checkDecision([code], reconsider || wasDeclined(code)));
   const [busy, setBusy] = useState<"reading" | "approve" | "decline" | undefined>();
   const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(pending.current), []);
@@ -254,12 +269,32 @@ export function ConsentCard({
     try {
       if (kind === "approve") {
         await run(async (world) => {
-          if (reconsider && !(await readWithdrawal(world, item.url)))
+          if (!isGrantCode(code)) return approveRequest(world, item.url);
+          const latest = reconsider
+            ? await readWithdrawal(world, item.url)
+            : await readRequest(world, item.url);
+          if (!latest || latest.request.grantCode !== code || (!reconsider && latest.answered))
             throw new Error("This permission is no longer available. Check Sharing.");
-          await approveRequest(world, item.url);
+          stillCurrent();
+          const wasOff = wasDeclined(code);
+          if (wasOff) takeBackDeclined([code]);
+          try {
+            return await approveRequest(world, item.url);
+          } catch (error) {
+            if (wasOff) rememberDeclined(code, "shared");
+            throw error;
+          }
+        });
+      } else if (isGrantCode(code)) {
+        declineSharing([code]);
+        await run(async (world) => {
+          const grants = await stopSharing(world, [code]);
+          // Another tab may have answered in the meantime. Preserve the request
+          // behind a withdrawal, including its original deadline and recipients.
+          if (!reconsider && !grants.some((grant) => grant.agreement.sourceIri === item.url))
+            await remove(world.fetchAs(world.holder), item.url);
         });
       } else if (!reconsider) {
-        // Keep the earlier answered request on file if Alex leaves access off.
         await run((world) => remove(world.fetchAs(world.holder), item.url));
       }
       onOutcome({
@@ -420,16 +455,13 @@ export function Requests() {
   const onOutcome = (next: Outcome) => {
     setOutcome(next);
     if (next.kind === "declined") {
-      rememberDeclined(
-        next.code,
-        GRANT_CODES.some((code) => code === next.code) ? "shared" : "tab",
-      );
+      if (!isGrantCode(next.code)) rememberDeclined(next.code);
       // Nobody sent the visitor here from another page: they stay, and can have it asked again.
       if (search.get("return") === null) {
         setAsked(undefined);
         return;
       }
-    } else takeBackDeclined([next.code]);
+    } else if (!isGrantCode(next.code)) takeBackDeclined([next.code]);
     // Back to the organisation that asked: only to an app of this site (safeReturnUrl).
     if (returnTo !== undefined) window.location.assign(returnTo);
   };
@@ -481,7 +513,9 @@ export function Requests() {
           <p>
             {outcome.kind === "approved"
               ? `${outcome.who} can now use what you approved. You can see or end it in Sharing.`
-              : `Nothing was shared with ${outcome.who}, and its request is gone from your inbox.`}
+              : isGrantCode(outcome.code)
+                ? `Sharing is off for ${outcome.who}. This does not undo any earlier deliveries.`
+                : `Nothing was shared with ${outcome.who}, and its request is gone from your inbox.`}
             {returnTo === undefined ? null : " Taking you back…"}
           </p>
         </div>
@@ -498,7 +532,12 @@ export function Requests() {
         </div>
       ) : null}
       {focused !== undefined ? (
-        <ConsentCard item={focused} tourTarget={targetOf(focused)} onOutcome={onOutcome} />
+        <ConsentCard
+          key={focused.url}
+          item={focused}
+          tourTarget={targetOf(focused)}
+          onOutcome={onOutcome}
+        />
       ) : null}
       {awaiting !== undefined ? (
         <HandoffCard

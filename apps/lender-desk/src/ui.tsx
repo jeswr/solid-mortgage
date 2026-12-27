@@ -1,10 +1,13 @@
 // AUTHORED-BY Claude Opus 5.5
 /** The desk's own small building blocks: status chips, read results, the action bar. */
+import { stopSharing } from "@mortgage/content/mortgage/grants";
 import { permissionsFor } from "@mortgage/content/mortgage/tour";
 import { PodRequestError } from "@mortgage/content/mortgage/world";
 import { SharingAction } from "@mortgage/demo-kit/react";
+import { getDay } from "@mortgage/pod-runtime";
 import { type ReactNode, useState } from "react";
 import { CatchUp, useCatchingUp } from "./catch-up.ts";
+import { worldOn } from "./demo.ts";
 import { useLoanFile } from "./file.tsx";
 import type { Loaded } from "./pod.ts";
 import { type Gate, podPath } from "./view.ts";
@@ -117,6 +120,9 @@ export function ActionBar({
         <span className="dim">Action by</span> {who}
       </div>
       <SharingAction
+        onDecline={async () =>
+          stopSharing(worldOn(await getDay()), step ? permissionsFor(step) : [])
+        }
         codes={step ? permissionsFor(step) : []}
         yes="Yes, share with both and order services"
         declineClassName="btn-decline"

@@ -1,13 +1,8 @@
 // AUTHORED-BY Claude Opus 5.5
 
 import { DAY } from "@mortgage/content/mortgage/facts";
-import {
-  GRANT_CODES,
-  type GrantCode,
-  readAcl,
-  revokeGrant,
-} from "@mortgage/content/mortgage/grants";
-import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
+import { isGrantCode, readAcl, stopSharing } from "@mortgage/content/mortgage/grants";
+import { declineSharing } from "@mortgage/demo-kit/decision";
 import { useState } from "react";
 import { Link } from "wouter";
 import { Screen } from "../App.tsx";
@@ -32,9 +27,6 @@ import { type GrantItem, holderRoot, readGrants, readWithdrawal } from "../pod-d
 import { usePodData, useWallet } from "../runtime.tsx";
 import { useClosingRecap, useTourStep } from "../tour-link.ts";
 import { ConsentCard } from "./Requests.tsx";
-
-const isGrantCode = (code: string): code is GrantCode =>
-  (GRANT_CODES as readonly string[]).includes(code);
 
 /** What ending an agreement does, and what it does not, for the day the visitor is on. */
 function consequence(code: string, day: number): string | undefined {
@@ -150,8 +142,8 @@ function GrantCard({
     setBusy(true);
     setError(undefined);
     try {
-      await run((current) => revokeGrant(current, code));
-      rememberDeclined(code, "shared");
+      declineSharing([code]);
+      await run((current) => stopSharing(current, [code]));
       onRevoked();
     } catch (caught) {
       setError(caught);
@@ -279,12 +271,12 @@ function Review({ url, done }: { url: string; done(who?: string): void }) {
             term.
           </p>
           <ConsentCard
+            key={data.url}
             item={data}
             tourTarget={undefined}
             reconsider
             onOutcome={(outcome) => {
               if (outcome.kind === "approved") {
-                takeBackDeclined([outcome.code]);
                 done(outcome.who);
               } else done();
             }}

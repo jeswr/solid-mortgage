@@ -1,8 +1,10 @@
 // AUTHORED-BY Claude Opus 5.5
 
+import { stopSharing } from "@mortgage/content/mortgage/grants";
 import { permissionsFor } from "@mortgage/content/mortgage/tour";
 import { SharingAction } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
+import { getDay } from "@mortgage/pod-runtime";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { ErrorNote, FigureTag, IssuedCard } from "../components.tsx";
@@ -113,6 +115,9 @@ export function Share() {
           it back.
         </p>
         <SharingAction
+          onDecline={async () => {
+            if (pods) await stopSharing(pods.world(await getDay()), permissionsFor("bank-share"));
+          }}
           codes={permissionsFor("bank-share")}
           yes="Yes, send my balances"
           declineClassName="quiet"

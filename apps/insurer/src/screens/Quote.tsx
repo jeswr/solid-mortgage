@@ -1,8 +1,11 @@
 // AUTHORED-BY Claude Opus 5.5
+
 import { DAY, FIGURE_TAG, INSURANCE, LOAN } from "@mortgage/content/mortgage/facts";
+import { stopSharing } from "@mortgage/content/mortgage/grants";
 import { bindInsurance } from "@mortgage/content/mortgage/journey";
 import { permissionsFor } from "@mortgage/content/mortgage/tour";
 import { SharingAction } from "@mortgage/demo-kit/react";
+import { getDay } from "@mortgage/pod-runtime";
 import { useCallback } from "react";
 import { Link } from "wouter";
 import { useAction } from "../action.ts";
@@ -63,6 +66,9 @@ export function Quote() {
           Wrenfield’s access lasts while the policy is in effect. You can end access in Sharing.
         </p>
         <SharingAction
+          onDecline={async () =>
+            stopSharing(await worldOn(await getDay()), permissionsFor("insurance-bind"))
+          }
           codes={pending ? [] : permissionsFor("insurance-bind")}
           yes="Yes, share and bind coverage"
           declineClassName="secondary"

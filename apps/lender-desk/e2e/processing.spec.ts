@@ -179,3 +179,31 @@ test("the sale and servicing notices show when sent and when effective", async (
   const days = await messages.locator("td:first-child").allTextContents();
   expect(days).toEqual([...days].sort().reverse());
 });
+
+test("declining interrupted orders turns off both permissions and still allows a fresh yes", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await beats(harness, ...submitted, "intend-to-proceed");
+  await page.goto(`${loan}/verifications?tour=off`);
+  const order = page.locator('[data-tour="desk-order-services"]');
+  await interruptWrite(page, order, "/pods/alex/consents/g6-given");
+  expect((await read(harness, "alex", "property/subject-property", "appraisal")).status).toBe(200);
+  await page.getByRole("button", { name: "Decline", exact: true }).click();
+  await expect(page.locator("main")).toContainText(/sharing (stays|is) off/i);
+  for (const [who, path] of [
+    ["appraisal", "property/subject-property"],
+    ["appraisal", "property/purchase-agreement"],
+    ["title", "property/purchase-agreement"],
+    ["title", "profile/card"],
+  ] as const) {
+    expect((await read(harness, "alex", path, who)).status).toBe(403);
+  }
+  await page.reload();
+  await expect(order).toHaveAccessibleName(/^Yes,/);
+  await order.click();
+  await expect(order).toHaveAccessibleDescription("Services ordered.");
+  expect((await read(harness, "alex", "property/subject-property", "appraisal")).status).toBe(200);
+  expect((await read(harness, "alex", "profile/card", "title")).status).toBe(200);
+});

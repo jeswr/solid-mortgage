@@ -13,7 +13,9 @@ import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { CRS_G1 } from "../../../packages/vc-kit/src/zk/crs-pins.ts";
+import { pauseMortgageWrite } from "../../../test-support/mortgage-write.ts";
 import { keepToOrigin } from "../../../test-support/origin-guard.ts";
+import { ACL_LOCK } from "../src/acl-lock.ts";
 import { longDate, ordinal, usd } from "../src/explain.ts";
 
 type Owner =
@@ -1219,4 +1221,121 @@ test("an old Sharing tab uses the current demo day even without a new pod write"
   for (const path of ["credentials/", "credentials/assets"]) {
     expect(await harness.aclAgents(path)).not.toContain(await harness.webid("bank"));
   }
+});
+
+test("a second tab declining Juniper while the approval is saving stops every recipient", async ({
+  page,
+  context,
+}) => {
+  const harness = await openHarness(context);
+  await harness.beats(ISSUED);
+  const path = "requests?tour=mortgage&step=apply-consent";
+  await page.goto(path);
+  await expect(page.getByRole("button", { name: "Approve", exact: true })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto(path);
+  const decline = other.getByRole("button", { name: "Decline", exact: true });
+  await expect(decline).toBeVisible();
+  const saving = await pauseMortgageWrite(page, "/pods/alex/consents/g4-given");
+  await page.evaluate(() =>
+    (window as unknown as { __demo: { act(): Promise<string> } }).__demo.act(),
+  );
+  await saving.paused();
+  await decline.click();
+  await saving.resume();
+  await expect(
+    other.getByRole("status").filter({ hasText: /declined|sharing is off/i }),
+  ).toBeVisible();
+  for (const who of ["lender", "aus"] as const) {
+    expect(await harness.status(who, "alex", "credentials/assets")).toBe(403);
+  }
+  expect(await harness.status("bureau", "alex", "consents/g4-credit-report-authorisation")).toBe(
+    403,
+  );
+  expect(await harness.status("alex", "alex", "consents/g4-credit-report-authorisation")).toBe(404);
+  await other.goto("sharing?tour=off");
+  await expect(other.locator("article.grant:has(#grant-G1)")).toBeVisible();
+  await expect(other.locator("article.grant.state-active:has(#grant-G4)")).toHaveCount(0);
+});
+
+test("a second payroll tab can stop a pending approval before Ledgerly sends anything", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  const path = appUrl("payroll", "share", { tour: "mortgage", step: "payroll-share" });
+  await page.goto(path);
+  const other = await context.newPage();
+  await other.goto(path);
+  const decline = other.getByRole("button", { name: "Decline", exact: true });
+  await expect(decline).toBeVisible();
+  const send = page.locator('[data-tour="payroll-sign-send"]');
+  await expect(send).toBeEnabled();
+  const saving = await pauseMortgageWrite(page, "/pods/alex/consents/g1-given");
+  await page.locator("solid-lens").getByRole("button", { name: "Do it for me" }).click();
+  await saving.paused();
+  await decline.click();
+  await saving.resume();
+  await expect(send).not.toHaveText(/Signing…/);
+  await expect(other.locator("main")).toContainText(/sharing (stays|is) off/i);
+  for (const path of ["employment-income", "employment-income-anchor"]) {
+    expect(await harness.status("alex", "alex", `credentials/${path}`)).toBe(404);
+    expect(await harness.status("payroll", "payroll", `issued/${path}`)).toBe(404);
+    expect(await harness.status("payroll", "alex", `credentials/${path}`, "PUT")).toBe(403);
+  }
+});
+
+test("Keep access off overrides a renewal already waiting for the grant lock", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await harness.beats(["share-assets"]);
+  await page.goto("sharing?tour=off");
+  await page
+    .locator("article.grant:has(#grant-G2)")
+    .getByRole("button", { name: "Revoke" })
+    .click();
+  const other = await context.newPage();
+  await other.goto("sharing?tour=off");
+  for (const tab of [page, other]) {
+    await tab
+      .locator("article.grant:has(#grant-G2)")
+      .getByRole("button", { name: "Review sharing again" })
+      .click();
+    await expect(tab.getByRole("button", { name: "Yes, share again" })).toBeVisible();
+  }
+  await page.evaluate(
+    (lock) =>
+      new Promise<void>((held) => {
+        void navigator.locks.request(
+          lock,
+          () =>
+            new Promise<void>((release) => {
+              document.addEventListener("release-grant", () => release(), { once: true });
+              held();
+            }),
+        );
+      }),
+    ACL_LOCK,
+  );
+  await page.getByRole("button", { name: "Yes, share again" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async (lock) => (await navigator.locks.query()).pending?.some((item) => item.name === lock),
+        ACL_LOCK,
+      ),
+    )
+    .toBe(true);
+  await other.getByRole("button", { name: "Keep access off" }).click();
+  await page.evaluate(() => document.dispatchEvent(new Event("release-grant")));
+  await expect(other.getByRole("region", { name: "Review sharing again" })).toHaveCount(0);
+  await expect(page.getByText(/You declined this request/)).toBeVisible();
+  expect(await harness.status("bank", "alex", "credentials/assets", "PUT")).toBe(403);
+  expect(
+    (await harness.members("alex", "alex", "consents/")).filter((name) =>
+      name.startsWith("consents/g2-given"),
+    ),
+  ).toHaveLength(1);
 });
