@@ -10,7 +10,6 @@
  */
 import "./reusable-kyc.css";
 import type { World } from "@mortgage/content/mortgage/world";
-import { remove } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { DEMO, SCHEME } from "@mortgage/content/reusable-kyc/facts";
 import type { OneTimeState } from "@mortgage/content/reusable-kyc/grants";
@@ -20,13 +19,18 @@ import { REUSABLE_KYC_HOLDER, reusableKycLens } from "@mortgage/content/reusable
 import { TOUR } from "@mortgage/content/reusable-kyc/tour";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
+import {
+  onDeclineChange,
+  rememberDeclined,
+  takeBackDeclined,
+  wasDeclined,
+} from "@mortgage/demo-kit/declined";
 import { isAppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, oneTimeGrant, onReset } from "@mortgage/pod-runtime";
 import { TourCursor, waitForTarget } from "@mortgage/tour";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSearch } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
@@ -42,6 +46,7 @@ const BANK = ORGS.bank;
 
 /** How long the consent screen stays before the tour presses Approve once: time to read it. */
 const READ_FIRST_MS = 4_000;
+const declined = () => wasDeclined(ONE_TIME_READ);
 
 /** The page to go back to, told what Alex answered, so it need not guess. */
 function answeredUrl(returnTo: string, answer: "approved" | "declined"): string {
@@ -159,7 +164,7 @@ export function KycHome() {
               </p>
               <p className="small" data-testid="wallet-kyc-sharing" data-state={data.sharing}>
                 {data.sharing === "none"
-                  ? "Cannot read it. You have not been asked."
+                  ? "Cannot read it. No permission given."
                   : STATE_TEXT[data.sharing]}
               </p>
             </div>
@@ -180,18 +185,14 @@ interface ConsentView {
 export function KycConsent() {
   const search = new URLSearchParams(useSearch());
   const requestUrl = search.get("request");
-  const auto = search.get("auto") === "1" && !wasDeclined(ONE_TIME_READ);
+  const refused = useSyncExternalStore(onDeclineChange, declined);
   const returnTo = safeReturnUrl(search.get("return"), window.location, isAppSlug);
   const { run } = useWallet();
   const { data, error } = usePodData<ConsentView | undefined>(
     async (world) => {
       if (requestUrl === null) return undefined;
-      const [{ readOneTimeRequest, oneTimeState }, { readAttestation }] = await Promise.all([
-        grants(),
-        journey(),
-      ]);
-      const { reason } = await readOneTimeRequest(world, requestUrl);
-      const sharing = await oneTimeState(world);
+      const { reviewOneTimeRead, readAttestation } = await journey();
+      const { reason, sharing } = await reviewOneTimeRead(world, requestUrl);
       const hasStatement = (await readAttestation(world)).credential !== undefined;
       return { hasStatement, sharing, ...(reason === undefined ? {} : { reason }) };
     },
@@ -211,7 +212,7 @@ export function KycConsent() {
           (await journey()).approveOneTimeRead(world, requestUrl, oneTimeGrant),
         );
       } else {
-        await run((world) => remove(world.fetchAs(world.holder), requestUrl));
+        await run(async (world) => (await journey()).declineOneTimeRead(world, requestUrl));
       }
       if (kind === "approve") takeBackDeclined([ONE_TIME_READ]);
       else rememberDeclined(ONE_TIME_READ);
@@ -232,6 +233,7 @@ export function KycConsent() {
     data.sharing !== "open" &&
     answered === undefined;
 
+  const auto = search.get("auto") === "1" && !refused && data?.sharing === "none";
   // Handed over by the tour (or presenting): the tour's cursor presses Approve, once, after the
   // visitor has had time to read what is being approved.
   useEffect(() => {
@@ -240,7 +242,8 @@ export function KycConsent() {
     const timer = setTimeout(() => {
       void waitForTarget("wallet-kyc-approve", { timeoutMs: 20_000 })
         .then(async (button) => {
-          if (!canceled && !wasDeclined(ONE_TIME_READ)) await new TourCursor().clickElement(button);
+          if (!canceled)
+            await new TourCursor().clickElement(button, document, () => !canceled && !declined());
         })
         .catch(() => undefined);
     }, READ_FIRST_MS);
@@ -301,7 +304,12 @@ export function KycConsent() {
             </p>
           ) : data.sharing === "open" && answered === undefined ? (
             <p className="notice success" role="status">
-              Already approved: {CARD.short} may read it once.
+              Already approved. {CARD.short} may read it once. Declining now also ends that unused
+              read.
+            </p>
+          ) : data.sharing === "ended" && answered === undefined ? (
+            <p className="notice" role="status">
+              The earlier permission ended. Only you can approve another read.
             </p>
           ) : null}
           {failure !== undefined ? <Problem error={failure} /> : null}
@@ -311,7 +319,7 @@ export function KycConsent() {
               <p>
                 {answered === "approved"
                   ? `${CARD.short} may read your statement once, within the hour. Your vault has a record of what you agreed.`
-                  : `Nothing was shared with ${CARD.short}.`}
+                  : `${CARD.short} cannot read your statement now.`}
                 {returnTo === undefined ? null : " Taking you back…"}
               </p>
             </div>

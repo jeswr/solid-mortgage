@@ -25,6 +25,8 @@ import {
 
 /** Pennant asks and Alex's wallet approves, as the page does by way of the wallet. */
 async function consent(world: World): Promise<void> {
+  if ((await oneTimeState(world, "10:21")) === "ended")
+    throw new Error("Alex needs to approve a new read in the wallet");
   // A request that a closed page left unanswered is answered, not sent a second time.
   const request = (await openRequest(world)) ?? (await applyWithVerifiedIdentity(world));
   await approveOneTimeRead(world, request, oneTimeGrantAs(world, "alex"));
@@ -66,11 +68,14 @@ export const STEPS: DemoSteps = {
       gives: [ONE_TIME_READ],
       day: DAY.apply,
       // Open: waiting for Pennant's read. Used: Pennant has read, and Alex allowed only that once.
-      done: async (world) => ["open", "used"].includes(await oneTimeState(world)),
+      done: async (world) => ["open", "used"].includes(await oneTimeState(world, "10:21")),
       run: consent,
     },
     "card-verify": {
       day: DAY.apply,
+      // Recovering a saved statement takes no new read. Losing the read itself takes a new yes.
+      needsAnswer: async (world) =>
+        !(await hasStatement(world)) && (await oneTimeState(world, "10:22")) === "used",
       // Pennant files its check, then asks to be told when Alder's list changes.
       done: async (world) =>
         (await readIdentityFile(world)).claims !== undefined &&

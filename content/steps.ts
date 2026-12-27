@@ -35,6 +35,8 @@ export interface DemoStep {
    * is then left to them.
    */
   readonly gives?: readonly string[];
+  /** An earlier answer was used or ended. Only an explicit replay may give it again. */
+  needsAnswer?(world: World): Promise<boolean>;
 }
 
 /** A demo's steps. Leave out a step to look at, and one that nothing later relies on. */
@@ -120,7 +122,7 @@ async function runInBrowser(table: DemoSteps, id: string, runtime: StepRuntime):
   // Getting the story ready belongs to no step, so its requests do not carry this one's name.
   const world = createBrowserWorld(options);
   await table.prepare(world.preparing?.(table.demo) ?? world);
-  await playStep(table, id, createBrowserWorld({ ...options, fetch: pressed }));
+  await playStep(table, id, createBrowserWorld({ ...options, fetch: pressed }), "guide");
 }
 
 /** Throws when the visitor said no to one of `codes`: nobody says yes for them. */
@@ -130,11 +132,18 @@ export function leaveDeclined(codes: readonly string[] = []): void {
 }
 
 /** Do step `id` in `world`, unless it has happened. What a journey test calls for each step. */
-export async function playStep(table: DemoSteps, id: string, world: World): Promise<void> {
+export async function playStep(
+  table: DemoSteps,
+  id: string,
+  world: World,
+  by: "visitor" | "guide" = "visitor",
+): Promise<void> {
   const step = table.steps[id];
   if (step === undefined) throw new Error(`${table.demo} has no way to do step ${id}`);
   if (await step.done?.(world)) return;
   leaveDeclined(step.gives);
+  if (by === "guide" && (await step.needsAnswer?.(world)))
+    throw new Error("the visitor needs to approve another request");
   await step.run(world);
 }
 

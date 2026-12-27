@@ -30,6 +30,7 @@ import { locked } from "../mortgage/grant-lock.js";
 import {
   type ApprovalResult,
   approveRequest,
+  endGrant,
   type GrantRecord,
   grantRecords,
   membersOf,
@@ -233,10 +234,34 @@ async function readPending(world: World): Promise<boolean> {
  */
 export type OneTimeState = "none" | "open" | "used" | "ended" | "unopened";
 
-export async function oneTimeState(world: World): Promise<OneTimeState> {
+export const oneTimeState = locked(async function oneTimeState(
+  world: World,
+  time: string = "00:00",
+): Promise<OneTimeState> {
   const record = await oneTimeRecord(world);
-  return record === undefined ? "none" : stateOf(world, record);
-}
+  if (record === undefined) return "none";
+  const state = await stateOf(world, record);
+  // A read already made stays a read. For an unused approval the wallet applies the
+  // deadline in the agreement, even when the clock jumped to a later step or day.
+  const end = record.agreement.permissions[0]?.end;
+  if (
+    (state === "open" || state === "unopened") &&
+    end &&
+    "until" in end &&
+    end.until <= at(world, time)
+  ) {
+    const due = { ...world, day: world.calendar.dayOf(end.until) };
+    await endGrant(
+      due,
+      record.code,
+      DPV.ConsentExpired,
+      "expired",
+      end.until.toISOString().slice(11, 16),
+    );
+    return "ended";
+  }
+  return state;
+});
 
 async function stateOf(world: World, record: GrantRecord): Promise<OneTimeState> {
   if (record.state === "expired") return (await wasUsed(world, record)) ? "used" : "ended";
