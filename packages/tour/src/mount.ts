@@ -325,6 +325,11 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       },
       params,
     );
+    // A paused tour has a Resume link in the header, hidden in a folded desktop dock.
+    // On the phone that same header stays visible above the collapsed sheet.
+    if (inside && params.free && opts.tour.pausable && tour.paused && lens.layout === "dock") {
+      lens.collapsed = false;
+    }
     lens.setSteps(
       steps.map((s) => ({
         id: s.id,

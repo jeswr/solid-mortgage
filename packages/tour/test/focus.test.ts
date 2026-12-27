@@ -56,7 +56,12 @@ async function keeper() {
   return { focusNext, stop, tour };
 }
 
-function mountTrail(app: "payroll" | "county", href: string, navigate = vi.fn()) {
+function mountTrail(
+  app: "payroll" | "county",
+  href: string,
+  navigate = vi.fn(),
+  store = memoryStore(),
+) {
   vi.stubGlobal("CSS", { escape: (name: string) => name });
   vi.stubGlobal("matchMedia", () => ({
     matches: true,
@@ -69,12 +74,44 @@ function mountTrail(app: "payroll" | "county", href: string, navigate = vi.fn())
     navigate,
     registry: REGISTRY,
     runtime: { onEvent: () => () => {} },
-    tour: { demo: "trail", steps: TRAIL_TOUR, sources: ["T-1"] },
-    store: memoryStore(),
+    tour: { demo: "trail", steps: TRAIL_TOUR, sources: ["T-1"], pausable: true },
+    store,
   });
 }
 
 describe("when a step is done", () => {
+  it.each([false, true])(
+    "shows a return link on a desktop bookmark only for a paused tour (%s)",
+    async (paused) => {
+      const store = memoryStore();
+      if (paused)
+        await store.save({
+          demo: "trail",
+          stepId: "permit",
+          done: ["certify"],
+          mode: "free",
+          paused,
+        });
+      const mounted = await mountTrail(
+        "county",
+        "https://trail.example/county/receipt",
+        vi.fn(),
+        store,
+      );
+      try {
+        expect(mounted.lens.mode).toBe("free");
+        expect(mounted.lens.layout).toBe("dock");
+        expect(mounted.lens.collapsed).toBe(!paused);
+        const link =
+          mounted.lens.shadowRoot?.querySelector<HTMLAnchorElement>('a[href*="step=permit"]');
+        if (paused) expect(link?.textContent).toBe("Resume tour");
+        else expect(link).toBeNull();
+      } finally {
+        mounted.unmount();
+      }
+    },
+  );
+
   it("waits for the destination page before offering its action", async () => {
     const navigate = vi.fn();
     const mounted = await mountTrail("payroll", "https://trail.example/payroll/", navigate);
