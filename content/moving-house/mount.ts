@@ -132,15 +132,8 @@ export function movingHouseTour(
       if (!runtime) return false;
       const actor = runtime.actingAs();
       if (id === "revoke-bank" && actor === "alex") {
-        const [{ STEPS }, { finishBankWithdrawal }] = await Promise.all([
-          import("./steps.js"),
-          import("./journey.js"),
-        ]);
-        const world = await movingHouseWorld(runtime, actor);
-        if (await STEPS.steps[id]?.done?.(world)) return true;
-        // The page closed after Alex withdrew the bank and before the address card followed. The
-        // button is gone by then, so the withdrawal is finished here.
-        return finishBankWithdrawal(world);
+        const { bankHasNoAccess } = await import("./journey.js");
+        return bankHasNoAccess(await movingHouseWorld(runtime, actor));
       }
       if ((app !== "county" && app !== "insurer") || app !== actor) return false;
       const [world, { fromVault, readCopy }] = await Promise.all([

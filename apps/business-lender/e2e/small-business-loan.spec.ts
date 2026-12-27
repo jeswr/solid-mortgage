@@ -164,6 +164,7 @@ test("looking at the quarterly page before the decision does not stop the decisi
   await playLoanUpTo(page, "decision");
   await page.getByRole("link", { name: "Quarterly conditions" }).click();
   await expect(page.getByText("There is no loan to test yet.")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('[data-tour="lender-loan-quarter"]')).toBeDisabled();
   await page.getByRole("link", { name: "Decision" }).click();
   await actStep(page, "decision");
   expect((await readAs(page, "northwind", "northwind/loans/brackenridge/decision")).status).toBe(

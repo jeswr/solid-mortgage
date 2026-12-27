@@ -375,7 +375,10 @@ export class TourEngine extends EventTarget {
         else void this.commit();
       }
     }
-    if (this.seen.step !== step.id) this.seen = { step: step.id, items: new Set() };
+    if (this.seen.step !== step.id) {
+      this.seen = { step: step.id, items: new Set() };
+      this.refusedStep = undefined;
+    }
     if (opts.replayed) {
       const tagged =
         entry.source === "pod" && entry.tour?.demo === this.demo && entry.tour.step === step.id;
@@ -388,8 +391,10 @@ export class TourEngine extends EventTarget {
         return false;
       }
     }
-    if (this.readRefused(step, entry) && this.refusedStep !== step.id) {
-      this.refusedStep = step.id;
+    // An answer to the same read: refused, or (access given back) allowed after all.
+    const refused = this.readRefused(step, entry);
+    if (refused !== undefined && refused !== (this.refusedStep === step.id)) {
+      this.refusedStep = refused ? step.id : undefined;
       this.announceChange();
     }
     this.watchAnswer(step, entry);
@@ -420,12 +425,15 @@ export class TourEngine extends EventTarget {
    * no to that organisation, or ended its access. The step has not happened, but nothing on its
    * page can make it happen, so it no longer holds the visitor there.
    */
-  private readRefused(step: TourStep, entry: LensEntry): boolean {
-    if (step.action || entry.source !== "pod" || entry.kind !== "denied") return false;
+  private readRefused(step: TourStep, entry: LensEntry): boolean | undefined {
+    if (step.action || entry.source !== "pod") return undefined;
+    if (entry.kind !== "denied" && entry.kind !== "read") return undefined;
     const asked: LensEntry = { ...entry, kind: "read", status: 200 };
     return step.expect.some(
       (pattern) => pattern.kind === "read" && matchesExpectation(asked, pattern),
-    );
+    )
+      ? entry.kind === "denied"
+      : undefined;
   }
 
   /** Note what `entry` brings of what the step expects. Is that now all of it? */

@@ -805,7 +805,7 @@ export function LoanCovenants() {
           label="Run the quarter's test"
           running={run.outcome.state === "running" && "Reading and testing…"}
           done={test === undefined ? undefined : `Tested ${dateOnly(test.checkedAt)}`}
-          disabled={outcome.state === "loading"}
+          disabled={outcome.state === "loading" || noLoan}
           onClick={() =>
             void run.run(async () => {
               const here = await world(DAY.quarter);

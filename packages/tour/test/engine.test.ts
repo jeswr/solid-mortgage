@@ -119,6 +119,10 @@ describe("TourEngine", () => {
     engine.ingest({ ...refused, id: 2, path: "/pods/alex/profile/address" });
     expect(engine.mustDo).toBe(false);
     expect(engine.isDone(first.id)).toBe(false);
+    // Given back from another tab: the page is saving again, so Next waits again.
+    engine.ingest({ ...write, id: 3, kind: "read", path: read.path, status: 200 });
+    expect(engine.mustDo).toBe(true);
+    engine.ingest({ ...refused, id: 4, path: "/pods/alex/profile/address" });
     await engine.next();
     expect(engine.current?.id).toBe("permit");
   });

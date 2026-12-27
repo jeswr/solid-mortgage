@@ -8,7 +8,8 @@ import { DAY, NEW_ADDRESS } from "../../moving-house/facts.js";
 import { addressUrl, HOLDERS, withdrawHolder } from "../../moving-house/grants.js";
 import { fromVault, readCopy } from "../../moving-house/holders.js";
 import {
-  finishBankWithdrawal,
+  approveWhoShouldKnow,
+  bankHasNoAccess,
   openAddress,
   productIsCurrent,
   saveNewAddress,
@@ -69,9 +70,19 @@ test("finishes a withdrawal that a reload cut off before the address card follow
   await openAddress(h.world());
   await playStep(STEPS, "change", h.world());
   await playStep(STEPS, "who", h.world());
-  expect(await finishBankWithdrawal(h.world())).toBe(false);
+  expect(await bankHasNoAccess(h.world())).toBe(false);
   await withdrawHolder(h.world(), "bank", "16:40");
   expect(await productIsCurrent(h.world())).toBe(false);
-  expect(await finishBankWithdrawal(h.world())).toBe(true);
+  expect(await bankHasNoAccess(h.world())).toBe(true);
   expect(await productIsCurrent(h.world())).toBe(true);
+}, 60_000);
+
+// With no access to withdraw there is no button either.
+test("the bank's step asks for nothing when Alex never gave the bank access", async () => {
+  h = await createHarness();
+  await openAddress(h.world());
+  await playStep(STEPS, "change", h.world());
+  expect(await bankHasNoAccess(h.world())).toBe(false);
+  await approveWhoShouldKnow(h.world(), ["county", "insurer"]);
+  expect(await bankHasNoAccess(h.world())).toBe(true);
 }, 60_000);

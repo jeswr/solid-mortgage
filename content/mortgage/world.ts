@@ -25,6 +25,8 @@ export interface World {
   readonly day: number;
   /** The shared demo day for a page resuming an action started in another tab. */
   currentDay?(): Promise<number>;
+  /** Set the shared demo day. */
+  setCurrentDay?(day: number): Promise<void>;
   /** A fetch that the pod host authenticates as `owner`'s WebID. */
   fetchAs(owner: PodOwner): typeof fetch;
   /** `owner`'s Ed25519 signing key (WebCrypto), created at first run and never shipped. */
