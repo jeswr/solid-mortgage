@@ -12,6 +12,7 @@ import {
   trackTourContext,
 } from "@mortgage/content/mortgage/browser";
 import { beatsBefore } from "@mortgage/content/mortgage/catch-up";
+import { decisionAt } from "@mortgage/content/mortgage/history";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
 import { mortgageProgress } from "@mortgage/content/mortgage/progress";
 import { refusalOf } from "@mortgage/content/mortgage/reads";
@@ -42,7 +43,7 @@ const runStep = stepRunner({ actsAs: ACTS_AS, note, podFetch, ready, setDay });
 export const resumeCommitment = runStep({ id: "title-commitment" });
 export const resumeSigning = runStep({ id: "closing-sign" });
 
-export type ClosingStage = "waiting" | "ready" | "closed";
+export type ClosingStage = "waiting" | "ready" | "blocked" | "closed";
 
 /** The demo only offers this joint action after Alex's acknowledgment. See the
  * same two milestones in the tour. Sextant never reads the private disclosure.
@@ -51,17 +52,37 @@ export function useClosingStage(): ClosingStage {
   const [stage, setStage] = useState<ClosingStage>("waiting");
   useEffect(() => {
     let progress = mortgageProgress();
+    let received = false;
+    let closed = false;
+    const off = new Set<string>();
     const stop = onEvent(
       (entry) => {
-        if (entry.source !== "pod" || entry.kind !== "write" || entry.pod !== "alex") return;
+        if (
+          closed ||
+          entry.source !== "pod" ||
+          entry.kind !== "write" ||
+          entry.pod !== "alex" ||
+          entry.status < 200 ||
+          entry.status >= 300
+        )
+          return;
+        for (const code of ["G4", "G6"] as const) {
+          const decision = decisionAt(entry.path, code);
+          if (decision === "active") off.delete(code);
+          else if (decision) off.add(code);
+        }
         if (entry.path === "/mortgage/juniper/closing-disclosure" && entry.status === 204)
-          setStage("ready");
-        if (progress(entry)?.["closing-sign"]) setStage("closed");
+          received = true;
+        closed = progress(entry)?.["closing-sign"] === true;
+        setStage(closed ? "closed" : !received ? "waiting" : off.size ? "blocked" : "ready");
       },
       { replay: true },
     );
     const reset = onReset(() => {
       progress = mortgageProgress();
+      received = false;
+      closed = false;
+      off.clear();
       setStage("waiting");
     });
     return () => {

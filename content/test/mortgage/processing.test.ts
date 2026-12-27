@@ -213,3 +213,66 @@ test("no unsigned transfer to the public register even on a stale county tab", a
   const { blocked } = await application();
   await blocked("record-with-county", /signing|settlement/i);
 }, 60_000);
+
+async function readyToSign() {
+  const file = await application();
+  for (const name of [
+    "pull-credit-and-run-aus",
+    "deliver-loan-estimate",
+    "intend-to-proceed",
+    "order-services",
+    "submit-appraisal",
+    "issue-title-commitment",
+    "bind-insurance",
+    "refresh-employment-and-clear",
+    "deliver-closing-disclosure",
+    "acknowledge-closing-disclosure",
+  ])
+    await file.run(name);
+  return file;
+}
+test.each(["G4", "G6"] as const)(
+  "no instructions, signatures or payment with %s withdrawn after disclosure",
+  async (code) => {
+    const { host, blocked } = await readyToSign();
+    await revokeGrant(host.world, code);
+    await blocked("sign-at-closing", /closing.*(permission|access)/i);
+    await blocked("record-with-county", /signing|settlement/i);
+  },
+  60_000,
+);
+
+test("a missing escrow statement for Alex blocks recording even if the lender filed its copy", async () => {
+  const { host, blocked, run } = await readyToSign();
+  const beat = JOURNEY.find((item) => item.name === "sign-at-closing");
+  if (!beat) throw new Error("sign-at-closing");
+  host.day = beat.day;
+  host.step = beat.step;
+  await expect(
+    playBeat(beat, {
+      ...host.world,
+      fetchAs: (owner) => {
+        const fetcher = host.world.fetchAs(owner);
+        return (input, init) => {
+          if (
+            init?.method === "PUT" &&
+            String(input).endsWith("/alex/mortgage/juniper/initial-escrow-statement")
+          )
+            throw new Error("reload");
+          return fetcher(input, init);
+        };
+      },
+    }),
+  ).rejects.toThrow("reload");
+  await blocked("record-with-county", /signing|settlement/i);
+  host.day = beat.day;
+  host.step = beat.step;
+  const before = host.events.length;
+  await playBeat(beat, host.world);
+  expect(
+    host.events
+      .slice(before)
+      .filter((event) => event.kind === "write" && event.path.endsWith("settlement-statement")),
+  ).toEqual([]);
+  await run("record-with-county");
+}, 60_000);

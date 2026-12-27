@@ -21,10 +21,9 @@ import {
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
 import { type DemoSteps, leaveDeclined, stillWaiting } from "../steps.js";
-import { ACL } from "./acl.js";
 import { SKIPPED_IN_CATCH_UP } from "./catch-up.js";
 import { DAY, LOAN } from "./facts.js";
-import { GRANTS, type GrantCode, grantRecords, membersOf, readAcl } from "./grants.js";
+import { type GrantCode, grantRecords, membersOf } from "./grants.js";
 import {
   agents,
   type Beat,
@@ -36,8 +35,9 @@ import {
   titleCommitmentPath,
 } from "./journey.js";
 import { findReply, handledUrl, readMessage, releaseClaim } from "./messages.js";
+import { rulesReady } from "./processing.js";
 import { DEMO, permissionsFor } from "./tour.js";
-import { at, podUrl, readDataset, statusOf, type World, webid } from "./world.js";
+import { at, podUrl, readDataset, statusOf, type World } from "./world.js";
 
 const has = async (world: World, owner: PodOwner, path: string): Promise<boolean> =>
   (await statusOf(world.fetchAs(owner), podUrl(world, owner, path))) === 200;
@@ -73,26 +73,7 @@ const stateOf = async (world: World, code: GrantCode) =>
 async function approved(world: World, code: "G5" | "G6"): Promise<boolean> {
   const state = await stateOf(world, code);
   if (state !== "active") return state === "expired";
-  const alex = world.fetchAs("alex");
-  for (const permission of GRANTS[code].permissions) {
-    const agent = webid(world, permission.to ?? GRANTS[code].to);
-    for (const path of permission.paths) {
-      const target = podUrl(world, "alex", path);
-      const url = `${target}.acl`;
-      if ((await statusOf(alex, url)) !== 200) return false;
-      const rules = await readAcl(alex, url);
-      if (
-        !rules.some(
-          (rule) =>
-            rule.agent.has(agent) &&
-            (path.endsWith("/") ? rule.default === target : rule.accessTo === target) &&
-            permission.modes.every((mode) => rule.mode.has(`${ACL}${mode}`)),
-        )
-      )
-        return false;
-    }
-  }
-  return true;
+  return rulesReady(world, code);
 }
 
 const ended = async (world: World, code: GrantCode): Promise<boolean> => {

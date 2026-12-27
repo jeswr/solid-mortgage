@@ -11,9 +11,11 @@ import {
   UnderwritingDecision,
 } from "@mortgage/data-model";
 import { earliestConsummationAfterClosingDisclosure, isoDate } from "@mortgage/demo-kit/calendar";
+import { ACL } from "./acl.js";
 import { LOAN } from "./facts.js";
+import { GRANTS, grantRecords, readAcl, termEnded } from "./grants.js";
 import { isOk, type LoadedResource, loadWrapped } from "./reads.js";
-import { podUrl, statusOf, type World } from "./world.js";
+import { PodRequestError, podUrl, statusOf, type World, webid } from "./world.js";
 
 /** This joint walkthrough needs the indicated delivery route to finish each action.
  * Losing a permission calls for follow-up, not a decision about the application. */
@@ -23,6 +25,50 @@ export const APPRAISAL_HOLD =
   "Appraisal on hold. Juniper needs another way to give Alex a copy. Contact the processor.";
 export const EMPLOYMENT_HOLD =
   "Employment check on hold. Confirm permission with Alex or arrange another way to verify employment.";
+
+export const CLOSING_HOLD =
+  "Closing is on hold. Check Juniper’s and Sextant’s access in Sharing before signing.";
+
+/** A reload can leave a receipt with some of its rules still missing. */
+export async function rulesReady(world: World, code: "G4" | "G5" | "G6"): Promise<boolean> {
+  const alex = world.fetchAs("alex");
+  for (const permission of GRANTS[code].permissions) {
+    const agent = webid(world, permission.to ?? GRANTS[code].to);
+    for (const path of permission.paths) {
+      const target = podUrl(world, "alex", path);
+      const url = `${target}.acl`;
+      const rules = await readAcl(alex, url).catch((error: unknown) => {
+        if (error instanceof PodRequestError && error.status === 404) return [];
+        throw error;
+      });
+      if (
+        !rules.some(
+          (rule) =>
+            rule.agent.has(agent) &&
+            (path.endsWith("/") ? rule.default === target : rule.accessTo === target) &&
+            permission.modes.every((mode) => rule.mode.has(`${ACL}${mode}`)),
+        )
+      )
+        return false;
+    }
+  }
+  return true;
+}
+
+/** The two parties need to deliver the signed documents and escrow statement
+ * before anyone can safely commit Alex to this closing. */
+export async function requireClosingAccess(world: World): Promise<void> {
+  const records = await grantRecords(world);
+  for (const code of ["G4", "G6"] as const) {
+    const record = records.find((grant) => grant.code === code);
+    if (
+      record?.state !== "active" ||
+      (await termEnded(world, record.agreement)) ||
+      !(await rulesReady(world, code))
+    )
+      throw new Error(CLOSING_HOLD);
+  }
+}
 
 /** Juniper checks its own file before releasing instructions, even on a stale tab. */
 export async function requireClosing(world: World): Promise<void> {
@@ -38,12 +84,17 @@ export async function requireClosing(world: World): Promise<void> {
   const scheduled = isoDate(cd.value.closingDate);
   if (world.calendar.date(world.day) !== scheduled || scheduled < earliest)
     throw new Error("Check the scheduled signing date and the Closing Disclosure waiting period.");
+  await requireClosingAccess(world);
 }
 
-/** Juniper files the initial escrow statement only after the signing and disbursement. */
+/** A filing at Juniper alone cannot release the documents to the county. */
 export async function requireSettlement(world: World): Promise<void> {
   const url = podUrl(world, "lender", `loans/${LOAN.loanNumber}/records/initial-escrow-statement`);
-  if ((await statusOf(world.fetchAs("lender"), url)) !== 200)
+  const copy = podUrl(world, "alex", "mortgage/juniper/initial-escrow-statement");
+  if (
+    (await statusOf(world.fetchAs("lender"), url)) !== 200 ||
+    (await statusOf(world.fetchAs("alex"), copy)) !== 200
+  )
     throw new Error(
       "Wait for signing and settlement before submitting the documents to the county.",
     );

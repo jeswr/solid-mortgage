@@ -30,7 +30,7 @@ import {
   permissionInits,
 } from "@mortgage/data-model";
 import { checkDecision } from "@mortgage/demo-kit/decision";
-import { wasDeclined } from "@mortgage/demo-kit/declined";
+import { onDeclineChange, wasDeclined } from "@mortgage/demo-kit/declined";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { NamedNodeAs, NamedNodeFrom, SetFrom, TermWrapper } from "@rdfjs/wrapper";
 import { AclResource, type Authorization } from "@solid/object";
@@ -882,6 +882,19 @@ export function whileSharing<T>(
   const check = checkDecision(codes);
   return withGrantLock(world, async (held) => {
     check();
+    // Cancel a write still waiting in the page's fetch queue. If the pod
+    // already received it, the reconciliation below also removes any access.
+    const pending = new AbortController();
+    const unwatch =
+      typeof window === "undefined"
+        ? undefined
+        : onDeclineChange(() => {
+            try {
+              check();
+            } catch (error) {
+              pending.abort(error);
+            }
+          });
     const guarded: CheckedWorld = {
       ...held,
       [CHECKED]: codes,
@@ -889,8 +902,13 @@ export function whileSharing<T>(
         const fetcher = held.fetchAs(owner);
         return (input, init) => {
           const method = init?.method ?? (input instanceof Request ? input.method : "GET");
-          if (method !== "GET" && method !== "HEAD") check();
-          return fetcher(input, init);
+          if (method === "GET" || method === "HEAD") return fetcher(input, init);
+          check();
+          const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+          return fetcher(input, {
+            ...init,
+            signal: signal ? AbortSignal.any([signal, pending.signal]) : pending.signal,
+          });
         };
       },
     };
@@ -899,6 +917,7 @@ export function whileSharing<T>(
       check();
       return result;
     } finally {
+      unwatch?.();
       const declined = codes.filter(wasDeclined);
       if (declined.length) await stopSharing(held, declined);
     }

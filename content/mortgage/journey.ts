@@ -110,6 +110,7 @@ import {
   EMPLOYMENT_HOLD,
   ORDER_HOLD,
   requireClosing,
+  requireClosingAccess,
   requireProcessing,
   requireSettlement,
 } from "./processing.js";
@@ -1267,7 +1268,7 @@ export const acknowledgeClosingDisclosure = async (world: World): Promise<void> 
 };
 
 /** Step 18. The settlement agent runs the signing and puts Alex's copies in the pod. */
-export const signAtClosing = async (world: World): Promise<void> => {
+export const signAtClosing = sharing(["G4", "G6"], async (world) => {
   await requireClosing(world);
   const title = world.fetchAs("title");
   await shareInOwnPod(world, "lender", `loans/${LOAN.loanNumber}/decision`, ["title"]);
@@ -1300,7 +1301,7 @@ export const signAtClosing = async (world: World): Promise<void> => {
     },
   ];
   for (const document of signed) {
-    await putResource(
+    await createResource(
       title,
       buildDeliveredDocument({
         creator: webid(world, "title"),
@@ -1314,35 +1315,42 @@ export const signAtClosing = async (world: World): Promise<void> => {
       }),
     );
   }
-  await putResource(
-    title,
-    buildSettlementStatement({
-      borrower: webid(world, "alex"),
-      cashToCloseUsd: LOAN.cashToCloseUsd,
-      closingDate: dateOf(world, world.day),
-      creator: webid(world, "title"),
-      disbursementDate: dateOf(world, world.day),
-      fileNumber: TITLE_FILE.commitmentNumber,
-      iri: alexUrl(world, `${closing}settlement-statement`),
-      issued: at(world, "15:00"),
-      lineItems: [
-        { amountUsd: LOAN.purchasePriceUsd, name: "Contract sales price" },
-        { amountUsd: LOAN.closingCostsUsd, name: "Closing costs" },
-        { amountUsd: -LOAN.principalUsd, name: "Loan amount" },
-        { amountUsd: -LOAN.earnestMoneyDepositUsd, name: "Earnest money deposit" },
-      ],
-      loanNumber: LOAN.loanNumber,
-      name: "Settlement statement",
-      principalUsd: LOAN.principalUsd,
-      propertyAddress: PROPERTY.address,
-      purchasePriceUsd: LOAN.purchasePriceUsd,
-    }),
-  );
-  world.note({
-    kind: "no-solid",
-    org: "title",
-    text: "Juniper wires the loan funds to Sextant. Sextant pays the seller’s mortgage and fees, then sends the rest to the seller. These transfers happen outside the data vault.",
-  });
+  // Settlement is the bank's payment signal. Recheck immediately before it,
+  // and never issue a second one when resuming the escrow delivery.
+  await requireClosingAccess(world);
+  const settlement = alexUrl(world, `${closing}settlement-statement`);
+  if (
+    (await statusOf(world.fetchAs("alex"), settlement)) !== 200 &&
+    (await createResource(
+      title,
+      buildSettlementStatement({
+        borrower: webid(world, "alex"),
+        cashToCloseUsd: LOAN.cashToCloseUsd,
+        closingDate: dateOf(world, world.day),
+        creator: webid(world, "title"),
+        disbursementDate: dateOf(world, world.day),
+        fileNumber: TITLE_FILE.commitmentNumber,
+        iri: settlement,
+        issued: at(world, "15:00"),
+        lineItems: [
+          { amountUsd: LOAN.purchasePriceUsd, name: "Contract sales price" },
+          { amountUsd: LOAN.closingCostsUsd, name: "Closing costs" },
+          { amountUsd: -LOAN.principalUsd, name: "Loan amount" },
+          { amountUsd: -LOAN.earnestMoneyDepositUsd, name: "Earnest money deposit" },
+        ],
+        loanNumber: LOAN.loanNumber,
+        name: "Settlement statement",
+        principalUsd: LOAN.principalUsd,
+        propertyAddress: PROPERTY.address,
+        purchasePriceUsd: LOAN.purchasePriceUsd,
+      }),
+    ))
+  )
+    world.note({
+      kind: "no-solid",
+      org: "title",
+      text: "Juniper wires the loan funds to Sextant. Sextant pays the seller’s mortgage and fees, then sends the rest to the seller. These transfers happen outside the data vault.",
+    });
   const confirmation = await deliver(world, {
     from: "title",
     inReplyTo: instructions,
@@ -1371,7 +1379,7 @@ export const signAtClosing = async (world: World): Promise<void> => {
   );
   // Closing has happened, so Ledgerly's permission to re-issue ends.
   await agents.walletApplyExpiries(world);
-};
+});
 
 /** Step 19. The settlement agent records the instruments; the receipt links the public record. */
 export const recordWithCounty = async (world: World): Promise<void> => {

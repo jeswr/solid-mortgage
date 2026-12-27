@@ -9,6 +9,7 @@ import {
   SETTLEMENT_LEDGER,
   TITLE_FILE,
 } from "@mortgage/content/mortgage/facts";
+import { CLOSING_HOLD } from "@mortgage/content/mortgage/processing";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useState } from "react";
 import { Link } from "wouter";
@@ -348,9 +349,17 @@ export function ClosingRoom({ file }: { file: FileState }) {
           Wait for Juniper to clear the loan and Alex to confirm receipt of the Closing Disclosure.
         </p>
       )}
-      {file.instructions && !file.closed && action.outcome.state !== "running" && (
-        <p>Juniper sent instructions. Continue the signing to finish settlement.</p>
+      {file.accessOnHold && (
+        <p id="signing-hold">
+          {CLOSING_HOLD} <a href={appUrl("wallet", "/sharing")}>Open Sharing</a>
+        </p>
       )}
+      {file.instructions &&
+        !file.closed &&
+        !file.accessOnHold &&
+        action.outcome.state !== "running" && (
+          <p>Juniper sent instructions. Continue the signing to finish settlement.</p>
+        )}
       <section className="actions signing" aria-labelledby="signing-title">
         <h2 id="signing-title">Review before signing</h2>
         <dl id="signing-terms">
@@ -376,10 +385,16 @@ export function ClosingRoom({ file }: { file: FileState }) {
           className="seal-button"
           data-tour="title-sign"
           aria-describedby={
-            file.waiting ? "signing-terms cancellation signing-hold" : "signing-terms cancellation"
+            file.waiting || file.accessOnHold
+              ? "signing-terms cancellation signing-hold"
+              : "signing-terms cancellation"
           }
           disabled={
-            file.waiting || !canSign(flags) || catchingUp || action.outcome.state === "running"
+            file.waiting ||
+            file.accessOnHold ||
+            !canSign(flags) ||
+            catchingUp ||
+            action.outcome.state === "running"
           }
           onClick={() =>
             action.run(async () => {

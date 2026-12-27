@@ -11,6 +11,7 @@ import {
   readAs,
 } from "../../../test-support/e2e.ts";
 import { interruptWrite } from "../../../test-support/interrupt-write.ts";
+import { pauseMortgageWrite } from "../../../test-support/mortgage-write.ts";
 import { usd } from "../src/view.ts";
 
 const FILE = "files/STE-2026-0417";
@@ -225,4 +226,66 @@ test("closing after Ledgerly was withdrawn completes the guide and the four sign
   await expect(sign).toBeDisabled();
   await expect(page.getByText("Signed (simulated)", { exact: true })).toHaveCount(4);
   await expect(page.getByText("Awaiting signature")).toHaveCount(0);
+});
+
+test("ending Juniper access puts a live closing room on hold without signing or paying", async ({
+  page,
+  context,
+}) => {
+  await open(page, `./${FILE}/closing`);
+  await catchUp(page);
+  const sign = page.locator('[data-tour="title-sign"]');
+  await expect(sign).toBeEnabled();
+  const wallet = await context.newPage();
+  await wallet.goto(appUrl("wallet", "sharing", { tour: "off" }));
+  const grant = wallet.locator("article.grant:has(#grant-G4)");
+  await grant.getByRole("button", { name: "Revoke", exact: true }).click();
+  await expect(grant).toContainText("Withdrawn");
+  await expect(sign).toBeDisabled();
+  await expect(sign).toHaveAccessibleDescription(/closing.*(access|permission)/i);
+  await page.reload();
+  await expect(sign).toBeDisabled();
+  for (const path of [
+    "closing/signed/promissory-note",
+    "closing/settlement-statement",
+    "juniper/initial-escrow-statement",
+  ])
+    expect((await readAs(page, "alex", `alex/mortgage/${path}`)).status).toBe(404);
+  await grant.getByRole("button", { name: "Review sharing again" }).click();
+  await wallet.getByRole("button", { name: "Yes, share again" }).click();
+  await expect(sign).toBeEnabled();
+  await sign.click();
+  await expect(sign).toHaveText("Signed");
+  expect((await readAs(page, "alex", "alex/mortgage/closing/settlement-statement")).status).toBe(
+    200,
+  );
+});
+
+test("a withdrawal during signing stops the pending settlement before any wire", async ({
+  page,
+  context,
+}) => {
+  await open(page, `./${FILE}/closing`);
+  await catchUp(page);
+  const wallet = await context.newPage();
+  await wallet.goto(appUrl("wallet", "sharing", { tour: "off" }));
+  const grant = wallet.locator("article.grant:has(#grant-G4)");
+  const revoke = grant.getByRole("button", { name: "Revoke", exact: true });
+  await expect(revoke).toBeEnabled();
+  const pending = await pauseMortgageWrite(
+    page,
+    "/pods/alex/mortgage/closing/settlement-statement",
+  );
+  await page.locator('[data-tour="title-sign"]').click();
+  await pending.paused();
+  await revoke.click();
+  await pending.resume();
+  await expect(grant).toContainText("Withdrawn");
+  await expect(page.locator('[data-tour="title-sign"]')).not.toHaveText("Signing…");
+  expect((await readAs(page, "alex", "alex/mortgage/closing/settlement-statement")).status).toBe(
+    404,
+  );
+  expect(
+    (await readAs(page, "lender", "lender/loans/JHL-1001/records/initial-escrow-statement")).status,
+  ).toBe(404);
 });

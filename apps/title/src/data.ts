@@ -102,6 +102,7 @@ export interface FileState {
   /** Instructions can arrive before the signing and settlement are complete. */
   readonly instructions: boolean;
   readonly waiting: boolean;
+  readonly accessOnHold: boolean;
   readonly closed: boolean;
   /** The county confirmed recording. */
   readonly recorded: boolean;
@@ -169,6 +170,7 @@ export async function readFile(stage: ClosingStage = "waiting"): Promise<FileSta
     orderData === undefined ? undefined : new ServiceOrder(orderUrl, orderData, DataFactory);
   const has = (kind: string) => messages.some((message) => message.kind === kind);
   return {
+    accessOnHold: stage === "blocked",
     closed: stage === "closed",
     closingDate: createDemoCalendar(await startDemo()).date(DAY.closing),
     commitment,
