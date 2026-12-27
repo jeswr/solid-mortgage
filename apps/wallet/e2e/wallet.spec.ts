@@ -1372,3 +1372,79 @@ test("reopening Juniper's permission reopens the guide until a new withdrawal", 
     ),
   ).toHaveLength(2);
 });
+
+for (const [step, code, org, back, setup, paths] of [
+  [
+    "apply-consent",
+    "g4",
+    "lender",
+    "/application",
+    ISSUED,
+    ["consents/g4-credit-report-authorisation"],
+  ],
+  [
+    "servicer-connect",
+    "g8",
+    "servicer",
+    "/connect",
+    UP_TO_SERVICING,
+    ["mortgage/servicing/transfer-notice", "mortgage/servicing/escrow-statement"],
+  ],
+] as const) {
+  test(`a reload on the ${org} approval keeps the guided delivery and Next`, async ({
+    context,
+    page,
+  }) => {
+    const harness = await openHarness(context);
+    await harness.beats(setup);
+    await page.goto(`requests?tour=mortgage&step=${step}`);
+    const approve = page.locator(`[data-tour="wallet-approve-${code}"]`);
+    await expect(approve).toBeEnabled();
+    await page.reload();
+    await expect(approve).toBeEnabled();
+    await expect(page.locator("article.consent").first()).toContainText(
+      "read, add and replace documents in",
+    );
+    await approve.click();
+    await expect(page).toHaveURL((url) => url.pathname === appUrl(org, back), { timeout: 10000 });
+    for (const path of paths)
+      await expect.poll(() => harness.status("alex", "alex", path), { timeout: 20000 }).toBe(200);
+    await expect(page.locator("solid-lens").getByRole("button", { name: /^Next/ })).toBeEnabled({
+      timeout: 15000,
+    });
+    expect(
+      (await harness.members("alex", "alex", "consents/")).filter((path) =>
+        path.startsWith(`consents/${code}-given`),
+      ),
+    ).toHaveLength(1);
+  });
+}
+
+test("a reload during approval offers to finish the original sharing and delivery", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await harness.beats(ISSUED);
+  await page.goto("requests?tour=mortgage&step=apply-consent");
+  const approve = page.locator('[data-tour="wallet-approve-g4"]');
+  await expect(approve).toBeEnabled();
+  const saving = await pauseMortgageWrite(page, "/pods/alex/mortgage/juniper/.acl");
+  await approve.click();
+  await saving.paused();
+  await page.reload();
+  expect(await harness.status("alex", "alex", "consents/g4-given")).toBe(200);
+  expect(await harness.status("alex", "alex", "consents/g4-credit-report-authorisation")).toBe(404);
+  const finish = page.getByRole("button", { name: "Finish sharing" });
+  await expect(finish).toBeEnabled({ timeout: 6000 });
+  await finish.click();
+  await expect(page).toHaveURL((url) => url.pathname === appUrl("lender", "/application"));
+  await expect
+    .poll(() => harness.status("bureau", "alex", "consents/g4-credit-report-authorisation"))
+    .toBe(200);
+  expect(
+    (await harness.members("alex", "alex", "consents/")).filter((path) =>
+      path.startsWith("consents/g4-given"),
+    ),
+  ).toHaveLength(1);
+});

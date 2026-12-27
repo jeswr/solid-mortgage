@@ -107,7 +107,7 @@ export function verbOf(modes: readonly ModeName[], container: boolean): string {
   const read = modes.includes("Read");
   const write = modes.includes("Write");
   const append = modes.includes("Append");
-  if (read && write) return container ? "read and add documents to" : "read and replace";
+  if (read && write) return container ? "read, add and replace documents in" : "read and replace";
   if (read) return "read";
   if (write) return container ? "add and replace documents in" : "write";
   if (append) return container ? "add new documents to" : "add to";

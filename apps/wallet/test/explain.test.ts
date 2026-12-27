@@ -200,3 +200,15 @@ describe("slugOfReturnUrl", () => {
     expect(slugOfReturnUrl("https://lender-b.demo.test/received", here)).toBe("lender-b");
   });
 });
+
+it.each([
+  ["lender", "juniper"],
+  ["servicer", "servicing"],
+])("describes replacement rights for %s before approval", (owner, folder) => {
+  const words = explainPermissions(
+    [{ assignee: id(owner), modes: ["Read", "Write"], targets: [`${ROOT}mortgage/${folder}/`] }],
+    id(owner),
+    ROOT,
+  );
+  expect(words[0]?.text).toMatch(/read, add and replace documents in/);
+});

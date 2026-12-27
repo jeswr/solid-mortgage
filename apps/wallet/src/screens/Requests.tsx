@@ -89,6 +89,7 @@ interface Handoff {
   readonly startLabel: string;
   /** Where the other app finishes the step once the grant is in force. */
   readonly back: string;
+  readonly deliveries: readonly string[];
   readonly ask: (world: World) => Promise<string>;
   /** In the holder's vault once the journey has come this far: before it, nobody would ask. */
   readonly after: string;
@@ -101,6 +102,7 @@ const HANDOFFS: Readonly<Record<string, Handoff>> = {
     after: "credentials/employment-income",
     back: "/application",
     code: "G4",
+    deliveries: ["consents/g4-credit-report-authorisation"],
     org: "lender",
     start: "/",
     startLabel: "Start screen",
@@ -111,6 +113,7 @@ const HANDOFFS: Readonly<Record<string, Handoff>> = {
     after: "mortgage/juniper/sale-notice",
     back: "/connect",
     code: "G8",
+    deliveries: ["mortgage/servicing/transfer-notice", "mortgage/servicing/escrow-statement"],
     org: "servicer",
     start: "/connect",
     startLabel: "Connect screen",
@@ -120,7 +123,6 @@ const HANDOFFS: Readonly<Record<string, Handoff>> = {
 /** A request the wallet had another organisation send (the hand-off stand-in). */
 interface Asked {
   readonly url: string;
-  readonly back: string;
   /** The inbox as it was when the request was sent: until it is read again, it is not there yet. */
   readonly before?: readonly RequestItem[];
   /** Pressed by the tour's cursor: carry on to Approve once the request is on screen. */
@@ -156,7 +158,7 @@ function HandoffCard({
     setError(undefined);
     try {
       const url = await run((world) => handoff.ask(world));
-      onAsked({ back: appUrl(handoff.org, handoff.back), byTour, url });
+      onAsked({ byTour, url });
     } catch (caught) {
       setError(caught);
     } finally {
@@ -273,7 +275,12 @@ export function ConsentCard({
           const latest = reconsider
             ? await readWithdrawal(world, item.url)
             : await readRequest(world, item.url);
-          if (!latest || latest.request.grantCode !== code || (!reconsider && latest.answered))
+          if (
+            !latest ||
+            latest.request.grantCode !== code ||
+            (!reconsider &&
+              (item.incomplete ? !latest.active || wasDeclined(code) : latest.answered))
+          )
             throw new Error("This permission is no longer available. Check Sharing.");
           stillCurrent();
           const wasOff = wasDeclined(code);
@@ -375,12 +382,15 @@ export function ConsentCard({
         you give.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
-      {item.answered && !reconsider ? (
+      {item.answered && !item.incomplete && !reconsider ? (
         <p className="answered">
           <Icon name="check" /> Already answered. See <Link href="/sharing">Sharing</Link>.
         </p>
       ) : (
         <div className="actions answer">
+          {item.incomplete ? (
+            <p>Your approval is on file. Finish sharing to complete this step.</p>
+          ) : null}
           {creditCheck || servicing ? (
             <p className="decision-note" id={`${headingId}-decision`}>
               {creditCheck ? (
@@ -427,7 +437,9 @@ export function ConsentCard({
                   ? "Approving…"
                   : reconsider
                     ? "Yes, share again"
-                    : "Approve"}
+                    : item.incomplete
+                      ? "Finish sharing"
+                      : "Approve"}
             </button>
           )}
         </div>
@@ -441,16 +453,20 @@ export function Requests() {
   const search = new URLSearchParams(useSearch());
   const [asked, setAsked] = useState<Asked>();
   const focus = search.get("request") ?? asked?.url ?? null;
-  const requests = usePodData(readRequests);
+  const step = useTourStep();
+  const explicit = search.get("return");
+  const returnTo = safeReturnUrl(explicit, window.location, isAppSlug);
+  // On reload the sender's request is still in the inbox, but Asked is gone.
+  // Recover only the matching handoff. An explicit return always goes through safeReturnUrl.
+  const handoff = step === undefined ? undefined : HANDOFFS[step];
+  const destination = (next: Outcome) =>
+    explicit === null && next.kind === "approved" && next.code === handoff?.code
+      ? appUrl(handoff.org, handoff.back)
+      : returnTo;
+  const requests = usePodData((world) => readRequests(world, handoff), [step]);
   const inbox = useRef(requests.data);
   inbox.current = requests.data;
   const [outcome, setOutcome] = useState<Outcome | undefined>();
-  const returnTo = safeReturnUrl(
-    search.get("return") ?? asked?.back ?? null,
-    window.location,
-    isAppSlug,
-  );
-  const step = useTourStep();
 
   const onOutcome = (next: Outcome) => {
     setOutcome(next);
@@ -463,7 +479,8 @@ export function Requests() {
       }
     } else if (!isGrantCode(next.code)) takeBackDeclined([next.code]);
     // Back to the organisation that asked: only to an app of this site (safeReturnUrl).
-    if (returnTo !== undefined) window.location.assign(returnTo);
+    const back = destination(next);
+    if (back !== undefined) window.location.assign(back);
   };
 
   const items = requests.data ?? [];
@@ -481,17 +498,17 @@ export function Requests() {
     continued.current = true;
     void continueTour().catch(() => undefined);
   }, [arrived, asked]);
-  const waiting = items.filter((item) => !item.answered && item !== focused);
-  const answered = items.filter((item) => item.answered && item !== focused);
+  const needsAction = (item: RequestItem) => !item.answered || item.incomplete;
+  const waiting = items.filter((item) => needsAction(item) && item !== focused);
+  const answered = items.filter((item) => !needsAction(item) && item !== focused);
   // The tour target goes on the newest unanswered request of each code, and only one of each.
   const targeted = new Map<string, string>();
   for (const item of [...(focused === undefined ? [] : [focused]), ...waiting]) {
     const code = item.request.grantCode;
-    if (!item.answered && TOUR_TARGETS[code] !== undefined && !targeted.has(code)) {
+    if (needsAction(item) && TOUR_TARGETS[code] !== undefined && !targeted.has(code)) {
       targeted.set(code, item.url);
     }
   }
-  const handoff = step === undefined ? undefined : HANDOFFS[step];
   // Only while that grant's request has neither arrived nor been answered.
   const awaiting =
     handoff !== undefined &&
@@ -516,7 +533,7 @@ export function Requests() {
               : isGrantCode(outcome.code)
                 ? `Sharing is off for ${outcome.who}. This does not undo any earlier deliveries.`
                 : `Nothing was shared with ${outcome.who}, and its request is gone from your inbox.`}
-            {returnTo === undefined ? null : " Taking you back…"}
+            {destination(outcome) === undefined ? null : " Taking you back…"}
           </p>
         </div>
       ) : null}

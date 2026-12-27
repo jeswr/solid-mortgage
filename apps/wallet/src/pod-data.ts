@@ -331,16 +331,20 @@ export interface RequestItem {
   readonly request: AccessRequest;
   /** Answered: an agreement in `policies/` names this request as its source. */
   readonly answered: boolean;
+  readonly active: boolean;
+  /** The approval was filed, but the requesting app still has work to finish. */
+  readonly incomplete?: boolean;
 }
 
 /** The access requests in Alex's inbox, newest first, each marked answered or not. */
-export async function readRequests(world: World): Promise<RequestItem[]> {
+export async function readRequests(
+  world: World,
+  handoff?: { readonly code: string; readonly deliveries: readonly string[] },
+): Promise<RequestItem[]> {
   if (!isMortgageHolder(world)) return [];
   const alex = fetcher(world);
   const records = await grantRecords(world);
-  const answered = new Set(
-    records.map((record) => record.agreement.sourceIri).filter((iri) => iri !== undefined),
-  );
+  const answers = new Map(records.map((record) => [record.agreement.sourceIri, record]));
   const items: RequestItem[] = [];
   for (const url of await membersOf(alex, holderUrl(world, "inbox/"))) {
     if (url.endsWith("/")) continue;
@@ -355,7 +359,18 @@ export async function readRequests(world: World): Promise<RequestItem[]> {
     } catch {
       continue;
     }
-    items.push({ answered: answered.has(url), request, url });
+    const answer = answers.get(url);
+    const active = answer?.state === "active" && answer.code === request.grantCode;
+    let incomplete = false;
+    if (active && handoff?.code === request.grantCode) {
+      for (const path of handoff.deliveries) {
+        if ((await alex(holderUrl(world, path), { method: "HEAD" })).status === 404) {
+          incomplete = true;
+          break;
+        }
+      }
+    }
+    items.push({ active, answered: answer !== undefined, incomplete, request, url });
   }
   return items.sort((a, b) => safeTime(b.request) - safeTime(a.request));
 }
