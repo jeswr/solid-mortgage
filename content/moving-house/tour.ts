@@ -81,7 +81,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Save address", target: "wallet-mh-save-address" },
     app: "wallet",
-    body: "The unit came from Alex's old apartment. Clear it now or leave it to see how Alex can correct it later. Press Save address to have Cairn check the street against the deed receipt.",
+    body: "Press Save address: you can clear the old apartment's unit number before saving or leave it to correct later. Cairn checks the street against Alex's deed receipt.",
     chapter: "1 One address",
     clock: { day: DAY.moved },
     done: { event: write("alex", "/profile/address", "alex") },
@@ -143,7 +143,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Update license", target: "state-update-licence" },
     app: "state",
-    body: "Press Update license to replace Alex's old license with a newly signed one. If Alex left a unit on the address, the state flags it for review. A deed may not list every unit.",
+    body: "Press Update license: the state signs a new license and withdraws the old one. If Alex left a unit on the address, the state flags it for review. A deed may not list every unit.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
     done: { event: write("alex", "/identity/driver-licence", "state") },
@@ -263,7 +263,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Save correction", target: "wallet-mh-correct-unit" },
     app: "wallet",
-    body: "A week later Alex removes the extra unit number. Press Save correction so each organization with access can update its file. Alder Bank asks again, and the vault refuses.",
+    body: "Press Save correction: a week later Alex removes the extra unit number. Each organization with access reads the address again and updates its file. Alder Bank asks too, and the vault refuses.",
     chapter: "4 Taking one away",
     clock: { day: DAY.correction },
     done: {

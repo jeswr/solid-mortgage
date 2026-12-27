@@ -88,7 +88,7 @@ const END: TourEnd = tourEnd(
   "moving-house",
   "wallet",
   "One change of address, and no forms to key in",
-  "Each organization Alex chose read the same address record and keeps its own copy. Alex withdrew Alder Bank's access. The bank can keep its copy, but it can no longer read Alex's address in the vault.",
+  "Each organization Alex chose read the same address from the vault. Alex withdrew Alder Bank's access. The bank can keep its copy, but the vault now refuses its requests for the address.",
 );
 
 /** The original save already matched the house. There is no second change for readers to fetch. */
