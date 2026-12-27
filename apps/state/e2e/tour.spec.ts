@@ -379,6 +379,24 @@ test("approval is finished once the bank, payroll and servicer have the new addr
     expect.soft((await readAs(page, owner, path)).body).toContain("Larch Lane");
 });
 
+test("ending the county's access before its step does not hold the visitor there", async ({
+  page,
+}) => {
+  await startTour(page);
+  await gotoStep(page, "change", "/wallet/moving/address");
+  await act(page, "change");
+  await gotoStep(page, "who", "/wallet/moving/who");
+  await act(page, "who");
+  await page.goto("/wallet/moving/sharing?tour=off");
+  await page.getByRole("button", { name: /^Withdraw .*Marlow County/ }).click();
+  await expect(page.getByRole("button", { name: /^Share again with .*Marlow/ })).toBeVisible();
+  await page.goto("/county/moving/treasurer?tour=moving-house&step=treasurer");
+  await onStep(page, "treasurer");
+  const guide = page.locator("solid-lens");
+  await guide.getByRole("button", { name: /^(Next|Skip)/ }).click();
+  await onStep(page, "insurer");
+});
+
 test("Next waits for the treasurer and the insurer to finish saving the new address", async ({
   page,
 }) => {

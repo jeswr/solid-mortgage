@@ -139,6 +139,8 @@ export class TourEngine extends EventTarget {
   private flight: { done: Promise<TourStep | undefined>; run: { stopped: boolean } } | undefined;
   /** What the current step expects, by index, that has arrived on this page. */
   private seen: { step: string; items: Set<number> } = { step: "", items: new Set() };
+  /** The step whose own read the vault refused: what it waits for cannot arrive. */
+  private refusedStep: string | undefined;
   private settle: { step: string; timer: ReturnType<typeof setTimeout> } | undefined;
   private clickListener: ((ev: Event) => void) | undefined;
 
@@ -386,6 +388,10 @@ export class TourEngine extends EventTarget {
         return false;
       }
     }
+    if (this.readRefused(step, entry) && this.refusedStep !== step.id) {
+      this.refusedStep = step.id;
+      this.announceChange();
+    }
     this.watchAnswer(step, entry);
     const complete = this.countExpected(step, entry);
     if (
@@ -407,6 +413,19 @@ export class TourEngine extends EventTarget {
     }
     void this.markDone(step.id);
     return true;
+  }
+
+  /**
+   * Did the vault refuse a read that this step's page makes by itself? The visitor may have said
+   * no to that organisation, or ended its access. The step has not happened, but nothing on its
+   * page can make it happen, so it no longer holds the visitor there.
+   */
+  private readRefused(step: TourStep, entry: LensEntry): boolean {
+    if (step.action || entry.source !== "pod" || entry.kind !== "denied") return false;
+    const asked: LensEntry = { ...entry, kind: "read", status: 200 };
+    return step.expect.some(
+      (pattern) => pattern.kind === "read" && matchesExpectation(asked, pattern),
+    );
   }
 
   /** Note what `entry` brings of what the step expects. Is that now all of it? */
@@ -612,7 +631,7 @@ export class TourEngine extends EventTarget {
    */
   get mustDo(): boolean {
     const step = this.current;
-    if (!step || this.isDone(step.id)) return false;
+    if (!step || this.isDone(step.id) || this.refusedStep === step.id) return false;
     return (
       this.waitFor.includes(step.id) ||
       (step.action !== undefined && this.path !== this.steps && this.runStep?.(step) !== undefined)

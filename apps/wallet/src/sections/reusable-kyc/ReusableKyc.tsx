@@ -212,10 +212,11 @@ export function KycConsent() {
           (await journey()).approveOneTimeRead(world, requestUrl, oneTimeGrant),
         );
       } else {
+        // Remembered first: a page closed while the vault works must not lose Alex's no.
+        rememberDeclined(ONE_TIME_READ);
         await run(async (world) => (await journey()).declineOneTimeRead(world, requestUrl));
       }
       if (kind === "approve") takeBackDeclined([ONE_TIME_READ]);
-      else rememberDeclined(ONE_TIME_READ);
       const said = kind === "approve" ? "approved" : "declined";
       setAnswered(said);
       if (returnTo !== undefined) window.location.assign(answeredUrl(returnTo, said));

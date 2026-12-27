@@ -180,6 +180,14 @@ export function revokeBank(world: World): Promise<string[]> {
   return withdrawAddressGrant(world, "bank");
 }
 
+/** Bring the address card up to date after a withdrawal that was cut off. Was there one? */
+export async function finishBankWithdrawal(world: World): Promise<boolean> {
+  const bank = (await holderGrants(world)).find(({ code }) => code === codeOf("bank"));
+  if (bank?.state !== "revoked") return false;
+  await revokeBank(world);
+  return true;
+}
+
 /** Step 9. A week later Alex corrects the unit: 14 Larch Lane has none. */
 export async function correctUnit(world: World): Promise<string> {
   const current = await currentAddress(world);
