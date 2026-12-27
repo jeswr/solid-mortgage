@@ -65,3 +65,28 @@ test("the servicing page at phone width", async ({ page }) => {
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
 });
+
+test("a fresh application cannot promise a quote or share missing records", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "./apply?tour=off");
+  const main = page.getByRole("main");
+  await expect(page.getByTestId("fintech-access")).toContainText("Not shared");
+  await expect(main).toContainText("No quote yet");
+  expect.soft(await main.innerText()).not.toMatch(/Your quote|Pre-qualified|\$2,000/i);
+  await main.getByRole("button", { name: "Decline" }).click();
+  await expect(page.getByTestId("fintech-declined")).toBeVisible();
+  expect.soft(await main.innerText()).not.toMatch(/Your quote|Pre-qualified|\$2,000/i);
+  const apply = main.getByRole("button", { name: "Apply and share" });
+  expect.soft(await apply.isDisabled()).toBe(true);
+  // A disabled button ignores a click. If it goes through, check the resulting records as well.
+  await apply.evaluate((el: HTMLButtonElement) => el.click());
+  await expect(main.getByText("Asking your wallet…")).toHaveCount(0);
+  await expect(page.getByTestId("fintech-access").getByText("Shared", { exact: true })).toHaveCount(
+    0,
+    { timeout: 2_000 },
+  );
+  expect((await readAs(page, "maya", "maya/credentials/cash-flow")).status).toBe(404);
+  expect((await readAs(page, "maya", "maya/policies/l1")).status).toBe(404);
+  await expect(main.getByRole("link", { name: /wallet/i })).toBeVisible();
+  await expectNoSideScroll(page);
+});

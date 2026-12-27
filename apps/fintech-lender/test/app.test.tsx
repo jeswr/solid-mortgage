@@ -37,6 +37,15 @@ describe("Finchly Loans", () => {
     expect(button?.textContent).toBe("Apply and share");
   });
 
+  it("does not promise a quote or let Maya apply while her records are still loading", () => {
+    render(<App hook={at("/apply")} />);
+    const page = screen.getByRole("main");
+    expect(page.textContent).not.toMatch(/Your quote|Pre-qualified|\$2,000/);
+    expect(screen.getByRole("button", { name: "Apply and share" }).hasAttribute("disabled")).toBe(
+      true,
+    );
+  });
+
   it("shows the servicing page's payments and the pay target", () => {
     const { container } = render(<App hook={at("/servicing")} />);
     expect(container.querySelectorAll(".schedule > li")).toHaveLength(LOAN.numberOfPayments);
