@@ -135,6 +135,18 @@ describe("tour content", () => {
     expect(looks.length).toBeGreaterThan(0);
     for (const step of looks) expect(step.expect, step.id).toContainEqual(step.done.event);
   });
+
+  test("source checks finish with the findings read after both records are checked", () => {
+    const checks = TOUR.find((step) => step.id === "aus-source-checks");
+    expect(checks?.done.event).toEqual({
+      kind: "read",
+      method: "GET",
+      path: `/casefiles/${LOAN.loanNumber}/findings`,
+      pod: "aus",
+      status: 200,
+    });
+    expect(checks?.done.event).toEqual(checks?.expect.at(-1));
+  });
 });
 
 test("every day an office works on is one the calendar keeps open", () => {

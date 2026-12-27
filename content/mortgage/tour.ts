@@ -411,7 +411,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     chapter: "3 Apply",
     clock: { day: DAY.application },
     done: {
-      event: read("aus", "/casefiles/JHL-1001/source-checks/"),
+      event: read("aus", "/casefiles/JHL-1001/findings"),
       target: "aus-source-checks",
     },
     expect: [

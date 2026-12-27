@@ -235,8 +235,6 @@ function SourceChecks({ day }: { day: number }) {
   const { id } = useParams<{ id: string }>();
   useEffect(() => applyDocumentMeta(org, `Source checks ${id}`), [id]);
   const rows = useRead(async (): Promise<Loaded<Row[]>> => {
-    // The tour's step 10 is this look: Castellan reads its own source checks and findings.
-    if (id === CASEFILE) await ausSourceChecks(worldOn(DAY.application)).catch(() => undefined);
     const members = await list(casefileUrl(id, "source-checks/"));
     if (!isOk(members)) return members;
     const world = worldOn(day);
@@ -277,6 +275,9 @@ function SourceChecks({ day }: { day: number }) {
         });
       }
     }
+    // The findings read completes this step. Let both live checks finish before Next
+    // can take the visitor away and leave a read attributed to the following step.
+    if (id === CASEFILE) await ausSourceChecks(worldOn(DAY.application)).catch(() => undefined);
     return { state: "ok", url: members.url, value: result };
   }, [id, day]);
   return (
