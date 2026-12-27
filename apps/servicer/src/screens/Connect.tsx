@@ -137,8 +137,9 @@ export function Connect() {
         ) : null}
         {state === "connected" ? (
           <div className="success" role="status">
-            <strong>Connected.</strong> Your welcome notice and escrow statement are in your data
-            vault. <Link href="/account">Go to your account</Link>
+            <strong>Connected.</strong> Shared access is active for the records listed above. Your
+            welcome notice and escrow statement are in your data vault.{" "}
+            <Link href="/account">Go to your account</Link>
             <p>
               Autopay is optional. <a href={appUrl("wallet", "sharing")}>Manage autopay in Cairn</a>
             </p>

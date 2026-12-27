@@ -14,9 +14,9 @@ function stamp(code: string) {
   }
 }
 
-export function declineSharing(codes: readonly string[]): void {
+export function declineSharing(codes: readonly string[], request?: string): void {
   for (const code of codes) {
-    const id = crypto.randomUUID();
+    const id = JSON.stringify({ id: crypto.randomUUID(), request });
     try {
       localStorage.setItem(key(code), id);
       local.delete(code);
@@ -24,6 +24,20 @@ export function declineSharing(codes: readonly string[]): void {
       local.set(code, id);
     }
     rememberDeclined(code, "shared");
+  }
+}
+
+/** A reload may have interrupted removal from the inbox. Only the request
+ * actually declined can be removed. A new question gets a different URL. */
+export function declinedRequest(code: string): string | undefined {
+  const value = stamp(code);
+  if (!value || !wasDeclined(code)) return;
+  try {
+    const request: unknown = JSON.parse(value)?.request;
+    return typeof request === "string" ? request : undefined;
+  } catch {
+    // Earlier stamps carried only the ID.
+    return;
   }
 }
 

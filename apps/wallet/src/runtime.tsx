@@ -10,8 +10,10 @@
  * because WAC has no expiry of its own (design.md section b.4).
  */
 import { createBrowserWorld, crossOwnerFetch } from "@mortgage/content/mortgage/browser";
+import { GRANT_CODES } from "@mortgage/content/mortgage/grants";
 import type { World } from "@mortgage/content/mortgage/world";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import { wasDeclined } from "@mortgage/demo-kit/declined";
 import { DEFAULT_HOLDER, HOLDER_IDS, type HolderId } from "@mortgage/demo-kit/registry";
 import {
   getDay,
@@ -195,6 +197,7 @@ export function WalletProvider({
   const [day, setDayState] = useState(currentDay);
   const [version, setVersion] = useState(0);
   const [ready, setReady] = useState(false);
+  const [declineFailed, setDeclineFailed] = useState(false);
   const [dayIsSet, setDayIsSet] = useState(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
@@ -240,7 +243,21 @@ export function WalletProvider({
   useEffect(() => {
     let live = true;
     started.then(
-      () => live && setReady(true),
+      async () => {
+        if (!live) return;
+        // The guide hears No immediately. Finish an interrupted withdrawal
+        // before showing the inbox or an old Active grant on a fresh page.
+        if (currentHolder === DEFAULT_HOLDER && GRANT_CODES.some(wasDeclined)) {
+          try {
+            const { finishDeclines } = await import("./pod-data.ts");
+            if (live) await run(finishDeclines);
+          } catch {
+            if (live) setDeclineFailed(true);
+            return;
+          }
+        }
+        if (live) setReady(true);
+      },
       (error: unknown) => console.error("pod runtime did not start", error),
     );
     // A pod runtime that did not start is reported above.
@@ -267,7 +284,7 @@ export function WalletProvider({
       stopEvents();
       stopReset();
     };
-  }, [started, settled, bump]);
+  }, [started, settled, bump, run]);
 
   // Apply expiry whenever the day the wallet runs on differs from the last day it did so: for
   // Alex always (his grants are in several demos), and for the holder shown.
@@ -297,7 +314,19 @@ export function WalletProvider({
     }),
     [day, holder, run, runApart, switchHolder, version, ready],
   );
-  return <RuntimeContext.Provider value={value}>{children}</RuntimeContext.Provider>;
+  return (
+    <RuntimeContext.Provider value={value}>
+      {declineFailed && (
+        <p role="alert">
+          Could not confirm sharing is off.{" "}
+          <button type="button" onClick={() => window.location.reload()}>
+            Reload to retry
+          </button>
+        </p>
+      )}
+      {children}
+    </RuntimeContext.Provider>
+  );
 }
 
 /**

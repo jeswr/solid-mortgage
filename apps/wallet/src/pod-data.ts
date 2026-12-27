@@ -12,15 +12,23 @@
 
 import { AUTOPAY } from "@mortgage/content/mortgage/facts";
 import {
+  GRANT_CODES,
   type GrantRecord,
   grantRecords,
   isLimitedUse,
   membersOf,
+  stopSharing,
   termEnded,
 } from "@mortgage/content/mortgage/grants";
 import type { CredentialName } from "@mortgage/content/mortgage/journey";
 import { MORTGAGE_HOLDER } from "@mortgage/content/mortgage/mount";
-import { PodRequestError, podUrl, readDataset, webid } from "@mortgage/content/mortgage/world";
+import {
+  PodRequestError,
+  podUrl,
+  readDataset,
+  remove,
+  webid,
+} from "@mortgage/content/mortgage/world";
 import {
   AccessRequest,
   AssetCredential,
@@ -37,6 +45,8 @@ import {
   SCHEMA,
   TitleCommitmentCredential,
 } from "@mortgage/data-model";
+import { declinedRequest } from "@mortgage/demo-kit/decision";
+import { wasDeclined } from "@mortgage/demo-kit/declined";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import type { DatasetCore } from "@rdfjs/types";
 import {
@@ -334,6 +344,25 @@ export interface RequestItem {
   readonly active: boolean;
   /** The approval was filed, but the requesting app still has work to finish. */
   readonly incomplete?: boolean;
+}
+
+/** Called in the wallet's grant queue, on a refusal and after a reload. The
+ * stored URL only identifies an item in Alex’s actual inbox. Never fetch or
+ * delete a URL supplied by browser storage. Keep the source of any agreement. */
+export async function finishDeclines(world: World, item?: RequestItem): Promise<void> {
+  if (!isMortgageHolder(world)) return;
+  const codes = GRANT_CODES.filter(wasDeclined);
+  if (!codes.length) return;
+  const records = await stopSharing(world, codes);
+  if (!codes.some(declinedRequest)) return;
+  const inbox = item ? [item] : await readRequests(world);
+  for (const { request, url } of inbox) {
+    if (
+      declinedRequest(request.grantCode) === url &&
+      !records.some((grant) => grant.agreement.sourceIri === url)
+    )
+      await remove(fetcher(world), url);
+  }
 }
 
 /** The access requests in Alex's inbox, newest first, each marked answered or not. */

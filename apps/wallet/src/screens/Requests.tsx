@@ -1,11 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 import { AUTOPAY, LOAN } from "@mortgage/content/mortgage/facts";
-import {
-  approveRequest,
-  isGrantCode,
-  isLimitedUse,
-  stopSharing,
-} from "@mortgage/content/mortgage/grants";
+import { approveRequest, isGrantCode, isLimitedUse } from "@mortgage/content/mortgage/grants";
 import type { World } from "@mortgage/content/mortgage/world";
 import { remove } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
@@ -30,6 +25,7 @@ import {
   usd,
 } from "../explain.ts";
 import {
+  finishDeclines,
   holderRoot,
   type RequestItem,
   readRequest,
@@ -293,14 +289,8 @@ export function ConsentCard({
           }
         });
       } else if (isGrantCode(code)) {
-        declineSharing([code]);
-        await run(async (world) => {
-          const grants = await stopSharing(world, [code]);
-          // Another tab may have answered in the meantime. Preserve the request
-          // behind a withdrawal, including its original deadline and recipients.
-          if (!reconsider && !grants.some((grant) => grant.agreement.sourceIri === item.url))
-            await remove(world.fetchAs(world.holder), item.url);
-        });
+        declineSharing([code], reconsider ? undefined : item.url);
+        await run((world) => finishDeclines(world, item));
       } else if (!reconsider) {
         await run((world) => remove(world.fetchAs(world.holder), item.url));
       }
