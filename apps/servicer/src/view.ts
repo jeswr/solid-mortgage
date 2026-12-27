@@ -2,6 +2,7 @@
 /** Pure view logic for Marigold's portal: no React, no requests. */
 import { AUTOPAY } from "@mortgage/content/mortgage/facts";
 import { GRANTS } from "@mortgage/content/mortgage/grants";
+import { latestDecision } from "@mortgage/content/mortgage/history";
 import type { EscrowAccountStatement, PaymentMandate } from "@mortgage/data-model";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { hasWritten, hasWrittenUnder, type PodLog } from "./log.ts";
@@ -57,13 +58,14 @@ export type Connection =
 
 /** Where the connection stands, from what the pods have answered. */
 export function connection(log: PodLog): Connection {
-  // A later manual approval can restore sharing. The earlier withdrawal stays on file.
-  const answer = [...log.written].findLast((key) =>
-    /^alex:\/consents\/g8-(given|withdrawn|expired)$/.test(key),
-  );
-  if (answer && !answer.endsWith("-given")) return "ended";
-  if (hasWritten(log, "alex", `/${TRANSFER_NOTICE_PATH}`)) return "connected";
-  if (hasWritten(log, "alex", "/consents/g8-given")) return "approved";
+  const answer = latestDecision(log, "G8");
+  if (answer === "revoked" || answer === "expired") return "ended";
+  if (answer === "active") {
+    return hasWritten(log, "alex", `/${TRANSFER_NOTICE_PATH}`) &&
+      hasWritten(log, "alex", `/${ESCROW_PATH}`)
+      ? "connected"
+      : "approved";
+  }
   if (hasWrittenUnder(log, "alex", "/inbox/request-g8")) return "requested";
   if (hasWritten(log, "alex", `/${JUNIPER_NOTICE_PATH}`)) return "ready";
   return "awaiting-notice";

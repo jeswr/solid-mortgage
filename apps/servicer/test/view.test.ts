@@ -41,9 +41,10 @@ describe("the connection, from what the pods answered", () => {
       "/inbox/request-g8-4f2a",
       "/consents/g8-given",
       "/mortgage/servicing/transfer-notice",
+      "/mortgage/servicing/escrow-statement",
     ];
     const states = steps.map((_, index) => connection(logOf(...steps.slice(0, index + 1))));
-    expect(states).toEqual(["ready", "requested", "approved", "connected"]);
+    expect(states).toEqual(["ready", "requested", "approved", "approved", "connected"]);
   });
 
   it("ends when G8 is withdrawn or expires", () => {
@@ -56,9 +57,21 @@ describe("the connection, from what the pods answered", () => {
   it("honors the latest answer after a withdrawal and a fresh yes", () => {
     const given = "/consents/g8-given";
     const stop = "/consents/g8-withdrawn";
-    const writes = [given, "/mortgage/servicing/transfer-notice", stop, given];
+    const notices = ["/mortgage/servicing/transfer-notice", "/mortgage/servicing/escrow-statement"];
+    const writes = [given, ...notices, stop, given];
     expect(connection(logOf(...writes))).toBe("connected");
     expect(connection(logOf(...writes, stop))).toBe("ended");
+    const restored = [given, ...notices, stop, "/consents/g8-given-2"];
+    expect(connection(logOf(...restored))).toBe("connected");
+    expect(connection(logOf(...restored, "/consents/g8-withdrawn-2"))).toBe("ended");
+  });
+
+  it("keeps setup open when either notice is missing", () => {
+    for (const path of ["transfer-notice", "escrow-statement"]) {
+      expect(connection(logOf("/consents/g8-given", `/mortgage/servicing/${path}`))).toBe(
+        "approved",
+      );
+    }
   });
 
   it("reads only while G8 is active", () => {

@@ -72,6 +72,7 @@ import {
   SELLER_NAME,
   TITLE_FILE,
 } from "./facts.js";
+import { locked } from "./grant-lock.js";
 import {
   applyExpiries,
   approveRequest,
@@ -1579,12 +1580,12 @@ export const cancelAutopay = (world: World): Promise<void> =>
   remove(world.fetchAs("alex"), alexUrl(world, AUTOPAY.path));
 
 /** After Alex approves sharing, deliver the notices. Retrying never changes autopay. */
-export const completeServicerConnection = async (world: World): Promise<void> => {
+export const completeServicerConnection = locked(async (world: World): Promise<void> => {
   await requireActive(world, "G8");
   const servicer = world.fetchAs("servicer");
   await readDataset(servicer, alexUrl(world, "profile/contact"));
   await readText(servicer, alexUrl(world, CREDENTIALS["evidence-of-insurance"].path));
-  await putResource(
+  await createResource(
     servicer,
     buildLoanTransferNotice({
       borrower: webid(world, "alex"),
@@ -1602,7 +1603,7 @@ export const completeServicerConnection = async (world: World): Promise<void> =>
       transferorName: "Juniper Home Loans",
     }),
   );
-  await putResource(
+  await createResource(
     servicer,
     buildEscrowAccountStatement({
       borrower: webid(world, "alex"),
@@ -1619,7 +1620,7 @@ export const completeServicerConnection = async (world: World): Promise<void> =>
       name: "Escrow account as transferred",
     }),
   );
-};
+});
 
 /** The short tour runs the connection, never a payment authorization. */
 export const connectServicer = async (world: World): Promise<void> => {
