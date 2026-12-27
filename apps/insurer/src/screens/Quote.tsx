@@ -61,9 +61,9 @@ export function Quote() {
       </dl>
       <section aria-label="Permission for Wrenfield" data-tour-request="" tabIndex={-1}>
         <p className="lede">
-          Bind coverage lets Wrenfield read the property record and appraisal and send proof of
-          insurance to your data vault. Juniper checks it there. Coverage starts at closing.
-          Wrenfield’s access lasts while the policy is in effect. You can end access in Sharing.
+          Bind coverage lets Wrenfield read the property record and appraisal. It can add or replace
+          documents in your insurance folder while the policy is in effect. Juniper checks proof of
+          insurance there. Coverage starts at closing. You can end access in Sharing.
         </p>
         <SharingAction
           onDecline={async () =>

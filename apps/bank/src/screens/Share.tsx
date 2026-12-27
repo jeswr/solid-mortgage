@@ -111,8 +111,8 @@ export function Share() {
       >
         <h2 id="send-heading">Send it to your data vault</h2>
         <p>
-          Send lets Alder deliver this summary to your data vault for seven days. Alder cannot read
-          it back.
+          Send lets Alder add or replace this summary in your data vault. Access ends seven days
+          after this request. Alder cannot read the summary back.
         </p>
         <SharingAction
           onDecline={async () => {

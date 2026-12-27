@@ -1160,6 +1160,9 @@ for (const [id, codes] of [
       timeout: 1500,
     });
     await expect(decline).toBeInViewport({ ratio: 1 });
+    // Each of these requests includes Write on a document or folder. The
+    // visitor sees that existing records may be replaced before deciding.
+    await expect(page.locator("[data-tour-request]")).toContainText(/replace/i, { timeout: 1500 });
     for (const code of codes)
       expect(await harness.status("alex", "alex", `consents/${code}-given`)).toBe(404);
     await decline.click();

@@ -520,8 +520,8 @@ export function VerificationsTab() {
         {gate.allowed && !held ? (
           <p>
             Plumbline can read the property details and contract until it delivers the appraisal.
-            Sextant can read Alex’s name and contract and add closing papers until it issues the
-            owner’s title policy. Order services allows both. Decline to keep both requests off.
+            Sextant can read Alex’s name and contract and add or replace closing papers until it
+            issues the owner’s title policy. Order services allows both. Decline to turn both off.
           </p>
         ) : null}
         <ActionBar

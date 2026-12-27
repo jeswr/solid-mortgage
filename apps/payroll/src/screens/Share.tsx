@@ -77,13 +77,14 @@ export function Share() {
         >
           <h2 id="where-heading">Where it goes</h2>
           <ol className="steps">
+            <li>Ledgerly signs your employment and income record.</li>
             <li>
-              Ledgerly asks your wallet for one place to write: your employment and income record.
+              It signs a second record so you can prove facts about your income without showing the
+              amount.
             </li>
-            <li>Sign and send lets Ledgerly deliver that record and update it until closing.</li>
             <li>
-              Ledgerly signs the statement, and a second one that lets you prove facts about your
-              income without showing it, and writes both.
+              Sign and send lets Ledgerly add or replace both records in your data vault until
+              closing. It cannot read them back.
             </li>
           </ol>
           {delivery === "partial" && !busy ? (

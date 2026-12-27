@@ -70,7 +70,10 @@ export function Summary() {
           A lender does not accept this summary for underwriting. It orders its own report from
           Quillon.
         </p>
-        <p>Sending lets Quillon write your credit summary to your data vault for seven days.</p>
+        <p>
+          Sending lets Quillon add or replace both records in your data vault for seven days from
+          this request. Quillon cannot read them back.
+        </p>
         {delivery === "partial" && !busy ? (
           <p role="status">
             Only one of the two records was filed. Finish sending to complete the pair.
