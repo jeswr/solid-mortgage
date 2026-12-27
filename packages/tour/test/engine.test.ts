@@ -771,6 +771,31 @@ describe("“Do it for me” that does not work", () => {
     return t;
   }
 
+  it.each(["end", "stop", "dispose"] as const)(
+    "cancels a waiting cursor on %s, even without a request map",
+    async (how) => {
+      const t = await page(true);
+      const press = vi.fn();
+      vi.spyOn(cursor.TourCursor.prototype, "clickElement").mockImplementation(
+        async (_, __, stillHere) => {
+          if (how === "end") {
+            // endOnDecision switches to free play. A later resume is a new decision.
+            await t.setMode("free");
+            await t.setMode("guided");
+          } else if (how === "stop") await t.stopRun();
+          else t.dispose();
+          if (!stillHere?.()) return false;
+          press();
+          return true;
+        },
+      );
+      expect(await t.act()).toBe("no-action");
+      expect(press).not.toHaveBeenCalled();
+      expect(t.isActing).toBe(false);
+      t.dispose();
+    },
+  );
+
   it("because its button is not there", async () => {
     const t = await page(false);
     await t.doIt();
