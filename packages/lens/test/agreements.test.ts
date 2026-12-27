@@ -219,6 +219,19 @@ const parts = (paths: Record<string, string[]>, code: string) =>
 const PATHS = { a: [A], b: [B] };
 
 suite("how each agreement ended", () => {
+  it("counts a second withdrawal even when the renewed rules never landed", () => {
+    const m = lens([
+      agree("a"),
+      share(parts(PATHS, "a")),
+      share([], parts(PATHS, "a")),
+      record("a-withdrawn"),
+      agree("a"),
+      record("a-given-2"),
+      record("a-withdrawn-2"),
+    ]);
+    expect(computeTotals(m).permissions).toEqual({ active: 0, expired: 0, revoked: 1 });
+  });
+
   // "0 withdrawn" beside an access page that said "Withdrawn": the organisation still had
   // another agreement, and only organisations with nothing left were counted.
   it("counts one the holder withdrew although the organisation keeps another", () => {

@@ -13,11 +13,15 @@ const WITH = {
   g7: ORGS.insurer.short,
   g8: ORGS.servicer.short,
 };
+const receipt = (path: string, label: string) => [
+  [path, label],
+  [`${path}-*`, label],
+];
 const bookkeeping = Object.fromEntries(
   Object.entries(WITH).flatMap(([slug, who]) => [
-    [`/consents/${slug}-expired`, `Record that access ended: ${who}`],
-    [`/consents/${slug}-given`, `Consent record: ${who}`],
-    [`/consents/${slug}-withdrawn`, `Withdrawal record: ${who}`],
+    ...receipt(`/consents/${slug}-expired`, `Record that access ended: ${who}`),
+    ...receipt(`/consents/${slug}-given`, `Consent record: ${who}`),
+    ...receipt(`/consents/${slug}-withdrawn`, `Withdrawal record: ${who}`),
     [`/inbox/request-${slug}-*`, `Access request: ${who}`],
     [`/policies/${slug}`, `Sharing agreement: ${who}`],
   ]),
@@ -143,6 +147,8 @@ export const MORTGAGE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "lender:/inbox/purchaseconfirmation-*": "Confirmation of the loan's purchase",
   "lender:/inbox/recordingconfirmation-*": "Confirmation of recording",
   "lender:/inbox/refreshdelivery-*": "Notice that the record was checked again",
+  "lender:/loans/": "Juniper’s loan files",
+  "lender:/loans/JHL-1001/": "Alex’s loan file",
   "lender:/loans/JHL-1001/application": "Loan application",
   "lender:/loans/JHL-1001/closing-record": "Closing record",
   "lender:/loans/JHL-1001/decision": "Credit decision",

@@ -168,6 +168,14 @@ describe("the Lens over the mortgage journey's log", () => {
     );
   });
 
+  test("repeat receipts identify the decision and organization just like the first", () => {
+    const model = lens();
+    for (const suffix of ["given", "withdrawn", "expired"]) {
+      const first = `/consents/g4-${suffix}`;
+      expect(model.labelOf(`${first}-2`, "alex")).toBe(model.labelOf(first, "alex"));
+    }
+  });
+
   test("a root read names the list of folders in the applicant or organization view", () => {
     const model = lens();
     expect(model.labelOf("/", "alex")).toBe("The vault’s folder list");
