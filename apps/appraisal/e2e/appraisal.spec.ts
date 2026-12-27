@@ -71,6 +71,12 @@ test("a pending appraisal needs a delivery route even after the order is placed"
   await expect(submit).toHaveAccessibleDescription(/hold.*Alex/i);
   await expect(submit).toBeDisabled();
   expect((await readAs(page, "appraisal", "appraisal/orders/PV-7731/appraisal")).status).toBe(404);
+  await grant.getByRole("button", { name: "Review sharing again" }).click();
+  await wallet.getByRole("button", { name: "Yes, share again" }).click();
+  await expect(grant).toContainText("Active");
+  await expect(submit).toBeEnabled({ timeout: 6000 });
+  await page.reload();
+  await expect(submit).toBeEnabled();
 });
 
 test("step 13: the appraiser reads two documents, then submits the signed report", async ({
@@ -145,4 +151,33 @@ test("step 13: the appraiser reads two documents, then submits the signed report
   ).toBeVisible();
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
+});
+
+test("catch-up returns to the incomplete inspection before signing the appraisal", async ({
+  page,
+}) => {
+  await open(page, "./orders/PV-7731/field?tour=mortgage&step=appraisal-report");
+  const guide = page.locator("solid-lens");
+  const earlier = guide.getByRole("button", { name: "Do them for me" });
+  await earlier.click();
+  const submit = page.locator('[data-tour="appraisal-submit-report"]');
+  await expect(submit).toBeEnabled({ timeout: 150000 });
+  const exterior = page.getByRole("checkbox", { name: /Exterior/ });
+  await exterior.uncheck();
+  await expect(submit).toBeDisabled();
+  await guide.getByRole("button", { name: /^Skip/ }).click();
+  await expect(page).toHaveURL(/step=title-commitment/);
+  await earlier.click();
+  await expect(page).toHaveURL(/step=appraisal-report/, { timeout: 10000 });
+  await expect(exterior).not.toBeChecked();
+  await expect(submit).toBeDisabled();
+  await expect(submit).toHaveAccessibleDescription(/inspection checklist/i);
+  expect((await readAs(page, "appraisal", "appraisal/orders/PV-7731/appraisal")).status).toBe(404);
+  expect((await readAs(page, "alex", "alex/mortgage/juniper/appraisal")).status).toBe(404);
+  await exterior.check();
+  await expect(submit).toBeEnabled();
+  await guide.getByRole("button", { name: /^Skip/ }).click();
+  await earlier.click();
+  await expect(guide.getByText(/^Done for you: 1 earlier step/)).toBeVisible({ timeout: 30000 });
+  expect((await readAs(page, "alex", "alex/mortgage/juniper/appraisal")).status).toBe(200);
 });

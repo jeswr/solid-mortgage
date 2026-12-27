@@ -45,5 +45,15 @@ for (const check of [
     await page.reload();
     await expect(action).toHaveAccessibleDescription(/hold.*Alex/i);
     await expect(action).toBeDisabled();
+
+    const review = await context.newPage();
+    await review.goto(appUrl("wallet", "sharing", { tour: "off" }));
+    const renewed = review.locator(`article[aria-labelledby="grant-${check.code}"]`);
+    await renewed.getByRole("button", { name: "Review sharing again" }).click();
+    await review.getByRole("button", { name: "Yes, share again" }).click();
+    await expect(renewed).toContainText("Active");
+    await expect(action).toBeEnabled({ timeout: 6000 });
+    await page.reload();
+    await expect(action).toBeEnabled();
   });
 }

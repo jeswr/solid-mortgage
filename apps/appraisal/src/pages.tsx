@@ -2,10 +2,11 @@
 /** Plumbline's screens: the order board, the order detail, the field app and review. */
 
 import { APPRAISAL, COMPARABLES, DAY, FIGURE_TAG } from "@mortgage/content/mortgage/facts";
+import { latestDecision } from "@mortgage/content/mortgage/history";
+import { INSPECTION_HOLD, INSPECTION_ITEMS } from "@mortgage/content/mortgage/inspection";
 import { APPRAISAL_HOLD } from "@mortgage/content/mortgage/processing";
 import { ORGS } from "@mortgage/content/orgs";
 import { MORT } from "@mortgage/data-model";
-import { hasWritten } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
@@ -34,15 +35,7 @@ import {
   usePodState,
   worldOn,
 } from "./runtime.ts";
-import {
-  canSubmit,
-  INSPECTION_ITEMS,
-  messageKindLabel,
-  STAGES,
-  shortDate,
-  stageOf,
-  usd,
-} from "./view.ts";
+import { canSubmit, messageKindLabel, STAGES, shortDate, stageOf, usd } from "./view.ts";
 
 const STEP = "appraisal-report";
 const ORDER_PATH = `/orders/${ORDER_NUMBER}`;
@@ -260,13 +253,13 @@ export function Field() {
   );
   if (deskValue === undefined) return <OutcomeNote outcome={desk.outcome} />;
   const { order, report } = deskValue;
-  const delivered = order?.delivered && hasWritten(log, "alex", "/consents/g5-expired");
+  const delivered = order?.delivered && latestDecision(log, "G5") === "expired";
   const pending = order !== undefined && report !== undefined && !delivered;
   const hold =
-    order && !delivered && hasWritten(log, "alex", "/consents/g4-withdrawn")
+    order && !delivered && latestDecision(log, "G4") !== "active"
       ? APPRAISAL_HOLD
       : needFacts && !done
-        ? "Complete the inspection checklist before submitting the report."
+        ? INSPECTION_HOLD
         : undefined;
   const factsValue = facts.outcome.state === "ok" ? facts.outcome.value : undefined;
   const submittable = canSubmit({

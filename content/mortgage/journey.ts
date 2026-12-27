@@ -87,6 +87,7 @@ import {
   revokeGrant,
   whileSharing,
 } from "./grants.js";
+import { INSPECTION_HOLD, readInspection, resetInspection } from "./inspection.js";
 import {
   checkAtSource,
   digestOf,
@@ -1062,7 +1063,10 @@ export const orderServices = sharing(["G5", "G6"], async (world) => {
   const lender = world.fetchAs("lender");
   const requests: string[] = [];
   for (const service of ["appraisal", "title"] as const) {
-    const order = await putResource(lender, serviceOrder(world, service, SCHEMA.OrderProcessing));
+    const request = serviceOrder(world, service, SCHEMA.OrderProcessing);
+    const order = request.value;
+    const created = await createResource(lender, request);
+    if (created && service === "appraisal") resetInspection();
     await shareInOwnPod(world, "lender", `loans/${LOAN.loanNumber}/orders/${service}`, [service]);
     const message = await deliver(world, {
       from: "lender",
@@ -1117,6 +1121,7 @@ export const submitAppraisal = async (world: World): Promise<void> => {
     DataFactory,
   );
   await readDataset(appraiser, alexUrl(world, "property/purchase-agreement"));
+  if (!readInspection().every(Boolean)) throw new Error(INSPECTION_HOLD);
   await issueToPod(world, {
     claims: {
       appraiser: { licenseId: APPRAISAL.appraiserLicenseId, name: APPRAISAL.appraiserName },

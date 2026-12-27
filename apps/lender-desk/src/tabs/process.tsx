@@ -5,6 +5,7 @@
  * content README names; each panel shows what the pods returned.
  */
 import { DAY, FLOOD, TRANSCRIPTS } from "@mortgage/content/mortgage/facts";
+import { latestDecision } from "@mortgage/content/mortgage/history";
 import { type DeniedRead, readBankDataAgain } from "@mortgage/content/mortgage/journey";
 import { EMPLOYMENT_HOLD, ORDER_HOLD } from "@mortgage/content/mortgage/processing";
 import { mortgageProgress } from "@mortgage/content/mortgage/progress";
@@ -12,7 +13,7 @@ import { beatsOf, playBeat } from "@mortgage/content/mortgage/steps";
 import { TOUR } from "@mortgage/content/mortgage/tour";
 import { PodRequestError } from "@mortgage/content/mortgage/world";
 import { CreditScoreNotice, LoanTransferNotice, SCHEMA } from "@mortgage/data-model";
-import { createUsePodLog, hasWritten } from "@mortgage/demo-kit/react";
+import { createUsePodLog } from "@mortgage/demo-kit/react";
 import { onEvent, onReset, podUrl } from "@mortgage/pod-runtime";
 import { completesStep } from "@mortgage/tour";
 import { useEffect, useState } from "react";
@@ -501,7 +502,7 @@ function ReadAgain() {
 export function VerificationsTab() {
   const file = useLoanFile();
   const { role } = useDesk();
-  const withdrawn = hasWritten(usePodLog(), "alex", "/consents/g4-withdrawn");
+  const held = latestDecision(usePodLog(), "G4") !== "active";
   const approved = useHandoff("order-services");
   const pending = !approved && file.state.appraisalOrder === "processing";
   const gate = canOrderServices(file.state, pending);
@@ -514,7 +515,7 @@ export function VerificationsTab() {
         data-tour-request=""
         tabIndex={-1}
       >
-        {gate.allowed && !withdrawn ? (
+        {gate.allowed && !held ? (
           <p>
             Plumbline can read the property details and contract until it delivers the appraisal.
             Sextant can read Alex’s name and contract and add closing papers until it issues the
@@ -525,7 +526,7 @@ export function VerificationsTab() {
           tour="desk-order-services"
           label={pending ? "Resume service requests" : "Order services"}
           who={whoLabel(role)}
-          gate={gate.allowed && withdrawn ? { allowed: false, reason: ORDER_HOLD } : gate}
+          gate={gate.allowed && held ? { allowed: false, reason: ORDER_HOLD } : gate}
           step="order-services"
           run={async () => {
             await runStep("order-services");
@@ -544,9 +545,7 @@ export function ConditionsTab() {
   const file = useLoanFile();
   const { role, calendar } = useDesk();
   const log = usePodLog();
-  const withdrawn =
-    hasWritten(log, "alex", "/consents/g1-withdrawn") ||
-    hasWritten(log, "alex", "/consents/g4-withdrawn");
+  const held = latestDecision(log, "G1") !== "active" || latestDecision(log, "G4") !== "active";
   const gate = canRefreshAndClear(file.state);
   const employment = file.pointers.find(
     (pointer) => isOk(pointer) && lastSegment(pointer.url) === "employment-income",
@@ -625,7 +624,7 @@ export function ConditionsTab() {
         tour="desk-refresh-clear"
         label="Refresh employment and clear to close"
         who={whoLabel(role)}
-        gate={gate.allowed && withdrawn ? { allowed: false, reason: EMPLOYMENT_HOLD } : gate}
+        gate={gate.allowed && held ? { allowed: false, reason: EMPLOYMENT_HOLD } : gate}
         step="refresh-clear"
         run={async () => {
           await runStep("refresh-clear");
