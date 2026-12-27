@@ -1,8 +1,10 @@
 // AUTHORED-BY GPT-6.3 Astra
 
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import type {} from "@mortgage/tour/mount";
 import { expect, type Page, test } from "@playwright/test";
 import { open, readAs } from "../../../test-support/e2e.ts";
+import { interruptWrite } from "../../../test-support/interrupt-write.ts";
 
 test.setTimeout(180_000);
 
@@ -165,4 +167,27 @@ test("the lender explains the certificate without a tour, before and after the r
   expect(await page.getByText(/prepares no certificate/).count()).toBe(0);
   expect(before).toContain("signed certificate");
   expect(before).not.toContain("prepares no certificate");
+});
+
+test("a quarterly agreement alone cannot complete the guide or replace the certificate", async ({
+  page,
+}) => {
+  await declineQuarterly(page);
+  await open(page, guide);
+  await expect(page.getByTestId("lender-covenant-table")).toBeVisible({ timeout: 60_000 });
+  await open(page, requests);
+  await page.getByRole("button", { name: "Let it ask again" }).click();
+  await interruptWrite(
+    page,
+    page.getByTestId("wallet-loan-request-s3").getByRole("button", { name: "Approve" }),
+    `/pods/${cash}.acl`,
+  );
+  await expect(page.getByTestId("wallet-declined")).toBeVisible();
+  const done = await page.evaluate(() => window.__demo?.state()?.done);
+  expect.soft(done).toBeDefined();
+  expect.soft(done).not.toContain("monitoring");
+  await open(page, guide);
+  await expect(page.getByTestId("lender-covenant-table")).toBeVisible({ timeout: 60_000 });
+  expect((await readAs(page, lender, cash)).status).toBe(403);
+  expect(await page.getByRole("main").innerText()).toContain("signed certificate");
 });

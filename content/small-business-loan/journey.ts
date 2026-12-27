@@ -172,8 +172,10 @@ export async function quarterArrives(world: World) {
 
 /** Is there a loan whose quarter can come round: S1 and S3 both in force? */
 export async function loanIsOpen(world: World): Promise<boolean> {
-  const grants = await Promise.all([loanGrant(world, "S1"), loanGrant(world, "S3")]);
-  return grants.every((grant) => grant?.state === "active");
+  return withGrantLock(
+    world,
+    async (held) => (await loanGrantInForce(held, "S1")) && loanGrantInForce(held, "S3"),
+  );
 }
 
 /** Step 7. Brackenridge reads the record under S3 for the covenant test. */
