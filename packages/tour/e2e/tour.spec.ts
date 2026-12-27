@@ -155,8 +155,8 @@ test("Finish ends the tour and shows what changed and where to go", async ({ pag
   await expect(end.locator("h3")).toHaveText("The trip is over");
   await expect(end.locator("h3")).toBeFocused();
   await expect(end.locator(".end-facts li")).toHaveText([
-    "2 organisations took part",
-    "1 record in Alex's data vault opened by 1 organisation",
+    "2 organizations took part",
+    "1 record in Alex's data vault opened by 1 organization",
   ]);
   expect((await page.evaluate(() => window.__demo?.state()))?.mode).toBe("free");
   const axe = await new AxeBuilder({ page })

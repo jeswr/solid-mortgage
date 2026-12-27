@@ -132,7 +132,7 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
 
   await through(page, 18);
   await expect(svg.locator('.edge[data-org="insurer"]')).toHaveAttribute("data-state", "expired");
-  await expect(thisStep(page)).toContainText("expiry applied automatically by Waymark");
+  await expect(thisStep(page)).toContainText("Waymark ended access automatically");
   await shot(page, info, "grant expired");
 
   await step(page, "hut", 5, { chips: [{ kind: "no Solid in this step" }] });
