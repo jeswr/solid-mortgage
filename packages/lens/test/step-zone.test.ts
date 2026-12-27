@@ -70,6 +70,28 @@ const read = (id: number, org: "alex" | "county", path: string): PodLensEntry =>
 });
 
 describe("the step card", () => {
+  it.each(["data-lens", "data-bar"])(
+    "keeps Leave tour in place across a background read (%s)",
+    (attribute) => {
+      wide = attribute === "data-lens";
+      const { lens, root } = mount();
+      try {
+        lens.setAttribute("pausable", "");
+        lens.setStep({ ...STEP, request: "declined" });
+        lens.flush();
+        const leave = () => root.querySelector<HTMLButtonElement>(`[${attribute}="leave"]`);
+        const pressed = leave();
+        expect(pressed).toBeInstanceOf(HTMLButtonElement);
+        lens.push(read(931, "alex", "/profile/card"));
+        lens.flush();
+        expect(leave()).toBe(pressed);
+      } finally {
+        lens.remove();
+        wide = true;
+      }
+    },
+  );
+
   it("shows the rule as practised and links its source", () => {
     const { lens, root } = mount();
     const practice = root.querySelector(".practice");

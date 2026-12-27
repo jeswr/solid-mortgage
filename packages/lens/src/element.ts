@@ -38,6 +38,18 @@ import type {
 } from "./types.js";
 import { PREPARATION_STEP } from "./types.js";
 
+/** A read can arrive between pointer down and up. Replacing an unchanged button
+ * then would lose the click, even when its replacement gets the keyboard focus. */
+function updateStepContent(zone: HTMLElement, ...children: (HTMLElement | null)[]): void {
+  const next = children.filter((child) => child !== null);
+  if (
+    next.length === zone.childNodes.length &&
+    next.every((child, i) => child.isEqualNode(zone.childNodes.item(i)))
+  )
+    return;
+  zone.replaceChildren(...next);
+}
+
 const TABS: Array<{ id: Exclude<LensView, "ledger" | "examiner">; label: string }> = [
   { id: "step", label: "This step" },
   { id: "grants", label: "Grants" },
@@ -1024,7 +1036,7 @@ export class SolidLens extends HTMLElement {
     const st = this.step;
     if (bar && st) {
       this.keepFocus(this.els.peek, () =>
-        replace(
+        updateStepContent(
           this.els.peek,
           this.collapsed ? this.leaveButton("data-bar") : null,
           h(
@@ -1349,7 +1361,7 @@ export class SolidLens extends HTMLElement {
     );
     restart.addEventListener("click", () => this.emit("lens-restart"));
     this.keepFocus(z, () =>
-      replace(
+      updateStepContent(
         z,
         h(
           "h2",
