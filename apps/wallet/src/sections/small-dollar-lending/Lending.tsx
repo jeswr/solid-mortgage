@@ -184,8 +184,13 @@ export function LendingProve() {
   return (
     <Screen title="Prove to two lenders" page="Prove to lenders" back={BACK}>
       <p className="lede">
-        Finchly and Alder Bank ask whether you meet their minimums. Cairn answers yes or no, with a
-        proof made on this device. They learn who vouches for the answer, never the figure.
+        Cairn proves to Finchly and Alder Bank whether you meet their minimums. Each gets a yes or
+        no and who vouched for it. Your figures stay on this device.
+      </p>
+      <p className="notice" id="alder-permission">
+        <strong>This also authorizes a credit check.</strong> You let Quillon read your permission
+        for Alder's credit check and let Alder send its decision to your vault. These permissions
+        end when Alder declines or after 30 days.
       </p>
       {questions.error !== undefined ? <Problem error={questions.error} /> : null}
       {questions.data === undefined && questions.error === undefined ? (
@@ -222,6 +227,7 @@ export function LendingProve() {
         type="button"
         className="button primary wide"
         data-tour="wallet-lending-prove"
+        aria-describedby="alder-permission"
         disabled={!ready || state !== "idle"}
         onClick={prove}
       >

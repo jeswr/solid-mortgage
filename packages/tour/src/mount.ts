@@ -62,6 +62,7 @@ export interface MountOptions {
     sources?: Iterable<string>;
     /** The short version: which steps it keeps, and how to run the ones it leaves out. */
     short?: readonly string[];
+    waitFor?: TourOptions["waitFor"];
     requests?: TourOptions["requests"];
     pausable?: boolean;
     runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
@@ -322,6 +323,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         app: opts.app,
         store: opts.store ?? idbStore(),
         ...(opts.tour.short ? { short: opts.tour.short } : {}),
+        ...(opts.tour.waitFor ? { waitFor: opts.tour.waitFor } : {}),
         ...(opts.tour.requests ? { requests: opts.tour.requests } : {}),
         ...(opts.tour.runStep ? { runStep: opts.tour.runStep } : {}),
         ...(opts.tour.offerEarlier ? { offerEarlier: opts.tour.offerEarlier } : {}),

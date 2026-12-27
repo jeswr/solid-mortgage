@@ -62,6 +62,24 @@ describe("parseTourParams", () => {
 });
 
 describe("TourEngine", () => {
+  it("does not pass a required automatic step until its record arrives", async () => {
+    const [first, ...rest] = TRAIL_TOUR;
+    if (!first) throw new Error("missing step");
+    const { action: _, ...summary } = first;
+    const steps = [{ ...summary, mode: "summary" as const }, ...rest];
+    const engine = await TourEngine.create(options({ steps, waitFor: [first.id] }));
+    expect(engine.mustDo).toBe(true);
+    await engine.next();
+    expect(engine.current?.id).toBe(first.id);
+    expect(engine.ingest({ ...write, path: "/other" })).toBe(false);
+    await engine.next();
+    expect(engine.current?.id).toBe(first.id);
+    expect(engine.ingest(write)).toBe(true);
+    expect(engine.mustDo).toBe(false);
+    await engine.next();
+    expect(engine.current?.id).toBe("permit");
+  });
+
   it("starts at the first step and completes it from a live entry", async () => {
     const t = await TourEngine.create(options());
     expect(t.current?.id).toBe("certify");

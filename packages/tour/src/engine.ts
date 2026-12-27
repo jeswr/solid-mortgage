@@ -32,6 +32,8 @@ export interface TourOptions {
   doc?: Document;
   /** The steps of the short version, in tour order: the first and the last step included. */
   short?: readonly string[];
+  /** Automatic steps whose page must finish saving before the guide can continue. */
+  waitFor?: readonly string[];
   /** Permission codes by step. Review comes before delegated approval. */
   requests?: Readonly<Record<string, readonly string[]>>;
   /**
@@ -114,6 +116,7 @@ export class TourEngine extends EventTarget {
   private readonly requests: TourOptions["requests"];
   private readonly stopListening?: () => void;
   private readonly short: readonly string[];
+  private readonly waitFor: readonly string[];
   private readonly runStep: TourOptions["runStep"];
   private readonly offerEarlier: ((step: TourStep) => boolean) | undefined;
   private readonly answerMs: { press: number; refusal: number };
@@ -146,6 +149,7 @@ export class TourEngine extends EventTarget {
     this.doc = opts.doc ?? document;
     this.settleMs = opts.settleMs ?? 8000;
     this.short = opts.short ?? [];
+    this.waitFor = opts.waitFor ?? [];
     this.requests = opts.requests;
     if (opts.requests)
       this.stopListening = onDeclineChange(() => {
@@ -248,6 +252,7 @@ export class TourEngine extends EventTarget {
   private doneOnArrival(step: TourStep): boolean {
     return (
       step.mode === "summary" &&
+      !this.waitFor.includes(step.id) &&
       !step.done.target &&
       !completesByEntry(step) &&
       this.earlier.length === 0
@@ -518,7 +523,7 @@ export class TourEngine extends EventTarget {
   get allDone(): boolean {
     return this.steps.every(
       (step) =>
-        step.action === undefined ||
+        (step.action === undefined && !this.waitFor.includes(step.id)) ||
         this.isDone(step.id) ||
         (this.state.route === "short" &&
           !this.short.includes(step.id) &&
@@ -567,15 +572,15 @@ export class TourEngine extends EventTarget {
   /**
    * On the short version, a step later ones depend on is the visitor's to do (or to have done by
    * "Do it for me", in view): it cannot be skipped, because running it out of sight would, say,
-   * approve something in their name. A step with nothing to press asks nothing of them.
+   * approve something in their name. On any route, an automatic step that saves required
+   * records must finish its work before Next.
    */
   get mustDo(): boolean {
     const step = this.current;
+    if (!step || this.isDone(step.id)) return false;
     return (
-      step?.action !== undefined &&
-      this.path !== this.steps &&
-      !this.isDone(step.id) &&
-      this.runStep?.(step) !== undefined
+      this.waitFor.includes(step.id) ||
+      (step.action !== undefined && this.path !== this.steps && this.runStep?.(step) !== undefined)
     );
   }
 

@@ -608,6 +608,16 @@ const alderDecisionUrl = (world: Pick<World, "podOrigin">) =>
  */
 export async function alderDecides(world: World): Promise<string | undefined> {
   const notice = mayaUrl(world, DOCUMENT_PATHS.adverseAction);
+  // On a return visit the notice may already be there. Confirm the wallet finished closing
+  // both permissions before the bank or the guide can say the decision is complete.
+  const delivered = async () => {
+    if (!(await has(world, MAYA, notice)))
+      throw new Error("The notice has not reached Maya's vault.");
+    await applyLendingExpiries(world, "11:23");
+    if (!(await has(world, MAYA, mayaUrl(world, "consents/a1-expired"))))
+      throw new Error("The wallet has not recorded the end of Alder's access.");
+    return notice;
+  };
   const fetcher = world.fetchAs("bank");
   if (await has(world, "bank", alderDecisionUrl(world))) {
     const record = new DeliveredDocument(
@@ -617,8 +627,7 @@ export async function alderDecides(world: World): Promise<string | undefined> {
     );
     if (!record.description.startsWith("Declined")) return undefined;
     // Decided, but the page may have closed before the permissions ended with the notice.
-    await applyLendingExpiries(world, "11:23");
-    return notice;
+    return delivered();
   }
   const report = await inquireScore(world, "bank", ["11:20", "11:21"]);
   const score = report.scores[0];
@@ -657,8 +666,7 @@ export async function alderDecides(world: World): Promise<string | undefined> {
     }),
   );
   if (approved) return undefined;
-  await applyLendingExpiries(world, "11:23");
-  return notice;
+  return delivered();
 }
 
 // --- Step 10 -------------------------------------------------------------------------------------

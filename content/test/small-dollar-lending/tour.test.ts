@@ -48,6 +48,21 @@ const narration = readFileSync(
 );
 
 describe("the small-dollar lending tour", () => {
+  test("the notice needs the bank's permission to have ended, even before the next step", () => {
+    const tour = smallDollarTour();
+    const notice = tour.steps.find((step) => step.id === "decline-notice");
+    expect(notice?.done.event?.path).toBe("/consents/a1-expired");
+    expect(tour.waitFor).toContain("decline-notice");
+  });
+
+  test("gives the notice deadline and the choice of how to explain a refusal with its source", () => {
+    const tour = smallDollarTour();
+    const law = tour.steps.find((step) => step.id === "decline-notice")?.realWorld;
+    expect(law?.rule).toMatch(/30 days.*completed application/);
+    expect(law?.rule).toMatch(/reasons.*60 days/);
+    expect(tour.sourceLinks[law?.source ?? ""]?.href).toMatch(/ecfr\.gov\/.*section-1002\.9/);
+  });
+
   test("Maya's bank volunteers the record while enforcement of the US rule is barred", () => {
     const rule = TOUR.find((step) => step.id === "cash-flow")?.realWorld?.rule;
     expect(rule).toMatch(/Alder Bank (chooses|agrees|offers)/);
