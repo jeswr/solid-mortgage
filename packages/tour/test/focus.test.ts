@@ -5,6 +5,7 @@ import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TourEngine } from "../src/engine.js";
 import { focusKeeper, focusLost } from "../src/focus.js";
+import { mountDemo } from "../src/mount.js";
 import { memoryStore } from "../src/store.js";
 import {
   arriveByTour,
@@ -14,6 +15,7 @@ import {
   leaveDemo,
   rememberDemo,
 } from "../src/visit.js";
+import { REGISTRY } from "./fixtures/registry.js";
 import { TRAIL_TOUR } from "./fixtures/trail-tour.js";
 
 const SENT = {
@@ -52,6 +54,36 @@ async function keeper() {
 }
 
 describe("when a step is done", () => {
+  it("offers Next on the receiving page only after the handoff completes", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    rememberDemo("trail", "/payroll/?tour=trail&step=certify");
+    const mounted = await mountDemo({
+      app: "county",
+      href: "https://trail.example/county/receipt",
+      registry: REGISTRY,
+      runtime: { onEvent: () => () => {} },
+      tour: { demo: "trail", steps: TRAIL_TOUR, sources: ["T-1"] },
+      store: memoryStore(),
+    });
+    try {
+      const next = () => mounted.lens.shadowRoot?.querySelector('section.step [data-lens="next"]');
+      expect(mounted.lens.mode).toBe("free");
+      expect(next()).toBeNull();
+      mounted.tour?.ingest(SENT);
+      await vi.advanceTimersByTimeAsync(600);
+      expect(mounted.tour?.isDone("certify")).toBe(true);
+      expect(mounted.lens.mode).toBe("guided");
+      expect(next()).toBeInstanceOf(HTMLButtonElement);
+    } finally {
+      mounted.unmount();
+      vi.unstubAllGlobals();
+    }
+  });
+
   // Focus fell to the top of the page with every button the visitor pressed.
   it("the keyboard goes on to Next once the pressed button has gone", async () => {
     const { focusNext, tour } = await keeper();

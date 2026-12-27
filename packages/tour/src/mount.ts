@@ -354,9 +354,9 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     }
     const step = tour.current;
     if (opts.tour?.pausable) lens.setResume(tour.paused && step ? tour.stepUrl(step) : null);
-    // During a handoff the target is still on the previous page. Keep listening for the
-    // answer, without offering to navigate back and press that button a second time.
-    const away = inside && step && !tour.onStepPage(step);
+    // Hide the previous page's action while the handoff is pending. Once the answer
+    // arrives the card offers Next, which must be reachable on the receiving page.
+    const away = inside && step && !tour.isDone(step.id) && !tour.onStepPage(step);
     lens.setMode(away ? "free" : tour.mode);
     lens.setStep(
       away || tour.mode === "free" || !step ? null : toLensStep(tour, step, opts.tour?.sourceLinks),
