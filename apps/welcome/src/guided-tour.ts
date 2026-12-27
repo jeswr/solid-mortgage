@@ -31,8 +31,8 @@ import {
   setTourContext,
 } from "@mortgage/pod-runtime";
 import { idbStore } from "@mortgage/tour";
-import { mountDemo, resetTourSession } from "@mortgage/tour/mount";
-import { DEMOS, demoById } from "./demos.ts";
+import { mountDemo, resetTourSession, stopOtherDemos } from "@mortgage/tour/mount";
+import { demoById } from "./demos.ts";
 import { guidedDemo } from "./demos-links.ts";
 
 const APP = "welcome" as const;
@@ -103,7 +103,7 @@ async function restartPods(): Promise<void> {
 }
 
 /** A step link within the same example must keep the visitor's answers, including a refusal. */
-export async function openStep(href: string): Promise<void> {
+export async function openStep(href: string, target: Window = window): Promise<void> {
   const demo = guidedDemo(new URL(href).search);
   if (demo) {
     const saved = await idbStore().load(demo);
@@ -112,23 +112,24 @@ export async function openStep(href: string): Promise<void> {
     const first = demoById(demo)?.tour;
     const frontDoor = first?.app === APP && saved?.stepId === first.step && !saved.done.length;
     if (saved && !frontDoor) {
-      window.location.assign(href);
+      target.location.assign(href);
       return;
     }
   }
-  await startFresh(href);
+  await startFresh(href, target);
 }
 
 /** Restart the demo from its seed (fresh data), then open the tour at `href`. */
-export async function startFresh(href: string): Promise<void> {
+export async function startFresh(href: string, target: Window = window): Promise<void> {
   await startPods();
+  if (target.closed) return;
+  stopOtherDemos(guidedDemo(new URL(href).search) ?? "mortgage");
   await restartPods();
   // Each tour keeps its own record of finished steps; left behind when the data goes back to its
   // seed, every step would open as already done.
-  const progress = idbStore();
-  for (const { tour } of DEMOS) if (tour !== undefined) await progress.clear(tour.demo);
+  await idbStore().clear();
   resetTourSession();
-  window.location.assign(href);
+  target.location.assign(href);
 }
 
 /**

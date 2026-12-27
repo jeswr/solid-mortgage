@@ -29,9 +29,8 @@ export function guidedDemo(search: string): string | undefined {
 
 /**
  * Click handler for a "Try it yourself" link: the guided tour starts with fresh data
- * (design.md §e), so the demo restarts from its seed before the link is followed. A modified
- * click (new tab, new window) follows the plain link. A failed restart stays here so nobody
- * begins a new example with records from a previous one.
+ * (design.md §e), so the demo restarts from its seed before the link is followed. A failed
+ * restart stays here so nobody begins a new example with records from a previous one.
  */
 export function startTourFresh(event: MouseEvent<HTMLAnchorElement>): void {
   restartInto(event);
@@ -54,23 +53,40 @@ export function startFromFrontDoor(event: MouseEvent<HTMLAnchorElement>): void {
 }
 
 function restartInto(event: MouseEvent<HTMLAnchorElement>, mode: "fresh" | "step" = "fresh"): void {
-  if (event.defaultPrevented || event.button !== 0) return;
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (event.defaultPrevented || event.altKey || event.button > 1) return;
   event.preventDefault();
   const link = event.currentTarget;
   if (link.getAttribute("aria-busy") === "true") return;
   if (link.nextElementSibling?.hasAttribute("data-restart-error")) link.nextElementSibling.remove();
+  const fail = (text: string) => {
+    link.removeAttribute("aria-busy");
+    const message = document.createElement("span");
+    message.setAttribute("role", "alert");
+    message.setAttribute("data-restart-error", "");
+    message.textContent = text;
+    link.after(message);
+  };
+  // Open while the user gesture is live, but only load the app once its records are ready.
+  const separate = event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1;
+  const target = separate ? window.open() : window;
+  if (!target) {
+    fail("Your browser blocked the new tab. Open the demo in this tab instead.");
+    return;
+  }
+  if (separate) {
+    target.opener = null;
+    target.document.body.textContent = "Opening the demo…";
+  }
   link.setAttribute("aria-busy", "true");
   const href = link.href;
   import("./guided-tour.ts")
-    .then((tour) => (mode === "step" ? tour.openStep(href) : tour.startFresh(href)))
+    .then((tour) => (mode === "step" ? tour.openStep(href, target) : tour.startFresh(href, target)))
+    .then(() => {
+      if (separate) link.removeAttribute("aria-busy");
+    })
     .catch((error: unknown) => {
+      if (separate) target.close();
       console.error("welcome: could not restart the demo before the tour", error);
-      link.removeAttribute("aria-busy");
-      const message = document.createElement("span");
-      message.setAttribute("role", "alert");
-      message.setAttribute("data-restart-error", "");
-      message.textContent = "We couldn’t load fresh records. Try again or reload this page.";
-      link.after(message);
+      fail("We couldn’t load fresh records. Try again or reload this page.");
     });
 }

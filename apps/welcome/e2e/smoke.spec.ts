@@ -536,3 +536,43 @@ test("Try it yourself restarts the pods from the seed, then opens step 1 here", 
   await page.waitForFunction(() => navigator.serviceWorker?.controller !== null);
   expect((await podRequest(page, "wallet", marker)).status).toBe(404);
 });
+
+for (const modified of [false, true]) {
+  test(`a ${modified ? "Ctrl-click" : "click"} starts the business account before the sale, even with a loan tab open`, async ({
+    page: loan,
+    context,
+  }) => {
+    test.setTimeout(120_000);
+    await loan.goto("/wallet/loan/requests?tour=small-business-loan&step=apply");
+    const earlier = loan.locator("solid-lens").getByRole("button", { name: "Do them for me" });
+    await Promise.all([loan.waitForEvent("load"), earlier.click()]);
+    await loan
+      .getByTestId("wallet-loan-request-s2")
+      .getByRole("button", { name: "Approve" })
+      .click();
+    await expect(loan.getByTestId("wallet-loan-approved")).toBeVisible({ timeout: 60_000 });
+    const ownership = "northwind/credentials/beneficial-ownership";
+    expect((await podRequest(loan, "business-lender", ownership)).status).toBe(200);
+
+    const welcome = await context.newPage();
+    await welcome.goto("./");
+    const link = welcome
+      .locator("#demo-business-kyb")
+      .getByRole("link", { name: /^Try it yourself/ });
+    const opened = modified ? context.waitForEvent("page") : Promise.resolve(welcome);
+    await link.click({ modifiers: modified ? ["ControlOrMeta"] : [] });
+    const account = await opened;
+    await account.waitForURL(/\/wallet\/kyb\?tour=business-kyb&step=vault$/);
+    await expect(
+      loan.getByText("A new demo started in another tab.", { exact: false }),
+    ).toBeVisible();
+    await expect(account.getByTestId("kyb-asked")).toBeVisible({ timeout: 60_000 });
+    expect((await podRequest(account, "business-lender", ownership)).status).toBe(403);
+    await expect(account.getByText("Nothing signed yet")).toHaveCount(3);
+    await account.goto("/registry/ownership?tour=business-kyb&step=ownership");
+    await expect(account.getByRole("button", { name: "Issue ownership record" })).toBeEnabled();
+    await expect(account.getByRole("row", { name: /Dana Reyes/ })).toContainText("12%");
+    expect((await podRequest(account, "northwind", ownership)).status).toBe(404);
+    expect((await podRequest(account, "northwind", "northwind/policies/s2")).status).toBe(404);
+  });
+}

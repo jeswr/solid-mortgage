@@ -166,6 +166,7 @@ export function Ledger() {
                 <a
                   href={tourUrl(flagship.tour)}
                   onClick={startTourFresh}
+                  onAuxClick={startTourFresh}
                   className="button button--primary"
                 >
                   Start the mortgage demo again

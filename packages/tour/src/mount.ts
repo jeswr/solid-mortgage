@@ -159,6 +159,19 @@ function writeSeen(seen: Seen | null): void {
   }
 }
 
+const TOUR_CHANNEL = "solid-lens-tour";
+
+/**
+ * An open page can prepare its own starting records as soon as the pods reset. Retire pages of
+ * other demos before resetting, even if the starting page hasn't mounted its Lens yet.
+ */
+export function stopOtherDemos(demo: string): void {
+  if (typeof BroadcastChannel !== "function") return;
+  const channel = new BroadcastChannel(TOUR_CHANNEL);
+  channel.postMessage({ starting: demo });
+  channel.close();
+}
+
 // Pod log numbers start again at one after a reset, including a fresh start from the site.
 const resets = new EventTarget();
 
@@ -408,7 +421,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
 
   // A second window (the popped-out Lens) follows the tour through a broadcast channel.
   const channel =
-    typeof BroadcastChannel === "function" ? new BroadcastChannel("solid-lens-tour") : undefined;
+    typeof BroadcastChannel === "function" ? new BroadcastChannel(TOUR_CHANNEL) : undefined;
   let receiving = false;
   tour?.addEventListener("change", () => {
     if (!receiving && !windowMode)
@@ -416,11 +429,19 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   });
   const notifyReset = () => channel?.postMessage({ reset: true });
   resets.addEventListener("reset", notifyReset);
-  type Update = { reset?: boolean; demo?: string; state?: TourState };
+  type Update = { starting?: string; reset?: boolean; demo?: string; state?: TourState };
   channel?.addEventListener("message", (ev: MessageEvent<Update>) => {
+    if (ev.data?.starting && opts.app !== "welcome" && ev.data.starting !== opts.tour?.demo) {
+      unmount();
+      if (opts.tour) leaveDemo(opts.tour.demo);
+      writeSeen(null);
+      window.location.replace(appUrl("welcome", "", { restarted: 1 }));
+      return;
+    }
     if (ev.data?.reset) {
-      // All tabs share the same pods. Discard the old page's file as well as its cursor.
-      forgetRun();
+      // The initiator cleared shared answers. A late message must not erase a new decision.
+      writeSeen(null);
+      unmount();
       window.location.reload();
       return;
     }
@@ -492,6 +513,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     on("lens-restart", async () => {
       // Before the pods are cleared: a step still being run would write into the fresh ones.
       await tour?.stopRun();
+      if (tour) stopOtherDemos(tour.demo);
       await opts.runtime.resetDemo?.();
       await tour?.restart();
       resetTourSession();
@@ -530,6 +552,19 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     void tour.act().catch((err) => console.warn("[tour] could not act:", err));
   }
 
+  function unmount() {
+    stop();
+    for (const off of offs) off();
+    lens.removeEventListener("lens-inset", onInset);
+    tour?.dispose();
+    hint?.remove();
+    keepFocus?.();
+    resets.removeEventListener("reset", notifyReset);
+    channel?.close();
+    lens.remove();
+    if (window.__demo === api) delete window.__demo;
+  }
+
   return {
     lens,
     tour,
@@ -542,17 +577,6 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         if (guide.current?.id === stepId && guide.mode === "free") await guide.setMode("guided");
       };
     },
-    unmount() {
-      stop();
-      for (const off of offs) off();
-      lens.removeEventListener("lens-inset", onInset);
-      tour?.dispose();
-      hint?.remove();
-      keepFocus?.();
-      resets.removeEventListener("reset", notifyReset);
-      channel?.close();
-      lens.remove();
-      if (window.__demo === api) delete window.__demo;
-    },
+    unmount,
   };
 }

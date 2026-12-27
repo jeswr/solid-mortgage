@@ -91,6 +91,7 @@ export function Story() {
               <a
                 href={tourUrl(demo.tour)}
                 onClick={startTourFresh}
+                onAuxClick={startTourFresh}
                 className="button button--primary"
               >
                 Start the guided tour <ArrowIcon />
@@ -98,6 +99,7 @@ export function Story() {
               <a
                 href={shortTourUrl(demo.tour)}
                 onClick={startTourFresh}
+                onAuxClick={startTourFresh}
                 className="button button--secondary"
               >
                 Take the short version

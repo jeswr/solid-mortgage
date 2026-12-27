@@ -35,6 +35,7 @@ export function Watch({ demo, probe }: { demo: Demo; probe?: (url: string) => Pr
               <a
                 href={tourUrl(demo.tour)}
                 onClick={startTourFresh}
+                onAuxClick={startTourFresh}
                 className="button button--primary"
               >
                 Try it yourself <ArrowIcon />
