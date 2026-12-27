@@ -30,7 +30,8 @@ with it (step 22).
 
 ![Castellan Housing Finance, step 10](img/freddie-mac-source-checks.png)
 
-*Castellan Housing Finance, step 10: the underwriting service's source checks, income and assets read in the vault by reference and verified with their issuers.*
+*Step 10 shows Castellan’s two checks in Alex’s vault. Ledgerly Payroll supplies the income
+record and Alder Bank supplies the account summary. Juniper supplies its own credit report.*
 
 ## The proposition
 
