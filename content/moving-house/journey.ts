@@ -94,11 +94,13 @@ export function saveNewAddress(
 
 /**
  * Step 3. Alex approves the organisations that should know. The data product description is
- * written last, listing the consumers' agreements.
+ * written last, listing the consumers' agreements, once `taken` says that the organisations told
+ * have done what they do at once.
  */
 export async function approveWhoShouldKnow(
   world: World,
   holders: readonly Holder[] = HOLDERS,
+  taken?: () => Promise<unknown>,
 ): Promise<string[]> {
   // Sharing again comes after the withdrawal, and after the last change of the address: ten minutes,
   // so that an organisation refused that change has been refused by then.
@@ -110,6 +112,7 @@ export async function approveWhoShouldKnow(
   const since = withdrawn.map((record) => record.since);
   const now = following(world, "10:20", 10, changed, ...since);
   const { approvals } = await approveHolders(now.world, holders, now.time);
+  await taken?.();
   const after = following(now.world, "10:22", 2, at(now.world, now.time));
   await refreshProduct(after.world, after.time);
   return approvals.map((approval) => approval.code);

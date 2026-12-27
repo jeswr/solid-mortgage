@@ -482,7 +482,7 @@ export function MovingWho() {
                 go("approved", async (world) => {
                   await resume.current?.();
                   resume.current = undefined;
-                  await (await journey()).approveWhoShouldKnow(world, selected);
+                  await (await import("./approve.ts")).approveAndSettle(world, selected);
                   takeBackDeclined(selected.map(codeOf));
                 })
               }
@@ -635,7 +635,7 @@ export function MovingSharing() {
                   disabled={state.running}
                   onClick={() =>
                     go(row.holder, async (world) => {
-                      await (await journey()).approveWhoShouldKnow(world, [row.holder]);
+                      await (await import("./approve.ts")).approveAndSettle(world, [row.holder]);
                       takeBackDeclined([codeOf(row.holder)]);
                     })
                   }

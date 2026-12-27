@@ -344,6 +344,41 @@ test("clearing Unit on moving day leaves nothing to correct the following week",
   await expect(guide).not.toContainText(/read the correction|was refused|out of date/);
 });
 
+test("approval is finished once the bank, payroll and servicer have the new address on file", async ({
+  page,
+}) => {
+  // Moving on at once used to cut the bank off after reading the address and before saving it.
+  // The back offices run in a worker of the open page; here the bank takes a second to save.
+  page.on("worker", (worker) => {
+    void worker
+      .evaluate(() => {
+        const fetch = self.fetch.bind(self);
+        self.fetch = async (input, options) => {
+          if (
+            input instanceof Request &&
+            input.method === "PUT" &&
+            input.url.endsWith("/customers/alex-address")
+          )
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+          return fetch(input, options);
+        };
+      })
+      .catch(() => undefined);
+  });
+  await startTour(page);
+  await gotoStep(page, "change", "/wallet/moving/address");
+  await act(page, "change");
+  await gotoStep(page, "who", "/wallet/moving/who");
+  await act(page, "who");
+  await gotoStep(page, "driver-services", "/state/driver-services");
+  for (const [owner, path] of [
+    ["bank", "bank/customers/alex-address"],
+    ["payroll", "payroll/employees/alex-address"],
+    ["servicer", "servicer/accounts/alex-address"],
+  ] as const)
+    expect.soft((await readAs(page, owner, path)).body).toContain("Larch Lane");
+});
+
 test("Next waits for the treasurer and the insurer to finish saving the new address", async ({
   page,
 }) => {
