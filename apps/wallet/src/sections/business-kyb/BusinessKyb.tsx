@@ -29,20 +29,11 @@ import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet, type WalletWorld } from "../../runtime.tsx";
 import { currentStepId } from "../../tour-link.ts";
 import { AnswerButtons, Declined, useRequestAnswers } from "./RequestAnswer.tsx";
+import { single } from "./single.ts";
 
 const journey = () => import("@mortgage/content/business-kyb/journey");
 
 const BACK = { href: "/kyb", label: "Northwind" };
-
-/** One write of a kind at a time from this page (a request or a challenge is made once). */
-const once = new Map<string, Promise<unknown>>();
-function single<T>(key: string, run: () => Promise<T>): Promise<T> {
-  const running = once.get(key) as Promise<T> | undefined;
-  if (running !== undefined) return running;
-  const started = run().finally(() => once.delete(key));
-  once.set(key, started);
-  return started;
-}
 
 /** A run of a wallet action with its outcome shown, never swallowed. */
 function useRun<T>() {
@@ -217,11 +208,14 @@ export function KybRequests() {
   const { declined, reopen } = useRequestAnswers(KYB_GRANT_CODES);
   const { data, error } = usePodData(
     (world) =>
-      single("requests", async () =>
-        (await journey()).requestsWaiting(world, {
-          declined,
-          skippedProof: skippedProof(),
-        }),
+      single(
+        "requests",
+        async () =>
+          (await journey()).requestsWaiting(world, {
+            declined,
+            skippedProof: skippedProof(),
+          }),
+        [...declined].join(),
       ),
     [...declined],
   );

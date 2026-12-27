@@ -29,20 +29,11 @@ import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet, type WalletWorld } from "../../runtime.tsx";
 import { AnswerButtons, Declined, useRequestAnswers } from "../business-kyb/RequestAnswer.tsx";
+import { single } from "../business-kyb/single.ts";
 
 const journey = () => import("@mortgage/content/small-business-loan/journey");
 
 const BACK = { href: "/loan", label: "Northwind's loan" };
-
-/** One write of a kind at a time from this page (a request is sent once). */
-const once = new Map<string, Promise<unknown>>();
-function single<T>(key: string, run: () => Promise<T>): Promise<T> {
-  const running = once.get(key) as Promise<T> | undefined;
-  if (running !== undefined) return running;
-  const started = run().finally(() => once.delete(key));
-  once.set(key, started);
-  return started;
-}
 
 /** A run of a wallet action with its outcome shown, never swallowed. */
 function useRun<T>() {
@@ -197,7 +188,12 @@ export function LoanRequests() {
   // A fresh page must remember earlier answers before it asks either bank for a request.
   const { declined, reopen } = useRequestAnswers(["S2", "S3"] as const);
   const { data, error } = usePodData(
-    (world) => single("requests", async () => (await journey()).requestsWaiting(world, declined)),
+    (world) =>
+      single(
+        "requests",
+        async () => (await journey()).requestsWaiting(world, declined),
+        [...declined].join(),
+      ),
     [...declined],
   );
   const { go, state } = useRun<{ code: "S2" | "S3"; answer: "approved" | "declined" | "again" }>();
