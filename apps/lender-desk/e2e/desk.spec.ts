@@ -309,3 +309,41 @@ test("on a phone the guide leaves the full credit button visible and notices hav
     ).toBe(1);
   }
 });
+
+test("the credit action clears the guide when phone fallback fonts wrap labels", async ({
+  page,
+  context,
+}) => {
+  const harness = await openHarness(context);
+  await beats(harness, ...UP_TO_APPLICATION);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${LOAN}/credit?tour=mortgage&step=desk-credit-aus`);
+  const button = page.locator('[data-tour="desk-credit-aus"]');
+  const guide = page.locator("solid-lens[guided-bar]");
+  await expect(button).toBeEnabled();
+  await expect(guide).toBeVisible();
+  await expect(page.getByText("No score notice on file yet.")).toBeVisible();
+  await page.addStyleTag({
+    content: ":root { --font-text: system-ui, sans-serif; --font-mono: monospace; }",
+  });
+  for (const [width, spacing] of [
+    [390, 0],
+    [390, 0.04],
+    [390, 0.08],
+    [360, 0],
+  ] as const) {
+    await page.evaluate((n) => {
+      document.body.style.letterSpacing = `${n}em`;
+    }, spacing);
+    await page.setViewportSize({ width, height: 844 });
+    await page.evaluate(() => document.fonts.ready);
+    const top = await guide.evaluate((el) => el.getBoundingClientRect().top);
+    const { bottom, height } = await button.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return { bottom: rect.bottom, height: rect.height };
+    });
+    expect.soft(bottom, `at ${width}px with ${spacing}em extra spacing`).toBeLessThanOrEqual(top);
+    expect(height).toBeGreaterThanOrEqual(44);
+    await expectNoHorizontalScroll(page);
+  }
+});

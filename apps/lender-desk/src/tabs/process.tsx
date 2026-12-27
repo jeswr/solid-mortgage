@@ -102,6 +102,20 @@ export function CreditTab() {
     : undefined;
   return (
     <>
+      {/* Keep the action above its results. Wrapped headings and notices can push a
+          trailing button behind the guide on a phone. */}
+      <ActionBar
+        tour="desk-credit-aus"
+        label="Pull credit and run underwriting"
+        who={whoLabel(role)}
+        gate={canPullCredit(file.state)}
+        step="desk-credit-aus"
+        run={async () => {
+          await runStep("desk-credit-aus");
+          return "Report received from Quillon, score notice written to Alex's data vault, findings received from Castellan.";
+        }}
+        onDone={file.reload}
+      />
       <Panel
         title="Tri-merge credit report"
         aside={<Chip tone="info">Direct from Quillon to Juniper</Chip>}
@@ -168,18 +182,6 @@ export function CreditTab() {
           </p>
         )}
       </Panel>
-      <ActionBar
-        tour="desk-credit-aus"
-        label="Pull credit and run underwriting"
-        who={whoLabel(role)}
-        gate={canPullCredit(file.state)}
-        step="desk-credit-aus"
-        run={async () => {
-          await runStep("desk-credit-aus");
-          return "Report received from Quillon, score notice written to Alex's data vault, findings received from Castellan.";
-        }}
-        onDone={file.reload}
-      />
     </>
   );
 }
