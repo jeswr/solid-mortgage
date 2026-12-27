@@ -38,6 +38,7 @@ import { DAY } from "./facts.js";
 import { locked } from "./grant-lock.js";
 import {
   at,
+  createResource,
   dateOf,
   PodRequestError,
   podUrl,
@@ -238,6 +239,11 @@ export interface GrantRecord {
   readonly since: Date;
 }
 
+/** The latest decision for a policy in Alex’s vault, distinct from the credit authorization. */
+interface RecordedGrant extends GrantRecord {
+  readonly consent: string;
+}
+
 const slugOf = (code: string) => code.toLowerCase();
 const alexUrl = (world: World, path = "") => podUrl(world, "alex", path);
 
@@ -313,7 +319,7 @@ export async function membersOf(fetcher: typeof fetch, container: string): Promi
 }
 
 /** Every grant on record in the pod, with the state its latest consent record gives it. */
-export async function grantRecords(world: World): Promise<GrantRecord[]> {
+export async function grantRecords(world: World): Promise<RecordedGrant[]> {
   const alex = world.fetchAs("alex");
   const latest = new Map<string, ConsentReceipt>();
   for (const url of await membersOf(alex, alexUrl(world, "consents/"))) {
@@ -326,7 +332,7 @@ export async function grantRecords(world: World): Promise<GrantRecord[]> {
       latest.set(policy, receipt);
     }
   }
-  const records: GrantRecord[] = [];
+  const records: RecordedGrant[] = [];
   for (const policy of await membersOf(alex, alexUrl(world, "policies/"))) {
     const agreement = new AccessAgreement(policy, await readDataset(alex, policy), DataFactory);
     const receipt = latest.get(policy);
@@ -337,7 +343,14 @@ export async function grantRecords(world: World): Promise<GrantRecord[]> {
         : receipt.consentStatus === DPV.ConsentExpired
           ? "expired"
           : "revoked";
-    records.push({ agreement, code: agreement.grantCode, policy, since: receipt.issued, state });
+    records.push({
+      agreement,
+      code: agreement.grantCode,
+      consent: receipt.value,
+      policy,
+      since: receipt.issued,
+      state,
+    });
   }
   return records.sort((a, b) => a.code.localeCompare(b.code));
 }
@@ -764,20 +777,31 @@ export async function writeConsent(
   ].sort();
   const [first, ...rest] = targets;
   if (first === undefined) throw new Error(`${record.code} names no resource`);
-  return putResource(
-    world.fetchAs("alex"),
-    buildConsentReceipt({
-      consentStatus: status,
-      dataController: record.agreement.assigneeIri,
-      dataSubject: webid(world, "alex"),
-      iri: alexUrl(world, `consents/${slugOf(record.code)}-${suffix}`),
-      issued,
-      moreTargets: rest,
-      policy: record.policy,
-      purpose: record.agreement.permissions[0]?.purposeIri ?? DPV.ServiceProvision,
-      target: first,
-    }),
-  );
+  const alex = world.fetchAs("alex");
+  const original = alexUrl(world, `consents/${slugOf(record.code)}-${suffix}`);
+  let iri = original;
+  const mortgage = GRANT_CODES.some((code) => code === record.code);
+  // Keep the first URL the guide and older sessions know. Append subsequent decisions
+  // under the grant lock, including repeated withdrawals on the same demo day.
+  if (mortgage && record.since !== undefined) {
+    const existing = new Set(await membersOf(alex, alexUrl(world, "consents/")));
+    for (let n = 2; existing.has(iri); n++) iri = `${original}-${n}`;
+  }
+  const receipt = buildConsentReceipt({
+    consentStatus: status,
+    dataController: record.agreement.assigneeIri,
+    dataSubject: webid(world, "alex"),
+    iri,
+    issued,
+    moreTargets: rest,
+    policy: record.policy,
+    purpose: record.agreement.permissions[0]?.purposeIri ?? DPV.ServiceProvision,
+    target: first,
+  });
+  if (!mortgage) return putResource(alex, receipt);
+  if (!(await createResource(alex, receipt)))
+    throw new Error("Your answer changed. Check Sharing.");
+  return iri;
 }
 
 export interface ApprovalResult {
@@ -848,11 +872,12 @@ export const approveRequest = locked(async function approveRequest(
   const code = request.grantCode;
   const policy = alexUrl(world, `policies/${slugOf(code)}`);
   const before = await grantRecords(world);
-  if (before.some((record) => record.policy === policy && record.state === "active")) {
+  const previous = before.find((record) => record.policy === policy);
+  if (previous?.state === "active") {
     // Approved before, but its ACL write may not have finished (a failed request): write the
     // documents again. A one-time rule is not reopened: that happens only on the first approval.
     const acls = await syncAcls(world, notYetInForce(before, [policy]), before);
-    return { acls, code, consent: alexUrl(world, `consents/${slugOf(code)}-given`), policy };
+    return { acls, code, consent: previous.consent, policy };
   }
   await putResource(
     alex,
@@ -870,7 +895,7 @@ export const approveRequest = locked(async function approveRequest(
   );
   const agreement = new AccessAgreement(policy, await readDataset(alex, policy), DataFactory);
   // Dated after the grant's last record, or a grant ended earlier today would still read as ended.
-  const last = before.find((record) => record.policy === policy)?.since;
+  const last = previous?.since;
   const consent = await writeConsent(
     world,
     { agreement, code, policy, ...(last === undefined ? {} : { since: last }) },

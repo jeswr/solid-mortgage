@@ -117,6 +117,7 @@ import { identityCredentialUrl } from "./seed.js";
 import { vcKit } from "./vc.js";
 import {
   at,
+  createResource,
   dateOf,
   PodRequestError,
   podUrl,
@@ -373,13 +374,13 @@ export const requestApplicationAccess = (world: World): Promise<string> =>
 
 /**
  * Step 7, second half, after Alex approved G4 in the wallet: Alex's credit-report authorisation
- * is recorded. Safe to call again while G4 is active: it rewrites the same record.
+ * is recorded. A repeat visit preserves the date of the original authorization.
  */
 export const completeApplicationAccess = async (world: World): Promise<void> => {
   await requireActive(world, "G4");
   // The authorisation is a record of its own: the lender has a permissible purpose because
   // Alex asked for credit. The grant makes this one record readable by the bureau.
-  await putResource(
+  await createResource(
     world.fetchAs("alex"),
     buildConsentReceipt({
       consentStatus: DPV.ConsentGiven,

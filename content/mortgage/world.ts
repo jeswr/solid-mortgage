@@ -111,6 +111,22 @@ export async function putResource(
   return url;
 }
 
+/** File an original only once. The pod checks absence at the write, even across tabs. */
+export async function createResource(
+  fetcher: typeof fetch,
+  resource: MortgageResource,
+): Promise<boolean> {
+  const url = documentUrl(resource.value);
+  const response = await fetcher(url, {
+    body: await toTurtle(resource),
+    headers: { "content-type": "text/turtle", "if-none-match": "*" },
+    method: "PUT",
+  });
+  if (response.status === 412) return false;
+  if (!response.ok) throw new PodRequestError("PUT", url, response.status);
+  return true;
+}
+
 export async function put(
   fetcher: typeof fetch,
   url: string,
