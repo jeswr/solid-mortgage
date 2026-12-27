@@ -1449,6 +1449,43 @@ test("a reload during approval offers to finish the original sharing and deliver
   ).toHaveLength(1);
 });
 
+for (const [issuer, path, target, name] of [
+  ["payroll", "share", "payroll-sign-send", "employment-income"],
+  ["bank", "share", "bank-send", "assets"],
+  ["bureau", "summary", "bureau-send", "credit-summary"],
+] as const) {
+  test(`${issuer} can finish filing the first receipt without replacing Alex's copy`, async ({
+    context,
+    page,
+  }) => {
+    const harness = await openHarness(context);
+    await page.goto(appUrl(issuer, path, { tour: "off" }));
+    const send = page.locator(`[data-tour="${target}"]`);
+    await expect(send).toBeEnabled();
+    const receipt = `issued/${name}`;
+    const original = `credentials/${name}`;
+    const filing = await pauseMortgageWrite(page, `/pods/${issuer}/${receipt}`);
+    await send.click();
+    await filing.paused();
+    await page.reload();
+    expect(await harness.status("alex", "alex", original)).toBe(200);
+    expect(await harness.status(issuer, issuer, receipt)).toBe(404);
+    const rewrites: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() === "PUT" &&
+        new URL(request.url()).pathname === `/pods/alex/${original}`
+      )
+        rewrites.push(request.url());
+    });
+    await send.click();
+    await expect.poll(() => harness.status(issuer, issuer, receipt)).toBe(200);
+    await expect(send).toBeDisabled();
+    expect(rewrites).toEqual([]);
+    expect(await harness.status(issuer, "alex", original)).toBe(403);
+  });
+}
+
 for (const [issuer, path, target, name, grant] of [
   ["payroll", "share", "payroll-sign-send", "employment-income", "g1"],
   ["bureau", "summary", "bureau-send", "credit-summary", "g3"],
@@ -1477,6 +1514,14 @@ for (const [issuer, path, target, name, grant] of [
       const path = new URL(request.url()).pathname;
       if (request.method() === "PUT" && originals.includes(path)) rewrites.push(path);
     });
+    const receipt = await pauseMortgageWrite(page, `/pods/${issuer}/issued/${name}-anchor`);
+    await send.click();
+    await receipt.paused();
+    await page.reload();
+    expect(await harness.status("alex", "alex", anchor)).toBe(200);
+    expect(await harness.status(issuer, issuer, `issued/${name}-anchor`)).toBe(404);
+    originals.push(`/pods/alex/${anchor}`);
+    await expect(send).toBeEnabled();
     await send.click();
     await expect.poll(() => harness.status(issuer, issuer, `issued/${name}-anchor`)).toBe(200);
     expect(rewrites).toEqual([]);

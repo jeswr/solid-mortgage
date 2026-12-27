@@ -253,6 +253,46 @@ function sharing(codes: readonly GrantCode[], action: (world: World) => Promise<
   return (world: World) => whileSharing(world, codes, action);
 }
 
+/** A reload can fall between delivery and the issuer's filing. Alex checks the
+ * actual copy in the vault. The issuer gets only the date, URL and digest for
+ * its usual pointer, and still cannot read back from the write-only slot. */
+async function finishFiling(
+  world: World,
+  issuer: Issuer,
+  name: string,
+  url: string,
+  kind: MortgageResourceKind,
+  receipt?: CredentialPointer,
+): Promise<Date | undefined> {
+  const response = await world.fetchAs("alex")(url, { method: "HEAD" });
+  if (response.status === 404 && !receipt) return;
+  if (!response.ok) throw new Error("Alex’s original copy could not be found.");
+  const { body, result } = await checkAtSource(world, "alex", url, kind, [issuer], "09:15");
+  const sha256 = digestOf(body);
+  if (
+    !result.verified ||
+    result.credential?.id !== url ||
+    !result.credential.validFrom ||
+    (receipt && receipt.sha256 !== sha256)
+  )
+    throw new Error("Alex’s original copy could not be verified. It was left unchanged.");
+  const asOf = new Date(result.credential.validFrom);
+  if (!receipt) {
+    await createResource(
+      world.fetchAs(issuer),
+      buildCredentialPointer({
+        asOf,
+        credentialType: RESOURCE_TARGET_CLASSES[kind],
+        iri: podUrl(world, issuer, `issued/${name}`),
+        issuer: webid(world, issuer),
+        sha256,
+        url,
+      }),
+    );
+  }
+  return asOf;
+}
+
 /** One issuer asks for its slot, Alex approves, and the signed credential is written to the pod. */
 async function shareCredential(
   world: World,
@@ -303,18 +343,24 @@ async function shareCredential(
       // Credit documents may be at most four months old on the note date.
       validDays: 120,
     };
-    // The issuer retained a digest, not a copy. Reconstruct the first statement
-    // locally from the original facts and date, without writing either record again.
-    const credential = first
-      ? await sign({ ...world, day: world.calendar.dayOf(first.asOf) }, issue)
+    const anchorId = alexUrl(world, `${entry.path}-anchor`);
+    const sent =
+      previous &&
+      (await finishFiling(world, entry.issuer, name, issue.credentialId, entry.kind, first));
+    if (
+      sent &&
+      (!hiddenField ||
+        (await finishFiling(world, entry.issuer, `${name}-anchor`, anchorId, "zk-operand-anchor")))
+    )
+      return;
+    // To prepare a missing companion the issuer uses its original facts and
+    // date locally. Only Alex's saved document is compared to the filed digest.
+    const credential = sent
+      ? await sign({ ...world, day: world.calendar.dayOf(sent) }, issue)
       : await issueToPod(world, issue);
-    if (first && first.sha256 !== digestOf(credential.body)) {
-      throw new Error("The original statement has changed. Its companion cannot be sent.");
-    }
     if (hiddenField === undefined) return;
     // The same issuer signs the encoding of the hidden value, so a later proof can be checked
     // against the issuer without showing the value.
-    const anchorId = alexUrl(world, `${entry.path}-anchor`);
     const { deriveStatusIndex, mintCapturedOperandAnchor, validityOn } = await vcKit();
     const anchor = await mintCapturedOperandAnchor({
       anchorId,
