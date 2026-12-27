@@ -81,13 +81,28 @@ export function useWallet(): WalletRuntime {
 type DayListener = (day: number) => void;
 let currentDay = 1;
 const dayListeners = new Set<DayListener>();
+/** Settles once the host has heard of this page's last change of day. */
+let told: Promise<void> = Promise.resolve();
 
 /** Set the simulated day (from the runtime's hello or the tour step) and tell the host. */
 export function setWalletDay(day: number, tellHost: boolean): void {
   if (!Number.isInteger(day) || day < 1 || day === currentDay) return;
   currentDay = day;
-  if (tellHost) setDay(day).catch((error: unknown) => console.warn("setDay failed", error));
+  if (tellHost) told = setDay(day).catch((error: unknown) => console.warn("setDay failed", error));
   for (const listener of dayListeners) listener(day);
+}
+
+/**
+ * The day on the shared clock. A read that began before the host heard of this page's own change
+ * of day gives the old one, so it is read again.
+ */
+async function sharedDay(): Promise<number> {
+  for (;;) {
+    const heard = told;
+    await heard;
+    const day = await getDay();
+    if (heard === told) return day;
+  }
 }
 
 export function dayNow(): number {
@@ -218,7 +233,7 @@ export function WalletProvider({
       enqueue(async (world) => {
         // A different tab may have advanced the demo while this one was waiting
         // for the grant lock. The startup day is only a snapshot.
-        const day = await getDay();
+        const day = await sharedDay();
         setWalletDay(day, false);
         return action({ ...world, day });
       }),
