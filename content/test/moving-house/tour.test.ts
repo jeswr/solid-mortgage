@@ -33,6 +33,10 @@ describe("the moving-house tour", () => {
 
   test("withdrawal waits for the wallet to update the reader list on the address card", () => {
     const revoke = TOUR.find((step) => step.id === "revoke-bank");
+    expect(movingHouseTour().waitFor).toContain("revoke-bank");
+    expect(revoke?.expect).toContainEqual(
+      expect.objectContaining({ kind: "write", path: "/consents/h3-withdrawn" }),
+    );
     expect(revoke?.done.event).toMatchObject({ kind: "write", path: "/profile/address.dprod" });
   });
 

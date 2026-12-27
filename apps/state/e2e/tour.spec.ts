@@ -404,4 +404,11 @@ test("Next recognizes a saved address when the file was first opened outside the
       .soft(page.locator("solid-lens").getByRole("button", { name: /^Next/ }))
       .toBeEnabled({ timeout: 5_000 });
   }
+  await page.goto("/wallet/moving/sharing?tour=off");
+  await page.getByRole("button", { name: "Withdraw Alder Bank" }).click();
+  await expect(page.getByRole("button", { name: "Share again with Alder Bank" })).toBeVisible();
+  expect((await readAs(page, "bank", "alex/profile/address")).status).toBe(403);
+  await page.goto("/wallet/moving/sharing?tour=moving-house&step=revoke-bank");
+  await onStep(page, "revoke-bank");
+  await expect(page.locator("solid-lens").getByRole("button", { name: /^Next/ })).toBeEnabled();
 });

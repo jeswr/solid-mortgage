@@ -127,10 +127,15 @@ export function movingHouseTour(
     demo: DEMO,
     end: END,
     holder: MOVING_HOUSE_HOLDER.id,
-    waitFor: ["treasurer", "insurer"],
-    async alreadySaved({ app }) {
-      if (!runtime || (app !== "county" && app !== "insurer") || app !== runtime.actingAs())
-        return false;
+    waitFor: ["treasurer", "insurer", "revoke-bank"],
+    async alreadySaved({ app, id }) {
+      if (!runtime) return false;
+      const actor = runtime.actingAs();
+      if (id === "revoke-bank" && actor === "alex") {
+        const { STEPS } = await import("./steps.js");
+        return STEPS.steps[id]?.done?.(await movingHouseWorld(runtime, actor)) ?? false;
+      }
+      if ((app !== "county" && app !== "insurer") || app !== actor) return false;
       const [world, { fromVault, readCopy }] = await Promise.all([
         movingHouseWorld(runtime, app),
         import("./holders.js"),

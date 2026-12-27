@@ -32,7 +32,8 @@ export interface TourOptions {
   doc?: Document;
   /** The steps of the short version, in tour order: the first and the last step included. */
   short?: readonly string[];
-  /** Automatic steps whose page must finish saving before the guide can continue. */
+  /** Steps whose page must finish saving before the guide can continue. An action on a
+   * shared record also needs its own expected events before the final save counts. */
   waitFor?: readonly string[];
   /** Permission codes by step. Review comes before delegated approval. */
   requests?: Readonly<Record<string, readonly string[]>>;
@@ -363,6 +364,9 @@ export class TourEngine extends EventTarget {
     const complete = this.countExpected(step, entry);
     if (this.isDone(step.id) || !completesStep(step, entry)) return false;
     if (this.isOfEarlierRun(step, entry)) return false;
+    // More than one action can rewrite the same record. Wait for this action's receipt
+    // and then its final save. A summary may just read back an earlier visit's result.
+    if (!complete && step.action && this.waitFor.includes(step.id)) return false;
     if (!complete && !opts.replayed) {
       if (this.settle) clearTimeout(this.settle.timer);
       this.settle = {
@@ -572,7 +576,7 @@ export class TourEngine extends EventTarget {
   /**
    * On the short version, a step later ones depend on is the visitor's to do (or to have done by
    * "Do it for me", in view): it cannot be skipped, because running it out of sight would, say,
-   * approve something in their name. On any route, an automatic step that saves required
+   * approve something in their name. On any route, a step that saves required
    * records must finish its work before Next.
    */
   get mustDo(): boolean {

@@ -62,6 +62,28 @@ describe("parseTourParams", () => {
 });
 
 describe("TourEngine", () => {
+  it("requires the requested action's receipt before accepting a shared list update", async () => {
+    const [first, ...rest] = TRAIL_TOUR;
+    if (!first) throw new Error("missing step");
+    const index = { kind: "write" as const, path: "/certificates/index" };
+    const steps = [
+      {
+        ...first,
+        done: { event: index },
+        expect: [{ kind: "write" as const, path: "/certificates/first-aid" }, index],
+      },
+      ...rest,
+    ];
+    const engine = await TourEngine.create(options({ steps, waitFor: [first.id] }));
+    const list = { ...write, path: index.path };
+    expect(engine.ingest(list)).toBe(false);
+    expect(engine.mustDo).toBe(true);
+    expect(engine.ingest({ ...write, id: 2 })).toBe(false);
+    expect(engine.mustDo).toBe(true);
+    expect(engine.ingest({ ...list, id: 3 })).toBe(true);
+    expect(engine.mustDo).toBe(false);
+  });
+
   it("does not pass a required automatic step until its record arrives", async () => {
     const [first, ...rest] = TRAIL_TOUR;
     if (!first) throw new Error("missing step");
