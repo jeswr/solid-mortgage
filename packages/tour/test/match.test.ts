@@ -98,14 +98,14 @@ describe("step completion", () => {
     expect(matchesExpectation({ ...post, method: "PUT" } as LensEntry, pattern)).toBe(false);
   });
 
-  it("waits for the settlement agent's POST and accepts the new inbox resource as completion", () => {
+  it("waits for the issuer's POST and accepts the new inbox resource as completion", () => {
     const event = {
       ...write,
       source: "pod",
       method: "POST",
       path: "/inbox/confirmation-1",
-      pod: "lender",
-      actor: { ...write.actor, org: "title" },
+      pod: "county",
+      actor: { ...write.actor, org: "registry" },
     } as const;
     const step = {
       ...certify,
