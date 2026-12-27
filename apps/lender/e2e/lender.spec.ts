@@ -11,15 +11,7 @@ import { ClosingDisclosure, LoanEstimate } from "@mortgage/data-model";
 import { expect, type Page, test } from "@playwright/test";
 import { DataFactory } from "n3";
 import { expectAccessible, expectNoSideScroll } from "../../../test-support/e2e.ts";
-import {
-  approveAs,
-  fetchAs,
-  injectHarness,
-  runBeats,
-  statusAs,
-  type TestWorld,
-  testWorld,
-} from "./pods.ts";
+import { approveAs, fetchAs, helper, runBeats, statusAs } from "./pods.ts";
 
 test.describe.configure({ mode: "serial" });
 
@@ -31,21 +23,6 @@ async function open(page: Page, path: string): Promise<void> {
 async function checkPage(page: Page): Promise<void> {
   await expectAccessible(page);
   await expectNoSideScroll(page);
-}
-
-/** A second page in the same context carries the test's own pod requests. */
-async function helper(page: Page): Promise<{ world: TestWorld; helperPage: Page }> {
-  const helperPage = await page.context().newPage();
-  await helperPage.goto("manual?tour=off");
-  await expect(helperPage.getByRole("heading", { name: "Filling in by hand" })).toBeVisible();
-  // The page is controlled once its first pod read has been answered.
-  await expect
-    .poll(() => helperPage.evaluate(() => navigator.serviceWorker.controller !== null))
-    .toBe(true);
-  // The controller can arrive before the data vaults are seeded. Juniper mounts the Lens after ready().
-  await expect(helperPage.locator("solid-lens")).toBeAttached({ timeout: 60_000 });
-  await injectHarness(helperPage);
-  return { helperPage, world: testWorld(helperPage) };
 }
 
 test("metadata, start screen and the hand-filled route", async ({ page }) => {

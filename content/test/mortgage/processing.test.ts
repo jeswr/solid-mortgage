@@ -2,7 +2,7 @@
 /** The file, not the page a visitor opens, determines whether the desk may act. */
 import { expect, test } from "vitest";
 import { revokeGrant } from "../../mortgage/grants.js";
-import { JOURNEY } from "../../mortgage/journey.js";
+import { acknowledgeClosingDisclosure, intendToProceed, JOURNEY } from "../../mortgage/journey.js";
 import { applySeed, firstRun, seedRequests } from "../../mortgage/seed.js";
 import { playBeat } from "../../mortgage/steps.js";
 import type { World } from "../../mortgage/world.js";
@@ -214,7 +214,7 @@ test("no unsigned transfer to the public register even on a stale county tab", a
   await blocked("record-with-county", /signing|settlement/i);
 }, 60_000);
 
-async function readyToSign() {
+async function readyToSign(receive = true) {
   const file = await application();
   for (const name of [
     "pull-credit-and-run-aus",
@@ -226,9 +226,9 @@ async function readyToSign() {
     "bind-insurance",
     "refresh-employment-and-clear",
     "deliver-closing-disclosure",
-    "acknowledge-closing-disclosure",
   ])
     await file.run(name);
+  if (receive) await file.run("acknowledge-closing-disclosure");
   return file;
 }
 test.each(["G4", "G6"] as const)(
@@ -275,4 +275,54 @@ test("a missing escrow statement for Alex blocks recording even if the lender fi
       .filter((event) => event.kind === "write" && event.path.endsWith("settlement-statement")),
   ).toEqual([]);
   await run("record-with-county");
+}, 60_000);
+
+test("a repeated confirmation on a later day never changes the original intent or receipt", async () => {
+  const { host } = await readyToSign();
+  host.day++;
+  const before = host.events.length;
+  await intendToProceed(host.world);
+  await acknowledgeClosingDisclosure(host.world);
+  expect(host.events.slice(before).filter((e) => e.kind === "write" && e.status < 300)).toEqual([]);
+}, 60_000);
+
+test("a lender-only confirmation cannot release a closing and is preserved on retry", async () => {
+  const { host, blocked, run } = await readyToSign(false);
+  const beat = JOURNEY.find((item) => item.name === "acknowledge-closing-disclosure");
+  if (!beat) throw new Error("acknowledge-closing-disclosure");
+  host.day = beat.day;
+  host.step = beat.step;
+  await expect(
+    playBeat(beat, {
+      ...host.world,
+      fetchAs: (owner) => {
+        const fetcher = host.world.fetchAs(owner);
+        return (input, init) => {
+          if (
+            init?.method === "PUT" &&
+            String(input).endsWith("/alex/mortgage/juniper/closing-disclosure")
+          )
+            throw new Error("reload");
+          return fetcher(input, init);
+        };
+      },
+    }),
+  ).rejects.toThrow("reload");
+  await blocked("sign-at-closing", /receipt|disclosure/i);
+  const before = host.events.length;
+  host.day = beat.day;
+  host.step = beat.step;
+  await playBeat(beat, host.world);
+  expect(
+    host.events
+      .slice(before)
+      .filter(
+        (e) =>
+          e.kind === "write" &&
+          e.status < 300 &&
+          e.pod === "lender" &&
+          e.path.endsWith("/closing-disclosure"),
+      ),
+  ).toEqual([]);
+  await run("sign-at-closing");
 }, 60_000);

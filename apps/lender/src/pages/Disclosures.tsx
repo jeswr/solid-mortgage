@@ -10,6 +10,7 @@
  * dates on the demo calendar.
  */
 import {
+  CONFIRMATIONS,
   closingCostsOn,
   DAY,
   LOAN,
@@ -25,6 +26,7 @@ import {
 import type { World } from "@mortgage/content/mortgage/world";
 import type { ClosingDisclosure, LoanEstimate } from "@mortgage/data-model";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
+import { onEvent } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Failure, Loading, Refusal } from "../components.tsx";
@@ -178,17 +180,15 @@ function EstimateCard({ state, reload }: { state: DisclosureState; reload: () =>
         className="button button-primary"
         data-tour="lender-intent-to-proceed"
         onClick={proceed}
-        disabled={
-          estimate === undefined ||
-          estimate.intentToProceedDate !== undefined ||
-          answer.kind === "busy"
-        }
+        disabled={estimate === undefined || state.intentFiled || answer.kind === "busy"}
       >
-        {estimate?.intentToProceedDate !== undefined
+        {state.intentFiled
           ? "You said you intend to proceed"
           : answer.kind === "busy"
             ? "Recording…"
-            : "I intend to proceed"}
+            : estimate?.intentToProceedDate
+              ? "Finish recording intent"
+              : "I intend to proceed"}
       </button>
       <AnswerError answer={answer} />
     </section>
@@ -272,15 +272,15 @@ function ClosingCard({ state, reload }: { state: DisclosureState; reload: () => 
         className="button button-primary"
         data-tour="lender-cd-received"
         onClick={acknowledge}
-        disabled={
-          closing === undefined || closing.receivedDate !== undefined || answer.kind === "busy"
-        }
+        disabled={closing === undefined || state.receiptFiled || answer.kind === "busy"}
       >
-        {closing?.receivedDate !== undefined
+        {state.receiptFiled
           ? "Receipt confirmed"
           : answer.kind === "busy"
             ? "Recording…"
-            : "I have received this"}
+            : closing?.receivedDate
+              ? "Finish recording receipt"
+              : "I have received this"}
       </button>
       <AnswerError answer={answer} />
     </section>
@@ -293,6 +293,22 @@ export function DisclosuresPage() {
   const [deliveryError, setDeliveryError] = useState<unknown>();
   const reloadRef = useRef(reload);
   reloadRef.current = reload;
+
+  // Another tab may have finished while this page was open.
+  useEffect(
+    () =>
+      onEvent((entry) => {
+        if (
+          entry.source === "pod" &&
+          entry.pod === "lender" &&
+          entry.kind === "write" &&
+          entry.status === 201 &&
+          Object.values(CONFIRMATIONS).some((path) => entry.path === `/${path}`)
+        )
+          void reload();
+      }),
+    [reload],
+  );
 
   // The first beat of steps 11 and 17: Juniper delivers what is due and not yet in the pod.
   useEffect(() => {

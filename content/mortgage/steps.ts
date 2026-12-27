@@ -22,7 +22,7 @@ import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
 import { type DemoSteps, leaveDeclined, stillWaiting } from "../steps.js";
 import { SKIPPED_IN_CATCH_UP } from "./catch-up.js";
-import { DAY, LOAN } from "./facts.js";
+import { CONFIRMATIONS, DAY, LOAN } from "./facts.js";
 import { type GrantCode, grantRecords, membersOf } from "./grants.js";
 import {
   agents,
@@ -93,7 +93,7 @@ const DONE: Readonly<Record<string, (world: World) => Promise<boolean>>> = {
   "deliver-loan-estimate": (world) => has(world, "alex", "mortgage/juniper/loan-estimate"),
   "intend-to-proceed": async (world) =>
     (await load(world, "alex", "mortgage/juniper/loan-estimate", LoanEstimate))
-      ?.intentToProceedDate !== undefined,
+      ?.intentToProceedDate !== undefined && has(world, "lender", CONFIRMATIONS["loan-estimate"]),
   "order-services": async (world) => (await approved(world, "G5")) && approved(world, "G6"),
   "submit-appraisal": async (world) =>
     (await orderDelivered(world, "appraisal")) && ended(world, "G5"),
@@ -104,7 +104,7 @@ const DONE: Readonly<Record<string, (world: World) => Promise<boolean>>> = {
     has(world, "alex", "mortgage/juniper/closing-disclosure"),
   "acknowledge-closing-disclosure": async (world) =>
     (await load(world, "alex", "mortgage/juniper/closing-disclosure", ClosingDisclosure))
-      ?.receivedDate !== undefined,
+      ?.receivedDate !== undefined && has(world, "lender", CONFIRMATIONS["closing-disclosure"]),
   "sign-at-closing": async (world) =>
     (await has(world, "alex", "mortgage/juniper/initial-escrow-statement")) && ended(world, "G1"),
   "record-with-county": async (world) =>

@@ -12,7 +12,7 @@ import {
 } from "@mortgage/data-model";
 import { earliestConsummationAfterClosingDisclosure, isoDate } from "@mortgage/demo-kit/calendar";
 import { ACL } from "./acl.js";
-import { LOAN } from "./facts.js";
+import { CONFIRMATIONS, LOAN } from "./facts.js";
 import { GRANTS, grantRecords, readAcl, termEnded } from "./grants.js";
 import { isOk, type LoadedResource, loadWrapped } from "./reads.js";
 import { PodRequestError, podUrl, statusOf, type World, webid } from "./world.js";
@@ -78,7 +78,11 @@ export async function requireClosing(world: World): Promise<void> {
   if (!isOk(decision) || decision.value.decisionStatus !== MORT.DecisionStatus_Approved)
     throw new Error("Wait for Juniper to issue the clear to close.");
   const cd = await loadWrapped(lender, file("records/closing-disclosure"), ClosingDisclosure);
-  if (!isOk(cd) || !cd.value.receivedDate)
+  if (
+    !isOk(cd) ||
+    !cd.value.receivedDate ||
+    (await statusOf(lender, podUrl(world, "lender", CONFIRMATIONS["closing-disclosure"]))) !== 200
+  )
     throw new Error("Wait for Alex to confirm receipt of the Closing Disclosure.");
   const earliest = earliestConsummationAfterClosingDisclosure(isoDate(cd.value.receivedDate));
   const scheduled = isoDate(cd.value.closingDate);
@@ -165,7 +169,10 @@ export async function requireProcessing(world: World, action: "order" | "decide"
   const before = {
     creditOrder: orderState(credit),
     findings: findings.state,
-    intentRecorded: isOk(estimate) && estimate.value.intentToProceedDate !== undefined,
+    intentRecorded:
+      isOk(estimate) &&
+      estimate.value.intentToProceedDate !== undefined &&
+      (await statusOf(lender, podUrl(world, "lender", CONFIRMATIONS["loan-estimate"]))) === 200,
   };
   const hold = orderHold(before);
   if (hold) throw new Error(hold);

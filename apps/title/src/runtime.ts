@@ -12,6 +12,7 @@ import {
   trackTourContext,
 } from "@mortgage/content/mortgage/browser";
 import { beatsBefore } from "@mortgage/content/mortgage/catch-up";
+import { CONFIRMATIONS } from "@mortgage/content/mortgage/facts";
 import { decisionAt } from "@mortgage/content/mortgage/history";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
 import { mortgageProgress } from "@mortgage/content/mortgage/progress";
@@ -61,17 +62,21 @@ export function useClosingStage(): ClosingStage {
           closed ||
           entry.source !== "pod" ||
           entry.kind !== "write" ||
-          entry.pod !== "alex" ||
           entry.status < 200 ||
           entry.status >= 300
         )
           return;
-        for (const code of ["G4", "G6"] as const) {
-          const decision = decisionAt(entry.path, code);
-          if (decision === "active") off.delete(code);
-          else if (decision) off.add(code);
-        }
-        if (entry.path === "/mortgage/juniper/closing-disclosure" && entry.status === 204)
+        if (entry.pod === "alex")
+          for (const code of ["G4", "G6"] as const) {
+            const decision = decisionAt(entry.path, code);
+            if (decision === "active") off.delete(code);
+            else if (decision) off.add(code);
+          }
+        if (
+          entry.pod === "lender" &&
+          entry.path === `/${CONFIRMATIONS["closing-disclosure"]}` &&
+          entry.status === 201
+        )
           received = true;
         closed = progress(entry)?.["closing-sign"] === true;
         setStage(closed ? "closed" : !received ? "waiting" : off.size ? "blocked" : "ready");

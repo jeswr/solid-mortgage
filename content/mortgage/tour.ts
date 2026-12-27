@@ -22,7 +22,7 @@
 
 import type { AppNote, PodEvent, TourStep } from "@mortgage/demo-kit/contracts";
 import type { OrgSlug } from "@mortgage/demo-kit/registry";
-import { CREDIT, DAY, EMPLOYMENT, LOAN, PREQUALIFICATION } from "./facts.js";
+import { CONFIRMATIONS, CREDIT, DAY, EMPLOYMENT, LOAN, PREQUALIFICATION } from "./facts.js";
 import type { GrantCode } from "./grants.js";
 
 const usd = (amount: number) => `$${amount.toLocaleString("en-US")}`;
@@ -439,10 +439,11 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Compare the loan terms, monthly payment and cash to close in the Loan Estimate. To tell Juniper that Alex wants to move forward, press I intend to proceed.",
     chapter: "3 Apply",
     clock: { day: DAY.loanEstimate },
-    done: { event: put("alex", "/mortgage/juniper/loan-estimate", 204) },
+    done: { event: put("lender", `/${CONFIRMATIONS["loan-estimate"]}`) },
     expect: [
       put("alex", "/mortgage/juniper/loan-estimate"),
       put("alex", "/mortgage/juniper/loan-estimate", 204),
+      put("lender", `/${CONFIRMATIONS["loan-estimate"]}`),
       note("clock", "lender"),
     ],
     id: "intent-to-proceed",
@@ -655,10 +656,11 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Compare the final loan terms and costs with the Loan Estimate. Alex needs at least three business days to review them before closing. Press I have received this.",
     chapter: "5 Closing",
     clock: { day: DAY.closingDisclosure },
-    done: { event: put("alex", "/mortgage/juniper/closing-disclosure", 204) },
+    done: { event: put("lender", `/${CONFIRMATIONS["closing-disclosure"]}`) },
     expect: [
       put("alex", "/mortgage/juniper/closing-disclosure"),
       put("alex", "/mortgage/juniper/closing-disclosure", 204),
+      put("lender", `/${CONFIRMATIONS["closing-disclosure"]}`),
       note("clock", "lender"),
     ],
     id: "cd-received",

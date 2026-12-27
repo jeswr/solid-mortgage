@@ -32,11 +32,13 @@ import {
   buildServiceOrder,
   buildSettlementStatement,
   buildUnderwritingDecision,
+  ClosingDisclosure,
   ConsentReceipt,
   ContactDetails,
   DPV,
   EmploymentIncomeCredential,
   FIBO,
+  LoanEstimate,
   MORT,
   type MortgageResourceKind,
   PurchaseAgreement,
@@ -49,6 +51,7 @@ import {
   addBusinessDays,
   businessDaysBetween,
   earliestConsummationAfterClosingDisclosure,
+  isoDate,
   loanEstimateDeadline,
 } from "@mortgage/demo-kit/calendar";
 import type { OrgSlug } from "@mortgage/demo-kit/registry";
@@ -58,6 +61,7 @@ import {
   APPRAISAL,
   AUTOPAY,
   BORROWER,
+  CONFIRMATIONS,
   CREDIT,
   DAY,
   EMPLOYMENT,
@@ -909,11 +913,65 @@ async function disclose(
   build: (iri: string) => Parameters<typeof putResource>[1],
 ): Promise<void> {
   const lender = world.fetchAs("lender");
-  await putResource(lender, build(loanFile(world, `records/${name}`)));
-  await putResource(lender, build(alexUrl(world, `mortgage/juniper/${name}`)));
+  // Delivery can race a confirmation in a second tab. Only the pod can
+  // atomically check absence at the moment each copy arrives.
+  await createResource(lender, build(loanFile(world, `records/${name}`)));
+  await createResource(lender, build(alexUrl(world, `mortgage/juniper/${name}`)));
 }
 
-function loanEstimate(world: World, iri: string, intent: boolean) {
+/** Record the answer on the documents actually delivered. A retry finishes only
+ * the missing work, retaining the original answer date even across demo days.
+ * File a distinct receipt last so a repeated delivery can never enable Next. */
+async function confirmDisclosure(world: World, name: keyof typeof CONFIRMATIONS): Promise<Date> {
+  await requireActive(world, "G4");
+  const lender = world.fetchAs("lender");
+  const file = loanFile(world, `records/${name}`);
+  const copy = alexUrl(world, `mortgage/juniper/${name}`);
+  const Document = name === "loan-estimate" ? LoanEstimate : ClosingDisclosure;
+  const records = await Promise.all(
+    [file, copy].map(async (url, index) => {
+      const dataset = await readDataset(index === 0 ? lender : world.fetchAs("alex"), url);
+      return new Document(url, dataset, DataFactory);
+    }),
+  );
+  const answer = (record: LoanEstimate | ClosingDisclosure) =>
+    record instanceof LoanEstimate ? record.intentToProceedDate : record.receivedDate;
+  const dates = records.map(answer);
+  const date = dates[0] ?? dates[1] ?? dateOf(world, world.day);
+  if (dates.some((value) => value && value.getTime() !== date.getTime()))
+    throw new Error("The two copies show different dates. Check the loan file before continuing.");
+  const intent = name === "loan-estimate";
+  if (
+    !intent &&
+    world.calendar.date(DAY.closing) < earliestConsummationAfterClosingDisclosure(isoDate(date))
+  )
+    throw new Error("The closing date is too early for this receipt date.");
+  for (const record of records) {
+    if (answer(record)) continue;
+    if (record instanceof LoanEstimate) record.intentToProceedDate = date;
+    else record.receivedDate = date;
+    await putResource(lender, record);
+  }
+  const receipt = podUrl(world, "lender", CONFIRMATIONS[name]);
+  if (!dates.every(Boolean) || (await statusOf(lender, receipt)) !== 200)
+    await createResource(
+      lender,
+      buildDeliveredDocument({
+        about: file,
+        creator: webid(world, "lender"),
+        iri: receipt,
+        name: intent ? "Intent to proceed" : "Closing Disclosure receipt",
+        description: intent
+          ? "Alex confirmed the intent to proceed after receiving the Loan Estimate."
+          : "Alex confirmed receipt of the Closing Disclosure.",
+        loanNumber: LOAN.loanNumber,
+        issued: world.calendar.clock(world.calendar.dayOf(date), "10:00"),
+      }),
+    );
+  return date;
+}
+
+function loanEstimate(world: World, iri: string) {
   const issued = world.calendar.date(DAY.loanEstimate);
   return buildLoanEstimate({
     applicationDate: dateOf(world, DAY.application),
@@ -927,13 +985,12 @@ function loanEstimate(world: World, iri: string, intent: boolean) {
     name: "Loan Estimate",
     ...TERMS,
     ...LOAN_ESTIMATE,
-    ...(intent ? { intentToProceedDate: dateOf(world, world.day) } : {}),
   });
 }
 
 /** Step 11, first beat. Juniper delivers the Loan Estimate to the pod. */
 export const deliverLoanEstimate = async (world: World): Promise<void> => {
-  await disclose(world, "loan-estimate", (iri) => loanEstimate(world, iri, false));
+  await disclose(world, "loan-estimate", (iri) => loanEstimate(world, iri));
   const applied = world.calendar.date(DAY.application);
   const delivered = world.calendar.date(world.day);
   world.note({
@@ -944,9 +1001,9 @@ export const deliverLoanEstimate = async (world: World): Promise<void> => {
 };
 
 /** Step 11, second beat. Alex says "I intend to proceed" in Juniper's portal; Juniper records it. */
-export const intendToProceed = async (world: World): Promise<void> => {
-  await disclose(world, "loan-estimate", (iri) => loanEstimate(world, iri, true));
-};
+export const intendToProceed = sharing(["G4"], async (world) => {
+  await confirmDisclosure(world, "loan-estimate");
+});
 
 // --- Chapter 4: processing ---------------------------------------------------------------------
 
@@ -1233,7 +1290,7 @@ export const refreshEmploymentAndClear = async (world: World): Promise<void> => 
 
 // --- Chapter 5: closing ------------------------------------------------------------------------
 
-function closingDisclosure(world: World, iri: string, received: boolean) {
+function closingDisclosure(world: World, iri: string) {
   return buildClosingDisclosure({
     borrower: webid(world, "alex"),
     closingDate: dateOf(world, DAY.closing),
@@ -1244,28 +1301,25 @@ function closingDisclosure(world: World, iri: string, received: boolean) {
     loanNumber: LOAN.loanNumber,
     name: "Closing Disclosure",
     ...TERMS,
-    ...(received ? { receivedDate: dateOf(world, world.day) } : {}),
   });
 }
 
 /** Step 17, first beat. Juniper delivers the Closing Disclosure to the pod. */
 export const deliverClosingDisclosure = async (world: World): Promise<void> => {
-  await disclose(world, "closing-disclosure", (iri) => closingDisclosure(world, iri, false));
+  await disclose(world, "closing-disclosure", (iri) => closingDisclosure(world, iri));
 };
 
 /** Step 17, second beat. Alex confirms receipt in Juniper's portal; the waiting period is counted from it. */
-export const acknowledgeClosingDisclosure = async (world: World): Promise<void> => {
-  await disclose(world, "closing-disclosure", (iri) => closingDisclosure(world, iri, true));
-  const received = world.calendar.date(world.day);
+export const acknowledgeClosingDisclosure = sharing(["G4"], async (world) => {
+  const received = isoDate(await confirmDisclosure(world, "closing-disclosure"));
   const earliest = earliestConsummationAfterClosingDisclosure(received);
   const closing = world.calendar.date(DAY.closing);
-  if (closing < earliest) throw new Error(`closing on ${closing} is before ${earliest}`);
   world.note({
     kind: "clock",
     org: "lender",
     text: `Closing Disclosure received on ${received}. Three business days must pass: the earliest closing date is ${earliest}. Closing is set for ${closing}.`,
   });
-};
+});
 
 /** Step 18. The settlement agent runs the signing and puts Alex's copies in the pod. */
 export const signAtClosing = sharing(["G4", "G6"], async (world) => {
@@ -1320,7 +1374,7 @@ export const signAtClosing = sharing(["G4", "G6"], async (world) => {
   await requireClosingAccess(world);
   const settlement = alexUrl(world, `${closing}settlement-statement`);
   if (
-    (await statusOf(world.fetchAs("alex"), settlement)) !== 200 &&
+    !(await world.fetchAs("alex")(settlement, { method: "HEAD" })).ok &&
     (await createResource(
       title,
       buildSettlementStatement({

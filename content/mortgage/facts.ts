@@ -117,6 +117,12 @@ export const LOAN = {
   purchasePriceUsd: 425_000,
 } as const;
 
+/** Juniper files these receipts after both copies show the same answer date. */
+export const CONFIRMATIONS = {
+  "loan-estimate": `loans/${LOAN.loanNumber}/records/loan-estimate-intent`,
+  "closing-disclosure": `loans/${LOAN.loanNumber}/records/closing-disclosure-receipt`,
+} as const;
+
 /** The opening escrow deposit collected at closing, which moves to the new servicer. */
 export const ESCROW_OPENING_DEPOSIT_USD = 1020;
 export const ORIGINATION_AND_INTEREST_USD = 4066;

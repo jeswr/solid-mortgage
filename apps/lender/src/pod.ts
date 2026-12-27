@@ -10,7 +10,7 @@
  *   after Juniper's permission ends. Juniper's milestones come from its own loan file.
  */
 import { parseRdf } from "@jeswr/fetch-rdf";
-import { LOAN } from "@mortgage/content/mortgage/facts";
+import { CONFIRMATIONS, LOAN } from "@mortgage/content/mortgage/facts";
 import { checkAtSource } from "@mortgage/content/mortgage/issuers";
 import { CREDENTIALS, type CredentialName } from "@mortgage/content/mortgage/journey";
 import {
@@ -274,6 +274,8 @@ export async function loadApplication(world: World): Promise<Loaded<ApplicationD
 // --- Disclosures --------------------------------------------------------------------------------
 
 export interface DisclosureState {
+  readonly intentFiled: boolean;
+  readonly receiptFiled: boolean;
   readonly submitted: boolean;
   readonly clearToClose: boolean;
   readonly estimate?: LoanEstimate | undefined;
@@ -305,7 +307,16 @@ export async function loadDisclosures(world: World): Promise<DisclosureState> {
   const closing = clearToClose
     ? await optional(alex, alexUrl(world, "mortgage/juniper/closing-disclosure"), ClosingDisclosure)
     : undefined;
-  return { clearToClose, closing, estimate, submitted };
+  const filed = async (name: keyof typeof CONFIRMATIONS) =>
+    (await statusOf(lender, podUrl(world, "lender", CONFIRMATIONS[name]))) === 200;
+  return {
+    clearToClose,
+    closing,
+    estimate,
+    submitted,
+    intentFiled: estimate?.intentToProceedDate !== undefined && (await filed("loan-estimate")),
+    receiptFiled: closing?.receivedDate !== undefined && (await filed("closing-disclosure")),
+  };
 }
 
 // --- Status ------------------------------------------------------------------------------------
@@ -347,10 +358,10 @@ export async function loadLoanFile(world: World): Promise<LoanFileState> {
         confirmed: welcome !== undefined,
       },
     }),
-    closingDisclosureReceived: disclosures.closing?.receivedDate !== undefined,
+    closingDisclosureReceived: disclosures.receiptFiled,
     estimateDelivered: disclosures.estimate !== undefined,
     insured: await has("pointers/evidence-of-insurance"),
-    intentToProceed: disclosures.estimate?.intentToProceedDate !== undefined,
+    intentToProceed: disclosures.intentFiled,
     titleOrdered: await has("orders/title"),
   };
 }

@@ -5,6 +5,7 @@
  * (illustrative), and the obligations the log evidences. Nothing here is a claim about the log:
  * the ledger counts that itself, and shows an obligation as not evidenced when no entry matches.
  */
+import { CONFIRMATIONS } from "./facts.js";
 import { MORTGAGE_LABELS } from "./labels.js";
 
 /**
@@ -170,6 +171,8 @@ export interface MortgageComplianceItem {
   rule: string;
   source?: string;
   evidence: Record<string, unknown>[];
+  /** Separate evidence of what the visitor confirmed. */
+  receipt?: Record<string, unknown>;
 }
 
 const delivered = (path: string) => ({ kind: "write", path, pod: "alex" });
@@ -218,6 +221,12 @@ export const MORTGAGE_COMPLIANCE: readonly MortgageComplianceItem[] = Object.fre
   {
     // Written once when it is delivered, and again with the date Alex received it.
     evidence: [replaced("/mortgage/juniper/closing-disclosure")],
+    receipt: {
+      kind: "write",
+      pod: "lender",
+      path: `/${CONFIRMATIONS["closing-disclosure"]}`,
+      status: 201,
+    },
     id: "closing-disclosure",
     obligation:
       "Ensure the consumer receives the Closing Disclosure at least three business days before closing",
@@ -255,7 +264,9 @@ export const MORTGAGE_COMPLIANCE: readonly MortgageComplianceItem[] = Object.fre
 /** The options the mortgage's journey ledger is drawn with, besides the log. */
 export function mortgageLedger() {
   return {
-    compliance: MORTGAGE_COMPLIANCE.map((item) => ({ ...item })),
+    compliance: MORTGAGE_COMPLIANCE.map(({ receipt, ...item }) =>
+      receipt ? { ...item, evidence: [...item.evidence, receipt] } : item,
+    ),
     seats: SEATS.map((seat) => ({ ...seat })),
     today: COPIES_TODAY.map((row) => ({ ...row })),
     todaySource: COPIES_TODAY_SOURCE,

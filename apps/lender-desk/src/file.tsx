@@ -4,6 +4,7 @@
  * partners shared with it. Reloads when the pods change (a write, grant or revoke from any
  * tab or agent), never on reads, so a screen's own reads cannot loop.
  */
+import { CONFIRMATIONS } from "@mortgage/content/mortgage/facts";
 import { checkedInsurance, orderState } from "@mortgage/content/mortgage/processing";
 import {
   ClosingRecord,
@@ -126,7 +127,10 @@ async function readFile(): Promise<Omit<LoanFile, "loading" | "version" | "reloa
       creditOrder: orderState(credit),
       decision: decision.state,
       findings: findings.state,
-      intentRecorded: isOk(estimate) && estimate.value.intentToProceedDate !== undefined,
+      intentRecorded:
+        isOk(estimate) &&
+        estimate.value.intentToProceedDate !== undefined &&
+        isOk(await load(podUrl("lender", CONFIRMATIONS["loan-estimate"]), DeliveredDocument)),
       insuranceChecked: pointers.some(checkedInsurance),
       purchase: purchase.state,
       transferNotice: transfer.state,
