@@ -43,7 +43,7 @@ export function AccountCard({ account }: { account: Account }) {
 export function Refusal({ status, slot }: { status: number; slot: SlotName }) {
   return (
     <div className="refusal" role="status">
-      <strong>Alex's data vault refused.</strong> {podAnswer(status, SLOTS[slot].grant)}
+      <strong>Alex's data vault refused.</strong> {podAnswer(status, SLOTS[slot])}
     </div>
   );
 }
@@ -80,15 +80,9 @@ function StatusEntry({ issuance }: { issuance: Issuance }) {
   );
 }
 
-/** Which slot an issuance went to. */
-export function slotOf(issuance: Issuance): SlotName | undefined {
-  const path = podPath(issuance.credentialUrl).slice(1);
-  return (Object.keys(SLOTS) as SlotName[]).find((slot) => SLOTS[slot].path === path);
-}
-
 /** One credential Alder Bank signed into Alex's pod, from its own `issued/` record. */
 export function IssuedCard({ issuance }: { issuance: Issuance }) {
-  const slot = slotOf(issuance);
+  const { slot } = issuance;
   return (
     <article className="issued-card">
       <h3>{credentialLabel(issuance.credentialType)}</h3>
@@ -129,7 +123,7 @@ export function ReadBack({ slot, label }: { slot: SlotName; label: string }) {
   return (
     <div className="readback">
       <p>
-        {SLOTS[slot].grant === "write-only"
+        {SLOTS[slot] === "write-only"
           ? "We keep a record of what we signed, not a copy. Our access to this slot was to write it, never to read it."
           : "We signed this when you opened your account. Your wallet stored it; we were never given access to that part of your data vault."}
       </p>
@@ -153,7 +147,7 @@ export function ReadBack({ slot, label }: { slot: SlotName; label: string }) {
       {status === undefined ? null : status === 401 || status === 403 ? (
         <Refusal status={status} slot={slot} />
       ) : (
-        <p role="status">{podAnswer(status, SLOTS[slot].grant)}</p>
+        <p role="status">{podAnswer(status, SLOTS[slot])}</p>
       )}
     </div>
   );

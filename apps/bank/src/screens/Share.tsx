@@ -1,13 +1,12 @@
 // AUTHORED-BY Claude Opus 5.5
 
-import { shareAssets } from "@mortgage/content/mortgage/journey";
 import { permissionsFor } from "@mortgage/content/mortgage/tour";
 import { SharingAction } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { ErrorNote, FigureTag, IssuedCard } from "../components.tsx";
-import { loadIssuances } from "../data.ts";
+import { loadIssuances, shareAssets } from "../data.ts";
 import { org } from "../org.ts";
 import { usePodData, usePods } from "../pods.tsx";
 import { averageBalance, bankDate, largeDeposits, ledger, money } from "../view.ts";
