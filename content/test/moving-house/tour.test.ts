@@ -20,6 +20,17 @@ const here = dirname(fileURLToPath(import.meta.url));
 const narration = readFileSync(join(here, "../../../video/moving-house/narration.md"), "utf8");
 
 describe("the moving-house tour", () => {
+  test("both pages that update a local copy on arrival wait for the save", () => {
+    const tour = movingHouseTour();
+    for (const step of tour.steps.filter(
+      (s) => s.mode === "summary" && s.expect.some((item) => item.kind === "write"),
+    )) {
+      expect.soft(tour).toMatchObject({ waitFor: expect.arrayContaining([step.id]) });
+      const copy = step.expect.find((item) => item.kind === "write");
+      expect.soft(step.done.event).toEqual(copy);
+    }
+  });
+
   test("withdrawal waits for the wallet to update the reader list on the address card", () => {
     const revoke = TOUR.find((step) => step.id === "revoke-bank");
     expect(revoke?.done.event).toMatchObject({ kind: "write", path: "/profile/address.dprod" });

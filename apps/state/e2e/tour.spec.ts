@@ -5,6 +5,7 @@
  * every interactive step by its own tour button, every step's page checked for accessibility and
  * phone width, and each step's effect read back from the pods.
  */
+import type {} from "@mortgage/tour/mount";
 import { expect, type Page, test } from "@playwright/test";
 import {
   expectAccessible,
@@ -12,7 +13,8 @@ import {
   OUTSIDE_LENS,
   readAs,
 } from "../../../test-support/e2e.ts";
-import { act, gotoStep, onStep, startTour } from "./demo.ts";
+import { pauseWrites } from "../../../test-support/pause-writes.ts";
+import { act, gotoStep, onStep, startTour, stepDone } from "./demo.ts";
 
 test.setTimeout(600_000);
 
@@ -340,4 +342,66 @@ test("clearing Unit on moving day leaves nothing to correct the following week",
   await guide.getByRole("button", { name: /^Finish/ }).click();
   await expect(guide).toHaveAttribute("ended", "");
   await expect(guide).not.toContainText(/read the correction|was refused|out of date/);
+});
+
+test("Next waits for the treasurer and the insurer to finish saving the new address", async ({
+  page,
+}) => {
+  await startTour(page);
+  await gotoStep(page, "change", "/wallet/moving/address");
+  await act(page, "change");
+  await gotoStep(page, "who", "/wallet/moving/who");
+  await act(page, "who");
+  await gotoStep(page, "driver-services", "/state/driver-services");
+  await act(page, "driver-services");
+  const steps = [
+    ["treasurer", "/county/moving/treasurer", "county", "county/treasurer/alex-address"],
+    ["insurer", "/insurer/moving/policies", "insurer", "insurer/policyholders/alex-address"],
+  ] as const;
+  const release = await pauseWrites(page, ...steps.map(([, , , path]) => path));
+  const guide = page.locator("solid-lens");
+  for (const [step, route, owner, path] of steps) {
+    await gotoStep(page, step, route);
+    await expect(page.locator("html")).toHaveAttribute("data-pending", `/pods/${path}`, {
+      timeout: 60_000,
+    });
+    expect((await readAs(page, owner, path)).body).toContain("Fenwick Street");
+    expect.soft(await page.evaluate(() => window.__demo?.state()?.done)).not.toContain(step);
+    const forward = guide.getByRole("button", { name: /^(Next|Skip)/ });
+    await expect
+      .soft(forward.and(page.locator(':enabled:not([aria-disabled="true"])')))
+      .toHaveCount(0, { timeout: 1000 });
+    await release(path);
+    await stepDone(page, step, 20_000);
+    await eventuallyHolds(page, owner, path, "Larch Lane");
+    await expect(guide.getByRole("button", { name: /^Next/ })).toBeEnabled();
+    await page.reload();
+    await onStep(page, step);
+    await expect(guide.getByRole("button", { name: /^Next/ })).toBeEnabled();
+  }
+});
+
+test("Next recognizes a saved address when the file was first opened outside the guide", async ({
+  page,
+}) => {
+  await startTour(page);
+  await gotoStep(page, "change", "/wallet/moving/address");
+  await act(page, "change");
+  await gotoStep(page, "who", "/wallet/moving/who");
+  await act(page, "who");
+  await gotoStep(page, "driver-services", "/state/driver-services");
+  await act(page, "driver-services");
+  for (const [step, route] of [
+    ["treasurer", "/county/moving/treasurer"],
+    ["insurer", "/insurer/moving/policies"],
+  ] as const) {
+    await page.goto(`${route}?tour=off`);
+    await expectBeforeAndNow(page, OLD, "14 Larch Lane", 2);
+    await page.goto(`${route}?tour=moving-house&step=${step}`);
+    await onStep(page, step);
+    await expectBeforeAndNow(page, OLD, "14 Larch Lane", 2);
+    await expect
+      .soft(page.locator("solid-lens").getByRole("button", { name: /^Next/ }))
+      .toBeEnabled({ timeout: 5_000 });
+  }
 });

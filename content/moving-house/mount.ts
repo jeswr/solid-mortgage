@@ -15,6 +15,7 @@ import { appUrl } from "@mortgage/demo-kit/urls";
 import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
 import { ORGS } from "../orgs.js";
 import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
+import { movingHouseWorld } from "./browser.js";
 import { DEMO } from "./facts.js";
 import { HOLDER_CODES, HOLDER_GRANTS, PURPOSE_TEXT, UNTIL_LABEL } from "./grants.js";
 import { MOVING_HOUSE_LABELS } from "./labels.js";
@@ -118,12 +119,25 @@ export function movingHouseTour(
   demo: string;
   holder: HolderId;
   steps: TourStep[];
+  waitFor: readonly string[];
+  alreadySaved: (step: TourStep) => Promise<boolean>;
   end: TourEnd;
 } & TourSteps {
   return {
     demo: DEMO,
     end: END,
     holder: MOVING_HOUSE_HOLDER.id,
+    waitFor: ["treasurer", "insurer"],
+    async alreadySaved({ app }) {
+      if (!runtime || (app !== "county" && app !== "insurer") || app !== runtime.actingAs())
+        return false;
+      const [world, { fromVault, readCopy }] = await Promise.all([
+        movingHouseWorld(runtime, app),
+        import("./holders.js"),
+      ]);
+      // Every file starts with an address from a form. Only the saved copy has a source date.
+      return fromVault(await readCopy(world, app));
+    },
     steps: TOUR.map((step) =>
       correctOnMovingDay && step.id === "correction" ? reviewAddress(step) : step,
     ),

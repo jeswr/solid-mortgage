@@ -6,8 +6,7 @@
  *
  * `action.target` names are `data-tour` attributes on the wallet's moving-house sections and the
  * state app's Driver Services page. Steps that only show something (1, 5, 6, 7, 10) are summary
- * steps: they complete when reached (step 1 when its page has read the pod); the pages they open
- * still read the pod for real.
+ * steps. The first three of these wait for the record the page reads or saves.
  */
 
 import type { PodEvent, TourStep } from "@mortgage/demo-kit/contracts";
@@ -175,7 +174,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "The county reads the address when this page opens. Its tax bill will go to 14 Larch Lane. The parcel is one house, so the county leaves off any unit number.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
-    done: {},
+    done: { event: write("county", "/treasurer/alex-address") },
     expect: [
       read("alex", "/profile/address", "county"),
       write("county", "/treasurer/alex-address"),
@@ -198,7 +197,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "You are now in Alex's car policy: new address, same price, because the ZIP code has not changed. The insurer read the address when you opened this page. The premium is illustrative.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
-    done: {},
+    done: { event: write("insurer", "/policyholders/alex-address") },
     expect: [
       read("alex", "/profile/address", "insurer"),
       write("insurer", "/policyholders/alex-address"),

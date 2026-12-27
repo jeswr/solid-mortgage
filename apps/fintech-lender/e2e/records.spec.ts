@@ -2,6 +2,7 @@
 import type {} from "@mortgage/tour/mount";
 import { expect, type Page, test } from "@playwright/test";
 import { expectNoSideScroll, open, readAs } from "../../../test-support/e2e.ts";
+import { pauseWrites } from "../../../test-support/pause-writes.ts";
 import { act, gotoStep, onStep, stepDone } from "./demo.ts";
 
 test.setTimeout(360_000);
@@ -53,31 +54,7 @@ test("the guide waits for the decline notice and permission closure before payou
   const end = "maya/consents/a1-expired";
   const permission = "maya/consents/a1-credit-report-authorisation";
   // Hold both writes in sequence, at the last possible moment before they reach the real pod.
-  await page.addInitScript(
-    (paths) => {
-      const fetch = window.fetch.bind(window);
-      const gates = new Map(
-        paths.map((path) => [
-          path,
-          new Promise<void>((resolve) => {
-            window.addEventListener(path, () => resolve(), { once: true });
-          }),
-        ]),
-      );
-      window.fetch = async (input, options) => {
-        if (input instanceof Request && input.method === "PUT") {
-          const path = new URL(input.url).pathname;
-          const gate = gates.get(path);
-          if (gate) {
-            document.documentElement.dataset.pending = path;
-            await gate;
-          }
-        }
-        return fetch(input, options);
-      };
-    },
-    [`/pods/${notice}`, `/pods/${end}`],
-  );
+  const release = await pauseWrites(page, notice, end);
   await gotoStep(page, "decline-notice", "/bank/lending/loans");
   const guide = page.locator("solid-lens");
   for (const path of [notice, end]) {
@@ -93,7 +70,7 @@ test("the guide waits for the decline notice and permission closure before payou
     await expect
       .soft(forward.and(page.locator(':enabled:not([aria-disabled="true"])')))
       .toHaveCount(0, { timeout: 1_000 });
-    await page.evaluate((name) => window.dispatchEvent(new Event(name)), `/pods/${path}`);
+    await release(path);
   }
   await expect(page.getByTestId("bank-lending-notice")).toBeVisible();
   expect((await readAs(page, "maya", notice)).status).toBe(200);

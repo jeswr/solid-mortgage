@@ -63,6 +63,8 @@ export interface MountOptions {
     /** The short version: which steps it keeps, and how to run the ones it leaves out. */
     short?: readonly string[];
     waitFor?: TourOptions["waitFor"];
+    /** Check a previously saved result when revisiting a page that only writes once. */
+    alreadySaved?: (step: TourStep) => Promise<boolean>;
     requests?: TourOptions["requests"];
     pausable?: boolean;
     runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
@@ -545,6 +547,33 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     },
   };
   window.__demo = api;
+
+  // A visit outside the guide can have saved this record already. Subscribe to new writes
+  // first, so a save that finishes during the check cannot be missed.
+  if (
+    tour &&
+    !windowMode &&
+    tour.mode !== "free" &&
+    arrivalStep &&
+    opts.tour?.waitFor?.includes(arrivalStep.id) &&
+    opts.tour.alreadySaved &&
+    tour.onStepPage(arrivalStep) &&
+    !tour.isDone(arrivalStep.id)
+  ) {
+    const guide = tour;
+    void opts.tour
+      .alreadySaved(arrivalStep)
+      .then((saved) => {
+        if (
+          saved &&
+          window.__demo === api &&
+          guide.current === arrivalStep &&
+          guide.mode !== "free"
+        )
+          return guide.markDone(arrivalStep.id);
+      })
+      .catch((err) => console.warn("[tour] could not check the saved record:", err));
+  }
 
   // Resume "Do it for me" after arriving from another page.
   if (tour && params.act) {
