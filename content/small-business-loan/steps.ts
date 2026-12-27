@@ -49,6 +49,7 @@ export const STEPS: DemoSteps = {
       // Ended after its 30 days: it was given, and used for the decision.
       done: async (world) =>
         (await loanGrantInForce(world, "S2")) || (await state(world, "S2")) === "expired",
+      needsAnswer: async (world) => (await state(world, "S2")) === "revoked",
       run: approveApplication,
     },
     assessment: {
@@ -64,12 +65,13 @@ export const STEPS: DemoSteps = {
     monitoring: {
       gives: ["S3"],
       day: DAY.decision,
-      // Withdrawn while the loan is open: given again, as the later steps need it.
+      // The final withdrawal completes the story. An earlier one needs Northwind's answer.
       done: async (world) => {
         const grant = await loanGrant(world, "S3");
         if (grant?.state === "active") return loanGrantInForce(world, "S3");
         return grant !== undefined && !withdrawnEarly(world, grant);
       },
+      needsAnswer: async (world) => (await state(world, "S3")) === "revoked",
       run: approveMonitoring,
     },
     quarter: {

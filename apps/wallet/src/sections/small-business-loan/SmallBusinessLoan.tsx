@@ -238,6 +238,7 @@ export function LoanRequests() {
       <ul className="sbl-list">
         {pending?.map((code) => {
           const spec = LOAN_GRANTS[code];
+          const previous = decided.find((row) => row.code === code)?.record;
           return (
             <li
               key={code}
@@ -286,6 +287,8 @@ export function LoanRequests() {
               </dl>
               <AnswerButtons
                 busy={state.running}
+                needsAnswer={previous !== undefined && previous.state !== "active"}
+                step={code === "S2" ? "apply" : "monitoring"}
                 onApprove={() => answer(code, "approved")}
                 onDecline={() => answer(code, "declined")}
                 target={`wallet-loan-approve-${code.toLowerCase()}`}

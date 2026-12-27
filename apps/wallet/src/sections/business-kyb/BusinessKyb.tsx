@@ -263,6 +263,7 @@ export function KybRequests() {
       <ul className="kyb-list">
         {pending?.map((code) => {
           const spec = KYB_GRANTS[code];
+          const previous = decided.find((row) => row.code === code)?.record;
           return (
             <li key={code} className="card" data-testid={`kyb-request-${code.toLowerCase()}`}>
               <div className="card-head">
@@ -301,6 +302,8 @@ export function KybRequests() {
               </dl>
               <AnswerButtons
                 busy={state.running}
+                needsAnswer={previous !== undefined && previous.state !== "active"}
+                step={code === "K1" ? "onboarding-consent" : "disclosed-grant"}
                 onApprove={() => answer(code, "approved")}
                 onDecline={() => answer(code, "declined")}
                 target={`wallet-kyb-approve-${code.toLowerCase()}`}
