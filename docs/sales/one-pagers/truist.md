@@ -11,27 +11,33 @@ or solicitation of credit (decision 0002, R1).*
 A major bank originator ($4.0B Q1 2025 — org-map role 1 alternates) cast in the demo's
 servicer seat, keeping the servicing story inside the EDMA member base (decision 0002). The
 servicing file is the worst copy-sprawl artifact in the whole process: "a full copy of most of
-the above", passed to **every successive servicer** (mortgage-process §3). RESPA governs the
-handoff — goodbye letter ≥ 15 days before the effective date, hello letter ≤ 15 days after,
-60 days of protection for payments the old servicer receives on time (Reg X §1024.33) [30].
+the above", passed to **every successive servicer** (mortgage-process §3).
+Under the general rule for separate notices, the old servicer gives notice at least 15 days
+before the transfer and the new one no later than 15 days after. For 60 days starting on
+the transfer date, a payment the old servicer receives on time cannot count as late.
+[Regulation X §1024.33(b)–(c)](https://www.ecfr.gov/current/title-12/chapter-X/part-1024/section-1024.33)
+also covers combined notices and exceptions to the timing rules.
 
 ## Your seat in the demo
 
 > **Current demo (static rebuild, decision 0017):** this role is played by Marigold Loan Servicing (`apps/servicer`, [`/servicer/`](https://solid-mortgage.vercel.app/servicer/)). Every organization in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
-After the sale Marigold takes over servicing. It asks for three records: contact details, the
-payment mandate and the evidence of insurance (step 21). The borrower approves and types
-nothing again. The borrower then withdraws the original lender's access (step 22), the next read
-is refused (step 23), and the ledger shows who read what, under which grant, and which grants
-ended (step 24), something no participant in today's process can show (mortgage-process §3).
+After the sale, Marigold takes over servicing. In step 21 Alex lets Marigold read contact
+details and proof of insurance. Marigold delivers a transfer notice and an escrow statement
+to Alex’s vault. **Autopay stays off.** Alex can give a separate payment instruction in the
+wallet. The guided path leaves that choice to Alex.
+
+Alex withdraws Juniper’s access in step 22. The vault refuses the next read in step 23.
+The ledger in step 24 shows who read what, which permission allowed it and when access ended.
 
 ![Marigold Loan Servicing, step 21](img/truist-servicer-connect.png)
 
-*Marigold Loan Servicing, step 21: the new servicer asks the vault for three things and nothing more.*
+*Step 21 shows what Marigold can read. The autopay row covers a future instruction.
+There is none until Alex opts in separately.*
 
 ![Journey ledger, step 24](img/truist-ledger.png)
 
-*Journey ledger, step 24: who read what, under which grant, and what never left the vault, counted from the vault's own log.*
+*Step 24 shows reads and permissions from the vault’s own log.*
 
 ## The proposition
 
@@ -45,15 +51,13 @@ whose provenance and access history arrive machine-readable.
 
 ## What building it for real entails
 
-- Servicing-transfer choreography over pod grants — honestly scoped: real transfers operate
-  under servicing authority and do not require borrower consent [30], so the production design
-  is authority-based access transfer with borrower *notification* and receipts, and boarding
-  never blocks on borrower action (the demo's approval beat dramatizes visibility, not a
-  consent requirement).
+- Establish the authority to service the loan and the notices due for each transfer. In the
+  demo the loan has already moved when Alex decides what to share from the vault. Keep that
+  decision separate from the transfer and from any authorization to collect payments.
 - Honest retention design: regulated servicing records you must keep are still kept — the
   claim is enumerable, revocable *authorizations*, not zero copies (master narrative §6).
-- RESPA notice automation (goodbye/hello letters, §1024.33 [30]) as a product-phase extension
-  (SPEC §2).
+- Production notice delivery and tracking under §1024.33 [30], including exceptions and
+  confirmation of delivery.
 - Optional second seat: a lender variant — you are also a top-five member bank by origination
   volume (org-map role 1 alternates).
 

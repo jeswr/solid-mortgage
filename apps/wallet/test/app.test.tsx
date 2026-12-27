@@ -1,6 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 import { forgetDeclined, rememberDeclined } from "@mortgage/demo-kit/declined";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
 import { App } from "../src/App.tsx";
@@ -44,6 +44,18 @@ describe("Cairn shell", () => {
 
 describe("Northwind's decisions while the inbox loads", () => {
   afterEach(forgetDeclined);
+
+  it.each([
+    ["/kyb/requests", "K1"],
+    ["/loan/requests", "S3"],
+  ])("updates an open %s when another page answers %s", (path, code) => {
+    render(<App hook={at(path)} started={never} holder="northwind" demoHolder="northwind" />);
+    expect(screen.queryByTestId("wallet-declined")).toBeNull();
+    act(() => rememberDeclined(code));
+    expect(screen.getByTestId("wallet-declined").textContent).toContain("Declined");
+    act(forgetDeclined);
+    expect(screen.queryByTestId("wallet-declined")).toBeNull();
+  });
 
   it.each([
     ["/kyb/requests", "K1"],

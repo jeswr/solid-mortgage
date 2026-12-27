@@ -15,6 +15,26 @@ import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { createBrowserWorld, PATH_MODE_HEADERS } from "./mortgage/browser.js";
 import type { World } from "./mortgage/world.js";
 
+/** Records use the world's date. The pod host also has its own clock for the activity log. */
+export type StepWorld = World & { setDay?: StepRuntime["setDay"] };
+
+/** When a step skips over a deadline, finish that day's work before resuming the current day. */
+export async function atDeadline<T>(
+  world: StepWorld,
+  until: Date,
+  action: (due: World, time: string) => Promise<T>,
+): Promise<T> {
+  const day = world.calendar.dayOf(until);
+  const time = until.toISOString().slice(11, 16);
+  if (day === world.day) return action(world, time);
+  await world.setDay?.(day);
+  try {
+    return await action({ ...world, day }, time);
+  } finally {
+    await world.setDay?.(world.day);
+  }
+}
+
 /** How one tour step is done without its page. */
 export interface DemoStep {
   /** The simulated day it happens on: the tour step's own. */
@@ -23,7 +43,7 @@ export interface DemoStep {
    * Do it, with the journey functions the step's page calls. The world acts for any owner. Resolve
    * once what later steps rely on is in place, the back offices' answers included ({@link stillWaiting}).
    */
-  run(world: World): Promise<unknown>;
+  run(world: StepWorld): Promise<unknown>;
   /**
    * Has it already happened? Asked first; `run` is not called when it has. Needed wherever a
    * second `run` would throw, write a second time or undo a later step: the visitor may have done
@@ -35,6 +55,8 @@ export interface DemoStep {
    * is then left to them.
    */
   readonly gives?: readonly string[];
+  /** An earlier answer was used or ended. Only an explicit replay may give it again. */
+  needsAnswer?(world: World): Promise<boolean>;
 }
 
 /** A demo's steps. Leave out a step to look at, and one that nothing later relies on. */
@@ -120,7 +142,8 @@ async function runInBrowser(table: DemoSteps, id: string, runtime: StepRuntime):
   // Getting the story ready belongs to no step, so its requests do not carry this one's name.
   const world = createBrowserWorld(options);
   await table.prepare(world.preparing?.(table.demo) ?? world);
-  await playStep(table, id, createBrowserWorld({ ...options, fetch: pressed }));
+  const page = createBrowserWorld({ ...options, fetch: pressed });
+  await playStep(table, id, { ...page, setDay: runtime.setDay }, "guide");
 }
 
 /** Throws when the visitor said no to one of `codes`: nobody says yes for them. */
@@ -130,11 +153,18 @@ export function leaveDeclined(codes: readonly string[] = []): void {
 }
 
 /** Do step `id` in `world`, unless it has happened. What a journey test calls for each step. */
-export async function playStep(table: DemoSteps, id: string, world: World): Promise<void> {
+export async function playStep(
+  table: DemoSteps,
+  id: string,
+  world: StepWorld,
+  by: "visitor" | "guide" = "visitor",
+): Promise<void> {
   const step = table.steps[id];
   if (step === undefined) throw new Error(`${table.demo} has no way to do step ${id}`);
   if (await step.done?.(world)) return;
   leaveDeclined(step.gives);
+  if (by === "guide" && (await step.needsAnswer?.(world)))
+    throw new Error("the visitor needs to approve another request");
   await step.run(world);
 }
 

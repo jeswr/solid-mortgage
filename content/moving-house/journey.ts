@@ -42,11 +42,10 @@ export interface AddressView {
 export async function openAddress(world: World): Promise<AddressView> {
   await prepareMovingHouse(world);
   const alex = world.fetchAs("alex");
-  const recordUrl = addressUrl(world);
   const productUrl = podUrl(world, "alex", ADDRESS_PRODUCT_PATH);
   return {
     product: new DataProduct(productUrl, await readDataset(alex, productUrl), DataFactory),
-    record: new AddressRecord(recordUrl, await readDataset(alex, recordUrl), DataFactory),
+    record: await currentAddress(world),
   };
 }
 
@@ -57,7 +56,7 @@ export async function readReceipt(world: World): Promise<RecordingReceipt> {
 }
 
 /** The address in Alex's vault, read as Alex. */
-async function currentAddress(world: World): Promise<AddressRecord> {
+export async function currentAddress(world: World): Promise<AddressRecord> {
   const url = addressUrl(world);
   return new AddressRecord(url, await readDataset(world.fetchAs("alex"), url), DataFactory);
 }
@@ -181,5 +180,6 @@ export function revokeBank(world: World): Promise<string[]> {
 /** Step 9. A week later Alex corrects the unit: 14 Larch Lane has none. */
 export async function correctUnit(world: World): Promise<string> {
   const current = await currentAddress(world);
+  if (current.correctOnMovingDay) return addressUrl(world);
   return writeAddress(world, NEW_ADDRESS, current.validFrom, "11:00");
 }

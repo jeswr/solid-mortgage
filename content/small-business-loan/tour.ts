@@ -195,7 +195,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "As Jordan, let the lender check cash flow each quarter. Press Approve. The loan has two conditions: enough coverage, enough balance. Brackenridge reads the cash flow record to test them. When the loan is repaid, you end the access.",
     chapter: "3 While the loan runs",
     clock: { day: DAY.decision },
-    done: { event: write("northwind", "/policies/s3") },
+    // Leaving at the agreement can cut off the write that gives the bank its quarterly read.
+    done: { event: acl("grant", "/finance/cash-flow") },
     expect: [
       write("northwind", "/policies/s3"),
       write("northwind", "/consents/s3-given"),

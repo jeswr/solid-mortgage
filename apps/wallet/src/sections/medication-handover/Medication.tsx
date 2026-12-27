@@ -48,13 +48,19 @@ import { PodRequestError, type World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
+import {
+  declinedCodes,
+  onDeclineChange,
+  rememberDeclined,
+  takeBackDeclined,
+  wasDeclined,
+} from "@mortgage/demo-kit/declined";
 import { HOLDERS } from "@mortgage/demo-kit/holders";
 import type { OrgSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
@@ -469,7 +475,7 @@ export function MedRequests() {
     world.holder === MEDICATION_HOLDER.id ? loadRequests(world) : undefined,
   );
   const { go, state } = useRun();
-  const [declined, setDeclined] = useState<readonly string[]>(() => ASKED.filter(wasDeclined));
+  const declined = useSyncExternalStore(onDeclineChange, declinedCodes);
   const step = useTourStep();
   const resume = useRef<(() => Promise<void>) | undefined>(undefined);
   const active = (code: MedCode) =>
@@ -477,8 +483,8 @@ export function MedRequests() {
   const open = ASKED.filter(
     (code) => !active(code) && (code === "M4" || data?.pending.some((p) => p.code === code)),
   );
-  const waiting = open.filter((code) => !declined.includes(code));
-  const refused = open.filter((code) => declined.includes(code));
+  const waiting = open.filter((code) => !declined.has(code));
+  const refused = open.filter((code) => declined.has(code));
   const allDeclined = refused.length === ASKED.length;
   const answered = ASKED.every((code) => active(code) || refused.includes(code));
   // The rest of the guided example depends on all three permissions. A refusal is a valid
@@ -502,7 +508,6 @@ export function MedRequests() {
   }
   const decline = (code: AskedCode) => {
     rememberDeclined(code);
-    setDeclined((before) => [...before, code]);
     if (refused.length + 1 < ASKED.length) return;
     // The last no takes place at the same time as approval. The hospital's access
     // for the stay still ends, even though nobody else gets access.
@@ -516,9 +521,6 @@ export function MedRequests() {
       const day = Math.max(world.day, DAY.discharge);
       await approveMedGrants({ ...world, day }, codes, DECISION_TIME);
       takeBackDeclined(codes);
-      setDeclined((before) =>
-        before.filter((code) => !(codes as readonly string[]).includes(code)),
-      );
     });
   return (
     <Screen title="Requests" page="Health requests" back={BACK}>

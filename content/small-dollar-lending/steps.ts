@@ -80,7 +80,7 @@ export const STEPS: DemoSteps = {
       day: DAY.apply,
       done: async (world) =>
         (await has(world, MAYA, DOCUMENT_PATHS.adverseAction)) &&
-        (await stateOf(world, "A1")) !== "active",
+        (await stateOf(world, "A1")) === "expired",
       run: alderDecides,
     },
     payout: {

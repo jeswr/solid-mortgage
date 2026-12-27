@@ -20,11 +20,16 @@ import {
   shortDate,
   usd,
 } from "@mortgage/content/small-dollar-lending/facts";
-import { LENDING_GRANTS } from "@mortgage/content/small-dollar-lending/grants";
-import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
+import { CREDENTIAL_PATHS, LENDING_GRANTS } from "@mortgage/content/small-dollar-lending/grants";
+import {
+  onDeclineChange,
+  rememberDeclined,
+  takeBackDeclined,
+  wasDeclined,
+} from "@mortgage/demo-kit/declined";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
 import { org } from "./org.ts";
 import { appWorld, endOnDecision, journey, useAction, usePodState } from "./runtime.ts";
@@ -136,32 +141,46 @@ function Home() {
 // --- Apply (step 7) ------------------------------------------------------------------------------
 
 interface ApplyView {
-  quote: string | undefined;
+  quoted: boolean;
+  available: readonly boolean[];
   /** Does Finchly's permission to decide stand? */
   access: "none" | "open" | "ended";
 }
 
-async function loadApply(): Promise<ApplyView> {
-  const world = await appWorld();
-  const { readQuote } = await import("@mortgage/content/small-dollar-lending/prequalification");
-  const { decisionAccess } = await journey();
-  return {
-    access: await decisionAccess(world),
-    quote: await readQuote(world, "fintech-lender"),
-  };
-}
-
 /** The three records L1 lets Finchly read, and who signed each. */
 const ASKS = [
-  ["Identity record", "Trueline"],
-  ["Employment and income", "Ledgerly"],
-  ["Bank account summary", "Alder Bank"],
+  ["Identity record", "Trueline", CREDENTIAL_PATHS.identity],
+  ["Employment and income", "Ledgerly", CREDENTIAL_PATHS.income],
+  ["Bank account summary", "Alder Bank", CREDENTIAL_PATHS.cashFlow],
 ] as const;
+
+async function loadApply(): Promise<ApplyView> {
+  const world = await appWorld();
+  const { readQuote, quoteText } = await import(
+    "@mortgage/content/small-dollar-lending/prequalification"
+  );
+  const { decisionAccess } = await journey();
+  // Maya's wallet can check what she has before giving Finchly any access.
+  const [access, quote, available] = await Promise.all([
+    decisionAccess(world),
+    readQuote(world, "fintech-lender"),
+    Promise.all(
+      ASKS.map(
+        async ([, , path]) =>
+          (await statusOf(world.fetchAs("maya"), podUrl(world, "maya", path))) === 200,
+      ),
+    ),
+  ]);
+  return { access, available, quoted: quote?.startsWith(quoteText("fintech-lender")) === true };
+}
+
+const canApply = (view?: ApplyView) =>
+  view?.access === "none" && view.quoted && view.available.every(Boolean);
 
 function Apply() {
   const { outcome, reload } = usePodState(loadApply, ["fintech-lender", "maya"]);
   const apply = useAction();
-  const [declined, setDeclined] = useState(() => wasDeclined("L1"));
+  const declined = useSyncExternalStore(onDeclineChange, () => wasDeclined("L1"));
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const ended = view?.access === "ended";
   const granted = view?.access === "open" || ended;
@@ -169,7 +188,7 @@ function Apply() {
   useEffect(() => {
     if (!declined || !view || granted || apply.outcome.state === "running") return;
     resume.current ??= endOnDecision("apply", {
-      title: "Maya kept her quote",
+      title: view.quoted ? "Maya kept her quote" : "Maya chose not to apply",
       body: "Maya chose not to apply. Finchly cannot read her records or run a credit check.",
       links: [
         { href: appUrl("welcome"), label: "All demos" },
@@ -182,43 +201,52 @@ function Apply() {
   const tag = view?.access === "open" ? "tag tag-yes" : "tag";
   return (
     <Page title={granted ? "Application sent" : "Your application"}>
-      <BigNumber
-        label="Your quote"
-        value={usd(LOAN.amountFinancedUsd)}
-        note={`${scheduleText()}. ${LOAN.annualPercentageRate}% APR.`}
-      />
+      {view?.quoted ? (
+        <BigNumber
+          label="Your quote"
+          value={usd(LOAN.amountFinancedUsd)}
+          note={`${scheduleText()}. ${LOAN.annualPercentageRate}% APR.`}
+        />
+      ) : null}
       {outcome.state === "loading" ? <p role="status">Opening your application…</p> : null}
       <Failure outcome={outcome} />
       <ol className="stack">
-        <li className="card">
-          <h2>Pre-qualified</h2>
-          {view?.quote === undefined ? (
-            <p className="muted">
-              No quote yet. Your wallet answers our three questions first. Until you apply, we hold
-              no figure about you.
-            </p>
-          ) : (
+        {view?.quoted ? (
+          <li className="card">
+            <h2>Pre-qualified</h2>
             <p data-testid="fintech-quote">
               Not a commitment to lend. Your wallet answered our three questions with a yes, each
               vouched for by the organization that holds the figure. We did not receive your income,
               a score or any transaction.
             </p>
-          )}
-          <dl className="pairs">
-            <div>
-              <dt>What it is for</dt>
-              <dd>{APPLICATION.purpose}</dd>
-            </div>
-            <div>
-              <dt>Rent, as you state it</dt>
-              <dd>{usd(APPLICATION.monthlyRentUsd)} a month</dd>
-            </div>
-            <div>
-              <dt>Other usual spending, as you state it</dt>
-              <dd>{usd(APPLICATION.monthlyOtherSpendingUsd)} a month</dd>
-            </div>
-          </dl>
-        </li>
+            <dl className="pairs">
+              <div>
+                <dt>What it is for</dt>
+                <dd>{APPLICATION.purpose}</dd>
+              </div>
+              <div>
+                <dt>Rent, as you state it</dt>
+                <dd>{usd(APPLICATION.monthlyRentUsd)} a month</dd>
+              </div>
+              <div>
+                <dt>Other usual spending, as you state it</dt>
+                <dd>{usd(APPLICATION.monthlyOtherSpendingUsd)} a month</dd>
+              </div>
+            </dl>
+          </li>
+        ) : null}
+        {view && !granted && !canApply(view) ? (
+          <li className="card">
+            <h2>{view.quoted ? "Records missing" : "No quote yet"}</h2>
+            <p>
+              Start in your wallet to collect the three records and answer Finchly's questions
+              before you apply.
+            </p>
+            <a href={appUrl("wallet", "lending", { tour: "small-dollar-lending", step: "vault" })}>
+              Open Maya's wallet
+            </a>
+          </li>
+        ) : null}
         <li className="card">
           <h2>
             {ended
@@ -228,12 +256,16 @@ function Apply() {
                 : "What Finchly asks to read"}
           </h2>
           <ul className="shares" data-testid="fintech-access">
-            {ASKS.map(([record, from]) => (
+            {ASKS.map(([record, from], index) => (
               <li key={record}>
                 <span>
                   {record} <span className="muted">from {from}</span>
                 </span>
-                <span className={tag}>{mark("Shared", "Not shared")}</span>
+                {granted && !ended && !view?.available[index] ? (
+                  <span className="tag">Missing from vault</span>
+                ) : (
+                  <span className={tag}>{mark("Shared", "Not shared")}</span>
+                )}
               </li>
             ))}
             <li>
@@ -252,21 +284,22 @@ function Apply() {
           {declined && !granted ? (
             <p role="status" data-testid="fintech-declined">
               <strong>Nothing shared.</strong> We cannot read any of your records, and no credit
-              check was made. Your quote stands. You can still apply below.
+              check was made.
+              {canApply(view) ? " Your quote stands. You can still apply below." : null}
             </p>
           ) : null}
           <button
             type="button"
             className="cta"
             data-tour="fintech-apply"
-            disabled={granted || apply.outcome.state === "running"}
+            disabled={!canApply(view) || apply.outcome.state === "running"}
             onClick={() =>
               void apply.run(async () => {
+                if (!canApply(await loadApply())) return reload();
                 await resume.current?.();
                 const { applyToFinchly } = await journey();
                 await applyToFinchly(await appWorld(DAY.apply));
                 takeBackDeclined(["L1"]);
-                setDeclined(false);
                 reload();
               })
             }
@@ -284,7 +317,6 @@ function Apply() {
               disabled={apply.outcome.state === "running"}
               onClick={() => {
                 rememberDeclined("L1");
-                setDeclined(true);
               }}
             >
               Decline

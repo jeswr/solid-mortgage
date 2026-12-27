@@ -28,7 +28,7 @@ import {
   TermWrapper,
 } from "@rdfjs/wrapper";
 import { DataFactory, Store } from "n3";
-import { type AddressValue, fullAddress, streetLine } from "./facts.js";
+import { type AddressValue, fullAddress, NEW_ADDRESS, sameAddress, streetLine } from "./facts.js";
 
 const LOCN_NS = "http://www.w3.org/ns/locn#";
 const PROV_NS = "http://www.w3.org/ns/prov#";
@@ -157,6 +157,13 @@ export class AddressRecord extends MortgageResource {
   }
   get modified(): Date {
     return dateTime(this, DCT_MODIFIED);
+  }
+  /** A later correction keeps the original effective date, but has a newer modification date. */
+  get correctOnMovingDay(): boolean {
+    return (
+      sameAddress(this.address, NEW_ADDRESS) &&
+      this.modified.toISOString().slice(0, 10) === this.validFrom
+    );
   }
   /** Evidence (Alex's record) or the source read (an organisation's copy). */
   get derivedFrom(): Set<string> {

@@ -62,6 +62,46 @@ describe("parseTourParams", () => {
 });
 
 describe("TourEngine", () => {
+  it("requires the requested action's receipt before accepting a shared list update", async () => {
+    const [first, ...rest] = TRAIL_TOUR;
+    if (!first) throw new Error("missing step");
+    const index = { kind: "write" as const, path: "/certificates/index" };
+    const steps = [
+      {
+        ...first,
+        done: { event: index },
+        expect: [{ kind: "write" as const, path: "/certificates/first-aid" }, index],
+      },
+      ...rest,
+    ];
+    const engine = await TourEngine.create(options({ steps, waitFor: [first.id] }));
+    const list = { ...write, path: index.path };
+    expect(engine.ingest(list)).toBe(false);
+    expect(engine.mustDo).toBe(true);
+    expect(engine.ingest({ ...write, id: 2 })).toBe(false);
+    expect(engine.mustDo).toBe(true);
+    expect(engine.ingest({ ...list, id: 3 })).toBe(true);
+    expect(engine.mustDo).toBe(false);
+  });
+
+  it("does not pass a required automatic step until its record arrives", async () => {
+    const [first, ...rest] = TRAIL_TOUR;
+    if (!first) throw new Error("missing step");
+    const { action: _, ...summary } = first;
+    const steps = [{ ...summary, mode: "summary" as const }, ...rest];
+    const engine = await TourEngine.create(options({ steps, waitFor: [first.id] }));
+    expect(engine.mustDo).toBe(true);
+    await engine.next();
+    expect(engine.current?.id).toBe(first.id);
+    expect(engine.ingest({ ...write, path: "/other" })).toBe(false);
+    await engine.next();
+    expect(engine.current?.id).toBe(first.id);
+    expect(engine.ingest(write)).toBe(true);
+    expect(engine.mustDo).toBe(false);
+    await engine.next();
+    expect(engine.current?.id).toBe("permit");
+  });
+
   it("starts at the first step and completes it from a live entry", async () => {
     const t = await TourEngine.create(options());
     expect(t.current?.id).toBe("certify");
@@ -770,6 +810,31 @@ describe("“Do it for me” that does not work", () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     return t;
   }
+
+  it.each(["end", "stop", "dispose"] as const)(
+    "cancels a waiting cursor on %s, even without a request map",
+    async (how) => {
+      const t = await page(true);
+      const press = vi.fn();
+      vi.spyOn(cursor.TourCursor.prototype, "clickElement").mockImplementation(
+        async (_, __, stillHere) => {
+          if (how === "end") {
+            // endOnDecision switches to free play. A later resume is a new decision.
+            await t.setMode("free");
+            await t.setMode("guided");
+          } else if (how === "stop") await t.stopRun();
+          else t.dispose();
+          if (!stillHere?.()) return false;
+          press();
+          return true;
+        },
+      );
+      expect(await t.act()).toBe("no-action");
+      expect(press).not.toHaveBeenCalled();
+      expect(t.isActing).toBe(false);
+      t.dispose();
+    },
+  );
 
   it("because its button is not there", async () => {
     const t = await page(false);

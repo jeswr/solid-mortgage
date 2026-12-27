@@ -56,6 +56,19 @@ function mount(
 
 type PodLensEntry = Extract<LensEntry, { source: "pod" }>;
 
+it("keeps Next unavailable while a required summary is saving", () => {
+  const { actionLabel: _, ...summary } = STEP;
+  const step = { ...summary, summary: true, mustDo: true };
+  const { lens, root } = mount(step);
+  const forward = () => root.querySelector('[data-lens="next"]');
+  expect(forward()?.textContent).toMatch(/^Next/);
+  expect(forward()?.getAttribute("aria-disabled")).toBe("true");
+  lens.setStep({ ...step, done: true, mustDo: false });
+  lens.flush();
+  expect(forward()?.hasAttribute("aria-disabled")).toBe(false);
+  lens.remove();
+});
+
 const read = (id: number, org: "alex" | "county", path: string): PodLensEntry => ({
   actor: { org, viaAgent: false, webid: webid(org) },
   at: "2026-08-31T09:00:00.000Z",

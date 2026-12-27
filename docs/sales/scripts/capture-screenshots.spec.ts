@@ -5,13 +5,16 @@
  * screenshots the page when a listed step is done, Lens included. Nothing is staged: every
  * screen shows what the pods hold at that point of the journey.
  *
- * Run: pnpm run build && pnpm exec playwright test -c docs/sales/scripts/playwright.config.ts
+ * Run pnpm run build, then pnpm exec playwright test -c docs/sales/scripts/playwright.config.ts --trace off
+ * Add --update-snapshots=none to compare with the checked-in images without replacing them.
  */
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
 import { TOUR as KYB_TOUR } from "../../../content/business-kyb/tour.ts";
+import { AUTOPAY } from "../../../content/mortgage/facts.ts";
+import { isOk, isPodEntry, podLogSoon, podRelative } from "../../../e2e/support/pod.ts";
 import type { TourStep } from "../../../e2e/support/tour-content.ts";
 import { loadMortgageTour } from "../../../e2e/support/tour-content.ts";
 import { walkTour } from "../../../e2e/support/walk.ts";
@@ -156,8 +159,13 @@ async function shoot(page: Page, files: readonly string[]): Promise<void> {
     png = encodePng(width, height, rgba, step);
   }
   for (const file of files) {
-    writeFileSync(resolve(IMG, file), png);
-    console.log(`captured ${file} (${Math.round(png.length / 1024)} KB) from ${page.url()}`);
+    if (test.info().config.updateSnapshots === "none") {
+      // Allow minor rendering differences (for example, the dates in the demo calendar).
+      expect.soft(png).toMatchSnapshot(file, { maxDiffPixelRatio: 0.001 });
+    } else {
+      writeFileSync(resolve(IMG, file), png);
+      console.log(`captured ${file} (${Math.round(png.length / 1024)} KB) from ${page.url()}`);
+    }
     expect
       .soft(png.length, `${file} is over the ${MAX_BYTES / 1024} KB budget`)
       .toBeLessThanOrEqual(MAX_BYTES);
@@ -176,6 +184,27 @@ async function walkAndShoot(
     to: last + 1,
     onDone: async (step) => {
       const files = shots[step.id];
+      if (step.id === "aus-source-checks") {
+        const rows = page.locator('[data-tour="aus-source-checks"] tbody tr');
+        await expect(rows).toHaveCount(2);
+        for (const path of ["/credentials/employment-income", "/credentials/assets"])
+          await expect(rows.filter({ hasText: path })).toHaveCount(1);
+      }
+      if (step.id === "servicer-connect") {
+        // Connect lists what Marigold may read. Only the account page says "Autopay is
+        // off". Check the actual writes here without adding reads to the final ledger.
+        const written = (await podLogSoon(page))
+          .filter(isPodEntry)
+          .filter((entry) => entry.pod === "alex" && entry.kind === "write" && isOk(entry.status))
+          .map((entry) => podRelative(entry.path, entry.pod));
+        expect(written).toContain("/mortgage/servicing/transfer-notice");
+        expect(written).toContain("/mortgage/servicing/escrow-statement");
+        expect(written).not.toContain(`/${AUTOPAY.path}`);
+        await expect(page.getByRole("main")).toContainText("It does not turn on autopay.");
+        await expect(page.getByRole("status").filter({ hasText: "Connected." })).toContainText(
+          "Autopay is optional.",
+        );
+      }
       if (files) await shoot(page, files);
     },
   });

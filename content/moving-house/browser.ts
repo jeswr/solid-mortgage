@@ -14,7 +14,7 @@ import type { World } from "../mortgage/world.js";
 /** What the page needs from `@mortgage/pod-runtime`. */
 export interface MovingHouseRuntime {
   ready(): Promise<{ dayOne: string }>;
-  setDay(day: number): Promise<void>;
+  setDay(day: number): Promise<unknown>;
   podFetch: typeof fetch;
   note(note: AppNote): void;
 }

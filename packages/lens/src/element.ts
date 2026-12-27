@@ -1159,8 +1159,9 @@ export class SolidLens extends HTMLElement {
       return b;
     };
     // Waiting, not gone: a button that is removed takes the keyboard's place on the page with it.
-    const wait = st.running !== undefined || st.settling === true;
-    const over = st.done || st.settling === true;
+    const saving = st.summary && st.mustDo && !st.done;
+    const wait = st.running !== undefined || st.settling === true || saving;
+    const over = st.done || st.settling === true || saving;
     const last = st.index === st.total;
     const next = button(
       "next",

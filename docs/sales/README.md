@@ -26,8 +26,12 @@ the browser's own PNG is larger). From the repository root:
 
 ```sh
 pnpm run build
-pnpm exec playwright test -c docs/sales/scripts/playwright.config.ts
+pnpm exec playwright test -c docs/sales/scripts/playwright.config.ts --trace off
 ```
+
+Add `--update-snapshots=none` to compare the live screens with the saved images without
+replacing them. Both runs check the two sources Castellan reads in step 10 and confirm that
+autopay stays off when Alex connects Marigold in step 21.
 
 The config serves `dist/` with `tools/serve-dist.mjs` on a free loopback port and reuses the
 acceptance suite's walker (`e2e/support/walk.ts`). The step each image comes from is in the

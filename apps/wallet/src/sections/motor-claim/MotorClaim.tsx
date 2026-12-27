@@ -38,11 +38,16 @@ import { TOUR } from "@mortgage/content/motor-claim/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
+import {
+  onDeclineChange,
+  rememberDeclined,
+  takeBackDeclined,
+  wasDeclined,
+} from "@mortgage/demo-kit/declined";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet, type WalletWorld } from "../../runtime.tsx";
@@ -416,7 +421,7 @@ const STATE_TEXT = {
 export function MotorClaimRequests() {
   const requests = usePodData(async (world) => (await journey()).claimRequests(world));
   const { go, state } = useRun();
-  const [declined, setDeclined] = useState(() => wasDeclined("C2"));
+  const declined = useSyncExternalStore(onDeclineChange, () => wasDeclined("C2"));
   const step = useTourStep();
   const resume = useRef<(() => Promise<void>) | undefined>(undefined);
   useEffect(() => {
@@ -513,7 +518,6 @@ export function MotorClaimRequests() {
                         disabled={state.running}
                         onClick={() => {
                           rememberDeclined("C2");
-                          setDeclined(true);
                         }}
                       >
                         Decline
@@ -531,7 +535,6 @@ export function MotorClaimRequests() {
                             onDay(world, DAY.desk),
                           );
                           takeBackDeclined(["C2"]);
-                          setDeclined(false);
                           return result;
                         })
                       }

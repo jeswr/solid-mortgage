@@ -22,6 +22,7 @@ const origin = `http://127.0.0.1:${process.env.SITE_E2E_PORT}`;
 export default defineConfig({
   testDir: ".",
   testMatch: "capture-screenshots.spec.ts",
+  snapshotPathTemplate: "{testDir}/../one-pagers/img/{arg}{ext}",
   fullyParallel: true,
   retries: 0,
   workers: 2,

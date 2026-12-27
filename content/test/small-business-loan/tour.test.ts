@@ -34,6 +34,15 @@ const narration = readFileSync(
 const CODES = /\b(K1|K2|S1|S2|S3|403)\b|at source|basis points|anchor\b|digest|status list/;
 
 describe("the small business loan tour", () => {
+  test("quarterly approval finishes when the cash flow read takes effect", () => {
+    const monitoring = TOUR.find(({ id }) => id === "monitoring");
+    expect(monitoring?.done.event).toMatchObject({
+      kind: "grant",
+      path: "/finance/cash-flow.acl",
+      pod: "northwind",
+    });
+  });
+
   test("separates the applicant's ownership certification from financial reporting", () => {
     const rule = (id: string) => TOUR.find((step) => step.id === id)?.realWorld.rule;
     expect(rule("apply")).toMatch(/certif.*beneficial owner/i);

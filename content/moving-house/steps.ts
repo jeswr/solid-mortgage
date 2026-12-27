@@ -7,12 +7,10 @@
  * and the totals count those reads, and the correction reaches the organisations that made them.
  */
 
-import { DataFactory } from "n3";
 import { membersOf } from "../mortgage/grants.js";
-import { podUrl, readDataset, type World } from "../mortgage/world.js";
+import { podUrl, type World } from "../mortgage/world.js";
 import { type DemoSteps, isWatching, stillWaiting, watchAs } from "../steps.js";
-import { AddressRecord } from "./address.js";
-import { type AddressValue, DAY, DEMO, NEW_ADDRESS, sameAddress, samePremises } from "./facts.js";
+import { DAY, DEMO, NEW_ADDRESS, sameAddress, samePremises } from "./facts.js";
 import {
   addressUrl,
   codeOf,
@@ -34,6 +32,7 @@ import {
 import {
   approveWhoShouldKnow,
   correctUnit,
+  currentAddress,
   holderLooks,
   productIsCurrent,
   revokeBank,
@@ -91,12 +90,6 @@ async function all(check: (holder: Holder) => Promise<boolean>): Promise<boolean
   return true;
 }
 
-/** The address in Alex's vault, read as Alex. */
-async function addressNow(world: World): Promise<AddressValue> {
-  const url = addressUrl(world);
-  return new AddressRecord(url, await readDataset(world.fetchAs("alex"), url), DataFactory).address;
-}
-
 export const STEPS: DemoSteps = {
   demo: DEMO,
   prepare: prepareMovingHouse,
@@ -104,7 +97,7 @@ export const STEPS: DemoSteps = {
     change: {
       day: DAY.moved,
       // Also true once the address was corrected: saving again would bring the old flat back.
-      done: async (world) => samePremises(await addressNow(world), NEW_ADDRESS),
+      done: async (world) => samePremises((await currentAddress(world)).address, NEW_ADDRESS),
       run: (world) => saveNewAddress(world),
     },
     who: {
@@ -140,9 +133,14 @@ export const STEPS: DemoSteps = {
     },
     correction: {
       day: DAY.correction,
-      done: async (world) =>
-        sameAddress(await addressNow(world), NEW_ADDRESS) &&
-        all((holder) => tookCorrection(world, holder)),
+      done: async (world) => {
+        const saved = await currentAddress(world);
+        return (
+          saved.correctOnMovingDay ||
+          (sameAddress(saved.address, NEW_ADDRESS) &&
+            all((holder) => tookCorrection(world, holder)))
+        );
+      },
       run: correct,
     },
   },

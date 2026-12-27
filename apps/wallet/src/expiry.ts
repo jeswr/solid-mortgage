@@ -8,14 +8,18 @@
  */
 import type { World } from "@mortgage/content/mortgage/world";
 import type { HolderId } from "@mortgage/demo-kit/registry";
+import { setDay } from "@mortgage/pod-runtime";
 
 type Pass = (world: World) => Promise<unknown>;
 
 const PASSES: Readonly<Partial<Record<HolderId, Pass>>> = {
   async alex(world) {
-    const { recordOneTimeUsed } = await import("@mortgage/content/reusable-kyc/grants");
+    const { oneTimeState, recordOneTimeUsed } = await import(
+      "@mortgage/content/reusable-kyc/grants"
+    );
     // First, so a grant its one read already closed goes on record as used, not as run out.
     await recordOneTimeUsed(world, "00:04");
+    await oneTimeState({ ...world, setDay });
     const { agents } = await import("@mortgage/content/mortgage/journey");
     await agents.walletApplyExpiries(world);
   },
@@ -27,7 +31,7 @@ const PASSES: Readonly<Partial<Record<HolderId, Pass>>> = {
     const { expireKybGrants } = await import("@mortgage/content/business-kyb/grants");
     await expireKybGrants(world);
     const { expireLoanGrants } = await import("@mortgage/content/small-business-loan/grants");
-    await expireLoanGrants(world);
+    await expireLoanGrants({ ...world, setDay });
   },
   async rosa(world) {
     const { expireMedGrants } = await import("@mortgage/content/medication-handover/grants");

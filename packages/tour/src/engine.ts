@@ -32,6 +32,9 @@ export interface TourOptions {
   doc?: Document;
   /** The steps of the short version, in tour order: the first and the last step included. */
   short?: readonly string[];
+  /** Steps whose page must finish saving before the guide can continue. An action on a
+   * shared record also needs its own expected events before the final save counts. */
+  waitFor?: readonly string[];
   /** Permission codes by step. Review comes before delegated approval. */
   requests?: Readonly<Record<string, readonly string[]>>;
   /** A demo can require several entries for completion or reopen a step. Return only
@@ -119,9 +122,12 @@ export class TourEngine extends EventTarget {
   private readonly incomplete = new Set<string>();
   private readonly stopListening?: () => void;
   private readonly short: readonly string[];
+  private readonly waitFor: readonly string[];
   private readonly runStep: TourOptions["runStep"];
   private readonly offerEarlier: ((step: TourStep) => boolean) | undefined;
   private readonly answerMs: { press: number; refusal: number };
+  /** A stopped cursor must stay stopped even if the same step resumes before it lands. */
+  private clickId = 0;
   /** The visitor's last "Do it for me", until the step is done or left. */
   private attempt:
     | { step: string; stuck?: Stuck; refused?: true; timer?: ReturnType<typeof setTimeout> }
@@ -149,6 +155,7 @@ export class TourEngine extends EventTarget {
     this.doc = opts.doc ?? document;
     this.settleMs = opts.settleMs ?? 8000;
     this.short = opts.short ?? [];
+    this.waitFor = opts.waitFor ?? [];
     this.requests = opts.requests;
     this.progress = opts.progress;
     if (opts.requests)
@@ -252,6 +259,7 @@ export class TourEngine extends EventTarget {
   private doneOnArrival(step: TourStep): boolean {
     return (
       step.mode === "summary" &&
+      !this.waitFor.includes(step.id) &&
       !step.done.target &&
       !completesByEntry(step) &&
       this.earlier.length === 0
@@ -387,6 +395,9 @@ export class TourEngine extends EventTarget {
     )
       return false;
     if (this.isOfEarlierRun(step, entry)) return false;
+    // More than one action can rewrite the same record. Wait for this action's receipt
+    // and then its final save. A summary may just read back an earlier visit's result.
+    if (!complete && step.action && this.waitFor.includes(step.id)) return false;
     if (!complete && !opts.replayed && !progress?.[step.id]) {
       if (this.settle) clearTimeout(this.settle.timer);
       this.settle = {
@@ -482,8 +493,10 @@ export class TourEngine extends EventTarget {
     }
     if (JSON.stringify(state) === JSON.stringify(this.state)) return;
     // The other window has moved on (or restarted): what this one was running is not wanted now.
-    if (this.flight && (state.paused || state.stepId !== this.state.stepId))
-      this.flight.run.stopped = true;
+    if (state.mode === "free" || state.stepId !== this.state.stepId) {
+      this.endAttempt();
+      if (this.flight) this.flight.run.stopped = true;
+    }
     if (state.paused && !this.state.paused) this.leaveStep();
     const ran = Object.keys(state.ranAt ?? {}).some((id) => !this.state.ranAt?.[id]);
     this.state = structuredClone(state);
@@ -520,7 +533,6 @@ export class TourEngine extends EventTarget {
     const step = this.steps.find((s) => s.id === stepId);
     if (!step) throw new Error(`unknown step: ${stepId}`);
     await this.stopRun();
-    this.endAttempt();
     if (this.state.failed !== stepId) delete this.state.failed;
     this.state.stepId = stepId;
     if (this.state.mode === "free") this.state.mode = "guided";
@@ -546,7 +558,7 @@ export class TourEngine extends EventTarget {
   get allDone(): boolean {
     return this.steps.every(
       (step) =>
-        step.action === undefined ||
+        (step.action === undefined && !this.waitFor.includes(step.id)) ||
         this.isDone(step.id) ||
         (this.state.route === "short" &&
           !this.short.includes(step.id) &&
@@ -595,15 +607,15 @@ export class TourEngine extends EventTarget {
   /**
    * On the short version, a step later ones depend on is the visitor's to do (or to have done by
    * "Do it for me", in view): it cannot be skipped, because running it out of sight would, say,
-   * approve something in their name. A step with nothing to press asks nothing of them.
+   * approve something in their name. On any route, a step that saves required
+   * records must finish its work before Next.
    */
   get mustDo(): boolean {
     const step = this.current;
+    if (!step || this.isDone(step.id)) return false;
     return (
-      step?.action !== undefined &&
-      this.path !== this.steps &&
-      !this.isDone(step.id) &&
-      this.runStep?.(step) !== undefined
+      this.waitFor.includes(step.id) ||
+      (step.action !== undefined && this.path !== this.steps && this.runStep?.(step) !== undefined)
     );
   }
 
@@ -738,6 +750,7 @@ export class TourEngine extends EventTarget {
    * not land after what comes next (a reset of the demo, another step's page).
    */
   async stopRun(): Promise<void> {
+    this.endAttempt();
     const { flight } = this;
     if (!flight) return;
     flight.run.stopped = true;
@@ -768,6 +781,7 @@ export class TourEngine extends EventTarget {
   async setMode(mode: TourMode): Promise<void> {
     delete this.state.paused;
     this.state.mode = mode;
+    if (mode === "free") await this.stopRun();
     await this.commit();
   }
 
@@ -777,7 +791,6 @@ export class TourEngine extends EventTarget {
    */
   async restart(): Promise<void> {
     await this.stopRun();
-    this.endAttempt();
     await this.store.clear();
     this.incomplete.clear();
     const first = this.steps[0];
@@ -807,6 +820,7 @@ export class TourEngine extends EventTarget {
   }
 
   private endAttempt(): void {
+    this.clickId++;
     clearTimeout(this.attempt?.timer);
     this.attempt = undefined;
   }
@@ -851,14 +865,19 @@ export class TourEngine extends EventTarget {
       return "navigating";
     }
     this.endAttempt();
+    const clickId = this.clickId;
     const attempt: NonNullable<TourEngine["attempt"]> = { step: step.id };
     if (!this.isDone(step.id)) {
       this.attempt = attempt;
       this.announceChange();
     }
+    const stillHere = () =>
+      clickId === this.clickId &&
+      !this.paused &&
+      this.current === step &&
+      this.request !== "declined";
     try {
       const button = () => waitForTarget(step.action?.target ?? "", { doc: this.doc, ...opts });
-      const stillHere = () => !this.paused && this.current === step && this.request !== "declined";
       let el = await button();
       if (!stillHere()) return "no-action";
       if (this.attempt === attempt) this.waitForAnswer(attempt);
@@ -870,6 +889,7 @@ export class TourEngine extends EventTarget {
         el = await button();
       }
     } catch (error) {
+      if (!stillHere()) return "no-action";
       this.gaveUp(attempt, "no-button");
       throw error;
     }

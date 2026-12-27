@@ -7,4 +7,16 @@
  *   const world = await loanWorld(runtime, "business-lender", DAY.apply);
  */
 
-export { type KybRuntime as LoanRuntime, kybWorld as loanWorld } from "../business-kyb/browser.js";
+import type { PodOwner } from "@mortgage/demo-kit/registry";
+import { type KybRuntime, kybWorld } from "../business-kyb/browser.js";
+import type { StepWorld } from "../steps.js";
+
+export type LoanRuntime = KybRuntime;
+
+export async function loanWorld(
+  runtime: LoanRuntime,
+  actsAs: PodOwner,
+  day?: number,
+): Promise<StepWorld> {
+  return { ...(await kybWorld(runtime, actsAs, day)), setDay: runtime.setDay };
+}

@@ -63,6 +63,8 @@ export type DemoScale = "single" | "journey";
 /** A short note on a demo's watch page, below the video. */
 export interface DemoFraming {
   label: string;
+  /** Repeat a correction beside the relevant words in the transcript. */
+  chapter?: string;
   /** Show the label on the demo's card too: a visitor should know it before choosing the demo. */
   onCard?: true;
   text: string;
@@ -140,6 +142,11 @@ export const DEMOS: readonly Demo[] = [
     ],
     durationSeconds: 265,
     status: "live",
+    framing: {
+      chapter: "after",
+      label: "Correction at 3:16",
+      text: "Marigold reads Alex’s contact details and proof of insurance. In step 21 there’s no payment instruction to read. Autopay stays off unless Alex turns it on separately.",
+    },
     media: mediaFor("mortgage"),
     // Step 1 of content/mortgage/tour.ts: the Start button on this page (`tour-start`).
     tour: { demo: "mortgage", app: "welcome", path: "", step: "welcome" },

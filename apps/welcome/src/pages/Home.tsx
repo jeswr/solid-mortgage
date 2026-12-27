@@ -93,7 +93,12 @@ const ORGANISATIONS = new Set(ORG_SLUGS.map((slug) => ORGS[slug].organisation)).
 /** The short version of the mortgage tour: nine of its steps, the rest run for the visitor. */
 function FiveMinutes({ href }: { href: string }) {
   return (
-    <a href={href} onClick={startTourFresh} className="button button--ghost-light">
+    <a
+      href={href}
+      onClick={startTourFresh}
+      onAuxClick={startTourFresh}
+      className="button button--ghost-light"
+    >
       Take the short version
     </a>
   );
@@ -116,6 +121,11 @@ export function Home() {
             <h1 id="hero-title" className="hero__title">
               {HEADLINE}
             </h1>
+            {new URLSearchParams(search).has("restarted") ? (
+              <p role="status">
+                A new demo started in another tab. This one stopped to keep its records separate.
+              </p>
+            ) : null}
             <p className="hero__explainer">{OPENING}</p>
             <div className="hero__actions">
               {guided ? (
@@ -125,6 +135,7 @@ export function Home() {
                     href={appUrl("wallet")}
                     data-tour="tour-start"
                     onClick={startFromFrontDoor}
+                    onAuxClick={startFromFrontDoor}
                     className="button button--light"
                   >
                     Start
@@ -142,6 +153,7 @@ export function Home() {
                     <a
                       href={tourUrl(flagship.tour)}
                       onClick={startTourFresh}
+                      onAuxClick={startTourFresh}
                       className="button button--light"
                     >
                       Try the mortgage demo

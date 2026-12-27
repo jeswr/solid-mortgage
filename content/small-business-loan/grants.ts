@@ -59,6 +59,7 @@ import {
   type World,
   webid,
 } from "../mortgage/world.js";
+import { atDeadline, type StepWorld } from "../steps.js";
 import { HOLDER, PATHS } from "./facts.js";
 
 export const LOAN_GRANT_CODES = ["S1", "S2", "S3"] as const;
@@ -528,7 +529,7 @@ export const withdrawLoanGrant = locked(async function withdrawLoanGrant(
  * world's day: an "expired" consent record and the ACL change. Returns the codes it ended.
  */
 export const expireLoanGrants = locked(async function expireLoanGrants(
-  world: World,
+  world: StepWorld,
   time: string = "00:05",
 ): Promise<LoanGrantCode[]> {
   const now = at(world, time).getTime();
@@ -540,13 +541,15 @@ export const expireLoanGrants = locked(async function expireLoanGrants(
     const ends = record.agreement.permissions.map((permission) => permission.end);
     const until = ends.find((end) => end !== undefined && "until" in end);
     if (until === undefined || !("until" in until) || until.until.getTime() > now) continue;
-    await endGrantInOrder(
-      before,
-      record,
-      "expired",
-      (from, to, reload) => syncAcls(world, from, to, reload),
-      () => writeConsent(world, record, DPV.ConsentExpired, "expired", time),
-      () => grantRecords(world),
+    await atDeadline(world, until.until, (due, when) =>
+      endGrantInOrder(
+        before,
+        record,
+        "expired",
+        (from, to, reload) => syncAcls(due, from, to, reload),
+        () => writeConsent(due, record, DPV.ConsentExpired, "expired", when),
+        () => grantRecords(due),
+      ),
     );
     before = await grantRecords(world);
     ended.push(code);

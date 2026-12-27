@@ -40,24 +40,23 @@ by the GSEs (links in the source list of `docs/research/vocab.md` and `org-map.m
 
 ## The binding, by pod resource
 
-Nine pod resources, one closed SHACL shape each (`packages/data-model/shapes/`); `mort:` is
-the CoP's small published residue vocabulary (decision 0010) — used only where no real
-namespace provides the term, with each term documenting the FIBO/MISMO concept it
-approximates.
+These nine examples use the mortgage demo after step 20, when Juniper has sold the loan.
+Paths start at the root of the named pod. The first seven are in Alex's vault. For the last
+two, switch to Juniper's lender file. Alex has separate disclosures and signed documents.
+The [record catalog](../../packages/data-model/shapes/records.json) lists the shapes used for
+these and other records. `mort:` identifies terms in the [project vocabulary](https://solid-mortgage-vocab.vercel.app/mort).
 
-### 1. Borrower profile — `/mortgage/profile` ✓
+### 1. Contact details in Alex's vault — `/profile/contact` ✓
 
-| Concept | Pod representation (FIBO / schema.org / mort) | MISMO v3.4 target ◇ | URLA ref |
+| Concept | Pod representation | MISMO v3.4 target ◇ | URLA ref |
 |---|---|---|---|
-| Borrower party | `fibo-fbc-dae-dbt:Borrower` + `schema:Person` ✓ | PARTY with BORROWER role | §1a |
-| Name / DOB / contact | `schema:name`, `schema:birthDate`, `schema:telephone`, `schema:email` ✓ | party name / individual detail | §1a |
-| Current address | `schema:PostalAddress` (street, locality, region, postal code) ✓ | party address | §1a |
-| Marital status | `mort:maritalStatus` → SKOS concepts Married / Separated / Unmarried ✓ | marital status enumeration | §1a |
+| Contact point | `schema:ContactPoint` with `schema:telephone` and `schema:email` ✓ | party contact detail | §1a |
+| Current address | `schema:address` links to a `schema:PostalAddress` with street, locality, region and postal code ✓ | party address | §1a |
 
-*(URLA's Unmarried/Married/Separated tri-state is exactly the `mort:` SKOS scheme — neither
-schema.org nor core DPV has the property, hence residue vocab: vocab.md §4.)*
+Alex's name is on the public profile at `/profile/card`. The date of birth is in a separate
+identity credential at `/identity/identity-credential`. The contact record omits marital status.
 
-### 2. Employment + income credential — `/credentials/income` ✓
+### 2. Employment and income credential in Alex's vault — `/credentials/employment-income` ✓
 
 | Concept | Pod representation | MISMO v3.4 target ◇ | URLA ref |
 |---|---|---|---|
@@ -67,7 +66,7 @@ schema.org nor core DPV has the property, hence residue vocab: vocab.md §4.)*
 | Monthly gross income (ZK operand) | `mort:monthlyGrossIncomeUsd` — plain `xsd:integer`, USD/month, bounds 0–9999 pinned in-shape ✓ | monthly income amount | §1b totals |
 | Verification provenance | `cred:issuer`, `cred:validFrom`/`validUntil`, `cred:evidence` → `fibo-loan-ln-app:IncomeVerificationReport` ✓ | GSE verification-report concept (vendor income/employment report) | — |
 
-### 3. Asset credential — `/credentials/assets` ✓
+### 3. Asset credential in Alex's vault — `/credentials/assets` ✓
 
 | Concept | Pod representation | MISMO v3.4 target ◇ | URLA ref |
 |---|---|---|---|
@@ -76,21 +75,21 @@ schema.org nor core DPV has the property, hence residue vocab: vocab.md §4.)*
 | Account reference | `mort:accountLast4` ✓ | account identifier (masked) | §2a |
 | Statement window | `cred:validFrom` / `cred:validUntil` ✓ | verification/statement dates | — |
 
-### 4. Credit-score credential — `/credentials/credit` ✓
+### 4. Credit summary in Alex's vault — `/credentials/credit-summary` ✓
 
 | Concept | Pod representation | MISMO v3.4 target ◇ | URLA ref |
 |---|---|---|---|
-| Rating | `fibo-loan-ln-app:IndividualPersonCreditRating` ✓ | CREDIT_SCORE | *(not a borrower-completed URLA section — credit is lender-pulled; referenced in lender loan information)* |
+| Rating | `mort:CreditScoreCredential` with a `cred:credentialSubject` ✓ | CREDIT_SCORE | *(not a borrower-completed URLA section — credit is lender-pulled; referenced in lender loan information)* |
 | Score value (ZK operand) | `mort:creditScoreValue` — `xsd:integer` 300–850, bounds pinned in-shape ✓ | credit score value | — |
 | Score model | `mort:scoreModel` → SKOS (e.g. FICO Score 8 — no real IRI exists for score models) ✓ | credit score model enumeration | — |
 | Total monthly debt (ZK operand, bureau-sourced tradelines) | `mort:totalMonthlyDebtUsd` — `xsd:integer` USD/month 0–9999 ✓ | liability monthly payment total | §2c |
-| Bureau | `cred:issuer` as `fibo-fnd-arr-rt:RatingAgency` (+ LEI) ✓ | credit repository/bureau identifier | — |
+| Bureau | `cred:issuer` identifies Quillon by its WebID ✓ | credit repository/bureau identifier | — |
 
 *(Deliberate modeling note: the credential carries **no** disclosed FIBO `RatingScore` node
 beside the hidden ZK operand — a disclosed derivative would defeat hiding; the closed shape
 makes that a validation error. Decision 0005; shapes README.)*
 
-### 5. Appraisal credential — `/credentials/appraisal` ✓
+### 5. Appraisal credential in Alex's vault — `/mortgage/juniper/appraisal` ✓
 
 | Concept | Pod representation | MISMO v3.4 target ◇ | URLA ref |
 |---|---|---|---|
@@ -102,45 +101,45 @@ makes that a validation error. Decision 0005; shapes README.)*
 *(Production extension: UAD 3.6 appraisal-dataset internals are a named product-phase item,
 not demo scope — SPEC §2.)*
 
-### 6. Title-clear credential — `/credentials/title` ✓
+### 6. Title commitment in Alex's vault — `/mortgage/closing/title-commitment` ✓
 
 | Concept | Pod representation | MISMO v3.4 target ◇ | URLA ref |
 |---|---|---|---|
-| Title status | `mort:titleStatus` → SKOS Clear / Clouded ✓ *(no clear-title concept exists in released FIBO modules — vocab.md §5)* | TITLE / title commitment concept (ALTA detail is product-phase) | Lender L2 (title information) |
+| Conditions of coverage | `mort:titleRequirement` and `mort:titleException` ✓ | title commitment requirements and exceptions | Lender L2 |
 | Search window | `mort:searchedThrough` (date) ✓ | title search date | — |
-| Expected lien position | `fibo-loan-ln-ln:PrimaryLienPosition` ✓ | lien priority type | — |
+| Coverage | `mort:proposedInsured`, `mort:loanPolicyAmount` and `mort:ownerPolicyAmount` ✓ | insured parties and policy amounts | — |
 
-### 7. Loan application — `/mortgage/application` ✓
+### 7. Loan application in Alex's vault — `/mortgage/juniper/application` ✓
 
 | Concept | Pod representation | MISMO v3.4 target ◇ | URLA ref |
 |---|---|---|---|
-| Application | `fibo-loan-ln-app:LoanApplication`, `hasApplicationDate`, `isSubmittedBy` ✓ | DEAL / LOANS / LOAN (application state) | Form 1003 |
+| Application | `fibo-loan-ln-app:LoanApplication`, `dcterms:created`, `fibo-fnd-arr-rep:isSubmittedBy` ✓ | DEAL / LOANS / LOAN (application state) | Form 1003 |
 | Requested amount | `fibo-loan-ln-app:hasRequestedAmount` ✓ | loan amount | §4a |
 | Loan purpose | FIBO named individuals `MortgageLoanPurpose-RealPropertyPurchase` / `-LoanRefinancing` / `-HomeImprovement` / … ✓ | loan purpose enumeration | §4a |
 | Occupancy | `PropertyUsage-primaryResidence` / `-secondHome` / `-investment` ✓ | property usage enumeration | §4a |
 | Amortization | `AmortizationType-fixedRate` / `-adjustableRate` (+5 more) ✓ | amortization type enumeration | Lender L3 |
-| Cash-out status | `CashOutStatus-CashOut` / `-LimitedCashOut` / `-NoCashOut` ✓ | refinance cash-out determination | Lender L3 |
+| Cash-out status (refinances only) | `CashOutStatus-CashOut` / `-LimitedCashOut` / `-NoCashOut` ✓ | refinance cash-out determination | Lender L3 |
 | Term | `mort:loanTermMonths` ✓ | loan maturity period | Lender L3 |
 
-*(This row group is the headline: FIBO's URLA-aligned named individuals map 1:1 onto the URLA
-§4a and Loan Estimate fee enumerations — "the EDMA-owned ontology already speaks URLA."
-vocab.md §2.)*
+The application uses `dcterms:type` for the loan purpose, occupancy and amortization choices.
+This example is a purchase. The refinance alternatives illustrate the schema.
 
-### 8. Underwriting decision — `/mortgage/decision` ✓
+### 8. Underwriting decision in Juniper's pod — `/loans/JHL-1001/decision` ✓
 
 | Concept | Pod representation | MISMO v3.4 target ◇ | URLA ref |
 |---|---|---|---|
-| Decision | `fibo-loan-ln-app:UnderwritingDecision`, `isGeneratedBy` (AUS), `hasApprovedAmount` ✓ | AUS findings/response *(GSE AUS response datasets are GSE-specified over MISMO — exact target needs the workgroup check)* | — |
+| Lender's decision | `fibo-loan-ln-app:UnderwritingDecision`, `dcterms:creator` (Juniper), `fibo-loan-ln-app:hasApprovedAmount` ✓ | underwriting decision and approved amount | — |
+| Automated recommendation | `dcterms:type` records Castellan's recommendation ✓ | AUS findings/response | — |
 | Status | `mort:decisionStatus` → SKOS Approved / ApprovedWithConditions / Denied / Suspended ✓ *(FIBO has the class but no status individuals — vocab.md §4)* | underwriting decision enumeration | — |
 | Conditions | `mort:underwritingCondition` ✓ | condition detail | — |
 
-### 9. Closing record — `/mortgage/closing` ✓
+### 9. Closing record in Juniper's pod — `/loans/JHL-1001/closing-record` ✓
 
 | Concept | Pod representation | MISMO v3.4 target ◇ | URLA ref |
 |---|---|---|---|
 | Executed loan | `fibo-loan-reln-mtg:Mortgage`, `fibo-loan-ln-ln:hasPrincipalAmount`, `hasTotalClosingCosts` ✓ | UCD (Uniform Closing Dataset — the MISMO-based Closing Disclosure dataset; version alignment with v3.4 to be confirmed in the workgroup check) | Closing Disclosure |
 | Rate | `schema:interestRate` ✓ | note rate | CD |
-| Servicer | `fibo-loan-ln-ln:Servicer` via `isServicedBy` ✓ | servicer party role | RESPA transfer notice |
+| Servicer at closing | Juniper via `isServicedBy` ✓ | servicer party role | RESPA transfer notice |
 | Dates / recording | `mort:closingDate`, `mort:recordingReference`, `mort:eNoteReference` ✓ | closing date / recording / eNote registry reference (registry referenced generically — org-map) | — |
 
 ### Consent + ZK layers — deliberately **no MISMO counterpart** (the CoP's gap contributions)

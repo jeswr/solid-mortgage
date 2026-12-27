@@ -12,7 +12,11 @@ import { ArrowIcon } from "./icons.tsx";
 export function SeeStep({ see }: { see: StepLink }) {
   return (
     <p className="answer__see">
-      <a href={appUrl(see.app, see.path, { tour: see.demo, step: see.step })} onClick={seeTourStep}>
+      <a
+        href={appUrl(see.app, see.path, { tour: see.demo, step: see.step })}
+        onClick={seeTourStep}
+        onAuxClick={seeTourStep}
+      >
         See it in the demo: {see.label} <ArrowIcon />
       </a>
     </p>
