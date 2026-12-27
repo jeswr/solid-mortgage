@@ -96,6 +96,18 @@ export function closingWire(calendar: DemoCalendar): Transaction {
 
 const DAY_MS = 86_400_000;
 const iso = (date: Date) => date.toISOString().slice(0, 10);
+const STATEMENT_DAYS = 60;
+
+/** Include days without transactions. Both accounts close the day before the demo opens. */
+function statementPeriod(calendar: Pick<DemoCalendar, "dayOne">) {
+  const opening = Date.parse(calendar.dayOne);
+  return { start: opening - STATEMENT_DAYS * DAY_MS, end: opening - DAY_MS };
+}
+
+export function statementDates(calendar: Pick<DemoCalendar, "dayOne">): string {
+  const { start, end } = statementPeriod(calendar);
+  return `${bankDate(new Date(start))} to ${bankDate(new Date(end))}`;
+}
 
 function lastBusinessDay(year: number, month: number): Date {
   const last = new Date(Date.UTC(year, month + 1, 0));
@@ -113,8 +125,7 @@ export const SAVINGS_TRANSFER_USD = BANK_ACTIVITY.savingsTransferUsd;
  * signs agrees with the ledger it keeps.
  */
 export function ledger(calendar: Pick<DemoCalendar, "dayOne">, account: Account): Transaction[] {
-  const end = new Date(`${calendar.dayOne}T12:00:00Z`).getTime() - DAY_MS;
-  const start = end - 59 * DAY_MS;
+  const { start, end } = statementPeriod(calendar);
   const entries: { date: string; description: string; amountUsd: number }[] = [];
   for (let time = start; time <= end; time += DAY_MS) {
     const date = new Date(time);
@@ -204,7 +215,7 @@ export function averageBalance(
   account: Account,
   transactions: readonly Transaction[] = ledger(calendar, account),
 ): number {
-  const end = new Date(`${calendar.dayOne}T12:00:00Z`).getTime() - DAY_MS;
+  const { start, end } = statementPeriod(calendar);
   // Oldest first; the balance before the first entry is the first entry's balance less its amount.
   const ordered = [...transactions].reverse();
   let balance =
@@ -213,15 +224,15 @@ export function averageBalance(
       : (ordered[0] as Transaction).balanceUsd - (ordered[0] as Transaction).amountUsd;
   let total = 0;
   let index = 0;
-  for (let day = 59; day >= 0; day--) {
-    const date = iso(new Date(end - day * DAY_MS));
+  for (let time = start; time <= end; time += DAY_MS) {
+    const date = iso(new Date(time));
     while (index < ordered.length && (ordered[index] as Transaction).date === date) {
       balance = (ordered[index] as Transaction).balanceUsd;
       index++;
     }
     total += balance;
   }
-  return round(total / 60);
+  return round(total / STATEMENT_DAYS);
 }
 
 /**

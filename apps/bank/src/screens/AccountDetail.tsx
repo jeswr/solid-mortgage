@@ -6,7 +6,7 @@ import { Link } from "wouter";
 import { Balance, FigureTag } from "../components.tsx";
 import { org } from "../org.ts";
 import { useClosingWire, usePods } from "../pods.tsx";
-import { averageBalance, bankDate, ledger, money } from "../view.ts";
+import { averageBalance, bankDate, ledger, money, statementDates } from "../view.ts";
 import { ACCOUNT_LIST } from "./Accounts.tsx";
 
 /** One account and its last sixty days: the bank's own records, never sent to a pod. */
@@ -53,11 +53,7 @@ export function AccountDetail({ last4 }: { last4: string }) {
             </div>
             <div>
               <dt>Statement period</dt>
-              <dd>
-                {statement.length === 0
-                  ? "…"
-                  : `${bankDate(statement.at(-1)?.date ?? "")} to ${bankDate(statement[0]?.date ?? "")}`}
-              </dd>
+              <dd>{statementDates(calendar)}</dd>
             </div>
           </dl>
         )}

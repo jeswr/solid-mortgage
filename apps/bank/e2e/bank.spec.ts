@@ -151,3 +151,16 @@ test("the self-hosted fonts load from the app's own origin", async ({ page }) =>
   expect(fonts.length).toBeGreaterThan(1);
   for (const url of fonts) expect(new URL(url).pathname).toMatch(/^\/bank\/assets\//);
 });
+
+test("both statement periods include quiet days in the 60-day average", async ({ page }) => {
+  const firstDay = Date.parse(createDemoCalendar().dayOne);
+  const daysBefore = (days: number) => bankDate(new Date(firstDay - 86_400_000 * days));
+  for (const account of ["2291", "7730"]) {
+    await openReady(page, `accounts/${account}`);
+    const period = page.locator(".account-head dt").filter({ hasText: "Statement period" });
+    await expect(period).toBeVisible();
+    await expect
+      .soft(period.locator("+ dd"))
+      .toHaveText(`${daysBefore(60)} to ${daysBefore(1)}`, { timeout: 3000 });
+  }
+});

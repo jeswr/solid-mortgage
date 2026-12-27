@@ -13,6 +13,7 @@ import {
   podAnswer,
   podPath,
   splitMoney,
+  statementDates,
 } from "../src/view.ts";
 
 const calendar = { dayOne: "2026-11-16" };
@@ -26,6 +27,11 @@ describe("money and dates in the bank's style", () => {
     expect(money(18_400)).toBe("$18,400.00");
     expect(money(-142.18)).toBe("−$142.18");
     expect(splitMoney(96_250.5)).toEqual({ cents: "50", dollars: "$96,250" });
+  });
+
+  it("shows the full 60-day ledger even if the last day is quiet", () => {
+    expect(statementDates({ dayOne: "2026-10-19" })).toBe("Aug 20, 2026 to Oct 18, 2026");
+    expect(statementDates({ dayOne: "2024-03-04" })).toBe("Jan 4, 2024 to Mar 3, 2024");
   });
 
   it("writes US dates", () => {
