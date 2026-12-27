@@ -19,7 +19,7 @@ import { TOUR } from "@mortgage/content/business-kyb/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
+import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
@@ -28,7 +28,7 @@ import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet, type WalletWorld } from "../../runtime.tsx";
 import { currentStepId } from "../../tour-link.ts";
-import { AnswerButtons, Declined } from "./RequestAnswer.tsx";
+import { AnswerButtons, Declined, useRequestAnswers } from "./RequestAnswer.tsx";
 
 const journey = () => import("@mortgage/content/business-kyb/journey");
 
@@ -214,36 +214,39 @@ const skippedProof = () => currentStepId() === "disclosed-grant";
 /** Steps 5 and 8: the banks' requests (`kyb/requests`). */
 export function KybRequests() {
   // A fresh page must remember earlier answers before it asks either bank for a request.
-  const declined = useRef(new Set(KYB_GRANT_CODES.filter(wasDeclined)));
-  const { data, error } = usePodData((world) =>
-    single("requests", async () =>
-      (await journey()).requestsWaiting(world, {
-        declined: declined.current,
-        skippedProof: skippedProof(),
-      }),
-    ),
+  const { declined, reopen } = useRequestAnswers(KYB_GRANT_CODES);
+  const { data, error } = usePodData(
+    (world) =>
+      single("requests", async () =>
+        (await journey()).requestsWaiting(world, {
+          declined,
+          skippedProof: skippedProof(),
+        }),
+      ),
+    [...declined],
   );
   const { go, state } = useRun<{ code: KybGrantCode; answer: "approved" | "declined" | "again" }>();
   const done = state.done;
   // The one just answered goes at once, not when the pods have been read again.
   const pending = data?.pending.filter(
-    (code) => !declined.current.has(code) && (done?.answer === "again" || code !== done?.code),
+    (code) => !declined.has(code) && (done?.answer === "again" || code !== done?.code),
   );
   const decided = data?.rows.filter((row) => row.record !== undefined) ?? [];
   const answer = (code: KybGrantCode, kind: "approved" | "declined" | "again") =>
     go(async (world) => {
       if (kind === "declined") {
-        declined.current.add(code);
+        reopen(code, false);
         rememberDeclined(code);
         const { declineKybRequest } = await import("@mortgage/content/business-kyb/grants");
         await declineKybRequest(world, code);
       } else if (kind === "again") {
         // This reopens the question. Only a successful approval lifts the catch-up block.
-        declined.current.delete(code);
+        reopen(code, true);
       } else {
         const steps = await journey();
         if (code === "K1") await steps.approveOnboarding(world);
         else await steps.approveCredit(world);
+        reopen(code, false);
         takeBackDeclined([code]);
       }
       return { answer: kind, code };
@@ -256,9 +259,7 @@ export function KybRequests() {
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="Northwind's inbox" /> : null}
-      {pending?.length === 0 && !declined.current.size ? (
-        <Empty>No request is waiting.</Empty>
-      ) : null}
+      {pending?.length === 0 && !declined.size ? <Empty>No request is waiting.</Empty> : null}
       <ul className="kyb-list">
         {pending?.map((code) => {
           const spec = KYB_GRANTS[code];
@@ -309,7 +310,7 @@ export function KybRequests() {
         })}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {[...declined.current].map((code) => (
+      {[...declined].map((code) => (
         <Declined
           key={code}
           busy={state.running}

@@ -21,10 +21,15 @@ import {
   usd,
 } from "@mortgage/content/small-dollar-lending/facts";
 import { LENDING_GRANTS } from "@mortgage/content/small-dollar-lending/grants";
-import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
+import {
+  onDeclineChange,
+  rememberDeclined,
+  takeBackDeclined,
+  wasDeclined,
+} from "@mortgage/demo-kit/declined";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
 import { org } from "./org.ts";
 import { appWorld, endOnDecision, journey, useAction, usePodState } from "./runtime.ts";
@@ -161,7 +166,7 @@ const ASKS = [
 function Apply() {
   const { outcome, reload } = usePodState(loadApply, ["fintech-lender", "maya"]);
   const apply = useAction();
-  const [declined, setDeclined] = useState(() => wasDeclined("L1"));
+  const declined = useSyncExternalStore(onDeclineChange, () => wasDeclined("L1"));
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const ended = view?.access === "ended";
   const granted = view?.access === "open" || ended;
@@ -266,7 +271,6 @@ function Apply() {
                 const { applyToFinchly } = await journey();
                 await applyToFinchly(await appWorld(DAY.apply));
                 takeBackDeclined(["L1"]);
-                setDeclined(false);
                 reload();
               })
             }
@@ -284,7 +288,6 @@ function Apply() {
               disabled={apply.outcome.state === "running"}
               onClick={() => {
                 rememberDeclined("L1");
-                setDeclined(true);
               }}
             >
               Decline

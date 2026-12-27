@@ -20,7 +20,7 @@ import {
 import { TOUR } from "@mortgage/content/small-business-loan/tour";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
+import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
 import { type ComplianceItem, defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
@@ -28,7 +28,7 @@ import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet, type WalletWorld } from "../../runtime.tsx";
-import { AnswerButtons, Declined } from "../business-kyb/RequestAnswer.tsx";
+import { AnswerButtons, Declined, useRequestAnswers } from "../business-kyb/RequestAnswer.tsx";
 
 const journey = () => import("@mortgage/content/small-business-loan/journey");
 
@@ -195,31 +195,33 @@ const WITHOUT: Record<"S2" | "S3", string> = {
 /** Steps 3 and 6: Brackenridge's requests (`loan/requests`). */
 export function LoanRequests() {
   // A fresh page must remember earlier answers before it asks either bank for a request.
-  const declined = useRef(new Set((["S2", "S3"] as const).filter(wasDeclined)));
-  const { data, error } = usePodData((world) =>
-    single("requests", async () => (await journey()).requestsWaiting(world, declined.current)),
+  const { declined, reopen } = useRequestAnswers(["S2", "S3"] as const);
+  const { data, error } = usePodData(
+    (world) => single("requests", async () => (await journey()).requestsWaiting(world, declined)),
+    [...declined],
   );
   const { go, state } = useRun<{ code: "S2" | "S3"; answer: "approved" | "declined" | "again" }>();
   const done = state.done;
   // The one just answered goes at once, not when the pods have been read again.
   const pending = data?.pending.filter(
-    (code) => !declined.current.has(code) && (done?.answer === "again" || code !== done?.code),
+    (code) => !declined.has(code) && (done?.answer === "again" || code !== done?.code),
   );
   const decided = data?.rows.filter((row) => row.record !== undefined) ?? [];
   const answer = (code: "S2" | "S3", kind: "approved" | "declined" | "again") =>
     go(async (world) => {
       if (kind === "declined") {
-        declined.current.add(code);
+        reopen(code, false);
         rememberDeclined(code);
         const { declineLoanRequest } = await import("@mortgage/content/small-business-loan/grants");
         await declineLoanRequest(world, code);
       } else if (kind === "again") {
         // This reopens the question. Only a successful approval lifts the catch-up block.
-        declined.current.delete(code);
+        reopen(code, true);
       } else {
         const steps = await journey();
         if (code === "S2") await steps.approveApplication(world);
         else await steps.approveMonitoring(world);
+        reopen(code, false);
         takeBackDeclined([code]);
       }
       return { answer: kind, code };
@@ -232,9 +234,7 @@ export function LoanRequests() {
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="Northwind's inbox" /> : null}
-      {pending?.length === 0 && !declined.current.size ? (
-        <Empty>No request is waiting.</Empty>
-      ) : null}
+      {pending?.length === 0 && !declined.size ? <Empty>No request is waiting.</Empty> : null}
       <ul className="sbl-list">
         {pending?.map((code) => {
           const spec = LOAN_GRANTS[code];
@@ -295,7 +295,7 @@ export function LoanRequests() {
         })}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {[...declined.current].map((code) => (
+      {[...declined].map((code) => (
         <Declined
           key={code}
           busy={state.running}

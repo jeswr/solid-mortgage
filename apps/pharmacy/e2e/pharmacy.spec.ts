@@ -254,3 +254,28 @@ test("access that Rosa ends early is dated that day, and each party is told what
   );
   await expect(page.locator("solid-lens")).not.toContainText("dispensing records it is required");
 });
+
+test("a second tab running the earlier steps cannot approve Rosa's three refusals", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/wallet/health/requests?tour=medication-handover&step=grants");
+  const earlier = { name: "Do them for me" };
+  await page.locator("solid-lens").getByRole("button", earlier).click();
+  await expect(page.getByTestId("med-request-M2")).toBeVisible({ timeout: 60_000 });
+  for (const who of [/^Decline Corner/, /^Decline Larch/, /^Decline Alex$/])
+    await page.getByRole("button", { name: who }).click();
+  await expect(page.locator("solid-lens")).toHaveAttribute("ended", "");
+
+  const other = await context.newPage();
+  await other.goto("/pharmacy/queue?tour=medication-handover&step=dispense");
+  await Promise.all([
+    other.waitForEvent("load"),
+    other.locator("solid-lens").getByRole("button", earlier).click(),
+  ]);
+  for (const reader of ["pharmacy", "clinic", "alex"])
+    expect((await readAs(other, reader, "rosa/medications/lisinopril")).status, reader).toBe(403);
+  for (const code of ["m2", "m3", "m4"])
+    expect((await readAs(other, "rosa", `rosa/policies/${code}`)).status, code).toBe(404);
+  await expect(other.getByTestId("med-private")).toBeVisible();
+});

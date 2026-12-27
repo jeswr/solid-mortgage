@@ -2,7 +2,7 @@
 /**
  * Requests the visitor declined. A no stops the tour both on the request page and when running
  * earlier steps (content/steps.ts). Keep just the grant codes, until a manual yes or restart.
- * Most demos remember them in this tab. A shared decision also applies in other tabs of the demo.
+ * Decisions follow the shared vaults. Keep reading tab-local answers from older pages too.
  */
 const KEY = "wallet:declined";
 type Scope = "tab" | "shared";
@@ -13,7 +13,7 @@ const listeners = new Set<() => void>();
 /** A decline changes the guide even when no permission was written. */
 export function onDeclineChange(listener: () => void): () => void {
   const changed = (event: StorageEvent) => {
-    if (event.key === KEY) listener();
+    if (event.key === KEY || event.key === null) listener();
   };
   listeners.add(listener);
   window.addEventListener("storage", changed);
@@ -33,8 +33,16 @@ function read(scope: Scope): string[] {
   }
 }
 
-export const wasDeclined = (code: string): boolean =>
-  read("tab").includes(code) || read("shared").includes(code);
+// React subscribers need the same snapshot until the set of answers actually changes.
+let snapshot: ReadonlySet<string> = new Set();
+export function declinedCodes(): ReadonlySet<string> {
+  const codes = new Set([...read("tab"), ...read("shared")]);
+  if (codes.size !== snapshot.size || [...codes].some((code) => !snapshot.has(code)))
+    snapshot = codes;
+  return snapshot;
+}
+
+export const wasDeclined = (code: string): boolean => declinedCodes().has(code);
 
 function store(scope: Scope, codes: string[]): void {
   try {
@@ -48,7 +56,7 @@ function store(scope: Scope, codes: string[]): void {
   for (const listener of listeners) listener();
 }
 
-export function rememberDeclined(code: string, scope: Scope = "tab"): void {
+export function rememberDeclined(code: string, scope: Scope = "shared"): void {
   store(scope, [...new Set([...read(scope), code])]);
 }
 

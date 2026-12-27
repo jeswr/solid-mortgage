@@ -34,11 +34,23 @@ import { TOUR } from "@mortgage/content/moving-house/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
+import {
+  declinedCodes,
+  onDeclineChange,
+  rememberDeclined,
+  takeBackDeclined,
+} from "@mortgage/demo-kit/declined";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
@@ -384,12 +396,13 @@ export function MovingWho() {
   const { go, state } = useRun();
   const step = useTourStep();
   const resume = useRef<(() => Promise<void>) | undefined>(undefined);
+  const declined = useSyncExternalStore(onDeclineChange, declinedCodes);
   const [choices, setChoices] = useState<Partial<Record<Holder, boolean>>>({});
   const pending = grants.data?.filter((row) => row.state !== "active") ?? [];
   const active = (grants.data?.length ?? 0) - pending.length;
   const readers = `${active} ${active === 1 ? "organization" : "organizations"}`;
   const chosen = ({ holder, state }: GrantRow) =>
-    choices[holder] ?? (state === "none" && !wasDeclined(codeOf(holder)));
+    choices[holder] ?? (state === "none" && !declined.has(codeOf(holder)));
   const selected = pending.filter(chosen).map(({ holder }) => holder);
   const toggle = (holder: Holder, checked: boolean) => {
     // Rechecking a box just stages the change. Only approval can undo the previous refusal.

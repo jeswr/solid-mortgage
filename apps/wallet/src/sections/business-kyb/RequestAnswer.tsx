@@ -4,9 +4,25 @@
  * equipment loan): Decline beside Approve, and what a no means. A declined request leaves the
  * inbox. It does not come straight back; the visitor can let the organisation ask again.
  */
+import { declinedCodes, onDeclineChange } from "@mortgage/demo-kit/declined";
 import { appUrl } from "@mortgage/demo-kit/urls";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { endOnDecision, useTourStep } from "../../tour-link.ts";
+
+/** Reopening a question is local to this page. Only approving it clears the shared no. */
+export function useRequestAnswers<T extends string>(codes: readonly T[]) {
+  const refused = useSyncExternalStore(onDeclineChange, declinedCodes);
+  const [reopened, setReopened] = useState<ReadonlySet<T>>(new Set());
+  const declined = new Set(codes.filter((code) => refused.has(code) && !reopened.has(code)));
+  const reopen = (code: T, open: boolean) =>
+    setReopened((previous) => {
+      const next = new Set(previous);
+      if (open) next.add(code);
+      else next.delete(code);
+      return next;
+    });
+  return { declined, reopen };
+}
 
 export function AnswerButtons({
   busy,
