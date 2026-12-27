@@ -17,6 +17,7 @@ import {
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 import {
   configure,
+  getDay,
   note,
   onEvent,
   onReset,
@@ -43,13 +44,16 @@ export const { PodsProvider, usePodData, usePods } = createPodsContext<World, Ru
   createWorld(app, day, info) {
     const actsAs = ORGS[app as keyof typeof ORGS]?.actsAs;
     if (actsAs === undefined) throw new Error(`${app} is not an organization app`);
-    return createBrowserWorld({ actsAs, day, dayOne: info.dayOne, note, podFetch });
+    return {
+      ...createBrowserWorld({ actsAs, day, dayOne: info.dayOne, note, podFetch }),
+      currentDay: getDay,
+    };
   },
   events: { onEvent, onReset },
   setDay,
 });
 
-const usePodLog = createUsePodLog({ onEvent, onReset });
+export const usePodLog = createUsePodLog({ onEvent, onReset });
 
 /** Only the demo's settlement event triggers the bank-side wire. The bank never opens
  * the settlement statement and never writes its transaction history to Alex's data vault. */

@@ -1,5 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 /** Pure view logic for Ledgerly: formatting, the status-list entry of an issuance, payslips. */
+import type { GrantState } from "@mortgage/content/mortgage/grants";
+import { writeOnlyRefusal } from "@mortgage/content/mortgage/history";
 import type { DemoCalendar } from "@mortgage/demo-kit/calendar";
 import { ORG_SLUGS, type OrgRegistry, webidFor } from "@mortgage/demo-kit/registry";
 
@@ -97,9 +99,12 @@ export function payslips(
 }
 
 /** What a status a pod answered means, in Ledgerly's words. */
-export function refusalText(status: number): string {
+export function refusalText(status: number, access: GrantState | "unknown" = "active"): string {
   if (status === 403)
-    return "403 Forbidden · The data vault refused the request. Ledgerly can write here but cannot read it back.";
+    return writeOnlyRefusal(
+      access,
+      "403 Forbidden · The data vault refused the request. Ledgerly can write here but cannot read it back.",
+    );
   if (status === 401) return "401 Unauthorized · The data vault refused an anonymous request.";
   if (status === 404) return "404 Not Found: nothing is there yet.";
   if (status >= 200 && status < 300) return `${status} · The data vault answered.`;

@@ -1,8 +1,10 @@
 // AUTHORED-BY Claude Opus 5.5
 /** Ledgerly's own building blocks: icons, the issuance card and the read-back check. */
+
+import { latestDecision } from "@mortgage/content/mortgage/history";
 import { useState } from "react";
 import { type Issuance, tryReadBack } from "./data.ts";
-import { usePods } from "./pods.tsx";
+import { usePodLog, usePods } from "./pods.tsx";
 import { credentialLabel, podPath, refusalText, shortDate } from "./view.ts";
 
 export type IconName = "home" | "pay" | "share" | "shield";
@@ -31,10 +33,11 @@ export function Icon({ name }: { name: IconName }) {
 
 /** A request the pod refused, shown as what it is. */
 export function Refusal({ status, what }: { status: number; what: string }) {
+  const access = latestDecision(usePodLog(), "G1") ?? "unknown";
   return (
     <div className="refusal" role="status">
       <strong>Refused by Alex's data vault.</strong> {what}
-      <span className="mono"> {refusalText(status)}</span>
+      <span className="mono"> {refusalText(status, access)}</span>
     </div>
   );
 }
@@ -115,8 +118,8 @@ export function ReadBack() {
   return (
     <div className="readback">
       <p>
-        Ledgerly keeps a record of what it signed, not a copy. Its grant is a write-only slot: it
-        can replace the credential, never read it.
+        Ledgerly kept a receipt for the signed statement. Your permission covered writing and
+        updating it. Reading it back was never included.
       </p>
       <button
         type="button"

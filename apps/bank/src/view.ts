@@ -4,6 +4,7 @@
  * Alex's two accounts, and what the pod's answers mean. The ledger is the bank's record: it never
  * goes to a pod. Every figure is illustrative.
  */
+
 import {
   ACCOUNTS,
   BANK_ACTIVITY,
@@ -11,6 +12,8 @@ import {
   DAY,
   LOAN,
 } from "@mortgage/content/mortgage/facts";
+import type { GrantState } from "@mortgage/content/mortgage/grants";
+import { writeOnlyRefusal } from "@mortgage/content/mortgage/history";
 import type { DemoCalendar } from "@mortgage/demo-kit/calendar";
 
 /** "$18,400.00": a bank shows cents. */
@@ -249,10 +252,17 @@ export function largeDeposits(transactions: readonly Transaction[]): Transaction
 }
 
 /** What a status a pod answered means, in the bank's words. */
-export function podAnswer(status: number, grant: "write-only" | "none"): string {
+export function podAnswer(
+  status: number,
+  grant: "write-only" | "none",
+  access: GrantState | "unknown" = "active",
+): string {
   if (status === 403) {
     return grant === "write-only"
-      ? "403 Forbidden. Our access to this slot lets us write it, not read it."
+      ? writeOnlyRefusal(
+          access,
+          "403 Forbidden. Our access to this slot lets us write it, not read it.",
+        )
       : "403 Forbidden. We have no access to this part of the data vault at all.";
   }
   if (status === 401) return "401 Unauthorized. The data vault refused an anonymous request.";

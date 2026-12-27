@@ -1,10 +1,11 @@
 // AUTHORED-BY Claude Opus 5.5
 /** Alder Bank's building blocks: the account card, the issued-credential card, the read-back check. */
 import { FIGURE_TAG } from "@mortgage/content/mortgage/facts";
+import { latestDecision } from "@mortgage/content/mortgage/history";
 import { useState } from "react";
 import { Link } from "wouter";
 import { type Issuance, SLOTS, type SlotName, tryReadBack } from "./data.ts";
-import { usePods } from "./pods.tsx";
+import { usePodLog, usePods } from "./pods.tsx";
 import { type Account, bankDate, credentialLabel, podAnswer, podPath, splitMoney } from "./view.ts";
 
 /** A balance in large serif numerals, cents set smaller. */
@@ -41,9 +42,10 @@ export function AccountCard({ account }: { account: Account }) {
 }
 
 export function Refusal({ status, slot }: { status: number; slot: SlotName }) {
+  const access = latestDecision(usePodLog(), "G2") ?? "unknown";
   return (
     <div className="refusal" role="status">
-      <strong>Alex's data vault refused.</strong> {podAnswer(status, SLOTS[slot])}
+      <strong>Alex's data vault refused.</strong> {podAnswer(status, SLOTS[slot], access)}
     </div>
   );
 }
@@ -124,7 +126,7 @@ export function ReadBack({ slot, label }: { slot: SlotName; label: string }) {
     <div className="readback">
       <p>
         {SLOTS[slot] === "write-only"
-          ? "We keep a record of what we signed, not a copy. Our access to this slot was to write it, never to read it."
+          ? "We kept a receipt for the summary. Permission to write it never included reading it back."
           : "We signed this when you opened your account. Your wallet stored it; we were never given access to that part of your data vault."}
       </p>
       <button

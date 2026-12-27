@@ -2,6 +2,7 @@
 
 import { EMPLOYMENT, FIGURE_TAG } from "@mortgage/content/mortgage/facts";
 import { stopSharing } from "@mortgage/content/mortgage/grants";
+import { issuanceStage } from "@mortgage/content/mortgage/history";
 import { permissionsFor } from "@mortgage/content/mortgage/tour";
 import { SharingAction } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
@@ -24,7 +25,7 @@ export function Share() {
     issued.state === "ready"
       ? issued.data.filter((issuance) => issuance.name.startsWith("employment-income"))
       : [];
-  const alreadyIssued = mine.some((issuance) => issuance.name === "employment-income");
+  const delivery = issuanceStage(mine, "employment-income");
 
   return (
     <div className="page">
@@ -85,6 +86,11 @@ export function Share() {
               income without showing it, and writes both.
             </li>
           </ol>
+          {delivery === "partial" && !busy ? (
+            <p role="status">
+              Only one of the two records was filed. Finish sending to complete the pair.
+            </p>
+          ) : null}
           <SharingAction
             onDecline={async () => {
               if (pods)
@@ -96,7 +102,7 @@ export function Share() {
             type="button"
             className="primary"
             data-tour="payroll-sign-send"
-            disabled={pods === null || busy || issued.state !== "ready" || alreadyIssued}
+            disabled={pods === null || busy || issued.state !== "ready" || delivery === "complete"}
             onClick={async () => {
               if (pods === null) return;
               setBusy(true);
@@ -110,7 +116,13 @@ export function Share() {
               }
             }}
           >
-            {busy ? "Signing…" : alreadyIssued ? "Already in your data vault" : "Sign and send"}
+            {busy
+              ? "Signing…"
+              : delivery === "complete"
+                ? "Already in your data vault"
+                : delivery === "partial"
+                  ? "Finish sending both records"
+                  : "Sign and send"}
           </SharingAction>
           {error === undefined ? null : <ErrorNote error={error} />}
         </section>

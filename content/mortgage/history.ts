@@ -21,3 +21,28 @@ export function latestDecision(log: PodLog, code: GrantCode): GrantState | undef
   }
   return state;
 }
+
+/** Ledgerly and Quillon each file two delivery records, in order. */
+export function issuanceStage(
+  receipts: readonly { name: string }[],
+  name: "employment-income" | "credit-summary",
+): "new" | "partial" | "complete" {
+  const names = new Set(receipts.map((r) => r.name));
+  const first = names.has(name);
+  const second = names.has(`${name}-anchor`);
+  return first && second ? "complete" : first || second ? "partial" : "new";
+}
+
+/** A failed read alone says nothing about current permission to write. */
+export function writeOnlyRefusal(state: GrantState | "unknown", active: string): string {
+  switch (state) {
+    case "active":
+      return active;
+    case "expired":
+      return "403 Forbidden. Permission to write has expired. Reading was never allowed.";
+    case "revoked":
+      return "403 Forbidden. Alex withdrew permission to write. Reading was never allowed.";
+    case "unknown":
+      return "403 Forbidden. The data vault refused this read.";
+  }
+}

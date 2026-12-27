@@ -2,6 +2,7 @@
 
 import { BORROWER, CREDIT, CURRENT_ADDRESS, FIGURE_TAG } from "@mortgage/content/mortgage/facts";
 import { stopSharing } from "@mortgage/content/mortgage/grants";
+import { issuanceStage } from "@mortgage/content/mortgage/history";
 import { shareCreditSummary } from "@mortgage/content/mortgage/journey";
 import { permissionsFor } from "@mortgage/content/mortgage/tour";
 import { SharingAction } from "@mortgage/demo-kit/react";
@@ -22,7 +23,7 @@ export function Summary() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const sent = issued.state === "ready" ? issued.data : [];
-  const alreadySent = sent.some((issuance) => issuance.name === "credit-summary");
+  const delivery = issuanceStage(sent, "credit-summary");
 
   return (
     <div className="page">
@@ -70,6 +71,11 @@ export function Summary() {
           Quillon.
         </p>
         <p>Sending lets Quillon write your credit summary to your data vault for seven days.</p>
+        {delivery === "partial" && !busy ? (
+          <p role="status">
+            Only one of the two records was filed. Finish sending to complete the pair.
+          </p>
+        ) : null}
         <SharingAction
           onDecline={async () => {
             if (pods) await stopSharing(pods.world(await getDay()), permissionsFor("bureau-share"));
@@ -79,7 +85,7 @@ export function Summary() {
           declineClassName="decline"
           type="button"
           data-tour="bureau-send"
-          disabled={pods === null || busy || issued.state !== "ready" || alreadySent}
+          disabled={pods === null || busy || issued.state !== "ready" || delivery === "complete"}
           onClick={async () => {
             if (pods === null) return;
             setBusy(true);
@@ -93,7 +99,13 @@ export function Summary() {
             }
           }}
         >
-          {busy ? "Sending…" : alreadySent ? "Summary sent" : "Send summary to my data vault"}
+          {busy
+            ? "Sending…"
+            : delivery === "complete"
+              ? "Summary sent"
+              : delivery === "partial"
+                ? "Finish sending both records"
+                : "Send summary to my data vault"}
         </SharingAction>
         {error === undefined ? null : <ErrorNote error={error} />}
       </fieldset>

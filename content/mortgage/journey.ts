@@ -35,6 +35,7 @@ import {
   ClosingDisclosure,
   ConsentReceipt,
   ContactDetails,
+  CredentialPointer,
   DPV,
   EmploymentIncomeCredential,
   FIBO,
@@ -85,6 +86,7 @@ import {
   policyUrl,
   requestAccess,
   revokeGrant,
+  termEnded,
   whileSharing,
 } from "./grants.js";
 import { INSPECTION_HOLD, readInspection, resetInspection } from "./inspection.js";
@@ -259,11 +261,38 @@ async function shareCredential(
   claims: Parameters<typeof sign>[1]["claims"],
   hiddenField?: string,
 ): Promise<void> {
-  return whileSharing(world, [grant], async (world) => {
+  return whileSharing(world, [grant], async (held) => {
     const entry = CREDENTIALS[name];
-    const request = await requestAccess(world, grant, "09:10");
+    // A reload can leave one issuance on file. Keep the request and its original
+    // deadline, even if another tab advanced the demo while the issuer was open.
+    const previous = (await grantRecords(held)).find((record) => record.code === grant);
+    const world = held.currentDay ? { ...held, day: await held.currentDay() } : held;
+    let first: CredentialPointer | undefined;
+    if (previous) {
+      const issued = await membersOf(
+        world.fetchAs(entry.issuer),
+        podUrl(world, entry.issuer, "issued/"),
+      );
+      const record = podUrl(world, entry.issuer, `issued/${name}`);
+      if (issued.includes(record)) {
+        if (!hiddenField || issued.includes(`${record}-anchor`)) return;
+        first = new CredentialPointer(
+          record,
+          await readDataset(world.fetchAs(entry.issuer), record),
+          DataFactory,
+        );
+      }
+      if (previous.state === "expired" || (await termEnded(world, previous.agreement))) {
+        await applyExpiries(world);
+        throw new Error("The original permission has expired. Sharing is off.");
+      }
+    }
+    const request =
+      previous?.agreement.sourceIri ??
+      (await findRequest(world, grant)) ??
+      (await requestAccess(world, grant, "09:10"));
     await approveRequest(world, request, "09:12");
-    const credential = await issueToPod(world, {
+    const issue = {
       claims,
       credentialId: alexUrl(world, entry.path),
       issuer: entry.issuer,
@@ -273,7 +302,15 @@ async function shareCredential(
       time: "09:15",
       // Credit documents may be at most four months old on the note date.
       validDays: 120,
-    });
+    };
+    // The issuer retained a digest, not a copy. Reconstruct the first statement
+    // locally from the original facts and date, without writing either record again.
+    const credential = first
+      ? await sign({ ...world, day: world.calendar.dayOf(first.asOf) }, issue)
+      : await issueToPod(world, issue);
+    if (first && first.sha256 !== digestOf(credential.body)) {
+      throw new Error("The original statement has changed. Its companion cannot be sent.");
+    }
     if (hiddenField === undefined) return;
     // The same issuer signs the encoding of the hidden value, so a later proof can be checked
     // against the issuer without showing the value.

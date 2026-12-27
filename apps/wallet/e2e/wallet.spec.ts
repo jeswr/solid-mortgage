@@ -1448,3 +1448,95 @@ test("a reload during approval offers to finish the original sharing and deliver
     ),
   ).toHaveLength(1);
 });
+
+for (const [issuer, path, target, name, grant] of [
+  ["payroll", "share", "payroll-sign-send", "employment-income", "g1"],
+  ["bureau", "summary", "bureau-send", "credit-summary", "g3"],
+] as const) {
+  test(`${issuer} finishes a paused companion record under the same approval`, async ({
+    context,
+    page,
+  }) => {
+    const harness = await openHarness(context);
+    await page.goto(appUrl(issuer, path, { tour: "off" }));
+    const send = page.locator(`[data-tour="${target}"]`);
+    await expect(send).toBeEnabled();
+    const anchor = `credentials/${name}-anchor`;
+    const saving = await pauseMortgageWrite(page, `/pods/alex/${anchor}`);
+    await send.click();
+    await saving.paused();
+    await page.reload();
+    expect(await harness.status(issuer, issuer, `issued/${name}`)).toBe(200);
+    expect(await harness.status("alex", "alex", anchor)).toBe(404);
+    const inbox = await harness.members("alex", "alex", "inbox/");
+    await expect(send).toBeEnabled({ timeout: 5000 });
+    await expect(send).toHaveAccessibleName(/finish|resume/i);
+    const originals = [`/pods/${issuer}/issued/${name}`, `/pods/alex/credentials/${name}`];
+    const rewrites: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() === "PUT" && originals.includes(path)) rewrites.push(path);
+    });
+    await send.click();
+    await expect.poll(() => harness.status(issuer, issuer, `issued/${name}-anchor`)).toBe(200);
+    expect(rewrites).toEqual([]);
+    for (const suffix of ["", "-anchor"]) {
+      expect(await harness.status("alex", "alex", `credentials/${name}${suffix}`)).toBe(200);
+      expect(await harness.status(issuer, issuer, `issued/${name}${suffix}`)).toBe(200);
+    }
+    await expect(send).toBeDisabled();
+    expect(await harness.members("alex", "alex", "inbox/")).toEqual(inbox);
+    expect(
+      (await harness.members("alex", "alex", "consents/")).filter((iri) =>
+        iri.startsWith(`consents/${grant}-given`),
+      ),
+    ).toHaveLength(1);
+  });
+}
+
+test("all three issuers explain expired write access on read-back after closing", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await harness.beats(UP_TO_SERVICING);
+  for (const [issuer, path, code] of [
+    ["payroll", "share", "g1"],
+    ["bank", "share", "g2"],
+    ["bureau", "summary", "g3"],
+  ] as const) {
+    expect(await harness.status("alex", "alex", `consents/${code}-expired`)).toBe(200);
+    await page.goto(appUrl(issuer, path, { tour: "off" }));
+    const readBack = page.locator(".readback");
+    await readBack.getByRole("button", { name: /Try to read it back/ }).click();
+    await expect(readBack.locator(".refusal")).toContainText("403 Forbidden");
+    await expect
+      .soft(readBack.locator(".refusal"), issuer)
+      .toContainText(/expired/i, { timeout: 2000 });
+    await expect
+      .soft(readBack, issuer)
+      .not.toContainText(/can replace|lets us write|may write|can write|is write-only/i, {
+        timeout: 1000,
+      });
+  }
+});
+
+test("a queued bureau retry cannot spend the original seven days twice", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await page.goto(appUrl("bureau", "summary", { tour: "off" }));
+  const send = page.locator('[data-tour="bureau-send"]');
+  await expect(send).toBeEnabled();
+  const saving = await pauseMortgageWrite(page, "/pods/alex/credentials/credit-summary-anchor");
+  await send.click();
+  await saving.paused();
+  await page.reload();
+  await expect(send).toBeEnabled({ timeout: 5000 });
+  await harness.setDay(DAY.appraisal);
+  await send.click();
+  await expect(page.getByRole("alert")).toContainText(/expired|no longer available/i);
+  expect(await harness.status("alex", "alex", "credentials/credit-summary-anchor")).toBe(404);
+  expect(await harness.status("alex", "alex", "consents/g3-expired")).toBe(200);
+});

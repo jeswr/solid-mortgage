@@ -1,14 +1,17 @@
 // AUTHORED-BY Claude Opus 5.5
 /** Quillon's few building blocks: a refusal notice, the issued-credentials table, the read-back. */
+
+import { latestDecision } from "@mortgage/content/mortgage/history";
 import { useState } from "react";
 import { type Issuance, tryReadBack } from "./data.ts";
-import { usePods } from "./pods.tsx";
+import { usePodLog, usePods } from "./pods.tsx";
 import { credentialLabel, podAnswer, podPath, stamp } from "./view.ts";
 
 export function Refusal({ status, what }: { status: number; what: "slot" | "authorisation" }) {
+  const access = latestDecision(usePodLog(), "G3") ?? "unknown";
   return (
     <p className="refusal" role="status">
-      <strong>Refused by Alex's data vault.</strong> {podAnswer(status, what)}
+      <strong>Refused by Alex's data vault.</strong> {podAnswer(status, what, access)}
     </p>
   );
 }
@@ -79,8 +82,8 @@ export function ReadBack() {
   return (
     <div className="readback">
       <p>
-        Quillon keeps a record of what it signed, not a copy. Its access to
-        /credentials/credit-summary is write-only.
+        Quillon kept a receipt for the summary. Your permission covered writing the summary and its
+        companion record. It never included reading them back.
       </p>
       <button
         type="button"

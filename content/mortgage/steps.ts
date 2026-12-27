@@ -84,9 +84,13 @@ const ended = async (world: World, code: GrantCode): Promise<boolean> => {
 
 /** Has a beat happened, to its last write? By the beat's name. */
 const DONE: Readonly<Record<string, (world: World) => Promise<boolean>>> = {
-  "share-employment": (world) => has(world, "payroll", "issued/employment-income-anchor"),
+  "share-employment": async (world) =>
+    (await has(world, "payroll", "issued/employment-income")) &&
+    has(world, "payroll", "issued/employment-income-anchor"),
   "share-assets": (world) => has(world, "bank", "issued/assets"),
-  "share-credit-summary": (world) => has(world, "bureau", "issued/credit-summary-anchor"),
+  "share-credit-summary": async (world) =>
+    (await has(world, "bureau", "issued/credit-summary")) &&
+    has(world, "bureau", "issued/credit-summary-anchor"),
   "approve-application-access": (world) => has(world, "alex", CREDIT_AUTHORISATION),
   "submit-application": async (world) => (await applicationState(world)) === "submitted",
   "pull-credit-and-run-aus": (world) =>
