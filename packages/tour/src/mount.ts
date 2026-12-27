@@ -344,6 +344,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     lens.addEventListener("lens-toggle", () => hint?.refresh());
     hint.inset(bottomInset);
   }
+  const arrivalStep = tour?.current;
   const show = () => {
     // Back in the tour (Restart, or a step opened from the page): the ending goes.
     if (tour && tour.mode !== "free") lens.setEnd(null);
@@ -354,9 +355,13 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     }
     const step = tour.current;
     if (opts.tour?.pausable) lens.setResume(tour.paused && step ? tour.stepUrl(step) : null);
-    // Hide the previous page's action while the handoff is pending. Once the answer
-    // arrives the card offers Next, which must be reachable on the receiving page.
-    const away = inside && step && !tour.isDone(step.id) && !tour.onStepPage(step);
+    // Next saves the destination before it loads. Never show its controls on the
+    // outgoing page. A receiving page can offer Next once its handoff completes.
+    const away =
+      !windowMode &&
+      step &&
+      !tour.onStepPage(step) &&
+      (step !== arrivalStep || (inside && !tour.isDone(step.id)));
     lens.setMode(away ? "free" : tour.mode);
     lens.setStep(
       away || tour.mode === "free" || !step ? null : toLensStep(tour, step, opts.tour?.sourceLinks),

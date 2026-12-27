@@ -36,7 +36,10 @@ beforeEach(() => {
   sessionStorage.clear();
   document.body.innerHTML = '<button id="send">Send</button><input id="name">';
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 const el = (id: string) => document.getElementById(id) as HTMLElement;
 
@@ -53,22 +56,47 @@ async function keeper() {
   return { focusNext, stop, tour };
 }
 
+function mountTrail(app: "payroll" | "county", href: string, navigate = vi.fn()) {
+  vi.stubGlobal("CSS", { escape: (name: string) => name });
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  return mountDemo({
+    app,
+    href,
+    navigate,
+    registry: REGISTRY,
+    runtime: { onEvent: () => () => {} },
+    tour: { demo: "trail", steps: TRAIL_TOUR, sources: ["T-1"] },
+    store: memoryStore(),
+  });
+}
+
 describe("when a step is done", () => {
+  it("waits for the destination page before offering its action", async () => {
+    const navigate = vi.fn();
+    const mounted = await mountTrail("payroll", "https://trail.example/payroll/", navigate);
+    try {
+      const action = () => mounted.lens.shadowRoot?.querySelector('section.step [data-lens="act"]');
+      await vi.advanceTimersByTimeAsync(100);
+      expect(action()).toBeInstanceOf(HTMLButtonElement);
+      await mounted.tour?.markDone("certify");
+      await vi.advanceTimersByTimeAsync(600);
+      expect(action()).toBeNull();
+      await mounted.tour?.next();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(navigate).toHaveBeenCalledWith(expect.stringContaining("step=permit"));
+      expect(action()).toBeNull();
+    } finally {
+      mounted.unmount();
+    }
+  });
+
   it("offers Next on the receiving page only after the handoff completes", async () => {
-    vi.stubGlobal("matchMedia", () => ({
-      matches: true,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
     rememberDemo("trail", "/payroll/?tour=trail&step=certify");
-    const mounted = await mountDemo({
-      app: "county",
-      href: "https://trail.example/county/receipt",
-      registry: REGISTRY,
-      runtime: { onEvent: () => () => {} },
-      tour: { demo: "trail", steps: TRAIL_TOUR, sources: ["T-1"] },
-      store: memoryStore(),
-    });
+    const mounted = await mountTrail("county", "https://trail.example/county/receipt");
     try {
       const next = () => mounted.lens.shadowRoot?.querySelector('section.step [data-lens="next"]');
       expect(mounted.lens.mode).toBe("free");
@@ -80,7 +108,6 @@ describe("when a step is done", () => {
       expect(next()).toBeInstanceOf(HTMLButtonElement);
     } finally {
       mounted.unmount();
-      vi.unstubAllGlobals();
     }
   });
 
