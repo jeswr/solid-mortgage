@@ -286,3 +286,58 @@ test("after the tour, the bank's page says its copy is out of date; payroll's is
   await expect(page.getByTestId("mh-held-check")).toContainText("Matches the property");
   await checkPage(page);
 });
+
+test("clearing Unit on moving day leaves nothing to correct the following week", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startTour(page);
+  await gotoStep(page, "change", "/wallet/moving/address");
+  await page.getByLabel("Unit").fill("");
+  await act(page, "change");
+  const saved = await readAs(page, "alex", "alex/profile/address");
+  expect(saved.status).toBe(200);
+  expect(saved.body).toContain("Larch Lane");
+  expect(saved.body).not.toContain("Apt 3");
+  await expect.soft(page.getByText("No organization has it yet.")).toBeVisible({ timeout: 4_000 });
+  expect.soft(await page.getByText(/Correction saved/).count()).toBe(0);
+  await gotoStep(page, "who", "/wallet/moving/who");
+  await act(page, "who");
+  await gotoStep(page, "driver-services", "/state/driver-services");
+  await act(page, "driver-services");
+  const guide = page.locator("solid-lens");
+  await expect.soft(guide).not.toContainText("the state asks Alex to check", { timeout: 2_000 });
+  await gotoStep(page, "treasurer", "/county/moving/treasurer");
+  await eventuallyHolds(page, "county", "county/treasurer/alex-address", "Larch Lane");
+  await gotoStep(page, "insurer", "/insurer/moving/policies");
+  await eventuallyHolds(page, "insurer", "insurer/policyholders/alex-address", "Larch Lane");
+  await gotoStep(page, "readers", "/wallet/moving/readers");
+  await expect(metric(page, "organisations")).toHaveAttribute("data-value", "6");
+  await gotoStep(page, "revoke-bank", "/wallet/moving/sharing");
+  await act(page, "revoke-bank");
+  await gotoStep(page, "correction", "/wallet/moving/address");
+
+  await expect(page.getByTestId("mh-consumers")).toBeVisible();
+  await expect.soft(page.getByTestId("mh-consumers")).not.toContainText("Alder");
+  await expect(page.getByRole("main")).toContainText(/already correct|no correction/i, {
+    timeout: 8_000,
+  });
+  await expect(guide).toContainText(/already correct|no correction/i);
+  await expect(guide).not.toContainText(/Apt 3|Save correction/);
+  await expect(guide.getByRole("button", { name: "Do it for me" })).toHaveCount(0);
+  await expect(guide.getByRole("button", { name: /^Next/ })).toBeEnabled();
+  await checkPage(page);
+  await page.reload();
+  await expect(guide.getByRole("button", { name: /^Next/ })).toBeEnabled();
+  await guide.getByRole("button", { name: /^Next/ }).click();
+  await onStep(page, "ledger");
+  await expect(guide).not.toContainText("Apt 3");
+  await expect(metric(page, "denied")).toHaveAttribute("data-value", "0");
+  expect((await readAs(page, "alex", "alex/profile/address")).body).toBe(saved.body);
+  const bank = await readAs(page, "bank", "bank/customers/alex-address");
+  expect(bank.body).toContain("Larch Lane");
+  expect(bank.body).not.toContain("invalidatedAtTime");
+  await guide.getByRole("button", { name: /^Finish/ }).click();
+  await expect(guide).toHaveAttribute("ended", "");
+  await expect(guide).not.toContainText(/read the correction|was refused|out of date/);
+});

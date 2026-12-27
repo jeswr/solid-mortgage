@@ -87,14 +87,34 @@ const END: TourEnd = tourEnd(
   "moving-house",
   "wallet",
   "One change of address, and no forms to key in",
-  "Every organization with access read the correction from the same record, and keeps its own customer file. Alder Bank, whose access had ended, was refused and marked its copy out of date.",
+  "Each organization Alex chose read the same address record and keeps its own copy. Alex withdrew Alder Bank's access. The bank can keep its copy, but it can no longer read Alex's address in the vault.",
 );
+
+/** The original save already matched the house. There is no second change for readers to fetch. */
+function reviewAddress(step: TourStep): TourStep {
+  const { action: _action, ...rest } = step;
+  return {
+    ...rest,
+    title: "No correction needed",
+    body: "Alex cleared the unit on moving day. The address was already correct, so the wallet has no update to send. Next, see who read it.",
+    mode: "summary",
+    done: {},
+    expect: [],
+    lens: {
+      headline: "Alex saved the right address the first time",
+      chips: [{ kind: "pod read", label: "Your address" }],
+    },
+  };
+}
 
 /**
  * The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. Given the page's
  * runtime, the step card can do the steps a visitor missed (`steps.ts`).
  */
-export function movingHouseTour(runtime?: StepRuntime): {
+export function movingHouseTour(
+  runtime?: StepRuntime,
+  correctOnMovingDay = false,
+): {
   demo: string;
   holder: HolderId;
   steps: TourStep[];
@@ -104,7 +124,9 @@ export function movingHouseTour(runtime?: StepRuntime): {
     demo: DEMO,
     end: END,
     holder: MOVING_HOUSE_HOLDER.id,
-    steps: [...TOUR],
+    steps: TOUR.map((step) =>
+      correctOnMovingDay && step.id === "correction" ? reviewAddress(step) : step,
+    ),
     ...tourSteps(DOABLE, () => import("./steps.js"), runtime),
   };
 }

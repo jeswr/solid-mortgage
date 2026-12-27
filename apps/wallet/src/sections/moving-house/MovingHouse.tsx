@@ -261,9 +261,11 @@ export function MovingAddress() {
   const moved = current !== undefined && samePremises(current, NEW_ADDRESS);
   const entries = useLog();
   // Alex notices the leftover unit a week later; the guided tour is still on the day of the move.
-  const unnoticed = useTourStep() === "change";
+  const step = useTourStep();
+  const unnoticed = step === "change";
   const correctable = moved && current?.unit !== undefined && !unnoticed;
-  const corrected = moved && current?.unit === undefined;
+  const correctOnMovingDay = data?.record.correctOnMovingDay && state.done !== "corrected";
+  const corrected = moved && current?.unit === undefined && !correctOnMovingDay;
   // Both check the address on their first read, and each says so on its own page.
   const { readers } = movingHouseTotals(entries);
   const flagged = (readers.state ?? 0) > 0 && (readers.county ?? 0) > 0;
@@ -327,16 +329,21 @@ export function MovingAddress() {
         </div>
       ) : null}
       {corrected ? <Reach entries={entries} title="Correction saved" /> : null}
+      {correctOnMovingDay && step === "correction" ? (
+        <div className="notice success" role="status">
+          <strong>No correction needed</strong>
+          <p>You saved {streetLine(NEW_ADDRESS)} without a unit on moving day.</p>
+        </div>
+      ) : null}
       {correctable ? (
         <section className="card" aria-labelledby="mh-correct">
           <h2 id="mh-correct">“{current?.unit}” should not be there</h2>
           <p>
             {flagged ? "The state and the county have both flagged it. " : null}
-            {streetLine(NEW_ADDRESS)} is a house. {current?.unit} was your old apartment. Everyone
-            you told has that number too.
+            {streetLine(NEW_ADDRESS)} is a house. The address you shared includes a unit number.
           </p>
           <p className="mh-swap">
-            <s>{streetLine(NEW_ADDRESS_AS_SAVED)}</s>
+            <s>{streetLine(current)}</s>
             <strong>{streetLine(NEW_ADDRESS)}</strong>
           </p>
           <button

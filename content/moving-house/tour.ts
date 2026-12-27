@@ -82,7 +82,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Save address", target: "wallet-mh-save-address" },
     app: "wallet",
-    body: "Press Save address: Alex changes it once, but misses Apt 3, left over from the old apartment. Cairn checks the street against the deed receipt from closing, already in the vault.",
+    body: "Press Save address: Cairn checks the street against Alex's deed receipt. The unit came from the old apartment. Clear it now, or leave it to see how Alex can correct it later.",
     chapter: "1 One address",
     clock: { day: DAY.moved },
     done: { event: write("alex", "/profile/address", "alex") },
@@ -144,7 +144,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Update license", target: "state-update-licence" },
     app: "state",
-    body: "Press Update license: the state signs a new license and withdraws the old one. The deed shows no Apt 3, so the state asks Alex to check. It still signs: a deed may not list every unit, and a digital license is quick to replace.",
+    body: "Press Update license: the state signs a new license and withdraws the old one. If Alex left a unit on the address, the state flags it for review. A deed may not list every unit.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
     done: { event: write("alex", "/identity/driver-licence", "state") },
@@ -172,7 +172,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "county",
-    body: "The county read the address when this page opened. Its tax bill will go to 14 Larch Lane, without Apt 3: the parcel is one house.",
+    body: "The county reads the address when this page opens. Its tax bill will go to 14 Larch Lane. The parcel is one house, so the county leaves off any unit number.",
     chapter: "3 Everyone reads it",
     clock: { day: DAY.moved },
     done: {},
@@ -242,9 +242,13 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Press Withdraw Alder Bank: Alex is closing the old account, so Alder Bank no longer needs the address. Cairn records it, and the vault stops answering Alder. The bank keeps what it already has on file.",
     chapter: "4 Taking one away",
     clock: { day: DAY.moved },
-    // The rule goes first; the withdrawal is recorded once it is gone, and that ends the step.
-    done: { event: write("alex", "/consents/h3-withdrawn") },
-    expect: [revoke("/profile/address"), write("alex", "/consents/h3-withdrawn")],
+    // The list on the address card follows the withdrawal. Leaving sooner strands the old list.
+    done: { event: write("alex", "/profile/address.dprod", "alex") },
+    expect: [
+      revoke("/profile/address"),
+      write("alex", "/consents/h3-withdrawn"),
+      write("alex", "/profile/address.dprod", "alex"),
+    ],
     id: "revoke-bank",
     lens: {
       chips: [{ kind: "grant", label: "Alder Bank's access withdrawn" }],
@@ -260,7 +264,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Save correction", target: "wallet-mh-correct-unit" },
     app: "wallet",
-    body: "Press Save correction: a week later Alex sees that Apt 3 was flagged, and fixes it once. Every organization that still has access reads the address again and updates its file. Alder Bank asks too, and the vault refuses.",
+    body: "Press Save correction: a week later Alex removes the extra unit number. Each organization with access reads the address again and updates its file. Alder Bank asks too, and the vault refuses.",
     chapter: "4 Taking one away",
     clock: { day: DAY.correction },
     done: {
@@ -298,7 +302,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "wallet",
-    body: "This page counts, from the vault's log, who read the address and who was refused. Open Alder Bank's record from the list: it still says Apt 3, and the bank knows it is out of date.",
+    body: "The log counts who read the address and who was refused. Open Alder Bank's record to see the last address it read before Alex withdrew access.",
     chapter: "Summary",
     clock: { day: DAY.correction },
     done: {},
