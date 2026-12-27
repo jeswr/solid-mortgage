@@ -1,7 +1,7 @@
 // AUTHORED-BY Claude Opus 5.5
 import { EMPLOYMENT } from "@mortgage/content/small-dollar-lending/facts";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
 import { App } from "../src/App.tsx";
 
@@ -10,6 +10,12 @@ const at = (path: string) => memoryLocation({ path }).hook;
 afterEach(() => {
   cleanup();
   window.history.replaceState(null, "", "/");
+});
+
+// The section loads on demand. Compiling it for the first time can outlast findBy's second on a
+// busy machine, so have it ready before a test starts its clock.
+beforeAll(async () => {
+  await import("../src/sections/small-dollar-lending/Income.tsx");
 });
 
 describe("Ledgerly before the pods connect", () => {

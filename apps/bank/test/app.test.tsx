@@ -2,13 +2,22 @@
 import { ACCOUNT_OPENED } from "@mortgage/content/small-business-loan/facts";
 import { cashFlowScore } from "@mortgage/content/small-dollar-lending/account";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
 import { App } from "../src/App.tsx";
 
 const at = (path: string) => memoryLocation({ path }).hook;
 
 afterEach(cleanup);
+
+// Sections load on demand. Compiling one for the first time can outlast findBy's second on a
+// busy machine, so have them ready before a test starts its clock.
+beforeAll(async () => {
+  await Promise.all([
+    import("../src/sections/business-kyb/BusinessKyb.tsx"),
+    import("../src/sections/small-business-loan/SmallBusinessLoan.tsx"),
+  ]);
+});
 
 describe("Alder Bank before the pods connect", () => {
   it("renders the trust banner and the fictional-organisation line", () => {
