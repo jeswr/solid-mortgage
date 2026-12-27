@@ -367,3 +367,19 @@ test("the ID cannot be lost before its day on the tour, and at any time off it",
     "2",
   );
 });
+
+test("Why we ask distinguishes Pennant's choice from the rule on verification timing", async ({
+  page,
+}) => {
+  await open(page, "./apply?tour=off");
+  const why = page.getByRole("main").locator("p").filter({ hasText: "Why we ask" });
+  const text = await why.innerText();
+  expect(text).toMatch(/collect.*before/i);
+  expect(text).toMatch(/credit card.*third party.*before.*credit/i);
+  expect(text).toMatch(/verif.*reasonable time after/i);
+  expect(text).toMatch(/Pennant chooses.*before/i);
+  await expect(why.getByRole("link", { name: /31 CFR 1020.220/ })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.ecfr\.gov\/current\/title-31\/.+section-1020\.220/,
+  );
+});

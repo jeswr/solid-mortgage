@@ -467,8 +467,15 @@ export function Apply() {
             />
             <LongForm />
             <p className="muted small">
-              Why we ask: US law requires every bank to check who you are before it opens an
-              account.
+              <strong>Why we ask</strong>
+              <br />
+              US banks generally collect identifying details before opening an account. For a credit
+              card, a bank may get them from a third party before extending credit. The rule allows
+              verification within a reasonable time after opening. Pennant chooses to verify your
+              identity before opening the account.{" "}
+              <a href="https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1020/subpart-B/section-1020.220#p-1020.220(a)(2)">
+                31 CFR 1020.220(a)(2)
+              </a>
             </p>
           </>
         ) : held ? (
