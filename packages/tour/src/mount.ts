@@ -198,6 +198,8 @@ function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): 
   const { earlier, runningStep } = tour;
   const ranEarlier = tour.ranEarlierAt(step.id);
   const request = tour.request;
+  const done = tour.isDone(step.id);
+  const day = (done ? step.clock?.endDay : undefined) ?? step.clock?.day;
   return {
     id: step.id,
     chapter: step.chapter,
@@ -219,13 +221,13 @@ function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): 
     ...(tour.couldNotRun(step.id) ? { couldNotRun: true } : {}),
     ...(tour.isActing ? { acting: true } : {}),
     ...(tour.stuck ? { stuck: tour.stuck } : {}),
-    done: tour.isDone(step.id),
+    done,
     settling: tour.isSettling(step.id),
     awaiting: tour.awaiting,
     summary: step.mode === "summary",
     realWorld: { stage, ...(rule ? { rule } : {}), ...(source ? { source } : {}) },
     ...(step.action && request !== "declined" ? { actionLabel: step.action.label } : {}),
-    ...(step.clock ? { day: step.clock.day } : {}),
+    ...(day === undefined ? {} : { day }),
     headline: step.lens.headline,
     chips: step.lens.chips,
     expects: (entry) => namedByStep(step, entry),

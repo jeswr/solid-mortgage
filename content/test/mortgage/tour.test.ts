@@ -72,6 +72,8 @@ describe("tour content", () => {
     for (const step of TOUR) {
       const first = JOURNEY.find((beat) => beat.step === step.id);
       expect(first?.day).toBe(step.clock?.day);
+      const last = JOURNEY.filter((beat) => beat.step === step.id).at(-1);
+      expect(last?.day, step.id).toBe(step.clock?.endDay ?? step.clock?.day);
     }
     const days = JOURNEY.map((beat) => beat.day);
     expect(days).toEqual([...days].sort((a, b) => a - b));

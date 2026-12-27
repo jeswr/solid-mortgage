@@ -99,7 +99,13 @@ export const tourStepSchema = z
       rule: z.string().optional(),
       source: z.string().optional(),
     }),
-    clock: z.object({ day: z.number().int().positive() }).optional(),
+    clock: z
+      .object({ day: z.number().int().positive(), endDay: z.number().int().positive().optional() })
+      .refine(({ day, endDay }) => endDay === undefined || endDay >= day, {
+        path: ["endDay"],
+        message: "the completion day precedes the start",
+      })
+      .optional(),
     expect: z.array(expectItem),
   })
   .superRefine((step, ctx) => {

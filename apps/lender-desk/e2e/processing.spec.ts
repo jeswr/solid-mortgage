@@ -1,4 +1,6 @@
 // AUTHORED-BY GPT-6.3 Astra
+import { DAY } from "@mortgage/content/mortgage/facts";
+import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { expect, test } from "@playwright/test";
 import { beats, openHarness, read, UP_TO_APPLICATION } from "../../../test-support/e2e.ts";
 import { interruptWrite } from "../../../test-support/interrupt-write.ts";
@@ -235,4 +237,45 @@ test("a reload after the first title rule still offers to finish the service req
   await page.reload();
   await expect(next).toBeEnabled();
   await expect(order).toBeDisabled();
+});
+
+test("the delivery guide dates the sale first and the servicing notice when sent", async ({
+  page,
+  context,
+}) => {
+  const harness = await openHarness(context);
+  await beats(
+    harness,
+    ...submitted,
+    "intend-to-proceed",
+    "order-services",
+    "submit-appraisal",
+    "issue-title-commitment",
+    "bind-insurance",
+    "refresh-employment-and-clear",
+    "deliver-closing-disclosure",
+    "acknowledge-closing-disclosure",
+    "sign-at-closing",
+    "record-with-county",
+  );
+  await page.goto(`${loan}/post-closing?tour=mortgage&step=deliver-loan`);
+  const calendar = createDemoCalendar();
+  const label = (day: number) =>
+    calendar.clock(day).toLocaleDateString("en-US", {
+      timeZone: "UTC",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  const guide = page.locator("solid-lens");
+  const date = guide.locator(".step-meta .day");
+  await expect(date).toContainText(label(DAY.sale));
+  await page.locator('[data-tour="desk-deliver-loan"]').click();
+  await expect(page.getByRole("row", { name: /Notice of servicing transfer/ })).toContainText(
+    `issued ${calendar.date(DAY.transferNotice)}`,
+  );
+  await expect(guide.getByRole("button", { name: /^Next/ })).toBeEnabled();
+  await expect(date).toContainText(label(DAY.transferNotice), { timeout: 3000 });
+  await page.reload();
+  await expect(date).toContainText(label(DAY.transferNotice));
 });

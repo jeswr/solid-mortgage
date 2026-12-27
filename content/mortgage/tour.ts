@@ -752,7 +752,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     app: "lender-desk",
     body: "Juniper sells the loan to Castellan and sends Alex notices about ownership and servicing. The electronic note’s registry number is a reference. Transfer of control is separate. Press Deliver the loan.",
     chapter: "6 After closing",
-    clock: { day: DAY.sale },
+    clock: { day: DAY.sale, endDay: DAY.transferNotice },
     done: { event: put("insurer", "/issued/evidence-of-insurance", 204) },
     expect: [
       put("lender", "/loans/JHL-1001/closing-record"),
