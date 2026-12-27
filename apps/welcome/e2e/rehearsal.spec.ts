@@ -10,7 +10,9 @@ const step = (page: Page, id: string) =>
 const next = (page: Page) => page.locator('solid-lens [data-lens="next"]:visible');
 const preparation = ["welcome", "payroll-share", "bank-share", "bureau-share"];
 
-test("the credit shortcut brings the whole button above the projector panel", async ({ page }) => {
+test("the credit button starts above the projector panel, and the shortcut brings it back", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1024, height: 576 });
   await page.goto(first);
   await step(page, "welcome");
@@ -27,22 +29,24 @@ test("the credit shortcut brings the whole button above the projector panel", as
   const credit = page.locator('[data-tour="desk-credit-aus"]');
   await expect(credit).toBeEnabled();
   await page.evaluate(() => document.fonts.ready);
+  const whole = () =>
+    credit.evaluate((el) => {
+      const bottom = parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue("--solid-lens-inset-bottom"),
+      );
+      const rect = el.getBoundingClientRect();
+      return bottom > 0 && rect.top >= 0 && rect.bottom <= innerHeight - bottom;
+    });
+  // The button comes before the results, so nobody needs the shortcut on arrival.
+  await expect.poll(whole).toBe(true);
   const shortcut = page.locator("[data-tour-hint] button");
+  await expect(shortcut).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(shortcut).toBeVisible();
-  await expect(shortcut).toHaveText(/below/);
+  await expect(shortcut).toHaveText(/above/);
   await shortcut.click();
   await expect(credit).toBeFocused();
-  await expect
-    .poll(() =>
-      credit.evaluate((el) => {
-        const bottom = parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue("--solid-lens-inset-bottom"),
-        );
-        const rect = el.getBoundingClientRect();
-        return bottom > 0 && rect.top >= 0 && rect.bottom <= innerHeight - bottom;
-      }),
-    )
-    .toBe(true);
+  await expect.poll(whole).toBe(true);
   await expect(shortcut).toBeHidden();
 });
 
