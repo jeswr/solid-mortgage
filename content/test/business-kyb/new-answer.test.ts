@@ -3,8 +3,9 @@ import { expect, test } from "vitest";
 import { kybGrantInForce } from "../../business-kyb/grants.js";
 import { endAccess } from "../../business-kyb/journey.js";
 import { STEPS as kyb } from "../../business-kyb/steps.js";
-import { loanGrantInForce } from "../../small-business-loan/grants.js";
-import { withdrawMonitoring } from "../../small-business-loan/journey.js";
+import { DAY } from "../../small-business-loan/facts.js";
+import { loanGrant, loanGrantInForce } from "../../small-business-loan/grants.js";
+import { quarterArrives, withdrawMonitoring } from "../../small-business-loan/journey.js";
 import { STEPS as loan } from "../../small-business-loan/steps.js";
 import { type DemoSteps, playStep } from "../../steps.js";
 import { createHarness } from "./harness.js";
@@ -44,4 +45,33 @@ test("only Northwind may restore a withdrawn quarterly read", async () => {
   expect(await loanGrantInForce(world, "S3")).toBe(false);
   await playStep(loan, "monitoring", world, "visitor");
   expect(await loanGrantInForce(world, "S3")).toBe(true);
+}, 90_000);
+
+test("the application closes on its own end date even when the clock jumps a quarter", async () => {
+  const h = await through(loan, "monitoring");
+  const later = h.world(DAY.quarter);
+  await quarterArrives(later);
+  expect((await loanGrant(later, "S2"))?.since).toEqual(h.calendar.clock(DAY.apply + 30, "00:00"));
+  expect(await loanGrantInForce(later, "S2")).toBe(false);
+  expect(await loanGrantInForce(later, "S3")).toBe(true);
+}, 90_000);
+
+test("catch-up dates the expiry in the pod log, then returns to the quarter for Alder", async () => {
+  const h = await through(loan, "monitoring");
+  h.day = DAY.quarter;
+  const clock = {
+    ...h.world(),
+    setDay: async (day: number) => {
+      h.day = day;
+    },
+  };
+  await playStep(loan, "quarter", clock, "guide");
+  const writes = h.log
+    .filter((entry) => entry.source === "pod")
+    .filter((entry) => entry.kind === "write");
+  const expired = writes.find((entry) => entry.path === "/consents/s2-expired");
+  expect(expired && h.calendar.dayOf(expired.at)).toBe(DAY.apply + 30);
+  const update = writes.filter((entry) => entry.path === "/finance/cash-flow").at(-1);
+  expect(update && h.calendar.dayOf(update.at)).toBe(DAY.quarter);
+  expect(h.day).toBe(DAY.quarter);
 }, 90_000);

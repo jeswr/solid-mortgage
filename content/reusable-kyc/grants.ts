@@ -49,6 +49,7 @@ import {
   type World,
   webid,
 } from "../mortgage/world.js";
+import { atDeadline, type StepWorld } from "../steps.js";
 import { ATTESTATION_PATH, attestationUrl } from "./attestation.js";
 import { GRANT_CODE, GRANT_WINDOW_MINUTES } from "./facts.js";
 
@@ -235,7 +236,7 @@ async function readPending(world: World): Promise<boolean> {
 export type OneTimeState = "none" | "open" | "used" | "ended" | "unopened";
 
 export const oneTimeState = locked(async function oneTimeState(
-  world: World,
+  world: StepWorld,
   time: string = "00:00",
 ): Promise<OneTimeState> {
   const record = await oneTimeRecord(world);
@@ -250,13 +251,8 @@ export const oneTimeState = locked(async function oneTimeState(
     "until" in end &&
     end.until <= at(world, time)
   ) {
-    const due = { ...world, day: world.calendar.dayOf(end.until) };
-    await endGrant(
-      due,
-      record.code,
-      DPV.ConsentExpired,
-      "expired",
-      end.until.toISOString().slice(11, 16),
+    await atDeadline(world, end.until, (due, when) =>
+      endGrant(due, record.code, DPV.ConsentExpired, "expired", when),
     );
     return "ended";
   }

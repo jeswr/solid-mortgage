@@ -70,3 +70,20 @@ test("only the applicant can ask to replace a lost read", async () => {
   expect((await readIdentityFile(world)).claims).toBeUndefined();
   expect(await askAgain(world)).toBe(403);
 }, 60_000);
+
+test("the log dates the unread expiry before the bank replaces the statement", async () => {
+  h.day = DAY.lost;
+  const later = {
+    ...h.world(DAY.lost),
+    setDay: async (day: number) => {
+      h.day = day;
+    },
+  };
+  await reportDocumentLost(later);
+  const writes = h.log
+    .filter((entry) => entry.source === "pod")
+    .filter((entry) => entry.kind === "write");
+  const expired = writes.find((entry) => entry.path === "/consents/y1-expired");
+  expect(expired && h.calendar.dayOf(expired.at)).toBe(DAY.apply);
+  expect(h.day).toBe(DAY.lost);
+}, 60_000);

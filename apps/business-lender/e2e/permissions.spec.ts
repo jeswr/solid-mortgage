@@ -109,3 +109,60 @@ test("the guide cannot replace a withdrawn quarterly read", async ({ page }) => 
   await approve(page, "s3");
   expect((await readAs(page, lender, cash)).status).toBe(200);
 });
+
+async function declineQuarterly(page: Page) {
+  await fillIn(page, requests);
+  await page.getByTestId("wallet-loan-request-s3").getByRole("button", { name: "Decline" }).click();
+  await expect(page.getByTestId("wallet-declined")).toBeVisible();
+  expect((await readAs(page, lender, identity)).status).toBe(200);
+  expect((await readAs(page, lender, cash)).status).toBe(200);
+}
+
+test("a quarter without monitoring closes the application before the test is run", async ({
+  page,
+}) => {
+  await declineQuarterly(page);
+  await open(page, guide);
+  await expect(page.getByTestId("lender-covenant-table")).toBeVisible({ timeout: 60_000 });
+  for (const path of [
+    identity,
+    "northwind/credentials/beneficial-ownership",
+    "northwind/credentials/tax-compliance",
+    cash,
+  ])
+    expect((await readAs(page, lender, path)).status, path).toBe(403);
+  expect((await readAs(page, "northwind", "northwind/consents/s2-expired")).status).toBe(200);
+});
+
+test("the quarterly log dates application closure exactly thirty days after approval", async ({
+  page,
+}) => {
+  await fillIn(page, requests);
+  await approve(page, "s3");
+  await open(page, guide);
+  await expect(page.getByTestId("lender-covenant-table")).toBeVisible({ timeout: 60_000 });
+  const entries = await northwindWrites(page);
+  const day = (suffix: string) =>
+    entries.find((e) => e.path === `/consents/s2-${suffix}`)?.at.slice(0, 10);
+  const start = day("given");
+  if (!start) throw new Error("The application was never approved");
+  const due = new Date(start);
+  due.setUTCDate(due.getUTCDate() + 30);
+  expect(day("expired")).toBe(due.toISOString().slice(0, 10));
+  expect((await readAs(page, lender, identity)).status).toBe(403);
+  expect((await readAs(page, lender, cash)).status).toBe(200);
+});
+
+test("the lender explains the certificate without a tour, before and after the refusal", async ({
+  page,
+}) => {
+  await declineQuarterly(page);
+  await open(page, `${quarterly}?tour=off`);
+  await expect(page.getByTestId("lender-covenant-table")).toBeVisible({ timeout: 60_000 });
+  const before = await page.getByRole("main").innerText();
+  await page.locator('[data-tour="lender-loan-quarter"]').click();
+  await expect(page.getByTestId("lender-refused")).toContainText("signed compliance certificate");
+  expect(await page.getByText(/prepares no certificate/).count()).toBe(0);
+  expect(before).toContain("signed certificate");
+  expect(before).not.toContain("prepares no certificate");
+});
