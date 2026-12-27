@@ -1,8 +1,8 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * The mortgage demo told before it is shown (`/welcome/story/mortgage`): what happens, in six
- * stages, then the same journey through each party's eyes. The facts are the ones the narration
- * states (video/mortgage/narration.md); organisation names come from content/orgs.ts.
+ * stages, then the same journey through each party's eyes. The steps follow
+ * content/mortgage/tour.ts and the organisation names come from content/orgs.ts.
  */
 
 export interface StoryStage {
@@ -43,7 +43,7 @@ export const MORTGAGE_STAGES: readonly StoryStage[] = [
   },
   {
     title: "After closing",
-    text: "The loan is sold, a new servicer reads three things, and Alex withdraws the original lender's access.",
+    text: "After the sale, Alex shares contact details and proof of insurance with Marigold, the new servicer. Autopay stays off unless Alex turns it on separately. Alex then ends Juniper’s access.",
   },
 ];
 
@@ -101,8 +101,8 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
   {
     name: "Marigold Loan Servicing",
     role: "Servicer after the sale",
-    did: "Took over collecting the payments.",
-    saw: "Contact details, evidence of insurance and Alex’s payment instruction.",
+    did: "Sent a transfer notice and an escrow statement to Alex’s vault. Autopay requires separate approval.",
+    saw: "Alex’s contact details and proof of insurance.",
     neverSaw: "The underwriting file through this new permission.",
   },
 ];

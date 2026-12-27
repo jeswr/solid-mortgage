@@ -69,3 +69,12 @@ test("the nine binding examples lead to the named owner's records after the loan
     h.runner.stop();
   }
 }, 180_000);
+
+test("the servicer handout separates sharing and notice delivery from optional autopay", () => {
+  const page = read("docs/sales/one-pagers/truist.md").replace(/\s+/g, " ");
+  expect.soft(page).toMatch(/contact details and (proof|evidence) of insurance/i);
+  expect.soft(page).toMatch(/transfer notice and (an? |the )?escrow statement/i);
+  expect.soft(page).toMatch(/autopay.*(separate|off)/i);
+  expect.soft(page).not.toMatch(/asks for three|three things|the payment mandate and/i);
+  expect.soft(page).toContain("section-1024.33");
+});

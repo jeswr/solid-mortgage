@@ -596,3 +596,15 @@ describe("the guided tour", () => {
     expect(start?.getAttribute("href")).toBe("/wallet/");
   });
 });
+
+it("explains what connecting the servicer shares and leaves autopay to Alex", () => {
+  render(<App hook={at("/story/mortgage")} probe={missing} />);
+  const stage = screen.getByRole("heading", { name: "After closing" }).closest("li");
+  expect(stage?.textContent).toMatch(/autopay.*(separate|off)/i);
+  const party = screen.getByRole("heading", { name: "Marigold Loan Servicing" }).closest("li");
+  const saw = party?.querySelectorAll("dd")[1]?.textContent;
+  expect(saw).toMatch(/contact details.*insurance/i);
+  expect(saw).not.toMatch(/payment instruction|mandate/i);
+  expect(party?.textContent).toMatch(/escrow statement/i);
+  expect(party?.textContent).toMatch(/autopay.*(separate|off)/i);
+});
