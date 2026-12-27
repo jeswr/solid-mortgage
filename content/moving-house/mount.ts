@@ -97,12 +97,12 @@ function reviewAddress(step: TourStep): TourStep {
   return {
     ...rest,
     title: "No correction needed",
-    body: "Alex cleared the unit on moving day. The address was already correct, so the wallet has no update to send. Next, see who read it.",
+    body: "Alex's address has been right since moving day, so the wallet has no update to send. Next, see who read it.",
     mode: "summary",
     done: {},
     expect: [],
     lens: {
-      headline: "Alex saved the right address the first time",
+      headline: "The address was already right on moving day",
       chips: [{ kind: "pod read", label: "Your address" }],
     },
   };
@@ -132,8 +132,8 @@ export function movingHouseTour(
       if (!runtime) return false;
       const actor = runtime.actingAs();
       if (id === "revoke-bank" && actor === "alex") {
-        const { STEPS } = await import("./steps.js");
-        return STEPS.steps[id]?.done?.(await movingHouseWorld(runtime, actor)) ?? false;
+        const { bankHasNoAccess } = await import("./journey.js");
+        return bankHasNoAccess(await movingHouseWorld(runtime, actor));
       }
       if ((app !== "county" && app !== "insurer") || app !== actor) return false;
       const [world, { fromVault, readCopy }] = await Promise.all([

@@ -102,6 +102,31 @@ describe("TourEngine", () => {
     expect(engine.current?.id).toBe("permit");
   });
 
+  // Alex may refuse an organisation, or end its access. Next used to stay blocked for good.
+  it("lets the visitor past an automatic step whose own read the vault refused", async () => {
+    const [first, ...rest] = TRAIL_TOUR;
+    if (!first) throw new Error("missing step");
+    const { action: _, ...summary } = first;
+    const read = { kind: "read" as const, path: "/profile/address", status: 200 };
+    const steps = [
+      { ...summary, expect: [read, ...summary.expect], mode: "summary" as const },
+      ...rest,
+    ];
+    const engine = await TourEngine.create(options({ steps, waitFor: [first.id] }));
+    const refused = { ...write, kind: "denied" as const, status: 403 };
+    engine.ingest({ ...refused, path: "/pods/alex/other" });
+    expect(engine.mustDo).toBe(true);
+    engine.ingest({ ...refused, id: 2, path: "/pods/alex/profile/address" });
+    expect(engine.mustDo).toBe(false);
+    expect(engine.isDone(first.id)).toBe(false);
+    // Given back from another tab: the page is saving again, so Next waits again.
+    engine.ingest({ ...write, id: 3, kind: "read", path: read.path, status: 200 });
+    expect(engine.mustDo).toBe(true);
+    engine.ingest({ ...refused, id: 4, path: "/pods/alex/profile/address" });
+    await engine.next();
+    expect(engine.current?.id).toBe("permit");
+  });
+
   it("starts at the first step and completes it from a live entry", async () => {
     const t = await TourEngine.create(options());
     expect(t.current?.id).toBe("certify");

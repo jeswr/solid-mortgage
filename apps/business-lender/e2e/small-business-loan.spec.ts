@@ -157,6 +157,21 @@ test("the quarterly page, opened before there is a loan, does not say a test is 
   await expect(page.getByText("Quarter 1 test is due")).toHaveCount(0);
 });
 
+// Opening it used to bring May forward and end the 30-day permission, so the decision was refused.
+test("looking at the quarterly page before the decision does not stop the decision", async ({
+  page,
+}) => {
+  await playLoanUpTo(page, "decision");
+  await page.getByRole("link", { name: "Quarterly conditions" }).click();
+  await expect(page.getByText("There is no loan to test yet.")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('[data-tour="lender-loan-quarter"]')).toBeDisabled();
+  await page.getByRole("link", { name: "Decision" }).click();
+  await actStep(page, "decision");
+  expect((await readAs(page, "northwind", "northwind/loans/brackenridge/decision")).status).toBe(
+    200,
+  );
+});
+
 /** The page's log, as the examiner view lists it: the rows about reads of the cash flow. */
 const cashFlowReads = (page: Page) =>
   page

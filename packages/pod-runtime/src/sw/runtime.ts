@@ -157,6 +157,9 @@ export function createSwRuntime(options: SwRuntimeOptions): SwRuntime {
         return { events: await host.events(), ok: true };
       case "reset":
         await host.reset();
+        // The demo starts again on its first day, not on the last one a visitor reached.
+        day = 1;
+        await storage.putMeta("day", day);
         return { ok: true };
       case "today":
         return { day, ok: true };

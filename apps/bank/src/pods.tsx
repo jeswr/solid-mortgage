@@ -47,6 +47,7 @@ export const { PodsProvider, usePodData, usePods } = createPodsContext<World, Ru
     return {
       ...createBrowserWorld({ actsAs, day, dayOne: info.dayOne, note, podFetch }),
       currentDay: getDay,
+      setCurrentDay: setDay,
     };
   },
   events: { onEvent, onReset },

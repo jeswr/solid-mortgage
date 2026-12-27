@@ -306,7 +306,13 @@ async function shareCredential(
     // A reload can leave one issuance on file. Keep the request and its original
     // deadline, even if another tab advanced the demo while the issuer was open.
     const previous = (await grantRecords(held)).find((record) => record.code === grant);
-    const world = held.currentDay ? { ...held, day: await held.currentDay() } : held;
+    // A first issuance is on the step's own day. A later one left over on the shared clock goes
+    // back to it, so if this is cut off, only a day reached afterwards counts against the term.
+    let world = held;
+    if (previous) {
+      if (held.currentDay) world = { ...held, day: await held.currentDay() };
+    } else if (held.currentDay && (await held.currentDay()) > held.day)
+      await held.setCurrentDay?.(held.day);
     let first: CredentialPointer | undefined;
     if (previous) {
       const issued = await membersOf(

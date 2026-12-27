@@ -191,3 +191,11 @@ test("a second tab can check the shared day again without setting it or restarti
   await fromApp("payroll", { day: 12, type: "day" });
   expect(await fromApp("wallet", { type: "today" })).toEqual({ day: 12, ok: true });
 });
+
+// The day used to stay, so records made after a restart carried a date from the last run.
+test("a restart brings the demo back to its first day", async () => {
+  await start();
+  await fromApp("bank", { day: 72, type: "day" });
+  expect((await fromApp("wallet", { type: "reset" })).ok).toBe(true);
+  expect(await fromApp("payroll", { type: "today" })).toEqual({ day: 1, ok: true });
+});

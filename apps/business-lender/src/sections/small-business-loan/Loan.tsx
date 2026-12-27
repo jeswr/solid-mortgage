@@ -678,12 +678,16 @@ async function arriveAtQuarter(): Promise<boolean> {
 
 async function loadCovenants(): Promise<CovenantView> {
   const here = await world();
-  const { accessEndedOn, readAssessment, readCovenantTest } = await lender();
-  const [origin, test, ended] = await Promise.all([
+  const { accessEndedOn, readAssessment, readCovenantTest, readKeptCopies } = await lender();
+  const [assessed, test, ended, { notice }] = await Promise.all([
     readAssessment(here),
     readCovenantTest(here, 1),
     accessEndedOn(here),
+    readKeptCopies(here),
   ]);
+  // Until the decision is delivered there is no loan. Bringing the quarter on before that would
+  // end the 30-day permission the decision is written under.
+  const origin = notice === undefined ? undefined : assessed;
   const allowed = !origin || !!test || (await arriveAtQuarter());
   return {
     ...(origin === undefined ? {} : { origin }),
@@ -801,7 +805,7 @@ export function LoanCovenants() {
           label="Run the quarter's test"
           running={run.outcome.state === "running" && "Reading and testing…"}
           done={test === undefined ? undefined : `Tested ${dateOnly(test.checkedAt)}`}
-          disabled={outcome.state === "loading"}
+          disabled={outcome.state === "loading" || noLoan}
           onClick={() =>
             void run.run(async () => {
               const here = await world(DAY.quarter);

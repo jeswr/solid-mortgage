@@ -8,6 +8,7 @@
 
 import { RecordingReceipt } from "@mortgage/data-model";
 import { DataFactory } from "n3";
+import { locked } from "../mortgage/grant-lock.js";
 import { at, podUrl, putResource, readDataset, type World } from "../mortgage/world.js";
 import { AddressRecord, buildAddressRecord, DataProduct } from "./address.js";
 import { type AddressValue, NEW_ADDRESS, NEW_ADDRESS_AS_SAVED } from "./facts.js";
@@ -179,6 +180,19 @@ export async function withdrawAddressGrant(world: World, holder: Holder): Promis
 export function revokeBank(world: World): Promise<string[]> {
   return withdrawAddressGrant(world, "bank");
 }
+
+/**
+ * Has step 8 nothing left to press? The bank never got access although others did, or it was
+ * withdrawn; a withdrawal cut off before the address card followed is finished here.
+ */
+export const bankHasNoAccess = locked(async (world: World): Promise<boolean> => {
+  const grants = await holderGrants(world);
+  const bank = grants.find(({ code }) => code === codeOf("bank"));
+  if (bank === undefined) return grants.length > 0;
+  if (bank.state !== "revoked") return false;
+  if (!(await productIsCurrent(world))) await revokeBank(world);
+  return true;
+});
 
 /** Step 9. A week later Alex corrects the unit: 14 Larch Lane has none. */
 export async function correctUnit(world: World): Promise<string> {

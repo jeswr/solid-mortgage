@@ -5,9 +5,15 @@
  */
 import { afterEach, expect, test, vi } from "vitest";
 import { DAY, NEW_ADDRESS } from "../../moving-house/facts.js";
-import { addressUrl, HOLDERS } from "../../moving-house/grants.js";
+import { addressUrl, HOLDERS, withdrawHolder } from "../../moving-house/grants.js";
 import { fromVault, readCopy } from "../../moving-house/holders.js";
-import { openAddress, saveNewAddress } from "../../moving-house/journey.js";
+import {
+  approveWhoShouldKnow,
+  bankHasNoAccess,
+  openAddress,
+  productIsCurrent,
+  saveNewAddress,
+} from "../../moving-house/journey.js";
 import { STEPS } from "../../moving-house/steps.js";
 import { isWatching, playStep } from "../../steps.js";
 import { createHarness, type Harness } from "./harness.js";
@@ -55,4 +61,28 @@ test("an early step asked for after a later one does not undo it", async () => {
   await saveNewAddress(h.world(), NEW_ADDRESS);
   await playStep(STEPS, "change", h.world());
   expect((await openAddress(h.world())).record.address).toEqual(NEW_ADDRESS);
+}, 60_000);
+
+// The Withdraw button is gone once the bank's access has ended, so nothing on the page could
+// finish the step, and the guide held the visitor there.
+test("finishes a withdrawal that a reload cut off before the address card followed", async () => {
+  h = await createHarness();
+  await openAddress(h.world());
+  await playStep(STEPS, "change", h.world());
+  await playStep(STEPS, "who", h.world());
+  expect(await bankHasNoAccess(h.world())).toBe(false);
+  await withdrawHolder(h.world(), "bank", "16:40");
+  expect(await productIsCurrent(h.world())).toBe(false);
+  expect(await bankHasNoAccess(h.world())).toBe(true);
+  expect(await productIsCurrent(h.world())).toBe(true);
+}, 60_000);
+
+// With no access to withdraw there is no button either.
+test("the bank's step asks for nothing when Alex never gave the bank access", async () => {
+  h = await createHarness();
+  await openAddress(h.world());
+  await playStep(STEPS, "change", h.world());
+  expect(await bankHasNoAccess(h.world())).toBe(false);
+  await approveWhoShouldKnow(h.world(), ["county", "insurer"]);
+  expect(await bankHasNoAccess(h.world())).toBe(true);
 }, 60_000);
