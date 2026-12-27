@@ -37,8 +37,20 @@ async function probe(file: string) {
   return JSON.parse(stdout) as {
     format: { duration: string };
     streams: { codec_type: string }[];
-    chapters: unknown[];
+    chapters: { tags: { title: string } }[];
   };
+}
+
+/** The MP4 has its own subtitles and chapters. An app can use those instead of the sidecars. */
+function cueText(vtt: string): string[] {
+  return vtt
+    .trim()
+    .split(/\r?\n\r?\n/)
+    .filter((cue) => cue.includes(" --> "))
+    .map((cue) => {
+      const lines = cue.split(/\r?\n/);
+      return lines.slice(lines.findIndex((line) => line.includes(" --> ")) + 1).join(" ");
+    });
 }
 
 /**
@@ -118,6 +130,23 @@ describe("published videos", () => {
         expect.arrayContaining(["video", "audio", "subtitle"]),
       );
       expect(info.chapters.length).toBeGreaterThan(0);
+      const { stdout } = await run("ffmpeg", [
+        "-v",
+        "error",
+        "-i",
+        file,
+        "-map",
+        "0:s:0",
+        "-f",
+        "webvtt",
+        "-",
+      ]);
+      expect(cueText(stdout)).toEqual(
+        cueText(readFileSync(path.join(dir(id), "captions.vtt"), "utf8")),
+      );
+      expect(info.chapters.map((ch) => ch.tags.title)).toEqual(
+        cueText(readFileSync(path.join(dir(id), "chapters.vtt"), "utf8")),
+      );
       const demo = DEMOS.find((d) => d.id === id);
       expect(demo?.media.video).toBe(`/video/${id}/video.mp4`);
       expect(Math.abs(Number(info.format.duration) - (demo?.durationSeconds ?? 0))).toBeLessThan(2);
