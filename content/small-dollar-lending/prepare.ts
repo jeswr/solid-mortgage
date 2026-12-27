@@ -23,6 +23,7 @@ import {
   SIGNED_IN_APPEND,
 } from "../mortgage/acl.js";
 import { podUrl, put, putResource, statusOf, type World, webid } from "../mortgage/world.js";
+import { queuePreparation } from "../steps.js";
 import { MAYA, PERSON } from "./facts.js";
 import { mayaUrl } from "./grants.js";
 import { NEW_ISSUERS, publishLendingIssuer } from "./issuers.js";
@@ -127,9 +128,9 @@ async function ensureMaya(world: World): Promise<void> {
  * Bring the pods to the start of the story. Returns `false` when they were already there. Run as
  * the visitor's own browser (every owner's fetch), never by an organisation agent.
  */
-export async function prepareSmallDollarLending(world: World): Promise<boolean> {
+export const prepareSmallDollarLending = queuePreparation(async (world) => {
   if (await isPrepared(world)) return false;
   await ensureOrganisations(world);
   await ensureMaya(world);
   return true;
-}
+});
