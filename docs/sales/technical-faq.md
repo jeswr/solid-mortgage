@@ -21,11 +21,10 @@ no affiliation or endorsement implied.*
 
 ### The system in one paragraph
 
-One static site (<https://solid-mortgage.vercel.app/>) serves thirteen apps for twelve
-fictional organizations, each under its own path (`/wallet/`, `/lender/`, `/aus/`, …): the
-borrower's pod provider, payroll, bank, credit bureau, two competing lenders and the lender's
-staff desk, an AUS, appraisal, title and settlement, insurer, county recorder and servicer.
-They share one Solid data layer: the borrower and each organization have a pod and a WebID.
+The [static site](https://solid-mortgage.vercel.app/) hosts **24 organization apps** across
+the demos, plus Welcome and Feedback. See the [app registry](../../packages/demo-kit/src/registry.ts).
+The mortgage journey uses 13 apps for 12 fictional organizations. Juniper has separate
+borrower and staff apps. Alex and each organization have a pod and a WebID.
 Verifications are W3C Verifiable Credentials 2.0 stored in the borrower's pod. The pod server
 enforces WAC against the calling organization's WebID. The wallet logs each approval, withdrawal
 and expiration in a DPV consent record. Zero-knowledge proofs establish that the borrower meets
@@ -65,8 +64,10 @@ pre-qualification thresholds without disclosing the underlying values (decision 
   per issuer handles *revocation only*; *freshness* is short validity windows plus one-click
   re-issue by the issuer — which is exactly the beat guided-path step 16 dramatizes against
   the 10-business-day employment-verification rule [10].
-- **Validation:** nine closed SHACL shapes, one per pod resource, CI-validated; the shapes pin
-  the ZK digit budgets so shapes and circuits cannot drift (`packages/data-model`).
+- **Validation** covers 65 targeted SHACL shapes across the demos. Each has a target class
+  and is closed, so unexpected properties fail validation. The [record catalog](../../packages/data-model/shapes/records.json)
+  also lists supporting shapes for nested data such as addresses. The total counts entries
+  with a `target` field.
 
 ### Access control and consent
 
@@ -138,11 +139,10 @@ honest claim is "the value is not disclosed and cannot be forged," not "cannot p
 learned" — this is stated in the on-screen honesty panel (zkp-fit Q3).
 
 **What stops me presenting someone else's credential?**
-Holder binding: `credentialSubject.id` is the borrower's WebID, and presentation requires
-DPoP-bound Solid-OIDC proof of control of that WebID, with a per-session nonce (decisions
-0012, 0015). In the default in-browser mode the login — and therefore this binding — is
-simulated and labeled as such; real authenticated presentation happens in the live
-multi-actor mode.
+The credential names the borrower's WebID. The demo compares that identity with the
+applicant and uses a fresh challenge for each presentation. Sign-in is simulated. The
+site cannot establish that a visitor controls that WebID. A hosted deployment would need
+real authentication ([decision 0017](../../decisions/0017-static-rebuild.md)).
 
 **What stops a recipient keeping a copy of what it fetched?**
 Nothing technical, and we never claim otherwise. The honest claim: *authorizations* become
@@ -156,11 +156,10 @@ Staleness: short credential validity windows plus one-click re-issue through the
 grant — modeled directly on the industry's freshness rules (credit documents ≤ 4 months
 [12]; verbal VOE ≤ 10 business days before note [10]).
 
-**How are server-side pod reads secured?**
-Fail-closed, four layers (decision 0015): DPoP-bound Solid-OIDC on every pod route (anonymous
-= 401, no simulated bypass in any mode); the target pod derived from the verified token's
-WebID via bidirectional `pim:storage` binding, never from a request parameter; an
-origin allowlist as the SSRF rail (zero or multiple surviving candidates = 403); then WAC.
+**Where does the demo check permission to read a pod?**
+The Solid server runs inside a service worker in the visitor's browser. Each app identifies
+the simulated party making a request. The server checks that party's access to the requested
+record. The earlier hosted architecture in decision 0015 is retired.
 
 ### Regulation
 
