@@ -815,3 +815,31 @@ describe("“Do it for me” that does not work", () => {
     expect(t.stuck).toBeUndefined();
   });
 });
+
+it("requires all the evidence a demo names, including after a change in another tab", async () => {
+  const store = memoryStore();
+  const t = await TourEngine.create(
+    options({ store, progress: (entry) => ({ certify: entry.id === 2 || entry.id === 4 }) }),
+  );
+  expect(t.ingest(write)).toBe(false);
+  expect(t.isDone("certify")).toBe(false);
+  expect(t.ingest({ ...write, id: 2, path: "/certificates/second" })).toBe(true);
+  await settle();
+  const stale = t.snapshot();
+  expect(stale.done).toContain("certify");
+  t.ingest({
+    ...write,
+    id: 3,
+    path: "/certificates/withdrawn",
+    tour: { demo: "trail", step: "permit" },
+  });
+  await settle();
+  expect(t.isDone("certify")).toBe(false);
+  expect((await store.load("trail"))?.done).not.toContain("certify");
+  t.adopt(stale, { progressOnly: true });
+  expect(t.snapshot().done).not.toContain("certify");
+  t.ingest({ ...write, id: 4, path: "/certificates/reissued" });
+  await settle();
+  expect(t.isDone("certify")).toBe(true);
+  expect((await store.load("trail"))?.done).toContain("certify");
+});

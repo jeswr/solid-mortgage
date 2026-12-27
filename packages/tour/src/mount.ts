@@ -63,6 +63,7 @@ export interface MountOptions {
     /** The short version: which steps it keeps, and how to run the ones it leaves out. */
     short?: readonly string[];
     requests?: TourOptions["requests"];
+    progress?: TourOptions["progress"];
     pausable?: boolean;
     runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
     /** On a step whose earlier ones have not happened, offer to run them with `runStep`. */
@@ -309,6 +310,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         app: opts.app,
         store: opts.store ?? idbStore(),
         ...(opts.tour.short ? { short: opts.tour.short } : {}),
+        ...(opts.tour.progress ? { progress: opts.tour.progress } : {}),
         ...(opts.tour.requests ? { requests: opts.tour.requests } : {}),
         ...(opts.tour.runStep ? { runStep: opts.tour.runStep } : {}),
         ...(opts.tour.offerEarlier ? { offerEarlier: opts.tour.offerEarlier } : {}),

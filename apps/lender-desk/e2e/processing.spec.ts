@@ -207,3 +207,32 @@ test("declining interrupted orders turns off both permissions and still allows a
   expect((await read(harness, "alex", "property/subject-property", "appraisal")).status).toBe(200);
   expect((await read(harness, "alex", "profile/card", "title")).status).toBe(200);
 });
+
+test("a reload after the first title rule still offers to finish the service requests", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await beats(harness, ...submitted, "intend-to-proceed");
+  await page.goto(`${loan}/verifications?tour=mortgage&step=order-services`);
+  const order = page.locator('[data-tour="desk-order-services"]');
+  const next = page.locator("solid-lens").getByRole("button", { name: /^Next/ });
+  await expect(order).toBeEnabled();
+  await interruptWrite(page, order, "/pods/alex/profile/card.acl");
+  await expect(page.getByText("JHL-1001-CR")).toBeVisible();
+  for (const path of ["profile/card", "property/purchase-agreement"])
+    expect((await read(harness, "alex", path, "title")).status).toBe(403);
+  await expect(next).toHaveCount(0);
+  await expect(order).toBeEnabled();
+  await expect(order).toHaveText(/resume/i);
+  const inbox = await read(harness, "title", "inbox/");
+  await order.click();
+  await expect(order).toHaveAccessibleDescription("Services ordered.");
+  await expect(next).toBeEnabled({ timeout: 15_000 });
+  for (const path of ["profile/card", "property/purchase-agreement"])
+    expect((await read(harness, "alex", path, "title")).status).toBe(200);
+  expect((await read(harness, "title", "inbox/")).body).toBe(inbox.body);
+  await page.reload();
+  await expect(next).toBeEnabled();
+  await expect(order).toBeDisabled();
+});

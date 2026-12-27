@@ -1339,3 +1339,36 @@ test("Keep access off overrides a renewal already waiting for the grant lock", a
     ),
   ).toHaveLength(1);
 });
+
+test("reopening Juniper's permission reopens the guide until a new withdrawal", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await harness.beats([...ISSUED, "approve-application-access"]);
+  await page.goto("sharing?tour=mortgage&step=revoke-juniper");
+  const grant = page.locator("article.grant:has(#grant-G4)");
+  const revoke = grant.getByRole("button", { name: "Revoke", exact: true });
+  const guide = page.locator("solid-lens");
+  const next = guide.getByRole("button", { name: /^Next/ });
+  await revoke.click();
+  await expect(next).toBeEnabled({ timeout: 15000 });
+  await grant.getByRole("button", { name: "Review sharing again" }).click();
+  await page.getByRole("button", { name: "Yes, share again" }).click();
+  await expect(grant).toContainText("Active");
+  await expect.poll(() => harness.status("lender", "alex", "credentials/assets")).toBe(200);
+  await expect(next).toHaveCount(0);
+  await expect(guide.getByRole("button", { name: "Do it for me" })).toBeVisible();
+  await page.reload();
+  await expect(guide.getByRole("button", { name: "Do it for me" })).toBeVisible();
+  await revoke.click();
+  await expect(next).toBeEnabled({ timeout: 15000 });
+  await page.reload();
+  await expect(next).toBeEnabled();
+  expect(await harness.status("lender", "alex", "credentials/assets")).toBe(403);
+  expect(
+    (await harness.members("alex", "alex", "consents/")).filter((name) =>
+      name.startsWith("consents/g4-withdrawn"),
+    ),
+  ).toHaveLength(2);
+});

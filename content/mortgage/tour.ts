@@ -465,6 +465,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Juniper orders an appraisal, title work, a flood check and tax transcripts. “Do it for me” grants access to the appraiser and title agent.",
     chapter: "4 Processing",
     clock: { day: DAY.orders },
+    // mortgageProgress also requires every appraiser and title rule.
     done: { event: grant("/mortgage/closing/") },
     expect: [
       post("appraisal"),
@@ -680,6 +681,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Check your loan amount, monthly payment and cash to close. You sign as Alex. The seller signs the deed separately.",
     chapter: "5 Closing",
     clock: { day: DAY.closing },
+    // A prior withdrawal also ends payroll access. Both cases require escrow delivery.
     done: { event: put("alex", "/consents/g1-expired") },
     expect: [
       post("title"),
@@ -702,7 +704,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       notShared: [
         "The registered original of the note is held for the lender",
         "The deed and the mortgage go to the county",
-        "Ledgerly's access ended at closing",
+        "Ledgerly can no longer update the employment record",
       ],
     },
     mode: "interactive",

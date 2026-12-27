@@ -34,6 +34,9 @@ export interface TourOptions {
   short?: readonly string[];
   /** Permission codes by step. Review comes before delegated approval. */
   requests?: Readonly<Record<string, readonly string[]>>;
+  /** A demo can require several entries for completion or reopen a step. Return only
+   * affected step IDs, with true for a final signal and false while incomplete. */
+  progress?: (entry: LensEntry) => Readonly<Record<string, boolean>> | undefined;
   /**
    * How to do for real what a step does, without its page: the way the short version gets past the
    * steps it leaves out. No function for a step that nothing later depends on, which is then left
@@ -112,6 +115,8 @@ export class TourEngine extends EventTarget {
   private state: TourState;
   private readonly settleMs: number;
   private readonly requests: TourOptions["requests"];
+  private readonly progress: TourOptions["progress"];
+  private readonly incomplete = new Set<string>();
   private readonly stopListening?: () => void;
   private readonly short: readonly string[];
   private readonly runStep: TourOptions["runStep"];
@@ -145,6 +150,7 @@ export class TourEngine extends EventTarget {
     this.settleMs = opts.settleMs ?? 8000;
     this.short = opts.short ?? [];
     this.requests = opts.requests;
+    this.progress = opts.progress;
     if (opts.requests)
       this.stopListening = onDeclineChange(() => {
         if (this.request === "declined") this.endAttempt();
@@ -278,7 +284,7 @@ export class TourEngine extends EventTarget {
   }
 
   isDone(stepId: string): boolean {
-    return this.state.done.includes(stepId);
+    return !this.incomplete.has(stepId) && this.state.done.includes(stepId);
   }
 
   /**
@@ -305,11 +311,13 @@ export class TourEngine extends EventTarget {
   }
 
   snapshot(): TourState {
-    return structuredClone(this.state);
+    const state = structuredClone(this.state);
+    state.done = state.done.filter((id) => !this.incomplete.has(id));
+    return state;
   }
 
   private async commit(): Promise<void> {
-    await this.store.save(this.state);
+    await this.store.save(this.snapshot());
     this.announceChange();
   }
 
@@ -339,6 +347,24 @@ export class TourEngine extends EventTarget {
     if (!step || this.state.mode === "free") return false;
     // The page bringing the pods to where the demo starts is nobody doing this step.
     if (entry.source === "pod" && entry.tour?.step === PREPARATION_STEP) return false;
+    // Fold the whole history before filtering by step tag. A newer decision in
+    // another tab also supersedes progress saved or broadcast by an older page.
+    const progress = this.progress?.(entry);
+    if (progress) {
+      let changed = false;
+      for (const [id, done] of Object.entries(progress)) {
+        const before = this.isDone(id);
+        if (done) this.incomplete.delete(id);
+        else this.incomplete.add(id);
+        if (before !== this.isDone(id)) changed = true;
+      }
+      if (changed) {
+        if (this.incomplete.has(step.id)) this.endSettling();
+        else if (this.attempt?.step === step.id && this.isDone(step.id)) this.endAttempt();
+        if (opts.replayed) this.announceChange();
+        else void this.commit();
+      }
+    }
     if (this.seen.step !== step.id) this.seen = { step: step.id, items: new Set() };
     if (opts.replayed) {
       const tagged =
@@ -354,9 +380,14 @@ export class TourEngine extends EventTarget {
     }
     this.watchAnswer(step, entry);
     const complete = this.countExpected(step, entry);
-    if (this.isDone(step.id) || !completesStep(step, entry)) return false;
+    if (
+      this.isDone(step.id) ||
+      this.incomplete.has(step.id) ||
+      !(progress?.[step.id] ?? completesStep(step, entry))
+    )
+      return false;
     if (this.isOfEarlierRun(step, entry)) return false;
-    if (!complete && !opts.replayed) {
+    if (!complete && !opts.replayed && !progress?.[step.id]) {
       if (this.settle) clearTimeout(this.settle.timer);
       this.settle = {
         step: step.id,
@@ -690,7 +721,7 @@ export class TourEngine extends EventTarget {
         // Its live completion or an update from another tab can arrive during doStep().
         if (this.isDone(step.id)) continue;
         this.state.done = [...this.state.done, step.id];
-        await this.store.save(this.state);
+        await this.store.save(this.snapshot());
       }
       return undefined;
     });
@@ -748,6 +779,7 @@ export class TourEngine extends EventTarget {
     await this.stopRun();
     this.endAttempt();
     await this.store.clear();
+    this.incomplete.clear();
     const first = this.steps[0];
     const { route } = this.state;
     this.state = {

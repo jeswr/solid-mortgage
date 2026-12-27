@@ -7,6 +7,7 @@
 import { DAY, FLOOD, TRANSCRIPTS } from "@mortgage/content/mortgage/facts";
 import { type DeniedRead, readBankDataAgain } from "@mortgage/content/mortgage/journey";
 import { EMPLOYMENT_HOLD, ORDER_HOLD } from "@mortgage/content/mortgage/processing";
+import { mortgageProgress } from "@mortgage/content/mortgage/progress";
 import { beatsOf, playBeat } from "@mortgage/content/mortgage/steps";
 import { TOUR } from "@mortgage/content/mortgage/tour";
 import { PodRequestError } from "@mortgage/content/mortgage/world";
@@ -57,13 +58,18 @@ function useHandoff(id: "order-services" | "deliver-loan"): boolean {
   useEffect(() => {
     const step = TOUR.find((item) => item.id === id);
     if (!step) return;
+    let progress = mortgageProgress();
     const stop = onEvent(
       (event) => {
-        if (completesStep(step, event)) setComplete(true);
+        if (id === "order-services" ? progress(event)?.[id] : completesStep(step, event))
+          setComplete(true);
       },
       { replay: true },
     );
-    const reset = onReset(() => setComplete(false));
+    const reset = onReset(() => {
+      progress = mortgageProgress();
+      setComplete(false);
+    });
     return () => {
       stop();
       reset();

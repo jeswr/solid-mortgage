@@ -19,6 +19,7 @@ import { ORGS } from "../orgs.js";
 import { GRANT_CODES, GRANTS } from "./grants.js";
 import { MORTGAGE_LABELS } from "./labels.js";
 import { SOURCE_LINKS } from "./outcomes.js";
+import { mortgageProgress } from "./progress.js";
 import { DEMO, REQUESTS, SHORT_TOUR, SOURCE_IDS, TOUR } from "./tour.js";
 
 /** The mortgage demo's holder, from the holder registry: Alex. */
@@ -111,6 +112,7 @@ export function mortgageTour(runStep?: (step: TourStep) => (() => Promise<void>)
   sourceLinks: Record<string, { label: string; href: string }>;
   short: readonly string[];
   requests: typeof REQUESTS;
+  progress: ReturnType<typeof mortgageProgress>;
   pausable: true;
   end: TourEnd;
   runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
@@ -125,6 +127,7 @@ export function mortgageTour(runStep?: (step: TourStep) => (() => Promise<void>)
     end: END,
     short: SHORT_TOUR,
     requests: REQUESTS,
+    progress: mortgageProgress(),
     pausable: true,
     sourceLinks: { ...SOURCE_LINKS },
     sources: [...SOURCE_IDS],

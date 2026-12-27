@@ -1,5 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 import { BORROWER, LOAN } from "@mortgage/content/mortgage/facts";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { expect, type Page, test } from "@playwright/test";
 import {
   catchUp,
@@ -195,4 +196,33 @@ test("phone layout keeps signing details and file navigation in reach", async ({
   );
   await expectNoSideScroll(page);
   await expectAccessible(page, OUTSIDE_LENS);
+});
+
+test("closing after Ledgerly was withdrawn completes the guide and the four signed rows", async ({
+  page,
+}) => {
+  await open(page, `./${FILE}/closing`);
+  await catchUp(page);
+  await page.goto(appUrl("wallet", "sharing", { tour: "off" }));
+  const grant = page.locator("article.grant:has(#grant-G1)");
+  await grant.getByRole("button", { name: "Revoke", exact: true }).click();
+  await expect(grant).toContainText("Withdrawn");
+  await page.goto(`./${FILE}/closing?tour=mortgage&step=closing-sign`);
+  const sign = page.locator('[data-tour="title-sign"]');
+  await sign.click();
+  await expect
+    .poll(
+      async () =>
+        (await readAs(page, "alex", "alex/mortgage/juniper/initial-escrow-statement")).status,
+    )
+    .toBe(200);
+  expect((await readAs(page, "alex", "alex/consents/g1-expired")).status).toBe(404);
+  const next = page.locator("solid-lens").getByRole("button", { name: /^Next/ });
+  await expect(sign).toHaveText("Signed");
+  await expect(next).toBeEnabled();
+  await page.reload();
+  await expect(next).toBeEnabled();
+  await expect(sign).toBeDisabled();
+  await expect(page.getByText("Signed (simulated)", { exact: true })).toHaveCount(4);
+  await expect(page.getByText("Awaiting signature")).toHaveCount(0);
 });

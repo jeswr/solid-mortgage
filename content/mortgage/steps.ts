@@ -21,9 +21,10 @@ import {
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
 import { type DemoSteps, leaveDeclined, stillWaiting } from "../steps.js";
+import { ACL } from "./acl.js";
 import { SKIPPED_IN_CATCH_UP } from "./catch-up.js";
 import { DAY, LOAN } from "./facts.js";
-import { GRANTS, type GrantCode, grantRecords, membersOf } from "./grants.js";
+import { GRANTS, type GrantCode, grantRecords, membersOf, readAcl } from "./grants.js";
 import {
   agents,
   type Beat,
@@ -36,7 +37,7 @@ import {
 } from "./journey.js";
 import { findReply, handledUrl, readMessage, releaseClaim } from "./messages.js";
 import { DEMO, permissionsFor } from "./tour.js";
-import { at, podUrl, readDataset, readText, statusOf, type World, webid } from "./world.js";
+import { at, podUrl, readDataset, statusOf, type World, webid } from "./world.js";
 
 const has = async (world: World, owner: PodOwner, path: string): Promise<boolean> =>
   (await statusOf(world.fetchAs(owner), podUrl(world, owner, path))) === 200;
@@ -67,16 +68,29 @@ const messages = async (world: World, owner: PodOwner, slug: string): Promise<st
 const stateOf = async (world: World, code: GrantCode) =>
   (await grantRecords(world)).find((record) => record.code === code)?.state;
 
-/** Did Alex approve `code`, access rules and all? True as well once it has ended. */
-async function approved(world: World, code: GrantCode): Promise<boolean> {
+/** A permission that ran its course is complete. A partial approval, even if
+ * since withdrawn, needs all its rules when the visitor explicitly tries again. */
+async function approved(world: World, code: "G5" | "G6"): Promise<boolean> {
   const state = await stateOf(world, code);
-  if (state !== "active") return state !== undefined;
+  if (state !== "active") return state === "expired";
   const alex = world.fetchAs("alex");
-  // The consent is recorded first, then the rules are written one document at a time.
-  for (const path of GRANTS[code].permissions.flatMap((permission) => permission.paths)) {
-    const url = `${podUrl(world, "alex", path)}.acl`;
-    if ((await statusOf(alex, url)) !== 200) return false;
-    if (!(await readText(alex, url)).includes(webid(world, GRANTS[code].to))) return false;
+  for (const permission of GRANTS[code].permissions) {
+    const agent = webid(world, permission.to ?? GRANTS[code].to);
+    for (const path of permission.paths) {
+      const target = podUrl(world, "alex", path);
+      const url = `${target}.acl`;
+      if ((await statusOf(alex, url)) !== 200) return false;
+      const rules = await readAcl(alex, url);
+      if (
+        !rules.some(
+          (rule) =>
+            rule.agent.has(agent) &&
+            (path.endsWith("/") ? rule.default === target : rule.accessTo === target) &&
+            permission.modes.every((mode) => rule.mode.has(`${ACL}${mode}`)),
+        )
+      )
+        return false;
+    }
   }
   return true;
 }

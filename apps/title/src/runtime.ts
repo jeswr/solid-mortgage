@@ -13,6 +13,7 @@ import {
 } from "@mortgage/content/mortgage/browser";
 import { beatsBefore } from "@mortgage/content/mortgage/catch-up";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
+import { mortgageProgress } from "@mortgage/content/mortgage/progress";
 import { refusalOf } from "@mortgage/content/mortgage/reads";
 import type { World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
@@ -49,16 +50,20 @@ export type ClosingStage = "waiting" | "ready" | "closed";
 export function useClosingStage(): ClosingStage {
   const [stage, setStage] = useState<ClosingStage>("waiting");
   useEffect(() => {
+    let progress = mortgageProgress();
     const stop = onEvent(
       (entry) => {
         if (entry.source !== "pod" || entry.kind !== "write" || entry.pod !== "alex") return;
         if (entry.path === "/mortgage/juniper/closing-disclosure" && entry.status === 204)
           setStage("ready");
-        if (entry.path === "/consents/g1-expired") setStage("closed");
+        if (progress(entry)?.["closing-sign"]) setStage("closed");
       },
       { replay: true },
     );
-    const reset = onReset(() => setStage("waiting"));
+    const reset = onReset(() => {
+      progress = mortgageProgress();
+      setStage("waiting");
+    });
     return () => {
       stop();
       reset();
