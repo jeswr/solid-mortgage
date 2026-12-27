@@ -406,6 +406,21 @@ describe("watch pages", () => {
     expect(screen.getByText(/like holding a twenty up to the light/)).toBeTruthy();
   });
 
+  it("corrects the recorded servicing line beside the player and its transcript", () => {
+    render(<App hook={at("/watch/mortgage")} probe={present} />);
+    const after = document.getElementById("chapter-after");
+    // Keep the transcript faithful to what the original recording actually says.
+    expect(after?.textContent).toContain("proof of insurance and payment instruction");
+    for (const note of [
+      document.querySelector(".watch__about .framing"),
+      after?.querySelector('[role="note"]'),
+    ]) {
+      expect.soft(note?.textContent).toMatch(/correction.*3:16/i);
+      expect.soft(note?.textContent).toMatch(/no payment instruction/i);
+      expect.soft(note?.textContent).toMatch(/autopay.*off.*separate/i);
+    }
+  });
+
   it("gives no demo a Coming next page: every watch page is a live demo's", () => {
     for (const demo of DEMOS) {
       const { unmount } = render(<App hook={at(`/watch/${demo.id}`)} probe={present} />);
