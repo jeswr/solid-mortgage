@@ -3,7 +3,7 @@
  * The pod runtime for this page: Wrenfield's identity, the shared mortgage seed, and the `World`
  * the journey functions run in (`@mortgage/content/mortgage/browser`).
  */
-import { createBrowserWorld, mortgageSeed } from "@mortgage/content/mortgage/browser";
+import { createBrowserWorld, mortgageSeed, stepRunner } from "@mortgage/content/mortgage/browser";
 import type { World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import {
@@ -17,6 +17,9 @@ import {
 } from "@mortgage/pod-runtime";
 
 export const APP = "insurer" as const;
+export const resumeCheck = stepRunner({ actsAs: APP, note, podFetch, ready, setDay })({
+  id: "insurance-bind",
+});
 
 let configured = false;
 

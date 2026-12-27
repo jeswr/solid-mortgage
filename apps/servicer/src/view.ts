@@ -1,6 +1,8 @@
 // AUTHORED-BY Claude Opus 5.5
 /** Pure view logic for Marigold's portal: no React, no requests. */
+import { AUTOPAY } from "@mortgage/content/mortgage/facts";
 import { GRANTS } from "@mortgage/content/mortgage/grants";
+import { latestDecision } from "@mortgage/content/mortgage/history";
 import type { EscrowAccountStatement, PaymentMandate } from "@mortgage/data-model";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { hasWritten, hasWrittenUnder, type PodLog } from "./log.ts";
@@ -16,7 +18,7 @@ export const TABS = [
 export const TRANSFER_NOTICE_PATH = "mortgage/servicing/transfer-notice";
 export const ESCROW_PATH = "mortgage/servicing/escrow-statement";
 export const CONTACT_PATH = "profile/contact";
-export const MANDATE_PATH = "banking/payment-mandate";
+export const MANDATE_PATH = AUTOPAY.path;
 export const EVIDENCE_PATH = "insurance/evidence-of-insurance";
 /** Juniper's own notice that servicing will move (step 20, second beat). */
 export const JUNIPER_NOTICE_PATH = "mortgage/juniper/servicing-transfer-notice";
@@ -56,10 +58,14 @@ export type Connection =
 
 /** Where the connection stands, from what the pods have answered. */
 export function connection(log: PodLog): Connection {
-  if (hasWritten(log, "alex", "/consents/g8-withdrawn")) return "ended";
-  if (hasWritten(log, "alex", "/consents/g8-expired")) return "ended";
-  if (hasWritten(log, "alex", `/${TRANSFER_NOTICE_PATH}`)) return "connected";
-  if (hasWritten(log, "alex", "/consents/g8-given")) return "approved";
+  const answer = latestDecision(log, "G8");
+  if (answer === "revoked" || answer === "expired") return "ended";
+  if (answer === "active") {
+    return hasWritten(log, "alex", `/${TRANSFER_NOTICE_PATH}`) &&
+      hasWritten(log, "alex", `/${ESCROW_PATH}`)
+      ? "connected"
+      : "approved";
+  }
   if (hasWrittenUnder(log, "alex", "/inbox/request-g8")) return "requested";
   if (hasWritten(log, "alex", `/${JUNIPER_NOTICE_PATH}`)) return "ready";
   return "awaiting-notice";

@@ -29,15 +29,18 @@ import {
   type PermissionInit,
   permissionInits,
 } from "@mortgage/data-model";
+import { checkDecision } from "@mortgage/demo-kit/decision";
+import { onDeclineChange, wasDeclined } from "@mortgage/demo-kit/declined";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { NamedNodeAs, NamedNodeFrom, SetFrom, TermWrapper } from "@rdfjs/wrapper";
 import { AclResource, type Authorization } from "@solid/object";
 import { DataFactory } from "n3";
 import { ACL, type AclMode, type AclRule, aclDataset, aclTurtle } from "./acl.js";
 import { DAY } from "./facts.js";
-import { locked } from "./grant-lock.js";
+import { locked, withGrantLock } from "./grant-lock.js";
 import {
   at,
+  createResource,
   dateOf,
   PodRequestError,
   podUrl,
@@ -50,6 +53,9 @@ import {
 
 export const GRANT_CODES = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"] as const;
 export type GrantCode = (typeof GRANT_CODES)[number];
+
+export const isGrantCode = (code: string): code is GrantCode =>
+  GRANT_CODES.some((candidate) => candidate === code);
 
 /** When a grant ends, before it is turned into a date or an event IRI. */
 export type GrantEndSpec =
@@ -202,7 +208,7 @@ export const GRANTS: Readonly<Record<GrantCode, GrantSpec>> = Object.freeze({
   G8: {
     code: "G8",
     description:
-      "Service the loan: contact details, proof of insurance and the autopay instruction",
+      "Service the loan using contact details, proof of insurance and any autopay instruction you choose to give",
     end: { event: MORT.GrantEnd_ServicingEnds },
     endLabel: "Lasts while Marigold services the loan",
     name: "Loan servicing",
@@ -236,6 +242,11 @@ export interface GrantRecord {
   readonly agreement: AccessAgreement;
   /** When the latest consent record was written. */
   readonly since: Date;
+}
+
+/** The latest decision for a policy in Alex’s vault, distinct from the credit authorization. */
+interface RecordedGrant extends GrantRecord {
+  readonly consent: string;
 }
 
 const slugOf = (code: string) => code.toLowerCase();
@@ -313,7 +324,7 @@ export async function membersOf(fetcher: typeof fetch, container: string): Promi
 }
 
 /** Every grant on record in the pod, with the state its latest consent record gives it. */
-export async function grantRecords(world: World): Promise<GrantRecord[]> {
+export async function grantRecords(world: World): Promise<RecordedGrant[]> {
   const alex = world.fetchAs("alex");
   const latest = new Map<string, ConsentReceipt>();
   for (const url of await membersOf(alex, alexUrl(world, "consents/"))) {
@@ -326,7 +337,7 @@ export async function grantRecords(world: World): Promise<GrantRecord[]> {
       latest.set(policy, receipt);
     }
   }
-  const records: GrantRecord[] = [];
+  const records: RecordedGrant[] = [];
   for (const policy of await membersOf(alex, alexUrl(world, "policies/"))) {
     const agreement = new AccessAgreement(policy, await readDataset(alex, policy), DataFactory);
     const receipt = latest.get(policy);
@@ -337,7 +348,14 @@ export async function grantRecords(world: World): Promise<GrantRecord[]> {
         : receipt.consentStatus === DPV.ConsentExpired
           ? "expired"
           : "revoked";
-    records.push({ agreement, code: agreement.grantCode, policy, since: receipt.issued, state });
+    records.push({
+      agreement,
+      code: agreement.grantCode,
+      consent: receipt.value,
+      policy,
+      since: receipt.issued,
+      state,
+    });
   }
   return records.sort((a, b) => a.code.localeCompare(b.code));
 }
@@ -764,20 +782,31 @@ export async function writeConsent(
   ].sort();
   const [first, ...rest] = targets;
   if (first === undefined) throw new Error(`${record.code} names no resource`);
-  return putResource(
-    world.fetchAs("alex"),
-    buildConsentReceipt({
-      consentStatus: status,
-      dataController: record.agreement.assigneeIri,
-      dataSubject: webid(world, "alex"),
-      iri: alexUrl(world, `consents/${slugOf(record.code)}-${suffix}`),
-      issued,
-      moreTargets: rest,
-      policy: record.policy,
-      purpose: record.agreement.permissions[0]?.purposeIri ?? DPV.ServiceProvision,
-      target: first,
-    }),
-  );
+  const alex = world.fetchAs("alex");
+  const original = alexUrl(world, `consents/${slugOf(record.code)}-${suffix}`);
+  let iri = original;
+  const mortgage = isGrantCode(record.code);
+  // Keep the first URL the guide and older sessions know. Append subsequent decisions
+  // under the grant lock, including repeated withdrawals on the same demo day.
+  if (mortgage && record.since !== undefined) {
+    const existing = new Set(await membersOf(alex, alexUrl(world, "consents/")));
+    for (let n = 2; existing.has(iri); n++) iri = `${original}-${n}`;
+  }
+  const receipt = buildConsentReceipt({
+    consentStatus: status,
+    dataController: record.agreement.assigneeIri,
+    dataSubject: webid(world, "alex"),
+    iri,
+    issued,
+    moreTargets: rest,
+    policy: record.policy,
+    purpose: record.agreement.permissions[0]?.purposeIri ?? DPV.ServiceProvision,
+    target: first,
+  });
+  if (!mortgage) return putResource(alex, receipt);
+  if (!(await createResource(alex, receipt)))
+    throw new Error("Your answer changed. Check Sharing.");
+  return iri;
 }
 
 export interface ApprovalResult {
@@ -826,6 +855,75 @@ function assertOneTimeSupported(request: AccessRequest, options: ApproveOptions)
   }
 }
 
+/** A decline also finishes an interruption after just part of a group was approved.
+ * Keep answered requests with their history so the visitor can reconsider them. */
+export const stopSharing = locked(async (world: World, codes: readonly GrantCode[]) => {
+  const records = await grantRecords(world);
+  for (const code of codes) {
+    const record = records.find((entry) => entry.code === code);
+    if (record?.state === "active") await revokeGrant(world, code);
+  }
+  return records;
+});
+
+const CHECKED = Symbol("checked permissions");
+type CheckedWorld = World & { [CHECKED]?: readonly GrantCode[] };
+
+/** Keep the answer, its rules and any dependent delivery under the same lock.
+ * A no is visible immediately, even when its withdrawal is queued behind us.
+ * Check before sending each change and after the last response. A PUT already
+ * sent might have landed, so reconcile before releasing the lock. */
+export function whileSharing<T>(
+  world: CheckedWorld,
+  codes: readonly GrantCode[],
+  run: (held: World) => Promise<T>,
+): Promise<T> {
+  if (codes.every((code) => world[CHECKED]?.includes(code))) return run(world);
+  const check = checkDecision(codes);
+  return withGrantLock(world, async (held) => {
+    check();
+    // Cancel a write still waiting in the page's fetch queue. If the pod
+    // already received it, the reconciliation below also removes any access.
+    const pending = new AbortController();
+    const unwatch =
+      typeof window === "undefined"
+        ? undefined
+        : onDeclineChange(() => {
+            try {
+              check();
+            } catch (error) {
+              pending.abort(error);
+            }
+          });
+    const guarded: CheckedWorld = {
+      ...held,
+      [CHECKED]: codes,
+      fetchAs(owner) {
+        const fetcher = held.fetchAs(owner);
+        return (input, init) => {
+          const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+          if (method === "GET" || method === "HEAD") return fetcher(input, init);
+          check();
+          const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+          return fetcher(input, {
+            ...init,
+            signal: signal ? AbortSignal.any([signal, pending.signal]) : pending.signal,
+          });
+        };
+      },
+    };
+    try {
+      const result = await run(guarded);
+      check();
+      return result;
+    } finally {
+      unwatch?.();
+      const declined = codes.filter(wasDeclined);
+      if (declined.length) await stopSharing(held, declined);
+    }
+  });
+}
+
 /**
  * Alex approves a request in the wallet: the agreement, the consent record and the ACL change
  * are written together. The agreement repeats the request's permissions exactly; the wallet adds
@@ -840,6 +938,19 @@ export const approveRequest = locked(async function approveRequest(
 ): Promise<ApprovalResult> {
   const alex = world.fetchAs("alex");
   const request = new AccessRequest(requestUrl, await readDataset(alex, requestUrl), DataFactory);
+  const code = request.grantCode;
+  const approve = (current: World) => saveApproval(current, request, time, options);
+  return isGrantCode(code) ? whileSharing(world, [code], approve) : approve(world);
+});
+
+async function saveApproval(
+  world: World,
+  request: AccessRequest,
+  time: string,
+  options: ApproveOptions,
+): Promise<ApprovalResult> {
+  const alex = world.fetchAs("alex");
+  const requestUrl = request.value;
   if (request.assignerIri !== webid(world, "alex")) {
     throw new Error(`request ${requestUrl} is not addressed to Alex`);
   }
@@ -848,11 +959,14 @@ export const approveRequest = locked(async function approveRequest(
   const code = request.grantCode;
   const policy = alexUrl(world, `policies/${slugOf(code)}`);
   const before = await grantRecords(world);
-  if (before.some((record) => record.policy === policy && record.state === "active")) {
+  const previous = before.find((record) => record.policy === policy);
+  if (isGrantCode(code) && (await termEnded(world, request)))
+    throw new Error("This permission is no longer available. The organization must ask again.");
+  if (previous?.state === "active") {
     // Approved before, but its ACL write may not have finished (a failed request): write the
     // documents again. A one-time rule is not reopened: that happens only on the first approval.
     const acls = await syncAcls(world, notYetInForce(before, [policy]), before);
-    return { acls, code, consent: alexUrl(world, `consents/${slugOf(code)}-given`), policy };
+    return { acls, code, consent: previous.consent, policy };
   }
   await putResource(
     alex,
@@ -870,7 +984,7 @@ export const approveRequest = locked(async function approveRequest(
   );
   const agreement = new AccessAgreement(policy, await readDataset(alex, policy), DataFactory);
   // Dated after the grant's last record, or a grant ended earlier today would still read as ended.
-  const last = before.find((record) => record.policy === policy)?.since;
+  const last = previous?.since;
   const consent = await writeConsent(
     world,
     { agreement, code, policy, ...(last === undefined ? {} : { since: last }) },
@@ -890,7 +1004,7 @@ export const approveRequest = locked(async function approveRequest(
   }
   const after = await grantRecords(world);
   return { acls: await syncAcls(world, before, after, [policy]), code, consent, policy };
-});
+}
 
 export const endGrant = locked(async function endGrant(
   world: World,
@@ -919,9 +1033,14 @@ export function revokeGrant(world: World, code: GrantCode, time = "09:00"): Prom
   return endGrant(world, code, DPV.ConsentWithdrawn, "withdrawn", time);
 }
 
-async function hasEnded(world: World, record: GrantRecord): Promise<boolean> {
+/** The same term governs expiry, the review screen and the actual decision under the lock. */
+export async function termEnded(
+  world: World,
+  policy: AccessAgreement | AccessRequest,
+): Promise<boolean> {
   const now = at(world, "00:00").getTime();
-  for (const permission of record.agreement.permissions) {
+  const checked = new Set<string>();
+  for (const permission of policy.permissions) {
     const end = permission.end;
     if (end === undefined) continue;
     if ("until" in end) {
@@ -929,9 +1048,12 @@ async function hasEnded(world: World, record: GrantRecord): Promise<boolean> {
       continue;
     }
     const evidence = GRANT_END_EVIDENCE[end.event];
-    if (evidence === undefined) continue;
-    const response = await world.fetchAs("alex")(alexUrl(world, evidence), { method: "HEAD" });
+    if (evidence === undefined || checked.has(evidence)) continue;
+    const url = alexUrl(world, evidence);
+    const response = await world.fetchAs("alex")(url, { method: "HEAD" });
     if (response.ok) return true;
+    if (response.status !== 404) throw new PodRequestError("HEAD", url, response.status);
+    checked.add(evidence);
   }
   return false;
 }
@@ -947,7 +1069,7 @@ export const applyExpiries = locked(async function applyExpiries(
 ): Promise<string[]> {
   const expired: string[] = [];
   for (const record of await grantRecords(world)) {
-    if (record.state !== "active" || !(await hasEnded(world, record))) continue;
+    if (record.state !== "active" || !(await termEnded(world, record.agreement))) continue;
     await endGrant(world, record.code, DPV.ConsentExpired, "expired", time);
     expired.push(record.code);
   }

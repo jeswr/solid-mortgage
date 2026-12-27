@@ -11,6 +11,6 @@ describe("Plumbline", () => {
     render(<App hook={memoryLocation({ path: "/no-such-screen" }).hook} />);
     expect(screen.getByRole("heading", { name: "No such screen" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Plumbline Valuation is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Plumbline Valuation is a fictional organization\./)).toBeTruthy();
   });
 });

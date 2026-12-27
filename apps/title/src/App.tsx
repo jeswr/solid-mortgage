@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+import { BORROWER } from "@mortgage/content/mortgage/facts";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ComponentType, useEffect } from "react";
@@ -17,7 +18,7 @@ import {
   Recording,
   TitleSearch,
 } from "./pages.tsx";
-import { usePodState } from "./runtime.ts";
+import { useClosingStage, usePodState } from "./runtime.ts";
 import { checklist } from "./view.ts";
 
 /** The router base: Vite's `base` without its trailing slash ("/title"). */
@@ -39,9 +40,21 @@ const SECTIONS: {
 ];
 
 function FileTree() {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   return (
     <nav aria-label="File" className="tree">
+      <select
+        className="file-picker"
+        aria-label="File section"
+        value={location}
+        onChange={(event) => navigate(event.target.value)}
+      >
+        {SECTIONS.map((section) => (
+          <option key={section.path} value={`${FILE_PATH}${section.path}`}>
+            {section.label}
+          </option>
+        ))}
+      </select>
       <p className="tree-root">Files</p>
       <ul>
         <li>
@@ -94,7 +107,8 @@ function Side({ file }: { file: FileState }) {
 
 function Room({ section }: { section: (typeof SECTIONS)[number] }) {
   useEffect(() => applyDocumentMeta(org, section.page), [section.page]);
-  const file = usePodState(readFile, ["title", "lender", "county"]);
+  const stage = useClosingStage();
+  const file = usePodState(() => readFile(stage), ["title", "lender", "county"], [stage]);
   return (
     <div className="room">
       <FileTree />
@@ -136,11 +150,13 @@ function FileList() {
             </thead>
             <tbody>
               <tr>
-                <td>
+                <td data-label="File">
                   <Link href={FILE_PATH}>{FILE_NUMBER}</Link>
                 </td>
-                <td>{file.outcome.value.order?.customer ?? "Awaiting the lender's order"}</td>
-                <td>{file.outcome.value.order?.loanNumber ?? "—"}</td>
+                <td data-label="Lender">
+                  {file.outcome.value.order?.customer ?? "Awaiting the lender's order"}
+                </td>
+                <td data-label="Loan">{file.outcome.value.order?.loanNumber ?? "—"}</td>
               </tr>
             </tbody>
           </table>
@@ -162,12 +178,22 @@ function NotFound() {
   );
 }
 
+/** The closing room is the buyer's seat. Sextant still handles delivery as the escrow agent. */
+function FileBanner() {
+  const [location] = useLocation();
+  return location === `${FILE_PATH}/closing` ? (
+    <TrustBanner signedInAs={{ name: BORROWER.name, role: "buyer" }} />
+  ) : (
+    <TrustBanner />
+  );
+}
+
 /** `hook` swaps the browser location for another (tests pass wouter's `memoryLocation`). */
 export function App({ hook }: { hook?: BaseLocationHook }) {
   return (
     <DemoTrust org={org}>
-      <TrustBanner />
       <Router {...(hook === undefined ? { base: ROUTER_BASE } : { hook })}>
+        <FileBanner />
         <header className="masthead">
           <Link href="/" className="wordmark">
             Sextant <span>Title &amp; Escrow</span>

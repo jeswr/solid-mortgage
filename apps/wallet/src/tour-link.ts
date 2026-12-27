@@ -4,22 +4,33 @@
  * "Do it for me" after a hand-off stand-in (Requests.tsx). main.tsx links the engine once
  * `mountDemo` has mounted it; until then, and outside the guided tour, there is no step.
  */
-import { forgetDeclined } from "@mortgage/demo-kit/declined";
+import type { LensEnd } from "@mortgage/lens";
 import type { TourEngine } from "@mortgage/tour";
+import type { MountedDemo } from "@mortgage/tour/mount";
 import { useSyncExternalStore } from "react";
 
 let engine: TourEngine | undefined;
+let finish: MountedDemo["endOnDecision"] | undefined;
 const listeners = new Set<() => void>();
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 const notify = () => {
-  if (engine?.index === 0) forgetDeclined();
   for (const listener of listeners) listener();
 };
 
-export function linkTour(tour: TourEngine): void {
+export function linkTour(tour: TourEngine, decide: MountedDemo["endOnDecision"]): void {
   engine?.removeEventListener("change", notify);
   engine = tour;
+  finish = decide;
   tour.addEventListener("change", notify);
   notify();
+}
+
+export function endOnDecision(end: LensEnd): (() => Promise<void>) | undefined {
+  const step = currentStepId();
+  return step === undefined ? undefined : finish?.(step, end);
 }
 
 /** The id of the step the visitor is on, in guided or present mode; otherwise undefined. */
@@ -41,14 +52,7 @@ function currentDemo(): string | undefined {
 }
 
 export function useTourDemo(): string | undefined {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    currentDemo,
-    () => undefined,
-  );
+  return useSyncExternalStore(subscribe, currentDemo, () => undefined);
 }
 
 /** Click the current step's target again with the tour's cursor ("Do it for me", continued). */
@@ -57,12 +61,20 @@ export function continueTour(): Promise<unknown> {
 }
 
 export function useTourStep(): string | undefined {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    currentStepId,
-    () => undefined,
+  return useSyncExternalStore(subscribe, currentStepId, () => undefined);
+}
+
+/** The short route ran the closing and transfer on the way to Sharing. A direct link
+ * or a failed background step must never claim a signature or a grant that didn't happen. */
+function closingWasRun(): boolean {
+  const step = engine?.current;
+  if (!engine || step?.id !== "revoke-juniper" || engine.mode === "free") return false;
+  const done = engine.doneForVisitor(step).map(({ id }) => id);
+  return ["cd-received", "closing-sign", "deliver-loan", "servicer-connect"].every((id) =>
+    done.includes(id),
   );
+}
+
+export function useClosingRecap(): boolean {
+  return useSyncExternalStore(subscribe, closingWasRun, () => false);
 }

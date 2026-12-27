@@ -68,7 +68,7 @@ function orderReport(world: World): Promise<string> {
     from: "lender",
     kind: MORT.MessageKind_CreditReportOrder,
     objects: [podUrl(world, "alex", CREDIT_AUTHORISATION)],
-    summary: "Order for a tri-merge credit report, with the consumer's authorisation",
+    summary: "Order for a tri-merge credit report, with the consumer's authorization",
     time: "11:00",
     to: "bureau",
   });
@@ -92,10 +92,23 @@ test("step 4: Send summary to my pod writes the summary and its anchor", async (
   const rows = page.locator("table tbody tr");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("not revoked");
-  await page.getByRole("button", { name: "Try to read it back from Alex's vault" }).click();
+  await page.getByRole("button", { name: "Try to read it back from Alex's data vault" }).click();
   await expect(page.locator(".refusal")).toContainText("403 Forbidden");
   expect((await asOwner(page, "bureau", "alex/credentials/credit-summary")).status).toBe(403);
   await expectAccessible(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const receipt = page.locator(".table-wrap").first();
+  await expect(receipt.getByRole("rowheader").first()).toBeVisible();
+  expect
+    .soft(await receipt.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(1);
+  // The digest and file path cannot be read in narrow slivers.
+  const width = await receipt
+    .locator("tbody td.mono")
+    .evaluateAll((cells) => Math.min(...cells.map((cell) => cell.clientWidth)));
+  expect(width).toBeGreaterThan(160);
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.getByRole("link", { name: "Inquiries" }).click();
   await expect(page.getByRole("row", { name: /Soft/ })).toContainText("Consumer disclosure");
@@ -128,6 +141,10 @@ test("step 9, Quillon's side: its agent checks the authorisation and releases th
     });
   }).toPass({ timeout: 60_000 });
   const row = page.getByRole("row", { name: /Juniper Home Loans/ });
+  // Report issuance is a calendar date. Midnight would put it before the request.
+  await expect(row.getByRole("cell", { name: /Delivered/ })).toHaveText(
+    /^Delivered \d{4}-\d\d-\d\d$/,
+  );
   await expect(row).toContainText("Credit transaction initiated by the consumer");
   await expect(row).toContainText("/consents/g4-credit-report-authorisation");
   await row.getByRole("button", { name: /Check at source/ }).click();

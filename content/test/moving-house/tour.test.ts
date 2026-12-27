@@ -20,6 +20,34 @@ const here = dirname(fileURLToPath(import.meta.url));
 const narration = readFileSync(join(here, "../../../video/moving-house/narration.md"), "utf8");
 
 describe("the moving-house tour", () => {
+  test("both pages that update a local copy on arrival wait for the save", () => {
+    const tour = movingHouseTour();
+    for (const step of tour.steps.filter(
+      (s) => s.mode === "summary" && s.expect.some((item) => item.kind === "write"),
+    )) {
+      expect.soft(tour).toMatchObject({ waitFor: expect.arrayContaining([step.id]) });
+      const copy = step.expect.find((item) => item.kind === "write");
+      expect.soft(step.done.event).toEqual(copy);
+    }
+  });
+
+  test("withdrawal waits for the wallet to update the reader list on the address card", () => {
+    const revoke = TOUR.find((step) => step.id === "revoke-bank");
+    expect(movingHouseTour().waitFor).toContain("revoke-bank");
+    expect(revoke?.expect).toContainEqual(
+      expect.objectContaining({ kind: "write", path: "/consents/h3-withdrawn" }),
+    );
+    expect(revoke?.done.event).toMatchObject({ kind: "write", path: "/profile/address.dprod" });
+  });
+
+  test("an address that was right from the start needs only a review step", () => {
+    const steps = movingHouseTour(undefined, true).steps;
+    expect(validateTour(steps)).toHaveLength(10);
+    expect(steps[8]).toMatchObject({ id: "correction", mode: "summary", expect: [] });
+    expect(steps[8]?.action).toBeUndefined();
+    expect(TOUR[8]?.action?.label).toBe("Save correction");
+  });
+
   test("passes the tour engine's own validator (shape, editorial limits)", () => {
     expect(validateTour([...TOUR])).toHaveLength(10);
   });
@@ -78,7 +106,7 @@ describe("words a visitor sees", () => {
       lens.revokeCaveat,
     ]);
     expect(shown).not.toMatch(
-      /\bH[1-6]\b|\b40[13]\b|\bresource\b|at source|status list|driving licence|driver licence/i,
+      /\bH[1-6]\b|\b40[13]\b|\bresource\b|at source|status list|driving licen[cs]e|driver licen[cs]e/i,
     );
   });
 });

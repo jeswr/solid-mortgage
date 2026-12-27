@@ -1,37 +1,32 @@
 // AUTHORED-BY Claude Opus 5.5
 
 import { DAY } from "@mortgage/content/mortgage/facts";
-import {
-  GRANT_CODES,
-  type GrantCode,
-  readAcl,
-  revokeGrant,
-} from "@mortgage/content/mortgage/grants";
+import { isGrantCode, readAcl, stopSharing } from "@mortgage/content/mortgage/grants";
+import { declineSharing } from "@mortgage/demo-kit/decision";
 import { useState } from "react";
 import { Link } from "wouter";
 import { Screen } from "../App.tsx";
+import { Autopay } from "../components/Autopay.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../components/ui.tsx";
 import {
   consentState,
+  consentTiming,
   endOfPermissions,
-  explainConsentState,
   explainEnd,
   explainGrantState,
   explainPermissions,
   explainPurpose,
   labelOfPath,
   listOf,
-  longDate,
   nameOfWebid,
   orgOfWebid,
   podPathOf,
 } from "../explain.ts";
-import { type GrantItem, holderRoot, readGrants } from "../pod-data.ts";
+import { type GrantItem, holderRoot, readGrants, readWithdrawal } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
-
-const isGrantCode = (code: string): code is GrantCode =>
-  (GRANT_CODES as readonly string[]).includes(code);
+import { useClosingRecap, useTourStep } from "../tour-link.ts";
+import { ConsentCard } from "./Requests.tsx";
 
 /** What ending an agreement does, and what it does not, for the day the visitor is on. */
 function consequence(code: string, day: number): string | undefined {
@@ -53,7 +48,7 @@ function consequence(code: string, day: number): string | undefined {
     case "G7":
       return "If you end this, your policy does not change, but new papers about it cannot be delivered here.";
     case "G8":
-      return "If you end this, you still owe your payments. Marigold will ask for what it needs another way. Cancel autopay separately.";
+      return "Ending access does not change your loan. If you use autopay, cancel it separately under Autopay with Marigold.";
     default:
       return undefined;
   }
@@ -109,7 +104,15 @@ function AccessRules({ grant }: { grant: GrantItem }) {
   );
 }
 
-function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }) {
+function GrantCard({
+  grant,
+  onRevoked,
+  onReview,
+}: {
+  grant: GrantItem;
+  onRevoked(): void;
+  onReview(url: string): void;
+}) {
   const { day, run, world } = useWallet();
   const w = world();
   const { record, history } = grant;
@@ -124,10 +127,7 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }
     agreement.assigneeIri,
     holderRoot(w),
   );
-  const end = explainEnd(
-    endOfPermissions(agreement.permissions.map((permission) => permission.end)),
-    record.state === "active",
-  );
+  const end = endOfPermissions(agreement.permissions.map((permission) => permission.end));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [showRules, setShowRules] = useState(false);
@@ -142,7 +142,8 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }
     setBusy(true);
     setError(undefined);
     try {
-      await run((current) => revokeGrant(current, code));
+      declineSharing([code]);
+      await run((current) => stopSharing(current, [code]));
       onRevoked();
     } catch (caught) {
       setError(caught);
@@ -156,7 +157,9 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }
       <div className="card-head">
         <OrgBadge webid={agreement.assigneeIri} />
         <div>
-          <h2 id={headingId}>{who}</h2>
+          <h2 id={headingId} tabIndex={isJuniper ? -1 : undefined}>
+            {who}
+          </h2>
           <p className="muted">{agreement.name}</p>
         </div>
         <span className={`state state-${record.state}`}>{explainGrantState(record.state)}</span>
@@ -178,21 +181,23 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }
           </dd>
         </div>
         <div>
-          <dt>Until</dt>
-          <dd>{end}</dd>
+          <dt>Duration</dt>
+          <dd>{explainEnd(end, record.state === "active")}</dd>
         </div>
       </dl>
       <ol className="history" aria-label={`Consent history for ${who}: ${agreement.name}`}>
         {history.map((item) => {
           const state = consentState(item.receipt.consentStatus);
+          const timing = consentTiming(state, item.receipt.issued, end);
           return (
             <li key={item.url} className={`history-${state}`}>
               <span>
                 {item.url.endsWith("credit-report-authorisation") && state === "given"
-                  ? "Credit check authorised"
-                  : explainConsentState(state)}
-              </span>
-              <span className="muted">{longDate(item.receipt.issued)}</span>
+                  ? "Credit check authorized"
+                  : timing.label}
+              </span>{" "}
+              <span className="muted">{timing.date}</span>
+              {timing.later ? <span className="muted applied">{timing.later}</span> : null}
             </li>
           );
         })}
@@ -215,10 +220,22 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }
             type="button"
             className="button revoke"
             data-tour={isJuniper ? "wallet-revoke-juniper" : undefined}
+            data-tour-inline-hint={isJuniper ? "" : undefined}
             disabled={busy}
             onClick={revoke}
           >
             {busy ? "Revoking…" : "Revoke"}
+          </button>
+        ) : null}
+        {record.state === "revoked" && agreement.sourceIri && isGrantCode(record.code) ? (
+          <button
+            type="button"
+            className="button ghost"
+            onClick={() => {
+              if (agreement.sourceIri) onReview(agreement.sourceIri);
+            }}
+          >
+            Review sharing again
           </button>
         ) : null}
       </div>
@@ -230,10 +247,58 @@ function GrantCard({ grant, onRevoked }: { grant: GrantItem; onRevoked(): void }
 /** Revoke is at the foot of a long card, which then moves to "Ended": say what happened up here. */
 const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "center" });
 
+function showReview(element: HTMLElement | null) {
+  element?.focus({ preventScroll: true });
+  element?.scrollIntoView({ block: "start" });
+}
+
+/** Reuse the original request and keep access off until a new, manual yes. */
+function Review({ url, done }: { url: string; done(who?: string): void }) {
+  const { data, error } = usePodData((world) => readWithdrawal(world, url), [url]);
+  return (
+    <section aria-labelledby="review-sharing" tabIndex={-1} ref={showReview}>
+      <h2 id="review-sharing">Review sharing again</h2>
+      {error !== undefined ? (
+        <Problem error={error} />
+      ) : data === undefined ? (
+        <Loading what="the original request" />
+      ) : data === null ? (
+        <p>The original permission can no longer be used. The organization must ask again.</p>
+      ) : (
+        <>
+          <p>
+            Access is off. Sharing again restores the permissions below for the rest of the original
+            term.
+          </p>
+          <ConsentCard
+            key={data.url}
+            item={data}
+            tourTarget={undefined}
+            reconsider
+            onOutcome={(outcome) => {
+              if (outcome.kind === "approved") {
+                done(outcome.who);
+              } else done();
+            }}
+          />
+        </>
+      )}
+      {!data ? (
+        <button type="button" className="button ghost" onClick={() => done()}>
+          Back to Sharing
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
 /** Sharing: every grant by organisation, with scope, end and state; Revoke for active ones. */
 export function Sharing() {
   const grants = usePodData(readGrants);
-  const [withdrawn, setWithdrawn] = useState<string>();
+  const recap = useClosingRecap();
+  const [withdrawn, setWithdrawn] = useState<{ who: string; url: string | undefined }>();
+  const [review, setReview] = useState<string>();
+  const [restored, setRestored] = useState<string>();
   /** The consent each withdrawal ended, by policy: approving again gives a newer one. */
   const [withdrawals, setWithdrawals] = useState<ReadonlyMap<string, number>>(new Map());
   // The grant just withdrawn is shown as withdrawn at once: the list is read again from the vault
@@ -245,13 +310,22 @@ export function Sharing() {
       : grant,
   );
   const active = items.filter((grant) => grant.record.state === "active");
+  const reviewJuniper =
+    useTourStep() === "revoke-juniper" && active.some(({ record }) => record.code === "G4");
+  const servicing = items.find((grant) => grant.record.code === "G8");
   const ended = items.filter((grant) => grant.record.state !== "active");
   const card = (grant: GrantItem) => (
     <GrantCard
       key={grant.record.policy}
       grant={grant}
+      onReview={setReview}
       onRevoked={() => {
-        setWithdrawn(nameOfWebid(grant.record.agreement.assigneeIri));
+        setReview(undefined);
+        setRestored(undefined);
+        setWithdrawn({
+          who: nameOfWebid(grant.record.agreement.assigneeIri),
+          url: grant.record.agreement.sourceIri,
+        });
         setWithdrawals((map) =>
           new Map(map).set(grant.record.policy, grant.record.since.getTime()),
         );
@@ -260,21 +334,72 @@ export function Sharing() {
   );
   return (
     <Screen title="Sharing">
-      <p className="lede">
-        Who can use what in your data vault, and until when. Each line comes from the agreement and
-        consent records stored in your data vault.
-      </p>
-      {withdrawn === undefined ? null : (
-        <p className="withdrawn" role="status" ref={intoView}>
-          <Icon name="shield" /> Access withdrawn. The next request {withdrawn} makes under this
-          permission is refused.
-        </p>
+      {recap ? (
+        <section className="card recap" aria-labelledby="closing-recap">
+          <h2 id="closing-recap">What the demo did for you</h2>
+          <p>
+            The demo acknowledged your{" "}
+            <Link href="/papers/mortgage/juniper/closing-disclosure?from=sharing">
+              Closing Disclosure
+            </Link>{" "}
+            and signed as Alex.
+          </p>
+          <p>
+            Juniper sold the loan to Castellan. Marigold now collects payments and received contact
+            and insurance details.
+          </p>
+          <p>
+            <strong>Autopay stayed off.</strong> Only you can turn it on.
+          </p>
+        </section>
+      ) : null}
+      {reviewJuniper ? (
+        <a className="button ghost" href="#grant-G4">
+          Review Juniper’s access
+        </a>
+      ) : (
+        <p className="lede">Who can use what in your data vault, and until when.</p>
       )}
+      {review ? (
+        <Review
+          key={review}
+          url={review}
+          done={(who) => {
+            setReview(undefined);
+            if (who) {
+              setWithdrawn(undefined);
+              setRestored(who);
+            }
+          }}
+        />
+      ) : withdrawn ? (
+        <div className="withdrawn" role="status" ref={intoView}>
+          <Icon name="shield" />
+          <div>
+            Access withdrawn. The next request {withdrawn.who} makes under this permission is
+            refused.
+            {withdrawn.url ? (
+              <button
+                type="button"
+                className="button ghost"
+                onClick={() => setReview(withdrawn.url)}
+              >
+                Review sharing again
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : restored ? (
+        <p role="status" className="withdrawn" ref={intoView}>
+          Sharing restored for {restored}. You can revoke access again at any time.
+        </p>
+      ) : null}
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
         <Loading what="your sharing" />
       ) : null}
       {grants.data?.length === 0 ? <Empty>You are not sharing anything yet.</Empty> : null}
+      {servicing ? <Autopay sharing={servicing.record.state === "active"} /> : null}
       {active.length > 0 ? <h2 className="section-title">Sharing now</h2> : null}
       {active.map(card)}
       {ended.length > 0 ? <h2 className="section-title">Ended</h2> : null}

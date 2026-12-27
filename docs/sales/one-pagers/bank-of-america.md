@@ -3,7 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organization in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit; all rates shown in the demo are illustrative figures (decision
 0002, R1/R5).*
 
@@ -17,7 +17,7 @@ gap the pod closes.
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Juniper Home Loans (`apps/lender`, [`/lender/`](https://solid-mortgage.vercel.app/lender/), and its staff desk `apps/lender-desk`, [`/lender-desk/`](https://solid-mortgage.vercel.app/lender-desk/)). Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
+> **Current demo (static rebuild, decision 0017):** this role is played by Juniper Home Loans (`apps/lender`, [`/lender/`](https://solid-mortgage.vercel.app/lender/), and its staff desk `apps/lender-desk`, [`/lender-desk/`](https://solid-mortgage.vercel.app/lender-desk/)). Every organization in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
 Juniper is the originating lender for the whole journey. The borrower proves income of at least
 $7,000 a month and a score of at least 620 without showing either (step 5), then approves one
@@ -55,7 +55,7 @@ on a standards substrate — FIBO + MISMO v3.4 bindings — rather than another 
 - Retention design: granted access replaces unmanaged copies; you still retain what regulation
   requires — the honest claim is scoped, enumerable, revocable *authorizations* (master
   narrative §6).
-- ZK pre-qualification productionisation is gated on external audit of the proving stack
+- Production use of ZK pre-qualification requires an external audit of the proving stack
   (research-grade today, stated on screen).
 
 ## The CDMC hook
@@ -68,8 +68,9 @@ partner phase makes that assessable, not aspirational.
 
 Take the flagship-lender seat in the partner phase (SPEC §12 sequences you immediately after
 the two DEP founders). **Next step:** a demo walkthrough with your digital-mortgage and data
-office leads — steps 5 to 11 and 16, or the five-minute version — then scope a prefill-portability pilot
-on one loan product.
+office leads. Show the lender comparison, application, Loan Estimate and employment recheck, or
+choose **Take the short version** on the welcome page. Then scope a prefill-portability pilot on
+one loan product.
 
 ---
 

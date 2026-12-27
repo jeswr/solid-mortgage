@@ -28,7 +28,7 @@ function File({ file }: { file: OrgFile }) {
           <p>
             We asked your data vault for your address on {file.staleSince} and it refused, so we
             treat this one as out of date. We keep this record, marked out of date, and will not
-            post anything to it.
+            mail anything to it.
           </p>
         </div>
       )}
@@ -107,7 +107,7 @@ export function MovingAddressOnFile() {
   return (
     <div className="mh-held">
       <h1>Address on file</h1>
-      <p>Alex Rivera, customer since 2019.</p>
+      <p>Alex Rivera · Statements and cards</p>
       {outcome.state === "loading" ? <p role="status">Opening the record…</p> : null}
       {outcome.state === "error" ? <p role="alert">{outcome.message}</p> : null}
       {opened?.file !== undefined && opened.refused ? (

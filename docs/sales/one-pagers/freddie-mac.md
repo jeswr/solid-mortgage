@@ -3,14 +3,14 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organization in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit (decision 0002, R1). The demo uses no GSE product identifiers (R3) —
 sanctioned naming is a partner-phase gate.*
 
 ## Where you sit in the ecosystem
 
 Every conforming loan file passes through a GSE automated underwriting system, whose findings
-drive the documentation conditions the rest of the process chases [19][21]. Your programmes
+drive the documentation conditions the rest of the process chases [19][21]. Your programs
 already accept consumer-permissioned digital income and asset data — the Mastercard
 open-banking arm (Finicity) was the first service provider (org-map role 2). And your own 2024
 Cost to Originate Study quantifies both the problem and the payoff: ~$11,600 average cost to
@@ -19,7 +19,7 @@ cycle time [34].
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Castellan Housing Finance (`apps/aus`, [`/aus/`](https://solid-mortgage.vercel.app/aus/)). Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
+> **Current demo (static rebuild, decision 0017):** this role is played by Castellan Housing Finance (`apps/aus`, [`/aus/`](https://solid-mortgage.vercel.app/aus/)). Every organization in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
 Castellan has two roles. As the automated underwriting service it reads income and assets in the
 borrower's vault by reference, checks each signature with its issuer, takes credit from the
@@ -30,14 +30,15 @@ with it (step 22).
 
 ![Castellan Housing Finance, step 10](img/freddie-mac-source-checks.png)
 
-*Castellan Housing Finance, step 10: the underwriting service's source checks, income and assets read in the vault by reference and verified with their issuers.*
+*Step 10 shows Castellan’s two checks in Alex’s vault. Ledgerly Payroll supplies the income
+record and Alder Bank supplies the account summary. Juniper supplies its own credit report.*
 
 ## The proposition
 
 You are one of two Data Excellence Program founders on this map — the deepest EDMA engagement
-of any organisation here (org-map). Your validation programmes already proved the mechanism:
+of any organization here (org-map). Your validation programs already proved the mechanism:
 verified digital data cuts up to 12 days [20] and $165–$388 per loan [34]. The showcase
-generalises that arithmetic beyond GSE intake to every party in the chain, with the borrower
+generalizes that arithmetic beyond GSE intake to every party in the chain, with the borrower
 holding the data — expressed in FIBO, the ontology EDMA/OMG stewards, mapped field-by-field to
 MISMO v3.4 (org-map role 9). The role-map's sponsor pitch applies verbatim: put your name on
 the sector's defining Solid pilot and steer it to your priorities (role-map sheet, R11).
@@ -56,7 +57,7 @@ the sector's defining Solid pilot and steer it to your priorities (role-map shee
 ## The CDMC hook
 
 The partner phase anchors pod custody and data governance to CDMC — the assessment framework
-your data organisation already works within as a DEP founder. "Consumer-permissioned data,
+your data organization already works within as a DEP founder. "Consumer-permissioned data,
 held to CDMC-grade governance" is the sentence for the risk committee (master narrative §3).
 
 ## The ask + next step

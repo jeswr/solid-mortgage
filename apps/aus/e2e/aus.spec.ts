@@ -61,6 +61,8 @@ test("source checks, the purchase, and the same checks refused after the revoke"
       const row = rows.filter({ hasText: path });
       await expect(row).toContainText("valid, key from the issuer's WebID");
       await expect(row).toContainText("not revoked (status list read)");
+      await expect(row).toContainText("Same version");
+      await expect(row).toContainText("in its validity window");
     }
     // The pointers and findings are Castellan's own records.
     const listing = await read(harness, "aus", `${CHECKS}/`);
@@ -91,10 +93,38 @@ test("source checks, the purchase, and the same checks refused after the revoke"
   await test.step("the rest of the journey, through the loan sale", () =>
     beats(harness, ...THROUGH_SALE));
 
+  await test.step("a later pay record does not change the original checks", async () => {
+    await page.setViewportSize({ width: 853, height: 480 });
+    await open(page, CHECKS);
+    const table = page.locator('[data-tour="aus-source-checks"]');
+    const income = table.getByRole("row").filter({ hasText: "Ledgerly Payroll" });
+    await expect(income).toContainText("Different version");
+    await expect(table.getByRole("row").filter({ hasText: "Alder Bank" })).toContainText(
+      "Same version",
+    );
+    await expect(table.getByRole("columnheader", { name: "At submission" })).toBeVisible();
+    const original = await income.getByRole("cell").filter({ hasText: "Checked on" }).innerText();
+    const latest = await income
+      .getByRole("cell")
+      .filter({ hasText: "Different version" })
+      .innerText();
+    const date = /\d{4}-\d\d-\d\d/;
+    expect(original).toMatch(date);
+    expect(latest).toMatch(date);
+    expect(Date.parse(latest.match(date)?.[0] ?? "")).toBeGreaterThan(
+      Date.parse(original.match(date)?.[0] ?? ""),
+    );
+    expect(
+      await table.evaluate((t) => t.scrollWidth <= (t.parentElement?.clientWidth ?? 0) + 1),
+    ).toBe(true);
+  });
+
   await test.step("the purchase confirmation and the closing record Juniper shared", async () => {
     expect((await read(harness, "aus", "deliveries/JHL-1001")).status).toBe(200);
     await open(page, "deliveries/JHL-1001");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("JHL-1001");
+    await expect(page.getByRole("row", { name: /eNote reference/i })).toContainText("MIN ");
+    await expect(page.getByRole("main")).toContainText(/transfer of control.*separate/i);
     await expect(page.getByText(/refused/i)).toHaveCount(0);
     await expectAccessible(page, WCAG_21);
   });
@@ -105,9 +135,11 @@ test("source checks, the purchase, and the same checks refused after the revoke"
     await open(page, CHECKS);
     const rows = page.locator('[data-tour="aus-source-checks"] tbody tr');
     await expect(rows.filter({ hasText: "/credentials/assets" })).toContainText(
-      "REFUSED 403: the vault no longer lets Castellan read this credential at source",
+      "REFUSED 403 · The data vault no longer lets Castellan read this credential at source",
     );
     // With nothing to read there is nothing to alter.
+    await expect(rows.filter({ hasText: "/credentials/assets" })).toContainText("Checked on");
+    await expect(rows.filter({ hasText: /Same version|Different version/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Try an altered record" })).toHaveCount(0);
     await expectAccessible(page, WCAG_21);
   });
@@ -158,4 +190,26 @@ test("free play: the source checks offer to run the earlier steps", async ({ pag
   await expect(page.getByText("NO FINDINGS ON FILE.")).toBeVisible();
   await page.waitForTimeout(1000);
   await expect(page.locator(".catch-up")).toHaveCount(0);
+});
+
+test("phone layout shows the checks and their results without panning", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await beats(harness, ...UP_TO_APPLICATION, "pull-credit-and-run-aus");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, CHECKS);
+  const checks = page.locator(".table-wrap");
+  await expect(checks.locator("tbody tr")).toHaveCount(2);
+  await expect(checks).toContainText("not revoked");
+  expect.soft((await page.locator(".pane").boundingBox())?.y).toBeLessThan(380);
+  expect
+    .soft(await checks.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(1);
+  for (const link of await page.locator(".report-tabs a").all()) {
+    expect.soft((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
+  await expectNoHorizontalScroll(page);
+  await expectAccessible(page, WCAG_21);
 });

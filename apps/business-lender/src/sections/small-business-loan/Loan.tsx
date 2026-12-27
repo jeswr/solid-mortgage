@@ -390,6 +390,10 @@ function DealSheet({ sheet }: { sheet: Assessment }) {
             </dd>
           </dl>
           <p className="muted small">
+            The register signed the ownership record. Northwind's certification of its beneficial
+            owners and our checks of their identities are separate steps outside this demo.
+          </p>
+          <p className="muted small">
             Credit reports and truck valuations are not part of this demo.
           </p>
         </section>
@@ -657,29 +661,22 @@ interface CovenantView {
   notAllowed?: true;
 }
 
-/** Is the visitor on the tour's quarterly step (and not looking around by themselves)? */
-const onQuarterStep = () => new URLSearchParams(window.location.search).get("step") === "quarter";
-
 let arriving: Promise<unknown> | undefined;
 
 /**
- * The tour opens this page a quarter later: the calendar moves on, our 30-day access ends and the
- * bank adds its new months before anyone presses anything. Once per page. False when Northwind has
- * not allowed the quarterly read.
+ * The quarterly page advances the same calendar in and out of the guide. The application
+ * expires independently of the answer to the monitoring request.
  */
 async function arriveAtQuarter(): Promise<boolean> {
   const steps = await journey();
-  if (!(await steps.loanIsOpen(await world()))) return false;
-  arriving ??= (async () => steps.quarterArrives(await world(DAY.quarter)))().catch((error) => {
+  arriving ??= (async () => steps.quarterArrives(await world(DAY.quarter)))().finally(() => {
     arriving = undefined;
-    throw error;
   });
   await arriving;
-  return true;
+  return steps.loanIsOpen(await world());
 }
 
 async function loadCovenants(): Promise<CovenantView> {
-  const allowed = !onQuarterStep() || (await arriveAtQuarter());
   const here = await world();
   const { accessEndedOn, readAssessment, readCovenantTest } = await lender();
   const [origin, test, ended] = await Promise.all([
@@ -687,6 +684,7 @@ async function loadCovenants(): Promise<CovenantView> {
     readCovenantTest(here, 1),
     accessEndedOn(here),
   ]);
+  const allowed = !origin || !!test || (await arriveAtQuarter());
   return {
     ...(origin === undefined ? {} : { origin }),
     ...(test === undefined ? {} : { test }),
@@ -729,16 +727,13 @@ function MonthsTested({ rows }: { rows: readonly MonthlyCashFlowInit[] }) {
   );
 }
 
-/**
- * What the (fictional) loan agreement says when the lender cannot read the record. A late
- * certificate is a default only once the time the agreement allows to put it right has passed.
- */
+/** The alternative in this loan agreement covers the two financial conditions. */
 const CERTIFICATE =
-  "Under the loan agreement, Northwind must now send us a signed compliance certificate each quarter. If one is late and is not put right in the time the agreement allows, that is a default.";
+  "Under this loan agreement, Northwind sends us a signed compliance certificate each quarter instead. It shows cash flow coverage and average balance.";
 
 /** Step 7: `loan/covenants`. */
 export function LoanCovenants() {
-  const { outcome, reload } = usePodState(loadCovenants, [LENDER]);
+  const { outcome, reload } = usePodState(loadCovenants, [LENDER, "northwind"]);
   const run = useAction();
   const again = useAction();
   const [result, setResult] = useState<
@@ -791,11 +786,11 @@ export function LoanCovenants() {
             {...(test === undefined ? { due: "Quarter 1" } : {})}
           />
         )}
-        {test === undefined && !noLoan ? (
+        {view && test === undefined && !noLoan ? (
           <p className="muted small">
             {view?.ended !== undefined || view?.notAllowed === true
               ? "Northwind does not let us read its cash flow each quarter. We test this quarter from its signed certificate, which this demo does not show."
-              : "We read the last three months of the cash flow record, which Alder Bank keeps up to date and signs. We check the signature first. Northwind prepares no certificate."}
+              : "Alder Bank signs the cash flow record. We check its signature and read the last three months. Northwind prepares no certificate for this quarterly check."}
           </p>
         ) : null}
         {result === undefined ? null : <MonthsTested rows={result.months} />}

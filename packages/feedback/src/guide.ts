@@ -43,7 +43,7 @@ export const STAGES = [
   "About you",
   "The demos you saw",
   "Solid's role",
-  "For your organisation",
+  "For your organization",
   "Values",
   "Overall and what next",
   "Read-back and close",
@@ -106,7 +106,7 @@ export const QUESTIONS: readonly Question[] = Object.freeze([
     1,
     "What is your role, and what does your work with data involve day to day?",
   ),
-  choice("context_org", 1, "Which best describes your organisation?", [
+  choice("context_org", 1, "Which best describes your organization?", [
     "Bank or lender",
     "Insurer",
     "Asset manager or market infrastructure",
@@ -177,10 +177,10 @@ export const QUESTIONS: readonly Question[] = Object.freeze([
     3,
     "Tell me about one moment you were confused, unconvinced or surprised. What did you expect, what happened, and what did you think next?",
   ),
-  scale("credibility", 4, "This is credible as something my organisation could run."),
-  text("org_fit", 4, "Which process in your organisation would this fit first, if any?"),
-  text("org_needs", 4, "What would your organisation need to see before trying it?"),
-  text("org_blockers", 4, "What would stop your organisation adopting it?"),
+  scale("credibility", 4, "This is credible as something my organization could run."),
+  text("org_fit", 4, "Which process in your organization would this fit first, if any?"),
+  text("org_needs", 4, "What would your organization need to see before trying it?"),
+  text("org_blockers", 4, "What would stop your organization adopting it?"),
   text(
     "values_control",
     5,
@@ -204,7 +204,7 @@ export const QUESTIONS: readonly Question[] = Object.freeze([
   scale(
     "likelihood",
     6,
-    "How likely are you to explore Solid further with your organisation?",
+    "How likely are you to explore Solid further with your organization?",
     5,
     "Very unlikely",
     "Very likely",

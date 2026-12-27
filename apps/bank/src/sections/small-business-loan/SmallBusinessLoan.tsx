@@ -111,12 +111,11 @@ export function BusinessBanking() {
       <p className="sbl-eyebrow">Business banking · Northwind Logistics LLC</p>
       <h1>Operating account</h1>
       <p className="sbl-lede">
-        Business checking ending <span className="sbl-mono">{ACCOUNT_LAST4}</span>, open since{" "}
-        {ACCOUNT_OPENED}
+        Business checking ending <span className="sbl-mono">{ACCOUNT_LAST4}</span>
       </p>
       <p className="sbl-small" data-testid="bank-separate-story">
-        Demo note: this story is separate from the one about opening a business account. Here,
-        Northwind has banked with Alder since {ACCOUNT_OPENED}.
+        This example starts with fresh records. Northwind has banked with Alder since{" "}
+        {ACCOUNT_OPENED}.
       </p>
       {latest === undefined ? null : (
         <p className="sbl-balance">

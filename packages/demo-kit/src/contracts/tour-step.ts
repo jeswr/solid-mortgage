@@ -36,7 +36,8 @@ export interface TourStep {
   mode: "interactive" | "summary";
   lens: { headline: string; chips: Chip[]; notShared?: string[] };
   realWorld: { stage: string; rule?: string; source?: string /* C-id from design.md */ };
-  clock?: { day: number };               // simulated day this step happens on
+  /** Show the start day until done. A step spanning several days can also give its last day. */
+  clock?: { day: number; endDay?: number };
   expect: Array<Partial<PodEvent> | Partial<AppNote>>; // asserted by e2e
 }
 

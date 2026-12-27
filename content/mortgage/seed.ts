@@ -101,7 +101,7 @@ export const ORGANISATION_DRAWERS: Readonly<
 function organisationName(owner: PodOwner): string {
   if (owner === "alex") return POD_HOLDER.name;
   const slug = ORG_SLUGS.find((candidate) => ORGS[candidate].actsAs === owner);
-  if (slug === undefined) throw new Error(`no organisation acts as ${owner}`);
+  if (slug === undefined) throw new Error(`no organization acts as ${owner}`);
   return ORGS[slug].organisation;
 }
 

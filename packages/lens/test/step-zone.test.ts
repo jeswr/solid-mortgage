@@ -56,6 +56,19 @@ function mount(
 
 type PodLensEntry = Extract<LensEntry, { source: "pod" }>;
 
+it("keeps Next unavailable while a required summary is saving", () => {
+  const { actionLabel: _, ...summary } = STEP;
+  const step = { ...summary, summary: true, mustDo: true };
+  const { lens, root } = mount(step);
+  const forward = () => root.querySelector('[data-lens="next"]');
+  expect(forward()?.textContent).toMatch(/^Next/);
+  expect(forward()?.getAttribute("aria-disabled")).toBe("true");
+  lens.setStep({ ...step, done: true, mustDo: false });
+  lens.flush();
+  expect(forward()?.hasAttribute("aria-disabled")).toBe(false);
+  lens.remove();
+});
+
 const read = (id: number, org: "alex" | "county", path: string): PodLensEntry => ({
   actor: { org, viaAgent: false, webid: webid(org) },
   at: "2026-08-31T09:00:00.000Z",
@@ -70,6 +83,28 @@ const read = (id: number, org: "alex" | "county", path: string): PodLensEntry =>
 });
 
 describe("the step card", () => {
+  it.each(["data-lens", "data-bar"])(
+    "keeps Leave tour in place across a background read (%s)",
+    (attribute) => {
+      wide = attribute === "data-lens";
+      const { lens, root } = mount();
+      try {
+        lens.setAttribute("pausable", "");
+        lens.setStep({ ...STEP, request: "declined" });
+        lens.flush();
+        const leave = () => root.querySelector<HTMLButtonElement>(`[${attribute}="leave"]`);
+        const pressed = leave();
+        expect(pressed).toBeInstanceOf(HTMLButtonElement);
+        lens.push(read(931, "alex", "/profile/card"));
+        lens.flush();
+        expect(leave()).toBe(pressed);
+      } finally {
+        lens.remove();
+        wide = true;
+      }
+    },
+  );
+
   it("shows the rule as practised and links its source", () => {
     const { lens, root } = mount();
     const practice = root.querySelector(".practice");
@@ -92,7 +127,7 @@ describe("the step card", () => {
     lens.pushAll(events as LensEntry[], { replayed: true });
     lens.flush();
     expect(root.querySelector(".chip")?.getAttribute("data-seen")).toBe("true");
-    expect(root.querySelector(".chip")?.textContent).toContain("vault read: Fernhollow");
+    expect(root.querySelector(".chip")?.textContent).toContain("data vault read: Fernhollow");
     lens.remove();
   });
 });

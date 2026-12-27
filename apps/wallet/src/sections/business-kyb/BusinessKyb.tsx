@@ -8,6 +8,7 @@
 import "./business-kyb.css";
 import { DAY, ENTITY, percent } from "@mortgage/content/business-kyb/facts";
 import {
+  KYB_GRANT_CODES,
   KYB_GRANTS,
   type KybGrantCode,
   type KybGrantRecord,
@@ -27,21 +28,12 @@ import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet, type WalletWorld } from "../../runtime.tsx";
 import { currentStepId } from "../../tour-link.ts";
-import { AnswerButtons, Declined } from "./RequestAnswer.tsx";
+import { AnswerButtons, Declined, useRequestAnswers } from "./RequestAnswer.tsx";
+import { single } from "./single.ts";
 
 const journey = () => import("@mortgage/content/business-kyb/journey");
 
 const BACK = { href: "/kyb", label: "Northwind" };
-
-/** One write of a kind at a time from this page (a request or a challenge is made once). */
-const once = new Map<string, Promise<unknown>>();
-function single<T>(key: string, run: () => Promise<T>): Promise<T> {
-  const running = once.get(key) as Promise<T> | undefined;
-  if (running !== undefined) return running;
-  const started = run().finally(() => once.delete(key));
-  once.set(key, started);
-  return started;
-}
 
 /** A run of a wallet action with its outcome shown, never swallowed. */
 function useRun<T>() {
@@ -212,35 +204,44 @@ const skippedProof = () => currentStepId() === "disclosed-grant";
 
 /** Steps 5 and 8: the banks' requests (`kyb/requests`). */
 export function KybRequests() {
-  // Told no on this page: a bank does not ask again by itself.
-  const declined = useRef(new Set<KybGrantCode>());
-  const { data, error } = usePodData((world) =>
-    single("requests", async () =>
-      (await journey()).requestsWaiting(world, {
-        declined: declined.current,
-        skippedProof: skippedProof(),
-      }),
-    ),
+  // A fresh page must remember earlier answers before it asks either bank for a request.
+  const { declined, reopen } = useRequestAnswers(KYB_GRANT_CODES);
+  const { data, error } = usePodData(
+    (world) =>
+      single(
+        "requests",
+        async () =>
+          (await journey()).requestsWaiting(world, {
+            declined,
+            skippedProof: skippedProof(),
+          }),
+        [...declined].join(),
+      ),
+    [...declined],
   );
   const { go, state } = useRun<{ code: KybGrantCode; answer: "approved" | "declined" | "again" }>();
   const done = state.done;
   // The one just answered goes at once, not when the pods have been read again.
-  const pending = data?.pending.filter((code) => done?.answer === "again" || code !== done?.code);
+  const pending = data?.pending.filter(
+    (code) => !declined.has(code) && (done?.answer === "again" || code !== done?.code),
+  );
   const decided = data?.rows.filter((row) => row.record !== undefined) ?? [];
   const answer = (code: KybGrantCode, kind: "approved" | "declined" | "again") =>
     go(async (world) => {
-      if (kind !== "declined") takeBackDeclined([code]);
       if (kind === "declined") {
-        declined.current.add(code);
+        reopen(code, false);
         rememberDeclined(code);
         const { declineKybRequest } = await import("@mortgage/content/business-kyb/grants");
         await declineKybRequest(world, code);
       } else if (kind === "again") {
-        declined.current.delete(code);
+        // This reopens the question. Only a successful approval lifts the catch-up block.
+        reopen(code, true);
       } else {
         const steps = await journey();
         if (code === "K1") await steps.approveOnboarding(world);
         else await steps.approveCredit(world);
+        reopen(code, false);
+        takeBackDeclined([code]);
       }
       return { answer: kind, code };
     });
@@ -252,10 +253,11 @@ export function KybRequests() {
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="Northwind's inbox" /> : null}
-      {pending?.length === 0 ? <Empty>No request is waiting.</Empty> : null}
+      {pending?.length === 0 && !declined.size ? <Empty>No request is waiting.</Empty> : null}
       <ul className="kyb-list">
         {pending?.map((code) => {
           const spec = KYB_GRANTS[code];
+          const previous = decided.find((row) => row.code === code)?.record;
           return (
             <li key={code} className="card" data-testid={`kyb-request-${code.toLowerCase()}`}>
               <div className="card-head">
@@ -294,6 +296,8 @@ export function KybRequests() {
               </dl>
               <AnswerButtons
                 busy={state.running}
+                needsAnswer={previous !== undefined && previous.state !== "active"}
+                step={code === "K1" ? "onboarding-consent" : "disclosed-grant"}
                 onApprove={() => answer(code, "approved")}
                 onDecline={() => answer(code, "declined")}
                 target={`wallet-kyb-approve-${code.toLowerCase()}`}
@@ -303,15 +307,19 @@ export function KybRequests() {
         })}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {done?.answer === "declined" ? (
+      {[...declined].map((code) => (
         <Declined
+          key={code}
           busy={state.running}
-          name={ORGS[KYB_GRANTS[done.code].to].organisation}
-          onAskAgain={() => answer(done.code, "again")}
+          inboxReady={data !== undefined}
+          demo="business-kyb"
+          step={code === "K1" ? "onboarding-consent" : "disclosed-grant"}
+          name={ORGS[KYB_GRANTS[code].to].organisation}
+          onAskAgain={() => answer(code, "again")}
         >
-          {WITHOUT[done.code]}
+          {WITHOUT[code]}
         </Declined>
-      ) : null}
+      ))}
       {done?.answer === "approved" ? (
         <div className="notice success" role="status">
           <strong>{ORGS[KYB_GRANTS[done.code].to].organisation} can now read three records</strong>

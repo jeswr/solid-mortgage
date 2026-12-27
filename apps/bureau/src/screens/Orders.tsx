@@ -6,10 +6,10 @@ import { ErrorNote, Refusal } from "../components.tsx";
 import { checkAuthorisation, loadOrders, type Order } from "../data.ts";
 import { org } from "../org.ts";
 import { usePodData, usePods } from "../pods.tsx";
-import { organisationOf, podAnswer, podPath, stamp } from "../view.ts";
+import { isoDate, organisationOf, podAnswer, podPath, stamp } from "../view.ts";
 
 function delivered(order: Order): string {
-  if (order.report !== undefined) return `Delivered ${stamp(order.report.issued)}`;
+  if (order.report !== undefined) return `Delivered ${isoDate(order.report.issued)}`;
   return order.taken ? "In progress" : "Not started";
 }
 
@@ -51,7 +51,7 @@ export function Orders() {
       <h1>Orders</h1>
       <p>
         Report orders from lenders, read from Quillon's inbox. A report goes from Quillon to the
-        lender. It does not pass through the consumer's vault.
+        lender. It does not pass through the consumer's data vault.
       </p>
       {orders.state === "waiting" ? <p role="status">Loading.</p> : null}
       {orders.state === "failed" ? <ErrorNote error={orders.error} /> : null}
@@ -66,7 +66,7 @@ export function Orders() {
                 <th scope="col">Lender</th>
                 <th scope="col">Loan</th>
                 <th scope="col">Permissible purpose</th>
-                <th scope="col">Authorisation</th>
+                <th scope="col">Authorization</th>
                 <th scope="col">Report</th>
                 <th scope="col">Status</th>
               </tr>

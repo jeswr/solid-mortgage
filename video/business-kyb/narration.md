@@ -61,7 +61,7 @@ Brackenridge gets to read the records as well. Then one of the owners sells his 
 
 [do: step both-banks]
 [do: ring kyb-owners]
-Now look at Brackenridge's file. Dana's gone from twelve per cent to thirty, so the bank has to identify her. Alder Bank has the change too, and neither bank had to ask Northwind for it.
+Now look at Brackenridge's file. Dana's gone from twelve percent to thirty, so the bank has to identify her. Alder Bank has the change too, and neither bank had to ask Northwind for it.
 
 ## Ending the access {#control}
 
@@ -74,6 +74,6 @@ When Northwind drops the credit line, Brackenridge's next read is refused. It ke
 Northwind looks after one set of records. Your team hears about a change of ownership when it happens, and can show an examiner how it knew.
 
 [do: card join]
-If your organisation issues this sort of record, or relies on it, come and join the Community of Practice.
+If your organization issues this sort of record, or relies on it, come and join the Community of Practice.
 
 [pause: 2.5]

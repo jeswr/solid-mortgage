@@ -6,26 +6,29 @@
  */
 import { membersOf } from "@mortgage/content/mortgage/grants";
 import { statusListOf } from "@mortgage/content/mortgage/issuers";
-import { CREDENTIALS } from "@mortgage/content/mortgage/journey";
 import { vcKit } from "@mortgage/content/mortgage/vc";
 import { at, podUrl, readDataset, statusOf, type World } from "@mortgage/content/mortgage/world";
 import { CredentialPointer } from "@mortgage/data-model";
 import { DataFactory } from "n3";
-import { lastSegment } from "./view.ts";
+import { lastSegment, podPath } from "./view.ts";
 
 export const OWNER = "bank" as const;
 
-/** The two places in Alex's pod the bank has written, and the access it holds to each. */
-export const SLOTS = {
-  assets: { grant: "write-only", path: CREDENTIALS.assets.path },
-  identity: { grant: "none", path: CREDENTIALS.identity.path },
-} as const;
+/** Looking at balances doesn't need the mortgage actions or their document paths. */
+const journey = () => import("@mortgage/content/mortgage/journey");
+export async function shareAssets(world: World): Promise<void> {
+  const mortgage = await journey();
+  await mortgage.shareAssets(world);
+}
+
+export const SLOTS = { assets: "write-only", identity: "none" } as const;
 export type SlotName = keyof typeof SLOTS;
 
 export interface Issuance {
   readonly record: string;
   readonly name: string;
   readonly credentialUrl: string;
+  readonly slot: SlotName | undefined;
   readonly credentialType: string;
   readonly sha256: string;
   readonly asOf: Date;
@@ -37,7 +40,9 @@ export interface Issuance {
 export async function loadIssuances(world: World): Promise<Issuance[]> {
   const fetcher = world.fetchAs(OWNER);
   const records = await membersOf(fetcher, podUrl(world, OWNER, "issued/"));
-  const list = records.length === 0 ? undefined : await statusListOf(world, OWNER);
+  if (records.length === 0) return [];
+  const list = await statusListOf(world, OWNER);
+  const { CREDENTIALS } = await journey();
   const pointers = await Promise.all(
     records.map(
       async (record) =>
@@ -59,6 +64,7 @@ export async function loadIssuances(world: World): Promise<Issuance[]> {
     } catch {
       revoked = undefined;
     }
+    const path = podPath(pointer.url).slice(1);
     issuances.push({
       asOf: pointer.asOf,
       credentialType: pointer.credentialType,
@@ -67,6 +73,7 @@ export async function loadIssuances(world: World): Promise<Issuance[]> {
       record: pointer.value,
       revoked,
       sha256: pointer.sha256,
+      slot: (Object.keys(SLOTS) as SlotName[]).find((slot) => CREDENTIALS[slot].path === path),
       statusIndex,
     });
   }
@@ -74,6 +81,7 @@ export async function loadIssuances(world: World): Promise<Issuance[]> {
 }
 
 /** The bank tries to read a slot it wrote. The pod answers; this returns the status. */
-export function tryReadBack(world: World, slot: SlotName): Promise<number> {
-  return statusOf(world.fetchAs(OWNER), podUrl(world, "alex", SLOTS[slot].path));
+export async function tryReadBack(world: World, slot: SlotName): Promise<number> {
+  const { CREDENTIALS } = await journey();
+  return statusOf(world.fetchAs(OWNER), podUrl(world, "alex", CREDENTIALS[slot].path));
 }

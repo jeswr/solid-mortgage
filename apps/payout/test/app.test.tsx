@@ -20,7 +20,7 @@ describe("Swiftline Payouts", () => {
     render(<App hook={at("/")} />);
     expect(screen.getByRole("heading", { level: 1, name: "Payouts" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Swiftline Payouts is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Swiftline Payouts is a fictional organization\./)).toBeTruthy();
   });
 
   it("shows one timeline of four stages and the tour's action target", () => {

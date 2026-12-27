@@ -42,11 +42,10 @@ export interface AddressView {
 export async function openAddress(world: World): Promise<AddressView> {
   await prepareMovingHouse(world);
   const alex = world.fetchAs("alex");
-  const recordUrl = addressUrl(world);
   const productUrl = podUrl(world, "alex", ADDRESS_PRODUCT_PATH);
   return {
     product: new DataProduct(productUrl, await readDataset(alex, productUrl), DataFactory),
-    record: new AddressRecord(recordUrl, await readDataset(alex, recordUrl), DataFactory),
+    record: await currentAddress(world),
   };
 }
 
@@ -57,7 +56,7 @@ export async function readReceipt(world: World): Promise<RecordingReceipt> {
 }
 
 /** The address in Alex's vault, read as Alex. */
-async function currentAddress(world: World): Promise<AddressRecord> {
+export async function currentAddress(world: World): Promise<AddressRecord> {
   const url = addressUrl(world);
   return new AddressRecord(url, await readDataset(world.fetchAs("alex"), url), DataFactory);
 }
@@ -95,11 +94,13 @@ export function saveNewAddress(
 
 /**
  * Step 3. Alex approves the organisations that should know. The data product description is
- * written last, listing the consumers' agreements.
+ * written last, listing the consumers' agreements, once `taken` says that the organisations told
+ * have done what they do at once.
  */
 export async function approveWhoShouldKnow(
   world: World,
   holders: readonly Holder[] = HOLDERS,
+  taken?: () => Promise<unknown>,
 ): Promise<string[]> {
   // Sharing again comes after the withdrawal, and after the last change of the address: ten minutes,
   // so that an organisation refused that change has been refused by then.
@@ -111,6 +112,7 @@ export async function approveWhoShouldKnow(
   const since = withdrawn.map((record) => record.since);
   const now = following(world, "10:20", 10, changed, ...since);
   const { approvals } = await approveHolders(now.world, holders, now.time);
+  await taken?.();
   const after = following(now.world, "10:22", 2, at(now.world, now.time));
   await refreshProduct(after.world, after.time);
   return approvals.map((approval) => approval.code);
@@ -181,5 +183,6 @@ export function revokeBank(world: World): Promise<string[]> {
 /** Step 9. A week later Alex corrects the unit: 14 Larch Lane has none. */
 export async function correctUnit(world: World): Promise<string> {
   const current = await currentAddress(world);
+  if (current.correctOnMovingDay) return addressUrl(world);
   return writeAddress(world, NEW_ADDRESS, current.validFrom, "11:00");
 }

@@ -2,9 +2,12 @@
 /** The figures a lender will add up: each breakdown has to come to the total shown beside it. */
 import { describe, expect, test } from "vitest";
 import {
+  APPRAISAL,
   CLOSING_COSTS,
+  COMPARABLES,
   COPPERFIELD_QUOTE,
   CREDIT,
+  closingCostsOn,
   ESCROW,
   ESCROW_OPENING_DEPOSIT_USD,
   LOAN,
@@ -21,6 +24,27 @@ const payment = (principal: number, ratePercent: number, months: number) => {
 };
 
 describe("the mortgage's figures", () => {
+  test("the appraiser’s three comparable sales bracket the appraised value", () => {
+    expect(COMPARABLES).toHaveLength(3);
+    const prices = COMPARABLES.map((sale) => sale.priceUsd);
+    expect(Math.min(...prices)).toBeLessThan(APPRAISAL.appraisedValueUsd);
+    expect(Math.max(...prices)).toBeGreaterThan(APPRAISAL.appraisedValueUsd);
+  });
+
+  test.each([
+    ["2026-11-25", 6, 363.29],
+    ["2027-01-31", 1, 60.55],
+    ["2028-02-28", 2, 121.1],
+    ["2027-03-01", 31, 1876.99],
+  ] as const)("prepaid interest from %s through month end on actual/365", (date, days, amount) => {
+    const costs = closingCostsOn(date);
+    const interest = costs.find((cost) => cost.name.startsWith("Prepaid interest"));
+    expect(interest?.name).toContain(`${days} day`);
+    expect(interest?.amountUsd).toBe(amount);
+    expect(Math.round(total(costs) * 100)).toBe(100 * LOAN.closingCostsUsd);
+    expect(closingCostsOn(new Date(`${date}T00:00:00Z`))).toEqual(costs);
+  });
+
   test("closing costs and cash to close add up", () => {
     expect(total(CLOSING_COSTS)).toBe(LOAN.closingCostsUsd);
     expect(LOAN.downPaymentUsd + LOAN.closingCostsUsd - LOAN.earnestMoneyDepositUsd).toBe(

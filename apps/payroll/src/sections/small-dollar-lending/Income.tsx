@@ -58,8 +58,14 @@ export function LendingIncome() {
     <div className="sd-section">
       <h1>Income statement</h1>
       <p className="sd-lede">
-        {PERSON.name}, {EMPLOYMENT.jobTitle.toLowerCase()} at {EMPLOYMENT.employerName} since
-        February 2023. This is what a lender will read if you share it.
+        {PERSON.name}, {EMPLOYMENT.jobTitle.toLowerCase()} at {EMPLOYMENT.employerName} since{" "}
+        <time dateTime={EMPLOYMENT.startDate}>
+          {new Date(EMPLOYMENT.startDate).toLocaleDateString("en-US", {
+            dateStyle: "long",
+            timeZone: "UTC",
+          })}
+        </time>
+        . This is what a lender will read if you share it.
       </p>
       <dl className="sd-stats">
         <div>

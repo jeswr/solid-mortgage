@@ -18,6 +18,8 @@ export function matchesPartial(value: unknown, pattern: unknown, key?: string): 
   if (pattern === undefined) return true;
   if (pattern === null || typeof pattern !== "object") {
     if (key === "path" && typeof value === "string" && typeof pattern === "string") {
+      // Every container ends in a slash. Only the pod itself is its root.
+      if (pattern === "/") return value === "/" || /^\/pods\/[^/]+\/$/.test(value);
       return value === pattern || value.endsWith(pattern.startsWith("/") ? pattern : `/${pattern}`);
     }
     return Object.is(value, pattern);
@@ -54,7 +56,7 @@ export function matchesExpectation(
 
 /** Does an entry complete the step? Pod events match `done.event`, app notes `done.note`. */
 export function completesStep(step: TourStep, entry: LensEntry): boolean {
-  if (step.done.event && entry.source === "pod") return matchesPartial(entry, step.done.event);
+  if (step.done.event && entry.source === "pod") return matchesExpectation(entry, step.done.event);
   if (step.done.note && entry.source === "app") return matchesPartial(entry, step.done.note);
   return false;
 }

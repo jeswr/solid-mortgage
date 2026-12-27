@@ -13,7 +13,7 @@ import { DEMOS } from "../demos.ts";
 import { startTourFresh, tourUrl } from "../demos-links.ts";
 import type { GrantOnRecord } from "../guided-tour.ts";
 import { LenderQuestions } from "../mortgage/LenderQuestions.tsx";
-import { applyMeta, LINKS } from "../site.ts";
+import { applyMeta, LINKS, MEETING_HINT } from "../site.ts";
 
 const STATE_WORDS: Readonly<Record<GrantOnRecord["state"], string>> = {
   active: "Active",
@@ -21,7 +21,7 @@ const STATE_WORDS: Readonly<Record<GrantOnRecord["state"], string>> = {
   revoked: "Withdrawn",
 };
 
-const AND = new Intl.ListFormat("en-GB");
+const AND = new Intl.ListFormat("en-US");
 
 export function Ledger() {
   useEffect(() => applyMeta("Access log"), []);
@@ -35,14 +35,28 @@ export function Ledger() {
     let live = true;
     let stop: (() => void) | undefined;
     const pods = import("../guided-tour.ts");
+    const refreshPermissions = () => {
+      if (!live) return;
+      pods
+        .then((loaded) => loaded.readGrantsOnRecord())
+        .then((records) => live && setGrants(records))
+        .catch((error: unknown) =>
+          console.error("welcome: the grants on record did not load", error),
+        );
+    };
+    refreshPermissions();
     pods
-      .then((loaded) => loaded.readGrantsOnRecord())
-      .then((records) => live && setGrants(records))
-      .catch((error: unknown) =>
-        console.error("welcome: the grants on record did not load", error),
-      );
-    pods
-      .then((loaded) => loaded.mountJourneyLedger(mount, (has) => live && setHasEntries(has)))
+      .then((loaded) =>
+        loaded.mountJourneyLedger(
+          mount,
+          (has) => {
+            if (!live) return;
+            setHasEntries(has);
+            if (!has) setGrants([]);
+          },
+          refreshPermissions,
+        ),
+      )
       .then((unmount) => {
         if (live) stop = unmount;
         else unmount();
@@ -67,11 +81,12 @@ export function Ledger() {
           <h1>Access log</h1>
           <p className="page__lead">
             {!closed
-              ? "The mortgage demo ends here"
-              : "Alex has the house, and a record of who read what"}
-            : every organisation, every record, every grant, and what each one never saw. Most of
-            the other demos end with a summary of their own.
+              ? "The mortgage demo ends here."
+              : "Alex has the house and a record of who read what."}{" "}
+            The examiner view shows logged events. A reviewer still needs to check the contents,
+            timing and delivery of each notice.
           </p>
+          <a href="#lender-questions">Questions a lender asks</a>
         </header>
 
         {/* The journey ledger renders into the inner element; the tour's last step points here. */}
@@ -106,16 +121,23 @@ export function Ledger() {
               </strong>
             </p>
             <p>
-              Read from the agreements in Alex's policies drawer and the latest consent record for
-              each, not from the log.
+              The table shows the main recipient of each permission and the date of its latest
+              consent record. The wallet records expiry when it applies the change.
             </p>
+            {grants.some(({ code }) => code === "G4") && (
+              <p>
+                Juniper’s permission also names Castellan for income and assets and Quillon for the
+                credit authorization. Quillon already has a separate permission for the credit
+                summary. That adds one more organization to the count.
+              </p>
+            )}
             <table>
               <thead>
                 <tr>
                   <th scope="col">Given to</th>
                   <th scope="col">For</th>
                   <th scope="col">State</th>
-                  <th scope="col">Since</th>
+                  <th scope="col">Last recorded</th>
                 </tr>
               </thead>
               <tbody>
@@ -144,6 +166,7 @@ export function Ledger() {
                 <a
                   href={tourUrl(flagship.tour)}
                   onClick={startTourFresh}
+                  onAuxClick={startTourFresh}
                   className="button button--primary"
                 >
                   Start the mortgage demo again
@@ -156,7 +179,12 @@ export function Ledger() {
               </a>
             </li>
             <li>
-              <a href={LINKS.meeting} className="button button--secondary" rel="noopener">
+              <a
+                href={LINKS.meeting}
+                aria-describedby="meeting-date"
+                className="button button--secondary"
+                rel="noopener"
+              >
                 Register for the weekly meeting <ExternalIcon />
               </a>
             </li>
@@ -166,6 +194,7 @@ export function Ledger() {
               </a>
             </li>
           </ul>
+          <p id="meeting-date">{MEETING_HINT}</p>
         </section>
       </div>
     </div>

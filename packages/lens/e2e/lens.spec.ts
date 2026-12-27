@@ -108,7 +108,7 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
   await expect(svg).toHaveAttribute("data-last", "org-to-org");
   await expect(svg.locator('.arc[data-kind="org-to-org"]')).toHaveCount(1);
   await expect(page.locator("solid-lens .map-caption")).toHaveText(
-    "between organisations, not through the vault",
+    "between organizations, not through the data vault",
   );
   await shot(page, info, "organisation to organisation");
 
@@ -117,7 +117,7 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
   await through(page, 14);
   await expect(svg).toHaveAttribute("data-last", "proof");
   await expect(page.locator("solid-lens .map-caption")).toHaveText(
-    "answer only: the vault was not opened",
+    "Only the answer was shared. The data vault stayed closed.",
   );
   await shot(page, info, "proof");
 
@@ -132,7 +132,7 @@ test("every map state of §c.3 renders from the recorded log", async ({ page }, 
 
   await through(page, 18);
   await expect(svg.locator('.edge[data-org="insurer"]')).toHaveAttribute("data-state", "expired");
-  await expect(thisStep(page)).toContainText("expiry applied automatically by Waymark");
+  await expect(thisStep(page)).toContainText("Waymark ended access automatically");
   await shot(page, info, "grant expired");
 
   await step(page, "hut", 5, { chips: [{ kind: "no Solid in this step" }] });
@@ -248,6 +248,48 @@ test.describe("accessibility", () => {
     await axe(page);
   });
 
+  test("narrowing a wide app leaves the form usable above a folded guide", async ({ page }) => {
+    await open(page, "?replay=1");
+    const lens = page.locator("solid-lens");
+    await expect(lens).toHaveAttribute("layout", "dock");
+    await expect(lens).not.toHaveAttribute("collapsed", "");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(lens).toHaveAttribute("layout", "sheet");
+    await expect(lens).toHaveAttribute("collapsed", "", { timeout: 2000 });
+    await lens.locator(".bar button[aria-expanded=false]").click();
+    await expect(lens).not.toHaveAttribute("collapsed", "");
+  });
+
+  test("a resize keeps Next in reach and remembers the visitor's choice of dock", async ({
+    page,
+  }) => {
+    await open(page, "?replay=1");
+    await step(page, "permit", 3, { done: true });
+    const lens = page.locator("solid-lens");
+    const next = lens.locator('[data-lens="next"]');
+    await expect(next).toBeVisible();
+    const narrow = async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(lens).toHaveAttribute("layout", "sheet");
+      const advance = lens.locator('[data-bar="next"]');
+      await expect(advance).toBeVisible({ timeout: 2000 });
+      await expect(advance).toHaveText("Next ›");
+    };
+    const wide = async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await expect(lens).toHaveAttribute("layout", "dock");
+    };
+    await narrow();
+    await wide();
+    await expect(next).toBeVisible({ timeout: 2000 });
+    await lens.locator(".bar .icon-btn[aria-controls]").click();
+    await expect(lens).toHaveAttribute("collapsed", "");
+    await narrow();
+    await wide();
+    await expect(lens).toHaveAttribute("collapsed", "");
+    await expect(lens.locator(".rail")).toBeVisible();
+  });
+
   test("axe passes as a bottom sheet at 390 px, peeking and open", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, "?replay=1");
@@ -257,6 +299,10 @@ test.describe("accessibility", () => {
     await expect(lens).toHaveAttribute("collapsed", "");
     // Room for the step's whole title and its buttons.
     expect((await lens.boundingBox())?.height).toBe(184);
+    // Short copy must not leave a transparent strip of the app below the sheet.
+    expect(
+      await lens.locator("aside.lens").evaluate((el) => el.getBoundingClientRect().bottom),
+    ).toBe(844);
     await expect(page.locator("solid-lens .peek-title")).toContainText("Step 7 of 7");
     await axe(page);
     await page.locator("solid-lens .bar button[aria-expanded=false]").click();

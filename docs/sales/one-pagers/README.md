@@ -1,9 +1,9 @@
-# Per-organisation one-pagers
+# Per-organization one-pagers
 
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-Sales PLAN item 3 (`docs/sales/PLAN.md`): one page per target organisation for EDMA's
+Sales PLAN item 3 (`docs/sales/PLAN.md`): one page per target organization for EDMA's
 engagement team — the org's ecosystem role, its seat in the demo, the tailored proposition,
 what building it for real entails, the CDMC hook, and the ask. Voice and claims baseline:
 `../master-narrative.md` + `../benefits-one-sheet.md`; per-org grounding:
@@ -13,11 +13,11 @@ what building it for real entails, the CDMC hook, and the ask. Voice and claims 
 
 Seats are named by the app that plays the role in the current demo (static rebuild, decision
 0017): one site at <https://solid-mortgage.vercel.app/>, each app under `/<slug>/`, every
-organisation fictional (`content/orgs.ts`). Each pager's seat section describes
+organization fictional (`content/orgs.ts`). Each pager's seat section describes
 the 24-step guided path as of 23 Dec 2026 and cites its step numbers; check them against
 `content/mortgage/tour.ts` before a pager is used.
 
-| # | Organisation | One-pager | Seat (app) | EDMA status | Gate / note |
+| # | Organization | One-pager | Seat (app) | EDMA status | Gate / note |
 |---|---|---|---|---|---|
 | 1 | Freddie Mac | [freddie-mac.md](freddie-mac.md) | AUS (`apps/aus`, Castellan) | Member; **DEP Founder** | Outreach co-lead |
 | 2 | Fifth Third Bank | [fifth-third.md](fifth-third.md) | Competing pre-qual lender (`apps/lender-b`, Copperfield) | Member; **DEP Founder** | Outreach co-lead |
@@ -41,11 +41,11 @@ table, and the partner phase joins the eMortgage/RON workgroups, which are open 
 
 ## Rules that apply to every pager
 
-- **Concept-demo status** stated once per pager. The demo's organisations are fictional; a
-  pager may say which fictional organisation plays the reader's role, never that the demo is
+- **Concept-demo status** stated once per pager. The demo's organizations are fictional; a
+  pager may say which fictional organization plays the reader's role, never that the demo is
   "by" or "modelled on" the reader. No logos or trade dress; nothing that reads as an offer or
   solicitation of credit (decisions 0002 + R1–R8 addendum, 0017).
-- **No GSE product marks** — GSE programmes are described, never named by product identifier
+- **No GSE product marks** — GSE programs are described, never named by product identifier
   (R3).
 - **Every claim traceable**: bracketed numbers = `docs/research/mortgage-process.md` source
   list; org-map = `docs/research/org-map.md`; role-map sheet = the internal EDMA member/role

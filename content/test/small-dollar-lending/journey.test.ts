@@ -43,6 +43,7 @@ import {
   withdrawFinchly,
 } from "../../small-dollar-lending/journey.js";
 import { lendingTotals } from "../../small-dollar-lending/ledger.js";
+import { isPrepared, prepareSmallDollarLending } from "../../small-dollar-lending/prepare.js";
 import { STEPS } from "../../small-dollar-lending/steps.js";
 import { TOUR } from "../../small-dollar-lending/tour.js";
 import { playStep } from "../../steps.js";
@@ -85,6 +86,20 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(() => h?.stop());
+
+test("the payout page and catch-up can prepare Maya's records at the same time", async () => {
+  const cold = await createHarness();
+  try {
+    const started = await Promise.all([
+      prepareSmallDollarLending(cold.world()),
+      STEPS.prepare(cold.world()),
+    ]);
+    expect(started.filter(Boolean)).toHaveLength(1);
+    expect(await isPrepared(cold.world())).toBe(true);
+  } finally {
+    cold.stop();
+  }
+}, 60_000);
 
 describe("small-dollar lending, step by step", () => {
   test("1. Maya's pod exists once prepared, and holds no credential", async () => {

@@ -4,6 +4,7 @@
  * state allows, the pipeline milestones and the employment freshness rule. No pod access here;
  * the screens pass in what they read.
  */
+import { decisionHold, type OrderState, orderHold } from "@mortgage/content/mortgage/processing";
 import { businessDaysBetween, type IsoDate } from "@mortgage/demo-kit/calendar";
 import type { Persona } from "@mortgage/demo-kit/registry";
 
@@ -62,10 +63,14 @@ export type ReadState = "ok" | "missing" | "refused" | "error";
 /** What the loan file holds, from Juniper's own pod and what partners shared with it. */
 export interface FileState {
   application: ReadState;
-  creditOrder: "none" | "processing" | "delivered";
-  appraisalOrder: "none" | "processing" | "delivered";
-  titleOrder: "none" | "processing" | "delivered";
+  creditOrder: OrderState;
+  appraisalOrder: OrderState;
+  titleOrder: OrderState;
   findings: ReadState;
+  intentRecorded: boolean;
+  insuranceChecked: boolean;
+  purchase: ReadState;
+  transferNotice: ReadState;
   decision: ReadState;
   closingRecord: ReadState;
   /** The county's public record of the mortgage. */
@@ -79,6 +84,10 @@ export const EMPTY_FILE: FileState = {
   creditOrder: "none",
   decision: "missing",
   findings: "missing",
+  intentRecorded: false,
+  insuranceChecked: false,
+  purchase: "missing",
+  transferNotice: "missing",
   mortgageRecorded: "missing",
   titleOrder: "none",
 };
@@ -98,27 +107,31 @@ const early = (reason: string): Gate => ({ allowed: false, early: true, reason }
 export function canPullCredit(file: FileState): Gate {
   if (file.application !== "ok")
     return early("Waiting for the application (submitted in the portal).");
-  if (file.creditOrder === "delivered") return no("Credit pulled and underwriting run.");
+  if (file.findings === "ok") return no("Credit pulled and underwriting run.");
   return ok();
 }
 
-export function canOrderServices(file: FileState): Gate {
-  if (file.creditOrder !== "delivered") return early("Pull credit and run underwriting first.");
-  if (file.appraisalOrder !== "none") return no("Services ordered.");
+export function canOrderServices(file: FileState, approvalsPending = false): Gate {
+  const hold = orderHold(file);
+  if (hold) return early(hold);
+  if (!approvalsPending && file.appraisalOrder !== "none" && file.titleOrder !== "none")
+    return no("Services ordered.");
   return ok();
 }
 
 export function canRefreshAndClear(file: FileState): Gate {
   if (file.appraisalOrder === "none") return early("Order services first.");
   if (file.decision === "ok") return no("Cleared to close.");
-  return ok();
+  const hold = decisionHold(file);
+  return hold ? early(hold) : ok();
 }
 
-export function canDeliverLoan(file: FileState): Gate {
+export function canDeliverLoan(file: FileState, transferPending = false): Gate {
   if (file.decision !== "ok") return early("The loan is not cleared to close yet.");
   if (file.mortgageRecorded !== "ok")
     return early("Waiting for the county to record the mortgage.");
-  if (file.closingRecord === "ok") return no("Loan delivered to Castellan.");
+  if (file.purchase === "ok" && file.transferNotice === "ok" && !transferPending)
+    return no("Loan delivered to Castellan.");
   return ok();
 }
 
@@ -133,11 +146,11 @@ export type Stage = "done" | "current" | "todo";
 export function milestones(file: FileState): { label: string; stage: Stage }[] {
   const reached = [
     { done: file.application === "ok", label: "Application" },
-    { done: file.creditOrder === "delivered", label: "Credit and AUS" },
+    { done: file.findings === "ok", label: "Credit and AUS" },
     { done: file.appraisalOrder !== "none", label: "Processing" },
     { done: file.decision === "ok", label: "Clear to close" },
     { done: file.mortgageRecorded === "ok", label: "Closed and recorded" },
-    { done: file.closingRecord === "ok", label: "Sold" },
+    { done: file.purchase === "ok", label: "Sold" },
   ];
   const current = reached.findIndex((entry) => !entry.done);
   return reached.map((entry, index) => ({

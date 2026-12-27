@@ -20,6 +20,7 @@ import {
   type LensView,
   type SolidLens,
 } from "@mortgage/lens";
+import { waitForTarget } from "./cursor.js";
 import { parseTourParams, TourEngine, type TourOptions, type TourParams } from "./engine.js";
 import { focusKeeper, focusLost } from "./focus.js";
 import { type TargetHint, targetHint } from "./hint.js";
@@ -27,7 +28,14 @@ import { demoHolder } from "./holder.js";
 import { namedByStep, namesChipKind, refusedIn } from "./match.js";
 import { validateTour } from "./schema.js";
 import { idbStore, type TourState, type TourStore } from "./store.js";
-import { arriveByTour, arrivedByTour, demoUnderWay, leaveDemo, rememberDemo } from "./visit.js";
+import {
+  arriveByTour,
+  arrivedByTour,
+  continuingDemo,
+  demoUnderWay,
+  leaveDemo,
+  rememberDemo,
+} from "./visit.js";
 
 /** What mount needs from the pod runtime (design.md §d.2 contract names). */
 export interface DemoRuntime {
@@ -54,6 +62,12 @@ export interface MountOptions {
     sources?: Iterable<string>;
     /** The short version: which steps it keeps, and how to run the ones it leaves out. */
     short?: readonly string[];
+    waitFor?: TourOptions["waitFor"];
+    /** Check a previously saved result when revisiting a page that only writes once. */
+    alreadySaved?: (step: TourStep) => Promise<boolean>;
+    requests?: TourOptions["requests"];
+    progress?: TourOptions["progress"];
+    pausable?: boolean;
     runStep?: (step: TourStep) => (() => Promise<void>) | undefined;
     /** On a step whose earlier ones have not happened, offer to run them with `runStep`. */
     offerEarlier?: TourOptions["offerEarlier"];
@@ -81,6 +95,8 @@ export { demoHolder };
 export interface MountedDemo {
   lens: SolidLens;
   tour: TourEngine | undefined;
+  /** End on an answer without marking a declined action done. Resume only on a new answer. */
+  endOnDecision(stepId: string, end: LensEnd): (() => Promise<void>) | undefined;
   unmount(): void;
 }
 
@@ -147,6 +163,33 @@ function writeSeen(seen: Seen | null): void {
   }
 }
 
+const TOUR_CHANNEL = "solid-lens-tour";
+
+/**
+ * An open page can prepare its own starting records as soon as the pods reset. Retire pages of
+ * other demos before resetting, even if the starting page hasn't mounted its Lens yet.
+ */
+export function stopOtherDemos(demo: string): void {
+  if (typeof BroadcastChannel !== "function") return;
+  const channel = new BroadcastChannel(TOUR_CHANNEL);
+  channel.postMessage({ starting: demo });
+  channel.close();
+}
+
+// Pod log numbers start again at one after a reset, including a fresh start from the site.
+const resets = new EventTarget();
+
+function forgetRun(): void {
+  writeSeen(null);
+  forgetDeclined();
+}
+
+/** Call after clearing the shared progress, before leaving the old page. */
+export function resetTourSession(): void {
+  forgetRun();
+  resets.dispatchEvent(new Event("reset"));
+}
+
 /** The ending of a tour whose steps were not all done: it may not say what they would have shown. */
 export function endingFor(end: LensEnd, allDone: boolean): LensEnd {
   if (allDone) return end;
@@ -170,11 +213,18 @@ function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): 
   const index = tour.path.indexOf(step);
   const { earlier, runningStep } = tour;
   const ranEarlier = tour.ranEarlierAt(step.id);
+  const request = tour.request;
+  const done = tour.isDone(step.id);
+  const day = (done ? step.clock?.endDay : undefined) ?? step.clock?.day;
   return {
     id: step.id,
     chapter: step.chapter,
     title: step.title,
-    body: step.body,
+    body:
+      request === "declined"
+        ? "You declined this request. Only you can approve a new one."
+        : step.body,
+    ...(request ? { request } : {}),
     index: index + 1,
     total: tour.path.length,
     ...(runningStep ? { running: runningStep.title } : {}),
@@ -187,13 +237,13 @@ function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): 
     ...(tour.couldNotRun(step.id) ? { couldNotRun: true } : {}),
     ...(tour.isActing ? { acting: true } : {}),
     ...(tour.stuck ? { stuck: tour.stuck } : {}),
-    done: tour.isDone(step.id),
+    done,
     settling: tour.isSettling(step.id),
     awaiting: tour.awaiting,
     summary: step.mode === "summary",
     realWorld: { stage, ...(rule ? { rule } : {}), ...(source ? { source } : {}) },
-    ...(step.action ? { actionLabel: step.action.label } : {}),
-    ...(step.clock ? { day: step.clock.day } : {}),
+    ...(step.action && request !== "declined" ? { actionLabel: step.action.label } : {}),
+    ...(day === undefined ? {} : { day }),
     headline: step.lens.headline,
     chips: step.lens.chips,
     expects: (entry) => namedByStep(step, entry),
@@ -210,6 +260,17 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   const url = new URL(opts.href ?? window.location.href);
   const params: TourParams = parseTourParams(url.search);
   const windowMode = url.searchParams.get("solidLens") === "window";
+  // A bookmark inside an app is not an invitation to start a tour on another page.
+  // Keep an existing tour alive across handoffs that do not carry its query parameters.
+  const inside =
+    !windowMode &&
+    opts.app !== "welcome" &&
+    !opts.folded &&
+    !params.demo &&
+    !params.present &&
+    !params.act &&
+    !isFrontPage(url, opts.app);
+  if (inside && opts.tour && !continuingDemo(opts.tour.demo)) params.free = true;
 
   if (!doc.getElementById(HOST_STYLE_ID)) {
     const style = doc.createElement("style");
@@ -219,9 +280,10 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   }
 
   const lens = doc.createElement("solid-lens");
+  if (opts.tour?.pausable) lens.setAttribute("pausable", "");
   if (windowMode) lens.setAttribute("layout", "window");
   else lens.setAttribute("popout", "");
-  if (opts.folded && !windowMode) lens.setAttribute("collapsed", "");
+  if ((opts.folded && !windowMode) || (inside && params.free)) lens.setAttribute("collapsed", "");
   let bottomInset = 0;
   let hint: TargetHint | undefined;
   const onInset = (ev: Event) => {
@@ -234,11 +296,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   lens.addEventListener("lens-inset", onInset);
   (opts.container ?? doc.body).append(lens);
 
-  let calendar = opts.calendar;
-  if (!calendar) {
-    const c = createDemoCalendar();
-    calendar = { label: (d) => c.label(d), dayOf: (d) => c.dayOf(d) };
-  }
+  const calendar = opts.calendar ?? createDemoCalendar();
   lens.configure({
     ...opts.lens,
     registry: opts.registry,
@@ -270,6 +328,9 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         app: opts.app,
         store: opts.store ?? idbStore(),
         ...(opts.tour.short ? { short: opts.tour.short } : {}),
+        ...(opts.tour.progress ? { progress: opts.tour.progress } : {}),
+        ...(opts.tour.waitFor ? { waitFor: opts.tour.waitFor } : {}),
+        ...(opts.tour.requests ? { requests: opts.tour.requests } : {}),
         ...(opts.tour.runStep ? { runStep: opts.tour.runStep } : {}),
         ...(opts.tour.offerEarlier ? { offerEarlier: opts.tour.offerEarlier } : {}),
         navigate: (to: string) => {
@@ -285,6 +346,11 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       },
       params,
     );
+    // A paused tour has a Resume link in the header, hidden in a folded desktop dock.
+    // On the phone that same header stays visible above the collapsed sheet.
+    if (inside && params.free && opts.tour.pausable && tour.paused && lens.layout === "dock") {
+      lens.collapsed = false;
+    }
     lens.setSteps(
       steps.map((s) => ({
         id: s.id,
@@ -304,6 +370,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     lens.addEventListener("lens-toggle", () => hint?.refresh());
     hint.inset(bottomInset);
   }
+  const arrivalStep = tour?.current;
   const show = () => {
     // Back in the tour (Restart, or a step opened from the page): the ending goes.
     if (tour && tour.mode !== "free") lens.setEnd(null);
@@ -312,15 +379,25 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       lens.setStep(null);
       return;
     }
-    lens.setMode(windowMode && tour.mode === "guided" ? "guided" : tour.mode);
     const step = tour.current;
+    if (opts.tour?.pausable) lens.setResume(tour.paused && step ? tour.stepUrl(step) : null);
+    // Next saves the destination before it loads. Never show its controls on the
+    // outgoing page. A receiving page can offer Next once its handoff completes.
+    const away =
+      !windowMode &&
+      step &&
+      !tour.onStepPage(step) &&
+      (step !== arrivalStep || (inside && !tour.isDone(step.id)));
+    lens.setMode(away ? "free" : tour.mode);
     lens.setStep(
-      tour.mode === "free" || !step ? null : toLensStep(tour, step, opts.tour?.sourceLinks),
+      away || tour.mode === "free" || !step ? null : toLensStep(tour, step, opts.tour?.sourceLinks),
     );
     hint?.show(
-      tour.mode !== "free" &&
+      !away &&
+        tour.mode !== "free" &&
         step &&
         !tour.isDone(step.id) &&
+        !tour.request &&
         !tour.runningStep &&
         tour.earlier.length === 0
         ? step.action?.target
@@ -352,13 +429,37 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
 
   // A second window (the popped-out Lens) follows the tour through a broadcast channel.
   const channel =
-    typeof BroadcastChannel === "function" ? new BroadcastChannel("solid-lens-tour") : undefined;
-  tour?.addEventListener("change", () =>
-    channel?.postMessage({ demo: tour?.demo, state: tour?.snapshot() }),
-  );
-  channel?.addEventListener("message", (ev: MessageEvent<{ demo?: string; state?: TourState }>) => {
+    typeof BroadcastChannel === "function" ? new BroadcastChannel(TOUR_CHANNEL) : undefined;
+  let receiving = false;
+  tour?.addEventListener("change", () => {
+    if (!receiving && !windowMode)
+      channel?.postMessage({ demo: tour?.demo, state: tour?.snapshot() });
+  });
+  const notifyReset = () => channel?.postMessage({ reset: true });
+  resets.addEventListener("reset", notifyReset);
+  type Update = { starting?: string; reset?: boolean; demo?: string; state?: TourState };
+  channel?.addEventListener("message", (ev: MessageEvent<Update>) => {
+    if (ev.data?.starting && opts.app !== "welcome" && ev.data.starting !== opts.tour?.demo) {
+      unmount();
+      if (opts.tour) leaveDemo(opts.tour.demo);
+      writeSeen(null);
+      window.location.replace(appUrl("welcome", "", { restarted: 1 }));
+      return;
+    }
+    if (ev.data?.reset) {
+      // The initiator cleared shared answers. A late message must not erase a new decision.
+      writeSeen(null);
+      unmount();
+      window.location.reload();
+      return;
+    }
     if (!tour || ev.data?.demo !== tour.demo || !ev.data.state) return;
-    tour.adopt(ev.data.state);
+    receiving = true;
+    try {
+      tour.adopt(ev.data.state, { progressOnly: !windowMode });
+    } finally {
+      receiving = false;
+    }
   });
 
   // Entries: replayed ones (already shown on an earlier page) rebuild state silently.
@@ -392,6 +493,27 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     if (tour?.current && tour.mode !== "free" && tour.current.id !== from) lens.focusStep();
   };
   const offs = [
+    on("lens-review", async () => {
+      const step = tour?.current;
+      if (!tour?.request || !step?.action) return;
+      if (!tour.onStepPage(step)) return tour.goto(step.id);
+      if (lens.layout === "sheet") lens.collapsed = true;
+      // The request may still be arriving. Never press its answer button.
+      const button = await waitForTarget(step.action.target, { doc }).catch(() => undefined);
+      if (tour.current !== step) return;
+      const card = button?.closest<HTMLElement>("[data-tour-request]");
+      const review = card ?? button;
+      const rect = card?.getBoundingClientRect();
+      const inView = rect && rect.top >= 0 && rect.bottom <= window.innerHeight - bottomInset;
+      review?.scrollIntoView({ block: !card ? "center" : inView ? "nearest" : "start" });
+      review?.focus({ preventScroll: true });
+    }),
+    on("lens-leave", async () => {
+      if (!opts.tour?.pausable || !tour) return;
+      await tour.pause();
+      if (lens.layout === "sheet") lens.collapsed = true;
+      lens.focusResume();
+    }),
     on("lens-act", () => tour?.doIt()),
     on("lens-earlier", () => tour?.runEarlier()),
     on("lens-next", () => move(() => tour?.next())),
@@ -399,10 +521,10 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     on("lens-restart", async () => {
       // Before the pods are cleared: a step still being run would write into the fresh ones.
       await tour?.stopRun();
+      if (tour) stopOtherDemos(tour.demo);
       await opts.runtime.resetDemo?.();
-      writeSeen(null);
-      forgetDeclined();
       await tour?.restart();
+      resetTourSession();
     }),
     on("lens-popout", () => {
       const u = new URL(window.location.href);
@@ -430,6 +552,33 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   };
   window.__demo = api;
 
+  // A visit outside the guide can have saved this record already. Subscribe to new writes
+  // first, so a save that finishes during the check cannot be missed.
+  if (
+    tour &&
+    !windowMode &&
+    tour.mode !== "free" &&
+    arrivalStep &&
+    opts.tour?.waitFor?.includes(arrivalStep.id) &&
+    opts.tour.alreadySaved &&
+    tour.onStepPage(arrivalStep) &&
+    !tour.isDone(arrivalStep.id)
+  ) {
+    const guide = tour;
+    void opts.tour
+      .alreadySaved(arrivalStep)
+      .then((saved) => {
+        if (
+          saved &&
+          window.__demo === api &&
+          guide.current === arrivalStep &&
+          guide.mode !== "free"
+        )
+          return guide.markDone(arrivalStep.id);
+      })
+      .catch((err) => console.warn("[tour] could not check the saved record:", err));
+  }
+
   // Resume "Do it for me" after arriving from another page.
   if (tour && params.act) {
     const clean = new URL(window.location.href);
@@ -438,19 +587,31 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     void tour.act().catch((err) => console.warn("[tour] could not act:", err));
   }
 
+  function unmount() {
+    stop();
+    for (const off of offs) off();
+    lens.removeEventListener("lens-inset", onInset);
+    tour?.dispose();
+    hint?.remove();
+    keepFocus?.();
+    resets.removeEventListener("reset", notifyReset);
+    channel?.close();
+    lens.remove();
+    if (window.__demo === api) delete window.__demo;
+  }
+
   return {
     lens,
     tour,
-    unmount() {
-      stop();
-      for (const off of offs) off();
-      lens.removeEventListener("lens-inset", onInset);
-      tour?.dispose();
-      hint?.remove();
-      keepFocus?.();
-      channel?.close();
-      lens.remove();
-      if (window.__demo === api) delete window.__demo;
+    endOnDecision(stepId, end) {
+      const guide = tour;
+      if (guide?.mode !== "guided" || guide.current?.id !== stepId) return;
+      lens.setEnd(end);
+      void guide.setMode("free").then(() => lens.focusEnd());
+      return async () => {
+        if (guide.current?.id === stepId && guide.mode === "free") await guide.setMode("guided");
+      };
     },
+    unmount,
   };
 }

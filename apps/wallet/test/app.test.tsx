@@ -1,5 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
-import { cleanup, render, screen } from "@testing-library/react";
+import { forgetDeclined, rememberDeclined } from "@mortgage/demo-kit/declined";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
 import { App } from "../src/App.tsx";
@@ -16,7 +17,7 @@ describe("Cairn shell", () => {
   it("renders the trust banner and the fictional-organisation line", () => {
     render(<App hook={at("/")} started={never} />);
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Cairn is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Cairn is a fictional organization\./)).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Your data vault" })).toBeTruthy();
   });
 
@@ -38,6 +39,36 @@ describe("Cairn shell", () => {
     render(<App hook={at("/no-such-page")} started={never} />);
     expect(screen.getByRole("heading", { name: "Nothing here" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
+  });
+});
+
+describe("Northwind's decisions while the inbox loads", () => {
+  afterEach(forgetDeclined);
+
+  it.each([
+    ["/kyb/requests", "K1"],
+    ["/loan/requests", "S3"],
+  ])("updates an open %s when another page answers %s", (path, code) => {
+    render(<App hook={at(path)} started={never} holder="northwind" demoHolder="northwind" />);
+    expect(screen.queryByTestId("wallet-declined")).toBeNull();
+    act(() => rememberDeclined(code));
+    expect(screen.getByTestId("wallet-declined").textContent).toContain("Declined");
+    act(forgetDeclined);
+    expect(screen.queryByTestId("wallet-declined")).toBeNull();
+  });
+
+  it.each([
+    ["/kyb/requests", "K1"],
+    ["/kyb/requests", "K2"],
+    ["/loan/requests", "S2"],
+    ["/loan/requests", "S3"],
+  ])("keeps %s refusal %s visible without asking again", (path, code) => {
+    rememberDeclined(code);
+    render(<App hook={at(path)} started={never} holder="northwind" demoHolder="northwind" />);
+    expect(screen.getByText(/Reading Northwind's inbox/)).toBeTruthy();
+    expect(screen.getByTestId("wallet-declined").textContent).toContain("Declined");
+    const again = screen.getByRole<HTMLButtonElement>("button", { name: "Let it ask again" });
+    expect(again.disabled).toBe(true);
   });
 });
 

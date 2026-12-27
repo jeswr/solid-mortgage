@@ -67,13 +67,26 @@ test("Alex ends the insurer's access early: the claim stops, says so, and carrie
   await gotoStep(page, "repairer-consent", "/wallet/claim/requests");
   await page.getByRole("button", { name: "Decline" }).click();
   await expect(page.getByTestId("mc-declined")).toContainText("Not shared.");
-  await expect(page.getByTestId("mc-request-c2")).toContainText("Declined");
+  const choice = page.locator("solid-lens");
+  await expect(choice).toHaveAttribute("ended", "");
+  await expect(choice).toContainText("Alex declined the repair shop");
+  await expect(choice.getByRole("button", { name: "Do it for me" })).toHaveCount(0);
+  await page.reload();
+  await expect(choice).toHaveAttribute("ended", "");
+  const shop = page.getByTestId("mc-request-c2");
+  await expect(shop).toContainText("Declined");
+  await expect(shop).not.toContainText(/Can read|Can add/);
+  await expect(shop).toContainText("Asked to read");
+  await expect(shop).toContainText("Asked to add");
+  await expect(page.getByTestId("mc-request-c1")).toContainText("Can read");
   await expect(page.getByTestId("mc-request-c1")).toContainText(
     "New documents, such as its damage report and settlement letter",
   );
   await expectAccessible(page, OUTSIDE_LENS);
   expect((await readAs(page, "repairer", `${CLAIM}/damage-report`)).status).toBe(403);
   await act(page, "repairer-consent");
+  await expect(choice).not.toHaveAttribute("ended", "");
+  await expect(shop).toContainText("Can read");
   await gotoStep(page, "job-card", "/repairer/jobs/CLM-1");
   await act(page, "job-card");
 
@@ -126,4 +139,33 @@ test("Alex ends the insurer's access early: the claim stops, says so, and carrie
   await expect(page.getByTestId("mc-case")).toContainText("Payment approved, recovery open", {
     timeout: 60_000,
   });
+});
+
+test("declining while the guide is moving to Approve cancels the click", async ({ page }) => {
+  await page.goto("/wallet/claim/requests?tour=motor-claim&step=repairer-consent");
+  const lens = page.locator("solid-lens");
+  await lens.getByRole("button", { name: "Do them for me" }).click();
+  const decline = page.getByRole("button", { name: "Decline" });
+  await expect(decline).toBeVisible({ timeout: 90_000 });
+  expect((await readAs(page, "repairer", `${CLAIM}/damage-report`)).status).toBe(403);
+
+  await lens.getByRole("button", { name: "Do it for me" }).click();
+  // Hold the cursor mid-flight until the wallet and guide have accepted the answer.
+  const flight = await page.waitForFunction(() => {
+    const dot = document.querySelector("[data-tour-cursor]")?.shadowRoot?.querySelector(".c");
+    const move = dot?.getAnimations().find((a) => !(a instanceof CSSTransition));
+    if (move) move.pause();
+    return move;
+  });
+  await decline.click();
+  await expect(lens).toHaveAttribute("ended", "");
+  await flight.evaluate(async (move) => {
+    if (!move) throw new Error("The guide did not move to Approve");
+    move.finish();
+    await move.finished;
+  });
+  await expect(page.getByTestId("mc-declined")).toBeVisible();
+  await expect(page.getByTestId("mc-request-c2").getByRole("button")).toBeEnabled();
+  expect((await readAs(page, "alex", "alex/policies/c2")).status).toBe(404);
+  expect((await readAs(page, "repairer", `${CLAIM}/damage-report`)).status).toBe(403);
 });

@@ -85,7 +85,9 @@ server, not this code, allows or refuses each request. `note()` is the Lens "app
     then `completeApplicationAccess(world)` (Alex's credit-report authorisation);
   - step 21: `requestServicerAccess(world)` (Juniper's boarding message to Marigold, then
     Marigold posts the G8 request, returns its URL), then `completeServicerConnection(world)`
-    (payment mandate, Marigold's three reads, its transfer notice and escrow statement).
+    (Marigold reads contact details and proof of insurance, then delivers a transfer notice
+    and escrow statement). Only the wallet's separate opt-in calls `turnOnAutopay(world)`.
+    `cancelAutopay(world)` removes that instruction even after the grant is withdrawn.
 
   A completion half throws unless the grant is active, and is safe to call again while it is.
   `approveApplicationAccess` and `connectServicer` are the one-call compositions the journey
@@ -119,6 +121,13 @@ Day 1 is always a Monday (`createDemoCalendar`). `DAY` in `facts.ts`:
 `content/test/mortgage/tour.test.ts` checks the TRID and employment clocks for every Monday over
 three years, because public holidays move against day 1. `demoDayOne()` also skips a start that would
 put one of these days on a federal holiday.
+
+## Bank participation
+
+Alder Bank voluntarily offers signed account summaries. Alex asks for one and approves delivery.
+The example assumes a commercial arrangement. It makes no general claim about a US bank’s obligations.
+The [Section 1033 status and sources](../../docs/glossary.md#22-parties-and-roles) distinguish the
+2024 text, the October 2025 injunction and the unpublished rewrite as of December 22, 2026.
 
 ## Pod layout
 

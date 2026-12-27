@@ -23,7 +23,7 @@ import {
 } from "@mortgage/content/moving-house/mount";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
-import { createCatchUp, createPodHooks } from "@mortgage/demo-kit/react";
+import { createCatchUp, createPodHooks, createUsePodLog } from "@mortgage/demo-kit/react";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import {
   actingAs,
@@ -46,6 +46,10 @@ const STEP_RUNTIME = { actingAs, note, podFetch, ready, setDay };
 export const APP = "county" as const;
 export const ACTS_AS: PodOwner = "county";
 
+export const usePodLog = createUsePodLog({ onEvent, onReset });
+const runStep = stepRunner({ actsAs: ACTS_AS, note, podFetch, ready, setDay });
+export const resumeRecording = runStep({ id: "county-record" });
+
 export { beatsBefore, SKIPPED_IN_CATCH_UP, stepsBefore } from "@mortgage/content/mortgage/catch-up";
 export type { CatchUpState, Outcome } from "@mortgage/demo-kit/react";
 export { podFetch, podUrl };
@@ -67,9 +71,7 @@ export function startDemo(): Promise<string> {
       lens: movingHouse ? movingHouseLens() : mortgageLens(),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-      tour: movingHouse
-        ? movingHouseTour(STEP_RUNTIME)
-        : mortgageTour(stepRunner({ actsAs: "county", note, podFetch, ready, setDay })),
+      tour: movingHouse ? movingHouseTour(STEP_RUNTIME) : mortgageTour(runStep),
     });
     return info.dayOne;
   })();

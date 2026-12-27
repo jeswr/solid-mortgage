@@ -12,7 +12,7 @@ function channel(value: number): number {
 /** Relative luminance of a `#rrggbb` colour. */
 export function luminance(hex: string): number {
   const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
-  if (match === null) throw new Error(`not a #rrggbb colour: ${hex}`);
+  if (match === null) throw new Error(`not a #rrggbb color: ${hex}`);
   const [r, g, b] = [match[1], match[2], match[3]].map((part) =>
     channel(parseInt(part ?? "0", 16)),
   );

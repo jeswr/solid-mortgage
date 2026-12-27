@@ -119,6 +119,16 @@ test("a declined request shares nothing, and withdrawing with the loan open says
     "Nothing was shared with Brackenridge Bank",
     { timeout: 60_000 },
   );
+  // The application still lets the lender read cash flow even when monitoring is declined.
+  expect((await readAs(page, "business-lender", "northwind/finance/cash-flow")).status).toBe(200);
+  await expect(page.getByTestId("wallet-declined")).toContainText(
+    "Nothing was shared with Brackenridge Bank through this request.",
+  );
+  await expect(page.getByTestId("wallet-declined")).toContainText(
+    "The 30-day application permission is unchanged.",
+  );
+  await expect(page.locator("solid-lens")).toHaveAttribute("ended", "");
+  await expect(page.locator("solid-lens")).toContainText("30-day application permission");
   expect((await readAs(page, "northwind", "northwind/policies/s3")).status).toBe(404);
   await checkPage(page);
   await page.getByRole("button", { name: "Let it ask again" }).click();
@@ -143,6 +153,8 @@ test("a declined request shares nothing, and withdrawing with the loan open says
   await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText(
     `to ${dateOfDay(DAY.apply + 30)}`,
   );
+  await expect(page.getByTestId("wallet-loan-withdrawn")).toContainText("this loan agreement");
+  await expect(page.getByTestId("wallet-loan-withdrawn")).not.toContainText("default");
   await checkPage(page);
 
   // The lender used to say Northwind "has not let us read its cash flow each quarter".
@@ -150,5 +162,7 @@ test("a declined request shares nothing, and withdrawing with the loan open says
   const ended = page.getByTestId("lender-monitoring-ended");
   await expect(ended).toContainText("Northwind withdrew our access on Jan", { timeout: 60_000 });
   await expect(ended).toContainText("signed compliance certificate each quarter");
+  await expect(ended).toContainText("cash flow");
+  await expect(ended).not.toContainText("default");
   await checkPage(page);
 });

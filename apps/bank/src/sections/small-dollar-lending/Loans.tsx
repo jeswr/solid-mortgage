@@ -54,11 +54,11 @@ export function LendingLoans() {
         this loan then uses one thing: your credit score, from Quillon.
       </p>
       {outcome.state === "loading" ? (
-        <p role="status">Asking Quillon for your score, as you authorised…</p>
+        <p role="status">Asking Quillon for your score, as you authorized…</p>
       ) : null}
       {outcome.state === "refused" ? (
         <p role="alert" className="sd-alert">
-          <strong>No credit check yet.</strong> Maya has not authorised one for Alder Bank, so
+          <strong>No credit check yet.</strong> Maya has not authorized one for Alder Bank, so
           Quillon cannot answer. She does that when she answers our question about her income.
         </p>
       ) : null}

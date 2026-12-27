@@ -42,8 +42,8 @@ describe("trust wiring", () => {
     expect(banner.textContent).toContain("Concept demo.");
     expect(banner.textContent).toContain("EDMA Solid Community of Practice");
     expect(banner.textContent).toContain("All data is simulated.");
-    expect(screen.getByText(/is a fictional organisation\./).textContent).toContain(
-      "Example Home Loans is a fictional organisation.",
+    expect(screen.getByText(/is a fictional organization\./).textContent).toContain(
+      "Example Home Loans is a fictional organization.",
     );
     expect(screen.getByText("Signed in as Pat Example, processor (simulated)")).toBeTruthy();
     const about = banner.querySelector("a");

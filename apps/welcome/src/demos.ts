@@ -63,6 +63,8 @@ export type DemoScale = "single" | "journey";
 /** A short note on a demo's watch page, below the video. */
 export interface DemoFraming {
   label: string;
+  /** Repeat a correction beside the relevant words in the transcript. */
+  chapter?: string;
   /** Show the label on the demo's card too: a visitor should know it before choosing the demo. */
   onCard?: true;
   text: string;
@@ -117,7 +119,7 @@ export const DEMOS: readonly Demo[] = [
     title: "Buying a home",
     videoTitle: "A mortgage where nobody asks twice",
     today:
-      "The lender, the investor and the servicer each collect and check the same records, and the insurer and the title agent ask the borrower for details again.",
+      "Lenders often have to collect statements, check income again before closing and pass records to other companies. Borrowers may be asked for the same details twice.",
     here: "Each one asks the borrower's data vault for the part it needs. Nobody uploads a document, and the borrower can end a lender's access.",
     youAre: "the borrower, the loan officer, the processor, the appraiser and the title agent",
     steps: 24,
@@ -140,6 +142,11 @@ export const DEMOS: readonly Demo[] = [
     ],
     durationSeconds: 265,
     status: "live",
+    framing: {
+      chapter: "after",
+      label: "Correction at 3:16",
+      text: "Marigold reads Alex’s contact details and proof of insurance. In step 21 there’s no payment instruction to read. Autopay stays off unless Alex turns it on separately.",
+    },
     media: mediaFor("mortgage"),
     // Step 1 of content/mortgage/tour.ts: the Start button on this page (`tour-start`).
     tour: { demo: "mortgage", app: "welcome", path: "", step: "welcome" },
@@ -193,7 +200,7 @@ export const DEMOS: readonly Demo[] = [
           "Then come a few weeks of ordinary work: the appraisal, the title search, the insurance.",
           "Each company reads the one or two records its job needs. None of the three ever sees what Alex earns.",
           "Now it's a week before closing, and Juniper has to make sure Alex still has the job. This is where that call normally happens.",
-          "Instead, Juniper sends one request. Ledgerly signs a new record from today's payroll, and the old one is cancelled. No phone call. The underwriter clears the loan.",
+          "Instead, Juniper sends one request. Ledgerly signs a new record from today's payroll, and the old one is canceled. No phone call. The underwriter clears the loan.",
         ],
       },
       {
@@ -215,7 +222,7 @@ export const DEMOS: readonly Demo[] = [
         title: "What changed",
         transcript: [
           "The vault kept a log of the whole mortgage: who read what, and when.",
-          "Nine organisations were given access. Alex uploaded no documents.",
+          "Nine organizations were given access. Alex uploaded no documents.",
           "Remember that call, a week before closing? Here, it was one request. The lender and the investor worked from the same signed facts. And Alex decided who could look, and when to stop.",
           "The companies here are invented, but the signatures and the refusal are real, and it all runs in your browser. Try it yourself, and come and help shape it at the EDMA Solid Community of Practice.",
         ],
@@ -227,8 +234,8 @@ export const DEMOS: readonly Demo[] = [
     title: "Moving house",
     videoTitle: "Moving house: tell everyone once",
     today:
-      "A move means a change-of-address form for every organisation, and each keeps its own copy.",
-    here: "One address, changed once. Six organisations read it, five pick up a later correction, and the one that lost access is refused.",
+      "A move means a change-of-address form for every organization, and each keeps its own copy.",
+    here: "One address, changed once. Six organizations read it, five pick up a later correction, and the one that lost access is refused.",
     youAre: "the homeowner, with visits to the state, the county and the insurer",
     steps: 10,
     sectors: ["Government"],
@@ -252,7 +259,7 @@ export const DEMOS: readonly Demo[] = [
         id: "intro",
         title: "One address",
         transcript: [
-          "Alex moved house yesterday. Six organisations still have the old address.",
+          "Alex moved house yesterday. Six organizations still have the old address.",
           "Each one has its own form to key in, and mail keeps going to the old place.",
           "Alex keeps the address in a data vault: a private store online that opens only to those Alex says yes to. It's built on Solid, an open web standard. This time, all six will read it from there.",
         ],
@@ -264,7 +271,7 @@ export const DEMOS: readonly Demo[] = [
           "So Alex types in the new address, and makes a slip. Apartment three was the old place.",
           "It saves anyway, because the street matches the deed.",
           "Now Alex picks who should know.",
-          "Each organisation may read that one record until Alex says stop. The bank, payroll and mortgage company do it straight away.",
+          "Each organization may read that one record until Alex says stop. The bank, payroll and mortgage company do it straight away.",
         ],
       },
       {
@@ -272,7 +279,7 @@ export const DEMOS: readonly Demo[] = [
         title: "Everyone reads the same record",
         transcript: [
           "The state checks the address against the deed, and queries the apartment number.",
-          "It still signs a new driver's licence, and withdraws the old one.",
+          "It still signs a new driver's license, and withdraws the old one.",
           "The county's records show a single house, so the tax bill leaves the apartment off.",
           "At the car insurer the zip code hasn't changed, so neither has the price.",
         ],
@@ -284,13 +291,13 @@ export const DEMOS: readonly Demo[] = [
           "Alex is closing the old bank account.",
           "So the bank loses its access, and the other five keep theirs.",
           "A week later, Alex gets round to that apartment number.",
-          "It's fixed once, with nobody to call. Five organisations read the correction and update their files.",
+          "It's fixed once, with nobody to call. Five organizations read the correction and update their files.",
           "The bank asks as well, and the vault turns it down. Its file is still wrong, but at least it's marked out of date.",
         ],
       },
       {
         id: "ledger",
-        title: "One record, six organisations",
+        title: "One record, six organizations",
         transcript: [
           "That's eleven reads of the address and one refusal, all counted from the log.",
           "If you run one of those teams, the change reached you with nothing to key in. And if your access ends, you know not to trust your copy. Alex typed one address and fixed one mistake.",
@@ -311,11 +318,11 @@ export const DEMOS: readonly Demo[] = [
     steps: 10,
     sectors: ["Healthcare"],
     scale: "single",
-    parties: ["Patient", "Hospital", "Pharmacy", "Family doctor", "Family carer"],
+    parties: ["Patient", "Hospital", "Pharmacy", "Family doctor", "Family caregiver"],
     framing: {
-      label: "An idealised future flow",
+      label: "An idealized future flow",
       onCard: true,
-      text: "No single organisation could run this today: it needs hospitals, pharmacies and practices to agree to read and write one record the patient holds, and the rules to allow it. It shows where Solid could lead, not a near-term project. The list itself is made of HL7 FHIR release 5 records (MedicationStatement, AllergyIntolerance and MedicationDispense). US hospital systems mostly exchange release 4, so a real one would need a mapping.",
+      text: "No single organization could run this today: it needs hospitals, pharmacies and practices to agree to read and write one record the patient holds, and the rules to allow it. It shows where Solid could lead, not a near-term project. The list itself is made of HL7 FHIR release 5 records (MedicationStatement, AllergyIntolerance and MedicationDispense). US hospital systems mostly exchange release 4, so a real one would need a mapping.",
     },
     durationSeconds: 117,
     status: "live",
@@ -412,9 +419,9 @@ export const DEMOS: readonly Demo[] = [
         id: "insurer",
         title: "The insurer",
         transcript: [
-          "The insurer asks to see that file, the driver's licence and the policy. Alex says yes, and the claim's open.",
+          "The insurer asks to see that file, the driver's license and the policy. Alex says yes, and the claim's open.",
           "Nadia picks it up the next morning.",
-          "She can tell the licence is genuine without calling anyone, because the state signed it. The car's covered, so her damage report goes into Alex's file.",
+          "She can tell the license is genuine without calling anyone, because the state signed it. The car's covered, so her damage report goes into Alex's file.",
         ],
       },
       {
@@ -423,7 +430,7 @@ export const DEMOS: readonly Demo[] = [
         transcript: [
           "She's referred the car to Anvil, a body shop. Alex lets Anvil see the damage report and the photos until the job's done.",
           "That's enough for Sam to price the repair, and the estimate goes into the same file.",
-          "Anvil hasn't seen Alex's licence, or the other driver's phone number. It doesn't need them to fix a bumper.",
+          "Anvil hasn't seen Alex's license, or the other driver's phone number. It doesn't need them to fix a bumper.",
         ],
       },
       {
@@ -458,7 +465,7 @@ export const DEMOS: readonly Demo[] = [
     title: "Business KYB with an LEI",
     videoTitle: "Know your business, once",
     today:
-      "Each bank collects the same formation papers, ownership form and owner IDs, and an ownership change often surfaces only at the next review.",
+      "A company can face the same questions at two banks. A change of ownership may go unnoticed until the next review.",
     here: "The business register signs the facts once. Two banks check them in the company's data vault, both see the change, and each keeps the file it must.",
     youAre:
       "the company's signatory, the register's analyst, one bank's analyst and another's credit officer",
@@ -468,7 +475,7 @@ export const DEMOS: readonly Demo[] = [
     parties: ["Business", "Business register (LEI issuer)", "Banks"],
     framing: {
       label: "Background",
-      text: "Know your business (KYB) is the check a bank runs before it serves a company: who the company is, who may act for it, and who owns 25% or more. Here the register signs those facts once, into the company's own data vault (a Solid pod acting as a vault). Each bank reads them there, checks the signatures, does its own due diligence, and keeps the signed records it relied on, as it must. The vault belongs to the company. Its signatory, Jordan Blake, manages it through a data vault provider, as a finance team would manage a bank account.",
+      text: "Know your business (KYB) includes checking who controls a company and who owns at least 25%. Jordan Blake manages Northwind's data vault, a Solid pod. In this demo a fictional register signs the ownership record. Both banks can see a change. Northwind still has to certify the details and the banks still have to verify the people's identities.",
     },
     durationSeconds: 121,
     status: "live",
@@ -514,7 +521,7 @@ export const DEMOS: readonly Demo[] = [
         title: "An owner sells up",
         transcript: [
           "Brackenridge gets to read the records as well. Then one of the owners sells his share to Dana, and the register signs a new record.",
-          "Now look at Brackenridge's file. Dana's gone from twelve per cent to thirty, so the bank has to identify her. Alder Bank has the change too, and neither bank had to ask Northwind for it.",
+          "Now look at Brackenridge's file. Dana's gone from twelve percent to thirty, so the bank has to identify her. Alder Bank has the change too, and neither bank had to ask Northwind for it.",
         ],
       },
       {
@@ -523,7 +530,7 @@ export const DEMOS: readonly Demo[] = [
         transcript: [
           "When Northwind drops the credit line, Brackenridge's next read is refused. It keeps the records it relied on, and sees nothing new.",
           "Northwind looks after one set of records. Your team hears about a change of ownership when it happens, and can show an examiner how it knew.",
-          "If your organisation issues this sort of record, or relies on it, come and join the Community of Practice.",
+          "If your organization issues this sort of record, or relies on it, come and join the Community of Practice.",
         ],
       },
     ],
@@ -606,7 +613,7 @@ export const DEMOS: readonly Demo[] = [
     title: "Small business loan",
     videoTitle: "A business loan from live data",
     today:
-      "The lender asks for a year of bank statements, then a compliance certificate from the borrower every quarter.",
+      "A lender may ask for a year of statements. Some loan agreements also call for a signed report each quarter.",
     here: "The bank keeps the company's cash flow up to date in its data vault. The lender decides from it, then checks it each quarter until the loan is repaid.",
     youAre: "the company's signatory and the lender's credit officer",
     steps: 9,
@@ -615,7 +622,7 @@ export const DEMOS: readonly Demo[] = [
     parties: ["Business", "Bank", "Tax authority", "Business lender"],
     framing: {
       label: "Background",
-      text: "Northwind Logistics also appears in the business KYB demo, but this one starts from its own fresh records: the business register's signed identity and ownership records are already in the company's data vault (a Solid pod acting as a vault). The vault belongs to the company, not to an employee: its signatory manages it through a data vault provider, and could hand that role to a finance team, an accountant or the company's own server. Its bank keeps twelve months of cash flow up to date there. A lender may read it for 30 days to decide on a loan, then each quarter until the loan is repaid.",
+      text: "Northwind Logistics starts with fresh identity and ownership records in its own data vault, a Solid pod. Jordan Blake lets the lender read four records for 30 days to decide on a loan. A separate permission lets the lender check cash flow each quarter. The certificate mentioned in the video reports the loan's financial conditions. The demo leaves out Northwind's separate certification of its beneficial owners.",
     },
     durationSeconds: 109,
     status: "live",
@@ -747,8 +754,8 @@ export const SINGLE_ORDER = [
   "medication-handover",
 ] as const;
 export const JOURNEY_ORDER = [
-  "small-dollar-lending",
   "business-kyb",
+  "small-dollar-lending",
   "small-business-loan",
 ] as const;
 

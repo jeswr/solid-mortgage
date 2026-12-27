@@ -20,6 +20,11 @@ a {
   color: var(--qc-blue-deep);
 }
 
+[data-tour-request] {
+  scroll-margin-block-start: 0.5rem;
+}
+
+[data-tour-request]:focus,
 :focus-visible {
   outline: 2px solid var(--qc-blue-deep);
   outline-offset: 2px;
@@ -223,5 +228,58 @@ table.orders {
 
   dl.form dd {
     margin-bottom: 0.5rem;
+  }
+}
+
+button[data-tour="bureau-send"],
+button.decline {
+  min-height: 44px;
+}
+button.decline {
+  margin: 0.4rem 0 0.4rem 0.55rem;
+  background: #fff;
+  color: var(--qc-blue-deep);
+}
+
+@media (max-width: 560px) {
+  button[data-tour="bureau-send"],
+  button.decline {
+    width: 100%;
+    margin-inline: 0;
+  }
+
+  .issuances thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+
+  .issuances tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+    border: 1px solid var(--qc-rule);
+    margin-bottom: 0.7rem;
+  }
+
+  .issuances tbody th {
+    font-weight: 700;
+    background: var(--qc-ground);
+    border: 0;
+  }
+
+  .issuances td {
+    display: grid;
+    grid-template-columns: 5.25rem minmax(0, 1fr);
+    gap: 0.4rem;
+    border: 0;
+    border-top: 1px solid var(--qc-rule);
+  }
+
+  .issuances td::before {
+    content: attr(data-label) / "";
+    font: 700 0.9rem var(--qc-serif);
   }
 }

@@ -35,7 +35,7 @@ export function estimateLines(): { name: string; amountUsd: number }[] {
   );
   const labour = (label: string, kind: HourKind, rate: number) => ({
     amountUsd: round(hours(kind) * rate),
-    name: `Labour: ${label}, ${hours(kind).toFixed(1)} h at ${usd(rate)} (${operations
+    name: `Labor: ${label}, ${hours(kind).toFixed(1)} h at ${usd(rate)} (${operations
       .flatMap((row) => (row[kind] === undefined ? [] : [`${row.short} ${row[kind].toFixed(1)}`]))
       .join(", ")})`,
   });
@@ -63,7 +63,7 @@ export interface EstimateGroup {
   readonly subtotalUsd: number;
 }
 
-const GROUPS = ["Parts", "Labour", "Paint", "Tax"];
+const GROUPS = ["Parts", "Labor", "Paint", "Tax"];
 
 /** An estimate's (or invoice's) lines under their headings, with a subtotal each. */
 export function groupLines(
@@ -71,7 +71,9 @@ export function groupLines(
 ): EstimateGroup[] {
   const byGroup = new Map<string, { name: string; amountUsd: number }[]>();
   for (const item of items) {
-    const [head, ...rest] = item.name.split(": ");
+    const [heading, ...rest] = item.name.split(": ");
+    // Estimates saved before the spelling change keep their original line names.
+    const head = heading === "Labour" ? "Labor" : heading;
     const known = rest.length > 0 && GROUPS.includes(head as string);
     const group = known ? (head as string) : "Other";
     const lines = byGroup.get(group) ?? [];
@@ -124,7 +126,7 @@ export function checkEstimate(
       ok: lines.reduce((sum, line) => sum + cents(line.amountUsd), 0) === cents(estimate.totalUsd),
     },
     {
-      label: "Hours times rate is right on every labour and paint line",
+      label: "Hours times rate is right on every labor and paint line",
       ok: timed.length > 0 && timed.every((line) => cents(line.hours * line.rate) === line.amount),
     },
     {

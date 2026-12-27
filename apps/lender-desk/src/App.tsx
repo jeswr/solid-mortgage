@@ -7,7 +7,7 @@ import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ComponentType, useEffect, useMemo, useState } from "react";
-import { type BaseLocationHook, Link, Route, Router, Switch, useParams } from "wouter";
+import { type BaseLocationHook, Link, Route, Router, Switch, useLocation, useParams } from "wouter";
 import { DeskContext, personaOf, useDesk } from "./desk.tsx";
 import { LoanFileProvider, useLoanFile } from "./file.tsx";
 import { org } from "./org.ts";
@@ -62,7 +62,7 @@ function Pipeline() {
       <header className="work-head">
         <h1>Pipeline</h1>
         <span className="dim">
-          1 loan · {file.loading ? "reading…" : "read from Juniper's vault"}
+          1 loan · {file.loading ? "reading…" : "read from Juniper's data vault"}
         </span>
       </header>
       <TableScroll label="Pipeline">
@@ -82,31 +82,31 @@ function Pipeline() {
           </thead>
           <tbody>
             <tr>
-              <td>
+              <td data-label="Loan">
                 <Link href={`/loans/${LOAN_NUMBER}/summary`} className="loan-link">
                   <Mono>{LOAN_NUMBER}</Mono>
                 </Link>
               </td>
-              <td>Alex Rivera</td>
-              <td>
+              <td data-label="Borrower">Alex Rivera</td>
+              <td data-label="Property">
                 {application?.state === "ok"
                   ? application.value.subjectProperty.address.streetAddress
                   : "—"}
               </td>
-              <td className="num">
+              <td data-label="Amount" className="num">
                 <Mono>
                   {application?.state === "ok"
                     ? usd(application.value.requestedAmount.amountValue)
                     : "—"}
                 </Mono>
               </td>
-              <td>
+              <td data-label="Stage">
                 <Chip tone="info">{pipelineStatus(file.state)}</Chip>
               </td>
-              <td>
+              <td data-label="Progress">
                 <Mono>{done}/6</Mono>
               </td>
-              <td>{stateChip(application)}</td>
+              <td data-label="Application">{stateChip(application)}</td>
             </tr>
           </tbody>
         </table>
@@ -120,6 +120,7 @@ function Pipeline() {
 }
 
 function LoanFile() {
+  const [, navigate] = useLocation();
   const params = useParams<{ loan: string; tab?: string }>();
   const tab = tabById(params.tab ?? "summary");
   const desk = useDesk();
@@ -139,6 +140,18 @@ function LoanFile() {
           {tab.label}, handled by the {tab.role === "post-closing" ? "post-closing team" : tab.role}
         </span>
       </header>
+      <select
+        className="file-picker"
+        aria-label="Loan file"
+        value={tab.id}
+        onChange={(event) => navigate(`/loans/${LOAN_NUMBER}/${event.target.value}`)}
+      >
+        {TABS.map((entry) => (
+          <option key={entry.id} value={entry.id}>
+            {entry.label}
+          </option>
+        ))}
+      </select>
       <nav aria-label="Loan file" className="tabs">
         {TABS.map((entry) => (
           <Link
@@ -203,8 +216,8 @@ function Sidebar({ role, onRole }: { role: Role; onRole(role: Role): void }) {
           ))}
         </select>
         <p className="side-note">
-          Acting as <strong>{persona.name}</strong>. Sign-in is simulated; every request is made as
-          Juniper Home Loans and the vault checks it.
+          Acting as <strong>{persona.name}</strong>. Sign-in is simulated. The data vault checks
+          each request from Juniper Home Loans.
         </p>
       </div>
       <nav aria-label="Elsewhere" className="side-links">

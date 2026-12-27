@@ -8,11 +8,11 @@ export const HEADLINE = "See what changes when the customer holds the data.";
 
 /** The opening: who it is for and what a demo is. The rest is under "New to Solid?". */
 export const OPENING =
-  "Eight guided demos, five to sixteen minutes each. The customer keeps the records in a data vault, organisations ask for what they need, and you see every read and every refusal.";
+  "Eight guided demos, five to sixteen minutes each. The customer keeps the records in a data vault, organizations ask for what they need, and you see every read and every refusal.";
 
 /** design.md §e item 1, with the data-vault wording agreed on 9 Dec 2026 (docs/glossary.md). */
 export const EXPLAINER =
-  "Solid is an open standard, now being standardised at the W3C, for keeping data in a pod: a web-addressable store that belongs to the person or business the data is about. In these demos a Solid pod acts as a data vault, and we call it that. Applications read at the source instead of collecting uploads. They ask for access to named resources, and the owner grants it for a stated purpose and period, and can withdraw it. What the law requires a lender to keep, it keeps. For a data manager that turns the usual model around: one authoritative copy at the source, access policy attached to the data instead of rebuilt in every system, shared vocabularies such as FIBO so a field means the same to every reader, and a record of who read what. These demos show that model inside processes you already run.";
+  "Solid is an open standard, now being standardized at the W3C, for keeping data in a pod: a web-addressable store that belongs to the person or business the data is about. In these demos a Solid pod acts as a data vault, and we call it that. Applications read at the source instead of collecting uploads. They ask for access to named resources, and the owner grants it for a stated purpose and period, and can withdraw it. What the law requires a lender to keep, it keeps. For a data manager that turns the usual model around: one authoritative copy at the source, access policy attached to the data instead of rebuilt in every system, shared vocabularies such as FIBO so a field means the same to every reader, and a record of who read what. These demos show that model inside processes you already run.";
 
 /** The primer for visitors new to Solid: four ideas the demos rely on, one sentence each. */
 export const PRIMER = [
@@ -26,7 +26,7 @@ export const PRIMER = [
   },
   {
     term: "Credential",
-    body: "A fact, such as income, signed by the organisation that knows it, so any reader can check it.",
+    body: "A fact, such as income, signed by the organization that knows it, so any reader can check it.",
   },
   {
     term: "Audit trail",
@@ -44,7 +44,7 @@ export const SEPARATE_DEMOS =
 
 /** design.md §d.3: the honesty statement, in these words. */
 export const HONESTY_STATEMENT =
-  "Sign-in is simulated; access control is real (the Solid server checks each request against the access rules for that organisation); everything runs in your browser and the demos send nothing to a server; only the feedback page does, if you use it.";
+  "Sign-in is simulated; access control is real (the Solid server checks each request against the access rules for that organization); everything runs in your browser and the demos send nothing to a server; only the feedback page does, if you use it.";
 
 export const FOOTER_LINE = demoPack.footerLegalLine({ organization: "", variant: "own" });
 
@@ -56,7 +56,7 @@ export const REAL = [
   },
   {
     title: "Real access control",
-    body: "Each request is checked against the access rules for the organisation making it. A refused read really is refused by the server.",
+    body: "Each request is checked against the access rules for the organization making it. A refused read really is refused by the server.",
   },
   {
     title: "Real signatures and proofs",
@@ -70,8 +70,8 @@ export const SIMULATED = [
     body: "There is no identity provider. Each app says who it acts as, and the banner marks it as simulated.",
   },
   {
-    title: "Simulated organisations and people",
-    body: "Every organisation and person is fictional, and so are their data.",
+    title: "Simulated organizations and people",
+    body: "Every organization and person is fictional, and so are their data.",
   },
   {
     title: "Nothing leaves your browser",

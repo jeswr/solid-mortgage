@@ -28,7 +28,7 @@ export function PodDiagram() {
       aria-labelledby="pod-diagram-title"
     >
       <title id="pod-diagram-title">
-        One data vault at the centre. Seven organisations read from it under grants; one grant has
+        One data vault at the center. Seven organizations read from it under grants; one grant has
         been withdrawn.
       </title>
       <defs>

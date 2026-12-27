@@ -8,10 +8,15 @@ import { createBrowserWorld, mortgageSeed } from "@mortgage/content/mortgage/bro
 import { JOURNEY } from "@mortgage/content/mortgage/journey";
 import type { World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
-import { createPodsContext, type Pods as SharedPods } from "@mortgage/demo-kit/react";
+import {
+  createPodsContext,
+  createUsePodLog,
+  type Pods as SharedPods,
+} from "@mortgage/demo-kit/react";
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 import {
   configure,
+  getDay,
   note,
   onEvent,
   onReset,
@@ -34,9 +39,14 @@ export const { PodsProvider, usePodData, usePods } = createPodsContext<World, Ru
   beatDayOf: (run) => JOURNEY.find((beat) => beat.run === run)?.day,
   createWorld(app, day, info) {
     const actsAs = ORGS[app as keyof typeof ORGS]?.actsAs;
-    if (actsAs === undefined) throw new Error(`${app} is not an organisation app`);
-    return createBrowserWorld({ actsAs, day, dayOne: info.dayOne, note, podFetch });
+    if (actsAs === undefined) throw new Error(`${app} is not an organization app`);
+    return {
+      ...createBrowserWorld({ actsAs, day, dayOne: info.dayOne, note, podFetch }),
+      currentDay: getDay,
+    };
   },
   events: { onEvent, onReset },
   setDay,
 });
+
+export const usePodLog = createUsePodLog({ onEvent, onReset });

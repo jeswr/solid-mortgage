@@ -40,8 +40,8 @@ const term = (iri: string | undefined) => {
 export function FiledNote({ show }: { show: boolean | undefined }) {
   return show === true ? (
     <p className="dim" data-testid="filed-record">
-      Alex ended Juniper's access, so the vault refused this read. Shown here: the copy in Juniper's
-      loan file, which the law requires a lender to keep.
+      Alex ended Juniper's access to the data vault. This copy comes from the loan file Juniper must
+      keep.
     </p>
   ) : null;
 }
@@ -52,12 +52,13 @@ export function SummaryTab() {
   const inbox = useRead(async () => {
     const members = await list(podUrl("lender", "inbox/"));
     if (!isOk(members)) return { members, messages: [] };
-    const messages = await Promise.all(
-      members.value
-        .filter((url) => !url.endsWith("/"))
-        .slice(-12)
-        .map((url) => load(url, InboxMessage)),
+    const loaded = await Promise.all(
+      members.value.filter((url) => !url.endsWith("/")).map((url) => load(url, InboxMessage)),
     );
+    // Resource names describe message types. Only the publication time orders deliveries.
+    const messages = oks(loaded)
+      .sort((a, b) => b.value.published.getTime() - a.value.published.getTime())
+      .slice(0, 12);
     return { members, messages };
   });
   return (
@@ -96,7 +97,7 @@ export function SummaryTab() {
           />
         )}
       </Panel>
-      <Panel title="Inbox (organisation to organisation)" aside={stateChip(inbox?.members)}>
+      <Panel title="Inbox (organization to organization)" aside={stateChip(inbox?.members)}>
         <NotLoaded loaded={inbox?.members} what="inbox" />
         {inbox !== undefined && inbox.messages.length > 0 && (
           <TableScroll label="Inbox messages">
@@ -110,16 +111,16 @@ export function SummaryTab() {
                 </tr>
               </thead>
               <tbody>
-                {oks(inbox.messages).map((message) => (
+                {inbox.messages.map((message) => (
                   <tr key={message.url}>
-                    <td>
+                    <td data-label="Received">
                       <Mono>{day(message.value.published)}</Mono>
                     </td>
-                    <td>{issuerName(message.value.actorIri)}</td>
-                    <td>
+                    <td data-label="From">{issuerName(message.value.actorIri)}</td>
+                    <td data-label="Kind">
                       <Mono>{term(message.value.messageKind)}</Mono>
                     </td>
-                    <td>{message.value.summary}</td>
+                    <td data-label="Summary">{message.value.summary}</td>
                   </tr>
                 ))}
               </tbody>
@@ -168,7 +169,7 @@ export function UrlaTab() {
                 `${application.value.subjectProperty.address.streetAddress}, ${application.value.subjectProperty.address.addressLocality}, ${application.value.subjectProperty.address.addressRegion} ${application.value.subjectProperty.address.postalCode}`,
               ],
               ["Submitted by", issuerName(application.value.submittedByIri)],
-              ["Held at", <Mono key="h">{podPath(application.url)} (Juniper's vault)</Mono>],
+              ["Held at", <Mono key="h">{podPath(application.url)} (Juniper's data vault)</Mono>],
             ]}
           />
         )}
@@ -203,9 +204,10 @@ export function UrlaTab() {
             ]}
           />
           <p className="dim">
-            Each record came from Alex's vault and was checked with its issuer. Juniper files the
-            signed record it relied on. The Social Security number was typed in the portal and is
-            not stored in any data vault.
+            The pay and bank records came from Alex’s data vault. Juniper checks the signatures and
+            files the versions used. Juniper obtains the credit report directly from Quillon. The
+            Social Security number was completed in the portal. Only the last four digits are in
+            Alex’s data vault.
           </p>
         </Panel>
       )}
@@ -226,7 +228,7 @@ export function AusTab() {
               ["Casefile", <Mono key="c">{findings.value.identifier ?? "—"}</Mono>],
               ["From", issuerName(findings.value.creatorIri)],
               ["Returned", <Mono key="r">{day(findings.value.issued)}</Mono>],
-              ["Held at", <Mono key="h">{podPath(findings.url)} (Castellan's vault)</Mono>],
+              ["Held at", <Mono key="h">{podPath(findings.url)} (Juniper's file)</Mono>],
             ]}
           />
           <p>{findings.value.description}</p>
@@ -271,12 +273,12 @@ export function AppraisalTab() {
                 : usd(copy.value.credentialSubject.subjectProperty.appraisedValue.amountValue),
             ],
             ["Appraiser", copy.value.evidence.generatedBy.appraiserName],
-            ["Licence", <Mono key="l">{copy.value.evidence.generatedBy.licenseId}</Mono>],
+            ["License", <Mono key="l">{copy.value.evidence.generatedBy.licenseId}</Mono>],
             ["Signed by", issuerName(copy.value.issuer)],
             [
               read?.filed === true ? "Held at" : "Borrower's copy",
               <Mono key="b">
-                {podPath(copy.url)} ({read?.filed === true ? "Juniper's" : "Alex's"} vault)
+                {podPath(copy.url)} ({read?.filed === true ? "Juniper's" : "Alex's"} data vault)
               </Mono>,
             ],
           ]}
@@ -346,10 +348,17 @@ export function InsuranceTab() {
     <Panel title="Evidence of insurance" aside={stateChip(evidence)}>
       <NotLoaded loaded={evidence} what="evidence of insurance" />
       <FiledNote show={read?.filed} />
+      {read?.filed && (
+        <p>
+          This is the original evidence Juniper checked for closing. A later change of mortgagee
+          does not replace the version filed here.
+        </p>
+      )}
       {isOk(evidence) && (
         <Facts
           rows={[
             ["Policy", <Mono key="p">{evidence.value.credentialSubject.policyNumber}</Mono>],
+            ["Evidence issued", day(evidence.value.validFrom)],
             ["Insurer", issuerName(evidence.value.issuer)],
             ["Dwelling", usd(evidence.value.credentialSubject.dwellingCoverageUsd)],
             ["Mortgagee clause", evidence.value.credentialSubject.mortgageeClause],
@@ -407,6 +416,7 @@ export function DisclosuresTab() {
                 "Rate / APR",
                 `${estimate.value.interestRatePercent}% / ${estimate.value.aprPercent}%`,
               ],
+              ["Closing costs", usd(estimate.value.closingCostsUsd)],
               ["Cash to close", `${usd(estimate.value.cashToCloseUsd)} (illustrative)`],
             ]}
           />
@@ -430,8 +440,16 @@ export function DisclosuresTab() {
                 ),
               ],
               ["Closing", <Mono key="c">{day(closing.value.closingDate)}</Mono>],
+              ["Closing costs", usd(closing.value.closingCostsUsd)],
+              ["Cash to close", `${usd(closing.value.cashToCloseUsd)} (illustrative)`],
             ]}
           />
+        )}
+        {isOk(closing) && isOk(estimate) && (
+          <p>
+            Cash to close rose {usd(closing.value.cashToCloseUsd - estimate.value.cashToCloseUsd)}{" "}
+            because the county recording fee increased. Compare the two amounts before funding.
+          </p>
         )}
       </Panel>
     </>
@@ -467,8 +485,9 @@ export function ClosingTab() {
     <>
       <Panel title="Clear to close" aside={stateChip(file.decision)}>
         <p className="dim">
-          Closing runs in Sextant's closing room. Juniper sends its closing instructions with the
-          underwriting decision; the signing is simulated and says so.
+          Juniper checks approval and Alex’s receipt of the Closing Disclosure. At least three
+          business days must pass after receipt before signing. In this demo Juniper sends
+          instructions to Sextant on closing day for a simulated signing.
         </p>
         <p>
           <a href={appUrl("title", "files/STE-2026-0417/closing")}>Open Sextant's closing room</a>

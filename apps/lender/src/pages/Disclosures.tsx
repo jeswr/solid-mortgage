@@ -9,7 +9,14 @@
  * Both documents are read back from Alex's drawer `mortgage/juniper/` and shown with their TRID
  * dates on the demo calendar.
  */
-import { CLOSING_COSTS, DAY, LOAN, LOAN_ESTIMATE } from "@mortgage/content/mortgage/facts";
+import {
+  CONFIRMATIONS,
+  closingCostsOn,
+  DAY,
+  LOAN,
+  ORIGINATION_AND_INTEREST_USD,
+  RECORDING_GROUP,
+} from "@mortgage/content/mortgage/facts";
 import {
   acknowledgeClosingDisclosure,
   deliverClosingDisclosure,
@@ -19,6 +26,7 @@ import {
 import type { World } from "@mortgage/content/mortgage/world";
 import type { ClosingDisclosure, LoanEstimate } from "@mortgage/data-model";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
+import { onEvent } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Failure, Loading, Refusal } from "../components.tsx";
@@ -29,7 +37,8 @@ import { usePod } from "../usePod.ts";
 import { closingDisclosureRows, type DateRow, loanEstimateRows, termRows, usd } from "../view.ts";
 
 /** What moved between the estimate and the final figures. */
-const RECORDING_CHANGE = LOAN.closingCostsUsd - LOAN_ESTIMATE.closingCostsUsd;
+const RECORDING_CHANGE = RECORDING_GROUP.finalRecording - RECORDING_GROUP.estimatedRecording;
+const GROUP_PERCENT = ((100 * RECORDING_CHANGE) / RECORDING_GROUP.estimatedTotal).toFixed(2);
 
 /** First beats in flight, so a re-render or a second mount does not deliver twice. */
 const delivering = new Map<string, Promise<void>>();
@@ -161,7 +170,8 @@ function EstimateCard({ state, reload }: { state: DisclosureState; reload: () =>
           />
           <Terms estimate={estimate} />
           <p className="fine">
-            Until you say you intend to proceed, Juniper may charge only for the credit report.
+            Juniper needs your receipt of this estimate and intent to proceed before charging fees.
+            The exception is a reasonable charge for obtaining your credit report.
           </p>
         </>
       )}
@@ -170,17 +180,15 @@ function EstimateCard({ state, reload }: { state: DisclosureState; reload: () =>
         className="button button-primary"
         data-tour="lender-intent-to-proceed"
         onClick={proceed}
-        disabled={
-          estimate === undefined ||
-          estimate.intentToProceedDate !== undefined ||
-          answer.kind === "busy"
-        }
+        disabled={estimate === undefined || state.intentFiled || answer.kind === "busy"}
       >
-        {estimate?.intentToProceedDate !== undefined
+        {state.intentFiled
           ? "You said you intend to proceed"
           : answer.kind === "busy"
             ? "Recording…"
-            : "I intend to proceed"}
+            : estimate?.intentToProceedDate
+              ? "Finish recording intent"
+              : "I intend to proceed"}
       </button>
       <AnswerError answer={answer} />
     </section>
@@ -219,13 +227,28 @@ function ClosingCard({ state, reload }: { state: DisclosureState; reload: () => 
             <Terms estimate={state.estimate} closing={closing} />
           )}
           <p>
-            Recording fees came out {usd(RECORDING_CHANGE)} higher than the estimate: within the 10%
-            the rules allow for that group of charges. Nothing else changed.
+            Your down payment of {usd(LOAN.downPaymentUsd)} plus {usd(closing.closingCostsUsd)} in
+            costs, less your {usd(LOAN.earnestMoneyDepositUsd)} deposit, leaves{" "}
+            <strong>{usd(closing.cashToCloseUsd)} to bring to closing.</strong>
           </p>
+          <p>
+            Recording went from {usd(RECORDING_GROUP.estimatedRecording)} to{" "}
+            {usd(RECORDING_GROUP.finalRecording)}. That accounts for the full{" "}
+            {usd(RECORDING_CHANGE)} change.
+          </p>
+          <details>
+            <summary>Why this passes the 10% test</summary>
+            <p>
+              Alex could shop and chose an independent firm on Juniper’s written list for required
+              lender’s title insurance and settlement. The 10% limit applies to those charges and
+              recording together. Their total went from {usd(RECORDING_GROUP.estimatedTotal)} to{" "}
+              {usd(RECORDING_GROUP.finalTotal)}, up {GROUP_PERCENT}%.
+            </p>
+          </details>
           <table className="terms">
             <caption>What the closing costs are</caption>
             <tbody>
-              {CLOSING_COSTS.map((cost) => (
+              {closingCostsOn(closing.closingDate).map((cost) => (
                 <tr key={cost.name}>
                   <th scope="row">{cost.name}</th>
                   <td>{usd(cost.amountUsd)}</td>
@@ -234,8 +257,13 @@ function ClosingCard({ state, reload }: { state: DisclosureState; reload: () => 
             </tbody>
           </table>
           <p className="fine">
-            You must have this at least three business days before closing, so the date you receive
-            it matters.
+            This example fixes origination and prepaid interest at a combined{" "}
+            {usd(ORIGINATION_AND_INTEREST_USD)} when the loan is priced. Interest runs from the day
+            of closing.
+          </p>
+          <p className="fine">
+            You must receive this at least three business days before closing. Confirming receipt
+            records the date and does not sign the loan.
           </p>
         </>
       )}
@@ -244,15 +272,15 @@ function ClosingCard({ state, reload }: { state: DisclosureState; reload: () => 
         className="button button-primary"
         data-tour="lender-cd-received"
         onClick={acknowledge}
-        disabled={
-          closing === undefined || closing.receivedDate !== undefined || answer.kind === "busy"
-        }
+        disabled={closing === undefined || state.receiptFiled || answer.kind === "busy"}
       >
-        {closing?.receivedDate !== undefined
+        {state.receiptFiled
           ? "Receipt confirmed"
           : answer.kind === "busy"
             ? "Recording…"
-            : "I have received this"}
+            : closing?.receivedDate
+              ? "Finish recording receipt"
+              : "I have received this"}
       </button>
       <AnswerError answer={answer} />
     </section>
@@ -265,6 +293,22 @@ export function DisclosuresPage() {
   const [deliveryError, setDeliveryError] = useState<unknown>();
   const reloadRef = useRef(reload);
   reloadRef.current = reload;
+
+  // Another tab may have finished while this page was open.
+  useEffect(
+    () =>
+      onEvent((entry) => {
+        if (
+          entry.source === "pod" &&
+          entry.pod === "lender" &&
+          entry.kind === "write" &&
+          entry.status === 201 &&
+          Object.values(CONFIRMATIONS).some((path) => entry.path === `/${path}`)
+        )
+          void reload();
+      }),
+    [reload],
+  );
 
   // The first beat of steps 11 and 17: Juniper delivers what is due and not yet in the pod.
   useEffect(() => {
@@ -291,8 +335,8 @@ export function DisclosuresPage() {
         <p className="eyebrow">Know before you owe</p>
         <h1>Your disclosures</h1>
         <p className="lede">
-          Juniper delivers each disclosure into your data vault, where you keep it. The dates below
-          are on the demo's simulated calendar.
+          Juniper delivers both documents to your vault. These summaries use a simulated calendar
+          and assume you agreed to electronic delivery.
         </p>
       </section>
       {state.status === "loading" ? <Loading label="Reading your data vault…" /> : null}

@@ -46,7 +46,7 @@ import {
 /** The desk's tasks in order, each done once its line is in the claim's log. */
 const TASKS: readonly { readonly code: string; readonly task: string }[] = [
   { code: "reported", task: "Take the first report" },
-  { code: "checked", task: "Check licence and policy" },
+  { code: "checked", task: "Check license and policy" },
   { code: "covered", task: "Confirm coverage" },
   { code: "assessed", task: "Assess the damage" },
   { code: "referred", task: "Refer to a repairer" },
@@ -160,7 +160,7 @@ function Log({ log }: { log: readonly LogEntry[] }) {
 function Review({ review }: { review: DeskReview }) {
   const { driver, policy } = review.facts;
   const source = ["Signed by State Online Services", "Issued by us"];
-  const found = ["✓ Genuine and not cancelled", "✓ Matches our policy record"];
+  const found = ["✓ Genuine and not canceled", "✓ Matches our policy record"];
   const read = [
     `${driver.name}, ${driver.address}${driver.validUntil === undefined ? "" : `. Valid to ${day(driver.validUntil)}`}`,
     `${policy.number}, ${policy.car}. ${policy.coverages.join(", ")}. In force ${day(policy.start)} to ${day(policy.end)}`,
@@ -172,7 +172,7 @@ function Review({ review }: { review: DeskReview }) {
         share the damage report and the photos.
       </Result>
       <h3>What we checked</h3>
-      <ul className="mc-records" aria-label="Licence and policy" data-testid="mc-checks">
+      <ul className="mc-records" aria-label="License and policy" data-testid="mc-checks">
         {review.checks.map((check, index) => (
           <li key={check.url}>
             <strong>{check.label}</strong>
@@ -379,7 +379,7 @@ export function MotorClaimsDesk() {
         <>
           <p>This will:</p>
           <ol className="mc-will">
-            <li>Check the state's signature on Alex's licence, to confirm who is claiming</li>
+            <li>Check the state's signature on Alex's license, to confirm who is claiming</li>
             <li>Match Alex's auto policy to our own policy record</li>
             <li>Read, and file as read, Alex's report, photos and the other driver's details</li>
             <li>Confirm coverage and set a reserve</li>
@@ -517,10 +517,10 @@ export function MotorClaimsDesk() {
               <h2 id="mc-keep">What this claim file holds</h2>
               <p>
                 {entryOf(log, "paid")
-                  ? "Our own copies of the report, photos, the other driver's details, damage report, estimate and invoice, so we can show how we handled the claim. No copy of the licence."
+                  ? "Our own copies of the report, photos, the other driver's details, damage report, estimate and invoice, so we can show how we handled the claim. No copy of the license."
                   : assessed
-                    ? "Our log, our checks, and Alex's report, photos and the other driver's details as we read them, so we can show what we decided on. No copy of the licence."
-                    : "Our log. We file a copy of each document we rely on when we read it. The licence is only checked."}
+                    ? "Our log, our checks, and Alex's report, photos and the other driver's details as we read them, so we can show what we decided on. No copy of the license."
+                    : "Our log. We file a copy of each document we rely on when we read it. The license is only checked."}
               </p>
             </section>
           </div>

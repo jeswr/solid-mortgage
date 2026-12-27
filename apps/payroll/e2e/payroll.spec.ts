@@ -4,6 +4,7 @@
  * this browser. Nothing is mocked. Owner reads use the same path-mode identity header the pod
  * runtime's `podFetch` sends.
  */
+import { TOUR } from "@mortgage/content/mortgage/tour";
 import { buildInboxMessage, MORT } from "@mortgage/data-model";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { expect, test } from "@playwright/test";
@@ -15,6 +16,11 @@ test("step 2: Sign and send writes a signed credential into Alex's pod", async (
   const button = page.locator('[data-tour="payroll-sign-send"]');
   await expect(button).toHaveCount(1);
   await expect(button).toBeEnabled({ timeout: 60_000 });
+  const step = TOUR.find((step) => step.id === "payroll-share");
+  if (!step?.action) throw new Error("Missing payroll action");
+  await expect(button).toHaveText("Sign and send");
+  expect(step.action.label).toBe("Show me the request");
+  expect(step.body).toContain(await button.innerText());
   await button.click();
   await expect(page.getByRole("heading", { name: "Sent to your data vault" })).toBeVisible({
     timeout: 60_000,
@@ -34,10 +40,37 @@ test("step 2: Sign and send writes a signed credential into Alex's pod", async (
   // The table shows the status-list entry, read from Ledgerly's own list.
   await expect(page.getByText(/not revoked/).first()).toBeVisible();
   // Ledgerly cannot read back what it wrote: the pod refuses, and the screen says so.
-  await page.getByRole("button", { name: "Try to read it back from Alex's vault" }).click();
+  await page.getByRole("button", { name: "Try to read it back from Alex's data vault" }).click();
   await expect(page.locator(".refusal")).toContainText("403 Forbidden");
   expect((await asOwner(page, "payroll", "alex/credentials/employment-income")).status).toBe(403);
   await expectAccessible(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const receipt = page.locator(".table-wrap").first();
+  await expect(receipt.getByRole("rowheader").first()).toBeVisible();
+  expect
+    .soft(await receipt.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(1);
+  // The digest and file path cannot be read in narrow slivers.
+  const width = await receipt
+    .locator("tbody td.mono")
+    .evaluateAll((cells) => Math.min(...cells.map((cell) => cell.clientWidth)));
+  expect(width).toBeGreaterThan(160);
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+});
+
+test("review highlights the request without moving a fully visible page", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("share?tour=mortgage&step=payroll-share");
+  const terms = page.locator("[data-tour-request]");
+  await expect(page.locator('[data-tour="payroll-sign-send"]')).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(terms).toBeInViewport({ ratio: 1 });
+  const position = await page.evaluate(() => window.scrollY);
+  await page.locator("solid-lens").getByRole("button", { name: "Show me the request" }).click();
+  await expect(terms).toBeFocused();
+  await expect.soft(terms).toHaveCSS("outline-style", "solid", { timeout: 1500 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(position);
 });
 
 test("the back office answers a refresh request: new credential, old one revoked", async ({

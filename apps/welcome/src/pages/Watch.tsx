@@ -35,6 +35,7 @@ export function Watch({ demo, probe }: { demo: Demo; probe?: (url: string) => Pr
               <a
                 href={tourUrl(demo.tour)}
                 onClick={startTourFresh}
+                onAuxClick={startTourFresh}
                 className="button button--primary"
               >
                 Try it yourself <ArrowIcon />
@@ -89,6 +90,13 @@ export function Watch({ demo, probe }: { demo: Demo; probe?: (url: string) => Pr
                   <h3 id={`chapter-${chapter.id}-title`}>
                     <span className="transcript__number">{index + 1}</span> {chapter.title}
                   </h3>
+                  {demo.framing?.chapter === chapter.id ? (
+                    <p role="note" className="framing">
+                      <strong className="framing__label">{demo.framing.label}</strong>
+                      <br />
+                      {demo.framing.text}
+                    </p>
+                  ) : null}
                   {chapter.transcript.map((paragraph) => (
                     <p key={paragraph}>{paragraph}</p>
                   ))}

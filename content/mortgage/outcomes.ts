@@ -5,6 +5,7 @@
  * (illustrative), and the obligations the log evidences. Nothing here is a claim about the log:
  * the ledger counts that itself, and shows an obligation as not evidenced when no entry matches.
  */
+import { CONFIRMATIONS } from "./facts.js";
 import { MORTGAGE_LABELS } from "./labels.js";
 
 /**
@@ -15,11 +16,11 @@ import { MORTGAGE_LABELS } from "./labels.js";
 export const SOURCE_LINKS: Readonly<Record<string, { label: string; href: string }>> =
   Object.freeze({
     C1: {
-      href: "https://www.consumerfinance.gov/rules-policy/regulations/1026/2/",
+      href: "https://www.law.cornell.edu/cfr/text/12/1026.2",
       label: "Regulation Z, 1026.2",
     },
     C2: {
-      href: "https://www.consumerfinance.gov/rules-policy/regulations/1026/19/",
+      href: "https://www.law.cornell.edu/cfr/text/12/1026.19",
       label: "Regulation Z, 1026.19",
     },
     C4: {
@@ -43,11 +44,11 @@ export const SOURCE_LINKS: Readonly<Record<string, { label: string; href: string
       label: "Investor guide, validation service",
     },
     C11: {
-      href: "https://singlefamily.fanniemae.com/property-valuations/appraiser-independence-requirements",
+      href: "https://singlefamily.fanniemae.com/property-valuation/appraiser-independence-requirements",
       label: "Investor guide, appraiser independence",
     },
     C13: {
-      href: "https://www.consumerfinance.gov/rules-policy/regulations/1002/14/",
+      href: "https://www.law.cornell.edu/cfr/text/12/1002.14",
       label: "Regulation B, 1002.14",
     },
     C14: {
@@ -59,20 +60,24 @@ export const SOURCE_LINKS: Readonly<Record<string, { label: string; href: string
       label: "CFPB, homeowner's insurance",
     },
     C18: {
-      href: "https://www.consumerfinance.gov/rules-policy/regulations/1026/23/",
+      href: "https://www.law.cornell.edu/cfr/text/12/1026.23",
       label: "Regulation Z, 1026.23",
     },
     C19: {
-      href: "https://www.consumerfinance.gov/rules-policy/regulations/1026/39/",
+      href: "https://www.law.cornell.edu/cfr/text/12/1026.39",
       label: "Regulation Z, 1026.39",
     },
     C20: {
-      href: "https://www.consumerfinance.gov/rules-policy/regulations/1024/33/",
+      href: "https://www.law.cornell.edu/cfr/text/12/1024.33",
       label: "Regulation X, 1024.33",
     },
     C23: {
       href: "https://www.consumerfinance.gov/ask-cfpb/whats-the-difference-between-a-prequalification-letter-and-a-preapproval-letter-en-127/",
       label: "CFPB, prequalification and preapproval",
+    },
+    C24: {
+      href: "https://singlefamily.fanniemae.com/job-aid/new-desktop-underwriter/topic/associating_a_credit_report.htm",
+      label: "Investor guide, ordering or reissuing a credit report",
     },
   });
 
@@ -86,33 +91,34 @@ export interface SeatOutcome {
 export const SEATS: readonly SeatOutcome[] = Object.freeze([
   {
     changes:
-      "Income, assets and employment arrive signed by the company that holds the record, and the signature is checked instead of the document. Re-verifying employment before closing is one request to the employer, answered with a newly signed statement.",
+      "Juniper and Castellan check the same signed pay and asset records. Juniper files the versions it relied on. One request gets a fresh employment statement before closing.",
     seat: "Lender",
     stays:
-      "You still order your own credit report, make the credit decision and keep the loan file for as long as the rules require.",
+      "Obtain an acceptable credit report, review the figures and exceptions, make the decision and retain the file.",
   },
   {
     changes:
-      "Contact details, evidence of insurance and the payment instruction come from the borrower's vault, under your own permission.",
+      "With permission, you read contact details and proof of insurance from the borrower's data vault. Autopay needs a separate choice.",
     seat: "Servicer",
     stays:
       "Loan balance, terms and history still come from the prior servicer. The notices, their deadlines and the 60-day payment protection are the same.",
   },
   {
     changes:
-      "Underwriting reads the same signed records the lender read, so both work from one version of the facts.",
+      "Castellan checks the income and asset records directly and can detect a changed figure. It receives a separate closing record at sale.",
     seat: "Investor",
-    stays: "The findings, the purchase and the note transfer happen between you and the lender.",
+    stays:
+      "The investor still sets eligibility and evidence requirements. A real purchase also needs a note transfer.",
   },
   {
     changes:
-      "Each reads the property details its job needs, and no income, assets or credit. Access ends with the job, or for the insurer with the policy.",
+      "The appraiser gets the contract and property details. Title gets the name and contract. The insurer can read the appraisal. None needs Alex’s pay statement.",
     seat: "Title, appraisal and insurance",
     stays: "The search, the inspection, the policy and the county recording are unchanged.",
   },
   {
     changes:
-      "One signed answer, delivered once, serves every reader the customer approves. No verification calls to handle.",
+      "A participating source can answer once for several authorized readers. A later check can require a new statement. Juniper orders credit separately.",
     seat: "Payroll, bank and credit bureau",
     stays: "The underlying record stays with you, and you can withdraw a credential you signed.",
   },
@@ -120,7 +126,8 @@ export const SEATS: readonly SeatOutcome[] = Object.freeze([
     changes:
       "Nothing to upload or send twice, one list of who can see what, and one button to end it.",
     seat: "Borrower",
-    stays: "Every disclosure still arrives on time, and some records must still be kept by others.",
+    stays:
+      "Read the disclosures and meet the deadlines. Ending access leaves the lender’s existing file in place.",
   },
 ]);
 
@@ -133,15 +140,15 @@ const label = (path: string): string => {
 /** Who usually ends up holding a copy (illustrative: shown under that word in the ledger). */
 export const COPIES_TODAY: ReadonlyArray<{ resource: string; holders: string[] }> = Object.freeze([
   {
-    holders: ["Each lender applied to", "Verification vendor", "Investor", "Servicer"],
+    holders: ["Each lender applied to", "Verification vendor", "Investor"],
     resource: label("/credentials/employment-income"),
   },
   {
-    holders: ["Each lender applied to", "Document portal", "Investor", "Servicer"],
+    holders: ["Each lender applied to", "Document portal", "Investor"],
     resource: label("/credentials/assets"),
   },
   {
-    holders: ["Each lender applied to", "Document portal", "Title agent", "Servicer"],
+    holders: ["Each lender applied to", "Document portal", "Title agent"],
     resource: label("/identity/identity-credential"),
   },
   {
@@ -155,7 +162,7 @@ export const COPIES_TODAY: ReadonlyArray<{ resource: string; holders: string[] }
 ]);
 
 export const COPIES_TODAY_SOURCE =
-  "our illustration of a typical US purchase loan, where the loan file is copied to each company that works on it. Practice varies.";
+  "an example of possible recipients on a US purchase loan. The actual documents retained depend on the lender, investor and service agreements.";
 
 /** An obligation the examiner view checks against the log (see `../business-kyb/mount.ts`). */
 export interface MortgageComplianceItem {
@@ -164,6 +171,8 @@ export interface MortgageComplianceItem {
   rule: string;
   source?: string;
   evidence: Record<string, unknown>[];
+  /** Separate evidence of what the visitor confirmed. */
+  receipt?: Record<string, unknown>;
 }
 
 const delivered = (path: string) => ({ kind: "write", path, pod: "alex" });
@@ -186,7 +195,7 @@ export const MORTGAGE_COMPLIANCE: readonly MortgageComplianceItem[] = Object.fre
     source: SOURCE_LINKS.C8?.href,
   },
   {
-    evidence: [delivered("/mortgage/juniper/loan-estimate")],
+    evidence: [{ ...delivered("/mortgage/juniper/loan-estimate"), status: 201 }],
     id: "loan-estimate",
     obligation: "Deliver the Loan Estimate within three business days of the application",
     rule: "12 CFR 1026.19(e)(1)(iii)",
@@ -212,9 +221,15 @@ export const MORTGAGE_COMPLIANCE: readonly MortgageComplianceItem[] = Object.fre
   {
     // Written once when it is delivered, and again with the date Alex received it.
     evidence: [replaced("/mortgage/juniper/closing-disclosure")],
+    receipt: {
+      kind: "write",
+      pod: "lender",
+      path: `/${CONFIRMATIONS["closing-disclosure"]}`,
+      status: 201,
+    },
     id: "closing-disclosure",
     obligation:
-      "Ensure the consumer receives the Closing Disclosure three business days before closing",
+      "Ensure the consumer receives the Closing Disclosure at least three business days before closing",
     rule: "12 CFR 1026.19(f)(1)(ii)",
     source: SOURCE_LINKS.C2?.href,
   },
@@ -249,7 +264,9 @@ export const MORTGAGE_COMPLIANCE: readonly MortgageComplianceItem[] = Object.fre
 /** The options the mortgage's journey ledger is drawn with, besides the log. */
 export function mortgageLedger() {
   return {
-    compliance: MORTGAGE_COMPLIANCE.map((item) => ({ ...item })),
+    compliance: MORTGAGE_COMPLIANCE.map(({ receipt, ...item }) =>
+      receipt ? { ...item, evidence: [...item.evidence, receipt] } : item,
+    ),
     seats: SEATS.map((seat) => ({ ...seat })),
     today: COPIES_TODAY.map((row) => ({ ...row })),
     todaySource: COPIES_TODAY_SOURCE,

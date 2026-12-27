@@ -9,7 +9,7 @@
 import type { AppNote } from "@mortgage/demo-kit/contracts";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { createBrowserWorld } from "../mortgage/browser.js";
-import type { World } from "../mortgage/world.js";
+import type { StepWorld } from "../steps.js";
 
 /** What the page needs from `@mortgage/pod-runtime`. */
 export interface ReusableKycRuntime {
@@ -27,14 +27,15 @@ export async function reusableKycWorld(
   runtime: ReusableKycRuntime,
   actsAs: PodOwner,
   day?: number,
-): Promise<World> {
+): Promise<StepWorld> {
   const { dayOne } = await runtime.ready();
   if (day !== undefined) await runtime.setDay(day);
-  return createBrowserWorld({
+  const world = createBrowserWorld({
     actsAs,
     day: day ?? 1,
     dayOne,
     note: (entry) => runtime.note(entry),
     podFetch: runtime.podFetch,
   });
+  return { ...world, setDay: runtime.setDay };
 }

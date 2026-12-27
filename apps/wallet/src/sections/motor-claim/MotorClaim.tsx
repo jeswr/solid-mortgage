@@ -38,13 +38,20 @@ import { TOUR } from "@mortgage/content/motor-claim/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
+import {
+  onDeclineChange,
+  rememberDeclined,
+  takeBackDeclined,
+  wasDeclined,
+} from "@mortgage/demo-kit/declined";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { usePodData, useWallet, type WalletWorld } from "../../runtime.tsx";
+import { endOnDecision, useTourStep } from "../../tour-link.ts";
 
 const journey = () => import("@mortgage/content/motor-claim/journey");
 
@@ -414,7 +421,20 @@ const STATE_TEXT = {
 export function MotorClaimRequests() {
   const requests = usePodData(async (world) => (await journey()).claimRequests(world));
   const { go, state } = useRun();
-  const [declined, setDeclined] = useState(() => wasDeclined("C2"));
+  const declined = useSyncExternalStore(onDeclineChange, () => wasDeclined("C2"));
+  const step = useTourStep();
+  const resume = useRef<(() => Promise<void>) | undefined>(undefined);
+  useEffect(() => {
+    if (step !== "repairer-consent" || !declined || state.running) return;
+    resume.current = endOnDecision({
+      title: "Alex declined the repair shop's request",
+      body: "Anvil cannot see the damage report or photos. It needs them to prepare an estimate.",
+      links: [
+        { href: appUrl("welcome"), label: "All demos" },
+        { href: appUrl("welcome", "watch/motor-claim"), label: "Watch the full claim" },
+      ],
+    });
+  }, [step, declined, state.running]);
   // The repairer's first: it is the one answered here, and it stays put once given.
   const rows = [...(requests.data ?? [])].reverse();
   return (
@@ -437,6 +457,10 @@ export function MotorClaimRequests() {
         {rows.map((row: ClaimRequest) => {
           const spec = MOTOR_GRANTS[row.code];
           const repairer = row.code === "C2";
+          const terms =
+            row.state === "active"
+              ? { read: "Can read", add: "Can add", limit: "Ends" }
+              : { read: "Asked to read", add: "Asked to add", limit: "Time limit" };
           return (
             <li key={row.url} className="card" data-testid={`mc-request-${row.code.toLowerCase()}`}>
               <div className="card-head">
@@ -457,24 +481,24 @@ export function MotorClaimRequests() {
               </div>
               {repairer ? (
                 <dl className="mc-terms">
-                  <dt>Can read</dt>
+                  <dt>{terms.read}</dt>
                   <dd>Damage report, photos</dd>
-                  <dt>Can add</dt>
+                  <dt>{terms.add}</dt>
                   <dd>New documents, such as its estimate and invoice</dd>
                   <dt>Cannot see</dt>
-                  <dd>Your licence, your policy, your report, the other driver's details</dd>
-                  <dt>Ends</dt>
+                  <dd>Your license, your policy, your report, the other driver's details</dd>
+                  <dt>{terms.limit}</dt>
                   <dd>When the job is complete</dd>
                 </dl>
               ) : (
                 <dl className="mc-terms">
-                  <dt>Can read</dt>
-                  <dd>Driver's licence, auto policy, this claim file</dd>
-                  <dt>Can add</dt>
+                  <dt>{terms.read}</dt>
+                  <dd>Driver's license, auto policy, this claim file</dd>
+                  <dt>{terms.add}</dt>
                   <dd>New documents, such as its damage report and settlement letter</dd>
                   <dt>Cannot change</dt>
                   <dd>Your report, your photos or the other driver's details</dd>
-                  <dt>Ends</dt>
+                  <dt>{terms.limit}</dt>
                   <dd>When the claim closes, or when you end it</dd>
                 </dl>
               )}
@@ -494,7 +518,6 @@ export function MotorClaimRequests() {
                         disabled={state.running}
                         onClick={() => {
                           rememberDeclined("C2");
-                          setDeclined(true);
                         }}
                       >
                         Decline
@@ -507,8 +530,12 @@ export function MotorClaimRequests() {
                       disabled={state.running}
                       onClick={() =>
                         go(async (world) => {
+                          await resume.current?.();
+                          const result = await (await journey()).approveRepairer(
+                            onDay(world, DAY.desk),
+                          );
                           takeBackDeclined(["C2"]);
-                          return (await journey()).approveRepairer(onDay(world, DAY.desk));
+                          return result;
                         })
                       }
                     >
@@ -642,7 +669,7 @@ export function MotorClaimSeen() {
       <Matrix rows={claimMatrix(log)} />
       <p className="muted small">
         Counted from the log this demo keeps of every request to the vault. "Added" means that party
-        put the record there. Your wallet added the licence and the policy when they were issued to
+        put the record there. Your wallet added the license and the policy when they were issued to
         you.
       </p>
     </Screen>
@@ -679,8 +706,8 @@ async function loadSharing(world: WalletWorld) {
 /** What each permission is for, and what its end leaves behind, in a line. */
 const SHARING: Readonly<Record<(typeof MOTOR_CODES)[number], { what: string; ended: string }>> = {
   C1: {
-    ended: "Can no longer open the licence or the claim file.",
-    what: "Reads your licence, policy and claim file, for this claim.",
+    ended: "Can no longer open the license or the claim file.",
+    what: "Reads your license, policy and claim file, for this claim.",
   },
   C2: {
     ended: "Ended when the job was completed. Can no longer open anything of yours.",
@@ -749,7 +776,7 @@ export function MotorClaimSharing() {
       <Totals totals={totals} />
       <p className="muted small">
         Counted from the log this demo keeps of every request to the vault. Your wallet added the
-        licence and the policy when they were issued to you.
+        license and the policy when they were issued to you.
       </p>
     </>
   );
@@ -791,7 +818,7 @@ export function MotorClaimSharing() {
             {state.running ? "Sharing…" : "Share again with Wrenfield"}
           </button>
           <p className="muted small">
-            On the same terms: your licence, your policy and this claim file, until the claim closes
+            On the same terms: your license, your policy and this claim file, until the claim closes
             or you end it.
           </p>
         </>
@@ -799,7 +826,7 @@ export function MotorClaimSharing() {
       {ended && settled ? (
         <Result title="Wrenfield can no longer open your claim file" testId="mc-closed">
           It keeps its own claim open while it recovers the money from Pellmore, working from its
-          own copies. It can no longer open your licence either, but can still read the policy it
+          own copies. It can no longer open your license either, but can still read the policy it
           issued to you.
         </Result>
       ) : null}
@@ -822,7 +849,7 @@ export function MotorClaimSharing() {
           </button>
           <p className="muted small">
             {settled
-              ? "Wrenfield has approved its share of the bill. It can no longer open the claim file or your licence after this. Its own claim stays open while it recovers the money from Pellmore."
+              ? "Wrenfield has approved its share of the bill. It can no longer open the claim file or your license after this. Its own claim stays open while it recovers the money from Pellmore."
               : "Wrenfield has not finished your claim. If you end its access now, it cannot read the estimate and your claim will stop until you share again."}
           </p>
         </>

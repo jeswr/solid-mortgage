@@ -89,7 +89,7 @@ export async function startVoice(
     const Constructor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (Constructor) {
       recognition = new Constructor();
-      recognition.lang = navigator.language || "en-GB";
+      recognition.lang = navigator.language || "en-US";
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.onresult = (e) => {

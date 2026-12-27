@@ -8,6 +8,19 @@ import {
   open,
   readAs,
 } from "../../../test-support/e2e.ts";
+import { interruptWrite } from "../../../test-support/interrupt-write.ts";
+
+test("a reload after recording can finish the missing receipt", async ({ page }) => {
+  await open(page, "./intake");
+  await catchUp(page);
+  const record = page.locator('[data-tour="county-record"]');
+  await interruptWrite(page, record, "/pods/alex/mortgage/closing/recording-receipt");
+  await expect(record).toBeEnabled();
+  await record.click();
+  await expect(record).toHaveText("Recorded");
+  expect((await readAs(page, "alex", "alex/mortgage/closing/recording-receipt")).status).toBe(200);
+  await expect(page.getByRole("cell", { name: "Sextant Title & Escrow" })).toHaveCount(1);
+});
 
 test("the Recorder's home renders with the trust banner and its own metadata", async ({ page }) => {
   await open(page, "./");
@@ -36,7 +49,7 @@ test("the search reads the register anonymously; the queue refuses an anonymous 
     .getByRole("button", { name: "Try to open the eRecording queue without signing in" })
     .click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    /Refused by the vault \(40[13]\)/,
+    /Refused by the data vault \(40[13]\)/,
   );
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
@@ -46,6 +59,9 @@ test("step 19: the county records the deed and mortgage, and anyone can find the
   page,
 }) => {
   await open(page, "./intake");
+  const early = page.locator('[data-tour="county-record"]');
+  await expect(early).toBeDisabled();
+  await expect(early).toHaveAccessibleDescription(/signing|closing/i);
   await catchUp(page);
   const record = page.locator('[data-tour="county-record"]');
   await expect(record).toBeEnabled();
@@ -56,8 +72,7 @@ test("step 19: the county records the deed and mortgage, and anyone can find the
     timeout: 60_000,
   });
   await expect(record).toBeDisabled();
-  // The heading shows once the first instrument is on the register; the run goes on to record
-  // the mortgage and send Sextant its receipt. "Recorded" replaces "Recording…" when it is over.
+  // Both instruments, the receipt and notice to Juniper must precede "Recorded".
   await expect(record).toHaveText("Recorded", { timeout: 60_000 });
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   await expect(
@@ -96,4 +111,32 @@ test("step 19: the county records the deed and mortgage, and anyone can find the
   ).toBeVisible();
   await expectAccessible(page, OUTSIDE_LENS);
   await expectNoSideScroll(page);
+});
+
+test("phone layout fits both the county submission and recorded instruments", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "./intake");
+  await catchUp(page);
+  const record = page.locator('[data-tour="county-record"]');
+  await expect(record).toBeEnabled();
+  expect.soft((await record.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await record.click();
+  await expect(record).toHaveText("Recorded", { timeout: 60000 });
+  const tables = page.locator("main .table-scroll");
+  await expect(tables).toHaveCount(2);
+  for (const table of await tables.all()) {
+    await expect(table.locator("tbody tr").first()).toBeVisible();
+    const labelsFit = await table.locator("td[data-label]").evaluateAll((cells) =>
+      cells.every((cell) => {
+        const labelHeight = Number.parseFloat(getComputedStyle(cell, "::before").height);
+        return labelHeight <= cell.clientHeight;
+      }),
+    );
+    expect.soft(labelsFit).toBe(true);
+    expect
+      .soft(await table.evaluate((el) => el.scrollWidth - el.clientWidth))
+      .toBeLessThanOrEqual(1);
+  }
+  await expectNoSideScroll(page);
+  await expectAccessible(page, OUTSIDE_LENS);
 });

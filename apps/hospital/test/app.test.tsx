@@ -25,7 +25,7 @@ describe("Riverbend General Hospital", () => {
     expect(screen.getByRole("navigation", { name: "Patient record" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
     expect(
-      screen.getByText(/Riverbend General Hospital is a fictional organisation\./),
+      screen.getByText(/Riverbend General Hospital is a fictional organization\./),
     ).toBeTruthy();
     expect(screen.getByText(/Not clinical guidance/)).toBeTruthy();
   });

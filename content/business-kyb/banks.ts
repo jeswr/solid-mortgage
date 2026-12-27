@@ -246,7 +246,7 @@ export async function runDueDiligence(world: World, time = "10:30"): Promise<Due
         ? "Due diligence did not pass; the account was not opened."
         : matched
           ? "A name matched the screening list; an analyst must look before the account can open."
-          : `Company and ownership checks passed. Owners at 25% or more: ${beneficialOwners.join(" and ")}. Control person: ${controlPerson}. The account opens once their own identities are verified (not shown here).`,
+          : `Company and ownership checks passed. Owners at 25% or more: ${beneficialOwners.join(" and ")}. Control person: ${controlPerson}. The account opens once their own identities are verified and Northwind certifies the ownership details. Neither step is shown here.`,
   });
   return {
     address: `${address.streetAddress}, ${address.addressLocality}, ${address.addressRegion} ${address.postalCode}`,
@@ -340,7 +340,7 @@ export async function reviewOwnership(world: World, time = "10:20"): Promise<Rer
       ? "The new record did not verify: referred to an analyst."
       : added.length === 0
         ? `Owners at 25% or more are still ${reread.ownership.beneficialOwners.join(" and ")}. No one new to identify. Risk rating unchanged.`
-        : `New owner at 25% or more: ${added.map((owner) => `${owner.name}, now ${percent(owner.bps)}`).join(" and ")}. Name screened: ${matches.length === 0 ? "no match" : "a match is open"}. Next: verify ${added.length === 1 ? "this person's" : "each person's"} identity, as for the first owners, and confirm the risk rating.`;
+        : `New owner at 25% or more: ${added.map((owner) => `${owner.name}, now ${percent(owner.bps)}`).join(" and ")}. Name screened: ${matches.length === 0 ? "no match" : "a match is open"}. Northwind must certify the new details. We must verify ${added.length === 1 ? "this person's" : "each person's"} identity and confirm the risk rating.`;
   await putResource(
     world.fetchAs("bank"),
     buildDeliveredDocument({
@@ -501,7 +501,7 @@ async function reviewAtLender(world: World, sheet: DealSheet, time: string): Pro
       description:
         added.length === 0
           ? "No one new at 25% or more. The offer stands."
-          : `${added.map((owner) => `${owner.name} now holds ${percent(owner.bps)}`).join(" and ")}. We must identify and verify ${added.length === 1 ? "this new owner" : "these new owners"} before the line can open. The offer is on hold until then.`,
+          : `${added.map((owner) => `${owner.name} now holds ${percent(owner.bps)}`).join(" and ")}. Northwind must certify the new details. We must identify and verify ${added.length === 1 ? "this new owner" : "these new owners"}. The offer is on hold until then.`,
       iri: podUrl(world, "business-lender", LENDER_REVIEW_PATH),
       issued: at(world, time),
       name: added.length === 0 ? "Change of ownership reviewed" : "New owner to identify",

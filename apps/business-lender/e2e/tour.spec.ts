@@ -310,8 +310,35 @@ test("Northwind can decline a bank's request: nothing is shared, and the bank ca
   await expect(request).toHaveCount(0);
   expect((await readAs(page, "northwind", "northwind/policies/k1")).status).toBe(404);
   await checkPage(page);
+  await page.reload();
+  await expect(page.getByTestId("wallet-declined")).toContainText("Nothing was shared with Alder");
+  await expect(request).toHaveCount(0);
+  await expect(page.getByText("No request is waiting.")).toHaveCount(0);
   await page.getByRole("button", { name: "Let it ask again" }).click();
   await expect(request).toBeVisible({ timeout: 60_000 });
+});
+
+test("letting a bank ask again does not let catch-up approve for Northwind", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/wallet/kyb/requests?tour=business-kyb&step=onboarding-consent");
+  const lens = page.locator("solid-lens");
+  const earlier = lens.getByRole("button", { name: "Do them for me" });
+  await earlier.click();
+  await expect(earlier).toHaveCount(0, { timeout: 60_000 });
+  const request = page.getByTestId("kyb-request-k1");
+  await request.getByRole("button", { name: "Decline" }).click();
+  await page.getByRole("button", { name: "Let it ask again" }).click();
+  await expect(request).toBeVisible();
+  await page.goto("/bank/kyb/due-diligence?tour=business-kyb&step=due-diligence");
+  await earlier.click();
+  await expect(page.getByTestId("wallet-declined")).toContainText("Nothing was shared with Alder");
+  await expect(lens).toHaveAttribute("ended", "");
+  await expect(request).toHaveCount(0);
+  expect((await readAs(page, "northwind", "northwind/policies/k1")).status).toBe(404);
+  await page.getByRole("button", { name: "Let it ask again" }).click();
+  await request.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText("Alder Bank can now read three records")).toBeVisible();
+  expect((await readAs(page, "northwind", "northwind/policies/k1")).status).toBe(200);
 });
 
 test("before Northwind grants K1, Alder Bank's due diligence is refused by the pod", async ({

@@ -43,10 +43,10 @@ describe("every route", () => {
       render(<App hook={at(path)} probe={missing} />);
       expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
       expect(
-        screen.getByText("Every organisation in these demos is a fictional organisation."),
+        screen.getByText("Every organization in these demos is a fictional organization."),
       ).toBeTruthy();
       expect(screen.getByText(FOOTER_LINE)).toBeTruthy();
-      expect(screen.getByText(/All organisations and people are fictional\./)).toBeTruthy();
+      expect(screen.getByText(/All organizations and people are fictional\./)).toBeTruthy();
     });
   }
 });
@@ -203,7 +203,7 @@ describe("home", () => {
   it("frames the medication demo as an idealised future flow", () => {
     render(<App hook={at("/")} probe={missing} />);
     const card = document.getElementById("demo-medication-handover") as HTMLElement;
-    expect(within(card).getByText("An idealised future flow")).toBeTruthy();
+    expect(within(card).getByText("An idealized future flow")).toBeTruthy();
   });
 
   it("offers the mortgage story first, with Watch and Try it yourself", () => {
@@ -254,7 +254,7 @@ describe("home", () => {
 
   it("launches every organisation app in its own colours", () => {
     render(<App hook={at("/")} probe={missing} />);
-    const tiles = within(screen.getByRole("list", { name: "Organisation apps" })).getAllByRole(
+    const tiles = within(screen.getByRole("list", { name: "Organization apps" })).getAllByRole(
       "link",
     );
     expect(tiles).toHaveLength(ORG_SLUGS.length);
@@ -293,6 +293,19 @@ describe("home", () => {
       source: "https://github.com/jeswr/solid-mortgage",
     });
   });
+
+  it.each(["/", "/journey"])(
+    "explains how to check the recurring meeting date on %s",
+    async (path) => {
+      render(<App hook={at(path)} probe={missing} />);
+      const link = await screen.findByRole("link", { name: /Register for the weekly meeting/ });
+      const hint = document.getElementById(link.getAttribute("aria-describedby") ?? "");
+      expect(hint?.textContent).toMatch(/check the date and time zone.*passed.*forum/i);
+      expect(screen.getByRole("link", { name: /Join the forum/ }).getAttribute("href")).toBe(
+        LINKS.forum,
+      );
+    },
+  );
 });
 
 describe("watch pages", () => {
@@ -393,6 +406,21 @@ describe("watch pages", () => {
     expect(screen.getByText(/like holding a twenty up to the light/)).toBeTruthy();
   });
 
+  it("corrects the recorded servicing line beside the player and its transcript", () => {
+    render(<App hook={at("/watch/mortgage")} probe={present} />);
+    const after = document.getElementById("chapter-after");
+    // Keep the transcript faithful to what the original recording actually says.
+    expect(after?.textContent).toContain("proof of insurance and payment instruction");
+    for (const note of [
+      document.querySelector(".watch__about .framing"),
+      after?.querySelector('[role="note"]'),
+    ]) {
+      expect.soft(note?.textContent).toMatch(/correction.*3:16/i);
+      expect.soft(note?.textContent).toMatch(/no payment instruction/i);
+      expect.soft(note?.textContent).toMatch(/autopay.*off.*separate/i);
+    }
+  });
+
   it("gives no demo a Coming next page: every watch page is a live demo's", () => {
     for (const demo of DEMOS) {
       const { unmount } = render(<App hook={at(`/watch/${demo.id}`)} probe={present} />);
@@ -486,7 +514,7 @@ describe("honesty and ledger", () => {
     );
     render(<App hook={at("/journey")} />);
     await screen.findByRole("table");
-    expect(document.body.textContent).toContain("3 still stand: Ledgerly, Alder and Quillon.");
+    expect(document.body.textContent).toContain("3 still stand: Ledgerly, Alder, and Quillon.");
     expect(document.body.textContent).not.toContain("Alex has the house");
     expect(document.body.textContent).toContain("The mortgage demo ends here");
   });
@@ -498,6 +526,35 @@ describe("honesty and ledger", () => {
     expect(list.querySelectorAll("details").length).toBeGreaterThanOrEqual(5);
     // By then Castellan's own access has ended, so a link to its button would show a refusal.
     expect(list.querySelectorAll("details a")).toHaveLength(0);
+  });
+
+  it("gives a lender a direct route to five operational answers", async () => {
+    render(<App hook={at("/journey")} />);
+    const region = await screen.findByRole("region", { name: "Questions a lender asks" });
+    expect(
+      screen.getByRole("link", { name: /questions a lender asks/i }).getAttribute("href"),
+    ).toBe("#lender-questions");
+    const answers = [...region.querySelectorAll("details p")].map((p) => p.textContent);
+    expect(answers).toHaveLength(5);
+    expect(answers[0]).toMatch(/accurate|accuracy/);
+    expect(answers[0]).toMatch(/revok|status/);
+    expect(answers[1]).toMatch(/investor/i);
+    expect(answers[1]).toMatch(/vendor|supplier|source/);
+    expect(answers[2]).toMatch(/hold|pause/);
+    expect(answers[2]).toMatch(/participating|voluntary|chooses/);
+    expect(answers[3]).toMatch(/incomplete/);
+    expect(answers[3]).toMatch(/withdraw/);
+    expect(answers[4]).toMatch(/adverse action/i);
+    expect(answers[4]).toMatch(/reasons/);
+    expect(answers[4]).toMatch(/dispute/);
+    expect(answers[4]).toMatch(/30 days/);
+    expect(answers[4]).toMatch(/score.*(range|factors)/i);
+    expect(answers[4]).toMatch(/60 days.*30 days/i);
+    expect(answers[4]).toMatch(/equal credit|nondiscrimination/i);
+    expect(answers[4]).toMatch(
+      /bureau did not (?:decide|make the decision).*cannot give.*reasons/i,
+    );
+    expect(answers[4]).toMatch(/at least 25 months after (?:the )?notice/i);
   });
 
   it("shows no grants table when the pod has no grant on record", async () => {
@@ -526,6 +583,23 @@ describe("the guided tour", () => {
     expect(link.getAttribute("aria-busy")).toBe("true");
   });
 
+  it("keeps the visitor at the link and offers a retry if fresh records cannot be loaded", async () => {
+    const { startFresh } = await import("../src/guided-tour.ts");
+    vi.mocked(startFresh).mockClear().mockRejectedValueOnce(new Error("storage full"));
+    render(<App hook={at("/")} probe={missing} />);
+    const card = document.getElementById("demo-moving-house") as HTMLElement;
+    const link = within(card).getByRole("link", { name: /^Try it yourself/ });
+    link.click();
+    link.click();
+    const alert = await within(card).findByRole("alert");
+    expect(alert.textContent).toMatch(/fresh records.*try again/i);
+    expect(startFresh).toHaveBeenCalledTimes(1);
+    expect(link.hasAttribute("aria-busy")).toBe(false);
+    link.click();
+    await waitFor(() => expect(startFresh).toHaveBeenCalledTimes(2));
+    expect(within(card).queryByRole("alert")).toBeNull();
+  });
+
   it("shows the Start button of step 1 only on a page the tour opened", () => {
     render(<App hook={at("/")} probe={missing} />);
     expect(document.querySelector('[data-tour="tour-start"]')).toBeNull();
@@ -536,4 +610,16 @@ describe("the guided tour", () => {
     expect(start?.textContent).toBe("Start");
     expect(start?.getAttribute("href")).toBe("/wallet/");
   });
+});
+
+it("explains what connecting the servicer shares and leaves autopay to Alex", () => {
+  render(<App hook={at("/story/mortgage")} probe={missing} />);
+  const stage = screen.getByRole("heading", { name: "After closing" }).closest("li");
+  expect(stage?.textContent).toMatch(/autopay.*(separate|off)/i);
+  const party = screen.getByRole("heading", { name: "Marigold Loan Servicing" }).closest("li");
+  const saw = party?.querySelectorAll("dd")[1]?.textContent;
+  expect(saw).toMatch(/contact details.*insurance/i);
+  expect(saw).not.toMatch(/payment instruction|mandate/i);
+  expect(party?.textContent).toMatch(/escrow statement/i);
+  expect(party?.textContent).toMatch(/autopay.*(separate|off)/i);
 });

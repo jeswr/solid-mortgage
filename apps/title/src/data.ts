@@ -7,6 +7,7 @@
  * read back.
  */
 import { parseRdf } from "@jeswr/fetch-rdf";
+import { DAY } from "@mortgage/content/mortgage/facts";
 import { membersOf } from "@mortgage/content/mortgage/grants";
 import { PodRequestError } from "@mortgage/content/mortgage/world";
 import {
@@ -15,12 +16,14 @@ import {
   MORT,
   PurchaseAgreement,
   RecordedInstrument,
+  SCHEMA,
   ServiceOrder,
   TitleCommitmentCredential,
 } from "@mortgage/data-model";
+import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { DatasetCore } from "@rdfjs/types";
 import { DataFactory } from "n3";
-import { ACTS_AS, podFetch, podUrl } from "./runtime.ts";
+import { ACTS_AS, type ClosingStage, podFetch, podUrl, startDemo } from "./runtime.ts";
 
 export const FILE_NUMBER = "STE-2026-0417";
 export const LOAN_NUMBER = "JHL-1001";
@@ -84,17 +87,22 @@ export interface Message {
 }
 
 export interface FileState {
+  readonly closingDate: string;
   readonly order:
     | {
         readonly number: string;
         readonly loanNumber: string;
         readonly customer: string;
+        readonly delivered: boolean;
         readonly ordered: Date;
       }
     | undefined;
   readonly messages: Message[];
   readonly commitment: CommitmentView | undefined;
-  /** Juniper's closing instructions arrived: the signing has been held. */
+  /** Instructions can arrive before the signing and settlement are complete. */
+  readonly instructions: boolean;
+  readonly waiting: boolean;
+  readonly accessOnHold: boolean;
   readonly closed: boolean;
   /** The county confirmed recording. */
   readonly recorded: boolean;
@@ -151,7 +159,7 @@ export async function readCommitment(): Promise<CommitmentView | undefined> {
   };
 }
 
-export async function readFile(): Promise<FileState> {
+export async function readFile(stage: ClosingStage = "waiting"): Promise<FileState> {
   const orderUrl = urls.order();
   const [orderData, messages, commitment] = await Promise.all([
     readIfAllowed(orderUrl),
@@ -162,19 +170,24 @@ export async function readFile(): Promise<FileState> {
     orderData === undefined ? undefined : new ServiceOrder(orderUrl, orderData, DataFactory);
   const has = (kind: string) => messages.some((message) => message.kind === kind);
   return {
-    closed: has(MORT.MessageKind_ClosingInstructions),
+    accessOnHold: stage === "blocked",
+    closed: stage === "closed",
+    closingDate: createDemoCalendar(await startDemo()).date(DAY.closing),
     commitment,
+    instructions: has(MORT.MessageKind_ClosingInstructions),
     messages,
     order:
       order === undefined
         ? undefined
         : {
             customer: await nameOf(order.customerIri),
+            delivered: order.orderStatus === SCHEMA.OrderDelivered,
             loanNumber: order.loanNumber,
             number: order.orderNumber,
             ordered: order.orderDate,
           },
     recorded: has(MORT.MessageKind_RecordingConfirmation),
+    waiting: stage === "waiting",
   };
 }
 

@@ -25,7 +25,7 @@ test.describe("every route", () => {
       await expect(page.getByRole("note", { name: "Concept demonstration notice" })).toBeVisible();
       await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#13212E");
       await expect(page.getByRole("contentinfo")).toContainText(
-        "All organisations and people are fictional.",
+        "All organizations and people are fictional.",
       );
       // The feedback page's banner does not link to itself.
       await expect(page.locator("[data-demo-feedback]")).toHaveCount(0);
@@ -81,7 +81,7 @@ test("not switched on: the questionnaire, a plain notice, a download and the for
   await page.getByRole("radio", { name: "Insurer" }).check();
   await page
     .getByRole("group", {
-      name: "How likely are you to explore Solid further with your organisation?",
+      name: "How likely are you to explore Solid further with your organization?",
     })
     .getByRole("radio", { name: "4 out of 5" })
     .check();
@@ -159,7 +159,7 @@ test("configured: the interviewer leads, the read-back is confirmed and the feed
       expect(body.messages.at(-1).content).toBe("I run data governance at an insurer.");
       await route.fulfill({
         json: {
-          reply: "Thanks. How likely are you to explore Solid further with your organisation?",
+          reply: "Thanks. How likely are you to explore Solid further with your organization?",
           answers: { ...body.answers, context_role: "Data governance at an insurer" },
           question: { id: "likelihood" },
           done: false,

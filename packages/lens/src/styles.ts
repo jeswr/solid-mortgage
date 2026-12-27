@@ -37,7 +37,7 @@ export const LENS_CSS = `
   position: fixed;
   z-index: 2147483000;
   font-family: var(--font);
-  font-size: calc(14px * var(--scale));
+  font-size: calc(0.875rem * var(--scale));
   line-height: 1.45;
   color: var(--ink);
   contain: layout style;
@@ -90,16 +90,21 @@ aside.lens {
 .brand-name { font-weight: 700; letter-spacing: 0.01em; }
 .brand-sub { color: var(--ink-3); font-size: 0.86em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .peek { display: none; min-width: 0; flex: 1; }
-:host([layout="sheet"][collapsed]) .peek { display: block; }
+:host([layout="sheet"][collapsed]:not([paused])) .peek { display: block; }
+.peek .leave { float: right; margin-left: 6px; }
+.restart.leave { min-height: 32px; font-size: 0.94em; color: var(--brand); }
 :host([layout="sheet"][collapsed]) .brand-sub { display: none; }
 .peek-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:host([layout="sheet"][collapsed][guided-bar]) { height: 184px; }
-:host([layout="sheet"][collapsed][guided-bar]) .bar { min-height: 182px; align-items: flex-start; }
+/* Fit the story, including larger text. On short screens keep the app usable above it. */
+:host([layout="sheet"][collapsed][guided-bar]) { height: auto; min-height: min(184px, 48dvh); }
+:host([layout="sheet"][collapsed][guided-bar]) aside.lens { min-height: inherit; }
+:host([layout="sheet"][collapsed][guided-bar]) .bar {
+  flex-grow: 1; align-items: flex-start; max-height: calc(48dvh - 1px); overflow-y: auto; overscroll-behavior: contain;
+}
 :host([layout="sheet"][collapsed][guided-bar]) .brand,
 :host([layout="sheet"][collapsed][guided-bar]) .pulse { display: none; }
 :host([guided-bar]) .peek-title {
-  white-space: normal; line-height: 1.25;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  white-space: normal; line-height: 1.25; overflow-wrap: anywhere;
 }
 .peek-count { color: var(--brand); font-size: 0.86em; }
 .peek-count::after { content: " ·"; }
@@ -108,14 +113,10 @@ aside.lens {
   margin-top: 4px; color: var(--ink-2); font-size: 0.9em; line-height: 1.3;
 }
 .peek-why p { margin: 0; }
-/* The story gives way to what to do: together they fill four lines. */
-.peek-story, .peek-why > .lens-refusal {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
-}
-.peek-story:not(:last-child) { -webkit-line-clamp: 3; }
+.peek-why { overflow-wrap: anywhere; }
 .peek-todo { color: var(--ink); }
 :host([layout="sheet"]:not([collapsed])) .peek-why { display: none; }
-.peek-actions { display: flex; gap: 8px; margin-top: 8px; }
+.peek-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .peek-actions .btn { min-height: 44px; }
 .icon-btn {
   display: inline-grid; place-items: center;
@@ -158,7 +159,7 @@ aside.lens {
 /* Four controls on one line of the dock. */
 .step-actions .btn { padding-inline: 9px; }
 .step-actions .restart { padding-inline: 0; }
-.step .step-meta { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; font-size: 0.82em; color: var(--ink-2); }
+.step .step-meta { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; font-size: 0.82em; color: var(--ink-2); }
 .step-meta strong { color: var(--brand); letter-spacing: 0.05em; text-transform: uppercase; font-size: 0.95em; }
 .step-meta strong, .step-meta .day { flex: none; }
 .step h3:focus, .peek-title:focus { outline: none; }

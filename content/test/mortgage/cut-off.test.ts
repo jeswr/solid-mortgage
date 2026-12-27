@@ -6,6 +6,17 @@ import { createHarness } from "./harness.js";
 
 describeCutOff({
   also: {
+    "payroll-share": [
+      "PUT payroll/issued/employment-income",
+      "PUT alex/credentials/employment-income-anchor",
+      "PUT payroll/issued/employment-income-anchor",
+    ],
+    "bank-share": ["PUT bank/issued/assets"],
+    "bureau-share": [
+      "PUT bureau/issued/credit-summary",
+      "PUT alex/credentials/credit-summary-anchor",
+      "PUT bureau/issued/credit-summary-anchor",
+    ],
     "desk-credit-aus": [
       "PUT bureau/orders/JHL-1001/report",
       "PUT aus/casefiles/JHL-1001/findings",

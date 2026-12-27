@@ -6,14 +6,17 @@
  *   a refusal comes back as `{ kind: "refused" }` and the screen says so.
  * - Each credential is checked at source (signature against the issuer's key, status list,
  *   validity) as Juniper, and the form shows its issuer and the result.
- * - The disclosures live in `alex:/mortgage/juniper/`. G4 lets Juniper write that drawer but not
- *   read it, so the portal shows them as Alex reads them: the visitor here is Alex.
- * - Milestones come from Juniper's own loan file.
+ * - Alex reads the disclosures, settlement statement and notices as their owner, including
+ *   after Juniper's permission ends. Juniper's milestones come from its own loan file.
  */
 import { parseRdf } from "@jeswr/fetch-rdf";
-import { LOAN } from "@mortgage/content/mortgage/facts";
+import { CONFIRMATIONS, LOAN } from "@mortgage/content/mortgage/facts";
 import { checkAtSource } from "@mortgage/content/mortgage/issuers";
-import { CREDENTIALS, type CredentialName } from "@mortgage/content/mortgage/journey";
+import {
+  applicationState,
+  CREDENTIALS,
+  type CredentialName,
+} from "@mortgage/content/mortgage/journey";
 import {
   PodRequestError,
   podUrl,
@@ -30,7 +33,9 @@ import {
   EmploymentIncomeCredential,
   IdentityCredential,
   LoanEstimate,
+  LoanTransferNotice,
   PurchaseAgreement,
+  SettlementStatement,
   SubjectProperty,
 } from "@mortgage/data-model";
 import type { DatasetCore } from "@rdfjs/types";
@@ -75,6 +80,7 @@ export interface Account {
 
 export interface ApplicationData {
   readonly submitted: boolean;
+  readonly pendingCopy: boolean;
   readonly name: string;
   readonly emails: readonly string[];
   readonly telephone?: string | undefined;
@@ -112,6 +118,7 @@ export type Loaded<T> =
       readonly method: string;
       /** Alex has applied, so the refusal means access was ended, not that it was never given. */
       readonly submitted?: boolean;
+      readonly closed?: boolean;
     }
   | { readonly kind: "missing"; readonly resources: readonly MissingResource[] };
 
@@ -125,7 +132,7 @@ export function refusalOf(error: unknown): Loaded<never> | undefined {
 
 class Missing extends Error {
   constructor(readonly resource: MissingResource) {
-    super(`${resource.label} is not in the vault`);
+    super(`${resource.label} is not in the data vault`);
   }
 }
 
@@ -168,17 +175,23 @@ async function checked<T>(
   }
 }
 
-/** Has Juniper filed the application in its own loan file? */
-export async function isSubmitted(world: World): Promise<boolean> {
-  return (await statusOf(world.fetchAs("lender"), loanFileUrl(world, "application"))) === 200;
+/** Juniper files this at settlement, before the closing record it sends to the buyer of the loan. */
+async function hasClosed(world: World): Promise<boolean> {
+  const statement = loanFileUrl(world, "records/initial-escrow-statement");
+  return (
+    (await statusOf(world.fetchAs("lender"), statement)) === 200 &&
+    (await statusOf(
+      world.fetchAs("alex"),
+      alexUrl(world, "mortgage/juniper/initial-escrow-statement"),
+    )) === 200
+  );
 }
 
 /** Everything the application form shows, read from the pod as Juniper. */
 export async function loadApplication(world: World): Promise<Loaded<ApplicationData>> {
   const lender = world.fetchAs("lender");
-  let submitted = false;
+  const state = await applicationState(world);
   try {
-    submitted = await isSubmitted(world);
     const profileUrl = alexUrl(world, "profile/card");
     const profile = new AgentProfile(
       profileUrl,
@@ -247,7 +260,8 @@ export async function loadApplication(world: World): Promise<Loaded<ApplicationD
         propertyAddress: addressLine(property.address),
         purchasePriceUsd: agreement.purchasePriceUsd,
         startDate: subject.startDate,
-        submitted,
+        submitted: state === "submitted",
+        pendingCopy: state === "pending",
         taxIdLast4: identity.credential.credentialSubject.taxIdLast4,
         telephone: contact.telephone,
         yearBuilt: property.yearBuilt,
@@ -257,7 +271,12 @@ export async function loadApplication(world: World): Promise<Loaded<ApplicationD
   } catch (error) {
     if (error instanceof Missing) return { kind: "missing", resources: [error.resource] };
     const refused = refusalOf(error);
-    if (refused?.kind === "refused") return { ...refused, submitted };
+    if (refused?.kind === "refused")
+      return {
+        ...refused,
+        submitted: state !== "missing",
+        closed: state === "submitted" && (await hasClosed(world)),
+      };
     throw error;
   }
 }
@@ -265,6 +284,8 @@ export async function loadApplication(world: World): Promise<Loaded<ApplicationD
 // --- Disclosures --------------------------------------------------------------------------------
 
 export interface DisclosureState {
+  readonly intentFiled: boolean;
+  readonly receiptFiled: boolean;
   readonly submitted: boolean;
   readonly clearToClose: boolean;
   readonly estimate?: LoanEstimate | undefined;
@@ -288,7 +309,7 @@ async function optional<T>(
 export async function loadDisclosures(world: World): Promise<DisclosureState> {
   const lender = world.fetchAs("lender");
   const alex = world.fetchAs("alex");
-  const submitted = await isSubmitted(world);
+  const submitted = (await applicationState(world)) === "submitted";
   const clearToClose = (await statusOf(lender, loanFileUrl(world, "decision"))) === 200;
   const estimate = submitted
     ? await optional(alex, alexUrl(world, "mortgage/juniper/loan-estimate"), LoanEstimate)
@@ -296,25 +317,61 @@ export async function loadDisclosures(world: World): Promise<DisclosureState> {
   const closing = clearToClose
     ? await optional(alex, alexUrl(world, "mortgage/juniper/closing-disclosure"), ClosingDisclosure)
     : undefined;
-  return { clearToClose, closing, estimate, submitted };
+  const filed = async (name: keyof typeof CONFIRMATIONS) =>
+    (await statusOf(lender, podUrl(world, "lender", CONFIRMATIONS[name]))) === 200;
+  return {
+    clearToClose,
+    closing,
+    estimate,
+    submitted,
+    intentFiled: estimate?.intentToProceedDate !== undefined && (await filed("loan-estimate")),
+    receiptFiled: closing?.receivedDate !== undefined && (await filed("closing-disclosure")),
+  };
 }
 
 // --- Status ------------------------------------------------------------------------------------
+
+/** Sextant deposits this at funding. Juniper's delivery file for the investor comes later. */
+export async function loadClosing(world: World) {
+  const disclosures = await loadDisclosures(world);
+  const settlement = disclosures.receiptFiled
+    ? await optional(
+        world.fetchAs("alex"),
+        alexUrl(world, "mortgage/closing/settlement-statement"),
+        SettlementStatement,
+      )
+    : undefined;
+  return { ...disclosures, settlement, escrowDelivered: !!settlement && (await hasClosed(world)) };
+}
 
 /** Where the loan stands, from Juniper's own loan file and the disclosures in Alex's drawer. */
 export async function loadLoanFile(world: World): Promise<LoanFileState> {
   const lender = world.fetchAs("lender");
   const has = async (path: string) => (await statusOf(lender, loanFileUrl(world, path))) === 200;
-  const disclosures = await loadDisclosures(world);
+  const disclosures = await loadClosing(world);
+  const notice = (path: string) =>
+    optional(world.fetchAs("alex"), alexUrl(world, path), LoanTransferNotice);
+  const sale = disclosures.settlement && (await notice("mortgage/juniper/sale-notice"));
+  const transfer = sale && (await notice("mortgage/juniper/servicing-transfer-notice"));
+  const welcome = transfer && (await notice("mortgage/servicing/transfer-notice"));
+  const servicing = welcome ?? transfer;
   return {
     appraisalOrdered: await has("orders/appraisal"),
     applied: disclosures.submitted,
     clearToClose: disclosures.clearToClose,
-    closed: await has("closing-record"),
-    closingDisclosureReceived: disclosures.closing?.receivedDate !== undefined,
+    closed: disclosures.settlement !== undefined,
+    ...(sale && { sale: { date: sale.transferEffectiveDate, owner: sale.transfereeName } }),
+    ...(servicing && {
+      servicing: {
+        date: servicing.transferEffectiveDate,
+        name: servicing.transfereeName,
+        confirmed: welcome !== undefined,
+      },
+    }),
+    closingDisclosureReceived: disclosures.receiptFiled,
     estimateDelivered: disclosures.estimate !== undefined,
     insured: await has("pointers/evidence-of-insurance"),
-    intentToProceed: disclosures.estimate?.intentToProceedDate !== undefined,
+    intentToProceed: disclosures.intentFiled,
     titleOrdered: await has("orders/title"),
   };
 }

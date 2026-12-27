@@ -1,13 +1,15 @@
 // AUTHORED-BY Claude Opus 5.5
 /** Sextant's document room: one paper-like page per section of the file. */
 import {
-  CLOSING_COSTS,
+  BORROWER,
+  closingCostsOn,
   DAY,
   FIGURE_TAG,
   LOAN,
   SETTLEMENT_LEDGER,
   TITLE_FILE,
 } from "@mortgage/content/mortgage/facts";
+import { CLOSING_HOLD } from "@mortgage/content/mortgage/processing";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useState } from "react";
 import { Link } from "wouter";
@@ -21,7 +23,17 @@ import {
   readRecorded,
   urls,
 } from "./data.ts";
-import { journey, useAction, useCatchUp, usePodState, worldOn } from "./runtime.ts";
+import { org } from "./org.ts";
+import {
+  journey,
+  resumeCommitment,
+  resumeSigning,
+  useAction,
+  useCatchUp,
+  useClosingDocuments,
+  usePodState,
+  worldOn,
+} from "./runtime.ts";
 import { canCommit, canSign, type FileFlags, longDate, usd } from "./view.ts";
 
 export const FILE_PATH = `/files/${FILE_NUMBER}`;
@@ -29,7 +41,7 @@ export const FILE_PATH = `/files/${FILE_NUMBER}`;
 export function flagsOf(file: FileState): FileFlags {
   return {
     closed: file.closed,
-    committed: file.commitment !== undefined,
+    committed: file.commitment !== undefined && file.order?.delivered === true,
     ordered: file.order !== undefined,
     recorded: file.recorded,
   };
@@ -58,7 +70,7 @@ function NotOrdered({ step, needed }: { step: string; needed: boolean }) {
     <CatchUp
       needed={needed}
       step={step}
-      label="Juniper Home Loans has not opened this file yet. It orders title and settlement at step 12."
+      label="Juniper Home Loans has not opened this file yet. It orders the title search when it orders services."
     />
   );
 }
@@ -87,9 +99,9 @@ export function Overview({ file }: { file: FileState }) {
               <tbody>
                 {file.messages.map((message) => (
                   <tr key={message.url}>
-                    <td>{longDate(message.published)}</td>
-                    <td>{message.from}</td>
-                    <td>{message.summary}</td>
+                    <td data-label="Date">{longDate(message.published)}</td>
+                    <td data-label="From">{message.from}</td>
+                    <td data-label="Subject">{message.summary}</td>
                   </tr>
                 ))}
               </tbody>
@@ -112,7 +124,7 @@ export function TitleSearch({ file }: { file: FileState }) {
         <>
           <p>
             Sextant searched the Marlow County land records for the parcel. The county index is
-            public; this search used no data from the buyer's vault.
+            public; this search used no data from the buyer's data vault.
           </p>
           <h2>Chain of title</h2>
           <p>
@@ -208,7 +220,8 @@ function Draft() {
     <>
       <p className="draft-mark">Draft. Not issued.</p>
       <p className="muted">
-        Buyer's name and the contract were read from Alex's vault under Alex's grant: nothing else.
+        Buyer's name and the contract were read from Alex's data vault under Alex's grant: nothing
+        else.
       </p>
       <Schedules
         commitment={{
@@ -229,6 +242,7 @@ export function Commitment({ file }: { file: FileState }) {
   const action = useAction();
   const catchingUp = useCatchUp().running;
   const flags = flagsOf(file);
+  const pending = file.commitment !== undefined && !flags.committed;
   return (
     <Paper title="Commitment for title insurance" kicker={`Commitment ${FILE_NUMBER}`}>
       <NotOrdered needed={file.order === undefined} step="title-commitment" />
@@ -240,7 +254,9 @@ export function Commitment({ file }: { file: FileState }) {
           </p>
           <Schedules commitment={file.commitment} />
           <p className="muted">
-            The signed commitment went into Alex's vault and, as a proposed insured, to Juniper.
+            {pending
+              ? "Alex’s copy is signed. Waiting for Juniper to confirm delivery."
+              : "Alex’s copy is in the data vault. Juniper confirmed receipt of the same signed commitment."}
           </p>
         </>
       ) : file.order !== undefined ? (
@@ -253,12 +269,17 @@ export function Commitment({ file }: { file: FileState }) {
           data-tour="title-issue-commitment"
           disabled={!canCommit(flags) || catchingUp || action.outcome.state === "running"}
           onClick={() =>
-            action.run(async () =>
-              (await journey()).issueTitleCommitment(await worldOn(DAY.titleCommitment)),
-            )
+            action.run(async () => {
+              if (pending && resumeCommitment) return resumeCommitment();
+              await (await journey()).issueTitleCommitment(await worldOn(DAY.titleCommitment));
+            })
           }
         >
-          {action.outcome.state === "running" ? "Signing and issuing…" : "Issue commitment"}
+          {action.outcome.state === "running"
+            ? "Issuing…"
+            : pending
+              ? "Resume delivery"
+              : "Issue commitment"}
         </button>
         <OutcomeNote outcome={action.outcome} />
       </div>
@@ -267,28 +288,29 @@ export function Commitment({ file }: { file: FileState }) {
 }
 
 const CLOSING_DOCUMENTS = [
-  { name: "Promissory note", signer: "Borrower" },
-  { name: "Mortgage (security instrument)", signer: "Borrower" },
-  { name: "Warranty deed", signer: "Seller" },
-  { name: "Settlement statement", signer: "Borrower and seller" },
+  { path: "signed/promissory-note", name: "Promissory note", signer: "Borrower" },
+  { path: "signed/mortgage", name: "Mortgage (security instrument)", signer: "Borrower" },
+  { path: "signed/warranty-deed", name: "Warranty deed", signer: "Seller" },
+  { path: "settlement-statement", name: "Settlement statement", signer: "Borrower and seller" },
 ] as const;
 
 export function ClosingRoom({ file }: { file: FileState }) {
   const action = useAction();
   const catchingUp = useCatchUp().running;
   const flags = flagsOf(file);
+  const { escrow, funded, signed } = useClosingDocuments();
   const borrower = file.commitment?.proposedInsured[0] ?? "the borrower";
   return (
     <Paper title="Closing room" kicker={`Settlement ${FILE_NUMBER}`}>
       <p className="simulated" role="note">
-        Simulated signing: not a notarial act. No signature, identity check or notarisation in this
-        demo has legal effect. The Sign button signs for everyone at the table: Alex, and the
-        seller.
+        Simulated signing: not a notarial act. You sign only as {BORROWER.name}, the buyer. The
+        seller signs the deed separately. {org.persona?.name} handles closing for Sextant. No
+        signature or identity check here has legal effect.
       </p>
       <CatchUp
-        needed={file.commitment === undefined}
+        needed={file.commitment === undefined || file.waiting}
         step="closing-sign"
-        label="The closing is held after the commitment, clear to close and the Closing Disclosure (steps 14 to 17)."
+        label="Closing follows the title commitment, final approval and Closing Disclosure."
       />
       <h2>Identity</h2>
       <p>
@@ -308,11 +330,11 @@ export function ClosingRoom({ file }: { file: FileState }) {
           <tbody>
             {CLOSING_DOCUMENTS.map((document) => (
               <tr key={document.name}>
-                <td>{document.name}</td>
-                <td>{document.signer}</td>
-                <td>
-                  <span className={`sig-field ${file.closed ? "signed" : ""}`}>
-                    {file.closed ? "Signed (simulated)" : "Awaiting signature"}
+                <td data-label="Document">{document.name}</td>
+                <td data-label="Signs">{document.signer}</td>
+                <td data-label="Signature">
+                  <span className={`sig-field ${signed(document.path) ? "signed" : ""}`}>
+                    {signed(document.path) ? "Signed (simulated)" : "Awaiting signature"}
                   </span>
                 </td>
               </tr>
@@ -321,24 +343,88 @@ export function ClosingRoom({ file }: { file: FileState }) {
         </table>
       </TableScroll>
       <p className="muted">
-        The borrower's copies and the settlement statement are delivered to Alex's vault. The
-        registered original of the note is controlled by the lender; the deed and the mortgage go to
-        the county. A loan to buy a home has no three-day right to cancel.
+        Sextant sends copies to your data vault. Juniper keeps the original note. The deed and
+        mortgage go to the county.
       </p>
-      <div className="actions">
+      {file.waiting && (
+        <p id="signing-hold">
+          Wait for Juniper to clear the loan and Alex to confirm receipt of the Closing Disclosure.
+        </p>
+      )}
+      {file.accessOnHold && (
+        <p id="signing-hold">
+          {CLOSING_HOLD} <a href={appUrl("wallet", "/sharing")}>Open Sharing</a>
+        </p>
+      )}
+      {file.instructions &&
+        !file.closed &&
+        !file.accessOnHold &&
+        action.outcome.state !== "running" && (
+          <p>
+            {funded
+              ? escrow
+                ? "Funds were sent and Alex has the escrow statement. Finish closing to end payroll access."
+                : "Funds were sent. Finish delivering the escrow statement to Alex."
+              : "Juniper sent instructions. Continue the signing to finish settlement."}
+          </p>
+        )}
+      <section className="actions signing" aria-labelledby="signing-title">
+        <h2 id="signing-title">{funded ? "Settlement terms" : "Review before signing"}</h2>
+        <dl id="signing-terms">
+          <div>
+            <dt>Loan amount</dt>
+            <dd>{usd(LOAN.principalUsd)}</dd>
+          </div>
+          <div>
+            <dt>Estimated monthly payment including taxes and insurance</dt>
+            <dd>{usd(LOAN.estimatedTotalMonthlyPaymentUsd)}</dd>
+          </div>
+          <div>
+            <dt>Cash to close</dt>
+            <dd>{usd(LOAN.cashToCloseUsd)}</dd>
+          </div>
+        </dl>
+        <p className="muted">{FIGURE_TAG}</p>
+        <p id="cancellation">
+          <strong>This home purchase loan has no three-day right to cancel.</strong>
+        </p>
         <button
           type="button"
           className="seal-button"
           data-tour="title-sign"
-          disabled={!canSign(flags) || catchingUp || action.outcome.state === "running"}
+          aria-describedby={
+            file.waiting || file.accessOnHold
+              ? "signing-terms cancellation signing-hold"
+              : "signing-terms cancellation"
+          }
+          disabled={
+            file.waiting ||
+            file.accessOnHold ||
+            !canSign(flags) ||
+            catchingUp ||
+            action.outcome.state === "running"
+          }
           onClick={() =>
-            action.run(async () => (await journey()).signAtClosing(await worldOn(DAY.closing)))
+            action.run(async () => {
+              if (file.instructions && resumeSigning) return resumeSigning();
+              await (await journey()).signAtClosing(await worldOn(DAY.closing));
+            })
           }
         >
-          {action.outcome.state === "running" ? "Signing…" : file.closed ? "Signed" : "Sign"}
+          {file.closed
+            ? "Signed"
+            : action.outcome.state === "running"
+              ? funded
+                ? "Finishing…"
+                : "Signing…"
+              : funded
+                ? escrow
+                  ? "Finish closing"
+                  : "Finish escrow delivery"
+                : "Sign as Alex (simulated)"}
         </button>
         <OutcomeNote outcome={action.outcome} />
-      </div>
+      </section>
       {file.closed ? (
         <>
           <p>
@@ -359,7 +445,7 @@ function ReadBack() {
     <section aria-labelledby="read-back">
       <h2 id="read-back">Alex's copies</h2>
       <p>
-        Sextant delivered the settlement statement and the signed copies into Alex's vault. Its
+        Sextant delivered the settlement statement and the signed copies into Alex's data vault. Its
         grant lets it put documents there, not open them again.
       </p>
       <button
@@ -382,7 +468,7 @@ function ReadBack() {
           why="Alex's grant lets Sextant write closing documents, not read them."
         />
       ) : (
-        <p role="status">The vault answered {status}.</p>
+        <p role="status">The data vault answered {status}.</p>
       )}
     </section>
   );
@@ -437,10 +523,11 @@ function MoneyTable({
 }
 
 export function Ledger({ file }: { file: FileState }) {
+  const { funded } = useClosingDocuments();
   return (
     <Paper title="Disbursement ledger" kicker={`Escrow ${FILE_NUMBER}`}>
       <p>
-        Sextant's escrow ledger for the file. Money moves between bank accounts: no vault is
+        Sextant's escrow ledger for the file. Money moves between bank accounts: no data vault is
         involved.
       </p>
       <MoneyTable caption="Money in" lines={SETTLEMENT_LEDGER.receipts} total="Total receipts" />
@@ -456,12 +543,12 @@ export function Ledger({ file }: { file: FileState }) {
       />
       <MoneyTable
         caption="What the closing costs are"
-        lines={CLOSING_COSTS}
+        lines={closingCostsOn(file.closingDate)}
         total="Closing costs"
       />
       <p className="muted">
         {FIGURE_TAG}. Simplified: no property tax adjustment between seller and buyer. Status:{" "}
-        {file.closed ? "disbursed at closing" : "not yet funded"}.
+        {funded ? "disbursed at closing" : "not yet funded"}.
       </p>
     </Paper>
   );
@@ -498,13 +585,13 @@ export function Recording({ file }: { file: FileState }) {
             <tbody>
               {recorded.outcome.value.map((instrument) => (
                 <tr key={instrument.reference}>
-                  <td>{instrument.name}</td>
-                  <td>
+                  <td data-label="Instrument">{instrument.name}</td>
+                  <td data-label="Number">
                     <a href={appUrl("county", `records/${instrument.reference}`)}>
                       {instrument.reference}
                     </a>
                   </td>
-                  <td>{longDate(instrument.recordedAt)}</td>
+                  <td data-label="Recorded">{longDate(instrument.recordedAt)}</td>
                 </tr>
               ))}
             </tbody>
@@ -515,7 +602,7 @@ export function Recording({ file }: { file: FileState }) {
       )}
       {file.recorded ? (
         <p className="muted">
-          A recording receipt linking to the public record went into Alex's vault.
+          A recording receipt linking to the public record went into Alex's data vault.
         </p>
       ) : null}
     </Paper>
@@ -544,9 +631,9 @@ export function Policy({ file }: { file: FileState }) {
             </dd>
           </dl>
           <p className="muted">
-            The owner's policy is written into Alex's vault with the loan's post-closing delivery
-            (step 20). Writing it ends Sextant's grant. Sextant may write that drawer but never read
-            it, so it does not read the policy back.
+            Sextant sends the owner's policy to Alex's data vault after recording. This ends
+            Sextant's access. Sextant may write that drawer but never read it, so it does not read
+            the policy back.
           </p>
         </>
       )}

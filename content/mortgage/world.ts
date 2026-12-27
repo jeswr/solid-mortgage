@@ -23,6 +23,8 @@ export interface World {
   readonly calendar: DemoCalendar;
   /** The simulated day the current step happens on. */
   readonly day: number;
+  /** The shared demo day for a page resuming an action started in another tab. */
+  currentDay?(): Promise<number>;
   /** A fetch that the pod host authenticates as `owner`'s WebID. */
   fetchAs(owner: PodOwner): typeof fetch;
   /** `owner`'s Ed25519 signing key (WebCrypto), created at first run and never shipped. */
@@ -109,6 +111,22 @@ export async function putResource(
   const url = documentUrl(resource.value);
   await put(fetcher, url, await toTurtle(resource), "text/turtle");
   return url;
+}
+
+/** File an original only once. The pod checks absence at the write, even across tabs. */
+export async function createResource(
+  fetcher: typeof fetch,
+  resource: MortgageResource,
+): Promise<boolean> {
+  const url = documentUrl(resource.value);
+  const response = await fetcher(url, {
+    body: await toTurtle(resource),
+    headers: { "content-type": "text/turtle", "if-none-match": "*" },
+    method: "PUT",
+  });
+  if (response.status === 412) return false;
+  if (!response.ok) throw new PodRequestError("PUT", url, response.status);
+  return true;
 }
 
 export async function put(

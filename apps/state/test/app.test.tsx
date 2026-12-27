@@ -21,7 +21,7 @@ describe("State Online Services", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Online services" })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "State services" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/State Online Services is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/State Online Services is a fictional organization\./)).toBeTruthy();
   });
 
   it("shows Driver Services with three numbered steps and the tour's action target", () => {
@@ -29,7 +29,7 @@ describe("State Online Services", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Driver Services" })).toBeTruthy();
     expect(container.querySelectorAll("ol.steps > li")).toHaveLength(3);
     const button = container.querySelector<HTMLButtonElement>('[data-tour="state-update-licence"]');
-    expect(button?.textContent).toBe("Update licence");
+    expect(button?.textContent).toBe("Update license");
     // Nothing is read yet in a test without pods, so there is nothing to update.
     expect(button?.disabled).toBe(true);
   });
@@ -38,7 +38,7 @@ describe("State Online Services", () => {
   it("claims nothing about the record until it has been read", () => {
     render(<App hook={at("/driver-services")} />);
     expect(screen.getByRole("status").textContent).toBe("Opening your record…");
-    expect(screen.queryByText(/No address on file|No licence on record/)).toBeNull();
+    expect(screen.queryByText(/No address on file|No licen[cs]e on record/)).toBeNull();
   });
 
   it("keeps the banner on a not-found route", () => {

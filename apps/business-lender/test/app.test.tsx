@@ -20,7 +20,7 @@ describe("Brackenridge Bank Commercial Credit", () => {
     render(<App hook={at("/")} />);
     expect(screen.getByRole("heading", { level: 1, name: "Credit pipeline" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Brackenridge Bank is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Brackenridge Bank is a fictional organization\./)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Northwind Logistics LLC" })).toBeTruthy();
   });
 

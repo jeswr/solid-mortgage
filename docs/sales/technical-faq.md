@@ -12,7 +12,7 @@ two-page architecture brief; Part 2 is the FAQ. Companions: the story is in
 numbered decision records in `decisions/` — every claim below traces to one of them. Bracketed
 numbers = the source list in `docs/research/mortgage-process.md`.
 
-*Concept demonstration — all data simulated; every organisation is fictional;
+*Concept demonstration — all data simulated; every organization is fictional;
 no affiliation or endorsement implied.*
 
 ---
@@ -21,21 +21,20 @@ no affiliation or endorsement implied.*
 
 ### The system in one paragraph
 
-One static site (<https://solid-mortgage.vercel.app/>) serves thirteen apps for twelve
-fictional organisations, each under its own path (`/wallet/`, `/lender/`, `/aus/`, …): the
-borrower's pod provider, payroll, bank, credit bureau, two competing lenders and the lender's
-staff desk, an AUS, appraisal, title and settlement, insurer, county recorder and servicer.
-They share one Solid data layer: the borrower and each organisation have a pod and a WebID.
-Verifications are W3C Verifiable Credentials 2.0 stored in the borrower's pod; access is
-governed by WAC, which the pod server enforces against the calling organisation's WebID; every
-approval, withdrawal and expiry the wallet applies writes a DPV consent record; pre-qualification thresholds are proved
-with zero-knowledge proofs so the underlying values never leave the pod (decision 0017;
+The [static site](https://solid-mortgage.vercel.app/) hosts **24 organization apps** across
+the demos, plus Welcome and Feedback. See the [app registry](../../packages/demo-kit/src/registry.ts).
+The mortgage journey uses 13 apps for 12 fictional organizations. Juniper has separate
+borrower and staff apps. Alex and each organization have a pod and a WebID.
+Verifications are W3C Verifiable Credentials 2.0 stored in the borrower's pod. The pod server
+enforces WAC against the calling organization's WebID. The wallet logs each approval, withdrawal
+and expiration in a DPV consent record. Zero-knowledge proofs establish that the borrower meets
+pre-qualification thresholds without disclosing the underlying values (decision 0017,
 `docs/rebuild/design.md`).
 
 ### Pods and identity
 
 - **Every party is a pod + WebID.** Borrower data lives in the borrower's pod under
-  `/mortgage/` and `/credentials/`; each organisation has its own pod and WebID profile in the
+  `/mortgage/` and `/credentials/`; each organization has its own pod and WebID profile in the
   same in-browser runtime (`docs/rebuild/design.md`).
 - **No server** (decision 0017). Every pod runs *in the visitor's own browser*: sparq's wasm
   Solid server in a service worker, seeded per visitor, so the demo is free, instant and keeps
@@ -43,9 +42,9 @@ with zero-knowledge proofs so the underlying values never leave the pod (decisio
 - **Why one site:** `vercel.app` is on the Public Suffix List and browsers partition storage
   and service workers by top-level site, so in-browser pods cannot be shared across separate
   `*.vercel.app` projects. Every app is therefore a path on one site; the same build can serve
-  one hostname per organisation once a custom domain is attached (`docs/rebuild/design.md`).
+  one hostname per organization once a custom domain is attached (`docs/rebuild/design.md`).
 - **Partner-phase path:** from in-browser pods to a hosted pod provider, in stages: host per
-  organisation on a custom domain, hosted pods (the apps already use ordinary Solid HTTP),
+  organization on a custom domain, hosted pods (the apps already use ordinary Solid HTTP),
   real Solid-OIDC sign-in, then the borrower's choice of provider
   (`partner-proposal-template.md` §5; `docs/rebuild/design.md` §d.3). The earlier sparq native
   server + Keycloak plan (decision 0011) was superseded by decision 0017; the hosted server and
@@ -65,16 +64,18 @@ with zero-knowledge proofs so the underlying values never leave the pod (decisio
   per issuer handles *revocation only*; *freshness* is short validity windows plus one-click
   re-issue by the issuer — which is exactly the beat guided-path step 16 dramatizes against
   the 10-business-day employment-verification rule [10].
-- **Validation:** nine closed SHACL shapes, one per pod resource, CI-validated; the shapes pin
-  the ZK digit budgets so shapes and circuits cannot drift (`packages/data-model`).
+- **Validation** covers 65 targeted SHACL shapes across the demos. Each has a target class
+  and is closed, so unexpected properties fail validation. The [record catalog](../../packages/data-model/shapes/records.json)
+  also lists supporting shapes for nested data such as addresses. The total counts entries
+  with a `target` field.
 
 ### Access control and consent
 
 - **WAC** (Web Access Control) throughout, written only through typed access-control wrappers —
   never hand-built ACL documents. Grants are scoped to named resources, revocable, and created
   or revoked by the borrower's wallet.
-- **Each approval, withdrawal and expiry the wallet applies writes a DPV consent record** into
-  the borrower's pod (sharing between two organisations does not); the journey ledger
+- **The wallet logs each approval, withdrawal and expiration in a DPV consent record** in
+  the borrower's pod (sharing between two organizations does not); the journey ledger
   the guided path ends on (step 24) is built from the vault's own request log: who read what,
   under which grant, which grants ended. It is an **application-level feature, not a Solid
   protocol feature** (decision 0006) — we never claim the protocol audits for free.
@@ -138,11 +139,10 @@ honest claim is "the value is not disclosed and cannot be forged," not "cannot p
 learned" — this is stated in the on-screen honesty panel (zkp-fit Q3).
 
 **What stops me presenting someone else's credential?**
-Holder binding: `credentialSubject.id` is the borrower's WebID, and presentation requires
-DPoP-bound Solid-OIDC proof of control of that WebID, with a per-session nonce (decisions
-0012, 0015). In the default in-browser mode the login — and therefore this binding — is
-simulated and labelled as such; real authenticated presentation happens in the live
-multi-actor mode.
+The credential names the borrower's WebID. The demo compares that identity with the
+applicant and uses a fresh challenge for each presentation. Sign-in is simulated. The
+site cannot establish that a visitor controls that WebID. A hosted deployment would need
+real authentication ([decision 0017](../../decisions/0017-static-rebuild.md)).
 
 **What stops a recipient keeping a copy of what it fetched?**
 Nothing technical, and we never claim otherwise. The honest claim: *authorizations* become
@@ -153,14 +153,13 @@ retained copy (master narrative §6).
 **How do you handle revocation and staleness?**
 Separately, on purpose (decision 0007). Revocation: Bitstring Status List per issuer.
 Staleness: short credential validity windows plus one-click re-issue through the existing
-grant — modelled directly on the industry's freshness rules (credit documents ≤ 4 months
+grant — modeled directly on the industry's freshness rules (credit documents ≤ 4 months
 [12]; verbal VOE ≤ 10 business days before note [10]).
 
-**How are server-side pod reads secured?**
-Fail-closed, four layers (decision 0015): DPoP-bound Solid-OIDC on every pod route (anonymous
-= 401, no simulated bypass in any mode); the target pod derived from the verified token's
-WebID via bidirectional `pim:storage` binding, never from a request parameter; an
-origin allowlist as the SSRF rail (zero or multiple surviving candidates = 403); then WAC.
+**Where does the demo check permission to read a pod?**
+The Solid server runs inside a service worker in the visitor's browser. Each app identifies
+the simulated party making a request. The server checks that party's access to the requested
+record. The earlier hosted architecture in decision 0015 is retired.
 
 ### Regulation
 
@@ -181,7 +180,7 @@ partner phase the regulator lens is convened through member public bodies (FDIC,
 Reserve banks) rather than agency branding (org-map role 11).
 
 **What about GDPR / EU relevance?**
-The architecture is data-minimisation-first (prove thresholds, not values; access in place,
+The architecture is data-minimization-first (prove thresholds, not values; access in place,
 not copies; DPV-recorded consent — the DPV vocabulary is the W3C community's GDPR-aligned
 consent model). For European EDMA members the regulatory tailwind is eIDAS 2.0: certified
 EU Digital Identity Wallets are mandatory in every member state by end-2026 and regulated
@@ -223,7 +222,7 @@ visitor's browser; a refused read is a real 403); VC
 DPV consent receipts; the in-browser ZK proving and verification (real Noir/UltraHonk
 cryptography — never a mock); the FIBO data model at dereferenceable IRIs.
 
-**Simulated, and labelled on screen:** all organisations, personas and data (fictional, decision
+**Simulated, and labeled on screen:** all organizations, personas and data (fictional, decision
 0017); sign-in, including the holder when a proof is presented (there is no identity
 provider); the credit pull, AUS findings logic,
 eClose ceremony, and eNote registry (simulations of the real artifacts — the AUS app models
@@ -231,7 +230,7 @@ the role, it does not run GSE underwriting); the calendar (the step card's simul
 master narrative §6 and the site's honesty page (`/welcome/honesty`).
 
 **Who else has done this?**
-Everyone has done a piece: the GSEs' validation programmes proved verified digital data saves
+Everyone has done a piece: the GSEs' validation programs proved verified digital data saves
 up to 12 days [20]; FormFree proved a GSE-approved vendor will issue borrower-held VCs;
 Athumi proved production pods at government scale; GLEIF+BIS proved reusable org credentials
 cut repeated onboarding; the EU is legislating wallet acceptance into every bank. Nobody has

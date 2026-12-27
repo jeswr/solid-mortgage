@@ -1,12 +1,17 @@
 // AUTHORED-BY Claude Opus 5.5
-import { DAY, FIGURE_TAG, INSURANCE } from "@mortgage/content/mortgage/facts";
+
+import { DAY, FIGURE_TAG, INSURANCE, LOAN } from "@mortgage/content/mortgage/facts";
+import { stopSharing } from "@mortgage/content/mortgage/grants";
 import { bindInsurance } from "@mortgage/content/mortgage/journey";
+import { permissionsFor } from "@mortgage/content/mortgage/tour";
+import { SharingAction } from "@mortgage/demo-kit/react";
+import { getDay } from "@mortgage/pod-runtime";
 import { useCallback } from "react";
 import { Link } from "wouter";
 import { useAction } from "../action.ts";
 import { CatchUp, useCatchingUp } from "../catch-up.ts";
-import { usePodLog } from "../log.ts";
-import { worldOn } from "../pods.ts";
+import { hasWritten, usePodLog } from "../log.ts";
+import { resumeCheck, worldOn } from "../pods.ts";
 import { bindState, usd } from "../view.ts";
 import { Shell } from "./Shell.tsx";
 
@@ -14,18 +19,29 @@ import { Shell } from "./Shell.tsx";
 const TERMS = [
   { label: "Dwelling cover", value: usd(INSURANCE.dwellingCoverageUsd) },
   { label: "Deductible", value: usd(INSURANCE.deductibleUsd) },
-  { label: "Lender named as mortgagee", value: INSURANCE.mortgageeClause },
+  { label: "Mortgagee at closing", value: INSURANCE.mortgageeClause },
 ];
 
 export function Quote() {
   const log = usePodLog();
   const state = bindState(log);
-  const bind = useCallback(async () => bindInsurance(await worldOn(DAY.insurance)), []);
+  const bind = useCallback(async () => {
+    if (state === "bound" && resumeCheck) return resumeCheck();
+    await bindInsurance(await worldOn(DAY.insurance));
+  }, [state]);
   const [action, run] = useAction(bind);
   const catchingUp = useCatchingUp();
   const bound = state === "bound" || action.phase === "done";
+  const pending =
+    bound && !hasWritten(log, "lender", `/loans/${LOAN.loanNumber}/pointers/evidence-of-insurance`);
   const label =
-    action.phase === "running" ? "Binding…" : bound ? "Coverage bound" : "Bind coverage";
+    action.phase === "running"
+      ? "Binding…"
+      : pending
+        ? "Resume Juniper’s check"
+        : bound
+          ? "Coverage bound"
+          : "Bind coverage";
   return (
     <Shell stage={2} page="Your quote">
       <p className="eyebrow">Question 2 of 2</p>
@@ -43,19 +59,28 @@ export function Quote() {
           </div>
         ))}
       </dl>
-      <p className="lede">
-        Binding asks your data vault to let Wrenfield read the property record and the appraisal,
-        then writes the evidence of insurance into your data vault once. Your lender reads it there.
-      </p>
-      <button
-        type="button"
-        className="cta"
-        data-tour="insurer-bind"
-        disabled={state !== "ready" || catchingUp || action.phase === "running" || bound}
-        onClick={run}
-      >
-        {label}
-      </button>
+      <section aria-label="Permission for Wrenfield" data-tour-request="" tabIndex={-1}>
+        <p className="lede">
+          Bind coverage lets Wrenfield read the property record and appraisal. It can add or replace
+          documents in your insurance folder while the policy is in effect. Juniper checks proof of
+          insurance there. Coverage starts at closing. You can end access in Sharing.
+        </p>
+        <SharingAction
+          onDecline={async () =>
+            stopSharing(await worldOn(await getDay()), permissionsFor("insurance-bind"))
+          }
+          codes={pending ? [] : permissionsFor("insurance-bind")}
+          yes="Yes, share and bind coverage"
+          declineClassName="secondary"
+          type="button"
+          className="cta"
+          data-tour="insurer-bind"
+          disabled={(!pending && state !== "ready") || catchingUp || action.phase === "running"}
+          onClick={run}
+        >
+          {label}
+        </SharingAction>
+      </section>
       <CatchUp
         needed={state === "waiting-for-appraisal" && !bound}
         step="insurance-bind"
@@ -68,7 +93,8 @@ export function Quote() {
       ) : null}
       {bound ? (
         <div className="success" role="status">
-          <strong>You are covered.</strong> The evidence of insurance is in your data vault.{" "}
+          <strong>You are covered.</strong> The policy starts on closing day.{" "}
+          {pending && "Juniper still needs to check the evidence. "}
           <Link href="/evidence">See what was written</Link>
         </div>
       ) : null}

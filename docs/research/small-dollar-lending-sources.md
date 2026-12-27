@@ -88,12 +88,15 @@ Citation index for `small-dollar-lending-design.md` (same numbering). All verifi
     <https://financialdataexchange.org/>
 14. CFPB recognises FDX as open-banking standard-setting body (Jan 2025):
     <https://www.consumerfinance.gov/about-us/newsroom/cfpb-approves-application-from-financial-data-exchange-to-issue-standards-for-open-banking/>
-15. CFPB §1033 reconsideration (rule enjoined; ANPR Aug 2025; April 2026 compliance date
-    passed unenforced):
-    <https://www.consumerfinance.gov/rules-policy/rules-under-development/personal-financial-data-rights-reconsideration/>;
-    <https://www.cozen.com/news-resources/publications/2026/section-1033-compliance-date-open-banking-rule-enjoined-and-under-reconsideration>
-16. Status tracker + stay analysis: <https://www.openbankingtracker.com/guides/section-1033-status>;
-    <https://www.consumerfinancialserviceslawmonitor.com/2025/07/cfpb-section-1033-open-banking-rule-stayed-as-cfpb-initiates-new-rulemaking/>
+15. The CFPB's [2024 Section 1033 rule](https://www.consumerfinance.gov/personal-financial-data-rights/)
+    remains in the code. On October 29, 2025, the Eastern District of Kentucky
+    [barred the CFPB from enforcing the rule](https://storage.courtlistener.com/recap/gov.uscourts.kyed.106299/gov.uscourts.kyed.106299.90.0.pdf#page=18)
+    until it finishes reconsideration. The [CFPB reports that compliance dates are stayed](https://www.consumerfinance.gov/compliance/compliance-resources/other-applicable-requirements/personal-financial-data-rights/).
+    A customer can authorize access, but our examples also assume the bank agrees to participate.
+16. The [proposed rewrite remained unpublished on December 22, 2026](https://www.openfinance-lab.com/insights/us-section-1033-status/).
+    On December 25, [OIRA still listed it as pending review](https://www.reginfo.gov/public/do/eoReviewSearch?agencyCode=3170)
+    under [RIN 3170-AB39](https://www.reginfo.gov/public/do/eoDetails?rrid=1495765).
+    The earlier advance notice sought comments. It did not replace the rule.
 21. Prove Pre-Fill (phone-centric identity; pre-populates applications; carrier-signal
     reputation): <https://www.prove.com/solutions/pre-fill>;
     <https://www.prove.com/blog/prove-pre-fill-simplifying-identity-verification-for-faster-app-integrations>

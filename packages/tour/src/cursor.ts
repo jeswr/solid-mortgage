@@ -55,7 +55,11 @@ export class TourCursor {
    * Move to the centre of `el` (animated unless reduced motion), then click it. Resolves to false,
    * with nothing clicked, when the page took the button away or disabled it meanwhile.
    */
-  async clickElement(el: HTMLElement, doc: Document = document): Promise<boolean> {
+  async clickElement(
+    el: HTMLElement,
+    doc: Document = document,
+    stillHere = () => true,
+  ): Promise<boolean> {
     el.scrollIntoView({ block: "center", inline: "nearest" });
     const dot = this.ensure(doc);
     const r = el.getBoundingClientRect();
@@ -79,7 +83,7 @@ export class TourCursor {
     }
     this.x = tx;
     this.y = ty;
-    if (!el.isConnected || isDisabled(el)) {
+    if (!stillHere() || !el.isConnected || isDisabled(el)) {
       dot.classList.remove("on");
       return false;
     }

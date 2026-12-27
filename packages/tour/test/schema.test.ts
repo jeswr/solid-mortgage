@@ -29,6 +29,16 @@ describe("validateTour", () => {
     expect(issues(steps, ["T-1"])).toEqual([]);
   });
 
+  it("rejects a completion day before a step starts", () => {
+    const steps = clone();
+    const first = steps[0];
+    if (!first) throw new Error("fixture");
+    first.clock = { day: 4, endDay: 3 };
+    expect(issues(steps, ["T-1"]).join(" ")).toMatch(/endDay/);
+    first.clock = { day: 4, endDay: 6 };
+    expect(issues(steps, ["T-1"])).toEqual([]);
+  });
+
   it("counts words on whitespace", () => {
     expect(wordCount("  one two\tthree\nfour ")).toBe(4);
   });

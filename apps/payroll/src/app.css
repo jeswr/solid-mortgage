@@ -16,6 +16,11 @@ body {
   line-height: 1.5;
 }
 
+[data-tour-request] {
+  scroll-margin-block-start: 0.5rem;
+}
+
+[data-tour-request]:focus,
 :focus-visible {
   outline: 3px solid var(--lg-focus);
   outline-offset: 2px;
@@ -440,6 +445,38 @@ tbody th {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
+
+  .issuances thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+
+  .issuances tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+  }
+
+  .issuances td {
+    display: grid;
+    grid-template-columns: 5.25rem minmax(0, 1fr);
+    gap: 0.4rem;
+    padding-block: 0.4rem;
+  }
+
+  .issuances td::before {
+    content: attr(data-label) / "";
+    font: 600 0.85rem var(--lg-font);
+    color: var(--lg-muted);
+  }
+
+  .issuances .status {
+    justify-self: start;
+    white-space: normal;
+  }
 }
 
 .figure-tag {
@@ -447,4 +484,12 @@ tbody th {
   font-size: 0.75rem;
   font-style: italic;
   color: var(--lg-muted);
+}
+
+button.primary:has(+ button.ghost),
+button.primary + button.ghost {
+  min-height: 44px;
+}
+button.primary + button.ghost {
+  margin: 0.4rem 0 0.4rem 0.55rem;
 }

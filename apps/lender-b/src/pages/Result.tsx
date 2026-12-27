@@ -54,9 +54,9 @@ export function ResultPage() {
                 <span>% fixed, 30 years</span>
               </p>
               <p>
-                On {usd(EXAMPLE.amount)}: about{" "}
-                {usd(monthlyPayment(EXAMPLE.amount, EXAMPLE.ratePercent, EXAMPLE.months))} a month
-                in principal and interest.
+                On a {usd(EXAMPLE.amount)} loan, principal and interest come to{" "}
+                {usd(monthlyPayment(EXAMPLE.amount, EXAMPLE.ratePercent, EXAMPLE.months))} a month.
+                Taxes and insurance are separate.
               </p>
               <p className="tag">{FIGURE_TAG}. Pre-qualification is not pre-approval.</p>
             </div>

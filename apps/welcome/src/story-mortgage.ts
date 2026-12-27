@@ -1,8 +1,8 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
  * The mortgage demo told before it is shown (`/welcome/story/mortgage`): what happens, in six
- * stages, then the same journey through each party's eyes. The facts are the ones the narration
- * states (video/mortgage/narration.md); organisation names come from content/orgs.ts.
+ * stages, then the same journey through each party's eyes. The steps follow
+ * content/mortgage/tour.ts and the organisation names come from content/orgs.ts.
  */
 
 export interface StoryStage {
@@ -23,7 +23,7 @@ export interface Perspective {
 export const MORTGAGE_STAGES: readonly StoryStage[] = [
   {
     title: "Getting ready",
-    text: "Payroll, bank and credit bureau each write one signed credential to Alex's data vault, a Solid pod that Alex controls.",
+    text: "At Alex’s request, a participating bank signs an account summary. Payroll and a credit bureau also send signed records to Alex’s data vault, a Solid pod that Alex controls.",
   },
   {
     title: "Shopping",
@@ -31,7 +31,7 @@ export const MORTGAGE_STAGES: readonly StoryStage[] = [
   },
   {
     title: "Applying",
-    text: "Alex grants Juniper Home Loans access. The application fills itself in from the vault, and the Loan Estimate arrives there.",
+    text: "Alex grants Juniper Home Loans access. Juniper fills most of the application from the vault, orders its own credit report and sends the Loan Estimate.",
   },
   {
     title: "Processing",
@@ -39,11 +39,11 @@ export const MORTGAGE_STAGES: readonly StoryStage[] = [
   },
   {
     title: "Closing",
-    text: "The Closing Disclosure and the signed documents go to the vault. The county records the deed in its public land records.",
+    text: "The Closing Disclosure and the signed documents go to the vault. The county records the deed and mortgage in its public land records.",
   },
   {
     title: "After closing",
-    text: "The loan is sold, a new servicer reads three things, and Alex withdraws the original lender's access.",
+    text: "After the sale, Alex shares contact details and proof of insurance with Marigold, the new servicer. Autopay stays off unless Alex turns it on separately. Alex then ends Juniper’s access.",
   },
 ];
 
@@ -51,7 +51,7 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
   {
     name: "Alex Rivera",
     role: "Borrower, using the Cairn wallet",
-    did: "Approved each request after seeing what it asked for, why and until when. Withdrew the original lender's access at the end.",
+    did: "Approved access for Juniper and Marigold. The demo handles some other approvals for Alex. Withdrew Juniper’s access at the end.",
     saw: "Every read, write and grant on their own data, as it happened.",
     neverSaw: "A document to upload. The records Alex was asked for were already in the vault.",
   },
@@ -61,7 +61,7 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
     did: "Took the application, ordered the appraisal and title work, and issued the Loan Estimate and Closing Disclosure.",
     saw: "The records Alex granted, for this loan, until Alex ended its access. It checked each credential's signature.",
     neverSaw:
-      "Anything after Alex withdrew access. It keeps the loan file the law requires, with the signed records it relied on.",
+      "Fresh bank data through the withdrawn permission. Juniper keeps the evidence behind its decision.",
   },
   {
     name: "Copperfield Mortgage",
@@ -74,8 +74,8 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
     name: "Castellan Housing Finance",
     role: "Investor: automated underwriting and loan purchase",
     did: "Ran automated underwriting, then bought the loan.",
-    saw: "Income and assets, read at source with each signature checked, and the lender's credit report.",
-    neverSaw: "Copies passed along by the lender.",
+    saw: "The application, signed income and assets, the lender’s credit report and later the closing record.",
+    neverSaw: "Alex’s full bank transactions or payment instructions.",
   },
   {
     name: "Plumbline Valuation",
@@ -88,21 +88,21 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
     name: "Sextant Title & Escrow",
     role: "Title and settlement agent",
     did: "Wrote the title commitment to the vault and ran the signing.",
-    saw: "A name and the purchase contract.",
-    neverSaw: "Alex's finances.",
+    saw: "Alex’s name, the purchase contract, settlement figures and recording references.",
+    neverSaw: "Alex’s pay or credit report.",
   },
   {
     name: "Wrenfield Mutual",
     role: "Homeowner's insurer",
-    did: "Quoted, then wrote evidence of insurance once for the lender to read.",
+    did: "Issued the insurance evidence and updated the mortgagee after the loan was sold.",
     saw: "The property record and the appraisal, already in the vault.",
     neverSaw: "Alex's income or credit.",
   },
   {
     name: "Marigold Loan Servicing",
     role: "Servicer after the sale",
-    did: "Took over collecting the payments.",
-    saw: "Contact details, the insurance policy and a payment account.",
-    neverSaw: "The underwriting file.",
+    did: "Sent a transfer notice and an escrow statement to Alex’s vault. Autopay requires separate approval.",
+    saw: "Alex’s contact details and proof of insurance.",
+    neverSaw: "The underwriting file through this new permission.",
   },
 ];

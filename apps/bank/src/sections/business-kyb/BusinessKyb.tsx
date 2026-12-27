@@ -147,8 +147,8 @@ function RecordCard({ file }: { file: BankFile & { record: CddDecisionRecord } }
       {record.decision === "pending-review" ? (
         <p data-testid="bank-cdd-waiting">
           The account opens once {possessives(people(record))} own identities are verified
-          {file.review === undefined ? "" : ", and those of anyone new in the later review"} (not
-          shown here).
+          {file.review === undefined ? "" : ", and those of anyone new in the later review"} and
+          Northwind certifies the ownership details. Neither step is shown here.
         </p>
       ) : null}
       <dl className="kyb-dl">
@@ -267,8 +267,9 @@ function Findings({ result }: { result: DueDiligence }) {
           {officer === undefined ? "" : `, ${officer.jobTitle.toLowerCase()}`}.
         </p>
         <p className="kyb-small">
-          The bank also verifies each named person's own identity (date of birth, address, taxpayer
-          number) before it opens the account. That check is not shown in this demo.
+          Northwind certifies the ownership details. We also verify each qualifying person's
+          identity, including date of birth, address and taxpayer number. Neither step is shown
+          here.
         </p>
       </section>
       <section className="kyb-card" aria-labelledby="kyb-screening">
@@ -326,8 +327,7 @@ function Review({ review }: { review: NonNullable<BankFile["review"]> }) {
         {dateOnly(review.issued)}. {review.description}
       </p>
       <p className="kyb-small">
-        Our monitoring read the new ownership record when the register changed it. Northwind did not
-        have to tell us.
+        We saw the change by reading the register's update in Northwind's vault.
       </p>
     </section>
   );
@@ -351,8 +351,9 @@ export function KybOnboarding() {
           checked with Halyard, the register that signed it.
         </li>
         <li>
-          <strong>We keep our decision.</strong> It goes in our own file. The account opens once we
-          have verified each owner's own identity, which this demo does not show.
+          <strong>We keep our decision.</strong> Before we open the account, Northwind certifies the
+          ownership details and we verify the identities of the qualifying owners and the control
+          person. These steps happen outside the demo.
         </li>
       </ol>
       {outcome.state === "loading" ? <p role="status">Reading our records…</p> : null}

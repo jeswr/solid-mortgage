@@ -17,7 +17,7 @@ import { refusalOf } from "@mortgage/content/mortgage/reads";
 import type { World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
-import { createCatchUp, createPodHooks } from "@mortgage/demo-kit/react";
+import { createCatchUp, createPodHooks, createUsePodLog } from "@mortgage/demo-kit/react";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import {
   configure,
@@ -35,6 +35,9 @@ import { mountDemo } from "@mortgage/tour/mount";
 
 export const APP = "appraisal" as const;
 export const ACTS_AS: PodOwner = "appraisal";
+const runStep = stepRunner({ actsAs: ACTS_AS, note, podFetch, ready, setDay });
+export const resumeDelivery = runStep({ id: "appraisal-report" });
+export const usePodLog = createUsePodLog({ onEvent, onReset });
 
 export { beatsBefore, SKIPPED_IN_CATCH_UP, stepsBefore } from "@mortgage/content/mortgage/catch-up";
 export type { CatchUpState, Outcome } from "@mortgage/demo-kit/react";
@@ -55,7 +58,7 @@ export function startDemo(): Promise<string> {
       lens: mortgageLens(),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-      tour: mortgageTour(stepRunner({ actsAs: "appraisal", note, podFetch, ready, setDay })),
+      tour: mortgageTour(runStep),
     });
     return info.dayOne;
   })();

@@ -31,8 +31,8 @@ import {
   setTourContext,
 } from "@mortgage/pod-runtime";
 import { idbStore } from "@mortgage/tour";
-import { mountDemo } from "@mortgage/tour/mount";
-import { DEMOS } from "./demos.ts";
+import { mountDemo, resetTourSession, stopOtherDemos } from "@mortgage/tour/mount";
+import { demoById } from "./demos.ts";
 import { guidedDemo } from "./demos-links.ts";
 
 const APP = "welcome" as const;
@@ -50,8 +50,7 @@ function startPods(): Promise<string> {
 
 /** The demo calendar from day 1, as the Lens and the ledger show dates. */
 async function calendar() {
-  const days = createDemoCalendar(await startPods());
-  return { dayOf: (date: string) => days.dayOf(date), label: (day: number) => days.label(day) };
+  return createDemoCalendar(await startPods());
 }
 
 /** Mount the tour's step card and the Solid Lens on this page. */
@@ -65,7 +64,7 @@ export async function mountGuidedTour(): Promise<void> {
     holder: MORTGAGE_HOLDER,
     lens: mortgageLens(),
     registry: ORGS,
-    runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
+    runtime: { onEvent, resetDemo: restartPods, setTourContext: trackTourContext(setTourContext) },
     tour: mortgageTour(
       // This page is nobody's: its own requests carry no name, so Alex's say whose they are.
       stepRunner({ actsAs: "alex", note, podFetch: crossOwnerFetch("alex"), ready, setDay }),
@@ -73,6 +72,15 @@ export async function mountGuidedTour(): Promise<void> {
   });
   if (tour === undefined) return;
   if (guided) {
+    // Finish puts the tour in free mode. Retire the deep link that would undo that
+    // on reload, keeping the current ledger view and the reader's place in it.
+    tour.addEventListener("finish", () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tour", "off");
+      for (const name of ["step", "act", "present", "route", "guided"])
+        url.searchParams.delete(name);
+      window.history.replaceState(window.history.state, "", url.href);
+    });
     if (tour.mode === "free") await tour.setMode("guided");
   } else if (tour.current?.id === tour.steps[0]?.id && !tour.isDone(tour.steps[0]?.id ?? "")) {
     // Nobody has asked for the tour yet, and this page has its Start button only once they do:
@@ -85,15 +93,43 @@ export async function mountGuidedTour(): Promise<void> {
   }
 }
 
-/** Restart the demo from its seed (fresh data), then open the tour at `href`. */
-export async function startFresh(href: string): Promise<void> {
-  await startPods();
+// On an immediate restart, finish any ledger reads against the old pods. Otherwise an old
+// request can ask the new seed for a record that no longer exists.
+let pendingGrants: Promise<GrantOnRecord[]> | undefined;
+
+async function restartPods(): Promise<void> {
+  await pendingGrants?.catch(() => undefined);
   await resetDemo();
+}
+
+/** A step link within the same example must keep the visitor's answers, including a refusal. */
+export async function openStep(href: string, target: Window = window): Promise<void> {
+  const demo = guidedDemo(new URL(href).search);
+  if (demo) {
+    const saved = await idbStore().load(demo);
+    // An unguided visit can include decisions without a single completed tour step.
+    // The exception is the mortgage's empty first step, mounted on Welcome itself.
+    const first = demoById(demo)?.tour;
+    const frontDoor = first?.app === APP && saved?.stepId === first.step && !saved.done.length;
+    if (saved && !frontDoor) {
+      target.location.assign(href);
+      return;
+    }
+  }
+  await startFresh(href, target);
+}
+
+/** Restart the demo from its seed (fresh data), then open the tour at `href`. */
+export async function startFresh(href: string, target: Window = window): Promise<void> {
+  await startPods();
+  if (target.closed) return;
+  stopOtherDemos(guidedDemo(new URL(href).search) ?? "mortgage");
+  await restartPods();
   // Each tour keeps its own record of finished steps; left behind when the data goes back to its
   // seed, every step would open as already done.
-  const progress = idbStore();
-  for (const { tour } of DEMOS) if (tour !== undefined) await progress.clear(tour.demo);
-  window.location.assign(href);
+  await idbStore().clear();
+  resetTourSession();
+  target.location.assign(href);
 }
 
 /**
@@ -104,6 +140,7 @@ export async function startFresh(href: string): Promise<void> {
 export async function mountJourneyLedger(
   mount: HTMLElement,
   onChange: (hasEntries: boolean) => void,
+  refreshPermissions: () => void,
 ): Promise<() => void> {
   defineJourneyLedger();
   const ledger = document.createElement("journey-ledger") as JourneyLedger;
@@ -134,6 +171,19 @@ export async function mountJourneyLedger(
     },
     { replay: true },
   );
+  // A second tab may still be finishing the tour. Only new consent writes change the
+  // table. The replay above and our own GETs must not start a new round of reads.
+  const stopPermissions = onEvent((entry) => {
+    if (
+      entry.source !== "pod" ||
+      entry.pod !== "alex" ||
+      entry.kind !== "write" ||
+      !entry.path.startsWith("/consents/")
+    )
+      return;
+    if (pendingGrants) void pendingGrants.then(refreshPermissions, refreshPermissions);
+    else refreshPermissions();
+  });
   const stopReset = onReset(() => {
     entries = 0;
     ledger.configure(config, options);
@@ -141,6 +191,7 @@ export async function mountJourneyLedger(
   });
   return () => {
     stopEvents();
+    stopPermissions();
     stopReset();
     ledger.remove();
   };
@@ -163,7 +214,14 @@ export interface GrantOnRecord {
  * gives it. Only Alex may read these containers; the request is marked as Alex's back office, like
  * the wallet's own bookkeeping.
  */
-export async function readGrantsOnRecord(): Promise<GrantOnRecord[]> {
+export function readGrantsOnRecord(): Promise<GrantOnRecord[]> {
+  pendingGrants ??= loadGrants().finally(() => {
+    pendingGrants = undefined;
+  });
+  return pendingGrants;
+}
+
+async function loadGrants(): Promise<GrantOnRecord[]> {
   const dayOne = await startPods();
   const world = createBrowserWorld({ actsAs: "alex", dayOne, podFetch: crossOwnerFetch("alex") });
   const days = createDemoCalendar(dayOne);
@@ -176,7 +234,7 @@ export async function readGrantsOnRecord(): Promise<GrantOnRecord[]> {
       to:
         (ORGS as Readonly<Record<string, { organisation: string } | undefined>>)[spec?.to ?? ""]
           ?.organisation ?? "",
-      when: days.label(days.dayOf(record.since)),
+      when: days.date(days.dayOf(record.since)),
     };
   });
 }

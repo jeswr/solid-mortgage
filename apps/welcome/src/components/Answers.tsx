@@ -3,6 +3,7 @@
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { Link } from "wouter";
 import type { Demo } from "../demos.ts";
+import { seeTourStep } from "../demos-links.ts";
 import { QUESTIONS_TITLE } from "../page-meta.ts";
 import { JOB_QUESTIONS, type Source, type StepLink } from "../questions.ts";
 import { ArrowIcon } from "./icons.tsx";
@@ -11,7 +12,11 @@ import { ArrowIcon } from "./icons.tsx";
 export function SeeStep({ see }: { see: StepLink }) {
   return (
     <p className="answer__see">
-      <a href={appUrl(see.app, see.path, { tour: see.demo, step: see.step })}>
+      <a
+        href={appUrl(see.app, see.path, { tour: see.demo, step: see.step })}
+        onClick={seeTourStep}
+        onAuxClick={seeTourStep}
+      >
         See it in the demo: {see.label} <ArrowIcon />
       </a>
     </p>

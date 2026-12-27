@@ -103,6 +103,8 @@ export function smallDollarTour(runtime?: StepRuntime): {
   demo: string;
   holder: HolderId;
   steps: TourStep[];
+  waitFor: readonly string[];
+  sourceLinks: Record<string, { label: string; href: string }>;
   end: TourEnd;
 } & TourSteps {
   return {
@@ -110,6 +112,13 @@ export function smallDollarTour(runtime?: StepRuntime): {
     end: END,
     holder: SMALL_DOLLAR_HOLDER.id,
     steps: [...TOUR],
+    waitFor: ["decline-notice"],
+    sourceLinks: {
+      "reg-b-adverse-action": {
+        label: "12 CFR 1002.9(a)",
+        href: "https://www.ecfr.gov/current/title-12/chapter-X/part-1002/subpart-A/section-1002.9#p-1002.9(a)",
+      },
+    },
     ...tourSteps(DOABLE, () => import("./steps.js"), runtime),
   };
 }

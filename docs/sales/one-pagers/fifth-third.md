@@ -3,7 +3,7 @@
 > **DRAFT — internal to EDMA's engagement team.** Pending legal review (sm-5q2);
 > not cleared for external circulation.
 
-*Concept demonstration — all data simulated; every organisation in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
+*Concept demonstration — all data simulated; every organization in the demo is fictional; no affiliation or endorsement implied; nothing here or in the demo is an offer
 or solicitation of credit; all quoted rates in the demo are illustrative figures (decision
 0002, R1/R5).*
 
@@ -17,7 +17,7 @@ removes.
 
 ## Your seat in the demo
 
-> **Current demo (static rebuild, decision 0017):** this role is played by Copperfield Mortgage (`apps/lender-b`, [`/lender-b/`](https://solid-mortgage.vercel.app/lender-b/)). Every organisation in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
+> **Current demo (static rebuild, decision 0017):** this role is played by Copperfield Mortgage (`apps/lender-b`, [`/lender-b/`](https://solid-mortgage.vercel.app/lender-b/)). Every organization in the demo is fictional and no real name appears in it. Step numbers are those of the 24-step guided path.
 
 Copperfield is the competing lender. The borrower proves **income of at least $7,000 a month and
 a credit score of at least 620** with zero-knowledge proofs (step 5). Copperfield's screen
@@ -51,7 +51,7 @@ phase from both sides of the AUS relationship.
 
 ## The CDMC hook
 
-As a DEP founder your data organisation already lives in EDMA's frameworks. The partner phase
+As a DEP founder your data organization already lives in EDMA's frameworks. The partner phase
 anchors consumer-permissioned intake to CDMC-grade governance (master narrative §3) — a
 first-mover position among regional banks on a conformance story your risk function already
 speaks.

@@ -47,6 +47,17 @@ afterEach(() => {
 });
 
 describe("the answers", () => {
+  it("distinguishes ownership certification from quarterly loan conditions and overlapping access", () => {
+    const loan = JOB_QUESTIONS["small-business-loan"];
+    const ownership = loan?.find((item) => item.id === "ownership-certification");
+    expect(ownership?.answer).toMatch(/first account.*certif/i);
+    expect(ownership?.sources?.some(({ href }) => href.includes("fincen.gov"))).toBe(true);
+    const early = loan?.find((item) => item.id === "ends-early");
+    expect(early?.answer).toMatch(/loan agreement.*quarter/i);
+    expect(early?.answer).toMatch(/30-day application/i);
+    expect(early?.answer).not.toMatch(/next read is refused/i);
+  });
+
   it("are one to three short sentences", () => {
     for (const { answer, id } of ALL) {
       expect(answer.split(/\s+/).length, id).toBeLessThanOrEqual(52);
@@ -81,6 +92,17 @@ describe("the answers", () => {
 });
 
 describe("the questions page", () => {
+  it("makes bank participation clear before expanding the legal background", () => {
+    render(<App hook={at("/questions")} probe={missing} />);
+    const section = document.getElementById("open-banking") as HTMLElement;
+    expect(section.querySelector(".answer__short")?.textContent).toMatch(/participating bank/i);
+    const detail = section.querySelector("details");
+    expect(detail?.textContent).toMatch(/Section 1033.*court.*CFPB.*enforc/i);
+    expect(detail?.textContent).toMatch(/reconsider/i);
+    expect(detail?.querySelector('a[href*="consumerfinance.gov"]')).not.toBeNull();
+    expect(screen.getByRole("main").textContent).not.toMatch(/\b20\d{2}\b/);
+  });
+
   it("asks each question once, with its detail folded, and says it is not legal advice", () => {
     render(<App hook={at("/questions")} probe={missing} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(

@@ -347,7 +347,7 @@ async function checkAndKeep(
     kind: "verified",
     org: "insurer",
     refs: [url, pointer],
-    text: `${label}: the signature, the issuer and whether it was cancelled, all checked. Wrenfield keeps a record of the check, not a copy.`,
+    text: `${label}: the signature, the issuer and whether it was canceled, all checked. Wrenfield keeps a record of the check, not a copy.`,
   });
   return { body: check.body, errors, label, pointer, url, verified: true };
 }
@@ -470,7 +470,7 @@ export async function checkClaim(world: World): Promise<DeskReview> {
   const checks = [
     await checkAndKeep(
       world,
-      "Driver's licence",
+      "Driver's license",
       PATHS.licence,
       "identity-credential",
       "state",
@@ -538,7 +538,7 @@ export async function checkClaim(world: World): Promise<DeskReview> {
         world,
         "10:01",
         "checked",
-        "Driver's licence checked: signed by the state and current. Auto policy matches our policy record.",
+        "Driver's license checked: signed by the state and current. Auto policy matches our policy record.",
       ),
       entry(
         world,

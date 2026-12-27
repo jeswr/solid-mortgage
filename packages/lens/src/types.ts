@@ -32,6 +32,8 @@ export interface GrantInfo {
 
 /** The demo calendar functions the Lens uses to show simulated dates. */
 export interface LensCalendar {
+  /** The simulated calendar date, when the host provides it. */
+  date?(day: number): string;
   /** "Day 12 · Fri". */
   label(day: number): string;
   /** Day number of a `YYYY-MM-DD` date. */
@@ -73,6 +75,8 @@ export interface LensConfig {
    * `["/inbox/"]`.
    */
   recordDrawers?: string[];
+  /** Keep the whole explanation beside the action when consent details span several sentences. */
+  fullPhoneStory?: boolean;
   calendar?: LensCalendar;
   /** Where the Grants tab links to (the holder's sharing screen). */
   grantsHref?: string;
@@ -104,6 +108,8 @@ export interface LensStep {
   done: boolean;
   /** Label for "Do it for me"; absent when the step has no action. */
   actionLabel?: string;
+  /** Put review first. After a decline only the visitor can change their answer. */
+  request?: "review" | "declined";
   /** Simulated day of the step. */
   day?: number;
   /** How this stage works in practice, with the rule and its source. */

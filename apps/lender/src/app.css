@@ -393,6 +393,21 @@ h2 {
   color: var(--bad);
 }
 
+.submit-help {
+  margin-block: 1rem;
+  padding: 0.75rem;
+  border-left: 4px solid var(--teal);
+  background: var(--teal-wash);
+}
+
+.submit-help p {
+  margin: 0;
+}
+
+.submit-help .button {
+  margin-top: 0.5rem;
+}
+
 .six {
   margin: 0 0 1rem;
   padding: 0;

@@ -38,6 +38,18 @@ import type {
 } from "./types.js";
 import { PREPARATION_STEP } from "./types.js";
 
+/** A read can arrive between pointer down and up. Replacing an unchanged button
+ * then would lose the click, even when its replacement gets the keyboard focus. */
+function updateStepContent(zone: HTMLElement, ...children: (HTMLElement | null)[]): void {
+  const next = children.filter((child) => child !== null);
+  if (
+    next.length === zone.childNodes.length &&
+    next.every((child, i) => child.isEqualNode(zone.childNodes.item(i)))
+  )
+    return;
+  zone.replaceChildren(...next);
+}
+
 const TABS: Array<{ id: Exclude<LensView, "ledger" | "examiner">; label: string }> = [
   { id: "step", label: "This step" },
   { id: "grants", label: "Grants" },
@@ -71,8 +83,8 @@ const NOTE_SOURCE: Record<string, string> = {
 
 /** What a chip says: the kinds keep their protocol names; visitors read "vault". */
 const CHIP_TEXT: Partial<Record<ChipKind, string>> = {
-  "pod read": "vault read",
-  "pod write": "vault write",
+  "pod read": "data vault read",
+  "pod write": "data vault write",
   denied: "refused",
 };
 
@@ -120,7 +132,7 @@ function chipsOf(rec: Received): ChipKind[] {
   return all.filter((k) => chipSeen(k, rec));
 }
 
-/** The collapsed sheet's height on a phone with a step in it; styles.ts gives it the same. */
+/** Initial room for the phone guide before the browser measures its text. */
 const GUIDED_BAR_PX = 184;
 
 /** Where the visitor's choice to show the detail is kept: one choice for every demo and page. */
@@ -149,7 +161,7 @@ const RESTART = "Restart the demo";
 const STUCK_TEXT: Record<NonNullable<LensStep["stuck"]>, string> = {
   "no-answer": "The button was pressed, but the step has not happened.",
   "no-button": "This step's button is not on the page, or cannot be pressed.",
-  refused: "The vault refused a request that this step needs.",
+  refused: "The data vault refused a request that this step needs.",
 };
 const STUCK_WHY =
   "Something it relies on may have changed: a permission withdrawn, for example. Restart the demo to put everything back.";
@@ -172,18 +184,23 @@ const ACTING = "Doing it for you…";
 /** What to press in this step, by the name its button has. */
 const pressText = (label: string) => `Press “${label}”.`;
 
-/**
- * A step's text in two parts for a phone's bar, which has room for only some of it: the story, which
- * may be cut short, and what to do, which may not. A sentence that only says to press the button
- * is left out of the story: the button is named beside it.
- */
+const sentencesOf = (body: string) => body.split(/(?<=[.?!])\s+(?=[A-Z])/);
+
+/** Keep the action separate so the phone can always show it, even on a long step. */
 export function barText(st: Pick<LensStep, "actionLabel" | "body">): {
   story: string;
   todo: string;
 } {
-  const sentences = (st.body ?? "").split(/(?<=[.?!])\s+(?=[A-Z])/);
+  const sentences = sentencesOf(st.body ?? "");
   if (st.actionLabel !== undefined) {
-    const told = sentences.filter((text) => !/^Press [^,;:]+\.$/.test(text));
+    const prefix = `Press ${st.actionLabel}: `;
+    const told = sentences
+      .filter((text) => !/^Press [^,;:]+\.$/.test(text))
+      .map((text) => {
+        if (!text.startsWith(prefix)) return text;
+        const story = text.slice(prefix.length);
+        return story.charAt(0).toUpperCase() + story.slice(1);
+      });
     return { story: told.join(" "), todo: pressText(st.actionLabel) };
   }
   const last = sentences.at(-1) ?? "";
@@ -215,6 +232,8 @@ export class SolidLens extends HTMLElement {
   private mapDirty = false;
   /** Live entries received since the last presentation, to announce and animate in order. */
   private livePending: { rec: Received; sentence: Sentence }[] = [];
+  private sheetSize: ResizeObserver | undefined;
+  private dockCollapsed = false;
   private mql: MediaQueryList | undefined;
   private reducedMql: MediaQueryList | undefined;
   /** The folded entries the visitor opened ({@link fold}): keep them open as entries arrive. */
@@ -231,6 +250,7 @@ export class SolidLens extends HTMLElement {
     aside: HTMLElement;
     toggle: HTMLButtonElement;
     railToggle: HTMLButtonElement;
+    resume: HTMLAnchorElement;
     railCount: HTMLElement;
     pulse: HTMLElement;
     peek: HTMLElement;
@@ -265,6 +285,12 @@ export class SolidLens extends HTMLElement {
       this.mql = window.matchMedia("(min-width: 1180px)");
       this.mql.addEventListener("change", this.onMedia);
       this.onMedia();
+      if (typeof ResizeObserver !== "undefined") {
+        this.sheetSize = new ResizeObserver(() => {
+          if (this.guidedBar && this.collapsed) this.emitInset();
+        });
+        this.sheetSize.observe(this);
+      }
     } else {
       this.emitInset();
     }
@@ -273,6 +299,7 @@ export class SolidLens extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    this.sheetSize?.disconnect();
     this.mql?.removeEventListener("change", this.onMedia);
     this.removeEventListener("keydown", this.onKey);
   }
@@ -362,6 +389,30 @@ export class SolidLens extends HTMLElement {
       if (noSolid && !isPod(noSolid.entry)) this.lensMap?.dim(noSolid.entry.text);
     }
     this.invalidate();
+  }
+
+  /** Keep a way back in the small header while the visitor explores the apps. */
+  setResume(href: string | null): void {
+    const { resume } = this.els;
+    resume.hidden = href === null;
+    if (href) resume.href = href;
+    else resume.removeAttribute("href");
+    this.toggleAttribute("paused", href !== null);
+  }
+
+  focusResume(): void {
+    this.els.resume.focus();
+  }
+
+  private leaveButton(attr: "data-bar" | "data-lens"): HTMLButtonElement | null {
+    if (!this.hasAttribute("pausable")) return null;
+    const leave = h(
+      "button",
+      { type: "button", class: "restart leave", [attr]: "leave" },
+      "Leave tour",
+    );
+    leave.addEventListener("click", () => this.emit("lens-leave"));
+    return leave;
   }
 
   /** Put the end of the tour in the step's place (`null` takes it away). */
@@ -625,7 +676,8 @@ export class SolidLens extends HTMLElement {
         h("span", { class: "brand-sub" }, "where Solid is involved"),
       ),
     );
-    const bar = h("div", { class: "bar" }, brand, peek, pulse, popout, toggle);
+    const resume = h("a", { class: "btn", hidden: true }, "Resume tour");
+    const bar = h("div", { class: "bar" }, brand, peek, resume, pulse, popout, toggle);
     const inspector = h(
       "section",
       { class: "zone inspector", "aria-labelledby": `insp-${this.n}` },
@@ -643,7 +695,7 @@ export class SolidLens extends HTMLElement {
       h(
         "details",
         { class: "legend-box" },
-        h("summary", {}, "What the lines and colours mean"),
+        h("summary", {}, "What the lines and colors mean"),
         h(
           "ul",
           { class: "legend" },
@@ -652,10 +704,10 @@ export class SolidLens extends HTMLElement {
           h("li", {}, legendLine("var(--denied)", "1 5"), "withdrawn"),
           h("li", {}, legendDot("var(--read)"), "read"),
           h("li", {}, legendDot("var(--write)"), "write"),
-          h("li", {}, legendArc(), "not through the vault"),
+          h("li", {}, legendArc(), "not through the data vault"),
           h("li", {}, legendKey(), "shared now"),
           h("li", {}, legendDot("var(--seal)"), "signed credential"),
-          h("li", {}, legendBar(), "drawers the highlighted organisation reaches (in its colour)"),
+          h("li", {}, legendBar(), "drawers the highlighted organization reaches (in its color)"),
         ),
       ),
       (() => {
@@ -710,6 +762,7 @@ export class SolidLens extends HTMLElement {
     this.els = {
       aside,
       toggle,
+      resume,
       railToggle,
       railCount,
       pulse,
@@ -741,12 +794,17 @@ export class SolidLens extends HTMLElement {
     const wide = this.mql?.matches ?? true;
     const before = this.getAttribute("layout");
     this.setAttribute("layout", wide ? "dock" : "sheet");
-    if (before !== this.getAttribute("layout") && !wide && before === null) {
-      // A phone starts with the sheet peeking so the app stays usable.
+    if (!wide && before !== "sheet") {
+      // The sheet covers the app. Fold it without changing the visitor's choice for the dock.
+      this.dockCollapsed = this.collapsed;
       this.toggleAttribute("collapsed", true);
+    } else if (wide && before === "sheet") {
+      this.toggleAttribute("collapsed", this.dockCollapsed);
     }
     this.renderToggle();
     this.emitInset();
+    // The folded sheet has its own step controls, even when no new entry arrives.
+    if (this._model) this.invalidate();
   };
 
   private onKey = (ev: KeyboardEvent): void => {
@@ -769,7 +827,8 @@ export class SolidLens extends HTMLElement {
   private emitInset(): void {
     const layout = this.layout;
     const right = layout === "dock" ? (this.collapsed ? 52 : 376) : 0;
-    const bottom = layout === "sheet" ? (this.guidedBar ? GUIDED_BAR_PX : 64) : 0;
+    const measured = this.guidedBar && this.collapsed ? this.offsetHeight : 0;
+    const bottom = layout === "sheet" ? (this.guidedBar ? measured || GUIDED_BAR_PX : 64) : 0;
     this.dispatchEvent(
       new CustomEvent("lens-inset", { detail: { right, bottom }, bubbles: true, composed: true }),
     );
@@ -915,7 +974,7 @@ export class SolidLens extends HTMLElement {
   private renderRail(): void {
     const n = this.model.orgs().length;
     replace(this.els.railCount, h("strong", {}, n), n === 1 ? "org" : "orgs");
-    this.els.railCount.setAttribute("aria-label", `${n} organisation${n === 1 ? "" : "s"} so far`);
+    this.els.railCount.setAttribute("aria-label", `${n} organization${n === 1 ? "" : "s"} so far`);
     const bar = this.guidedBar;
     if (bar !== this.hasAttribute("guided-bar")) {
       this.toggleAttribute("guided-bar", bar);
@@ -977,8 +1036,9 @@ export class SolidLens extends HTMLElement {
     const st = this.step;
     if (bar && st) {
       this.keepFocus(this.els.peek, () =>
-        replace(
+        updateStepContent(
           this.els.peek,
+          this.collapsed ? this.leaveButton("data-bar") : null,
           h(
             "div",
             { class: "peek-title", tabindex: -1, "data-bar": "title" },
@@ -1013,6 +1073,7 @@ export class SolidLens extends HTMLElement {
       h("div", { class: "peek-why" }, h("p", { class: "peek-story" }, ...text));
     const status = (...text: Child[]) =>
       h("div", { class: "peek-why", role: "status" }, h("p", { class: "peek-todo" }, ...text));
+    if (st.request === "declined") return status(st.body);
     if (st.settling) return status(this.settlingText(st));
     if (st.stuck && !st.done) return status(h("b", {}, STUCK_TEXT[st.stuck]), " ", STUCK_WHY);
     // Refused because what it relies on has not happened: that comes first, and has a button.
@@ -1027,10 +1088,11 @@ export class SolidLens extends HTMLElement {
         : status(...doingEarlier(st.running));
     }
     const { story: told, todo } = barText(st);
+    const lead = this.model.config.fullPhoneStory ? told : sentencesOf(told)[0];
     return h(
       "div",
       { class: "peek-why" },
-      told ? h("p", { class: "peek-story" }, told) : null,
+      lead ? h("p", { class: "peek-story" }, lead) : null,
       st.acting
         ? h("p", { class: "peek-todo", role: "status" }, ACTING)
         : todo
@@ -1082,8 +1144,7 @@ export class SolidLens extends HTMLElement {
   }
 
   /**
-   * The step's buttons. While a step is open "Do it for me" leads; once it is done, Next does and
-   * "Do it for me" goes, so the way on is the one filled button.
+   * Review leads on a request. A no leaves no delegated approval button. Once done, Next leads.
    */
   private stepButtons(st: LensStep, attr: "data-lens" | "data-bar"): HTMLButtonElement[] {
     const button = (name: string, label: string, primary: boolean, props = {}) => {
@@ -1098,8 +1159,9 @@ export class SolidLens extends HTMLElement {
       return b;
     };
     // Waiting, not gone: a button that is removed takes the keyboard's place on the page with it.
-    const wait = st.running !== undefined || st.settling === true;
-    const over = st.done || st.settling === true;
+    const saving = st.summary && st.mustDo && !st.done;
+    const wait = st.running !== undefined || st.settling === true || saving;
+    const over = st.done || st.settling === true || saving;
     const last = st.index === st.total;
     const next = button(
       "next",
@@ -1112,6 +1174,8 @@ export class SolidLens extends HTMLElement {
       ...(st.running === undefined ? {} : { "aria-disabled": "true" }),
     });
     if (st.done) return [next, back];
+    if (st.request === "declined")
+      return [button("review", "Review my choice", true), back, ...(st.mustDo ? [] : [next])];
     if (st.stuck && attr === "data-bar")
       return [button("restart", RESTART, true), back, ...(st.mustDo ? [] : [next])];
     // The bar has room for one way on, and this step cannot work before the earlier ones have.
@@ -1123,10 +1187,16 @@ export class SolidLens extends HTMLElement {
       ];
     return st.actionLabel
       ? [
-          button("act", st.stuck ? "Try again" : "Do it for me", !st.earlier && !st.stuck, {
-            title: st.actionLabel,
-            ...((st.earlier && wait) || st.acting ? { "aria-disabled": "true" } : {}),
-          }),
+          ...(st.request && !st.earlier ? [button("review", st.actionLabel, true)] : []),
+          button(
+            "act",
+            st.stuck ? "Try again" : "Do it for me",
+            !st.request && !st.earlier && !st.stuck,
+            {
+              title: st.request ? "Approve this request for me" : st.actionLabel,
+              ...((st.earlier && wait) || st.acting ? { "aria-disabled": "true" } : {}),
+            },
+          ),
           back,
           ...(st.mustDo ? [] : [next]),
         ]
@@ -1163,7 +1233,7 @@ export class SolidLens extends HTMLElement {
         "div",
         { class: "step-actions" },
         button("earlier", DO_THEM, true, "lens-earlier"),
-        button("from-start", "Start from step 1", false, "lens-restart"),
+        button("from-start", "Start at the beginning", false, "lens-restart"),
       ),
     );
   }
@@ -1201,11 +1271,11 @@ export class SolidLens extends HTMLElement {
     const facts = endFacts(this.model);
     const fact = (n: number, one: string, many: string) =>
       n === 0 ? null : h("li", {}, h("strong", {}, n), " ", n === 1 ? one : many);
-    const vault = `${possessive(this.model.holderName)} vault`;
+    const vault = `${possessive(this.model.holderName)} data vault`;
     const { organisations: orgs, people } = facts.openedBy;
     const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
     const openers = [
-      orgs === 0 ? "" : count(orgs, "organisation", "organisations"),
+      orgs === 0 ? "" : count(orgs, "organization", "organizations"),
       people === 0 ? "" : count(people, "person", "people"),
     ].filter(Boolean);
     const close = h(
@@ -1234,7 +1304,7 @@ export class SolidLens extends HTMLElement {
           h(
             "ul",
             { class: "end-facts", "aria-label": COUNTED_FROM },
-            fact(facts.organisations, "organisation took part", "organisations took part"),
+            fact(facts.organisations, "organization took part", "organizations took part"),
             facts.opened === 0
               ? null
               : h(
@@ -1292,7 +1362,7 @@ export class SolidLens extends HTMLElement {
     );
     restart.addEventListener("click", () => this.emit("lens-restart"));
     this.keepFocus(z, () =>
-      replace(
+      updateStepContent(
         z,
         h(
           "h2",
@@ -1342,6 +1412,7 @@ export class SolidLens extends HTMLElement {
           { class: "step-actions" },
           ...this.stepButtons(st, "data-lens"),
           h("span", { class: "spacer" }),
+          this.leaveButton("data-lens"),
           restart,
         ),
       ),
@@ -1801,7 +1872,7 @@ export class SolidLens extends HTMLElement {
       h(
         "p",
         { class: "chips-note" },
-        "Vault saw: every write the Solid server accepted in this session. Writes made before the demo started are not listed.",
+        "The data vault lists each write the Solid server accepted during this session.",
       ),
     ];
   }
@@ -1832,12 +1903,7 @@ export class SolidLens extends HTMLElement {
         h(
           "p",
           { class: "key-note" },
-          h(
-            "span",
-            {},
-            h("span", { class: "swatch" }),
-            "Vault saw: the data vault answered this request",
-          ),
+          h("span", {}, h("span", { class: "swatch" }), "The data vault answered this request"),
           h("span", {}, h("span", { class: "swatch dashed" }), "App said: the app reports it"),
         ),
         recs.length === 0
@@ -1850,7 +1916,7 @@ export class SolidLens extends HTMLElement {
         ),
         this.fold(
           "behind",
-          `Organisations’ own files and set-up: ${behind.length} request${behind.length === 1 ? "" : "s"}`,
+          `Organizations’ own files and set-up: ${behind.length} request${behind.length === 1 ? "" : "s"}`,
           behind,
         ),
       );
@@ -1946,7 +2012,7 @@ export class SolidLens extends HTMLElement {
       replace(
         panel,
         rows.length === 0
-          ? h("p", { class: "empty" }, "No organisation has appeared yet.")
+          ? h("p", { class: "empty" }, "No organization has appeared yet.")
           : h(
               "div",
               {},
@@ -2069,7 +2135,9 @@ export class SolidLens extends HTMLElement {
     });
     const touched = p.read.length + p.wrote.length + p.listed.length + p.signed.length > 0;
     return [
-      ...(touched ? [] : [h("p", { class: "ns-row" }, "Opened and wrote nothing in the vault.")]),
+      ...(touched
+        ? []
+        : [h("p", { class: "ns-row" }, "Opened and wrote nothing in the data vault.")]),
       ...row("Read:", p.read),
       ...row("Saw the list of:", p.listed),
       ...row("Signed:", p.signed),
@@ -2139,7 +2207,7 @@ export class SolidLens extends HTMLElement {
           "span",
           { class: "src" },
           sentence.source === "pod"
-            ? "Vault saw"
+            ? "Data vault saw"
             : RUNTIME_NOTES.has(sentence.kind)
               ? "Runtime said"
               : "App said",

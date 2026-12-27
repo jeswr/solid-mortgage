@@ -352,6 +352,13 @@ export async function resetDemo(): Promise<void> {
   await control((t) => t.control({ type: "reset" }));
 }
 
+/** Read the shared clock at decision time. `ready()` has the day this tab started on. */
+export async function getDay(): Promise<number> {
+  const { day } = await control((t) => t.control({ type: "today" }));
+  if (day === undefined) throw new Error("Could not check the demo date. Reload this page.");
+  return day;
+}
+
 /** Move the demo clock to `day` (PodEvent.at uses it). */
 export async function setDay(day: number): Promise<void> {
   await control((t) => t.control({ day, type: "day" }));

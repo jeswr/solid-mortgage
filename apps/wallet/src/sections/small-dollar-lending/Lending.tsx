@@ -89,7 +89,7 @@ export function LendingHome() {
               </p>
               <p className="muted small">
                 Lenders will ask who she is, what she earns, how her account runs and what her
-                credit file says. Four organisations hold the answers. Next, each adds its own.
+                credit file says. Four organizations hold the answers. Next, each adds its own.
               </p>
             </section>
           ) : null}
@@ -184,8 +184,13 @@ export function LendingProve() {
   return (
     <Screen title="Prove to two lenders" page="Prove to lenders" back={BACK}>
       <p className="lede">
-        Finchly and Alder Bank ask whether you meet their minimums. Cairn answers yes or no, with a
-        proof made on this device. They learn who vouches for the answer, never the figure.
+        Cairn proves to Finchly and Alder Bank whether you meet their minimums. Each gets a yes or
+        no and who vouched for it. Your figures stay on this device.
+      </p>
+      <p className="notice" id="alder-permission">
+        <strong>This also authorizes a credit check.</strong> You let Quillon read your permission
+        for Alder's credit check and let Alder send its decision to your vault. These permissions
+        end when Alder declines or after 30 days.
       </p>
       {questions.error !== undefined ? <Problem error={questions.error} /> : null}
       {questions.data === undefined && questions.error === undefined ? (
@@ -222,6 +227,7 @@ export function LendingProve() {
         type="button"
         className="button primary wide"
         data-tour="wallet-lending-prove"
+        aria-describedby="alder-permission"
         disabled={!ready || state !== "idle"}
         onClick={prove}
       >
@@ -368,7 +374,7 @@ export function LendingSharing() {
       <li key={row.code} className="card" data-testid={`sd-grant-${row.code.toLowerCase()}`}>
         <div className="sd-grant-head">
           {to === undefined ? null : <OrgBadge slug={to} />}
-          <strong>{to === undefined ? "Organisation" : ORGS[to].organisation}</strong>
+          <strong>{to === undefined ? "Organization" : ORGS[to].organisation}</strong>
           <span className={`sd-state sd-state-${row.state}`}>{stateOf(row)}</span>
         </div>
         <p className="small">{spec?.description}.</p>
@@ -454,7 +460,7 @@ export function LendingSharing() {
       {rows.length > 0 ? (
         <>
           <h2 className="sd-group">Can open records now</h2>
-          {readers.length === 0 ? <Empty>No organisation.</Empty> : null}
+          {readers.length === 0 ? <Empty>No organization.</Empty> : null}
           <ul className="sd-grants">{readers.map(card)}</ul>
           <h2 className="sd-group">Everyone else you dealt with</h2>
           <ul className="sd-grants">{others.map(card)}</ul>
@@ -498,7 +504,7 @@ function Totals({ totals }: { totals: LendingTotals }) {
     ["lenders", totals.lenders, "lenders"],
     ["paymentServices", totals.paymentServices, "payment service"],
     ["credentials", totals.credentials, "credentials"],
-    ["reads", totals.reads, "reads by organisations"],
+    ["reads", totals.reads, "reads by organizations"],
     ["denied", totals.denied, totals.denied === 1 ? "refused read" : "refused reads"],
   ];
   return (

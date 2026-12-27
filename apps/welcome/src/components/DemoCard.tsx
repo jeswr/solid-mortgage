@@ -27,7 +27,12 @@ function Routes({ demo, tour }: { demo: Demo; tour: DemoTour }) {
   return (
     <ul className="routes" aria-label={`Two ways to take the ${demo.title} demo`}>
       <li>
-        <a href={tourUrl(tour)} onClick={startTourFresh} className="route route--full">
+        <a
+          href={tourUrl(tour)}
+          onClick={startTourFresh}
+          onAuxClick={startTourFresh}
+          className="route route--full"
+        >
           <span className="route__name">
             Try it yourself<span className="visually-hidden">: {demo.title}</span>, in full{" "}
             <ArrowIcon />
@@ -36,7 +41,12 @@ function Routes({ demo, tour }: { demo: Demo; tour: DemoTour }) {
         </a>
       </li>
       <li>
-        <a href={shortTourUrl(tour)} onClick={startTourFresh} className="route">
+        <a
+          href={shortTourUrl(tour)}
+          onClick={startTourFresh}
+          onAuxClick={startTourFresh}
+          className="route"
+        >
           <span className="route__name">
             Short version<span className="visually-hidden">: {demo.title}</span> <ArrowIcon />
           </span>
@@ -82,6 +92,7 @@ export function DemoCard({ demo, part, first = false, featured = false }: DemoCa
             <a
               href={tourUrl(demo.tour)}
               onClick={startTourFresh}
+              onAuxClick={startTourFresh}
               className="button button--primary"
             >
               Try it yourself<span className="visually-hidden">: {demo.title}</span> <ArrowIcon />

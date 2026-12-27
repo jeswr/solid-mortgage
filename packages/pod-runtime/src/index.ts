@@ -6,6 +6,7 @@
 export {
   actingAs,
   configure,
+  getDay,
   note,
   onEvent,
   oneTimeGrant,

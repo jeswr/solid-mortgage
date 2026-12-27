@@ -60,6 +60,28 @@ export const ACCOUNTS = [
   { accountLast4: "7730", balanceUsd: 96_250, providerName: "Alder Bank" },
 ] as const;
 
+/** The buyer wires cash to close from savings. The signed application snapshot stays as issued. */
+export const CLOSING_ACCOUNT = ACCOUNTS[1];
+
+/** Illustrative amounts for Alder's private statement before the application. */
+export const BANK_ACTIVITY = {
+  autoLoanUsd: 415,
+  cardPaymentUsd: 280,
+  groceriesUsd: 126.4,
+  interestUsd: 141.6,
+  netPayUsd: 6214.32,
+  rentUsd: 1650,
+  savingsTransferUsd: 2000,
+  utilitiesUsd: 142.18,
+} as const;
+
+/** Proposed terms only. The instruction exists only after Alex chooses autopay. */
+export const AUTOPAY = {
+  account: ACCOUNTS[0],
+  debitDayOfMonth: 1,
+  path: "banking/payment-mandate",
+} as const;
+
 export const CREDIT = {
   /** The score in the consumer's own credit summary. The other hidden value in the proof. */
   consumerSummaryScore: 742,
@@ -95,28 +117,73 @@ export const LOAN = {
   purchasePriceUsd: 425_000,
 } as const;
 
-/**
- * What the closing costs are made of, in the order of the Closing Disclosure. They add up to
- * `LOAN.closingCostsUsd`; `recordingFee` is the one that moved after the estimate.
- */
-export const CLOSING_COSTS = [
-  { amountUsd: 3400, name: "Juniper's origination charges" },
-  { amountUsd: 725, name: "Appraisal, credit report and flood determination" },
-  { amountUsd: 2285, name: "Title insurance and settlement" },
-  { amountUsd: 134, name: "Recording fees" },
-  { amountUsd: 1620, name: "First year of homeowner's insurance" },
-  { amountUsd: 666, name: "Prepaid interest" },
-  { amountUsd: 1020, name: "Opening deposit in the escrow account (two months)" },
-] as const;
+/** Juniper files these receipts after both copies show the same answer date. */
+export const CONFIRMATIONS = {
+  "loan-estimate": `loans/${LOAN.loanNumber}/records/loan-estimate-intent`,
+  "closing-disclosure": `loans/${LOAN.loanNumber}/records/closing-disclosure-receipt`,
+} as const;
 
 /** The opening escrow deposit collected at closing, which moves to the new servicer. */
 export const ESCROW_OPENING_DEPOSIT_USD = 1020;
+export const ORIGINATION_AND_INTEREST_USD = 4066;
+const TITLE_SERVICES_USD = 2285;
+const RECORDING_USD = 134;
+
+const OTHER_COSTS = [
+  { amountUsd: 725, name: "Appraisal, credit report and flood determination" },
+  { amountUsd: TITLE_SERVICES_USD, name: "Title insurance for the lender and settlement" },
+  { amountUsd: RECORDING_USD, name: "Recording fees" },
+  { amountUsd: 1620, name: "First year of homeowner's insurance" },
+] as const;
+const OPENING_ESCROW = {
+  amountUsd: ESCROW_OPENING_DEPOSIT_USD,
+  name: "Opening deposit in the escrow account (two months)",
+} as const;
+
+/** Fixed budget for an illustration. See closingCostsOn for the split on the file's date. */
+export const CLOSING_COSTS = [
+  { amountUsd: ORIGINATION_AND_INTEREST_USD, name: "Origination and prepaid interest" },
+  ...OTHER_COSTS,
+  OPENING_ESCROW,
+] as const;
+
+/**
+ * The example is priced at setup for the scheduled closing. Origination plus odd days'
+ * interest is fixed across examples so the same cash, escrow and settlement totals work
+ * on every calendar. Neither line is repriced between estimate and closing.
+ */
+export function closingCostsOn(closing: Date | string) {
+  const date = new Date(closing);
+  const monthEnd = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0));
+  const days = monthEnd.getUTCDate() - date.getUTCDate() + 1;
+  // Annual percentage on principal, actual/365. Round the total, not the daily rate.
+  const interestCents = Math.round((LOAN.principalUsd * LOAN.interestRatePercent * days) / 365);
+  return [
+    {
+      name: "Juniper’s origination charges",
+      amountUsd: (ORIGINATION_AND_INTEREST_USD * 100 - interestCents) / 100,
+    },
+    ...OTHER_COSTS,
+    {
+      name: `Prepaid interest (${days} ${days === 1 ? "day" : "days"} through month end, actual/365)`,
+      amountUsd: interestCents / 100,
+    },
+    OPENING_ESCROW,
+  ];
+}
 
 /**
  * The Loan Estimate, four weeks before closing. Recording fees came out $40 higher than estimated:
  * inside the 10% tolerance the disclosure rule allows for that group of charges.
  */
 const RECORDING_FEE_INCREASE_USD = 40;
+/** Assumes the required, shoppable title services came from a listed independent firm. */
+export const RECORDING_GROUP = {
+  estimatedRecording: RECORDING_USD - RECORDING_FEE_INCREASE_USD,
+  finalRecording: RECORDING_USD,
+  estimatedTotal: TITLE_SERVICES_USD + RECORDING_USD - RECORDING_FEE_INCREASE_USD,
+  finalTotal: TITLE_SERVICES_USD + RECORDING_USD,
+} as const;
 export const LOAN_ESTIMATE = {
   cashToCloseUsd: LOAN.cashToCloseUsd - RECORDING_FEE_INCREASE_USD,
   closingCostsUsd: LOAN.closingCostsUsd - RECORDING_FEE_INCREASE_USD,
@@ -171,6 +238,13 @@ export const APPRAISAL = {
   appraiserName: "Sam Reyes",
   orderNumber: "PV-7731",
 } as const;
+
+/** Comparable sales on the appraiser's worksheet. Not stored in any pod. */
+export const COMPARABLES = [
+  { address: "9 Larch Lane", area: 1790, priceUsd: 419_500, sold: "4 months ago" },
+  { address: "31 Meadow Court", area: 1920, priceUsd: 436_000, sold: "2 months ago" },
+  { address: "112 Fenwick Street", area: 1880, priceUsd: 427_250, sold: "5 weeks ago" },
+] as const;
 
 export const TITLE_FILE = {
   commitmentNumber: "STE-2026-0417",

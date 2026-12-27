@@ -94,7 +94,7 @@ Now it's a week before closing, and Juniper has to make sure Alex still has the 
 
 [do: act]
 [then: offstage cd-received]
-Instead, Juniper sends one request. Ledgerly signs a new record from today's payroll, and the old one is cancelled. No phone call. The underwriter clears the loan.
+Instead, Juniper sends one request. Ledgerly signs a new record from today's payroll, and the old one is canceled. No phone call. The underwriter clears the loan.
 
 [pause: 0.6]
 
@@ -142,7 +142,7 @@ Juniper still keeps its loan file, as the law requires. What it loses is the way
 The vault kept a log of the whole mortgage: who read what, and when.
 
 [do: lens totals]
-Nine organisations were given access. Alex uploaded no documents.
+Nine organizations were given access. Alex uploaded no documents.
 
 Remember that call, a week before closing? Here, it was one request. The lender and the investor worked from the same signed facts. And Alex decided who could look, and when to stop.
 

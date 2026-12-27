@@ -5,8 +5,7 @@
  * watch page. An answer says only what the demos really do, or that they do not show it. A `see`
  * link opens the tour step that shows it; a unit test checks each against that demo's tour.
  *
- * Rules and specifications were checked against the linked sources on 24 December 2026
- * (`CHECKED_ON`). Real organisations are not named (check:insignia).
+ * For the dated Section 1033 source check, see docs/research/small-dollar-lending-sources.md.
  */
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 
@@ -40,9 +39,6 @@ export interface BossQuestion extends Question {
   detail: readonly string[];
 }
 
-/** When the linked sources were last read. */
-export const CHECKED_ON = "24 December 2026";
-
 const SOLID_PROTOCOL: Source = {
   href: "https://solidproject.org/TR/protocol",
   label: "Solid Protocol, version 0.11.0 (draft community group report)",
@@ -51,6 +47,16 @@ const CIP_RULE: Source = {
   href: "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1020/subpart-B/section-1020.220",
   label: "31 CFR 1020.220, customer identification programs for banks",
 };
+const OWNERSHIP_SOURCES: readonly Source[] = [
+  {
+    href: "https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1010/subpart-B/section-1010.230",
+    label: "31 CFR 1010.230, identifying and verifying beneficial owners",
+  },
+  {
+    href: "https://www.fincen.gov/resources/statutes-and-regulations/cdd-rule-faqs",
+    label: "FinCEN guidance on first accounts, repeat checks and changes of ownership",
+  },
+];
 
 export const BOSS_QUESTIONS: readonly BossQuestion[] = [
   {
@@ -60,7 +66,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
       "In the demos a fictional company, Cairn, runs each customer's vault, and the customer decides who may read it. Who would supervise a real provider is an open question: we know of no US rule written for one.",
     detail: [
       "Solid leaves the choice of provider to the customer. It could be a specialist company, a bank or a public body, and each would bring its own supervision and security duties. A pilot has to settle this first.",
-      "In health care, note that a patient may send records to an app that is not run by or for an organisation covered by HIPAA. The US health department says HIPAA no longer protects them once they arrive there.",
+      "In health care, note that a patient may send records to an app that is not run by or for an organization covered by HIPAA. The US health department says HIPAA no longer protects them once they arrive there.",
       "The demos need no provider: the vaults run inside your browser.",
     ],
     sources: [
@@ -94,7 +100,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     answer:
       "New reads would wait, and you would work from the records you already keep. The demos do not show an outage, a lost sign-in or a provider closing.",
     detail: [
-      "Each organisation in the demos keeps its own file of what it relied on, so its past work does not depend on the vault.",
+      "Each organization in the demos keeps its own file of what it relied on, so its past work does not depend on the vault.",
       "Solid is designed to let a customer change provider, but moving a vault is not shown here. A provider's duty to hand the records over when it closes would have to be in its contract.",
       "Getting back in after losing a phone or password would be the provider's job. Sign-in is simulated in these demos.",
     ],
@@ -114,7 +120,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
       "They can withdraw your access at any time, and your next read is refused. A signed record that has been changed fails its check, but nothing in the vault tells you that a record was left out.",
     detail: [
       "What you have already read and must keep, you keep. Withdrawing access does not delete your file.",
-      "A record the customer writes, such as an address, can be changed by the customer. The organisations in the moving-house demo check it against something they trust: the deed or the parcel record.",
+      "A record the customer writes, such as an address, can be changed by the customer. The organizations in the moving-house demo check it against something they trust: the deed or the parcel record.",
       "The demos do not show a customer deleting a record. If a missing record matters to you, ask a trusted signer to say what the complete set is.",
     ],
     see: {
@@ -131,8 +137,8 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     answer:
       "We have no figures, and we claim no savings. The demos show fewer requests and less retyping in invented cases, which is not a business case.",
     detail: [
-      "The costs to estimate are the vault service, connecting your own systems, signing records and checking signatures, the agreements between organisations, and helping customers who get stuck.",
-      "Who pays for the customer's vault is also open: the customer, the organisations that read from it, or a public body.",
+      "The costs to estimate are the vault service, connecting your own systems, signing records and checking signatures, the agreements between organizations, and helping customers who get stuck.",
+      "Who pays for the customer's vault is also open: the customer, the organizations that read from it, or a public body.",
     ],
   },
   {
@@ -157,10 +163,10 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     id: "our-systems",
     question: "How does it connect to our systems?",
     answer:
-      "That is not shown here: the demos connect to no real claims, core banking, pharmacy or tax system. A read is an ordinary web request, so you would need software to make it, a sign-in for your organisation, and a mapping from each record to your own fields.",
+      "That is not shown here: the demos connect to no real claims, core banking, pharmacy or tax system. A read is an ordinary web request, so you would need software to make it, a sign-in for your organization, and a mapping from each record to your own fields.",
     detail: [
       "The records use published vocabularies where they exist, such as HL7 FHIR for medicines and FIBO for finance. That makes the mapping a one-time job for each kind of record, though still a job.",
-      "In the demos, organisations are told when a record they may read has changed, and read it again without anyone opening a page. A small program in your browser stands in for their back offices.",
+      "In the demos, organizations are told when a record they may read has changed, and read it again without anyone opening a page. A small program in your browser stands in for their back offices.",
     ],
     sources: [SOLID_PROTOCOL],
     see: {
@@ -175,16 +181,24 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     id: "open-banking",
     question: "How is it different from open banking, or a digital wallet?",
     answer:
-      "Open banking lets an app fetch account data from the bank that holds it; here the customer holds records from many sources and chooses who reads them. A digital wallet shows a credential at one moment; a vault can also be read again later, while the permission lasts.",
+      "With your permission, an app can fetch account data from a participating bank. A digital wallet can show a signed record. In a vault you can also keep records from several sources and let someone check them again while your permission lasts.",
     detail: [
-      "They can work together. A bank could fill a vault from the same data it shares by open banking, and the signed records in these vaults are W3C Verifiable Credentials, the kind of thing digital wallets carry.",
-      `In the US, the open banking rule (Section 1033 of the Dodd-Frank Act) is not in force as written: a court stayed its compliance dates in October 2025 and the regulator is reconsidering it. We found no replacement rule when we checked on ${CHECKED_ON}.`,
+      "Our fictional banks agree to share. In the US, the open banking rule under Section 1033 of the Dodd-Frank Act is still on the books. A federal court in Kentucky has barred the CFPB from enforcing it while the agency reconsiders the rule. The proposed rewrite is still unpublished.",
+      "A bank could use an existing data sharing agreement to send a signed record to your vault. The demos use W3C Verifiable Credentials, which digital wallets can also carry.",
     ],
     sources: [
       {
         href: "https://www.consumerfinance.gov/compliance/compliance-resources/other-applicable-requirements/personal-financial-data-rights/",
         label:
           "Consumer Financial Protection Bureau: personal financial data rights, current status",
+      },
+      {
+        href: "https://storage.courtlistener.com/recap/gov.uscourts.kyed.106299/gov.uscourts.kyed.106299.90.0.pdf#page=18",
+        label: "Federal court order on enforcement (PDF, page 18)",
+      },
+      {
+        href: "https://www.reginfo.gov/public/do/eoDetails?rrid=1495765",
+        label: "Federal review of the proposed rule",
       },
       {
         href: "https://openid.net/specs/openid-4-verifiable-presentations-1_0.html",
@@ -194,7 +208,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     see: {
       app: "wallet",
       demo: "moving-house",
-      label: "five organisations read a correction a week later",
+      label: "five organizations read a correction a week later",
       path: "moving/address",
       step: "correction",
     },
@@ -205,9 +219,9 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     answer:
       "It is early. Solid is a published draft, W3C is writing a standard that starts from it, and we know of no US bank, insurer, hospital or county that runs a process like these on it.",
     detail: [
-      "The Solid Protocol says of itself that it is not a W3C Standard. A W3C working group chartered to build on it, Linked Web Storage, publishes working drafts; the latest we saw is dated 18 December 2026.",
+      "The Solid Protocol says it is not a W3C Standard. The W3C Linked Web Storage working group publishes drafts that build on it.",
       "A regional government in Belgium chose Solid for its citizens' data vaults, and its supplier says citizens can use them. We have not checked that ourselves.",
-      "The server, the access checks and the signatures in these demos are working software. The organisations are invented, and none has endorsed this.",
+      "The server, the access checks and the signatures in these demos are working software. The organizations are invented, and none has endorsed this.",
     ],
     sources: [
       SOLID_PROTOCOL,
@@ -229,7 +243,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     id: "first-pilot",
     question: "What would a first pilot look like?",
     answer:
-      "Small: one record, one organisation that signs it, one or two that read it, and volunteers, run beside today's process. That is our suggestion; no such pilot has been agreed.",
+      "Small: one record, one organization that signs it, one or two that read it, and volunteers, run beside today's process. That is our suggestion; no such pilot has been agreed.",
     detail: [
       "Two candidates from the demos are a change of address, and an identity statement between two banks that already have a reliance contract.",
       "Settle first who runs the vault, who is liable for a wrong record, and what staff do when the vault is down. Then measure the time taken, the errors, how many people withdraw access and how many call for help.",
@@ -309,7 +323,7 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       see: {
         app: "wallet",
         demo: "moving-house",
-        label: "the correction reaching five organisations",
+        label: "the correction reaching five organizations",
         path: "moving/address",
         step: "correction",
       },
@@ -414,7 +428,7 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "genuine-photos",
       question: "How do we know the photos are genuine?",
       answer:
-        "The vault does not tell you: Alex adds them, and nobody signs them. Only the licence and the policy carry a signature that Wrenfield checks.",
+        "The vault does not tell you: Alex adds them, and nobody signs them. Only the license and the policy carry a signature that Wrenfield checks.",
       see: {
         app: "insurer",
         demo: "motor-claim",
@@ -442,7 +456,8 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "registers-sign",
       question: "Do registers really sign who owns a company?",
       answer:
-        "Not usually; that is this demo's assumption. Today the customer generally certifies its own owners to each bank.",
+        "That's an assumption in this demo. The person opening Northwind's first account at each bank certifies the ownership details. The same bank can skip repeat checks unless new facts cast doubt on its records or its risk review calls for one.",
+      sources: OWNERSHIP_SOURCES,
       see: {
         app: "registry",
         demo: "business-kyb",
@@ -455,7 +470,7 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "hear-of-change",
       question: "How do we hear that an owner has changed?",
       answer:
-        "The register signs a new record, and both banks read it into their files without asking Northwind. That works only while the company still lets you read.",
+        "While Northwind allows access, both banks can read the register's update. Dana now owns 30%, so Northwind still needs to certify her details and each bank must verify her identity.",
       see: {
         app: "business-lender",
         demo: "business-kyb",
@@ -514,10 +529,17 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "small-business-loan": [
     {
+      id: "ownership-certification",
+      question: "Does the register's signature cover beneficial ownership checks?",
+      answer:
+        "No. The person opening Northwind's first account at this bank must certify the ownership details to the best of their knowledge, and the bank must verify the owners' identities. The demo leaves both steps out.",
+      sources: OWNERSHIP_SOURCES,
+    },
+    {
       id: "ends-early",
       question: "What if the borrower ends our access before the loan is repaid?",
       answer:
-        "You can try it at step 7: withdraw the quarterly read in Northwind's vault. Your next read is refused, and in this story the loan agreement then asks Northwind for a signed certificate each quarter. A real agreement would have to say so.",
+        "Under this loan agreement, Northwind can send a signed report on the two financial conditions each quarter instead. Withdrawing the quarterly permission leaves any remaining 30-day application access in place. A real loan's reporting requirements depend on its terms.",
     },
     {
       id: "from-the-bank",

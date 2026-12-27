@@ -168,6 +168,21 @@ describe("the Lens over the mortgage journey's log", () => {
     );
   });
 
+  test("repeat receipts identify the decision and organization just like the first", () => {
+    const model = lens();
+    for (const suffix of ["given", "withdrawn", "expired"]) {
+      const first = `/consents/g4-${suffix}`;
+      expect(model.labelOf(`${first}-2`, "alex")).toBe(model.labelOf(first, "alex"));
+    }
+  });
+
+  test("a root read names the list of folders in the applicant or organization view", () => {
+    const model = lens();
+    expect(model.labelOf("/", "alex")).toBe("The vault’s folder list");
+    expect(model.labelOf("/", "lender")).toBe("The organization’s folder list");
+    expect(model.labelOf("/credentials/", "alex")).toBe("The Credentials drawer");
+  });
+
   test("every record in an organisation's own store has a name, not its path", () => {
     const model = lens();
     const given = new Set(Object.values(mortgageLens().labels));
@@ -203,7 +218,7 @@ describe("the Lens over the mortgage journey's log", () => {
         expect(sentence.text).toMatch(/ shared Questions for Alex's quote with Alex$/);
         expect(sentence.meta).toContain("in its own data vault");
       } else {
-        expect(sentence.meta).toContain("in its own data vault, between organisations");
+        expect(sentence.meta).toContain("in its own data vault, between organizations");
       }
     }
     const application = shares.find(

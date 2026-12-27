@@ -1,8 +1,10 @@
 // AUTHORED-BY Claude Opus 5.5
 /** Ledgerly's own building blocks: icons, the issuance card and the read-back check. */
+
+import { latestDecision } from "@mortgage/content/mortgage/history";
 import { useState } from "react";
 import { type Issuance, tryReadBack } from "./data.ts";
-import { usePods } from "./pods.tsx";
+import { usePodLog, usePods } from "./pods.tsx";
 import { credentialLabel, podPath, refusalText, shortDate } from "./view.ts";
 
 export type IconName = "home" | "pay" | "share" | "shield";
@@ -31,10 +33,11 @@ export function Icon({ name }: { name: IconName }) {
 
 /** A request the pod refused, shown as what it is. */
 export function Refusal({ status, what }: { status: number; what: string }) {
+  const access = latestDecision(usePodLog(), "G1") ?? "unknown";
   return (
     <div className="refusal" role="status">
-      <strong>Refused by Alex's vault.</strong> {what}
-      <span className="mono"> {refusalText(status)}</span>
+      <strong>Refused by Alex's data vault.</strong> {what}
+      <span className="mono"> {refusalText(status, access)}</span>
     </div>
   );
 }
@@ -69,12 +72,14 @@ export function IssuanceRow({ issuance }: { issuance: Issuance }) {
         {credentialLabel(issuance.credentialType)}
         <span className="sub mono">{issuance.name}</span>
       </th>
-      <td>{shortDate(issuance.asOf)}</td>
-      <td className="mono">{podPath(issuance.credentialUrl)}</td>
-      <td>
+      <td data-label="Signed">{shortDate(issuance.asOf)}</td>
+      <td data-label="Written to" className="mono">
+        {podPath(issuance.credentialUrl)}
+      </td>
+      <td data-label="Status">
         <StatusEntry issuance={issuance} />
       </td>
-      <td className="mono digest" title={issuance.sha256}>
+      <td data-label="SHA-256" className="mono digest" title={issuance.sha256}>
         {issuance.sha256.slice(0, 12)}…
       </td>
     </tr>
@@ -84,7 +89,7 @@ export function IssuanceRow({ issuance }: { issuance: Issuance }) {
 export function IssuanceTable({ issuances }: { issuances: readonly Issuance[] }) {
   return (
     <div className="table-wrap">
-      <table>
+      <table className="issuances">
         <caption className="sr-only">Credentials Ledgerly has issued</caption>
         <thead>
           <tr>
@@ -113,8 +118,8 @@ export function ReadBack() {
   return (
     <div className="readback">
       <p>
-        Ledgerly keeps a record of what it signed, not a copy. Its grant is a write-only slot: it
-        can replace the credential, never read it.
+        Ledgerly kept a receipt for the signed statement. Your permission covered writing and
+        updating it. Reading it back was never included.
       </p>
       <button
         type="button"
@@ -130,7 +135,7 @@ export function ReadBack() {
           }
         }}
       >
-        Try to read it back from Alex's vault
+        Try to read it back from Alex's data vault
       </button>
       {status === undefined ? null : status === 401 || status === 403 ? (
         <Refusal status={status} what="Ledgerly asked to read credentials/employment-income." />

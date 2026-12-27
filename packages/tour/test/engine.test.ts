@@ -62,6 +62,46 @@ describe("parseTourParams", () => {
 });
 
 describe("TourEngine", () => {
+  it("requires the requested action's receipt before accepting a shared list update", async () => {
+    const [first, ...rest] = TRAIL_TOUR;
+    if (!first) throw new Error("missing step");
+    const index = { kind: "write" as const, path: "/certificates/index" };
+    const steps = [
+      {
+        ...first,
+        done: { event: index },
+        expect: [{ kind: "write" as const, path: "/certificates/first-aid" }, index],
+      },
+      ...rest,
+    ];
+    const engine = await TourEngine.create(options({ steps, waitFor: [first.id] }));
+    const list = { ...write, path: index.path };
+    expect(engine.ingest(list)).toBe(false);
+    expect(engine.mustDo).toBe(true);
+    expect(engine.ingest({ ...write, id: 2 })).toBe(false);
+    expect(engine.mustDo).toBe(true);
+    expect(engine.ingest({ ...list, id: 3 })).toBe(true);
+    expect(engine.mustDo).toBe(false);
+  });
+
+  it("does not pass a required automatic step until its record arrives", async () => {
+    const [first, ...rest] = TRAIL_TOUR;
+    if (!first) throw new Error("missing step");
+    const { action: _, ...summary } = first;
+    const steps = [{ ...summary, mode: "summary" as const }, ...rest];
+    const engine = await TourEngine.create(options({ steps, waitFor: [first.id] }));
+    expect(engine.mustDo).toBe(true);
+    await engine.next();
+    expect(engine.current?.id).toBe(first.id);
+    expect(engine.ingest({ ...write, path: "/other" })).toBe(false);
+    await engine.next();
+    expect(engine.current?.id).toBe(first.id);
+    expect(engine.ingest(write)).toBe(true);
+    expect(engine.mustDo).toBe(false);
+    await engine.next();
+    expect(engine.current?.id).toBe("permit");
+  });
+
   it("starts at the first step and completes it from a live entry", async () => {
     const t = await TourEngine.create(options());
     expect(t.current?.id).toBe("certify");
@@ -241,6 +281,51 @@ describe("TourEngine", () => {
     expect(t.current?.id).toBe("finish");
   });
 
+  it("leaving during a short run remembers the write already in progress and stops there", async () => {
+    const { t, finish, first, visits } = await midRun();
+    const leaving = t.pause();
+    finish();
+    await Promise.all([first, leaving]);
+    expect(t.snapshot()).toMatchObject({
+      mode: "free",
+      paused: true,
+      route: "short",
+      stepId: "certify",
+      done: ["certify", "permit"],
+    });
+    expect(visits).toEqual([]);
+    expect(await t.act()).toBe("no-action");
+  });
+
+  it("pause preserves the current step, progress and handoff on reload, then resumes or restarts", async () => {
+    let url = `${BASE}/payroll/?tour=trail&step=certify&route=short&act=1&request=file#here`;
+    const opts = options({
+      href: () => url,
+      replaceUrl: (next) => {
+        url = next;
+      },
+      short: ["certify", "finish"],
+    });
+    const t = await TourEngine.create(opts, parseTourParams(new URL(url).search));
+    await t.markDone("certify");
+    await t.pause();
+    expect(url).toBe(`${BASE}/payroll/?request=file#here`);
+    const saved = await TourEngine.create(opts);
+    expect(saved.paused).toBe(true);
+    expect(saved.mode).toBe("free");
+    const back = await TourEngine.create(opts, { demo: "trail", step: "certify" });
+    expect(back.paused).toBe(false);
+    expect(back.mode).toBe("guided");
+    expect(back.path).toHaveLength(2);
+    expect(back.isDone("certify")).toBe(true);
+    await back.pause();
+    await back.restart();
+    expect(back.paused).toBe(false);
+    expect(back.isDone("certify")).toBe(false);
+    await back.setMode("free");
+    expect(back.paused).toBe(false);
+  });
+
   it("a restart waits for the step being run, then starts clean", async () => {
     const { t, finish, first } = await midRun();
     const restarted = t.restart();
@@ -377,6 +462,42 @@ describe("TourEngine", () => {
     t.adopt({ ...s, stepId: "permit", done: ["certify"] });
     expect(changes).toBe(1);
     expect(t.current?.id).toBe("permit");
+  });
+
+  it("counts a live completion during a background action only once", async () => {
+    const t: TourEngine = await TourEngine.create(
+      options({
+        runStep: (step) => async () => t.markDone(step.id),
+      }),
+    );
+    await t.runUnseen(["certify"]);
+    expect(t.snapshot().done).toEqual(["certify"]);
+  });
+
+  it("shares progress between ordinary tabs without moving their step, mode or route", async () => {
+    const o = options();
+    const current = await TourEngine.create(o);
+    const remote = await TourEngine.create(options(), {
+      demo: "trail",
+      step: "permit",
+      present: true,
+    });
+    await current.markDone("certify");
+    await remote.markDone("permit");
+    const other = { ...remote.snapshot(), route: "short" as const, ranAt: { permit: "permit" } };
+    current.adopt(other, { progressOnly: true });
+    expect(current.snapshot()).toEqual({
+      demo: "trail",
+      stepId: "certify",
+      mode: "guided",
+      done: ["certify", "permit"],
+      ranAt: { permit: "permit" },
+    });
+    expect(o.visits).toEqual([]);
+    let echoes = 0;
+    current.addEventListener("change", () => echoes++);
+    current.adopt(other, { progressOnly: true });
+    expect(echoes).toBe(0);
   });
 
   it("asks to navigate when acting on a step from another page", async () => {
@@ -690,6 +811,31 @@ describe("“Do it for me” that does not work", () => {
     return t;
   }
 
+  it.each(["end", "stop", "dispose"] as const)(
+    "cancels a waiting cursor on %s, even without a request map",
+    async (how) => {
+      const t = await page(true);
+      const press = vi.fn();
+      vi.spyOn(cursor.TourCursor.prototype, "clickElement").mockImplementation(
+        async (_, __, stillHere) => {
+          if (how === "end") {
+            // endOnDecision switches to free play. A later resume is a new decision.
+            await t.setMode("free");
+            await t.setMode("guided");
+          } else if (how === "stop") await t.stopRun();
+          else t.dispose();
+          if (!stillHere?.()) return false;
+          press();
+          return true;
+        },
+      );
+      expect(await t.act()).toBe("no-action");
+      expect(press).not.toHaveBeenCalled();
+      expect(t.isActing).toBe(false);
+      t.dispose();
+    },
+  );
+
   it("because its button is not there", async () => {
     const t = await page(false);
     await t.doIt();
@@ -733,4 +879,32 @@ describe("“Do it for me” that does not work", () => {
     expect(t.isDone("certify")).toBe(true);
     expect(t.stuck).toBeUndefined();
   });
+});
+
+it("requires all the evidence a demo names, including after a change in another tab", async () => {
+  const store = memoryStore();
+  const t = await TourEngine.create(
+    options({ store, progress: (entry) => ({ certify: entry.id === 2 || entry.id === 4 }) }),
+  );
+  expect(t.ingest(write)).toBe(false);
+  expect(t.isDone("certify")).toBe(false);
+  expect(t.ingest({ ...write, id: 2, path: "/certificates/second" })).toBe(true);
+  await settle();
+  const stale = t.snapshot();
+  expect(stale.done).toContain("certify");
+  t.ingest({
+    ...write,
+    id: 3,
+    path: "/certificates/withdrawn",
+    tour: { demo: "trail", step: "permit" },
+  });
+  await settle();
+  expect(t.isDone("certify")).toBe(false);
+  expect((await store.load("trail"))?.done).not.toContain("certify");
+  t.adopt(stale, { progressOnly: true });
+  expect(t.snapshot().done).not.toContain("certify");
+  t.ingest({ ...write, id: 4, path: "/certificates/reissued" });
+  await settle();
+  expect(t.isDone("certify")).toBe(true);
+  expect((await store.load("trail"))?.done).toContain("certify");
 });

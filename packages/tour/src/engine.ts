@@ -7,6 +7,7 @@
  * the keyboard, moves focus into it: a "Look" step has no button to press).
  */
 import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
+import { onDeclineChange, wasDeclined } from "@mortgage/demo-kit/declined";
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { PREPARATION_STEP } from "@mortgage/lens/model";
@@ -31,6 +32,14 @@ export interface TourOptions {
   doc?: Document;
   /** The steps of the short version, in tour order: the first and the last step included. */
   short?: readonly string[];
+  /** Steps whose page must finish saving before the guide can continue. An action on a
+   * shared record also needs its own expected events before the final save counts. */
+  waitFor?: readonly string[];
+  /** Permission codes by step. Review comes before delegated approval. */
+  requests?: Readonly<Record<string, readonly string[]>>;
+  /** A demo can require several entries for completion or reopen a step. Return only
+   * affected step IDs, with true for a final signal and false while incomplete. */
+  progress?: (entry: LensEntry) => Readonly<Record<string, boolean>> | undefined;
   /**
    * How to do for real what a step does, without its page: the way the short version gets past the
    * steps it leaves out. No function for a step that nothing later depends on, which is then left
@@ -108,10 +117,17 @@ export class TourEngine extends EventTarget {
   private readonly cursor = new TourCursor();
   private state: TourState;
   private readonly settleMs: number;
+  private readonly requests: TourOptions["requests"];
+  private readonly progress: TourOptions["progress"];
+  private readonly incomplete = new Set<string>();
+  private readonly stopListening?: () => void;
   private readonly short: readonly string[];
+  private readonly waitFor: readonly string[];
   private readonly runStep: TourOptions["runStep"];
   private readonly offerEarlier: ((step: TourStep) => boolean) | undefined;
   private readonly answerMs: { press: number; refusal: number };
+  /** A stopped cursor must stay stopped even if the same step resumes before it lands. */
+  private clickId = 0;
   /** The visitor's last "Do it for me", until the step is done or left. */
   private attempt:
     | { step: string; stuck?: Stuck; refused?: true; timer?: ReturnType<typeof setTimeout> }
@@ -139,6 +155,14 @@ export class TourEngine extends EventTarget {
     this.doc = opts.doc ?? document;
     this.settleMs = opts.settleMs ?? 8000;
     this.short = opts.short ?? [];
+    this.waitFor = opts.waitFor ?? [];
+    this.requests = opts.requests;
+    this.progress = opts.progress;
+    if (opts.requests)
+      this.stopListening = onDeclineChange(() => {
+        if (this.request === "declined") this.endAttempt();
+        this.announceChange();
+      });
     this.runStep = opts.runStep;
     const { offerEarlier } = opts;
     this.offerEarlier =
@@ -168,10 +192,12 @@ export class TourEngine extends EventTarget {
     if (params.route === "full") delete state.route;
     if (params.free) state.mode = "free";
     if (params.present) state.mode = "present";
+    if (state.mode !== "free") delete state.paused;
     const engine = new TourEngine({ ...opts, store }, state);
     // Opened by a link, a step to look at is reached, not gone to: it is done like any other.
     const { current } = engine;
     if (
+      !state.paused &&
       engine.offerEarlier &&
       current &&
       engine.doneOnArrival(current) &&
@@ -233,6 +259,7 @@ export class TourEngine extends EventTarget {
   private doneOnArrival(step: TourStep): boolean {
     return (
       step.mode === "summary" &&
+      !this.waitFor.includes(step.id) &&
       !step.done.target &&
       !completesByEntry(step) &&
       this.earlier.length === 0
@@ -254,12 +281,18 @@ export class TourEngine extends EventTarget {
       .filter((s) => this.isDone(s.id));
   }
 
+  get request(): "review" | "declined" | undefined {
+    const request = this.requests?.[this.state.stepId];
+    if (!request?.length) return undefined;
+    return request.some(wasDeclined) ? "declined" : "review";
+  }
+
   get mode(): TourMode {
     return this.state.mode;
   }
 
   isDone(stepId: string): boolean {
-    return this.state.done.includes(stepId);
+    return !this.incomplete.has(stepId) && this.state.done.includes(stepId);
   }
 
   /**
@@ -286,11 +319,13 @@ export class TourEngine extends EventTarget {
   }
 
   snapshot(): TourState {
-    return structuredClone(this.state);
+    const state = structuredClone(this.state);
+    state.done = state.done.filter((id) => !this.incomplete.has(id));
+    return state;
   }
 
   private async commit(): Promise<void> {
-    await this.store.save(this.state);
+    await this.store.save(this.snapshot());
     this.announceChange();
   }
 
@@ -320,6 +355,24 @@ export class TourEngine extends EventTarget {
     if (!step || this.state.mode === "free") return false;
     // The page bringing the pods to where the demo starts is nobody doing this step.
     if (entry.source === "pod" && entry.tour?.step === PREPARATION_STEP) return false;
+    // Fold the whole history before filtering by step tag. A newer decision in
+    // another tab also supersedes progress saved or broadcast by an older page.
+    const progress = this.progress?.(entry);
+    if (progress) {
+      let changed = false;
+      for (const [id, done] of Object.entries(progress)) {
+        const before = this.isDone(id);
+        if (done) this.incomplete.delete(id);
+        else this.incomplete.add(id);
+        if (before !== this.isDone(id)) changed = true;
+      }
+      if (changed) {
+        if (this.incomplete.has(step.id)) this.endSettling();
+        else if (this.attempt?.step === step.id && this.isDone(step.id)) this.endAttempt();
+        if (opts.replayed) this.announceChange();
+        else void this.commit();
+      }
+    }
     if (this.seen.step !== step.id) this.seen = { step: step.id, items: new Set() };
     if (opts.replayed) {
       const tagged =
@@ -335,9 +388,17 @@ export class TourEngine extends EventTarget {
     }
     this.watchAnswer(step, entry);
     const complete = this.countExpected(step, entry);
-    if (this.isDone(step.id) || !completesStep(step, entry)) return false;
+    if (
+      this.isDone(step.id) ||
+      this.incomplete.has(step.id) ||
+      !(progress?.[step.id] ?? completesStep(step, entry))
+    )
+      return false;
     if (this.isOfEarlierRun(step, entry)) return false;
-    if (!complete && !opts.replayed) {
+    // More than one action can rewrite the same record. Wait for this action's receipt
+    // and then its final save. A summary may just read back an earlier visit's result.
+    if (!complete && step.action && this.waitFor.includes(step.id)) return false;
+    if (!complete && !opts.replayed && !progress?.[step.id]) {
       if (this.settle) clearTimeout(this.settle.timer);
       this.settle = {
         step: step.id,
@@ -387,7 +448,14 @@ export class TourEngine extends EventTarget {
     if (this.clickListener) return;
     this.clickListener = (ev: Event) => {
       const step = this.current;
-      if (!step || this.isDone(step.id) || completesByEntry(step) || !step.done.target) return;
+      if (
+        this.state.paused ||
+        !step ||
+        this.isDone(step.id) ||
+        completesByEntry(step) ||
+        !step.done.target
+      )
+        return;
       // Focus completes only a step with nothing to press; focusing a button is not pressing it.
       if (ev.type === "focusin" && step.action) return;
       const el = ev.target instanceof Element ? ev.target.closest("[data-tour]") : null;
@@ -409,17 +477,33 @@ export class TourEngine extends EventTarget {
    * Take state saved by another window of the same demo (the popped-out Lens). Does not save
    * again, and ignores a state equal to the current one, so two windows never echo each other.
    */
-  adopt(state: TourState): void {
+  adopt(state: TourState, { progressOnly = false } = {}): void {
     if (state.demo !== this.demo || !this.steps.some((s) => s.id === state.stepId)) return;
+    // Two ordinary tabs can be looking at different pages of the same demo. Neither can
+    // safely change the other's instructions, route, mode or in-flight action.
+    if (progressOnly) {
+      const done = [...new Set([...this.state.done, ...state.done])];
+      const shared = { ...this.state, done };
+      if (state.ranAt) shared.ranAt = { ...this.state.ranAt, ...state.ranAt };
+      if (shared.failed && done.includes(shared.failed)) delete shared.failed;
+      if (JSON.stringify(shared) === JSON.stringify(this.state)) return;
+      this.state = shared;
+      this.announceChange();
+      return;
+    }
     if (JSON.stringify(state) === JSON.stringify(this.state)) return;
     // The other window has moved on (or restarted): what this one was running is not wanted now.
-    if (this.flight && state.stepId !== this.state.stepId) this.flight.run.stopped = true;
+    if (state.mode === "free" || state.stepId !== this.state.stepId) {
+      this.endAttempt();
+      if (this.flight) this.flight.run.stopped = true;
+    }
+    if (state.paused && !this.state.paused) this.leaveStep();
     const ran = Object.keys(state.ranAt ?? {}).some((id) => !this.state.ranAt?.[id]);
     this.state = structuredClone(state);
     this.announceChange();
     // The other window ran earlier steps: this page was drawn before they had happened.
     const { current } = this;
-    if (ran && !this.flight && current && this.onStepPage(current))
+    if (!state.paused && ran && !this.flight && current && this.onStepPage(current))
       this.navigateTo(this.stepUrl(current));
   }
 
@@ -449,10 +533,10 @@ export class TourEngine extends EventTarget {
     const step = this.steps.find((s) => s.id === stepId);
     if (!step) throw new Error(`unknown step: ${stepId}`);
     await this.stopRun();
-    this.endAttempt();
     if (this.state.failed !== stepId) delete this.state.failed;
     this.state.stepId = stepId;
     if (this.state.mode === "free") this.state.mode = "guided";
+    delete this.state.paused;
     await this.commit();
     if (this.doneOnArrival(step)) await this.markDone(step.id);
     if (!this.onStepPage(step)) this.navigateTo(this.stepUrl(step));
@@ -474,7 +558,7 @@ export class TourEngine extends EventTarget {
   get allDone(): boolean {
     return this.steps.every(
       (step) =>
-        step.action === undefined ||
+        (step.action === undefined && !this.waitFor.includes(step.id)) ||
         this.isDone(step.id) ||
         (this.state.route === "short" &&
           !this.short.includes(step.id) &&
@@ -523,15 +607,15 @@ export class TourEngine extends EventTarget {
   /**
    * On the short version, a step later ones depend on is the visitor's to do (or to have done by
    * "Do it for me", in view): it cannot be skipped, because running it out of sight would, say,
-   * approve something in their name. A step with nothing to press asks nothing of them.
+   * approve something in their name. On any route, a step that saves required
+   * records must finish its work before Next.
    */
   get mustDo(): boolean {
     const step = this.current;
+    if (!step || this.isDone(step.id)) return false;
     return (
-      step?.action !== undefined &&
-      this.path !== this.steps &&
-      !this.isDone(step.id) &&
-      this.runStep?.(step) !== undefined
+      this.waitFor.includes(step.id) ||
+      (step.action !== undefined && this.path !== this.steps && this.runStep?.(step) !== undefined)
     );
   }
 
@@ -608,7 +692,7 @@ export class TourEngine extends EventTarget {
    * not work is the card's to say ({@link stuck}).
    */
   async doIt(): Promise<void> {
-    if (this.flight || this.isActing) return;
+    if (this.flight || this.isActing || this.request === "declined") return;
     if (this.earlier.length > 0) await this.runEarlier({ act: true });
     else await this.act().catch((error) => console.warn("[tour] could not act:", error));
   }
@@ -644,9 +728,12 @@ export class TourEngine extends EventTarget {
           console.warn("[tour] could not run a step for the visitor:", error);
           return step;
         }
-        if (run.stopped) return undefined;
+        // A pause keeps successful writes. Resuming must not run the same signing or delivery twice.
+        if (run.stopped && !this.paused) return undefined;
+        // Its live completion or an update from another tab can arrive during doStep().
+        if (this.isDone(step.id)) continue;
         this.state.done = [...this.state.done, step.id];
-        await this.store.save(this.state);
+        await this.store.save(this.snapshot());
       }
       return undefined;
     });
@@ -663,14 +750,38 @@ export class TourEngine extends EventTarget {
    * not land after what comes next (a reset of the demo, another step's page).
    */
   async stopRun(): Promise<void> {
+    this.endAttempt();
     const { flight } = this;
     if (!flight) return;
     flight.run.stopped = true;
     await flight.done;
   }
 
+  get paused(): boolean {
+    return this.state.paused === true;
+  }
+
+  /** Keep the app and any handoff parameters open, without replaying the step on reload. */
+  private leaveStep(): void {
+    this.endAttempt();
+    const url = new URL(this.href());
+    for (const key of ["tour", "step", "route", "guided", "act"]) url.searchParams.delete(key);
+    this.replaceUrl(url.href);
+  }
+
+  async pause(): Promise<void> {
+    if (this.mode !== "guided") return;
+    this.state.paused = true;
+    this.state.mode = "free";
+    this.leaveStep();
+    await this.stopRun();
+    await this.commit();
+  }
+
   async setMode(mode: TourMode): Promise<void> {
+    delete this.state.paused;
     this.state.mode = mode;
+    if (mode === "free") await this.stopRun();
     await this.commit();
   }
 
@@ -680,8 +791,8 @@ export class TourEngine extends EventTarget {
    */
   async restart(): Promise<void> {
     await this.stopRun();
-    this.endAttempt();
     await this.store.clear();
+    this.incomplete.clear();
     const first = this.steps[0];
     const { route } = this.state;
     this.state = {
@@ -709,6 +820,7 @@ export class TourEngine extends EventTarget {
   }
 
   private endAttempt(): void {
+    this.clickId++;
     clearTimeout(this.attempt?.timer);
     this.attempt = undefined;
   }
@@ -747,29 +859,37 @@ export class TourEngine extends EventTarget {
    */
   async act(opts: ActOptions = {}): Promise<"clicked" | "navigating" | "no-action"> {
     const step = this.current;
-    if (!step?.action) return "no-action";
+    if (!step?.action || this.paused || this.request === "declined") return "no-action";
     if (!this.onStepPage(step)) {
       this.navigateTo(this.stepUrl(step, { act: "1" }));
       return "navigating";
     }
     this.endAttempt();
+    const clickId = this.clickId;
     const attempt: NonNullable<TourEngine["attempt"]> = { step: step.id };
     if (!this.isDone(step.id)) {
       this.attempt = attempt;
       this.announceChange();
     }
+    const stillHere = () =>
+      clickId === this.clickId &&
+      !this.paused &&
+      this.current === step &&
+      this.request !== "declined";
     try {
       const button = () => waitForTarget(step.action?.target ?? "", { doc: this.doc, ...opts });
       let el = await button();
+      if (!stillHere()) return "no-action";
       if (this.attempt === attempt) this.waitForAnswer(attempt);
       // A page that has just read the vault again may draw its button afresh while the cursor moves.
       const until = Date.now() + (opts.timeoutMs ?? 10_000);
-      while (!(await this.cursor.clickElement(el, this.doc))) {
-        if (this.current?.id !== step.id) return "no-action";
+      while (!(await this.cursor.clickElement(el, this.doc, stillHere))) {
+        if (!stillHere()) return "no-action";
         if (Date.now() > until) throw new Error("the page kept drawing its button again");
         el = await button();
       }
     } catch (error) {
+      if (!stillHere()) return "no-action";
       this.gaveUp(attempt, "no-button");
       throw error;
     }
@@ -777,6 +897,7 @@ export class TourEngine extends EventTarget {
   }
 
   dispose(): void {
+    this.stopListening?.();
     if (this.flight) this.flight.run.stopped = true;
     if (this.settle) clearTimeout(this.settle.timer);
     this.settle = undefined;

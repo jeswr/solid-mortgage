@@ -368,3 +368,67 @@ describe("grant changes that meet each other", () => {
     expect(await names("profile/card", "title")).toBe(true);
   }, 120_000);
 });
+
+test("sharing again preserves each approval and withdrawal, including two on the same day", async () => {
+  const request = await requestAccess(world, "G4");
+  const first = await approveRequest(world, request);
+  const original = await host
+    .fetchAs("alex")(first.consent)
+    .then((r) => r.text());
+  const later = { ...world, day: world.day + 60 };
+  await revokeGrant(later, "G4");
+  const withdrawal = alex("consents/g4-withdrawn");
+  const withdrawn = await host
+    .fetchAs("alex")(withdrawal)
+    .then((r) => r.text());
+  const next = await approveRequest(later, request);
+  expect(next.consent).not.toBe(first.consent);
+  expect(
+    await host
+      .fetchAs("alex")(first.consent)
+      .then((r) => r.text()),
+  ).toBe(original);
+  expect((await approveRequest(later, request)).consent).toBe(next.consent);
+  await revokeGrant(later, "G4");
+  expect(
+    await host
+      .fetchAs("alex")(withdrawal)
+      .then((r) => r.text()),
+  ).toBe(withdrawn);
+  expect(await stateOf("G4")).toBe("revoked");
+  const third = await approveRequest(later, request);
+  expect(new Set([first.consent, next.consent, third.consent]).size).toBe(3);
+  expect(await stateOf("G4")).toBe("active");
+  expect(await status("lender", "profile/card")).toBe(200);
+  expect(await status("alex", "consents/g4-withdrawn-2")).toBe(200);
+});
+
+test("returning from the wallet never redates the original credit authorization", async () => {
+  const { completeApplicationAccess, CREDIT_AUTHORISATION } = await import(
+    "../../mortgage/journey.js"
+  );
+  await grant("G4");
+  await completeApplicationAccess(world);
+  const read = () =>
+    host
+      .fetchAs("alex")(alex(CREDIT_AUTHORISATION))
+      .then((r) => r.text());
+  const first = await read();
+  await completeApplicationAccess({ ...world, day: world.day + 1 });
+  expect(await read()).toBe(first);
+});
+
+test("an old request cannot renew Alder on or after the original deadline", async () => {
+  const request = await requestAccess(world, "G2");
+  await approveRequest(world, request);
+  await revokeGrant(world, "G2");
+  const onDay = (offset: number) => ({ ...world, day: world.day + offset });
+  await approveRequest(onDay(6), request);
+  await revokeGrant(onDay(6), "G2");
+  for (const offset of [7, 11]) {
+    await expect(approveRequest(onDay(offset), request)).rejects.toThrow(/term|ended|available/i);
+    expect(await stateOf("G2")).toBe("revoked");
+    expect(await names("credentials/assets", "bank")).toBe(false);
+    expect(await names("credentials/", "bank")).toBe(false);
+  }
+});

@@ -91,6 +91,81 @@ test("declined in the wallet: Pennant says so, and nothing is shared", async ({ 
   expect((await readAs(page, "alex", "alex/policies/y1")).status).toBe(404);
 });
 
+test("a person can approve in the wallet without a button for the page they just left", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startTour(page);
+  await act(page, "attestation");
+  await gotoStep(page, "card-consent", "/card-issuer/apply");
+  await page.getByRole("button", { name: "Use verified identity" }).click();
+  const approve = page.getByRole("button", { name: "Approve once" });
+  await expect(approve).toBeEnabled();
+  const lens = page.locator("solid-lens");
+  await expect(lens).toBeAttached();
+  await expect(lens.getByRole("button", { name: "Do it for me" })).toHaveCount(0);
+  await expect(lens).not.toContainText("Use verified identity");
+  await approve.click();
+  await expect(page.getByTestId("card-approved")).toBeVisible({ timeout: 60_000 });
+  await expect(lens.getByRole("button", { name: /^Next/ })).toBeVisible();
+  expect((await readAs(page, "alex", "alex/policies/y1")).status).toBe(200);
+  await page.reload();
+  await expect(page.getByTestId("card-approved")).toContainText("One read");
+});
+
+test("a second wallet request after a refusal needs an explicit answer", async ({ page }) => {
+  await startTour(page);
+  await act(page, "attestation");
+  await gotoStep(page, "card-consent", "/card-issuer/apply");
+  await page.getByRole("button", { name: "Use verified identity" }).click();
+  await page.getByRole("button", { name: "Decline" }).click();
+  const declined = page.getByRole("heading", { name: "You declined in your wallet" });
+  await expect(declined).toBeVisible();
+  const lens = page.locator("solid-lens");
+  await expect(lens).toHaveAttribute("ended", "");
+  await expect(lens).toContainText("Alex kept the statement private");
+  await expect(lens.getByRole("button", { name: "Do it for me" })).toHaveCount(0);
+  await page.reload();
+  await expect(declined).toBeVisible();
+  await expect(lens).toHaveAttribute("ended", "");
+  // A tour cursor asks again. The previous refusal still rules out automatic approval.
+  const again = page.getByRole("button", { name: "Ask my wallet again" });
+  await expect(again).toBeEnabled();
+  await again.evaluate((el: HTMLElement) => el.click());
+  const approve = page.getByRole("button", { name: "Approve once" });
+  await expect(approve).toBeEnabled();
+  expect(await page.getByText(/about to press Approve once/).count()).toBe(0);
+  await page.getByRole("button", { name: "Decline" }).click();
+  await expect(declined).toBeVisible();
+  expect((await readAs(page, "alex", "alex/policies/y1")).status).toBe(404);
+  await again.click();
+  await approve.click();
+  await expect(page.getByTestId("card-approved")).toContainText("One read");
+  expect((await readAs(page, "alex", "alex/policies/y1")).status).toBe(200);
+  await expect(lens).not.toHaveAttribute("ended", "");
+  await expect(lens.getByRole("button", { name: /^Next/ })).toBeVisible();
+});
+
+test("a fresh run from Welcome does not inherit Pennant's previous answer", async ({ page }) => {
+  await startTour(page);
+  await act(page, "attestation");
+  await gotoStep(page, "card-consent", "/card-issuer/apply");
+  await actThroughWallet(page, "card-consent");
+  await expect(page.getByTestId("card-approved")).toBeVisible();
+  await page.goto("/welcome/");
+  await page
+    .locator("#demo-reusable-kyc")
+    .getByRole("link", { name: /^Try it yourself/ })
+    .click();
+  await page.waitForURL((url) => url.pathname === "/bank/kyc");
+  await expect(page.getByRole("button", { name: "Get signed statement" })).toBeEnabled();
+  expect((await readAs(page, "alex", "alex/policies/y1")).status).toBe(404);
+  await act(page, "attestation");
+  await gotoStep(page, "card-consent", "/card-issuer/apply");
+  await expect(page.getByRole("button", { name: "Use verified identity" })).toBeEnabled();
+  await expect(page.getByTestId("card-approved")).toHaveCount(0);
+});
+
 test("before Alex grants anything, the pod refuses Pennant's read", async ({ page }) => {
   await open(page, "./apply");
   // One main way in; the long form is there, folded away.
@@ -290,5 +365,21 @@ test("the ID cannot be lost before its day on the tour, and at any time off it",
   await expect(page.locator('journey-ledger [data-total="credentials"]')).toHaveAttribute(
     "data-value",
     "2",
+  );
+});
+
+test("Why we ask distinguishes Pennant's choice from the rule on verification timing", async ({
+  page,
+}) => {
+  await open(page, "./apply?tour=off");
+  const why = page.getByRole("main").locator("p").filter({ hasText: "Why we ask" });
+  const text = await why.innerText();
+  expect(text).toMatch(/collect.*before/i);
+  expect(text).toMatch(/credit card.*third party.*before.*credit/i);
+  expect(text).toMatch(/verif.*reasonable time after/i);
+  expect(text).toMatch(/Pennant chooses.*before/i);
+  await expect(why.getByRole("link", { name: /31 CFR 1020.220/ })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.ecfr\.gov\/current\/title-31\/.+section-1020\.220/,
   );
 });

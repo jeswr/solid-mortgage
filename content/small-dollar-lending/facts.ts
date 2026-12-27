@@ -95,7 +95,7 @@ const TRADE_LINES: readonly TradeLine[] = Object.freeze([
     balanceUsd: 620,
     monthlyPaymentUsd: 95,
     monthsOpen: 9,
-    name: "Furniture instalment plan",
+    name: "Furniture installment plan",
   }),
 ]);
 

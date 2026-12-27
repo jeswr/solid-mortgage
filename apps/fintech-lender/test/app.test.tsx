@@ -23,7 +23,7 @@ describe("Finchly Loans", () => {
     expect(screen.getByText("$2,000")).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Your loan" })).toBeTruthy();
     expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
-    expect(screen.getByText(/Finchly Loans is a fictional organisation\./)).toBeTruthy();
+    expect(screen.getByText(/Finchly Loans is a fictional organization\./)).toBeTruthy();
   });
 
   it("lists what Finchly asks to read, in plain words, with the tour's action target", () => {
@@ -35,6 +35,15 @@ describe("Finchly Loans", () => {
     expect(container.textContent).not.toMatch(/\bL1\b|\b40[13]\b|anchor/);
     const button = container.querySelector<HTMLButtonElement>('[data-tour="fintech-apply"]');
     expect(button?.textContent).toBe("Apply and share");
+  });
+
+  it("does not promise a quote or let Maya apply while her records are still loading", () => {
+    render(<App hook={at("/apply")} />);
+    const page = screen.getByRole("main");
+    expect(page.textContent).not.toMatch(/Your quote|Pre-qualified|\$2,000/);
+    expect(screen.getByRole("button", { name: "Apply and share" }).hasAttribute("disabled")).toBe(
+      true,
+    );
   });
 
   it("shows the servicing page's payments and the pay target", () => {

@@ -1,10 +1,15 @@
 // AUTHORED-BY Claude Opus 5.5
+
 import { EMPLOYMENT, FIGURE_TAG } from "@mortgage/content/mortgage/facts";
-import { shareEmployment } from "@mortgage/content/mortgage/journey";
+import { stopSharing } from "@mortgage/content/mortgage/grants";
+import { issuanceStage } from "@mortgage/content/mortgage/history";
+import { permissionsFor } from "@mortgage/content/mortgage/tour";
+import { SharingAction } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
+import { getDay } from "@mortgage/pod-runtime";
 import { useEffect, useState } from "react";
 import { ErrorNote, IssuanceTable, ReadBack } from "../components.tsx";
-import { loadIssuances } from "../data.ts";
+import { loadIssuances, shareEmployment } from "../data.ts";
 import { org } from "../org.ts";
 import { usePodData, usePods } from "../pods.tsx";
 import { shortDate, usd } from "../view.ts";
@@ -20,7 +25,7 @@ export function Share() {
     issued.state === "ready"
       ? issued.data.filter((issuance) => issuance.name.startsWith("employment-income"))
       : [];
-  const alreadyIssued = mine.some((issuance) => issuance.name === "employment-income");
+  const delivery = issuanceStage(mine, "employment-income");
 
   return (
     <div className="page">
@@ -64,23 +69,41 @@ export function Share() {
           </p>
         </section>
 
-        <section className="tile accent" aria-labelledby="where-heading">
+        <section
+          className="tile accent"
+          aria-labelledby="where-heading"
+          data-tour-request=""
+          tabIndex={-1}
+        >
           <h2 id="where-heading">Where it goes</h2>
           <ol className="steps">
+            <li>Ledgerly signs your employment and income record.</li>
             <li>
-              Ledgerly asks your wallet for one place to write: your employment and income record.
+              It signs a second record so you can prove facts about your income without showing the
+              amount.
             </li>
-            <li>You approve. Ledgerly can write there and nowhere else.</li>
             <li>
-              Ledgerly signs the statement, and a second one that lets you prove facts about your
-              income without showing it, and writes both.
+              Sign and send lets Ledgerly add or replace both records in your data vault until
+              closing. It cannot read them back.
             </li>
           </ol>
-          <button
+          {delivery === "partial" && !busy ? (
+            <p role="status">
+              Only one of the two records was filed. Finish sending to complete the pair.
+            </p>
+          ) : null}
+          <SharingAction
+            onDecline={async () => {
+              if (pods)
+                await stopSharing(pods.world(await getDay()), permissionsFor("payroll-share"));
+            }}
+            codes={permissionsFor("payroll-share")}
+            yes="Yes, sign and send"
+            declineClassName="ghost"
             type="button"
             className="primary"
             data-tour="payroll-sign-send"
-            disabled={pods === null || busy || issued.state !== "ready" || alreadyIssued}
+            disabled={pods === null || busy || issued.state !== "ready" || delivery === "complete"}
             onClick={async () => {
               if (pods === null) return;
               setBusy(true);
@@ -96,10 +119,12 @@ export function Share() {
           >
             {busy
               ? "Signing…"
-              : alreadyIssued
+              : delivery === "complete"
                 ? "Already in your data vault"
-                : "Sign and send to my data vault"}
-          </button>
+                : delivery === "partial"
+                  ? "Finish sending both records"
+                  : "Sign and send"}
+          </SharingAction>
           {error === undefined ? null : <ErrorNote error={error} />}
         </section>
       </div>
@@ -107,7 +132,7 @@ export function Share() {
       {mine.length === 0 ? null : (
         <section className="tile wide" aria-labelledby="sent-heading">
           <h2 id="sent-heading">Sent to your data vault</h2>
-          <p className="small">Read from Ledgerly's own issued/ records and status list.</p>
+          <p className="small">Ledgerly’s record of what it sent and whether it’s still valid.</p>
           <IssuanceTable issuances={mine} />
           <ReadBack />
         </section>

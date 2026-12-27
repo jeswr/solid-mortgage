@@ -26,7 +26,7 @@ One page for EDMA engagement conversations. Every figure is cited to `docs/resea
 | eNote loans vs paper | **fund up to 5 days faster, save >$200/loan** | mortgage-process [31][32] |
 | eNote share of MERS registrations (Jan 2026) | **15.19%; 3,235,712 eNotes registered by 1 Jul 2026** | mortgage-process [31] |
 
-The showcase extends this proven arithmetic beyond the GSE programmes to every party in the
+The showcase extends this proven arithmetic beyond the GSE programs to every party in the
 chain — and gives the borrower the controls.
 
 ## What duplication costs today (the demo removes it)
@@ -65,11 +65,11 @@ re-issue by the issuer, which revokes the old credential — re-collection elimi
 | The Work Number (instant employment/income verification) | **~5M employer contributors, 823M+ records** | mortgage-process [7] |
 | BofA mortgage applications initiated digitally | **81%** | org-map, role 1 |
 | Value-chain roles in the demo held by EDMA members | **7 of 12** — incl. two Data Excellence Program founders (Freddie Mac, Fifth Third) | org-map |
-| Regulatory clocks the demo hits on screen | **Loan Estimate ≤ 3 business days [4][5]; Closing Disclosure ≥ 3 business days before closing [5][25]; servicing-transfer notices 15 days / 60-day grace [30]** | mortgage-process §1 |
+| Regulatory clocks the demo hits on screen | **Loan Estimate ≤ 3 business days [4][5]; Closing Disclosure ≥ 3 business days before closing [5][25]; servicing-transfer notices 15 days / 60 days of protection for payments received on time by the old servicer [30]** | mortgage-process §1 |
 
 ---
 
-*Concept demonstration — every organisation, person and figure in the demo is fictional
+*Concept demonstration — every organization, person and figure in the demo is fictional
 (decision 0017); no affiliation or endorsement implied. Caveats that travel with these numbers: Mastercard's EDMA
 membership is publicly unconfirmed; the eOriginal ~92% eNote share is dated Jan 2022; Microsoft
 is a CDMC workgroup participant, not a member (research-gaps §3). Re-checked 16 Dec 2026 against public

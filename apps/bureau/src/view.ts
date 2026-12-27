@@ -3,6 +3,8 @@
  * Pure view logic for Quillon: plain dates and figures, organisation names, the inquiries log,
  * and what the pod's answers mean. A utility writes plainly.
  */
+import type { GrantState } from "@mortgage/content/mortgage/grants";
+import { writeOnlyRefusal } from "@mortgage/content/mortgage/history";
 import { ORG_SLUGS, type OrgRegistry, webidFor } from "@mortgage/demo-kit/registry";
 
 /** "2026-08-12": a bureau writes dates the way its forms do. */
@@ -80,17 +82,21 @@ export function inquiries(
 }
 
 /** What a status the pod answered means. */
-export function podAnswer(status: number, what: "slot" | "authorisation"): string {
+export function podAnswer(
+  status: number,
+  what: "slot" | "authorisation",
+  access: GrantState | "unknown" = "active",
+): string {
   if (status === 403) {
     return what === "slot"
-      ? "403 Forbidden. Quillon may write this slot, not read it."
-      : "403 Forbidden. No consent currently lets Quillon read this authorisation.";
+      ? writeOnlyRefusal(access, "403 Forbidden. Quillon may write this slot, not read it.")
+      : "403 Forbidden. No consent currently lets Quillon read this authorization.";
   }
   if (status === 401) return "401 Unauthorized.";
   if (status === 404) return "404 Not Found. Nothing is there.";
   if (status === 200) {
     return what === "authorisation"
-      ? "200 OK. The authorisation is readable under Alex's application consent."
+      ? "200 OK. The authorization is readable under Alex's application consent."
       : "200 OK.";
   }
   return `${status}.`;

@@ -18,7 +18,7 @@ export const FEEDBACK_VERSION = "feedback-page-1";
 
 export const SITE_RECORD: OrgRecord = Object.freeze({
   actsAs: "alex",
-  organisation: "Every organisation in these demos",
+  organisation: "Every organization in these demos",
   persona: null,
   role: "Feedback page of the demo site",
   short: "Feedback",

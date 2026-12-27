@@ -182,6 +182,11 @@ h2 {
   opacity: 0.6;
 }
 
+[data-tour-request] {
+  scroll-margin-block-start: 0.5rem;
+}
+
+[data-tour-request]:focus,
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
@@ -351,4 +356,11 @@ a {
 }
 .catch-up .failure {
   color: var(--refusal);
+}
+
+.cta + .secondary {
+  min-height: 44px;
+}
+.cta + .secondary {
+  margin: 0.4rem 0 0.4rem 0.55rem;
 }

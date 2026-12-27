@@ -10,6 +10,7 @@ import {
   type AlteredCheck,
   checkAlteredIncome,
   checkAtSource,
+  digestOf,
   type SourceCheck,
 } from "@mortgage/content/mortgage/issuers";
 import { ausSourceChecks, CREDENTIALS } from "@mortgage/content/mortgage/journey";
@@ -91,7 +92,8 @@ function Missing({ loaded, what }: { loaded: Loaded<unknown> | undefined; what: 
   if (loaded.state === "refused")
     return (
       <p className="sys sys-fail" role="status">
-        REFUSED {loaded.status}: the vault would not show {what} to Castellan ({podPath(loaded.url)}
+        REFUSED {loaded.status} · The data vault would not show {what} to Castellan (
+        {podPath(loaded.url)}
         ).
       </p>
     );
@@ -109,34 +111,38 @@ function CasefileList({ current }: { current?: string }) {
     : [];
   return (
     <nav className="list" aria-label="Casefiles">
-      <h2 className="list-head">Casefiles</h2>
-      <Missing loaded={casefiles} what="casefiles" />
-      {isOk(casefiles) && ids.length === 0 && (
-        <p className="sys">QUEUE EMPTY. Awaiting submission.</p>
-      )}
-      <ul>
-        {ids.map((id) => (
-          <li key={id}>
-            <Link
-              href={`/casefiles/${id}`}
-              className={id === current ? "case case-on" : "case"}
-              aria-current={id === current ? "page" : undefined}
-            >
-              <span className="mono">{id}</span>
-              <span className="case-sub">Juniper Home Loans · purchase</span>
+      <div>
+        <h2 className="list-head">Casefiles</h2>
+        <Missing loaded={casefiles} what="casefiles" />
+        {isOk(casefiles) && ids.length === 0 && (
+          <p className="sys">QUEUE EMPTY. Awaiting submission.</p>
+        )}
+        <ul>
+          {ids.map((id) => (
+            <li key={id}>
+              <Link
+                href={`/casefiles/${id}`}
+                className={id === current ? "case case-on" : "case"}
+                aria-current={id === current ? "page" : undefined}
+              >
+                <span className="mono">{id}</span>
+                <span className="case-sub">Juniper Home Loans · purchase</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h2 className="list-head">Deliveries</h2>
+        <ul>
+          <li>
+            <Link href={`/deliveries/${CASEFILE}`} className="case">
+              <span className="mono">{CASEFILE}</span>
+              <span className="case-sub">Loan delivery and purchase</span>
             </Link>
           </li>
-        ))}
-      </ul>
-      <h2 className="list-head">Deliveries</h2>
-      <ul>
-        <li>
-          <Link href={`/deliveries/${CASEFILE}`} className="case">
-            <span className="mono">{CASEFILE}</span>
-            <span className="case-sub">Loan delivery and purchase</span>
-          </Link>
-        </li>
-      </ul>
+        </ul>
+      </div>
     </nav>
   );
 }
@@ -229,8 +235,6 @@ function SourceChecks({ day }: { day: number }) {
   const { id } = useParams<{ id: string }>();
   useEffect(() => applyDocumentMeta(org, `Source checks ${id}`), [id]);
   const rows = useRead(async (): Promise<Loaded<Row[]>> => {
-    // The tour's step 10 is this look: Castellan reads its own source checks and findings.
-    if (id === CASEFILE) await ausSourceChecks(worldOn(DAY.application)).catch(() => undefined);
     const members = await list(casefileUrl(id, "source-checks/"));
     if (!isOk(members)) return members;
     const world = worldOn(day);
@@ -271,6 +275,9 @@ function SourceChecks({ day }: { day: number }) {
         });
       }
     }
+    // The findings read completes this step. Let both live checks finish before Next
+    // can take the visitor away and leave a read attributed to the following step.
+    if (id === CASEFILE) await ausSourceChecks(worldOn(DAY.application)).catch(() => undefined);
     return { state: "ok", url: members.url, value: result };
   }, [id, day]);
   return (
@@ -282,9 +289,9 @@ function SourceChecks({ day }: { day: number }) {
         <ReportTabs id={id} on="source-checks" />
       </header>
       <p className="sys">
-        Castellan does not take the lender's figures. Each credential is fetched where it lives, in
-        the borrower's vault, by reference; its signature is checked against the issuer's published
-        key and its status against the issuer's status list.
+        Castellan checks the signatures, status and dates on pay and bank records in Alex’s data
+        vault. The saved fingerprint shows whether each version matches the one used for the
+        findings.
       </p>
       <Missing loaded={rows} what="source checks" />
       <CatchUp
@@ -296,22 +303,18 @@ function SourceChecks({ day }: { day: number }) {
         <div className="table-wrap">
           {/* Focusable so a keyboard visitor can reach the tour's "Look" step (it has no button). */}
           {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the tour completes this step on focus */}
-          <table className="checks" data-tour="aus-source-checks" tabIndex={0}>
+          <table className="checks sources" data-tour="aus-source-checks" tabIndex={0}>
             <caption className="visually-hidden">Credentials checked at source</caption>
             <thead>
               <tr>
-                <th scope="col">#</th>
-                <th scope="col">Credential URL</th>
-                <th scope="col">Issuer</th>
-                <th scope="col">Signature</th>
-                <th scope="col">Status list</th>
-                <th scope="col">As of</th>
-                <th scope="col">Recorded</th>
+                <th scope="col">Record and issuer</th>
+                <th scope="col">Latest read</th>
+                <th scope="col">At submission</th>
               </tr>
             </thead>
             <tbody>
-              {rows.value.map((row, index) => (
-                <CheckRow key={row.pointer.url} row={row} index={index} />
+              {rows.value.map((row) => (
+                <CheckRow key={row.pointer.url} row={row} />
               ))}
             </tbody>
           </table>
@@ -353,8 +356,8 @@ function AlteredRecord({ rows, day }: { rows: readonly Row[]; day: number }) {
     <section className="altered" aria-labelledby="altered-title">
       <h2 id="altered-title">What if someone changed the number?</h2>
       <p>
-        Take the income record above, raise the pay, and run the same checks on the altered copy. A
-        test on this page only: nothing in Alex's vault changes.
+        Try raising the pay on a copy of the income record, then check it again. Alex's data vault
+        stays unchanged.
       </p>
       <button
         type="button"
@@ -406,13 +409,11 @@ function issuerLabel(webid: string): string {
   return owner !== undefined && isOrgSlug(owner) ? ORGS[owner].organisation : webid;
 }
 
-function CheckRow({ row, index }: { row: Row; index: number }) {
-  const number = String(index + 1).padStart(2, "0");
+function CheckRow({ row }: { row: Row }) {
   if (!isOk(row.pointer))
     return (
       <tr>
-        <td className="mono">{number}</td>
-        <td colSpan={6}>
+        <td colSpan={3}>
           <Missing loaded={row.pointer} what={lastSegment(row.pointer.url)} />
         </td>
       </tr>
@@ -421,34 +422,56 @@ function CheckRow({ row, index }: { row: Row; index: number }) {
   const live = row.live;
   return (
     <tr>
-      <td className="mono">{number}</td>
-      <td className="mono">{podPath(pointer.url)}</td>
-      <td>{issuerLabel(pointer.issuerIri)}</td>
+      <th scope="row">
+        <strong>{issuerLabel(pointer.issuerIri)}</strong>
+        <span className="mono path">{podPath(pointer.url)}</span>
+      </th>
       {live?.state === "checked" ? (
-        <>
-          <td>
-            <Mark pass={live.columns.signature.outcome === "pass"}>
-              {live.columns.signature.text}
+        <td>
+          <strong>
+            {digestOf(live.check.body) === pointer.sha256 ? "Same version" : "Different version"}
+          </strong>
+          <div>
+            As of <span className="mono">{isoDay(live.validFrom)}</span>
+          </div>
+          {live.columns.overall === "pass" ? (
+            <>
+              <Mark pass>{live.columns.signature.text}</Mark>
+              <Mark pass>{live.columns.status.text}</Mark>
+              <Mark pass>{live.columns.validity.text}</Mark>
+            </>
+          ) : (
+            <Mark pass={false}>
+              Hold for review.{" "}
+              {[live.columns.signature, live.columns.status, live.columns.validity]
+                .filter((item) => item.outcome === "fail")
+                .map((item) => item.text)
+                .join(", ") || "Verification failed."}
             </Mark>
-          </td>
-          <td>
-            <Mark pass={live.columns.status.outcome === "pass"}>{live.columns.status.text}</Mark>
-          </td>
-          <td className="mono">{isoDay(live.validFrom)}</td>
-        </>
+          )}
+        </td>
       ) : live?.state === "refused" ? (
-        <td colSpan={3}>
+        <td>
           <Mark pass={false}>
-            REFUSED {live.status}: the vault no longer lets Castellan read this credential at source
+            REFUSED {live.status} · The data vault no longer lets Castellan read this credential at
+            source
           </Mark>
         </td>
       ) : (
-        <td colSpan={3}>
+        <td>
           <Mark pass={false}>{live?.state === "error" ? live.message : "not checked"}</Mark>
         </td>
       )}
-      <td className="mono">
-        {isoDay(pointer.checkedAt)} · {pointer.sha256.slice(0, 10)}…
+      <td>
+        <div>
+          Checked on <span className="mono">{isoDay(pointer.checkedAt)}</span>
+        </div>
+        <div>
+          As of <span className="mono">{isoDay(pointer.asOf)}</span>
+        </div>
+        <div>
+          Fingerprint <span className="mono">{pointer.sha256.slice(0, 10)}…</span>
+        </div>
       </td>
     </tr>
   );
@@ -473,8 +496,8 @@ function Delivery() {
         </h1>
       </header>
       <p className="sys">
-        The closed loan comes from Juniper, organisation to organisation. Nothing here is read from
-        the borrower's vault.
+        The closed loan comes from Juniper, organization to organization. Nothing here is read from
+        the borrower's data vault.
       </p>
       <Missing loaded={purchase} what="purchase confirmation" />
       <CatchUp
@@ -518,11 +541,17 @@ function Delivery() {
               <td className="mono">{record.value.recordingReference}</td>
             </tr>
             <tr>
-              <th scope="row">eNote</th>
+              <th scope="row">eNote reference</th>
               <td className="mono">{record.value.eNoteReference}</td>
             </tr>
           </tbody>
         </table>
+      )}
+      {isOk(record) && (
+        <p className="sys">
+          The registry number identifies the electronic note. Transfer of control requires a
+          separate registry transaction outside this demo.
+        </p>
       )}
     </section>
   );

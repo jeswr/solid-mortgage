@@ -44,7 +44,7 @@ import {
   tourUrl,
 } from "../demos-links.ts";
 import { demosFor, type Role, roleFrom } from "../roles.ts";
-import { applyMeta, CONVENER, LINKS } from "../site.ts";
+import { applyMeta, CONVENER, LINKS, MEETING_HINT } from "../site.ts";
 
 /**
  * The adoption path (design.md §e item 3, reworked after member feedback): build the pieces for
@@ -93,7 +93,12 @@ const ORGANISATIONS = new Set(ORG_SLUGS.map((slug) => ORGS[slug].organisation)).
 /** The short version of the mortgage tour: nine of its steps, the rest run for the visitor. */
 function FiveMinutes({ href }: { href: string }) {
   return (
-    <a href={href} onClick={startTourFresh} className="button button--ghost-light">
+    <a
+      href={href}
+      onClick={startTourFresh}
+      onAuxClick={startTourFresh}
+      className="button button--ghost-light"
+    >
       Take the short version
     </a>
   );
@@ -116,6 +121,11 @@ export function Home() {
             <h1 id="hero-title" className="hero__title">
               {HEADLINE}
             </h1>
+            {new URLSearchParams(search).has("restarted") ? (
+              <p role="status">
+                A new demo started in another tab. This one stopped to keep its records separate.
+              </p>
+            ) : null}
             <p className="hero__explainer">{OPENING}</p>
             <div className="hero__actions">
               {guided ? (
@@ -125,6 +135,7 @@ export function Home() {
                     href={appUrl("wallet")}
                     data-tour="tour-start"
                     onClick={startFromFrontDoor}
+                    onAuxClick={startFromFrontDoor}
                     className="button button--light"
                   >
                     Start
@@ -142,6 +153,7 @@ export function Home() {
                     <a
                       href={tourUrl(flagship.tour)}
                       onClick={startTourFresh}
+                      onAuxClick={startTourFresh}
                       className="button button--light"
                     >
                       Try the mortgage demo
@@ -251,7 +263,7 @@ export function Home() {
             <p className="eyebrow">Free play</p>
             <h2 id="apps-title">Explore the apps</h2>
             <p className="section__lead">
-              {ORG_SLUGS.length} applications from {ORGANISATIONS} fictional organisations, each
+              {ORG_SLUGS.length} applications from {ORGANISATIONS} fictional organizations, each
               with its own design. Open any of them without the tour; the Solid Lens shows every
               request it makes.
             </p>
@@ -307,9 +319,17 @@ export function Home() {
               The {CONVENER} meets every week to review these demos, choose the next process to
               model and agree the shared vocabularies they use. Bring a process you run.
             </p>
+            <p id="meeting-date" className="join__lead">
+              {MEETING_HINT}
+            </p>
           </div>
           <div className="join__actions">
-            <a href={LINKS.meeting} className="button button--light" rel="noopener">
+            <a
+              href={LINKS.meeting}
+              aria-describedby="meeting-date"
+              className="button button--light"
+              rel="noopener"
+            >
               Register for the weekly meeting <ExternalIcon />
             </a>
             <a href={LINKS.forum} className="button button--ghost-light" rel="noopener">

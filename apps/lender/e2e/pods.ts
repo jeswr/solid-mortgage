@@ -17,7 +17,7 @@ import type { World } from "@mortgage/content/mortgage/world";
 import { createDemoCalendar, type DemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { AppNote } from "@mortgage/demo-kit/contracts";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   fetchAs as fetchInPage,
   injectHarness as injectHarnessBundle,
@@ -89,4 +89,19 @@ export async function approveAs(page: Page, request: string, day: number): Promi
     ([url, on]) => window.__harness?.approve(url as string, on as number) ?? "",
     [request, day] as const,
   );
+}
+
+/** A second page in the same context carries the test's own pod requests. */
+export async function helper(page: Page): Promise<{ world: TestWorld; helperPage: Page }> {
+  const helperPage = await page.context().newPage();
+  await helperPage.goto("manual?tour=off");
+  await expect(helperPage.getByRole("heading", { name: "Filling in by hand" })).toBeVisible();
+  // The page is controlled once its first pod read has been answered.
+  await expect
+    .poll(() => helperPage.evaluate(() => navigator.serviceWorker.controller !== null))
+    .toBe(true);
+  // The controller can arrive before the data vaults are seeded. Juniper mounts the Lens after ready().
+  await expect(helperPage.locator("solid-lens")).toBeAttached({ timeout: 60_000 });
+  await injectHarness(helperPage);
+  return { helperPage, world: testWorld(helperPage) };
 }

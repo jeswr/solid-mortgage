@@ -10,10 +10,13 @@
  * because WAC has no expiry of its own (design.md section b.4).
  */
 import { createBrowserWorld, crossOwnerFetch } from "@mortgage/content/mortgage/browser";
+import { GRANT_CODES } from "@mortgage/content/mortgage/grants";
 import type { World } from "@mortgage/content/mortgage/world";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
+import { wasDeclined } from "@mortgage/demo-kit/declined";
 import { DEFAULT_HOLDER, HOLDER_IDS, type HolderId } from "@mortgage/demo-kit/registry";
 import {
+  getDay,
   note,
   onEvent,
   onReset,
@@ -78,13 +81,28 @@ export function useWallet(): WalletRuntime {
 type DayListener = (day: number) => void;
 let currentDay = 1;
 const dayListeners = new Set<DayListener>();
+/** Settles once the host has heard of this page's last change of day. */
+let told: Promise<void> = Promise.resolve();
 
 /** Set the simulated day (from the runtime's hello or the tour step) and tell the host. */
 export function setWalletDay(day: number, tellHost: boolean): void {
   if (!Number.isInteger(day) || day < 1 || day === currentDay) return;
   currentDay = day;
-  if (tellHost) setDay(day).catch((error: unknown) => console.warn("setDay failed", error));
+  if (tellHost) told = setDay(day).catch((error: unknown) => console.warn("setDay failed", error));
   for (const listener of dayListeners) listener(day);
+}
+
+/**
+ * The day on the shared clock. A read that began before the host heard of this page's own change
+ * of day gives the old one, so it is read again.
+ */
+async function sharedDay(): Promise<number> {
+  for (;;) {
+    const heard = told;
+    await heard;
+    const day = await getDay();
+    if (heard === told) return day;
+  }
 }
 
 export function dayNow(): number {
@@ -194,6 +212,7 @@ export function WalletProvider({
   const [day, setDayState] = useState(currentDay);
   const [version, setVersion] = useState(0);
   const [ready, setReady] = useState(false);
+  const [declineFailed, setDeclineFailed] = useState(false);
   const [dayIsSet, setDayIsSet] = useState(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
@@ -210,7 +229,14 @@ export function WalletProvider({
     [bump],
   );
   const run = useCallback(
-    <T,>(action: (world: WalletWorld) => Promise<T>) => enqueue(action),
+    <T,>(action: (world: WalletWorld) => Promise<T>) =>
+      enqueue(async (world) => {
+        // A different tab may have advanced the demo while this one was waiting
+        // for the grant lock. The startup day is only a snapshot.
+        const day = await sharedDay();
+        setWalletDay(day, false);
+        return action({ ...world, day });
+      }),
     [enqueue],
   );
   const runApart = useCallback(
@@ -232,7 +258,21 @@ export function WalletProvider({
   useEffect(() => {
     let live = true;
     started.then(
-      () => live && setReady(true),
+      async () => {
+        if (!live) return;
+        // The guide hears No immediately. Finish an interrupted withdrawal
+        // before showing the inbox or an old Active grant on a fresh page.
+        if (currentHolder === DEFAULT_HOLDER && GRANT_CODES.some(wasDeclined)) {
+          try {
+            const { finishDeclines } = await import("./pod-data.ts");
+            if (live) await run(finishDeclines);
+          } catch {
+            if (live) setDeclineFailed(true);
+            return;
+          }
+        }
+        if (live) setReady(true);
+      },
       (error: unknown) => console.error("pod runtime did not start", error),
     );
     // A pod runtime that did not start is reported above.
@@ -259,7 +299,7 @@ export function WalletProvider({
       stopEvents();
       stopReset();
     };
-  }, [started, settled, bump]);
+  }, [started, settled, bump, run]);
 
   // Apply expiry whenever the day the wallet runs on differs from the last day it did so: for
   // Alex always (his grants are in several demos), and for the holder shown.
@@ -289,7 +329,19 @@ export function WalletProvider({
     }),
     [day, holder, run, runApart, switchHolder, version, ready],
   );
-  return <RuntimeContext.Provider value={value}>{children}</RuntimeContext.Provider>;
+  return (
+    <RuntimeContext.Provider value={value}>
+      {declineFailed && (
+        <p role="alert">
+          Could not confirm sharing is off.{" "}
+          <button type="button" onClick={() => window.location.reload()}>
+            Reload to retry
+          </button>
+        </p>
+      )}
+      {children}
+    </RuntimeContext.Provider>
+  );
 }
 
 /**
@@ -305,7 +357,7 @@ export function usePodData<T>(
   load: (world: WalletWorld) => Promise<T>,
   deps: readonly unknown[] = [],
 ): { data: T | undefined; error: unknown; loading: boolean } {
-  const { holder, version, world } = useWallet();
+  const { day, holder, version, world } = useWallet();
   const [state, setState] = useState<{ data: T | undefined; error: unknown; loading: boolean }>({
     data: undefined,
     error: undefined,
@@ -343,7 +395,7 @@ export function usePodData<T>(
 
   // A different thing to show (the deps are plain values: names, URLs; or another holder's
   // pod): forget reads in flight.
-  const subject = JSON.stringify([holder, ...deps]);
+  const subject = JSON.stringify([day, holder, ...deps]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `subject` is what the effect keys on.
   useEffect(() => {
     generation.current += 1;

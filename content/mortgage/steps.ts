@@ -22,12 +22,23 @@ import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
 import { type DemoSteps, leaveDeclined, stillWaiting } from "../steps.js";
 import { SKIPPED_IN_CATCH_UP } from "./catch-up.js";
-import { DAY, LOAN } from "./facts.js";
-import { GRANTS, type GrantCode, grantRecords, membersOf } from "./grants.js";
-import { agents, type Beat, CREDIT_AUTHORISATION, JOURNEY } from "./journey.js";
+import { CONFIRMATIONS, DAY, LOAN } from "./facts.js";
+import { type GrantCode, grantRecords, membersOf } from "./grants.js";
+import {
+  agents,
+  applicationState,
+  type Beat,
+  CREDIT_AUTHORISATION,
+  checkBoundPolicy,
+  deliverAppraisal,
+  deliverCommitment,
+  JOURNEY,
+  titleCommitmentPath,
+} from "./journey.js";
 import { findReply, handledUrl, readMessage, releaseClaim } from "./messages.js";
-import { DEMO } from "./tour.js";
-import { at, podUrl, readDataset, readText, statusOf, type World, webid } from "./world.js";
+import { rulesReady } from "./processing.js";
+import { DEMO, permissionsFor } from "./tour.js";
+import { at, podUrl, readDataset, statusOf, type World } from "./world.js";
 
 const has = async (world: World, owner: PodOwner, path: string): Promise<boolean> =>
   (await statusOf(world.fetchAs(owner), podUrl(world, owner, path))) === 200;
@@ -58,18 +69,12 @@ const messages = async (world: World, owner: PodOwner, slug: string): Promise<st
 const stateOf = async (world: World, code: GrantCode) =>
   (await grantRecords(world)).find((record) => record.code === code)?.state;
 
-/** Did Alex approve `code`, access rules and all? True as well once it has ended. */
-async function approved(world: World, code: GrantCode): Promise<boolean> {
+/** A permission that ran its course is complete. A partial approval, even if
+ * since withdrawn, needs all its rules when the visitor explicitly tries again. */
+async function approved(world: World, code: "G5" | "G6"): Promise<boolean> {
   const state = await stateOf(world, code);
-  if (state !== "active") return state !== undefined;
-  const alex = world.fetchAs("alex");
-  // The consent is recorded first, then the rules are written one document at a time.
-  for (const path of GRANTS[code].permissions.flatMap((permission) => permission.paths)) {
-    const url = `${podUrl(world, "alex", path)}.acl`;
-    if ((await statusOf(alex, url)) !== 200) return false;
-    if (!(await readText(alex, url)).includes(webid(world, GRANTS[code].to))) return false;
-  }
-  return true;
+  if (state !== "active") return state === "expired";
+  return rulesReady(world, code);
 }
 
 const ended = async (world: World, code: GrantCode): Promise<boolean> => {
@@ -79,17 +84,21 @@ const ended = async (world: World, code: GrantCode): Promise<boolean> => {
 
 /** Has a beat happened, to its last write? By the beat's name. */
 const DONE: Readonly<Record<string, (world: World) => Promise<boolean>>> = {
-  "share-employment": (world) => has(world, "payroll", "issued/employment-income-anchor"),
+  "share-employment": async (world) =>
+    (await has(world, "payroll", "issued/employment-income")) &&
+    has(world, "payroll", "issued/employment-income-anchor"),
   "share-assets": (world) => has(world, "bank", "issued/assets"),
-  "share-credit-summary": (world) => has(world, "bureau", "issued/credit-summary-anchor"),
+  "share-credit-summary": async (world) =>
+    (await has(world, "bureau", "issued/credit-summary")) &&
+    has(world, "bureau", "issued/credit-summary-anchor"),
   "approve-application-access": (world) => has(world, "alex", CREDIT_AUTHORISATION),
-  "submit-application": (world) => has(world, "alex", "mortgage/juniper/application"),
+  "submit-application": async (world) => (await applicationState(world)) === "submitted",
   "pull-credit-and-run-aus": (world) =>
     has(world, "lender", loanPath("records/underwriting-findings")),
   "deliver-loan-estimate": (world) => has(world, "alex", "mortgage/juniper/loan-estimate"),
   "intend-to-proceed": async (world) =>
     (await load(world, "alex", "mortgage/juniper/loan-estimate", LoanEstimate))
-      ?.intentToProceedDate !== undefined,
+      ?.intentToProceedDate !== undefined && has(world, "lender", CONFIRMATIONS["loan-estimate"]),
   "order-services": async (world) => (await approved(world, "G5")) && approved(world, "G6"),
   "submit-appraisal": async (world) =>
     (await orderDelivered(world, "appraisal")) && ended(world, "G5"),
@@ -100,7 +109,7 @@ const DONE: Readonly<Record<string, (world: World) => Promise<boolean>>> = {
     has(world, "alex", "mortgage/juniper/closing-disclosure"),
   "acknowledge-closing-disclosure": async (world) =>
     (await load(world, "alex", "mortgage/juniper/closing-disclosure", ClosingDisclosure))
-      ?.receivedDate !== undefined,
+      ?.receivedDate !== undefined && has(world, "lender", CONFIRMATIONS["closing-disclosure"]),
   "sign-at-closing": async (world) =>
     (await has(world, "alex", "mortgage/juniper/initial-escrow-statement")) && ended(world, "G1"),
   "record-with-county": async (world) =>
@@ -122,10 +131,24 @@ const DONE: Readonly<Record<string, (world: World) => Promise<boolean>>> = {
  */
 const FINISH: Readonly<Record<string, (world: World) => Promise<true | undefined>>> = {
   "submit-appraisal": async (world) => {
-    if (!(await has(world, "alex", "mortgage/juniper/appraisal"))) return undefined;
+    if (!(await has(world, "alex", "mortgage/juniper/appraisal"))) {
+      if (!(await has(world, "appraisal", "issued/appraisal"))) return undefined;
+      await deliverAppraisal(sentOnce(world));
+      return true;
+    }
     for (const delivery of await messages(world, "lender", "appraisaldelivery"))
       await agents.lenderReceiveAppraisal(world, delivery);
     await agents.walletApplyExpiries(world);
+    return true;
+  },
+  "issue-title-commitment": async (world) => {
+    if (!(await has(world, "title", titleCommitmentPath))) return undefined;
+    await deliverCommitment(sentOnce(world));
+    return true;
+  },
+  "bind-insurance": async (world) => {
+    if (!(await has(world, "insurer", "issued/evidence-of-insurance"))) return undefined;
+    await checkBoundPolicy(world);
     return true;
   },
   "deliver-loan": async (world) => {
@@ -240,16 +263,12 @@ function sentOnce(world: World): World {
   return { ...world, fetchAs: (owner) => post(world.fetchAs(owner)) };
 }
 
-/** The beats of step `id`, in order. */
-/** The steps at which the wallet asks for a permission the visitor can decline, and which. */
-const GIVES: Readonly<Record<string, readonly string[]>> = {
-  "apply-consent": ["G4"],
-  "servicer-connect": ["G8"],
-};
-
 /** Throws when the visitor declined what step `id` would give. */
-export const leaveToVisitor = (id: string): void => leaveDeclined(GIVES[id]);
+export function leaveToVisitor(id: string): void {
+  leaveDeclined(permissionsFor(id));
+}
 
+/** The beats of step `id`, in order. */
 export const beatsOf = (id: string): readonly Beat[] => JOURNEY.filter((beat) => beat.step === id);
 
 /** Do `beat` in `world`, unless it has happened. */
@@ -269,6 +288,7 @@ export const STEPS: DemoSteps = {
       step,
       {
         day,
+        gives: permissionsFor(step),
         run: async (world: World) => {
           for (const beat of beatsOf(step)) await playBeat(beat, { ...world, day: beat.day });
         },

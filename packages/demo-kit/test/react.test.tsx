@@ -121,6 +121,14 @@ describe("small helpers", () => {
     expect(readFailure(new Error("boom"))).toEqual({ message: "boom", phase: "failed" });
   });
 
+  it("orders resources by their latest successful write, including repeat consent", () => {
+    let log = foldEntry(EMPTY_LOG, entry("alex", "/given"));
+    log = foldEntry(log, entry("alex", "/withdrawn"));
+    log = foldEntry(log, entry("alex", "/given"));
+    log = foldEntry(log, entry("alex", "/withdrawn", "write", 403));
+    expect([...log.written]).toEqual(["alex:/withdrawn", "alex:/given"]);
+  });
+
   it("folds successful writes and deletes, ignoring reads and failures", () => {
     let log = foldEntry(EMPTY_LOG, entry("alex", "/a?x=1"));
     log = foldEntry(log, entry("alex", "/b/c"));
@@ -279,14 +287,16 @@ describe("createPodHooks", () => {
       />,
     );
     expect(screen.getByRole("alert").textContent).toBe(
-      "Refused by the vault (403). GET /alex/a No grant.",
+      "Refused by the data vault (403). GET /alex/a No grant.",
     );
     rerender(<OutcomeNote outcome={{ message: "boom", state: "error" }} />);
     expect(screen.getByRole("alert").textContent).toBe("Something went wrong: boom");
     rerender(<OutcomeNote outcome={{ state: "idle" }} />);
     expect(screen.queryByRole("alert")).toBeNull();
     rerender(<Refusal method="PUT" status={401} url="http://h/pods/bank/b" />);
-    expect(screen.getByRole("alert").textContent).toBe("Refused by the vault (401). PUT /bank/b");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Refused by the data vault (401). PUT /bank/b",
+    );
   });
 });
 

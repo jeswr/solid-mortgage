@@ -60,17 +60,15 @@ org-map row 10) — Demo 3 is where that layer finally gets built.
   **reporting** for US domestic companies (Corporate Transparency Act), exempting >99% of
   previously-covered entities
   ([FinCEN](https://www.fincen.gov/news/news-releases/fincen-removes-beneficial-ownership-reporting-requirements-us-companies-and-us)).
-  But the demo's pain is the **bank Customer Due Diligence (CDD) Rule** — 31 CFR §1010.230 (live,
-  verified 2026-07-22: <https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1010/subpart-C/section-1010.230>)
-  — which independently requires a covered financial institution to identify and verify, at
-  account opening, **each individual owning ≥25% of a legal-entity customer** plus **one control
-  person**, regardless of the CTA's reporting-side status. On 13 Feb 2026 FinCEN granted
-  exceptive relief from *re-verifying* beneficial owners when an *existing* customer opens
-  *another account at the same bank*
-  ([Mintz](https://www.mintz.com/insights-center/viewpoints/54751/2026-02-18-fincen-eases-beneficial-ownership-verification)) —
-  which narrows same-bank-repeat-account pain but leaves untouched the pain this demo
-  dramatizes: **the full 25%-threshold verification obligation still applies at every new
-  bank.** Demo copy must say "each new bank," never "each new account."
+  A bank's [customer due diligence duties](https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1010/subpart-B/section-1010.230)
+  apply separately. At Northwind's first account with a covered bank, the person opening it
+  certifies the accuracy of the beneficial ownership information to the best of their knowledge.
+  Appendix A is optional. The bank identifies and verifies each person with at least 25% ownership
+  and one control person. The register's signature alone does not discharge those duties.
+  [FinCEN's February 2026 order](https://www.fincen.gov/system/files/2026-02/FinCEN-Order-CCDExceptiveRelief.pdf)
+  lets that bank skip routine repetition on later accounts. It still has to act when new facts cast
+  reasonable doubt on the information or risk-based due diligence calls for a check.
+  See the [implementation notes](../rebuild/flows.md#3-business-kyb-with-lei) for what the demo leaves open.
 
 **Complementary, not a third lending demo.** Demos 1–2 are both *consumer* credit journeys
 sharing the same rails (Mastercard/Finicity, Equifax/Work Number, GLEIF-as-org-identity-only).
@@ -416,7 +414,7 @@ text/turtle`, final status in every case `200 text/turtle`):**
 - GLEIF LEI model in RDF — <https://www.gleif.org/en/lei-data/semantic-representation-of-the-lei/lei-model-in-rdf-resource-description-framework>
 
 **FinCEN / CDD / CTA (31 CFR §1010.230 verified live 2026-07-22):**
-- eCFR, 31 CFR §1010.230 (CDD Rule, beneficial ownership) — <https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1010/subpart-C/section-1010.230>
+- eCFR, 31 CFR §1010.230 (CDD Rule, beneficial ownership) — <https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1010/subpart-B/section-1010.230>
 - FinCEN, removes BOI reporting for US companies (interim final rule, Mar 2025) — <https://www.fincen.gov/news/news-releases/fincen-removes-beneficial-ownership-reporting-requirements-us-companies-and-us>
 - Mintz, FinCEN eases beneficial-ownership re-verification (Feb 2026 exceptive relief) — <https://www.mintz.com/insights-center/viewpoints/54751/2026-02-18-fincen-eases-beneficial-ownership-verification>
 

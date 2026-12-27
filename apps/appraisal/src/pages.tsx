@@ -1,7 +1,10 @@
 // AUTHORED-BY Claude Opus 5.5
 /** Plumbline's screens: the order board, the order detail, the field app and review. */
 
-import { APPRAISAL, DAY, FIGURE_TAG } from "@mortgage/content/mortgage/facts";
+import { APPRAISAL, COMPARABLES, DAY, FIGURE_TAG } from "@mortgage/content/mortgage/facts";
+import { latestDecision } from "@mortgage/content/mortgage/history";
+import { INSPECTION_HOLD, INSPECTION_ITEMS } from "@mortgage/content/mortgage/inspection";
+import { APPRAISAL_HOLD } from "@mortgage/content/mortgage/processing";
 import { ORGS } from "@mortgage/content/orgs";
 import { MORT } from "@mortgage/data-model";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
@@ -23,16 +26,16 @@ import {
 } from "./data.ts";
 import { useInspection } from "./inspection.ts";
 import { org } from "./org.ts";
-import { journey, useAction, useCatchUp, usePodState, worldOn } from "./runtime.ts";
 import {
-  canSubmit,
-  INSPECTION_ITEMS,
-  messageKindLabel,
-  STAGES,
-  shortDate,
-  stageOf,
-  usd,
-} from "./view.ts";
+  journey,
+  resumeDelivery,
+  useAction,
+  useCatchUp,
+  usePodLog,
+  usePodState,
+  worldOn,
+} from "./runtime.ts";
+import { canSubmit, messageKindLabel, STAGES, shortDate, stageOf, usd } from "./view.ts";
 
 const STEP = "appraisal-report";
 const ORDER_PATH = `/orders/${ORDER_NUMBER}`;
@@ -102,7 +105,7 @@ export function Board() {
       <CatchUp
         needed={stage === undefined}
         step={STEP}
-        label="No lender has ordered an appraisal yet. Juniper orders one at step 12."
+        label="Juniper requests the appraisal when it orders services."
       />
     </>
   );
@@ -122,7 +125,7 @@ export function OrderDetail() {
         <CatchUp
           needed
           step={STEP}
-          label="This order has not been placed yet. Juniper places it at step 12."
+          label="Juniper has not ordered the appraisal yet. Choose Order services at the loan desk."
         />
       </>
     );
@@ -132,13 +135,13 @@ export function OrderDetail() {
       <CatchUp
         needed={false}
         step={STEP}
-        label="This order has not been placed yet. Juniper places it at step 12."
+        label="Juniper has not ordered the appraisal yet. Choose Order services at the loan desk."
       />
       <div className="page-head">
         <h1>Order {order.number}</h1>
         <p className="status-line">
           <span className={`pill ${report === undefined ? "open" : "closed"}`}>
-            {report === undefined ? "Open" : order.delivered ? "Delivered" : "Report sent"}
+            {report === undefined ? "Open" : order.delivered ? "Delivered" : "Delivery pending"}
           </span>{" "}
           Ordered {shortDate(order.ordered)} by {order.customer} for loan {order.loanNumber}
         </p>
@@ -165,7 +168,7 @@ export function OrderDetail() {
         </p>
       </section>
       <section className="panel" aria-labelledby="access">
-        <h2 id="access">What we may read in Alex's vault</h2>
+        <h2 id="access">What we may read in Alex's data vault</h2>
         <ul className="access-list">
           <li>
             <code>{podPath(urls.property())}</code>: the property record
@@ -198,7 +201,7 @@ export function OrderDetail() {
             why="Alex's grant covers the property record and the purchase agreement only."
           />
         ) : (
-          <p role="status">The vault answered {probeStatus}.</p>
+          <p role="status">The data vault answered {probeStatus}.</p>
         )}
       </section>
       <section className="panel" aria-labelledby="messages">
@@ -234,17 +237,11 @@ export function OrderDetail() {
   );
 }
 
-/** Comparable sales on the appraiser's worksheet. Not stored in any pod. */
-const COMPARABLES = [
-  { address: "9 Larch Lane", area: 1790, price: 419_500, sold: "4 months ago" },
-  { address: "31 Meadow Court", area: 1920, price: 436_000, sold: "2 months ago" },
-  { address: "112 Fenwick Street", area: 1880, price: 427_250, sold: "5 weeks ago" },
-] as const;
-
 export function Field() {
   useEffect(() => applyDocumentMeta(org, "Field app"), []);
   const desk = useDesk();
   const { done, ticked, toggle } = useInspection();
+  const log = usePodLog();
   const action = useAction();
   const catchingUp = useCatchUp().running;
   const deskValue = desk.outcome.state === "ok" ? desk.outcome.value : undefined;
@@ -256,6 +253,14 @@ export function Field() {
   );
   if (deskValue === undefined) return <OutcomeNote outcome={desk.outcome} />;
   const { order, report } = deskValue;
+  const delivered = order?.delivered && latestDecision(log, "G5") === "expired";
+  const pending = order !== undefined && report !== undefined && !delivered;
+  const hold =
+    order && !delivered && latestDecision(log, "G4") !== "active"
+      ? APPRAISAL_HOLD
+      : needFacts && !done
+        ? INSPECTION_HOLD
+        : undefined;
   const factsValue = facts.outcome.state === "ok" ? facts.outcome.value : undefined;
   const submittable = canSubmit({
     delivered: order?.delivered ?? false,
@@ -277,12 +282,13 @@ export function Field() {
           <CatchUp
             needed={order === undefined}
             step={STEP}
-            label="No order is assigned to you yet. Juniper orders the appraisal at step 12."
+            label="There is no assignment yet. Juniper requests an appraisal when it orders services."
           />
           {report !== undefined ? (
             <div className="done-card" role="status">
-              <strong>Report delivered.</strong> {usd(report.valueUsd)} for {report.address}. Your
-              access to Alex's records ends with delivery.
+              <strong>{delivered ? "Report delivered." : "Signed. Delivery pending."}</strong>{" "}
+              {usd(report.valueUsd)} for {report.address}. Your access to Alex's records ends with
+              delivery.
               <Link href={`${ORDER_PATH}/review`}>See the signed report</Link>
             </div>
           ) : null}
@@ -320,7 +326,7 @@ export function Field() {
                     <dd>{factsValue.agreement.sellerName}</dd>
                   </dl>
                 )}
-                <p className="phone-source">Read from Alex's vault under Alex's grant.</p>
+                <p className="phone-source">Read from Alex's data vault under Alex's grant.</p>
               </section>
               <section aria-labelledby="checklist">
                 <h2 id="checklist">Inspection</h2>
@@ -346,7 +352,7 @@ export function Field() {
                     <li key={comp.address}>
                       <strong>{comp.address}</strong>
                       <span>
-                        {usd(comp.price)} · {comp.area.toLocaleString("en-US")} sq ft · sold{" "}
+                        {usd(comp.priceUsd)} · {comp.area.toLocaleString("en-US")} sq ft · sold{" "}
                         {comp.sold}
                       </span>
                     </li>
@@ -363,18 +369,34 @@ export function Field() {
               </section>
             </>
           ) : null}
+          {hold && (
+            <p className="phone-source" id="inspection-hold">
+              {hold}
+            </p>
+          )}
           <button
             type="button"
             className="big-button"
             data-tour="appraisal-submit-report"
-            disabled={!submittable || catchingUp || action.outcome.state === "running"}
+            aria-describedby={hold ? "inspection-hold" : undefined}
+            disabled={
+              !!hold ||
+              (!pending && !submittable) ||
+              catchingUp ||
+              action.outcome.state === "running"
+            }
             onClick={() =>
-              action.run(async () =>
-                (await journey()).submitAppraisal(await worldOn(DAY.appraisal)),
-              )
+              action.run(async () => {
+                if (pending && resumeDelivery) return resumeDelivery();
+                await (await journey()).submitAppraisal(await worldOn(DAY.appraisal));
+              })
             }
           >
-            {action.outcome.state === "running" ? "Signing and sending…" : "Submit the report"}
+            {action.outcome.state === "running"
+              ? "Sending…"
+              : pending
+                ? "Resume delivery"
+                : "Submit the report"}
           </button>
           <OutcomeNote outcome={action.outcome} />
         </div>
@@ -399,7 +421,7 @@ export function Review() {
       <CatchUp
         needed={report === undefined}
         step="title-commitment"
-        label="No report has been submitted yet. The appraiser submits it at step 13."
+        label="The appraiser submits the report after inspecting the property."
       />
       {report === undefined ? null : (
         <>
@@ -414,7 +436,7 @@ export function Review() {
               </dd>
               <dt>Appraiser</dt>
               <dd>
-                {report.appraiser}, licence {report.licenseId}
+                {report.appraiser}, license {report.licenseId}
               </dd>
               <dt>Signed</dt>
               <dd>{shortDate(report.issued)}, as a verifiable credential</dd>
@@ -428,12 +450,12 @@ export function Review() {
             <h2 id="delivery">Delivery</h2>
             <p>
               {order?.delivered
-                ? `${order.customer} checked the signature and marked order ${order.number} delivered. As creditor, it puts Alex's copy in Alex's vault.`
-                : "Sent to the lender's inbox; the lender has not yet marked the order delivered."}
+                ? `${order.customer} checked the signature and marked order ${order.number} delivered. As creditor, it puts Alex's copy in Alex's data vault.`
+                : "Delivery pending. The lender has not yet marked the order delivered."}
             </p>
             <p className="muted">
-              Plumbline's access ends with delivery. Alex's wallet sees the copy in the vault and
-              removes the access rule.
+              Plumbline's access ends with delivery. Alex's wallet sees the copy in the data vault
+              and removes the access rule.
             </p>
           </section>
         </>

@@ -171,10 +171,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "lending/cash-flow",
     realWorld: {
-      rule: "Consumers have a right to their own account data in a usable electronic form (Dodd-Frank Act, section 1033).",
+      rule: "Alder Bank chooses to share this summary with Maya. A federal court has barred the CFPB from enforcing its Section 1033 rule during the agency’s review.",
       stage: "Before applying",
     },
-    title: "Alder Bank summarises cash flow",
+    title: "Alder Bank summarizes cash flow",
   },
   {
     action: { label: "Send to my data vault", target: "bureau-lending-send" },
@@ -206,7 +206,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Prove to two lenders", target: "wallet-lending-prove" },
     app: "wallet",
-    body: "Two lenders ask whether Maya meets their minimums. Press Prove to two lenders: her wallet answers yes, and gives no figures. Finchly sends a quote. Alder Bank decides only after a credit check, and she agrees to one.",
+    body: "With the yes or no proofs, Maya also lets Alder run a credit check and send its decision to her vault. Press Prove to two lenders. Finchly can quote without seeing her figures. Quillon can read Maya's permission for Alder's check.",
     chapter: "2 Two lenders ask",
     clock: { day: DAY.apply },
     done: { event: grant("/loans/alder/") },
@@ -234,7 +234,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
       rule: "A pre-qualification is not an application or a commitment to lend.",
       stage: "Shopping",
     },
-    title: "Two lenders ask, nothing handed over",
+    title: "Proofs and permission for a credit check",
   },
   {
     action: { label: "Apply and share", target: "fintech-apply" },
@@ -304,14 +304,16 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   },
   {
     app: "bank",
-    body: "Alder Bank has had Maya's bank record all along, but its policy for this loan uses only the credit score. 612 is under its 640 cut-off. The notice it owes her is in her vault, and its permission has ended.",
+    body: "Alder uses Maya's credit score alone for this decision. Her 612 falls below its 640 minimum. Watch Alder send a notice with reasons to Maya's vault, then see her wallet end both permissions.",
     chapter: "3 One decision",
     clock: { day: DAY.apply },
-    done: {},
+    // The wallet checks this receipt after delivery, even on a return visit.
+    done: { event: read("maya", "/consents/a1-expired", "maya") },
     expect: [
       read("maya", "/consents/a1-credit-report-authorisation", "bureau"),
       write("maya", "/loans/alder/adverse-action", "bank"),
       revoke("/loans/alder/"),
+      write("maya", "/consents/a1-expired", "maya"),
     ],
     id: "decline-notice",
     lens: {
@@ -324,7 +326,8 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "summary",
     path: "lending/loans",
     realWorld: {
-      rule: "A creditor that declines an application must give the principal reasons within 30 days (Regulation B, 12 CFR 1002.9).",
+      rule: "Alder must notify Maya within 30 days of receiving her completed application. It gives the reasons now. It could instead explain how to request them within 60 days and provide them within 30 days of her request.",
+      source: "reg-b-adverse-action",
       stage: "Decision",
     },
     title: "Alder Bank's decline, with reasons",

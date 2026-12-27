@@ -84,7 +84,7 @@ test("what we received: a yes, who vouches for it, and no numbers", async ({ pag
   await checkPage(page);
 
   // Copperfield has no grant in Alex's pod: the pod refuses, and the screen says so.
-  await page.getByRole("button", { name: "Ask Alex's vault for the income" }).click();
+  await page.getByRole("button", { name: "Ask Alex's data vault for the income" }).click();
   await expect(page.getByRole("alert")).toContainText("403 Forbidden");
   expect(
     await statusAs(helperPage, "lender-b", podUrl(world, "alex", "credentials/employment-income")),
@@ -92,6 +92,9 @@ test("what we received: a yes, who vouches for it, and no numbers", async ({ pag
 
   await open(page, "result");
   await expect(page.getByText("You pre-qualify.")).toBeVisible();
+  const displayed = page.locator(".quote");
+  await expect(displayed).toContainText("$2,205.23");
+  await expect(displayed).toContainText(/taxes and insurance are separate/i);
   await checkPage(page);
   await open(page, "./");
   await expect(page.getByText("You already pre-qualified.")).toBeVisible();

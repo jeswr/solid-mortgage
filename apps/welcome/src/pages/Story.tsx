@@ -25,8 +25,8 @@ export function Story() {
           <h1>Buying a home: the story</h1>
           <p className="page__lead">
             Alex Rivera buys 14 Larch Lane for $425,000 with a mortgage. Twelve fictional
-            organisations take part. Alex keeps personal data in a data vault: a Solid pod that Alex
-            controls, acting as a vault. Each organisation asks the vault for what it needs; nobody
+            organizations take part. Alex keeps personal data in a data vault: a Solid pod that Alex
+            controls, acting as a vault. Each organization asks the vault for what it needs; nobody
             uploads a document.
           </p>
         </header>
@@ -71,7 +71,7 @@ export function Story() {
           <h2 id="story-takeaways">What to look for</h2>
           <ul className="story-takeaways">
             <li>
-              <strong>One source.</strong> Alex's data stays in the vault, and organisations read it
+              <strong>One source.</strong> Alex's data stays in the vault, and organizations read it
               there instead of collecting uploads. What a lender must keep by law, it keeps.
             </li>
             <li>
@@ -91,6 +91,7 @@ export function Story() {
               <a
                 href={tourUrl(demo.tour)}
                 onClick={startTourFresh}
+                onAuxClick={startTourFresh}
                 className="button button--primary"
               >
                 Start the guided tour <ArrowIcon />
@@ -98,6 +99,7 @@ export function Story() {
               <a
                 href={shortTourUrl(demo.tour)}
                 onClick={startTourFresh}
+                onAuxClick={startTourFresh}
                 className="button button--secondary"
               >
                 Take the short version

@@ -44,6 +44,7 @@ export type ControlRequest =
   | { type: "note"; note: AppNote }
   | { type: "events" }
   | { type: "reset" }
+  | { type: "today" }
   | { type: "day"; day: number }
   /** Ask an active service worker to claim this page (after a hard reload). */
   | { type: "claim" }
@@ -73,6 +74,7 @@ export type ControlReply =
   | {
       ok: true;
       hello?: HelloReply;
+      day?: number;
       applied?: boolean;
       entry?: LensEntry;
       events?: LensEntry[];

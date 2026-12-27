@@ -327,11 +327,11 @@ export class LensModel {
 
   /**
    * The holder's record of how an agreement ended: a write to `…/<agreement>-expired`, `-used` or
-   * `-withdrawn`. The rules' removal alone does not say: the holder's own page may apply an end
-   * date that has come, and a withdrawal may leave the organisation what another agreement gives.
+   * `-withdrawn`, optionally numbered on repeat decisions. The holder can apply an expiry,
+   * and a withdrawal can leave the organisation access under another agreement.
    */
   private foldEndRecord(path: string, seq: number): void {
-    const [, id, how] = /\/([^/]+)-(expired|used|withdrawn)$/.exec(path) ?? [];
+    const [, id, how] = /\/([^/]+)-(expired|used|withdrawn)(?:-\d+)?$/.exec(path) ?? [];
     if (id === undefined) return;
     const [key, info] =
       Object.entries(this.config.grants ?? {}).find(([k]) => k.endsWith(`/${id}`)) ?? [];

@@ -5,13 +5,19 @@
  * whenever the pods report a change (the shared provider in `@mortgage/demo-kit/react`).
  */
 import { createBrowserWorld, mortgageSeed } from "@mortgage/content/mortgage/browser";
-import { JOURNEY } from "@mortgage/content/mortgage/journey";
+import { DAY } from "@mortgage/content/mortgage/facts";
 import type { World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
-import { createPodsContext, type Pods as SharedPods } from "@mortgage/demo-kit/react";
+import {
+  createPodsContext,
+  createUsePodLog,
+  hasWritten,
+  type Pods as SharedPods,
+} from "@mortgage/demo-kit/react";
 import type { AppSlug } from "@mortgage/demo-kit/registry";
 import {
   configure,
+  getDay,
   note,
   onEvent,
   onReset,
@@ -20,6 +26,9 @@ import {
   ready,
   setDay,
 } from "@mortgage/pod-runtime";
+
+import { shareAssets } from "./data.ts";
+import { closingWire } from "./view.ts";
 
 export type { Loaded } from "@mortgage/demo-kit/react";
 export type Pods = SharedPods<World>;
@@ -31,12 +40,25 @@ export function startPods(app: AppSlug): Promise<RuntimeInfo> {
 }
 
 export const { PodsProvider, usePodData, usePods } = createPodsContext<World, RuntimeInfo>({
-  beatDayOf: (run) => JOURNEY.find((beat) => beat.run === run)?.day,
+  beatDayOf: (run) => (run === shareAssets ? DAY.credentials : undefined),
   createWorld(app, day, info) {
     const actsAs = ORGS[app as keyof typeof ORGS]?.actsAs;
-    if (actsAs === undefined) throw new Error(`${app} is not an organisation app`);
-    return createBrowserWorld({ actsAs, day, dayOne: info.dayOne, note, podFetch });
+    if (actsAs === undefined) throw new Error(`${app} is not an organization app`);
+    return {
+      ...createBrowserWorld({ actsAs, day, dayOne: info.dayOne, note, podFetch }),
+      currentDay: getDay,
+    };
   },
   events: { onEvent, onReset },
   setDay,
 });
+
+export const usePodLog = createUsePodLog({ onEvent, onReset });
+
+/** Only the demo's settlement event triggers the bank-side wire. The bank never opens
+ * the settlement statement and never writes its transaction history to Alex's data vault. */
+export function useClosingWire() {
+  const pods = usePods();
+  const settled = hasWritten(usePodLog(), "alex", "/mortgage/closing/settlement-statement");
+  return settled && pods ? closingWire(pods.world().calendar) : undefined;
+}

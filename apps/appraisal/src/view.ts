@@ -33,13 +33,6 @@ export function canSubmit(input: StageInput & { readonly factsReadable: boolean 
   return input.orderReadable && input.factsReadable && !input.reported;
 }
 
-export const INSPECTION_ITEMS = [
-  "Exterior walk-around and photographs",
-  "Interior rooms measured against the floor area on record",
-  "Roof, heating and plumbing condition noted",
-  "Site, easements and neighbourhood observed",
-] as const;
-
 export function usd(amount: number | undefined): string {
   return amount === undefined ? "—" : `$${amount.toLocaleString("en-US")}`;
 }

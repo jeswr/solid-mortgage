@@ -10,18 +10,26 @@
 import type { StatementClaims, VerifiedIdentity } from "@mortgage/content/reusable-kyc/card";
 import {
   DAY,
+  DEMO,
   GRANT_WINDOW_MINUTES,
   PURPOSE_TEXT,
   RELIANCE,
   screenName,
 } from "@mortgage/content/reusable-kyc/facts";
+import {
+  ONE_TIME_READ,
+  type OneTimeState,
+  oneTimeState,
+} from "@mortgage/content/reusable-kyc/grants";
+import { onDeclineChange, wasDeclined } from "@mortgage/demo-kit/declined";
 import { appUrl } from "@mortgage/demo-kit/urls";
-import { type MouseEvent, useEffect, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { dayText, IdentityFile, timeText } from "./IdentityFile.tsx";
 import { org } from "./org.ts";
 import {
   applicationDay,
   cardWorld,
+  endOnDecision,
   followTo,
   journey,
   onReset,
@@ -34,31 +42,9 @@ import {
 
 export const CARD_NAME = "Pennant Everyday Card";
 
-/**
- * How far this tab has got with the applicant's wallet: sent there and not heard back, or told by
- * the wallet what the applicant answered (`?answer=` on the way back). Not a proof of anything:
- * the vault decides when Pennant reads.
- */
-type Asked = "asked" | "approved" | "declined";
-const ASKED_KEY = "pennant:asked-wallet";
-const isAsked = (value: string | null): value is Asked =>
-  value === "asked" || value === "approved" || value === "declined";
+const declined = () => wasDeclined(ONE_TIME_READ);
 
-function wasAsked(): Asked | undefined {
-  const answer = new URLSearchParams(window.location.search).get("answer");
-  if (answer === "approved" || answer === "declined") {
-    rememberAsked(answer);
-    return answer;
-  }
-  try {
-    const stored = sessionStorage.getItem(ASKED_KEY);
-    return isAsked(stored) ? stored : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Take the wallet's answer out of the address bar: a reload or a bookmark must not repeat it. */
+/** The return link tells us where to put focus. Only the wallet can confirm an approval. */
 function forgetAnswerInUrl(): boolean {
   const url = new URL(window.location.href);
   if (!url.searchParams.has("answer")) return false;
@@ -67,16 +53,8 @@ function forgetAnswerInUrl(): boolean {
   return true;
 }
 
-function rememberAsked(asked: Asked | undefined): void {
-  try {
-    if (asked !== undefined) sessionStorage.setItem(ASKED_KEY, asked);
-    else sessionStorage.removeItem(ASKED_KEY);
-  } catch {
-    // Storage refused: both buttons stay on offer, which works too.
-  }
-}
-
 interface ApplyView {
+  sharing: OneTimeState;
   claims?: StatementClaims;
   checkedAt?: Date;
   /** When Pennant found that the bank had withdrawn the statement it holds. */
@@ -89,9 +67,12 @@ async function loadApply(): Promise<ApplyView> {
   const world = await cardWorld();
   const { claims, check, recheck } = await readIdentityFile(world);
   const certifiedOn = world.calendar.date(RELIANCE.certifiedDay);
-  if (claims === undefined || check === undefined) return { certifiedOn };
+  // The wallet checks its own records as Alex. Asking Pennant to try the read would consume it.
+  const sharing = await oneTimeState({ ...world, day: applicationDay() }, "10:22");
+  if (claims === undefined || check === undefined) return { certifiedOn, sharing };
   return {
     certifiedOn,
+    sharing,
     checkedAt: check.asOf,
     claims,
     ...(recheck === undefined || recheck.statusChecked === true
@@ -167,7 +148,7 @@ function LongForm() {
               Choose a document
             </option>
             <option>Passport</option>
-            <option>Driver's licence</option>
+            <option>Driver's license</option>
             <option>State ID card</option>
           </select>
         </label>
@@ -206,17 +187,33 @@ function Receipt() {
 /** Ask for the statement through the applicant's wallet, then check what comes back. */
 function ProveIdentity({
   day,
+  sharing,
   again,
   reload,
 }: {
   /** `undefined` until Pennant's records are read: which day it is depends on them. */
   day: number | undefined;
+  sharing: OneTimeState | undefined;
   again: boolean;
   reload(): void;
 }) {
   const ask = useAction();
   const check = useAction();
-  const [asked, setAsked] = useState(wasAsked);
+  const refused = useSyncExternalStore(onDeclineChange, declined);
+  const approved = !refused && sharing === "open";
+  const step = useTourStep();
+  const resume = useRef<(() => Promise<void>) | undefined>(undefined);
+  useEffect(() => {
+    if (step !== "card-consent" || !refused || ask.outcome.state !== "idle") return;
+    resume.current = endOnDecision(step, {
+      title: "Alex kept the statement private",
+      body: "Pennant cannot read the bank's statement. Alex can still ask the wallet again.",
+      links: [
+        { href: appUrl("welcome"), label: "All demos" },
+        { href: appUrl("welcome", `watch/${DEMO}`), label: "Watch the full application" },
+      ],
+    });
+  }, [step, refused, ask.outcome.state]);
   const [failed, setFailed] = useState<VerifiedIdentity["result"]>();
   // Back from the wallet: show the applicant's answer, which on a phone is below the first screen.
   useEffect(() => {
@@ -225,8 +222,6 @@ function ProveIdentity({
   useEffect(
     () =>
       onReset(() => {
-        rememberAsked(undefined);
-        setAsked(undefined);
         setFailed(undefined);
       }),
     [],
@@ -236,14 +231,19 @@ function ProveIdentity({
     // The tour's cursor clicks with a synthetic event (and the recorder presents): then the
     // wallet approves by itself and comes back. A person approves in the wallet.
     const auto = !event.nativeEvent.isTrusted || presenting();
+    const guided = step === "card-consent" || resume.current !== undefined;
     void ask.run(async () => {
+      await resume.current?.();
       const { applyWithVerifiedIdentity } = await journey();
       const request = await applyWithVerifiedIdentity(await cardWorld(day));
-      rememberAsked("asked");
       window.location.assign(
         appUrl("wallet", "kyc/consent", {
           request,
-          return: appUrl("card-issuer", "apply"),
+          return: appUrl(
+            "card-issuer",
+            "apply",
+            guided ? { tour: DEMO, step: "card-consent" } : {},
+          ),
           ...(auto ? { auto: "1" } : {}),
         }),
       );
@@ -255,8 +255,6 @@ function ProveIdentity({
       if (!again) await followTo("card-verify");
       const { checkVerifiedIdentity } = await journey();
       const { result } = await checkVerifiedIdentity(await cardWorld(day), undefined, watch);
-      rememberAsked(undefined);
-      setAsked(undefined);
       setFailed(result.verified ? undefined : result);
       reload();
     });
@@ -271,7 +269,7 @@ function ProveIdentity({
     >
       {ask.outcome.state === "running" || ask.outcome.state === "ok"
         ? "Taking you to your wallet…"
-        : asked !== undefined
+        : approved || refused
           ? "Ask my wallet again"
           : again
             ? "Use the new statement"
@@ -292,7 +290,7 @@ function ProveIdentity({
 
   return (
     <div className="choice">
-      {asked === "approved" ? (
+      {approved ? (
         <>
           <h3>You approved one read in your wallet</h3>
           <Receipt />
@@ -301,19 +299,19 @@ function ProveIdentity({
             {askButton("quiet")}
           </div>
         </>
-      ) : asked === "declined" ? (
+      ) : refused ? (
         <>
           <h3>You declined in your wallet</h3>
           <p>Pennant cannot read your bank's statement. You can use the form instead.</p>
           <div className="actions">{askButton("primary")}</div>
         </>
-      ) : asked === "asked" ? (
+      ) : sharing === "ended" || (sharing === "used" && !again) ? (
         <>
-          <h3>Back from your wallet?</h3>
-          <p>If you approved it, Pennant can now read your bank's statement, once.</p>
+          <h3>The earlier permission ended</h3>
+          <p>Pennant needs your approval before it can read a statement from your vault again.</p>
           <div className="actions">
-            {checkButton("primary")}
-            {askButton("quiet")}
+            {askButton("primary")}
+            {checkButton("quiet")}
           </div>
         </>
       ) : (
@@ -335,9 +333,8 @@ function ProveIdentity({
       ) : null}
       {check.outcome.state === "refused" ? (
         <p role="alert" className="alert">
-          <strong>Your data vault refused Pennant.</strong> You have not approved a read yet, or the
-          one you approved has been used. Press{" "}
-          {again ? "Use the new statement" : "Use verified identity"} first.
+          <strong>Your data vault refused Pennant.</strong> A new read needs your approval in the
+          wallet.
         </p>
       ) : check.outcome.state === "error" ? (
         <p role="alert" className="alert">
@@ -416,7 +413,14 @@ function AskAgain({ day }: { day: number }) {
 }
 
 export function Apply() {
-  const { outcome, reload } = usePodState(loadApply, ["card-issuer"]);
+  const { outcome, reload } = usePodState(loadApply, ["card-issuer", "alex"]);
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) reload();
+    };
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
+  }, [reload]);
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const { claims, checkedAt, withdrawnAt } = view ?? {};
   // The tour's fourth step is about Pennant's own file, further down this page.
@@ -444,14 +448,22 @@ export function Apply() {
         {claims === undefined ? (
           <>
             <ProveIdentity
+              sharing={view?.sharing}
               again={false}
               day={view === undefined ? undefined : day}
               reload={reload}
             />
             <LongForm />
             <p className="muted small">
-              Why we ask: US law requires every bank to check who you are before it opens an
-              account.
+              <strong>Why we ask</strong>
+              <br />
+              US banks generally collect identifying details before opening an account. For a credit
+              card, a bank may get them from a third party before extending credit. The rule allows
+              verification within a reasonable time after opening. Pennant chooses to verify your
+              identity before opening the account.{" "}
+              <a href="https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1020/subpart-B/section-1020.220#p-1020.220(a)(2)">
+                31 CFR 1020.220(a)(2)
+              </a>
             </p>
           </>
         ) : held ? (
@@ -466,7 +478,7 @@ export function Apply() {
                 form.
               </p>
             </div>
-            <ProveIdentity again day={day} reload={reload} />
+            <ProveIdentity again day={day} sharing={view?.sharing} reload={reload} />
             <LongForm />
           </>
         ) : (

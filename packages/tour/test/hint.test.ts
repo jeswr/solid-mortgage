@@ -19,6 +19,13 @@ describe("whereIs", () => {
   it("says nothing for a button that is not laid out", () => {
     expect(whereIs(at(900, 0), 800)).toBeUndefined();
   });
+  it("keeps the shortcut until both edges clear the projector's bottom panel", () => {
+    expect(whereIs(at(371, 32), 392)).toBe("below");
+    expect(whereIs(at(360, 32), 392)).toBeUndefined();
+    expect(whereIs(at(-5, 32), 392)).toBe("above");
+    // A target taller than the visible region cannot fit even when centered.
+    expect(whereIs(at(-54, 500), 392)).toBeUndefined();
+  });
 });
 
 describe("targetHint", () => {
@@ -42,6 +49,13 @@ describe("targetHint", () => {
     hint.inset(158);
     expect(pill.hidden).toBe(false);
     expect(pill.textContent).toContain("below");
+    // A link on the page already leads to this action. A floating hint would cover the app.
+    button.setAttribute("data-tour-inline-hint", "");
+    hint.refresh();
+    expect(pill.hidden).toBe(true);
+    button.removeAttribute("data-tour-inline-hint");
+    hint.refresh();
+    expect(pill.hidden).toBe(false);
     // An open sheet hides the page, so it used to sit on the Lens and lead under it.
     sheetOpen = true;
     hint.refresh();

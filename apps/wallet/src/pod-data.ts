@@ -10,10 +10,25 @@
  * holder adds its own screens under src/sections/<demo>/.
  */
 
-import { type GrantRecord, grantRecords, membersOf } from "@mortgage/content/mortgage/grants";
+import { AUTOPAY } from "@mortgage/content/mortgage/facts";
+import {
+  GRANT_CODES,
+  type GrantRecord,
+  grantRecords,
+  isLimitedUse,
+  membersOf,
+  stopSharing,
+  termEnded,
+} from "@mortgage/content/mortgage/grants";
 import type { CredentialName } from "@mortgage/content/mortgage/journey";
 import { MORTGAGE_HOLDER } from "@mortgage/content/mortgage/mount";
-import { PodRequestError, podUrl, readDataset, webid } from "@mortgage/content/mortgage/world";
+import {
+  PodRequestError,
+  podUrl,
+  readDataset,
+  remove,
+  webid,
+} from "@mortgage/content/mortgage/world";
 import {
   AccessRequest,
   AssetCredential,
@@ -26,9 +41,12 @@ import {
   IdentityCredential,
   type MortgageResourceKind,
   ODRL,
+  PaymentMandate,
   SCHEMA,
   TitleCommitmentCredential,
 } from "@mortgage/data-model";
+import { declinedRequest } from "@mortgage/demo-kit/decision";
+import { wasDeclined } from "@mortgage/demo-kit/declined";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import type { DatasetCore } from "@rdfjs/types";
 import {
@@ -169,6 +187,8 @@ export interface CredentialCard {
   readonly expectedIssuer: PodOwner;
   readonly validFrom: Date;
   readonly validUntil: Date | undefined;
+  /** A replacement insurance certificate need not start on the policy's first day. */
+  readonly coverage?: { start: Date; end: Date };
   /** The status list the issuer publishes this credential's revocation bit in, if named. */
   readonly statusList: string | undefined;
   /** What the credential says, in a line, for the holder's own eyes. */
@@ -246,6 +266,25 @@ function summaryOf(credential: CredentialResource): string {
   return "";
 }
 
+/** List the actual deliveries without opening every paper on the Documents screen. */
+export async function readMortgagePapers(world: World) {
+  if (!isMortgageHolder(world)) return [];
+  const folders = ["mortgage/juniper/", "mortgage/closing/", "mortgage/closing/signed/"];
+  const entries = await Promise.all(
+    folders.map((folder) => membersIfAny(world, holderUrl(world, folder))),
+  );
+  const present = new Set(entries.flat().map((url) => pathOf(world, url)));
+  return [
+    "mortgage/juniper/loan-estimate",
+    "mortgage/juniper/closing-disclosure",
+    "mortgage/closing/signed/promissory-note",
+    "mortgage/closing/signed/warranty-deed",
+    "mortgage/closing/signed/mortgage",
+    "mortgage/closing/settlement-statement",
+    "mortgage/closing/recording-receipt",
+  ].filter((path) => present.has(path) && isPaper(path));
+}
+
 /** The credentials the journey puts in Alex's pod that are there now. */
 export async function readCredentials(world: World): Promise<CredentialCard[]> {
   if (!isMortgageHolder(world)) return [];
@@ -278,6 +317,14 @@ export async function readCredentials(world: World): Promise<CredentialCard[]> {
       statusList: statusListOf(url, dataset),
       summary: summaryOf(credential),
       url,
+      ...(credential instanceof EvidenceOfInsuranceCredential
+        ? {
+            coverage: {
+              start: credential.credentialSubject.policyStart,
+              end: credential.credentialSubject.policyEnd,
+            },
+          }
+        : {}),
       validFrom: credential.validFrom,
       validUntil: credential.validUntil,
     });
@@ -294,16 +341,39 @@ export interface RequestItem {
   readonly request: AccessRequest;
   /** Answered: an agreement in `policies/` names this request as its source. */
   readonly answered: boolean;
+  readonly active: boolean;
+  /** The approval was filed, but the requesting app still has work to finish. */
+  readonly incomplete?: boolean;
+}
+
+/** Called in the wallet's grant queue, on a refusal and after a reload. The
+ * stored URL only identifies an item in Alex’s actual inbox. Never fetch or
+ * delete a URL supplied by browser storage. Keep the source of any agreement. */
+export async function finishDeclines(world: World, item?: RequestItem): Promise<void> {
+  if (!isMortgageHolder(world)) return;
+  const codes = GRANT_CODES.filter(wasDeclined);
+  if (!codes.length) return;
+  const records = await stopSharing(world, codes);
+  if (!codes.some(declinedRequest)) return;
+  const inbox = item ? [item] : await readRequests(world);
+  for (const { request, url } of inbox) {
+    if (
+      declinedRequest(request.grantCode) === url &&
+      !records.some((grant) => grant.agreement.sourceIri === url)
+    )
+      await remove(fetcher(world), url);
+  }
 }
 
 /** The access requests in Alex's inbox, newest first, each marked answered or not. */
-export async function readRequests(world: World): Promise<RequestItem[]> {
+export async function readRequests(
+  world: World,
+  handoff?: { readonly code: string; readonly deliveries: readonly string[] },
+): Promise<RequestItem[]> {
   if (!isMortgageHolder(world)) return [];
   const alex = fetcher(world);
   const records = await grantRecords(world);
-  const answered = new Set(
-    records.map((record) => record.agreement.sourceIri).filter((iri) => iri !== undefined),
-  );
+  const answers = new Map(records.map((record) => [record.agreement.sourceIri, record]));
   const items: RequestItem[] = [];
   for (const url of await membersOf(alex, holderUrl(world, "inbox/"))) {
     if (url.endsWith("/")) continue;
@@ -318,7 +388,18 @@ export async function readRequests(world: World): Promise<RequestItem[]> {
     } catch {
       continue;
     }
-    items.push({ answered: answered.has(url), request, url });
+    const answer = answers.get(url);
+    const active = answer?.state === "active" && answer.code === request.grantCode;
+    let incomplete = false;
+    if (active && handoff?.code === request.grantCode) {
+      for (const path of handoff.deliveries) {
+        if ((await alex(holderUrl(world, path), { method: "HEAD" })).status === 404) {
+          incomplete = true;
+          break;
+        }
+      }
+    }
+    items.push({ active, answered: answer !== undefined, incomplete, request, url });
   }
   return items.sort((a, b) => safeTime(b.request) - safeTime(a.request));
 }
@@ -344,6 +425,27 @@ export async function readRequest(world: World, url: string): Promise<RequestIte
 }
 
 // --- Sharing and activity ----------------------------------------------------------------------
+
+/** Only the original, still-current terms of a withdrawn request can be reconsidered. */
+export async function readWithdrawal(world: World, url: string): Promise<RequestItem | null> {
+  const item = await readRequest(world, url);
+  if (!item.answered || isLimitedUse(item.request)) return null;
+  const record = (await grantRecords(world)).find((grant) => grant.agreement.sourceIri === url);
+  if (record?.state !== "revoked" || record.code !== item.request.grantCode) return null;
+  return (await termEnded(world, item.request)) ? null : item;
+}
+
+/** Access to a payment instruction is distinct from the existence of that instruction. */
+export async function readAutopay(world: World): Promise<PaymentMandate | null> {
+  if (!isMortgageHolder(world)) return null;
+  const url = holderUrl(world, AUTOPAY.path);
+  try {
+    return new PaymentMandate(url, await readDataset(fetcher(world), url), DataFactory);
+  } catch (error) {
+    if (error instanceof PodRequestError && error.status === 404) return null;
+    throw error;
+  }
+}
 
 export interface ReceiptItem {
   readonly url: string;

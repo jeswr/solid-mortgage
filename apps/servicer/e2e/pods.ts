@@ -34,12 +34,13 @@ export function readAs(
   page: Page,
   owner: string,
   path: string,
+  reader = owner,
 ): Promise<{ status: number; body: string }> {
   const url = podUrlIn(page, owner, path);
   return page.evaluate(
     ([who, where]) =>
       window.__harness?.read(who as never, where as string) ?? { body: "", status: 0 },
-    [owner, url] as const,
+    [reader, url] as const,
   );
 }
 

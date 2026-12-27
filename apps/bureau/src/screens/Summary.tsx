@@ -1,7 +1,13 @@
 // AUTHORED-BY Claude Opus 5.5
+
 import { BORROWER, CREDIT, CURRENT_ADDRESS, FIGURE_TAG } from "@mortgage/content/mortgage/facts";
+import { stopSharing } from "@mortgage/content/mortgage/grants";
+import { issuanceStage } from "@mortgage/content/mortgage/history";
 import { shareCreditSummary } from "@mortgage/content/mortgage/journey";
+import { permissionsFor } from "@mortgage/content/mortgage/tour";
+import { SharingAction } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
+import { getDay } from "@mortgage/pod-runtime";
 import { useEffect, useState } from "react";
 import { ErrorNote, IssuedTable, ReadBack } from "../components.tsx";
 import { loadIssuances } from "../data.ts";
@@ -17,7 +23,7 @@ export function Summary() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const sent = issued.state === "ready" ? issued.data : [];
-  const alreadySent = sent.some((issuance) => issuance.name === "credit-summary");
+  const delivery = issuanceStage(sent, "credit-summary");
 
   return (
     <div className="page">
@@ -53,7 +59,7 @@ export function Summary() {
         <p className="note">Figures: {FIGURE_TAG}.</p>
       </fieldset>
 
-      <fieldset>
+      <fieldset data-tour-request="" tabIndex={-1}>
         <legend>Send to your data vault</legend>
         <p>
           The signed summary contains the two figures above and nothing else. Quillon also signs a
@@ -64,11 +70,25 @@ export function Summary() {
           A lender does not accept this summary for underwriting. It orders its own report from
           Quillon.
         </p>
-        <p>Quillon asks your wallet for one place to write in your vault: your credit summary.</p>
-        <button
+        <p>
+          Sending lets Quillon add or replace both records in your data vault for seven days from
+          this request. Quillon cannot read them back.
+        </p>
+        {delivery === "partial" && !busy ? (
+          <p role="status">
+            Only one of the two records was filed. Finish sending to complete the pair.
+          </p>
+        ) : null}
+        <SharingAction
+          onDecline={async () => {
+            if (pods) await stopSharing(pods.world(await getDay()), permissionsFor("bureau-share"));
+          }}
+          codes={permissionsFor("bureau-share")}
+          yes="Yes, send my credit summary"
+          declineClassName="decline"
           type="button"
           data-tour="bureau-send"
-          disabled={pods === null || busy || issued.state !== "ready" || alreadySent}
+          disabled={pods === null || busy || issued.state !== "ready" || delivery === "complete"}
           onClick={async () => {
             if (pods === null) return;
             setBusy(true);
@@ -82,8 +102,14 @@ export function Summary() {
             }
           }}
         >
-          {busy ? "Sending…" : alreadySent ? "Summary sent" : "Send summary to my data vault"}
-        </button>
+          {busy
+            ? "Sending…"
+            : delivery === "complete"
+              ? "Summary sent"
+              : delivery === "partial"
+                ? "Finish sending both records"
+                : "Send summary to my data vault"}
+        </SharingAction>
         {error === undefined ? null : <ErrorNote error={error} />}
       </fieldset>
 

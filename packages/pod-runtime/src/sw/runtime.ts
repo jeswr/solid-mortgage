@@ -158,6 +158,8 @@ export function createSwRuntime(options: SwRuntimeOptions): SwRuntime {
       case "reset":
         await host.reset();
         return { ok: true };
+      case "today":
+        return { day, ok: true };
       case "day":
         if (!Number.isInteger(message.day) || message.day < 1)
           return { error: "day must be a positive integer", ok: false };

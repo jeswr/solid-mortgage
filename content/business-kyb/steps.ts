@@ -20,12 +20,18 @@ import {
   issueIdentity,
   issueOfficers,
   issueOwnership,
+  prepareBusinessKyb,
   recordSale,
 } from "./journey.js";
-import { prepareBusinessKyb } from "./register.js";
 
 const state = async (world: World, code: KybGrantCode) =>
   (await kybGrantRecords(world)).find((record) => record.code === code)?.state;
+
+// Repair an interrupted approval, but never turn an ended permission into a new yes.
+const ended = (code: KybGrantCode) => async (world: World) => {
+  const current = await state(world, code);
+  return current === "revoked" || current === "expired";
+};
 
 export const STEPS: DemoSteps = {
   demo: DEMO,
@@ -39,6 +45,7 @@ export const STEPS: DemoSteps = {
       gives: ["K1"],
       day: DAY.onboarding,
       done: (world) => kybGrantInForce(world, "K1"),
+      needsAnswer: ended("K1"),
       run: approveOnboarding,
     },
     "due-diligence": {
@@ -54,6 +61,7 @@ export const STEPS: DemoSteps = {
       done: async (world) =>
         (await dealIsFiled(world)) &&
         ((await kybGrantInForce(world, "K2")) || (await readReview(world)) !== undefined),
+      needsAnswer: ended("K2"),
       run: approveCredit,
     },
     "ownership-change": { day: DAY.sale, run: recordSale },

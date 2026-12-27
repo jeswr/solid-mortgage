@@ -5,7 +5,7 @@
  * No app, no mocked pod, no mocked access check: every 200, 401 and 403 below is the server's.
  */
 
-import { RecordedInstrument } from "@mortgage/data-model";
+import { LoanTransferNotice, RecordedInstrument } from "@mortgage/data-model";
 import type { AppNote, PodEvent } from "@mortgage/demo-kit/contracts";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { verifyCredential } from "@mortgage/vc-kit";
@@ -15,7 +15,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { ACL } from "../../mortgage/acl.js";
 import { DAY, INSURANCE } from "../../mortgage/facts.js";
 import { checkAtSource } from "../../mortgage/issuers.js";
-import { CREDENTIALS, JOURNEY, readLedger } from "../../mortgage/journey.js";
+import { CREDENTIALS, JOURNEY, readLedger, turnOnAutopay } from "../../mortgage/journey.js";
 import { mortgageLens } from "../../mortgage/mount.js";
 import { applySeed, firstRun, seedRequests } from "../../mortgage/seed.js";
 import { TOUR } from "../../mortgage/tour.js";
@@ -213,6 +213,10 @@ const AFTER: Record<string, () => Promise<void>> = {
     );
   },
   "connect-servicer": async () => {
+    // The guided and short paths only connect the account. Exercise the optional yes separately.
+    await probe("no debit instruction on connection", "alex", alex("banking/payment-mandate"));
+    await turnOnAutopay(host.world);
+    await readDataset(host.fetchAs("servicer"), alex("banking/payment-mandate"));
     await probe("servicer reads contact details under G8", "servicer", alex("profile/contact"));
     await probe(
       "servicer reads its own transfer notice",
@@ -306,6 +310,23 @@ const matches = (event: object, expected: object): boolean =>
   );
 
 describe("the journey runs on real pods", () => {
+  test.each(["juniper/servicing-transfer-notice", "servicing/transfer-notice"])(
+    "%s includes transfer day in the 60 days and protects payments received on time",
+    async (path) => {
+      const url = podUrl(host.world, "alex", `mortgage/${path}`);
+      const notice = new LoanTransferNotice(
+        url,
+        await readDataset(host.fetchAs("alex"), url),
+        DataFactory,
+      );
+      const start = notice.transferEffectiveDate.getTime();
+      const last = notice.paymentProtectionEnds?.getTime();
+      expect(((last ?? 0) - start) / 86400000 + 1).toBe(60);
+      expect(notice.description).toMatch(/Juniper receives/i);
+      expect(notice.description).toMatch(/grace period/i);
+    },
+  );
+
   test("every beat completes", () => {
     expect(failures).toEqual([]);
   });
@@ -510,6 +531,7 @@ describe("grants are enforced by the pod", () => {
     "county reads Alex's profile": 403,
     "title reads the profile after the policy": 403,
     "title writes to closing after the policy": 403,
+    "no debit instruction on connection": 404,
     "servicer reads contact details under G8": 200,
     "servicer reads its own transfer notice": 200,
     "servicer lists its drawer": 200,

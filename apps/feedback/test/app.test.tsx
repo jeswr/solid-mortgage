@@ -43,7 +43,7 @@ describe("the feedback page", () => {
       render(<App hook={at(path)} />);
       expect(screen.getByRole("note", { name: "Concept demonstration notice" })).toBeTruthy();
       expect(
-        screen.getByText(/Every organisation in these demos is a fictional organisation\./),
+        screen.getByText(/Every organization in these demos is a fictional organization\./),
       ).toBeTruthy();
     });
   }

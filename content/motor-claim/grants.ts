@@ -99,13 +99,13 @@ export const MOTOR_GRANTS: Readonly<Record<MotorCode, MotorGrant>> = Object.free
   C1: {
     code: "C1",
     description:
-      "Handle my car claim: check my driver's licence and my policy, read the claim file and add to it",
+      "Handle my car claim: check my driver's license and my policy, read the claim file and add to it",
     end: MORT.GrantEnd_ClaimClosed,
     endLabel: "Until the claim closes",
     name: "Car claim",
     permissions: [
       {
-        label: "Read the driver's licence and the auto policy",
+        label: "Read the driver's license and the auto policy",
         modes: ["Read"],
         paths: [PATHS.licence, PATHS.policy],
       },

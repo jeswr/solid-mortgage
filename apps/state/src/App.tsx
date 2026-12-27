@@ -76,7 +76,7 @@ function Home() {
           <h2>
             <Link href="/driver-services">Driver Services</Link>
           </h2>
-          <p>The address on your driver's licence, and a new licence when it changes.</p>
+          <p>The address on your driver's license, and a new license when it changes.</p>
         </li>
         <li>
           <h2>Department of Revenue</h2>
@@ -182,7 +182,7 @@ function AddressStep({ file }: { file: AddressFile }) {
       <p className="provenance">
         {read
           ? `Read from your data vault on ${stamp(file.current.generatedAt as Date)}, with your permission. The Department of Revenue uses the same record.`
-          : "From your licence application. We have not read your data vault."}
+          : "From your license application. We have not read your data vault."}
       </p>
     </>
   );
@@ -220,7 +220,7 @@ function DriverServices() {
   const reissued = (view?.licences.length ?? 0) > 1 && !view?.updatable;
   return (
     <Page title="Driver Services">
-      <p className="lede">Your address and your driver's licence.</p>
+      <p className="lede">Your address and your driver's license.</p>
       {outcome.state === "loading" ? (
         <p role="status">Opening your record…</p>
       ) : outcome.state === "error" ? (
@@ -256,7 +256,7 @@ function DriverServices() {
                     Street matches the deed. The deed shows no unit: please check “{strayUnit}”.
                   </strong>{" "}
                   We sign the address you gave us, because a deed may not list every unit. This
-                  licence is digital: correct your address in your data vault and we replace it at
+                  license is digital: correct your address in your data vault and we replace it at
                   once.
                 </p>
               )}
@@ -272,15 +272,15 @@ function DriverServices() {
           )}
         </li>
         <li>
-          <h2>Your licence</h2>
+          <h2>Your license</h2>
           {reissued ? (
             <p role="status" className="ok" data-testid="state-reissued">
-              <strong>New licence signed and sent to your data vault.</strong> The old one is
+              <strong>New license signed and sent to your data vault.</strong> The old one is
               withdrawn, so anyone who checks it will be told it is no longer valid.
             </p>
           ) : view === undefined || view.updatable ? (
             <>
-              {view?.updatable ? <p>The address on your licence is out of date.</p> : null}
+              {view?.updatable ? <p>The address on your license is out of date.</p> : null}
               <button
                 type="button"
                 className="primary"
@@ -294,7 +294,7 @@ function DriverServices() {
                   })
                 }
               >
-                {update.outcome.state === "running" ? "Signing…" : "Update licence"}
+                {update.outcome.state === "running" ? "Signing…" : "Update license"}
               </button>
             </>
           ) : null}
@@ -306,7 +306,7 @@ function DriverServices() {
             </p>
           ) : null}
           {view === undefined ? null : view.licences.length === 0 ? (
-            <p className="muted">No licence on record.</p>
+            <p className="muted">No license on record.</p>
           ) : (
             <LicenceList licences={view.licences} />
           )}

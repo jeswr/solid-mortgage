@@ -130,7 +130,7 @@ export class LensMap {
         class: "map",
         viewBox: `0 0 ${W} 300`,
         role: "group",
-        "aria-label": `Map of ${model.holderName}'s data vault and the organisations that reached it. The Grants tab holds the same information as a table.`,
+        "aria-label": `Map of ${model.holderName}'s data vault and the organizations that reached it. The Grants tab holds the same information as a table.`,
         "data-dimmed": "false",
         "data-travels": "0",
       },
@@ -210,7 +210,7 @@ export class LensMap {
           y: this.cabY + 16,
           "text-anchor": "middle",
         },
-        clip(`${m.holderName.toUpperCase()}'S VAULT`, 22),
+        clip(`${m.holderName.toUpperCase()}'S DATA VAULT`, 22),
       ),
     );
     this.drawerY = new Map();
@@ -538,13 +538,13 @@ export class LensMap {
     if (!isPod(e)) {
       const from = this.nodePoint(this.model.speaker(e));
       if (kind === "proof") {
-        this.opts.onCaption("answer only: the vault was not opened", "proof");
+        this.opts.onCaption("Only the answer was shared. The data vault stayed closed.", "proof");
         // The answer leaves by the organisation's own port: nothing comes out of a drawer.
         const start: Pt = [from[0] < W / 2 ? CAB_X : CAB_R, from[1]];
         await this.travel([start, from], "proof", dur, reduced);
       } else if (kind === "org-to-org") {
         const peer = this.model.peerOf(e);
-        this.opts.onCaption("between organisations, not through the vault", "org-to-org");
+        this.opts.onCaption("between organizations, not through the data vault", "org-to-org");
         if (peer !== undefined) await this.arc(from, this.nodePoint(peer), false, reduced);
         else await this.flash(this.model.speaker(e), reduced);
       } else if (kind === "no-solid") {
@@ -555,7 +555,7 @@ export class LensMap {
           e.kind === "clock"
             ? e.text
             : e.kind === "notified"
-              ? "change notice from the demo runtime, not the vault"
+              ? "change notice from the demo runtime, not the data vault"
               : e.kind === "grant-used"
                 ? "one-time grant used"
                 : `checked by ${this.model.nameOf(this.model.speaker(e))}`,
@@ -577,7 +577,7 @@ export class LensMap {
 
     switch (kind) {
       case "read":
-        this.opts.onCaption(`${this.model.nameOf(e.actor.org)} read from the vault`, "read");
+        this.opts.onCaption(`${this.model.nameOf(e.actor.org)} read from the data vault`, "read");
         this.pulseDrawer(drawerPath, "read");
         await this.travel(route, "read", dur, reduced);
         return;
@@ -585,8 +585,8 @@ export class LensMap {
       case "credential":
         this.opts.onCaption(
           kind === "credential"
-            ? "a signed credential arrives in the vault"
-            : `${this.model.nameOf(e.actor.org)} wrote to the vault`,
+            ? "a signed credential arrives in the data vault"
+            : `${this.model.nameOf(e.actor.org)} wrote to the data vault`,
           kind,
         );
         await this.travel([...route].reverse(), kind, dur, reduced);

@@ -25,7 +25,7 @@ import { createRoot } from "react-dom/client";
 import { App, StartFailed } from "./App.tsx";
 import { initialHolder } from "./holder.ts";
 import { DEMO_HOLDERS, demoOfPage } from "./page-demo.ts";
-import { setDayOne, setWalletDay } from "./runtime.tsx";
+import { setDayOne, setWalletDay, worldOn } from "./runtime.tsx";
 import { linkTour } from "./tour-link.ts";
 
 /** What the step card needs to do missed steps for the visitor. */
@@ -120,14 +120,28 @@ async function start(): Promise<void> {
     return info;
   });
 
+  // Resolve the optional correction from Alex's saved record before offering a tour action.
+  if (
+    demo.tour.demo === "moving-house" &&
+    new URLSearchParams(location.search).get("step") === "correction"
+  ) {
+    const [{ day }, { openAddress }, { movingHouseTour }] = await Promise.all([
+      started,
+      import("@mortgage/content/moving-house/journey"),
+      import("@mortgage/content/moving-house/mount"),
+    ]);
+    if ((await openAddress(worldOn(day))).record.correctOnMovingDay)
+      demo.tour = movingHouseTour(STEP_RUNTIME, true);
+  }
+
   const mounted = mountDemo({
     app: "wallet",
     ...demo,
     registry: ORGS,
     runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-  }).then(async ({ tour }) => {
+  }).then(async ({ tour, endOnDecision }) => {
     if (tour === undefined) return;
-    linkTour(tour);
+    linkTour(tour, endOnDecision);
     // In the guided tour the wallet acts on the day of the step the visitor is on.
     const follow = async () => {
       const day = tour.mode === "free" ? undefined : tour.current?.clock?.day;
