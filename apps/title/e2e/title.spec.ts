@@ -42,6 +42,8 @@ test("a reload before settlement can finish the signing without showing a false 
   await interruptWrite(page, sign, "/pods/alex/mortgage/closing/settlement-statement");
   await expect(sign).toBeEnabled();
   await expect(page.getByText(/Closed\. 14 Larch Lane/)).toHaveCount(0);
+  await expect(page.locator(".sig-field.signed")).toHaveCount(3, { timeout: 3000 });
+  await expect(page.getByText("Awaiting signature")).toHaveCount(1);
   await sign.click();
   await expect(sign).toHaveText("Signed");
   expect((await readAs(page, "alex", "alex/mortgage/closing/settlement-statement")).status).toBe(
@@ -288,4 +290,44 @@ test("a withdrawal during signing stops the pending settlement before any wire",
   expect(
     (await readAs(page, "lender", "lender/loans/JHL-1001/records/initial-escrow-statement")).status,
   ).toBe(404);
+});
+
+test("after funding, resume the escrow delivery without signing or wiring again", async ({
+  page,
+}) => {
+  await open(page, `./${FILE}/closing`);
+  await catchUp(page);
+  const sign = page.locator('[data-tour="title-sign"]');
+  const escrow = "alex/mortgage/juniper/initial-escrow-statement";
+  const hold = await pauseMortgageWrite(page, `/pods/${escrow}`);
+  await sign.click();
+  await hold.paused();
+  await page.reload();
+  const settlement = "alex/mortgage/closing/settlement-statement";
+  const paid = await readAs(page, "alex", settlement);
+  expect(paid.status).toBe(200);
+  expect((await readAs(page, "alex", escrow)).status).toBe(404);
+  await expect(sign).toBeEnabled();
+  await expect.soft(page.locator(".sig-field.signed")).toHaveCount(4, { timeout: 2500 });
+  await expect.soft(sign).toHaveAccessibleName(/finish.*escrow/i, { timeout: 2500 });
+  const ledger = await page.context().newPage();
+  await ledger.goto(appUrl("title", `${FILE}/ledger`, { tour: "off" }));
+  await expect.soft(ledger.getByText(/disbursed at closing/)).toBeVisible({ timeout: 3000 });
+  await ledger.goto(appUrl("lender", "closing", { tour: "off" }));
+  await expect(ledger.getByRole("heading", { name: "Signed and funded" })).toBeVisible();
+  await expect.soft(ledger.getByText(/escrow.*pending/i)).toBeVisible({ timeout: 2500 });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() === "PUT" && path.startsWith("/pods/alex/mortgage/closing/"))
+      writes.push(path);
+  });
+  await sign.click();
+  await expect(sign).toHaveText("Signed");
+  await expect(sign).toBeDisabled();
+  expect((await readAs(page, "alex", escrow)).status).toBe(200);
+  expect((await readAs(page, "alex", settlement)).body).toBe(paid.body);
+  expect(writes).toEqual([]);
+  await ledger.reload();
+  await expect(ledger.getByText("Closing complete")).toBeVisible();
 });

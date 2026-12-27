@@ -18,10 +18,17 @@ export function ClosingPage() {
   const [state] = usePod(() => loadClosing(worldOn(DAY.closing)));
   const closing = state.status === "ready" ? state.value.closing : undefined;
   const settlement = state.status === "ready" ? state.value.settlement : undefined;
+  const escrowDelivered = state.status === "ready" && state.value.escrowDelivered;
   return (
     <>
       <section className="intro">
-        <p className="eyebrow">{settlement ? "Closing complete" : "Closing appointment"}</p>
+        <p className="eyebrow">
+          {escrowDelivered
+            ? "Closing complete"
+            : settlement
+              ? "Escrow statement pending"
+              : "Closing appointment"}
+        </p>
         <h1>Signing day</h1>
         <p className="lede">
           {ORGS.title.organisation}, the settlement agent, runs the signing. The signing in this
@@ -75,11 +82,15 @@ export function ClosingPage() {
                 <dt>Bring</dt>
                 <dd>A photo ID. Funds arrive by wire before the appointment.</dd>
               </div>
-              {closing.receivedDate === undefined ? (
+              {closing.receivedDate === undefined || !state.value.receiptFiled ? (
                 <div>
                   <dt>Before then</dt>
                   <dd>
-                    <Link href="/disclosures">Confirm you received the Closing Disclosure</Link>
+                    <Link href="/disclosures">
+                      {closing.receivedDate
+                        ? "Finish recording your receipt"
+                        : "Confirm you received the Closing Disclosure"}
+                    </Link>
                   </dd>
                 </div>
               ) : (

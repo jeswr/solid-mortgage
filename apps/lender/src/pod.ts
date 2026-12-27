@@ -334,14 +334,14 @@ export async function loadDisclosures(world: World): Promise<DisclosureState> {
 /** Sextant deposits this at funding. Juniper's delivery file for the investor comes later. */
 export async function loadClosing(world: World) {
   const disclosures = await loadDisclosures(world);
-  const settlement = disclosures.closing?.receivedDate
+  const settlement = disclosures.receiptFiled
     ? await optional(
         world.fetchAs("alex"),
         alexUrl(world, "mortgage/closing/settlement-statement"),
         SettlementStatement,
       )
     : undefined;
-  return { ...disclosures, settlement };
+  return { ...disclosures, settlement, escrowDelivered: !!settlement && (await hasClosed(world)) };
 }
 
 /** Where the loan stands, from Juniper's own loan file and the disclosures in Alex's drawer. */

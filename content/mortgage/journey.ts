@@ -1445,13 +1445,15 @@ export const signAtClosing = sharing(["G4", "G6"], async (world) => {
     },
   ];
   for (const document of signed) {
+    const iri = alexUrl(world, `${closing}${document.path}`);
+    if (await alexHolds(world, iri)) continue;
     await createResource(
       title,
       buildDeliveredDocument({
         creator: webid(world, "title"),
         description: document.description,
         identifier: TITLE_FILE.commitmentNumber,
-        iri: alexUrl(world, `${closing}${document.path}`),
+        iri,
         issued: at(world, "14:30"),
         loanNumber: LOAN.loanNumber,
         name: document.name,
@@ -1464,7 +1466,7 @@ export const signAtClosing = sharing(["G4", "G6"], async (world) => {
   await requireClosingAccess(world);
   const settlement = alexUrl(world, `${closing}settlement-statement`);
   if (
-    !(await world.fetchAs("alex")(settlement, { method: "HEAD" })).ok &&
+    !(await alexHolds(world, settlement)) &&
     (await createResource(
       title,
       buildSettlementStatement({

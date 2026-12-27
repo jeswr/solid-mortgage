@@ -30,6 +30,7 @@ import {
   resumeSigning,
   useAction,
   useCatchUp,
+  useClosingDocuments,
   usePodState,
   worldOn,
 } from "./runtime.ts";
@@ -287,16 +288,17 @@ export function Commitment({ file }: { file: FileState }) {
 }
 
 const CLOSING_DOCUMENTS = [
-  { name: "Promissory note", signer: "Borrower" },
-  { name: "Mortgage (security instrument)", signer: "Borrower" },
-  { name: "Warranty deed", signer: "Seller" },
-  { name: "Settlement statement", signer: "Borrower and seller" },
+  { path: "signed/promissory-note", name: "Promissory note", signer: "Borrower" },
+  { path: "signed/mortgage", name: "Mortgage (security instrument)", signer: "Borrower" },
+  { path: "signed/warranty-deed", name: "Warranty deed", signer: "Seller" },
+  { path: "settlement-statement", name: "Settlement statement", signer: "Borrower and seller" },
 ] as const;
 
 export function ClosingRoom({ file }: { file: FileState }) {
   const action = useAction();
   const catchingUp = useCatchUp().running;
   const flags = flagsOf(file);
+  const { escrow, funded, signed } = useClosingDocuments();
   const borrower = file.commitment?.proposedInsured[0] ?? "the borrower";
   return (
     <Paper title="Closing room" kicker={`Settlement ${FILE_NUMBER}`}>
@@ -331,8 +333,8 @@ export function ClosingRoom({ file }: { file: FileState }) {
                 <td data-label="Document">{document.name}</td>
                 <td data-label="Signs">{document.signer}</td>
                 <td data-label="Signature">
-                  <span className={`sig-field ${file.closed ? "signed" : ""}`}>
-                    {file.closed ? "Signed (simulated)" : "Awaiting signature"}
+                  <span className={`sig-field ${signed(document.path) ? "signed" : ""}`}>
+                    {signed(document.path) ? "Signed (simulated)" : "Awaiting signature"}
                   </span>
                 </td>
               </tr>
@@ -358,10 +360,16 @@ export function ClosingRoom({ file }: { file: FileState }) {
         !file.closed &&
         !file.accessOnHold &&
         action.outcome.state !== "running" && (
-          <p>Juniper sent instructions. Continue the signing to finish settlement.</p>
+          <p>
+            {funded
+              ? escrow
+                ? "Funds were sent and Alex has the escrow statement. Finish closing to end payroll access."
+                : "Funds were sent. Finish delivering the escrow statement to Alex."
+              : "Juniper sent instructions. Continue the signing to finish settlement."}
+          </p>
         )}
       <section className="actions signing" aria-labelledby="signing-title">
-        <h2 id="signing-title">Review before signing</h2>
+        <h2 id="signing-title">{funded ? "Settlement terms" : "Review before signing"}</h2>
         <dl id="signing-terms">
           <div>
             <dt>Loan amount</dt>
@@ -403,11 +411,17 @@ export function ClosingRoom({ file }: { file: FileState }) {
             })
           }
         >
-          {action.outcome.state === "running"
-            ? "Signing…"
-            : file.closed
-              ? "Signed"
-              : "Sign as Alex (simulated)"}
+          {file.closed
+            ? "Signed"
+            : action.outcome.state === "running"
+              ? funded
+                ? "Finishing…"
+                : "Signing…"
+              : funded
+                ? escrow
+                  ? "Finish closing"
+                  : "Finish escrow delivery"
+                : "Sign as Alex (simulated)"}
         </button>
         <OutcomeNote outcome={action.outcome} />
       </section>
@@ -509,6 +523,7 @@ function MoneyTable({
 }
 
 export function Ledger({ file }: { file: FileState }) {
+  const { funded } = useClosingDocuments();
   return (
     <Paper title="Disbursement ledger" kicker={`Escrow ${FILE_NUMBER}`}>
       <p>
@@ -533,7 +548,7 @@ export function Ledger({ file }: { file: FileState }) {
       />
       <p className="muted">
         {FIGURE_TAG}. Simplified: no property tax adjustment between seller and buyer. Status:{" "}
-        {file.closed ? "disbursed at closing" : "not yet funded"}.
+        {funded ? "disbursed at closing" : "not yet funded"}.
       </p>
     </Paper>
   );

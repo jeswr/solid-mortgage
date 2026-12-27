@@ -109,6 +109,13 @@ test("an interrupted filing leaves a way to finish the receipt without changing 
   expect(date).toBeDefined();
   await page.reload();
   await expect(confirm).toHaveText("Finish recording receipt");
+  const appointment = await page.context().newPage();
+  await appointment.goto(appUrl("lender", "closing", { tour: "off" }));
+  await expect(appointment.getByRole("heading", { name: "Your appointment" })).toBeVisible();
+  await expect(appointment.getByRole("link", { name: /finish recording/i })).toBeVisible({
+    timeout: 3000,
+  });
+  await appointment.close();
   const next = page.locator("solid-lens").getByRole("button", { name: /^Next/ });
   await expect(next).toHaveCount(0);
   await confirm.click();

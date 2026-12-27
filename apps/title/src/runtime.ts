@@ -20,7 +20,12 @@ import { refusalOf } from "@mortgage/content/mortgage/reads";
 import type { World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
-import { createCatchUp, createPodHooks } from "@mortgage/demo-kit/react";
+import {
+  createCatchUp,
+  createPodHooks,
+  createUsePodLog,
+  hasWritten,
+} from "@mortgage/demo-kit/react";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import {
   configure,
@@ -43,6 +48,20 @@ export const ACTS_AS: PodOwner = "title";
 const runStep = stepRunner({ actsAs: ACTS_AS, note, podFetch, ready, setDay });
 export const resumeCommitment = runStep({ id: "title-commitment" });
 export const resumeSigning = runStep({ id: "closing-sign" });
+
+const usePodLog = createUsePodLog({ onEvent, onReset });
+
+/** The payment follows the signed copies. Escrow delivery can finish later.
+ * Use delivery events because Sextant cannot open Alex's copies. */
+export function useClosingDocuments() {
+  const log = usePodLog();
+  const signed = (path: string) => hasWritten(log, "alex", `/mortgage/closing/${path}`);
+  return {
+    escrow: hasWritten(log, "alex", "/mortgage/juniper/initial-escrow-statement"),
+    funded: signed("settlement-statement"),
+    signed,
+  };
+}
 
 export type ClosingStage = "waiting" | "ready" | "blocked" | "closed";
 
