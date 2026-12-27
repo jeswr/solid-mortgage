@@ -116,3 +116,47 @@ test("an interrupted filing leaves a way to finish the receipt without changing 
   await expect(confirm).toHaveText("Receipt confirmed");
   expect((await copy()).receivedDate).toEqual(date);
 });
+
+test("Submit finishes an interrupted application copy before promising it reached Alex", async ({
+  page,
+}) => {
+  const { world, helperPage } = await before(page, "apply-submit");
+  await page.goto("application?tour=mortgage&step=apply-submit");
+  const submit = page.locator('[data-tour="lender-submit-application"]');
+  await expect(submit).toBeEnabled();
+  const held = await pauseMortgageWrite(page, "/pods/alex/mortgage/juniper/application");
+  await submit.click();
+  await held.paused();
+  await page.reload();
+  const file = podUrl(world, "lender", "loans/JHL-1001/application");
+  const personal = podUrl(world, "alex", "mortgage/juniper/application");
+  const original = await fetchAs(helperPage, "lender")(file);
+  expect(original.status).toBe(200);
+  expect((await fetchAs(helperPage, "alex")(personal)).status).toBe(404);
+  await expect(page.getByText("Alex Rivera").first()).toBeVisible();
+  await expect(page.getByText(/copy of the application is in your data vault/i)).toHaveCount(0);
+  await expect(submit).toBeEnabled();
+  await expect(submit).toHaveAccessibleName(/finish|send.*copy/i);
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "PUT" && request.url() === file) writes.push(file);
+  });
+  await submit.click();
+  await expect(page.getByText(/copy of the application is in your data vault/i)).toBeVisible();
+  await expect(page.locator("solid-lens").getByRole("button", { name: /^Next/ })).toBeEnabled({
+    timeout: 15000,
+  });
+  expect((await fetchAs(helperPage, "alex")(personal)).status).toBe(200);
+  expect(await (await fetchAs(helperPage, "lender")(file)).text()).toBe(await original.text());
+  expect(writes).toEqual([]);
+});
+
+test("loan amount and term are identified as fixed demo defaults", async ({ page }) => {
+  await before(page, "apply-submit");
+  await page.goto("application?tour=off");
+  const fields = page.getByRole("region", { name: /Loan and property/ });
+  await expect(fields).toContainText("$340,000");
+  await expect(fields).toContainText("30-year fixed");
+  await expect(fields.getByText(/demo default/i)).toHaveCount(2);
+  await expect(fields).not.toContainText("Chosen by you");
+});

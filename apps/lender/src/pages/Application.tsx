@@ -72,13 +72,13 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
 
   // Back from the wallet with G4 in force: record Alex's credit-report authorisation once.
   useEffect(() => {
-    if (data.submitted || asked.current) return;
+    if (data.submitted || data.pendingCopy || asked.current) return;
     asked.current = true;
     act(DAY.application, completeApplicationAccess).then(
       () => setAuthorisation("done"),
       () => setAuthorisation("failed"),
     );
-  }, [data.submitted]);
+  }, [data.submitted, data.pendingCopy]);
 
   const ssnCheck = checkSsn(ssn, data.taxIdLast4);
   const checklist = sixItemChecklist(SIX_ITEMS, {
@@ -92,17 +92,19 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
   const missing = checklist.find((item) => !item.done);
   const allVerified = Object.values(data.checks).every((check) => check.verified);
 
-  const reason = !ssnCheck.ok
-    ? `Check the Social Security number. ${ssnCheck.message}`
-    : missing
-      ? `${missing.item} is missing from the application.`
-      : !allVerified
-        ? "Juniper couldn’t verify all four signed records. Check the source labels above."
-        : authorisation === "failed"
-          ? "Juniper couldn’t record your permission for a credit check. Reload to try again."
-          : authorisation === "pending"
-            ? "Recording your permission for a credit check…"
-            : undefined;
+  const reason = data.pendingCopy
+    ? undefined
+    : !ssnCheck.ok
+      ? `Check the Social Security number. ${ssnCheck.message}`
+      : missing
+        ? `${missing.item} is missing from the application.`
+        : !allVerified
+          ? "Juniper couldn’t verify all four signed records. Check the source labels above."
+          : authorisation === "failed"
+            ? "Juniper couldn’t record your permission for a credit check. Reload to try again."
+            : authorisation === "pending"
+              ? "Recording your permission for a credit check…"
+              : undefined;
 
   async function submit() {
     setSubmitting({ kind: "busy" });
@@ -150,7 +152,7 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
                   }}
                   aria-describedby={ssnHelp}
                   aria-invalid={!ssnCheck.ok}
-                  disabled={data.submitted}
+                  disabled={data.submitted || data.pendingCopy}
                 />
                 <SourceBadge source={{ kind: edited ? "edited" : "demo" }} />
                 <p id={ssnHelp} className={ssnCheck.ok ? "hint hint-ok" : "hint hint-bad"}>
@@ -249,12 +251,12 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
             <Field
               label="Loan amount sought"
               value={`${usd(data.loanAmountUsd)} (price less your ${usd(data.downPaymentUsd)} down payment)`}
-              source={{ kind: "form" }}
+              source={{ kind: "default" }}
             />
             <Field
               label="Loan"
               value="30-year fixed, purchase, primary residence"
-              source={{ kind: "form" }}
+              source={{ kind: "default" }}
             />
           </dl>
         </section>
@@ -291,6 +293,10 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
             </p>
             <Link href="/disclosures">Go to your disclosures</Link>
           </div>
+        ) : data.pendingCopy ? (
+          <p role="status">
+            Juniper received your application. Your copy hasn’t reached your data vault yet.
+          </p>
         ) : (
           <p className="fine">
             When you submit, you also agree to get your disclosures electronically, and you sign
@@ -326,7 +332,11 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
             aria-describedby={reason ? reasonId : undefined}
             disabled={reason !== undefined || submitting.kind === "busy"}
           >
-            {submitting.kind === "busy" ? "Submitting…" : "Submit application"}
+            {submitting.kind === "busy"
+              ? "Sending…"
+              : data.pendingCopy
+                ? "Finish sending your copy"
+                : "Submit application"}
           </button>
         )}
         {refused?.kind === "refused" ? <Refusal {...refused} /> : null}

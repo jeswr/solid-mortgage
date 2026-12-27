@@ -26,6 +26,7 @@ import { CONFIRMATIONS, DAY, LOAN } from "./facts.js";
 import { type GrantCode, grantRecords, membersOf } from "./grants.js";
 import {
   agents,
+  applicationState,
   type Beat,
   CREDIT_AUTHORISATION,
   checkBoundPolicy,
@@ -87,7 +88,7 @@ const DONE: Readonly<Record<string, (world: World) => Promise<boolean>>> = {
   "share-assets": (world) => has(world, "bank", "issued/assets"),
   "share-credit-summary": (world) => has(world, "bureau", "issued/credit-summary-anchor"),
   "approve-application-access": (world) => has(world, "alex", CREDIT_AUTHORISATION),
-  "submit-application": (world) => has(world, "alex", "mortgage/juniper/application"),
+  "submit-application": async (world) => (await applicationState(world)) === "submitted",
   "pull-credit-and-run-aus": (world) =>
     has(world, "lender", loanPath("records/underwriting-findings")),
   "deliver-loan-estimate": (world) => has(world, "alex", "mortgage/juniper/loan-estimate"),

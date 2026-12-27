@@ -13,7 +13,7 @@ export type Source =
     }
   | { readonly kind: "demo" }
   | { readonly kind: "edited" }
-  | { readonly kind: "form" };
+  | { readonly kind: "default" };
 
 /** "From your pod · issued by Ledgerly Payroll · signature checked". */
 export function SourceBadge({ source }: { source: Source }) {
@@ -23,8 +23,7 @@ export function SourceBadge({ source }: { source: Source }) {
         {source.kind === "demo" ? "Prefilled by the demo" : "Edited by you"}
       </span>
     );
-  if (source.kind === "form")
-    return <span className="badge badge-typed">Chosen by you in this form</span>;
+  if (source.kind === "default") return <span className="badge badge-typed">Demo default</span>;
   const parts = [`From your data vault (${source.from})`];
   if (source.issuer !== undefined) parts.push(`issued by ${source.issuer}`);
   if (source.verified === true) parts.push("signature checked");

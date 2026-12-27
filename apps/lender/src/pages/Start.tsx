@@ -6,14 +6,14 @@
  */
 
 import { DAY } from "@mortgage/content/mortgage/facts";
-import { requestApplicationAccess } from "@mortgage/content/mortgage/journey";
+import { applicationState, requestApplicationAccess } from "@mortgage/content/mortgage/journey";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Failure, Loading, Refusal } from "../components.tsx";
 import { org } from "../org.ts";
-import { isSubmitted, refusalOf } from "../pod.ts";
+import { refusalOf } from "../pod.ts";
 import { act, worldOn } from "../runtime.ts";
 import { usePod } from "../usePod.ts";
 
@@ -21,7 +21,7 @@ type Asking = { kind: "idle" } | { kind: "busy" } | { kind: "failed"; error: unk
 
 export function StartPage() {
   useEffect(() => applyDocumentMeta(org), []);
-  const [submitted] = usePod(() => isSubmitted(worldOn(DAY.application)));
+  const [submitted] = usePod(() => applicationState(worldOn(DAY.application)));
   const [asking, setAsking] = useState<Asking>({ kind: "idle" });
 
   async function applyWithPod() {
@@ -49,7 +49,7 @@ export function StartPage() {
         </p>
       </section>
       {submitted.status === "loading" ? <Loading label="Checking your loan file…" /> : null}
-      {submitted.status === "ready" && submitted.value ? (
+      {submitted.status === "ready" && submitted.value === "submitted" ? (
         <section className="panel panel-accent">
           <h2>Your application is in</h2>
           <p>
@@ -58,7 +58,15 @@ export function StartPage() {
           </p>
         </section>
       ) : null}
-      {submitted.status === "ready" && submitted.value ? null : (
+      {submitted.status === "ready" && submitted.value === "pending" ? (
+        <section className="panel panel-accent">
+          <h2>Juniper has your application</h2>
+          <p>
+            <Link href="/application">Finish sending your copy to your data vault</Link>.
+          </p>
+        </section>
+      ) : null}
+      {submitted.status === "ready" && submitted.value !== "missing" ? null : (
         <div className="choices">
           <section className="choice choice-primary" aria-labelledby="pod-heading">
             <h2 id="pod-heading">Apply with your data vault</h2>

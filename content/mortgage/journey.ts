@@ -38,6 +38,7 @@ import {
   DPV,
   EmploymentIncomeCredential,
   FIBO,
+  LoanApplication,
   LoanEstimate,
   MORT,
   type MortgageResourceKind,
@@ -80,6 +81,7 @@ import {
   approveRequest,
   type GrantCode,
   grantRecords,
+  membersOf,
   policyUrl,
   requestAccess,
   revokeGrant,
@@ -417,11 +419,29 @@ export const SIX_ITEMS = Object.freeze([
   },
   { item: "Property address", source: "property/subject-property" },
   { item: "Estimated value of the property", source: "property/purchase-agreement" },
-  { item: "Loan amount sought", source: "chosen by Alex in the form" },
+  { item: "Loan amount sought", source: "demo default" },
 ] as const);
 
-/** Step 8. Juniper fills the form from the pod, checks each credential at source and files it. */
-export const submitApplication = async (world: World): Promise<void> => {
+/** The lender's file is authoritative. Delivery to Alex can be interrupted separately. */
+export async function applicationState(world: World): Promise<"missing" | "pending" | "submitted"> {
+  const lender = world.fetchAs("lender");
+  const loans = await membersOf(lender, podUrl(world, "lender", "loans/"));
+  const folder = loanFile(world, "");
+  if (
+    !loans.includes(folder) ||
+    !(await membersOf(lender, folder)).includes(loanFile(world, "application"))
+  )
+    return "missing";
+  const copy = await world.fetchAs("alex")(alexUrl(world, "mortgage/juniper/application"), {
+    method: "HEAD",
+  });
+  if (copy.status === 404) return "pending";
+  if (!copy.ok) throw new PodRequestError("HEAD", copy.url, copy.status);
+  return "submitted";
+}
+
+/** Juniper fills the form from the pod and checks each credential at source once. */
+async function fileApplication(world: World): Promise<void> {
   const lender = world.fetchAs("lender");
   const profileUrl = alexUrl(world, "profile/card");
   const profile = new AgentProfile(profileUrl, await readDataset(lender, profileUrl), DataFactory);
@@ -449,28 +469,56 @@ export const submitApplication = async (world: World): Promise<void> => {
   for (const name of ["identity", "employment-income", "assets", "credit-summary"] as const) {
     await keepPointer(world, "lender", loanFile(world, `pointers/${name}`), name, "10:20");
   }
-  const application = (iri: string) =>
+  await createResource(
+    lender,
     buildLoanApplication({
       amortizationType: FIBO.AmortizationType_fixedRate,
       created: at(world, "10:30"),
-      iri,
+      iri: loanFile(world, "application"),
       loanPurpose: FIBO.MortgageLoanPurpose_RealPropertyPurchase,
       loanTermMonths: LOAN.loanTermMonths,
       occupancy: FIBO.PropertyUsage_primaryResidence,
       property: { address: property.address },
       requestedAmountUsd: agreement.purchasePriceUsd - LOAN.downPaymentUsd,
       submittedBy: webid(world, "alex"),
-    });
-  await putResource(lender, application(loanFile(world, "application")));
-  // The applicant's copy goes into the drawer Juniper may write to.
-  await putResource(lender, application(alexUrl(world, "mortgage/juniper/application")));
-  const applied = world.calendar.date(world.day);
+    }),
+  );
+}
+
+/** Step 8. On retry, send the original application without refiling or redating it. */
+export const submitApplication = sharing(["G4"], async (world) => {
+  await requireActive(world, "G4");
+  const state = await applicationState(world);
+  if (state === "submitted") return;
+  if (state === "missing") await fileApplication(world);
+
+  const lender = world.fetchAs("lender");
+  const url = loanFile(world, "application");
+  const filed = new LoanApplication(url, await readDataset(lender, url), DataFactory);
+  const { amortizationType, loanPurpose, occupancy } = filed;
+  if (!amortizationType || !loanPurpose || !occupancy)
+    throw new Error("Juniper's application is incomplete.");
+  await createResource(
+    lender,
+    buildLoanApplication({
+      amortizationType,
+      loanPurpose,
+      occupancy,
+      created: filed.created,
+      iri: alexUrl(world, "mortgage/juniper/application"),
+      loanTermMonths: filed.loanTermMonths,
+      property: { address: filed.subjectProperty.address },
+      requestedAmountUsd: filed.requestedAmount.amountValue,
+      submittedBy: filed.submittedByIri,
+    }),
+  );
+  const applied = isoDate(filed.created);
   world.note({
     kind: "clock",
     org: "lender",
     text: `All six items received on ${applied}: this is the application date. The Loan Estimate must be delivered or mailed by ${loanEstimateDeadline(applied)}, the third business day.`,
   });
-};
+});
 
 /** What the agents do when a message lands in their inbox. Each acts only as its organisation. */
 export const agents = {

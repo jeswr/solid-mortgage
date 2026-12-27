@@ -12,7 +12,11 @@
 import { parseRdf } from "@jeswr/fetch-rdf";
 import { CONFIRMATIONS, LOAN } from "@mortgage/content/mortgage/facts";
 import { checkAtSource } from "@mortgage/content/mortgage/issuers";
-import { CREDENTIALS, type CredentialName } from "@mortgage/content/mortgage/journey";
+import {
+  applicationState,
+  CREDENTIALS,
+  type CredentialName,
+} from "@mortgage/content/mortgage/journey";
 import {
   PodRequestError,
   podUrl,
@@ -76,6 +80,7 @@ export interface Account {
 
 export interface ApplicationData {
   readonly submitted: boolean;
+  readonly pendingCopy: boolean;
   readonly name: string;
   readonly emails: readonly string[];
   readonly telephone?: string | undefined;
@@ -170,23 +175,23 @@ async function checked<T>(
   }
 }
 
-/** Has Juniper filed the application in its own loan file? */
-export async function isSubmitted(world: World): Promise<boolean> {
-  return (await statusOf(world.fetchAs("lender"), loanFileUrl(world, "application"))) === 200;
-}
-
 /** Juniper files this at settlement, before the closing record it sends to the buyer of the loan. */
 async function hasClosed(world: World): Promise<boolean> {
   const statement = loanFileUrl(world, "records/initial-escrow-statement");
-  return (await statusOf(world.fetchAs("lender"), statement)) === 200;
+  return (
+    (await statusOf(world.fetchAs("lender"), statement)) === 200 &&
+    (await statusOf(
+      world.fetchAs("alex"),
+      alexUrl(world, "mortgage/juniper/initial-escrow-statement"),
+    )) === 200
+  );
 }
 
 /** Everything the application form shows, read from the pod as Juniper. */
 export async function loadApplication(world: World): Promise<Loaded<ApplicationData>> {
   const lender = world.fetchAs("lender");
-  let submitted = false;
+  const state = await applicationState(world);
   try {
-    submitted = await isSubmitted(world);
     const profileUrl = alexUrl(world, "profile/card");
     const profile = new AgentProfile(
       profileUrl,
@@ -255,7 +260,8 @@ export async function loadApplication(world: World): Promise<Loaded<ApplicationD
         propertyAddress: addressLine(property.address),
         purchasePriceUsd: agreement.purchasePriceUsd,
         startDate: subject.startDate,
-        submitted,
+        submitted: state === "submitted",
+        pendingCopy: state === "pending",
         taxIdLast4: identity.credential.credentialSubject.taxIdLast4,
         telephone: contact.telephone,
         yearBuilt: property.yearBuilt,
@@ -266,7 +272,11 @@ export async function loadApplication(world: World): Promise<Loaded<ApplicationD
     if (error instanceof Missing) return { kind: "missing", resources: [error.resource] };
     const refused = refusalOf(error);
     if (refused?.kind === "refused")
-      return { ...refused, submitted, closed: submitted && (await hasClosed(world)) };
+      return {
+        ...refused,
+        submitted: state !== "missing",
+        closed: state === "submitted" && (await hasClosed(world)),
+      };
     throw error;
   }
 }
@@ -299,7 +309,7 @@ async function optional<T>(
 export async function loadDisclosures(world: World): Promise<DisclosureState> {
   const lender = world.fetchAs("lender");
   const alex = world.fetchAs("alex");
-  const submitted = await isSubmitted(world);
+  const submitted = (await applicationState(world)) === "submitted";
   const clearToClose = (await statusOf(lender, loanFileUrl(world, "decision"))) === 200;
   const estimate = submitted
     ? await optional(alex, alexUrl(world, "mortgage/juniper/loan-estimate"), LoanEstimate)
