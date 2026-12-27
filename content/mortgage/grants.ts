@@ -873,6 +873,8 @@ export const approveRequest = locked(async function approveRequest(
   const policy = alexUrl(world, `policies/${slugOf(code)}`);
   const before = await grantRecords(world);
   const previous = before.find((record) => record.policy === policy);
+  if (GRANT_CODES.some((item) => item === code) && (await termEnded(world, request)))
+    throw new Error("This permission is no longer available. The organization must ask again.");
   if (previous?.state === "active") {
     // Approved before, but its ACL write may not have finished (a failed request): write the
     // documents again. A one-time rule is not reopened: that happens only on the first approval.
@@ -944,9 +946,14 @@ export function revokeGrant(world: World, code: GrantCode, time = "09:00"): Prom
   return endGrant(world, code, DPV.ConsentWithdrawn, "withdrawn", time);
 }
 
-async function hasEnded(world: World, record: GrantRecord): Promise<boolean> {
+/** The same term governs expiry, the review screen and the actual decision under the lock. */
+export async function termEnded(
+  world: World,
+  policy: AccessAgreement | AccessRequest,
+): Promise<boolean> {
   const now = at(world, "00:00").getTime();
-  for (const permission of record.agreement.permissions) {
+  const checked = new Set<string>();
+  for (const permission of policy.permissions) {
     const end = permission.end;
     if (end === undefined) continue;
     if ("until" in end) {
@@ -954,9 +961,12 @@ async function hasEnded(world: World, record: GrantRecord): Promise<boolean> {
       continue;
     }
     const evidence = GRANT_END_EVIDENCE[end.event];
-    if (evidence === undefined) continue;
-    const response = await world.fetchAs("alex")(alexUrl(world, evidence), { method: "HEAD" });
+    if (evidence === undefined || checked.has(evidence)) continue;
+    const url = alexUrl(world, evidence);
+    const response = await world.fetchAs("alex")(url, { method: "HEAD" });
     if (response.ok) return true;
+    if (response.status !== 404) throw new PodRequestError("HEAD", url, response.status);
+    checked.add(evidence);
   }
   return false;
 }
@@ -972,7 +982,7 @@ export const applyExpiries = locked(async function applyExpiries(
 ): Promise<string[]> {
   const expired: string[] = [];
   for (const record of await grantRecords(world)) {
-    if (record.state !== "active" || !(await hasEnded(world, record))) continue;
+    if (record.state !== "active" || !(await termEnded(world, record.agreement))) continue;
     await endGrant(world, record.code, DPV.ConsentExpired, "expired", time);
     expired.push(record.code);
   }

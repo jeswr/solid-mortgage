@@ -417,3 +417,18 @@ test("returning from the wallet never redates the original credit authorization"
   await completeApplicationAccess({ ...world, day: world.day + 1 });
   expect(await read()).toBe(first);
 });
+
+test("an old request cannot renew Alder on or after the original deadline", async () => {
+  const request = await requestAccess(world, "G2");
+  await approveRequest(world, request);
+  await revokeGrant(world, "G2");
+  const onDay = (offset: number) => ({ ...world, day: world.day + offset });
+  await approveRequest(onDay(6), request);
+  await revokeGrant(onDay(6), "G2");
+  for (const offset of [7, 11]) {
+    await expect(approveRequest(onDay(offset), request)).rejects.toThrow(/term|ended|available/i);
+    expect(await stateOf("G2")).toBe("revoked");
+    expect(await names("credentials/assets", "bank")).toBe(false);
+    expect(await names("credentials/", "bank")).toBe(false);
+  }
+});

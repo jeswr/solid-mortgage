@@ -183,3 +183,11 @@ describe("host mode", () => {
     }
   });
 });
+
+test("a second tab can check the shared day again without setting it or restarting", async () => {
+  await start();
+  await fromApp("bank", { day: 5, type: "day" });
+  expect(await fromApp("wallet", { type: "today" })).toEqual({ day: 5, ok: true });
+  await fromApp("payroll", { day: 12, type: "day" });
+  expect(await fromApp("wallet", { type: "today" })).toEqual({ day: 12, ok: true });
+});

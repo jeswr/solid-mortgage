@@ -14,6 +14,7 @@ import type { World } from "@mortgage/content/mortgage/world";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { DEFAULT_HOLDER, HOLDER_IDS, type HolderId } from "@mortgage/demo-kit/registry";
 import {
+  getDay,
   note,
   onEvent,
   onReset,
@@ -210,7 +211,14 @@ export function WalletProvider({
     [bump],
   );
   const run = useCallback(
-    <T,>(action: (world: WalletWorld) => Promise<T>) => enqueue(action),
+    <T,>(action: (world: WalletWorld) => Promise<T>) =>
+      enqueue(async (world) => {
+        // A different tab may have advanced the demo while this one was waiting
+        // for the grant lock. The startup day is only a snapshot.
+        const day = await getDay();
+        setWalletDay(day, false);
+        return action({ ...world, day });
+      }),
     [enqueue],
   );
   const runApart = useCallback(
@@ -305,7 +313,7 @@ export function usePodData<T>(
   load: (world: WalletWorld) => Promise<T>,
   deps: readonly unknown[] = [],
 ): { data: T | undefined; error: unknown; loading: boolean } {
-  const { holder, version, world } = useWallet();
+  const { day, holder, version, world } = useWallet();
   const [state, setState] = useState<{ data: T | undefined; error: unknown; loading: boolean }>({
     data: undefined,
     error: undefined,
@@ -343,7 +351,7 @@ export function usePodData<T>(
 
   // A different thing to show (the deps are plain values: names, URLs; or another holder's
   // pod): forget reads in flight.
-  const subject = JSON.stringify([holder, ...deps]);
+  const subject = JSON.stringify([day, holder, ...deps]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `subject` is what the effect keys on.
   useEffect(() => {
     generation.current += 1;

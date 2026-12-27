@@ -30,6 +30,7 @@ type Owner =
   | "servicer";
 
 interface Harness {
+  setDay(day: number): Promise<void>;
   ready(): Promise<boolean>;
   dayOne(): Promise<string>;
   beats(names: readonly string[]): Promise<string[]>;
@@ -51,6 +52,8 @@ async function openHarness(context: BrowserContext) {
   await page.evaluate(() => (window as unknown as { __harness: Harness }).__harness.ready());
   return {
     page,
+    setDay: (day: number) =>
+      page.evaluate((d) => (window as unknown as { __harness: Harness }).__harness.setDay(d), day),
     calendar: createDemoCalendar(
       await page.evaluate(() => (window as unknown as { __harness: Harness }).__harness.dayOne()),
     ),
@@ -1184,3 +1187,36 @@ for (const [id, codes] of [
     await expect(action).toBeDisabled();
   });
 }
+
+test("an old Sharing tab uses the current demo day even without a new pod write", async ({
+  context,
+  page,
+}) => {
+  const harness = await openHarness(context);
+  await harness.beats(["share-assets"]);
+  await harness.setDay(DAY.orders);
+  await page.goto("sharing?tour=off");
+  const grant = page.locator("article.grant:has(#grant-G2)");
+  await grant.getByRole("button", { name: "Revoke" }).click();
+  await expect(grant).toContainText("Withdrawn");
+  await grant.getByRole("button", { name: "Review sharing again" }).click();
+  const yes = page.getByRole("button", { name: "Yes, share again" });
+  await expect(yes).toBeVisible();
+  await harness.setDay(DAY.appraisal);
+  await yes.click();
+  await expect(
+    page
+      .getByText(/original permission can no longer be used|permission is no longer available/)
+      .first(),
+  ).toBeVisible();
+  await page.reload();
+  await expect(grant).toContainText("Withdrawn");
+  expect(
+    (await harness.members("alex", "alex", "consents/")).filter((x) =>
+      x.startsWith("consents/g2-given"),
+    ),
+  ).toHaveLength(1);
+  for (const path of ["credentials/", "credentials/assets"]) {
+    expect(await harness.aclAgents(path)).not.toContain(await harness.webid("bank"));
+  }
+});

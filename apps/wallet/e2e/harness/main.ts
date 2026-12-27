@@ -17,7 +17,7 @@ import { JOURNEY } from "@mortgage/content/mortgage/journey";
 import { podUrl } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
-import { configure, note, podFetch, ready } from "@mortgage/pod-runtime";
+import { configure, note, podFetch, ready, setDay } from "@mortgage/pod-runtime";
 
 configure({ agents: false, app: "wallet", registry: ORGS, seed: mortgageSeed() });
 const started = ready();
@@ -28,6 +28,7 @@ async function world(day: number) {
 }
 
 const harness = {
+  setDay,
   ready: () => started.then(() => true),
   dayOne: () => started.then((info) => info.dayOne),
   /** Run journey beats by name, in journey order, each on its own day. */

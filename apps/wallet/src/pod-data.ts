@@ -12,11 +12,11 @@
 
 import { AUTOPAY } from "@mortgage/content/mortgage/facts";
 import {
-  GRANT_END_EVIDENCE,
   type GrantRecord,
   grantRecords,
   isLimitedUse,
   membersOf,
+  termEnded,
 } from "@mortgage/content/mortgage/grants";
 import type { CredentialName } from "@mortgage/content/mortgage/journey";
 import { MORTGAGE_HOLDER } from "@mortgage/content/mortgage/mount";
@@ -388,17 +388,7 @@ export async function readWithdrawal(world: World, url: string): Promise<Request
   if (!item.answered || isLimitedUse(item.request)) return null;
   const record = (await grantRecords(world)).find((grant) => grant.agreement.sourceIri === url);
   if (record?.state !== "revoked" || record.code !== item.request.grantCode) return null;
-  for (const { end } of item.request.permissions) {
-    if (!end) continue;
-    if ("until" in end) {
-      if (end.until <= world.calendar.clock(world.day)) return null;
-    } else {
-      const path = GRANT_END_EVIDENCE[end.event];
-      if (path && (await fetcher(world)(holderUrl(world, path), { method: "HEAD" })).status !== 404)
-        return null;
-    }
-  }
-  return item;
+  return (await termEnded(world, item.request)) ? null : item;
 }
 
 /** Access to a payment instruction is distinct from the existence of that instruction. */
