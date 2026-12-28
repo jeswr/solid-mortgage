@@ -45,3 +45,19 @@ except those named `preview/…`. The vocabulary namespace
 `https://solid-mortgage-vocab.vercel.app/mort#` stays a separate, permanent project.
 
 Every commit is reviewed by roborev (`.roborev.toml`).
+
+## Licence
+
+[MIT](LICENSE), except for these parts, which it does not cover:
+
+| Part | Terms |
+| --- | --- |
+| `vocab/` and the published vocabulary | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as `mort.ttl` states |
+| `docs/sales/` | No licence granted: drafts for EDMA, pending legal review |
+| `video/published/` and the narrator's voice named in `video/voice.json` | No licence granted: the recordings use a real person's voice |
+| `packages/vc-kit/crs/` | Points from Aztec's public setup files, not made here |
+| `.agents/skills/beads/`, `.beads/README.md` and `.beads/hooks/` | From [beads](https://github.com/gastownhall/beads), MIT, Copyright (c) 2025 Beads Contributors |
+
+The packages in `vendor/`, and the circuits in `packages/vc-kit/src/zk/circuits/` compiled from
+[sparq](https://github.com/sparq-org/sparq), are under the same MIT licence and copyright. Names and trademarks of
+the real organisations mentioned in `docs/` belong to their owners.

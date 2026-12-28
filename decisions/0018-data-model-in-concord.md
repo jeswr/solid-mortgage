@@ -105,7 +105,7 @@ describes how to change these contracts.
 
 - Changing a record means changing the model in Concord and pulling a release
   (`packages/data-model/shapes/README.md` has the steps), not editing Turtle here.
-- The published vocabulary is CC BY 4.0. The rest of this repository grants no licence.
+- The published vocabulary is CC BY 4.0. The licence of the rest of this repository is in the README.
 - The vocabulary site serves only the current release. A release names the one before it, whose
   address then answers 404: an exception to the rule that every IRI dereferences, which
   `lint:iris` makes for that one address. 1.0.0 was never on the site.
