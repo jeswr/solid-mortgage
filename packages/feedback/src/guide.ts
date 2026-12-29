@@ -11,29 +11,19 @@
  * indirect stakeholders, with laddering), then UMUX-Lite, likelihood, one change and the EDMA
  * Solid Community of Practice, and a read-back the participant confirms.
  */
+import {
+  type Answer,
+  type Answers,
+  displayAnswer,
+  type Question as SharedQuestion,
+  SKIPPED,
+} from "@jeswr/feedback-loop/interview";
 import { FEEDBACK_DEMOS } from "./demos.js";
 
 export type Pathway = "guided" | "quick";
-export type Answer = string | number | string[];
-export type Answers = Record<string, Answer>;
+export type { Answer, Answers };
 
-export interface QuestionOption {
-  value: string;
-  label: string;
-}
-
-export interface Question {
-  id: string;
-  /** Zero-based index into {@link STAGES}. */
-  stage: number;
-  text: string;
-  type: "text" | "scale" | "choice" | "multi";
-  options?: QuestionOption[];
-  /** Scale maximum (scales start at 1), or the most options a multi-select takes. */
-  max?: number;
-  minLabel?: string;
-  maxLabel?: string;
-  optional?: boolean;
+export interface Question extends SharedQuestion {
   /** The demo a per-demo debrief question is about. */
   demo?: string;
 }
@@ -49,8 +39,7 @@ export const STAGES = [
   "Read-back and close",
 ] as const;
 
-/** The value that records a skipped question. */
-export const SKIPPED = "(skipped)";
+export { displayAnswer, SKIPPED };
 
 /** Joins and splits multi-select values on the model's wire format. */
 export const MULTI_DELIMITER = "|";
@@ -86,8 +75,7 @@ const choice = (id: string, stage: number, content: string, labels: string[]): Q
   options: labels.map((label) => ({ value: label, label })),
 });
 
-const demoOptions = (): QuestionOption[] =>
-  FEEDBACK_DEMOS.map((demo) => ({ value: demo.id, label: demo.title }));
+const demoOptions = () => FEEDBACK_DEMOS.map((demo) => ({ value: demo.id, label: demo.title }));
 
 /** How many demos the guided interview debriefs one by one. */
 export const MAX_DEBRIEFS = 3;
@@ -268,17 +256,6 @@ export function questionnaireSections(
     stage,
     questions: plan.filter((q) => q.stage === index),
   })).filter((section) => section.questions.length > 0);
-}
-
-/** A display string for an answer: option labels for choices, "3 of 7" for ratings. */
-export function displayAnswer(question: Question | undefined, value: Answer | undefined): string {
-  if (value === undefined) return "";
-  if (value === SKIPPED) return "Skipped";
-  if (question?.type === "scale" && typeof value === "number") {
-    return `${value} of ${question.max ?? 7}`;
-  }
-  const label = (raw: string) => question?.options?.find((o) => o.value === raw)?.label ?? raw;
-  return Array.isArray(value) ? value.map(label).join(", ") : label(String(value));
 }
 
 /** A short local read-back (no interviewer): up to five of the participant's own answers. */

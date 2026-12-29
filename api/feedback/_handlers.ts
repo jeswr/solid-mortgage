@@ -5,6 +5,6 @@
  * deployed as functions. Imports the feedback package's source, which Vercel's Node.js builder
  * compiles and traces, so the functions do not depend on the static build's output.
  */
-import { createFeedbackHandlers } from "../../packages/feedback/src/server/handlers.js";
+import { feedbackHandlers } from "../../packages/feedback/src/server/index.js";
 
-export const handlers = createFeedbackHandlers({ env: process.env });
+export const handlers = feedbackHandlers({ env: process.env });

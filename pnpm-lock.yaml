@@ -2385,6 +2385,9 @@ importers:
       '@anthropic-ai/sdk':
         specifier: 1.4.0
         version: 1.4.0(zod@4.6.7)
+      '@jeswr/feedback-loop':
+        specifier: file:../../vendor/jeswr-feedback-loop-0.1.0.tgz
+        version: file:vendor/jeswr-feedback-loop-0.1.0.tgz(@anthropic-ai/sdk@1.4.0(zod@4.6.7))(react@19.2.7)(vite@8.3.8(@types/node@25.9.5)(jiti@2.7.0))
       zod:
         specifier: ^4.4.3
         version: 4.6.7
@@ -3737,6 +3740,26 @@ packages:
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
+
+  '@jeswr/feedback-loop@file:vendor/jeswr-feedback-loop-0.1.0.tgz':
+    resolution: {integrity: sha512-KBKPWMeImssGhvQ665ZvhUBJiVAeTeGjiVNKwzI4va7gOc/0iHfaPnw+UAXqUriwWkrA+ckSIWVrjB315CimXg==, tarball: file:vendor/jeswr-feedback-loop-0.1.0.tgz}
+    version: 0.1.0
+    engines: {node: '>=22'}
+    hasBin: true
+    peerDependencies:
+      '@anthropic-ai/sdk': '>=1.4.0'
+      react: '>=18'
+      tsx: ^4.23.15
+      vite: ^8.4.6
+    peerDependenciesMeta:
+      '@anthropic-ai/sdk':
+        optional: true
+      react:
+        optional: true
+      tsx:
+        optional: true
+      vite:
+        optional: true
 
   '@jeswr/fetch-rdf@0.1.0':
     resolution: {integrity: sha512-bdugw+QynGEUTUYERuVDY0sMfEiCehx54ahvXVUY/KThq1r6w+uHH0kbhg8s36gvdW3xNDaqAbbnGbRDR9qgkw==}
@@ -8421,6 +8444,14 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
+
+  '@jeswr/feedback-loop@file:vendor/jeswr-feedback-loop-0.1.0.tgz(@anthropic-ai/sdk@1.4.0(zod@4.6.7))(react@19.2.7)(vite@8.3.8(@types/node@25.9.5)(jiti@2.7.0))':
+    dependencies:
+      zod: 4.6.7
+    optionalDependencies:
+      '@anthropic-ai/sdk': 1.4.0(zod@4.6.7)
+      react: 19.2.7
+      vite: 8.3.8(@types/node@25.9.5)(jiti@2.7.0)
 
   '@jeswr/fetch-rdf@0.1.0':
     dependencies:

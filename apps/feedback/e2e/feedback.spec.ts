@@ -138,9 +138,9 @@ test("sending on, interviewer off: the questionnaire sends and shows the referen
   const record = sent?.record as {
     answers: Record<string, unknown>;
     contact: { email: string };
-    mode: string;
+    metadata: { mode: string };
   };
-  expect(record.mode).toBe("questionnaire");
+  expect(record.metadata.mode).toBe("questionnaire");
   expect(record.answers.general).toBe("The Lens made it click.");
   expect(record.answers.summary).toBe("• The Lens made it click.");
   expect(record.contact.email).toBe("member@example.org");
@@ -204,9 +204,8 @@ test("configured: the interviewer leads, the read-back is confirmed and the feed
   await page.getByRole("button", { name: "Send feedback" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Your reference is #12" })).toBeVisible();
   expect(record).toMatchObject({
-    mode: "interview",
     pathway: "guided",
-    metadata: { from: "insurer" },
+    metadata: { mode: "interview", from: "insurer" },
     answers: { likelihood: 4, confirmed: "yes", summary: "• Data governance\n• Likely to explore" },
   });
   expect(record?.transcript).toHaveLength(7);
@@ -221,7 +220,7 @@ test("configured: when the interviewer fails, the answers carry over to the ques
   );
   const ids: unknown[] = [];
   await page.route("**/api/feedback/submit", (route) => {
-    ids.push(route.request().postDataJSON().record.id);
+    ids.push(route.request().postDataJSON().submissionId);
     return route.fulfill({
       status: 413,
       contentType: "text/html",

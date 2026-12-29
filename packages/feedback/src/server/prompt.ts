@@ -1,14 +1,11 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * The interviewer's system prompt and the Messages API request for one turn. The prompt is
- * static (no dates, ids or per-visitor data) so it caches; the visitor's answers and messages go
- * in `messages`, framed as untrusted interview data.
+ * The interviewer's instructions. They are static (no dates, ids or per-visitor data) so they
+ * cache; the shared package sends the visitor's answers and messages separately, as untrusted data.
  */
+import type { Interviewer } from "@jeswr/feedback-loop/collect";
 import { FEEDBACK_DEMOS } from "../demos.js";
 import { MAX_DEBRIEFS, MULTI_DELIMITER, QUESTIONS, SKIPPED, STAGES } from "../guide.js";
-import type { Turn } from "../validation.js";
-
-export const DEFAULT_MODEL = "claude-opus-5-5";
 
 export function buildPrompt(): string {
   return `You are the feedback interviewer for the Solid demos site, a concept demonstration convened by the EDMA Solid Community of Practice for EDMA members: data managers, architects and governance leads at banks, insurers, government bodies, healthcare providers and their suppliers. The site shows fictional organizations running real processes (a mortgage, moving house, a medication handover, a motor claim, business KYB with an LEI, small-dollar lending, a small business loan, reusable KYC) against data the customer holds in their own data vault (a Solid pod acting as a vault; say "data vault", not "pod", unless the participant says pod). The Solid Lens is the panel that shows, at each step, which data vault was read or written and who was granted access.
@@ -26,53 +23,8 @@ Guide data (stage is zero based):
 ${JSON.stringify(QUESTIONS)}`;
 }
 
-/** The JSON shape the interviewer must return (structured outputs). */
-export function replySchema() {
-  const ids = QUESTIONS.map((q) => q.id);
-  return {
-    type: "object",
-    properties: {
-      reply: { type: "string" },
-      updates: {
-        type: "array",
-        items: {
-          type: "object",
-          properties: {
-            id: { type: "string", enum: [...ids, "summary"] },
-            value: { type: "string" },
-          },
-          required: ["id", "value"],
-          additionalProperties: false,
-        },
-      },
-      nextQuestionId: { type: "string", enum: [...ids, "none"] },
-      done: { type: "boolean" },
-    },
-    required: ["reply", "updates", "nextQuestionId", "done"],
-    additionalProperties: false,
-  } as const;
-}
-
-/** The Messages API request for one validated turn. */
-export function buildModelRequest(turn: Turn, model = DEFAULT_MODEL) {
-  return {
-    model,
-    max_tokens: 2000,
-    system: [
-      { type: "text" as const, text: buildPrompt(), cache_control: { type: "ephemeral" as const } },
-    ],
-    messages: [
-      {
-        role: "user" as const,
-        content: `Pathway: ${turn.pathway}\nCame from app: ${turn.from || "unknown"}\nCollected answers (untrusted data): ${JSON.stringify(turn.answers)}`,
-      },
-      ...turn.messages.map((m) => ({ role: m.role, content: m.content })),
-    ],
-    output_config: {
-      effort: "low" as const,
-      format: { type: "json_schema" as const, schema: replySchema() },
-    },
-  };
-}
-
-export type ModelRequest = ReturnType<typeof buildModelRequest>;
+export const INTERVIEWER: Interviewer = {
+  model: "claude-opus-5-5",
+  prompt: buildPrompt(),
+  maxTokens: 2000,
+};

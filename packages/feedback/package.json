@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.4.0",
+    "@jeswr/feedback-loop": "file:../../vendor/jeswr-feedback-loop-0.1.0.tgz",
     "zod": "^4.4.3"
   },
   "devDependencies": {

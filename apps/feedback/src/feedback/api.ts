@@ -50,7 +50,10 @@ export interface TurnResult {
   done: boolean;
 }
 
-export async function sendTurn(body: {
+export async function sendTurn({
+  from,
+  ...body
+}: {
   pathway: "guided" | "quick";
   messages: { role: "user" | "assistant"; content: string }[];
   answers: Answers;
@@ -61,7 +64,7 @@ export async function sendTurn(body: {
     credentials: "omit",
     signal: AbortSignal.timeout(75_000),
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, metadata: { from } }),
   });
   const result = await readJson(response);
   if (typeof result.reply !== "string" || typeof result.done !== "boolean") {
@@ -82,9 +85,9 @@ export async function sendTurn(body: {
   };
 }
 
-/** Upload one recording for the submission `submission` (called only when Send is pressed). */
-export async function uploadRecording(blob: Blob, submission: string): Promise<AudioReceipt> {
-  const response = await fetch(`${API}/audio?submission=${encodeURIComponent(submission)}`, {
+/** Upload one recording for this submission (called only when Send is pressed). */
+export async function uploadRecording(blob: Blob, submissionId: string): Promise<AudioReceipt> {
+  const response = await fetch(`${API}/audio?submissionId=${encodeURIComponent(submissionId)}`, {
     method: "POST",
     credentials: "omit",
     signal: AbortSignal.timeout(45_000),
@@ -97,6 +100,7 @@ export async function uploadRecording(blob: Blob, submission: string): Promise<A
 }
 
 export async function submitFeedback(
+  submissionId: string,
   record: Submission,
   receipts: AudioReceipt[],
 ): Promise<number> {
@@ -105,7 +109,7 @@ export async function submitFeedback(
     credentials: "omit",
     signal: AbortSignal.timeout(75_000),
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ record, receipts }),
+    body: JSON.stringify({ submissionId, record, receipts }),
   });
   const result = await readJson(response);
   const reference = result.reference;
