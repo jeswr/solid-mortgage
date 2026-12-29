@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "description": "Solid mortgage demo: one static site, pods in the visitor's browser, thirteen fictional organisation apps",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "author": "Jesse Wright <63333554+jeswr@users.noreply.github.com>",
   "repository": {
     "type": "git",
