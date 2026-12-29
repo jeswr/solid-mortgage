@@ -182,13 +182,12 @@ export function FeedbackPage({ search = window.location.search }: { search?: str
       current.summary = localSummary(current);
     }
     return {
-      id: submissionId,
       pathway: mode === "interview" ? pathway : "guided",
-      mode: messages.length > 0 ? "interview" : "questionnaire",
       answers: current,
       transcript: [...messages, ...extra],
       contact: { name: name.trim(), email: email.trim() },
       metadata: {
+        mode: messages.length > 0 ? "interview" : "questionnaire",
         version: FEEDBACK_VERSION,
         from: arrival.from,
         userAgent: navigator.userAgent.slice(0, 1000),
@@ -210,7 +209,7 @@ export function FeedbackPage({ search = window.location.search }: { search?: str
           receipt !== undefined && expires - 600_000 > Date.now() ? receipt : await upload(clip, i),
         );
       }
-      setReference(await submitFeedback(record(), saved));
+      setReference(await submitFeedback(submissionId, record(), saved));
     } catch {
       setError(
         "We couldn't send your feedback. Your answers are still here: try again, or use Download my answers to keep a copy.",

@@ -3,8 +3,7 @@
  * The "Download my feedback" archive: `submission.json` (the record exactly as it would be sent),
  * `feedback.md` (the readable version) and any voice recordings. Browser-safe.
  */
-import { renderMarkdown } from "./markdown.js";
-import type { Submission } from "./validation.js";
+import { renderMarkdown, type Submission } from "./interview.js";
 import { zipStore } from "./zip.js";
 
 export const ARCHIVE_NAME = "solid-mortgage-feedback.zip";
@@ -42,6 +41,7 @@ export function feedbackArchive(
 
 /** The shape of a signed recording receipt (the server verifies the signature itself). */
 export interface AudioReceipt {
+  submissionId: string;
   sha: string;
   size: number;
   ext: AudioExt;
@@ -49,14 +49,15 @@ export interface AudioReceipt {
   sig: string;
 }
 
-export const RECEIPT_SHA = /^[a-f0-9]{40,64}$/;
-export const RECEIPT_SIG = /^\d{13}\.[a-f0-9]{64}$/;
+const RECEIPT_SHA = /^[a-f0-9]{40,64}$/;
+const RECEIPT_SIG = /^\d{13}\.[a-f0-9]{64}$/;
 
 /** Whether a value looks like a receipt for a clip of `size` bytes (a client-side sanity check). */
 export function isReceiptFor(value: unknown, size: number): value is AudioReceipt {
   if (typeof value !== "object" || value === null) return false;
   const r = value as Record<string, unknown>;
   return (
+    typeof r.submissionId === "string" &&
     typeof r.sha === "string" &&
     RECEIPT_SHA.test(r.sha) &&
     r.size === size &&

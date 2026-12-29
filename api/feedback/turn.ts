@@ -1,5 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
-/** `POST /api/feedback/turn` (Vercel Node.js runtime). See packages/feedback/src/server/handlers.ts. */
+/** `POST /api/feedback/turn` (Vercel Node.js runtime). See packages/feedback/src/server/index.ts. */
 import { handlers } from "./_handlers.js";
 
 export function POST(request: Request): Promise<Response> {

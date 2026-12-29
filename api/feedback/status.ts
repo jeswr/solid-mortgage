@@ -1,5 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
-/** `GET /api/feedback/status` (Vercel Node.js runtime). See packages/feedback/src/server/handlers.ts. */
+/** `GET /api/feedback/status` (Vercel Node.js runtime). See packages/feedback/src/server/index.ts. */
 import { handlers } from "./_handlers.js";
 
 export function GET(request: Request): Promise<Response> {

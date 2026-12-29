@@ -4,14 +4,13 @@ import { describe, expect, it } from "vitest";
 import {
   audioExt,
   crc32,
-  escapeMarkdown,
   feedbackArchive,
   isReceiptFor,
-  plainTitle,
+  QUESTIONS,
   renderMarkdown,
   zipStore,
 } from "../src/index.js";
-import { SUBMISSION } from "./fixtures.js";
+import { ID, SUBMISSION } from "./fixtures.js";
 
 /** Read a stored ZIP's entries back (the format zipStore writes), checking each CRC-32. */
 function readZip(bytes: Uint8Array): Record<string, Uint8Array> {
@@ -66,48 +65,30 @@ describe("zip", () => {
   });
 });
 
-describe("markdown", () => {
-  it("neutralises mentions, HTML, links and structure", () => {
-    const escaped = escapeMarkdown("@team <img src=x> [link](https://x.test) # head");
-    expect(escaped).not.toContain("<img");
-    expect(escaped).toContain("@‍team");
-    expect(escaped).toContain("\\[link\\]\\(https://x\\.test\\)");
-    expect(plainTitle("guided: hi @all\n\u0007there")).toBe("guided: hi @‍all there");
-  });
-
-  it("leaves no line that can become a heading, list or setext underline", () => {
-    const escaped = escapeMarkdown("Title\n===\nOther\n---\n# Heading\n- item\n+ item\n1. item");
-    for (const line of escaped.split("\n")) expect(line).not.toMatch(/^\s*([=#+-]|\d+\.)/);
-    expect(escaped).toContain("\\=\\=\\=");
-    expect(plainTitle("quick: one\r\n# two\u2028three")).toBe("quick: one # two three");
-  });
-
-  it("renders ratings, answers and a bounded transcript", () => {
-    const record = {
-      ...SUBMISSION,
-      mode: "interview" as const,
-      transcript: Array.from({ length: 40 }, (_, i) => ({
-        role: i % 2 ? ("user" as const) : ("assistant" as const),
-        content: "y".repeat(3000),
-      })),
-    };
-    const full = renderMarkdown(record);
-    expect(full).toContain(
+describe("the readable record", () => {
+  it("writes ratings, labels and the demos' own sections", () => {
+    const text = renderMarkdown(SUBMISSION);
+    expect(text).toContain(
       "| Overall, how easy or difficult was Buying a home to follow? | 6 of 7 |",
     );
-    const bounded = renderMarkdown(record, [], {
-      maxLength: 20_000,
-      recordUrl: "https://x.test/r",
-    });
-    expect(bounded.length).toBeLessThanOrEqual(20_000);
-    expect(bounded).toContain("[Truncated;");
-    expect(bounded.endsWith("Full record: [submission.json](https://x.test/r)")).toBe(true);
+    expect(text).toContain("Demos seen: Buying a home");
+    expect(text).toContain("## For their organization");
+    expect(text).toContain("Answered through: questionnaire");
+  });
+
+  it("has a place for every question", () => {
+    const answers = Object.fromEntries(
+      QUESTIONS.filter((q) => q.type === "text").map((q) => [q.id, `Answer to ${q.id}`]),
+    );
+    const text = renderMarkdown({ ...SUBMISSION, answers }).replaceAll("\\", "");
+    for (const id of Object.keys(answers)) expect(text).toContain(`Answer to ${id}`);
   });
 });
 
 describe("receipt shape check", () => {
   it("accepts a well-formed receipt for the right size only", () => {
     const receipt = {
+      submissionId: ID,
       sha: "a".repeat(40),
       size: 3,
       ext: "webm",

@@ -6,8 +6,16 @@ Vercel functions in `api/feedback/`.
 
 - `@mortgage/feedback` (browser-safe): the question guide, answer and submission validation, the
   Markdown record and the download archive.
-- `@mortgage/feedback/server` (Node only): the interviewer prompt, the request guards, signed
-  recording receipts, the GitHub store and the `/api/feedback/*` handlers.
+- `@mortgage/feedback/server` (Node only): the interviewer prompt and the `/api/feedback/*` handlers.
+
+[`@jeswr/feedback-loop`](https://github.com/jeswr/feedback-loop) supplies the request guards,
+answer checks, signed recording receipts and GitHub store. `src/interview.ts` configures the
+demo questions, metadata, report sections, labels and allowed origins.
+
+Until the package is on npm, refresh it from a built checkout with
+`node tools/vendor-sdk.mjs --feedback-loop ../feedback-loop` at the workspace root. If the
+version changed, update the tarball name in this package's `package.json`. Run `pnpm install`
+to refresh the lockfile, then `pnpm run gate`.
 
 ## Switching it on (Vercel project environment variables)
 
@@ -44,11 +52,14 @@ no shared store or other service to enforce one.
 
 ## What a submission stores
 
-Each Send stores one commit adding `feedback/<submission id>/` (`submission.json`,
-`summary.md`, any recordings) to the repository's default branch, and opens one issue whose
-number is the visitor's reference. The page makes the submission id once and reuses it on every
-retry, and the store looks for that id's issue and record before writing, so a retried Send
-stores one record and opens one issue.
+The page sends `{ submissionId, record, receipts }` to `POST /api/feedback/submit`.
+`record.metadata.mode` identifies the interview or questionnaire. The page reuses the same
+`submissionId` on retries.
+
+The store writes `submission.json`, `summary.md` and any recordings under
+`feedback/<date>/<submission id>/` on the repository's default branch. It opens an issue
+whose number is the visitor's reference. An index under `feedback/submissions/` lets retries
+find the saved record and recover the issue number.
 
 Recordings stay in the page until the visitor presses Send. Only then are they uploaded, each with
 a receipt bound to that submission id.
