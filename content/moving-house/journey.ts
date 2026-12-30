@@ -14,7 +14,13 @@ import { type GrantRecord, membersOf, readAcl } from "../mortgage/grants.js";
 import { at, podUrl, putResource, readDataset, type World } from "../mortgage/world.js";
 import { isWatching, stillWaiting, watchAs } from "../steps.js";
 import { AddressRecord, buildAddressRecord, DataProduct } from "./address.js";
-import { type AddressValue, fullAddress, NEW_ADDRESS, NEW_ADDRESS_AS_SAVED } from "./facts.js";
+import {
+  type AddressValue,
+  fullAddress,
+  NEW_ADDRESS,
+  NEW_ADDRESS_AS_SAVED,
+  sameAddress,
+} from "./facts.js";
 import {
   ADDRESS_PRODUCT_PATH,
   addressUrl,
@@ -33,10 +39,12 @@ import {
 import {
   firstLook,
   fromVault,
+  licenceIsCurrent,
   READ_ON_GRANT,
   readCopy,
   readEvidence,
   receiptMatches,
+  takeChange,
   takeGrantNotice,
   updateLicence,
 } from "./holders.js";
@@ -53,10 +61,27 @@ async function readProduct(world: World): Promise<DataProduct> {
 }
 
 /** Step 1. Alex opens the address and the list of organizations that can read it. */
-export async function openAddress(world: World): Promise<AddressView> {
-  const { product } = await addressSharing(world);
-  return { product, record: await currentAddress(world) };
-}
+export const openAddress = locked(async (world: World): Promise<AddressView> => {
+  const { product, records } = await addressSharing(world);
+  const record = await currentAddress(world);
+  if (!record.correctOnMovingDay && sameAddress(record.address, NEW_ADDRESS)) {
+    // Closing the page can stop a recipient between its GET and the write to its file.
+    // Only replay the change for recipients of this version, including a refused reader.
+    const recipients = HOLDERS.filter((holder) =>
+      records.some(
+        (grant) => grant.code === codeOf(holder) && grant.agreement.issued < record.modified,
+      ),
+    );
+    const changed = { ...world, day: world.calendar.dayOf(record.modified) };
+    for (const holder of await stillWaiting(
+      recipients,
+      (each) => tookCorrection(changed, each),
+      3000,
+    ))
+      await takeChange(changed, holder);
+  }
+  return { product, record };
+});
 
 /**
  * The card is written last. A recorded yes missing from it is an interrupted approval.
@@ -307,8 +332,18 @@ export const bankHasNoAccess = locked(async (world: World): Promise<boolean> => 
 });
 
 /** Step 9. A week later Alex corrects the unit: 14 Larch Lane has none. */
-export async function correctUnit(world: World): Promise<string> {
+export const correctUnit = locked(async (world: World): Promise<string> => {
   const current = await currentAddress(world);
-  if (current.correctOnMovingDay) return addressUrl(world);
+  if (sameAddress(current.address, NEW_ADDRESS)) return addressUrl(world);
   return writeAddress(world, NEW_ADDRESS, current.validFrom, "11:00");
+});
+
+/** Has the organisation saved the new address, or marked its earlier copy out of date? */
+export async function tookCorrection(world: World, holder: Holder): Promise<boolean> {
+  const copy = await readCopy(world, holder);
+  if (copy === undefined || copy.invalidatedAt !== undefined) return true;
+  return (
+    sameAddress(copy.address, NEW_ADDRESS) &&
+    (holder !== "state" || (await licenceIsCurrent(world, "11:05")))
+  );
 }

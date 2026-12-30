@@ -8,20 +8,21 @@
  */
 
 import type { World } from "../mortgage/world.js";
-import { type DemoSteps, stillWaiting } from "../steps.js";
+import type { DemoSteps } from "../steps.js";
 import { DAY, DEMO, NEW_ADDRESS, sameAddress, samePremises } from "./facts.js";
 import { codeOf, HOLDER_CODES, HOLDERS, type Holder, holderGrants } from "./grants.js";
-import { licenceIsCurrent, readCopy, takeChange } from "./holders.js";
 import {
   approveWhoShouldKnow,
   correctUnit,
   currentAddress,
   finishNotices,
   holderLooks,
+  openAddress,
   productIsCurrent,
   revokeBank,
   saveNewAddress,
   stateUpdatesLicence,
+  tookCorrection,
   tookUp,
 } from "./journey.js";
 import { prepareMovingHouse } from "./prepare.js";
@@ -32,20 +33,9 @@ async function approve(world: World): Promise<void> {
   await finishNotices(world, HOLDERS, told);
 }
 
-/** Has `holder` taken in Alex's correction, or found that it no longer may? */
-async function tookCorrection(world: World, holder: Holder): Promise<boolean> {
-  const copy = await readCopy(world, holder);
-  if (copy === undefined || copy.invalidatedAt !== undefined) return true;
-  return (
-    sameAddress(copy.address, NEW_ADDRESS) &&
-    (holder !== "state" || (await licenceIsCurrent(world, "11:05")))
-  );
-}
-
 async function correct(world: World): Promise<void> {
   await correctUnit(world);
-  for (const holder of await stillWaiting(HOLDERS, (each) => tookCorrection(world, each)))
-    await takeChange(world, holder);
+  await openAddress(world);
 }
 
 /** Are all of `HOLDERS` through `check`? */

@@ -9,7 +9,7 @@ import {
   holderGrants,
   RECEIPT_PATH,
 } from "../../moving-house/grants.js";
-import { fromVault, readCopy } from "../../moving-house/holders.js";
+import { fromVault, readCopy, takeChange } from "../../moving-house/holders.js";
 import {
   approveWhoShouldKnow,
   correctUnit,
@@ -126,4 +126,52 @@ test("a first approval notice cannot stand in for a later one after a refused ch
   const copy = await readCopy(later, "bank");
   expect(copy?.address).toEqual(NEW_ADDRESS);
   expect(copy?.invalidatedAt).toBeUndefined();
+}, 60_000);
+
+test("reopening a correction finishes only the interrupted recipients and preserves a refusal", async () => {
+  const world = await moved();
+  await approveWhoShouldKnow(world, ["bank", "payroll", "servicer"]);
+  await h.runner.idle();
+  await withdrawAddressGrant(world, "bank");
+  h.day = DAY.correction;
+  const later = h.world();
+  h.runner.stop();
+  await correctUnit(later);
+  await takeChange(later, "payroll");
+  const before = h.log.length;
+  await openAddress(later);
+  await openAddress(later);
+  expect.soft((await readCopy(later, "bank"))?.invalidatedAt).toBeDefined();
+  expect.soft((await readCopy(later, "servicer"))?.address).toEqual(NEW_ADDRESS);
+  const reads = h.log
+    .slice(before)
+    .flatMap((entry) =>
+      entry.source === "pod" &&
+      entry.pod === "alex" &&
+      entry.path === "/profile/address" &&
+      entry.actor.org !== "alex"
+        ? [[entry.actor.org, entry.status]]
+        : [],
+    );
+  expect(reads).toEqual([
+    ["bank", 403],
+    ["servicer", 200],
+  ]);
+}, 60_000);
+
+test("a second tab saving the same correction does not notify everyone twice", async () => {
+  await moved();
+  h.day = DAY.correction;
+  const later = h.world();
+  await correctUnit(later);
+  const before = h.log.length;
+  await correctUnit(later);
+  expect(
+    h.log
+      .slice(before)
+      .filter(
+        (entry) =>
+          entry.source === "pod" && entry.path === "/profile/address" && entry.kind === "write",
+      ),
+  ).toHaveLength(0);
 }, 60_000);
