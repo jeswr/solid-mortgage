@@ -441,8 +441,8 @@ export function MovingWho() {
         <div className="notice success" role="status">
           <strong>{readers} may read your address</strong>
           <p>
-            Each was told. Those that say “Has read it” already updated their records; the others
-            read it when you open their page.
+            “Has read it” means the vault logged a read. Open an organization’s page under Readers
+            to see its record.
           </p>
         </div>
       ) : null}
@@ -526,9 +526,13 @@ function useLog(): LensEntry[] {
 
 function Totals({ totals }: { totals: MovingHouseTotals }) {
   const items: [string, number, string][] = [
-    ["records", totals.records, totals.records === 1 ? "record" : "records"],
-    ["organisations", totals.organisations, "organizations"],
-    ["reads", totals.reads, "reads of your address"],
+    ["records", totals.records, totals.records === 1 ? "address record" : "address records"],
+    [
+      "organisations",
+      totals.organisations,
+      totals.organisations === 1 ? "organization" : "organizations",
+    ],
+    ["reads", totals.reads, totals.reads === 1 ? "read of your address" : "reads of your address"],
     ["denied", totals.denied, totals.denied === 1 ? "refused read" : "refused reads"],
   ];
   return (
@@ -546,9 +550,9 @@ function Totals({ totals }: { totals: MovingHouseTotals }) {
       </ul>
       {totals.deedReads === 0 ? null : (
         <p className="muted small mh-note" data-testid="mh-all-reads">
-          {totals.reads + totals.deedReads} reads of your vault in all: {totals.reads} of your
-          address, and {totals.deedReads} of your deed receipt, which the state checked the address
-          against.
+          For this move, {totals.reads + totals.deedReads}{" "}
+          {totals.reads + totals.deedReads === 1 ? "read" : "reads"} of your vault in all:{" "}
+          {totals.reads} of your address, and {totals.deedReads} of your deed receipt.
         </p>
       )}
     </>
@@ -578,7 +582,7 @@ export function MovingReaders() {
                 </span>
               </HolderLine>
               {state === "revoked" ? <p className="small">You withdrew its access.</p> : null}
-              {reads > 0 ? <FileLink holder={holder} /> : null}
+              {reads > 0 || state === "active" ? <FileLink holder={holder} /> : null}
             </li>
           );
         })}

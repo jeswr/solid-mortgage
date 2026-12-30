@@ -1,23 +1,22 @@
 // AUTHORED-BY Claude Opus 5.5
 /**
- * Step 10's totals, computed from the journey's log (the Lens entries the pod runtime emitted),
- * never typed in: how many of Alex's records every organisation read, how many organisations read
- * Alex's pod, how many times they read the address, and how many reads the pod refused.
+ * Step 10 counts reads of the shared address. The state's supporting receipt is separate,
+ * including when the state is the only reader.
  */
 
 import type { LensEntry, PodEvent } from "@mortgage/demo-kit/contracts";
 import { ADDRESS_PATH, HOLDERS, type Holder, isHolder, RECEIPT_PATH } from "./grants.js";
 
 export interface MovingHouseTotals {
-  /** Alex's resources that every reading organisation read: the one shared record. */
+  /** The one shared record, once read. */
   readonly records: number;
-  /** Organisations that read Alex's pod. */
+  /** Organisations that read the address. */
   readonly organisations: number;
   /** Successful reads of the address by organisations. */
   readonly reads: number;
   /** Successful reads of the deed receipt by organisations (the state checks the address by it). */
   readonly deedReads: number;
-  /** Reads of Alex's pod the pod refused. */
+  /** Refused reads of the address or its evidence. */
   readonly denied: number;
   /** Who read the address, and how often. */
   readonly readers: Readonly<Record<string, number>>;
@@ -43,33 +42,24 @@ function isOrgRead(entry: LensEntry): entry is Pod {
 const pathOf = (event: PodEvent) => event.path.split("?")[0] ?? event.path;
 
 export function movingHouseTotals(entries: Iterable<LensEntry>): MovingHouseTotals {
-  const readersOf = new Map<string, Set<string>>();
-  const orgs = new Set<string>();
   const readers: Record<string, number> = {};
   let reads = 0;
   let deedReads = 0;
   let denied = 0;
   for (const entry of entries) {
-    if (entry.source !== "pod" || entry.pod !== "alex") continue;
+    if (entry.source !== "pod" || entry.pod !== "alex" || entry.method !== "GET") continue;
+    const path = pathOf(entry);
+    if (path !== ADDRESS && path !== DEED) continue;
     if (entry.kind === "denied" && isHolder(entry.actor.org)) denied += 1;
     if (!isOrgRead(entry)) continue;
-    const path = pathOf(entry);
-    orgs.add(entry.actor.org);
-    let set = readersOf.get(path);
-    if (set === undefined) {
-      set = new Set();
-      readersOf.set(path, set);
-    }
-    set.add(entry.actor.org);
     if (path === DEED) deedReads += 1;
-    if (path === ADDRESS) {
+    else {
       reads += 1;
       readers[entry.actor.org] = (readers[entry.actor.org] ?? 0) + 1;
     }
   }
-  const records =
-    orgs.size === 0 ? 0 : [...readersOf.values()].filter((set) => set.size === orgs.size).length;
-  return { deedReads, denied, organisations: orgs.size, readers, reads, records };
+  const organisations = Object.keys(readers).length;
+  return { deedReads, denied, organisations, readers, reads, records: reads > 0 ? 1 : 0 };
 }
 
 /** What became of the latest change to the address, for one organisation. */
@@ -89,7 +79,7 @@ export function changeReach(
     const org = entry.actor.org;
     if (entry.kind === "write" && entry.status >= 200 && entry.status < 300) {
       for (const holder of HOLDERS) if (reach[holder] !== undefined) reach[holder] = "waiting";
-    } else if (isHolder(org)) {
+    } else if (entry.method === "GET" && isHolder(org)) {
       if (entry.kind === "denied") reach[org] = "refused";
       else if (isOrgRead(entry)) reach[org] = "read";
     }

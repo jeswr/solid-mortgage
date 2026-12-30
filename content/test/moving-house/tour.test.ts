@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
 import { validateTour } from "../../../packages/tour/src/schema.js";
 import { DAY } from "../../moving-house/facts.js";
 import { ADDRESS_PATH, HOLDER_CODES, HOLDER_GRANTS } from "../../moving-house/grants.js";
-import { movingHouseTotals } from "../../moving-house/ledger.js";
+import { changeReach, movingHouseTotals } from "../../moving-house/ledger.js";
 import {
   isMovingHousePage,
   MOVING_HOUSE_REVOKE_CAVEAT,
@@ -188,5 +188,31 @@ describe("the ledger totals", () => {
 
   test("are zero for an empty log", () => {
     expect(movingHouseTotals([])).toMatchObject({ organisations: 0, reads: 0, records: 0 });
+  });
+
+  test("the state's supporting receipt is separate even if only the state was chosen", () => {
+    expect(
+      movingHouseTotals([
+        event("state", "/profile/address"),
+        event("state", "/mortgage/closing/recording-receipt"),
+      ]),
+    ).toMatchObject({ deedReads: 1, organisations: 1, reads: 1, records: 1 });
+  });
+
+  test("other services and refused writes cannot change who read the address", () => {
+    const entries: LensEntry[] = [
+      event("bank", "/profile/address"),
+      event("insurer", "/claims/damage"),
+      event("insurer", "/claims/photos", "denied", 403),
+      { ...event("bank", "/profile/address", "denied", 403), method: "PUT" } as LensEntry,
+    ];
+    expect.soft(movingHouseTotals(entries)).toMatchObject({
+      denied: 0,
+      organisations: 1,
+      readers: { bank: 1 },
+      reads: 1,
+      records: 1,
+    });
+    expect(changeReach(entries)).toEqual({ bank: "read" });
   });
 });
