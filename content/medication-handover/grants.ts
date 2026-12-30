@@ -33,7 +33,7 @@ import {
 } from "@mortgage/data-model";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
-import type { AclRule } from "../mortgage/acl.js";
+import { ACL, type AclRule } from "../mortgage/acl.js";
 import { locked } from "../mortgage/grant-lock.js";
 import {
   aclSync,
@@ -43,10 +43,12 @@ import {
   managedAgents,
   membersOf,
   notYetInForce,
+  readAcl,
   writeAclDocument,
 } from "../mortgage/grants.js";
 import {
   at,
+  PodRequestError,
   podUrl,
   postResource,
   putResource,
@@ -459,22 +461,80 @@ async function endPassedGrants(
         ({ end }) => end !== undefined && "until" in end && end.until.getTime() <= now,
       ),
   );
-  if (passed.length === 0) return { acls: [], expired: [], records: before };
   const expired = passed.map((record) => record.code as MedCode);
+  const { acls, records } = await endTogether(world, before, passed, time);
+  return { acls, expired, records };
+}
+
+/** Close a group together. Recomputing after closing just one could open another incomplete grant. */
+async function endTogether(
+  world: World,
+  before: readonly GrantRecord[],
+  closing: readonly GrantRecord[],
+  time: string,
+) {
+  if (!closing.length) return { acls: [], records: before };
+  // Only the stay has an end date. The other three end by withdrawal.
+  const state = (record: GrantRecord) =>
+    record.code === "M1" ? ("expired" as const) : ("revoked" as const);
+  const policies = new Set(closing.map((record) => record.policy));
   const end = (records: readonly GrantRecord[]) =>
     records.map((record) =>
-      expired.includes(record.code as MedCode) ? { ...record, state: "expired" as const } : record,
+      policies.has(record.policy) ? { ...record, state: state(record) } : record,
     );
   const records = end(before);
   const acls = await syncMedAcls(world, before, records, async () => end(await medGrants(world)));
-  for (const record of passed) {
-    await putResource(
-      world.fetchAs(HOLDER),
-      consentFor(world, record, DPV.ConsentExpired, "expired", time),
-    );
+  for (const record of closing) {
+    const receipt =
+      state(record) === "expired"
+        ? consentFor(world, record, DPV.ConsentExpired, "expired", time)
+        : consentFor(world, record, DPV.ConsentWithdrawn, "withdrawn", time);
+    await putResource(world.fetchAs(HOLDER), receipt);
   }
-  return { acls, expired, records };
+  return { acls, records };
 }
+
+/**
+ * Rosa's view of sharing. Wait for any other tab to finish. A receipt alone cannot tell an
+ * interrupted approval from an interrupted withdrawal. Never restore access in either case.
+ * Check the same rules the wallet writes, including inherited rules on the dispensing folder.
+ */
+export const reviewMedGrants = locked(async function reviewMedGrants(world: World) {
+  const records = await medGrants(world);
+  const targets = targetsOf(records);
+  const incomplete = new Set<string>();
+  for (const target of targets) {
+    const rules = await readAcl(world.fetchAs(HOLDER), `${target}.acl`).catch((error: unknown) => {
+      if (error instanceof PodRequestError && error.status === 404) return undefined;
+      throw error;
+    });
+    // Without a separate document the parent's rules still apply.
+    const expected = rules ? rulesFor(records, targets, target) : directRules(records, target);
+    for (const { agent, modes } of expected) {
+      if (
+        !rules?.some(
+          (rule) =>
+            rule.agent.has(agent) &&
+            rule.accessTo === target &&
+            rule.default === target &&
+            modes.every((mode) => rule.mode.has(`${ACL}${mode}`)),
+        )
+      ) {
+        incomplete.add(agent);
+      }
+    }
+  }
+  const broken = records.filter(
+    (record) => record.state === "active" && incomplete.has(record.agreement.assigneeIri),
+  );
+  if (!broken.length) return records;
+  const today = { ...world, day: Math.max(world.day, DAY.discharge) };
+  await endTogether(today, records, broken, "14:30");
+  for (const record of broken) {
+    if (record.code !== "M1") await tellWithdrawn(today, record, "14:30");
+  }
+  return medGrants(world);
+});
 
 /**
  * Rosa's wallet ends the hospital's access once the stay is over: the afternoon of discharge has

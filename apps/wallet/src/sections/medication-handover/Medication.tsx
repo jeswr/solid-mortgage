@@ -31,8 +31,8 @@ import {
   MED_CODES,
   MED_GRANTS,
   type MedCode,
-  medGrants,
   pendingRequests,
+  reviewMedGrants,
   UNTIL_WITHDRAWN,
   withdrawMedGrant,
 } from "@mortgage/content/medication-handover/grants";
@@ -381,7 +381,7 @@ async function loadRequests(world: World): Promise<RequestsData> {
   // A reload can interrupt the last refusal between remembering it and ending the stay.
   // The expiration check is safe to repeat and requires a signed discharge summary.
   if (ASKED.every(wasDeclined)) await endStay(world);
-  const grants = await medGrants(world);
+  const grants = await reviewMedGrants(world);
   const active = new Set(grants.filter((g) => g.state === "active").map((g) => g.code));
   const requests = await pendingRequests(world);
   const pending = requests
@@ -483,8 +483,11 @@ export function MedRequests() {
   const open = ASKED.filter(
     (code) => !active(code) && (code === "M4" || data?.pending.some((p) => p.code === code)),
   );
-  const waiting = open.filter((code) => !declined.has(code));
-  const refused = open.filter((code) => declined.has(code));
+  const ended = (code: AskedCode) =>
+    data?.grants.some((grant) => grant.code === code && grant.state === "revoked");
+  const refused = open.filter((code) => declined.has(code) || ended(code));
+  const waiting = open.filter((code) => !refused.includes(code));
+  const withdrawn = refused.some(ended);
   const allDeclined = refused.length === ASKED.length;
   const answered = ASKED.every((code) => active(code) || refused.includes(code));
   // The rest of the guided example depends on all three permissions. A refusal is a valid
@@ -492,13 +495,16 @@ export function MedRequests() {
   useEffect(() => {
     if (step !== "grants" || !answered || !refused.length || state.running) return;
     resume.current = endOnDecision({
-      title: allDeclined ? "Rosa declined all three requests" : "Rosa limited who can see her list",
+      title:
+        allDeclined && !withdrawn
+          ? "Rosa declined all three requests"
+          : "Rosa limited who can see her list",
       body: allDeclined
         ? "The pharmacy, the practice and Alex have no access. Rosa can still change her mind."
         : "Only the people Rosa approved can see her list. The full handover needs all three permissions.",
       links: END_LINKS,
     });
-  }, [step, answered, allDeclined, refused.length, state.running]);
+  }, [step, answered, allDeclined, withdrawn, refused.length, state.running]);
   if (holder !== MEDICATION_HOLDER.id) {
     return (
       <Screen title="Requests" page="Health requests" back={BACK}>
@@ -600,12 +606,13 @@ export function MedRequests() {
           aria-live="polite"
           data-testid="med-declined"
         >
-          <h2 id="med-declined">You declined</h2>
+          <h2 id="med-declined">{withdrawn ? "No current access" : "You declined"}</h2>
           <ul className="mh-list">
             {refused.map((code) => (
               <li key={code} className="med-request">
                 <p>
-                  <strong>{granteeName(code)}</strong>: nothing was shared. {WITHOUT[code]}
+                  <strong>{granteeName(code)}</strong>:{" "}
+                  {ended(code) ? "access ended." : "nothing was shared."} {WITHOUT[code]}
                 </p>
                 <button
                   type="button"
@@ -683,7 +690,7 @@ function AfterPharmacy({ dispenses }: { dispenses: readonly MedicationDispense[]
 export function MedSharing() {
   const { holder } = useWallet();
   const grants = usePodData(async (world) =>
-    world.holder === MEDICATION_HOLDER.id ? medGrants(await prepared(world)) : [],
+    world.holder === MEDICATION_HOLDER.id ? reviewMedGrants(await prepared(world)) : [],
   );
   const pharmacyLeft =
     grants.data?.some((record) => record.code === "M2" && record.state === "revoked") === true;
