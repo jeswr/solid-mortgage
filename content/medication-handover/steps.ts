@@ -15,8 +15,8 @@ import { type MedCode, medGrants, tellIfUntold, wasTold } from "./grants.js";
 import {
   approveSharing,
   changePharmacy,
+  dischargeSigned,
   dispense,
-  encounterUrl,
   openConsultation,
   openDischarge,
   openQueue,
@@ -25,7 +25,7 @@ import {
   refreshQueue,
   signDischarge,
   stopDuplicate,
-  summaryUrl,
+  visitFiled,
 } from "./journey.js";
 import { prepareMedicationHandover } from "./prepare.js";
 
@@ -41,8 +41,7 @@ export const STEPS: DemoSteps = {
   steps: {
     discharge: {
       day: DAY.discharge,
-      // The summary is the last thing the ward writes.
-      done: async (world) => (await statusOf(world.fetchAs(HOLDER), summaryUrl(world))) === 200,
+      done: (world) => dischargeSigned(world, HOLDER),
       run: async (world) => {
         await openDischarge(world);
         await signDischarge(world);
@@ -75,7 +74,7 @@ export const STEPS: DemoSteps = {
     },
     consultation: {
       day: DAY.consultation,
-      done: async (world) => (await statusOf(world.fetchAs("clinic"), encounterUrl(world))) === 200,
+      done: visitFiled,
       run: async (world) => {
         await openConsultation(world);
         await stopDuplicate(world);
