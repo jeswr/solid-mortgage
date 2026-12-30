@@ -947,8 +947,8 @@ export function MedLedger() {
   return (
     <Screen title="Access log" page="Access log" back={BACK}>
       <p className="muted small">
-        Counted from the log of every request to your vault: who wrote to your list, who read it,
-        each change with its name and reason, and the read your vault refused.
+        See who read or updated your list, who recorded each change and why, and any reads your
+        vault refused.
       </p>
       <Totals totals={totals} />
       <div ref={mount} className="mh-ledger" data-tour="med-journey-ledger" />

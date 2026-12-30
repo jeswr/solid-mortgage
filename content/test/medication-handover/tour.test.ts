@@ -245,4 +245,19 @@ describe("the ledger totals", () => {
       writers: 0,
     });
   });
+
+  test("retrying a discharge counts the writes but never invents extra changes", () => {
+    const change = (status: number) => [
+      event("hospital", "/medications/lisinopril", "write", status),
+      event("hospital", "/medications/provenance/lisinopril-day-53", "write", status),
+    ];
+    const totals = medicationTotals([...change(201), ...change(204)]);
+    expect(totals.writesBy.hospital).toBe(4);
+    expect(totals).toMatchObject({ attributed: 1, changes: 1 });
+  });
+
+  test("only denied reads count as refused reads", () => {
+    const request = event("pharmacy", "/medications/", "denied", 403);
+    expect(medicationTotals([request, { ...request, method: "PUT" } as LensEntry]).denied).toBe(1);
+  });
 });

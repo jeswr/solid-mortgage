@@ -6,7 +6,7 @@
  * - lists: Rosa's drawers that every writing organisation wrote into (her medicines: one list);
  * - writers: organisations that wrote to that list;
  * - readers: everyone other than Rosa whose read of her pod succeeded, organisations and her carer;
- * - changes: writes to a medicine on her list by an organisation;
+ * - changes: distinct medicines changed by each organisation;
  * - attributed: provenance records those organisations wrote with them (who, when, why);
  * - denied: reads of Rosa's pod the pod refused.
  */
@@ -54,15 +54,15 @@ export function medicationTotals(entries: Iterable<LensEntry>): MedicationTotals
   const drawersByWriter = new Map<string, Set<string>>();
   const writesBy: Record<string, number> = {};
   const readsBy: Record<string, number> = {};
-  let changes = 0;
-  let attributed = 0;
+  const changes = new Set<string>();
+  const attributed = new Set<string>();
   let denied = 0;
   for (const entry of entries) {
     if (!isRosaPod(entry)) continue;
     const org = entry.actor.org;
     const path = pathOf(entry);
     if (entry.kind === "denied") {
-      if (org !== HOLDER) denied += 1;
+      if (org !== HOLDER && entry.method === "GET") denied += 1;
       continue;
     }
     if (!isOk(entry.status) || isAcl(path) || org === HOLDER) continue;
@@ -78,8 +78,10 @@ export function medicationTotals(entries: Iterable<LensEntry>): MedicationTotals
     }
     drawers.add(drawerOf(path));
     if (drawerOf(path) === MEDICATIONS) writesBy[org] = (writesBy[org] ?? 0) + 1;
-    if (STATEMENT.test(path)) changes += 1;
-    if (path.startsWith(PROVENANCE)) attributed += 1;
+    // Each provider makes one change per affected medicine in this handover. A retry
+    // overwrites the same statement and its reason. Keep both writes in the activity log.
+    if (STATEMENT.test(path)) changes.add(`${org}:${path}`);
+    if (path.startsWith(PROVENANCE)) attributed.add(path);
   }
   const writerSets = [...drawersByWriter.values()];
   const shared = new Set<string>();
@@ -87,8 +89,8 @@ export function medicationTotals(entries: Iterable<LensEntry>): MedicationTotals
     if (writerSets.every((set) => set.has(drawer))) shared.add(drawer);
   }
   return {
-    attributed,
-    changes,
+    attributed: attributed.size,
+    changes: changes.size,
     denied,
     lists: shared.has(MEDICATIONS) ? 1 : 0,
     readers: Object.keys(readsBy).length,
