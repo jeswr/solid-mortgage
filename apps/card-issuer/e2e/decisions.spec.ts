@@ -281,6 +281,7 @@ test("expiry during a decline leaves a way to finish and no step pointing to a m
   await open(back, "/bank/kyc?tour=off");
   await button(back, "Report ID lost").click();
   await expect(back.getByTestId("bank-kyc-withdrawn")).toBeVisible();
+  await expect(back.getByTestId("bank-kyc-withdrawn")).toContainText("Withdrawn.");
   await open(back, consent);
   await expect(button(back, "Ask my wallet again")).toBeEnabled();
   expect((await readAs(back, "card-issuer", STATEMENT)).status).toBe(403);
@@ -391,6 +392,7 @@ test("catching up at the ledger leaves the new statement for Check identity", as
   await open(page, "/bank/kyc?tour=off");
   await button(page, "Report ID lost").click();
   await expect(page.getByTestId("bank-kyc-withdrawn")).toBeVisible();
+  await expect(page.getByTestId("bank-kyc-withdrawn")).toContainText("Withdrawn.");
   await open(page, apply);
   await expect(page.getByTestId("card-withdrawn")).toBeVisible();
   await ask(page);
@@ -440,4 +442,68 @@ test("a later explicit yes supersedes the queued no, even if the first wallet ou
   expect((await readAs(page, "alex", pathOf(id))).status).toBe(200);
   expect((await readAs(page, "card-issuer", STATEMENT)).status).toBe(200);
   expect((await readAs(page, "card-issuer", STATEMENT)).status).toBe(403);
+});
+
+test("a tab with an old approval hides Check identity while a newer answer waits for the writer", async ({
+  page,
+  context,
+}) => {
+  await approve(page);
+  await ask(page);
+  const other = await context.newPage();
+  await open(other, apply);
+  await expect(approved(other)).toBeVisible();
+  await holdWriter(other);
+  await closeDuringDecline(page);
+  await expect(button(other, "Check identity")).toHaveCount(0);
+  await expect(other.getByRole("main")).toContainText(/checking|waiting/i);
+  await other.evaluate(() => window.dispatchEvent(new Event("release-writer")));
+  await expect(other.getByRole("main")).toContainText("Pennant can still read");
+  expect((await readAs(other, "alex", `${STATEMENT}.acl`)).body).toContain(PENNANT);
+});
+
+test("Pennant rechecks its own file if navigation lost the withdrawal notification", async ({
+  page,
+}) => {
+  await approve(page);
+  await button(page, "Check identity").click();
+  await expect(page.getByTestId("card-prefilled")).toBeVisible();
+  // Let the worker receive the change without Pennant finishing its job. If the entire
+  // worker were absent the next page would just replay all the unread notifications.
+  await page.route("**/site.json", (route) => route.fulfill({ json: { agents: ["bank"] } }));
+  await open(page, "/bank/kyc?tour=off");
+  await button(page, "Report ID lost").click();
+  await expect(page.getByTestId("bank-kyc-withdrawn")).toContainText("Withdrawn.");
+  const recheck = "card-issuer/applications/alex-identity-recheck";
+  expect((await readAs(page, "card-issuer", recheck)).status).toBe(404);
+  await page.unroute("**/site.json");
+  await open(page, apply);
+  await expect(page.getByTestId("card-withdrawn")).toBeVisible();
+  expect((await readAs(page, "card-issuer", recheck)).status).toBe(200);
+  await expect(button(page, "Use the new statement")).toBeEnabled();
+});
+
+test("a decline interrupted after the rule closes is still a decline in the wallet", async ({
+  page,
+  context,
+}) => {
+  await approve(page);
+  const id = await ask(page);
+  const close = await interrupt(page, "PUT", "alex/consents/y1-withdrawn");
+  await button(page, "Decline").click();
+  await close();
+  const back = await context.newPage();
+  await open(back, apply);
+  await expect(back.getByRole("main")).toContainText("Your decline is unfinished");
+  expect((await readAs(back, "card-issuer", STATEMENT)).status).toBe(403);
+  await open(back, "/wallet/kyc?tour=off");
+  const access = back.getByTestId("wallet-kyc-sharing");
+  await expect(access).toContainText("Cannot read");
+  await expect(access).not.toContainText(/approve the request again/i);
+  await back.getByRole("link", { name: /finish declining/i }).click();
+  expect(request(back)).toBe(id);
+  await button(back, "Decline").click();
+  await expect(back.getByRole("status").filter({ hasText: "Declined" })).toBeVisible();
+  expect((await readAs(back, "alex", pathOf(id))).status).toBe(404);
+  expect((await readAs(back, "alex", "alex/consents/y1-withdrawn")).status).toBe(200);
 });

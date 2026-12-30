@@ -57,7 +57,6 @@ import { GRANT_CODE, GRANT_WINDOW_MINUTES } from "./facts.js";
 const CARD = "card-issuer" as const;
 
 export { ONE_TIME_READ } from "./decisions.js";
-export const DECLINE_PENDING = "one-time-identity-pending";
 
 /** The Lens handle of the grant's agreement. */
 export const POLICY_PATH = `policies/${GRANT_CODE.toLowerCase()}`;

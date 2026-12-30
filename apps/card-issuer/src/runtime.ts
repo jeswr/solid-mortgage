@@ -47,6 +47,15 @@ let started: Promise<string> | undefined;
 let guide: MountedDemo | undefined;
 export const endOnDecision: MountedDemo["endOnDecision"] = (step, end) =>
   guide?.endOnDecision(step, end);
+export const updateEnding: MountedDemo["lens"]["setEnd"] = (end) => guide?.lens.setEnd(end);
+/** A wallet in another tab, or opened while the tour was stopped, may have approved without
+ * a tour tag on its write. The application has now confirmed the live rule for this step. */
+export function confirmConsent(): void {
+  const tour = guide?.tour;
+  if (tour?.mode === "guided" && tour.current?.id === "card-consent")
+    void tour.markDone("card-consent");
+}
+
 let openedOn = 1;
 let tourMode: () => string | undefined = () => undefined;
 let tourStep: () => string | undefined = () => undefined;
