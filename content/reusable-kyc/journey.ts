@@ -30,6 +30,7 @@ import {
 } from "./card.js";
 import {
   type Answer,
+  acknowledge,
   assertCurrent,
   checkForNewAnswer,
   declinedBefore,
@@ -107,6 +108,42 @@ export async function applyWithVerifiedIdentity(world: World, time = "10:20"): P
   return requestVerifiedIdentity(today, time);
 }
 
+/** The same evidence for Pennant, the guide and either wallet screen. A second click in
+ * another tab may repeat an answer already carried out. One open read satisfies two
+ * such yeses. After use, a new explicit yes would be a new grant. */
+async function readDecision(world: World, time: string, requestUrl?: string) {
+  const { sharing, record } = await oneTimeAccess(world, time);
+  const answers = await receipts(world);
+  const [latest] = answers;
+  const ticket = queuedAnswer();
+  const choice = ticket === null ? latest : queuedChoice(ticket);
+  const request = requestUrl ?? choice?.request;
+  if (request !== undefined) requestId(world, request);
+  const question =
+    request === undefined ? undefined : await ifPresent(readOneTimeRequest(world, request, time));
+  const removed = !question && answers.some((a) => a.request === request && a.answer === "decline");
+
+  let confirmed: Answer | undefined;
+  if (latest && latest.request === request) {
+    if (latest.answer === "decline") {
+      if (removed && sharing !== "open" && sharing !== "unopened") confirmed = "decline";
+    } else if (
+      question &&
+      !question.reason &&
+      record?.agreement.sourceIri === request &&
+      sharing !== "unopened"
+    ) {
+      const given = await consentTime(world, "given");
+      if (given !== undefined && given > latest.previous) confirmed = "approve";
+    }
+  }
+  const applied = confirmed === "decline" || sharing === "open" ? confirmed : undefined;
+  const repeated = choice && choice.request === request && choice.answer === applied;
+  if (ticket !== null && repeated) acknowledge(ticket);
+  const complete = ticket === null ? confirmed !== undefined : repeated;
+  return { sharing, record, latest, choice, question, removed, applied, complete };
+}
+
 /** The request has its own deadline. A wallet left open cannot extend it on approval. */
 export const reviewOneTimeRead = locked(async function reviewOneTimeRead(
   world: World,
@@ -114,19 +151,31 @@ export const reviewOneTimeRead = locked(async function reviewOneTimeRead(
   time: string = "10:21",
 ) {
   const today = await applicationWorld(world);
-  requestId(world, requestUrl);
-  const question = await ifPresent(readOneTimeRequest(today, requestUrl, time));
-  const { sharing, record } = await oneTimeAccess(today, time);
-  const answers = await receipts(today);
-  const [latest] = answers;
-  const removed =
-    !question && answers.some((a) => a.request === requestUrl && a.answer === "decline");
+  const { sharing, record, latest, question, removed, applied } = await readDecision(
+    today,
+    time,
+    requestUrl,
+  );
   if (!question && !removed) throw new Error("That request is no longer in your inbox.");
   const reason = removed ? "already declined" : question?.reason;
   const expired = question?.expired ?? false;
   const auto = !latest && queuedAnswer() === null && !declinedBefore() && sharing === "none";
-  return { today, sharing, reason, expired, record, auto, latest, removed };
+  return {
+    today,
+    time,
+    requestUrl,
+    sharing,
+    reason,
+    expired,
+    record,
+    auto,
+    latest,
+    removed,
+    applied,
+  };
 });
+
+type Review = Awaited<ReturnType<typeof reviewOneTimeRead>>;
 
 /** The wallet records one answer, whoever opened the request. The ticket is captured at the
  * click, before waiting for the grant lock. An older queued action cannot take its place. */
@@ -135,10 +184,13 @@ export const answerOneTimeRead = locked(async function answerOneTimeRead(
   ticket: string,
   grantOneTime: GrantOneTime,
 ) {
-  assertCurrent(ticket);
   const { request, answer } = queuedChoice(ticket);
-  if (answer === "approve") await approveOneTimeRead(world, request, grantOneTime, "10:21", ticket);
-  else await declineOneTimeRead(world, request, "10:21", ticket);
+  const review = await reviewOneTimeRead(world, request);
+  if (review.applied !== answer) {
+    assertCurrent(ticket);
+    if (answer === "approve") await approve(review, grantOneTime, ticket);
+    else await decline(review, ticket);
+  }
   checkForNewAnswer();
 });
 
@@ -169,13 +221,12 @@ export const approveOneTimeRead = locked(async function approveOneTimeRead(
   requestUrl: string,
   grantOneTime: GrantOneTime,
   time: string = "10:21",
-  ticket: string | null = null,
 ) {
-  const { today, reason, expired, record, sharing, latest } = await reviewOneTimeRead(
-    world,
-    requestUrl,
-    time,
-  );
+  return approve(await reviewOneTimeRead(world, requestUrl, time), grantOneTime, null);
+});
+
+async function approve(review: Review, grantOneTime: GrantOneTime, ticket: string | null) {
+  const { today, time, requestUrl, reason, expired, record, sharing, latest } = review;
   if (reason || expired)
     throw new Error(`the wallet will not approve this request: ${reason ?? "expired"}`);
   if (sharing === "open") throw new Error("Pennant already has an unused read.");
@@ -193,7 +244,7 @@ export const approveOneTimeRead = locked(async function approveOneTimeRead(
     latest,
   );
   return approveVerifiedIdentity(whileCurrent(today), requestUrl, grantOneTime, time);
-});
+}
 
 /** An answer may arrive while a request is being checked. Stop before writing over it. */
 function whileCurrent(world: World): World {
@@ -214,15 +265,18 @@ export const declineOneTimeRead = locked(async function declineOneTimeRead(
   world: World,
   requestUrl: string,
   time: string = "10:21",
-  ticket: string | null = null,
 ) {
-  const { today, reason, sharing, latest } = await reviewOneTimeRead(world, requestUrl, time);
+  return decline(await reviewOneTimeRead(world, requestUrl, time), null);
+});
+
+async function decline(review: Review, ticket: string | null) {
+  const { today, time, requestUrl, reason, sharing, latest } = review;
   if (reason) throw new Error(reason);
   await recordAnswer(today, { request: requestUrl, answer: "decline" }, 0, time, ticket, latest);
   if (sharing === "open" || sharing === "unopened")
     await endGrant(today, GRANT_CODE, DPV.ConsentWithdrawn, "withdrawn", time);
   await remove(today.fetchAs("alex"), requestUrl);
-});
+}
 
 export interface Permission {
   sharing: OneTimeState;
@@ -243,14 +297,11 @@ export const permission = locked(async function permission(
 });
 
 async function describeAccess(world: World, time: string): Promise<Permission> {
-  const { sharing, record } = await oneTimeAccess(world, time);
-  const [last] = await receipts(world);
+  const { sharing, record, question, choice, complete } = await readDecision(world, time);
   const read =
     sharing === "used" ||
     (await consentTime(world, "used")) !== undefined ||
     (await hasStatement(world));
-  const ticket = queuedAnswer();
-  const choice = ticket === null ? last : queuedChoice(ticket);
   if (!choice) {
     if (declinedBefore())
       throw new Error("The visitor declined. The earlier answer has no request receipt.");
@@ -259,31 +310,10 @@ async function describeAccess(world: World, time: string): Promise<Permission> {
     return { sharing, read };
   }
   const { answer, request } = choice;
-  requestId(world, request);
-  const question = await ifPresent(readOneTimeRequest(world, request, time));
+  if (complete) return { sharing, read, answer };
   if (question?.reason) throw new Error(question.reason);
-  if (
-    answer === "decline" &&
-    !question &&
-    ticket === null &&
-    sharing !== "open" &&
-    sharing !== "unopened"
-  )
-    return { sharing, read, answer };
   if (!question) throw new Error("The request and the wallet's records do not agree.");
-  if (answer === "approve") {
-    const given = await consentTime(world, "given");
-    if (
-      ticket === null &&
-      last &&
-      given !== undefined &&
-      given > last.previous &&
-      record?.agreement.sourceIri === request &&
-      sharing !== "unopened"
-    )
-      return { sharing, read, answer };
-    if (question.expired) return { sharing, read, answer, expired: true };
-  }
+  if (answer === "approve" && question.expired) return { sharing, read, answer, expired: true };
   return { sharing, read, answer, retry: request };
 }
 
@@ -309,7 +339,6 @@ export const readApplication = locked(async function readApplication(world: Worl
 /** For the guide and the page's buttons. Run under the grant lock and check the synchronous
  * queue after the last await, immediately before dispatching the statement GET. */
 async function beforeRead(world: World, time: string) {
-  checkForNewAnswer();
   const view = await permission(world, time);
   if (view.answer === "decline") throw new Error("The visitor declined this request.");
   if (view.retry) throw new Error("Finish this request in the wallet first.");

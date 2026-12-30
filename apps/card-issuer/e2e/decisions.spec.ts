@@ -500,6 +500,8 @@ test("a decline interrupted after the rule closes is still a decline in the wall
   const access = back.getByTestId("wallet-kyc-sharing");
   await expect(access).toContainText("Cannot read");
   await expect(access).not.toContainText(/approve the request again/i);
+  await expectNoSideScroll(back);
+  await expectAccessible(back, OUTSIDE_LENS);
   await back.getByRole("link", { name: /finish declining/i }).click();
   expect(request(back)).toBe(id);
   await button(back, "Decline").click();
@@ -507,3 +509,36 @@ test("a decline interrupted after the rule closes is still a decline in the wall
   expect((await readAs(back, "alex", pathOf(id))).status).toBe(404);
   expect((await readAs(back, "alex", "alex/consents/y1-withdrawn")).status).toBe(200);
 });
+
+for (const choice of ["Decline", "Approve once"]) {
+  test(`two tabs choosing ${choice} on the same request do not leave a second answer to finish`, async ({
+    page,
+    context,
+  }) => {
+    const id = request(page);
+    if (!id) throw new Error("missing request");
+    const other = await context.newPage();
+    await open(other, page.url());
+    await expect(button(other, choice)).toBeEnabled();
+    const no = choice === "Decline";
+    // Both tabs have the same question. The first write landed, but its reply hasn't
+    // arrived. Repeat the same answer in the second tab, then lose both tabs.
+    const path = no ? pathOf(id) : `${STATEMENT}.acl`;
+    const close = await interrupt(page, no ? "DELETE" : "PUT", path, true);
+    await button(page, choice).click();
+    await expect(page.locator("html")).toHaveAttribute("data-stopped", path);
+    await button(other, choice).click();
+    await expect(button(other, no ? "Declining…" : "Approving…")).toBeVisible();
+    await other.close();
+    await close();
+    const back = await context.newPage();
+    await open(back, apply);
+    await expect(no ? declined(back) : approved(back)).toBeVisible();
+    await expect(back.getByRole("main")).not.toContainText(/unfinished/i);
+    if (!no) {
+      await button(back, "Check identity").click();
+      await expect(back.getByTestId("card-prefilled")).toBeVisible();
+    }
+    expect((await readAs(back, "card-issuer", STATEMENT)).status).toBe(403);
+  });
+}

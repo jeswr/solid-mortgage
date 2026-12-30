@@ -64,6 +64,15 @@ export function assertCurrent(ticket: string | null) {
   if (queuedAnswer() !== ticket) throw new Error("Your answer changed. Check your wallet.");
 }
 
+/** Under the grant lock, once a receipt accounts for this click. */
+export function acknowledge(ticket: string | null) {
+  assertCurrent(ticket);
+  if (ticket !== null) {
+    localStorage.removeItem(KEY);
+    changed.dispatchEvent(new Event("answer"));
+  }
+}
+
 export function queuedChoice(ticket: string): Choice {
   const choice = JSON.parse(ticket);
   if (typeof choice?.request !== "string" || !["decline", "approve"].includes(choice.answer))
@@ -166,8 +175,5 @@ export async function recordAnswer(
   }
   assertCurrent(ticket);
   takeBackDeclined(legacy);
-  if (ticket !== null) {
-    localStorage.removeItem(KEY);
-    changed.dispatchEvent(new Event("answer"));
-  }
+  acknowledge(ticket);
 }
