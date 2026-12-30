@@ -120,6 +120,13 @@ describe("the answers", () => {
 });
 
 describe("the questions page", () => {
+  it("distinguishes a permitted credit check from a separate permission", () => {
+    render(<App hook={at("/questions")} probe={missing} />);
+    const rules = document.getElementById("rules")?.querySelector("details");
+    expect(rules?.textContent).toContain("when a lender may obtain a credit report");
+    expect(rules?.textContent).toContain("Fair Credit Reporting Act, section 604");
+  });
+
   it("makes bank participation clear before expanding the legal background", () => {
     render(<App hook={at("/questions")} probe={missing} />);
     const section = document.getElementById("open-banking") as HTMLElement;

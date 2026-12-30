@@ -210,6 +210,13 @@ test("a document that has not come yet is not on file, rather than loading for e
   }
 });
 
+test("the pipeline describes the copies this lender keeps", async ({ page }) => {
+  await open(page, "");
+  const main = page.getByRole("main");
+  await expect(main).toContainText("Juniper keeps copies of the signed records");
+  await expect(main).not.toContainText("as a lender must");
+});
+
 test("free play on fresh pods: every action waits for its prerequisite", async ({ page }) => {
   await open(page, "");
   await expect(page.getByRole("heading", { name: "Pipeline" })).toBeVisible();

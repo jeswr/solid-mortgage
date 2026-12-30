@@ -148,7 +148,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     answer:
       "The ones that apply to you today: the demos assume no exemption. Each tour names the rules behind its steps, such as identity checks, credit notices and record keeping.",
     detail: [
-      "Examples you will meet in the tours: verifying a new customer (31 CFR 1020.220), a company's beneficial owners (31 CFR 1010.230), notice of a credit decision (12 CFR 1002.9) and permission to obtain a credit report (Fair Credit Reporting Act, section 604).",
+      "The tours cover identity checks for new bank customers (31 CFR 1020.220) and a company’s beneficial owners (31 CFR 1010.230). They also cover notice of a credit decision (12 CFR 1002.9) and when a lender may obtain a credit report (Fair Credit Reporting Act, section 604).",
       "Naming a rule beside a step is not a legal opinion that the step meets it. Your own counsel would have to review a real process.",
     ],
     sources: [CIP_RULE],
