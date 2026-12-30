@@ -8,8 +8,11 @@
 
 import { RecordingReceipt } from "@mortgage/data-model";
 import { DataFactory } from "n3";
+import { ACL } from "../mortgage/acl.js";
 import { locked } from "../mortgage/grant-lock.js";
+import { type GrantRecord, membersOf, readAcl } from "../mortgage/grants.js";
 import { at, podUrl, putResource, readDataset, type World } from "../mortgage/world.js";
+import { isWatching, stillWaiting, watchAs } from "../steps.js";
 import { AddressRecord, buildAddressRecord, DataProduct } from "./address.js";
 import { type AddressValue, fullAddress, NEW_ADDRESS, NEW_ADDRESS_AS_SAVED } from "./facts.js";
 import {
@@ -21,15 +24,19 @@ import {
   HOLDERS,
   type Holder,
   holderGrants,
+  isGrantNotice,
   RECEIPT_PATH,
+  tellHolder,
   withdrawHolder,
 } from "./grants.js";
 import {
   firstLook,
   fromVault,
+  READ_ON_GRANT,
   readCopy,
   readEvidence,
   receiptMatches,
+  takeGrantNotice,
   updateLicence,
 } from "./holders.js";
 import { prepareMovingHouse, writeAddressProduct } from "./prepare.js";
@@ -39,15 +46,108 @@ export interface AddressView {
   readonly product: DataProduct;
 }
 
-/** Step 1. Alex opens "Your address": the record and its data product description. */
+async function readProduct(world: World): Promise<DataProduct> {
+  const url = podUrl(world, "alex", ADDRESS_PRODUCT_PATH);
+  return new DataProduct(url, await readDataset(world.fetchAs("alex"), url), DataFactory);
+}
+
+/** Step 1. Alex opens the address and the list of organizations that can read it. */
 export async function openAddress(world: World): Promise<AddressView> {
+  const { product } = await addressSharing(world);
+  return { product, record: await currentAddress(world) };
+}
+
+/**
+ * The card is written last. A recorded yes missing from it is an interrupted approval.
+ * A listed reader whose rules have already been removed is an interrupted withdrawal.
+ * Wait for any other tab's action before deciding which work is left.
+ */
+export const addressSharing = locked(async (world: World) => {
   await prepareMovingHouse(world);
-  const alex = world.fetchAs("alex");
-  const productUrl = podUrl(world, "alex", ADDRESS_PRODUCT_PATH);
-  return {
-    product: new DataProduct(productUrl, await readDataset(alex, productUrl), DataFactory),
-    record: await currentAddress(world),
-  };
+  const product = await readProduct(world);
+  const records = await holderGrants(world);
+  const listed = product.policies;
+  const pending: Holder[] = [];
+  const active = records.filter((record) => record.state === "active");
+  let changed = listed.size !== active.length;
+  const rules = new Map<string, Awaited<ReturnType<typeof readAcl>>>();
+  for (const record of active) {
+    const holder = HOLDERS.find((candidate) => codeOf(candidate) === record.code);
+    if (!holder) continue;
+    if (!listed.has(record.policy)) {
+      pending.push(holder);
+    } else if (!(await stillInForce(world, record, rules))) {
+      await withdrawHolder(world, holder);
+      changed = true;
+    }
+  }
+  if (pending.length > 0) {
+    // Reapply only recorded approvals. Never assume the visitor selected the other readers.
+    await approveHolders(world, pending);
+    await finishNotices(world, pending, []);
+    changed = true;
+  }
+  if (!changed) return { product, records };
+  const after = following(world, "16:41", 1, ...records.map((record) => record.since));
+  await refreshProduct(after.world, after.time);
+  return { product: await readProduct(world), records: await holderGrants(world) };
+});
+
+/** All six use the same address rule set. The state also needs the receipt and license. */
+async function stillInForce(
+  world: World,
+  record: GrantRecord,
+  rules: Map<string, Awaited<ReturnType<typeof readAcl>>>,
+): Promise<boolean> {
+  for (const permission of record.agreement.permissions) {
+    for (const target of permission.targetIris) {
+      let doc = rules.get(target);
+      if (!doc) {
+        doc = await readAcl(world.fetchAs("alex"), `${target}.acl`);
+        rules.set(target, doc);
+      }
+      if (
+        !doc.some(
+          (rule) =>
+            rule.accessTo === target &&
+            rule.agent.has(permission.assigneeIri) &&
+            permission.modes.every((mode) => rule.mode.has(`${ACL}${mode}`)),
+        )
+      )
+        return false;
+    }
+  }
+  return true;
+}
+
+/** Has `holder`'s back office taken up Alex's permission? It asks to be told, and some read at once. */
+export async function tookUp(world: World, holder: Holder): Promise<boolean> {
+  return (
+    (await isWatching(world, holder, addressUrl(world))) &&
+    (!READ_ON_GRANT.includes(holder) || fromVault(await readCopy(world, holder)))
+  );
+}
+
+/** The notice of its permission in `holder`'s inbox. */
+async function noticeTo(world: World, holder: Holder): Promise<string | undefined> {
+  const inbox = await membersOf(world.fetchAs(holder), podUrl(world, holder, "inbox/"));
+  return inbox.findLast((url) => isGrantNotice(new URL(url).pathname));
+}
+
+/** Deliver any missing notices and finish a back office's interrupted first read. */
+export async function finishNotices(
+  world: World,
+  holders: readonly Holder[],
+  told: readonly string[],
+): Promise<void> {
+  for (const holder of holders)
+    if (!told.includes(codeOf(holder)) && (await noticeTo(world, holder)) === undefined)
+      await tellHolder(world, holder);
+  for (const holder of await stillWaiting(holders, (each) => tookUp(world, each))) {
+    const notice = await noticeTo(world, holder);
+    if (notice === undefined) throw new Error(`${holder} was never told of its permission`);
+    await takeGrantNotice(world, holder, notice, watchAs(world, holder));
+  }
 }
 
 /** The evidence: the recording receipt from closing, and the premises it names. */
@@ -156,8 +256,7 @@ export function holderLooks(
 
 /** Does the data product description list the agreements in force, and no other? */
 export async function productIsCurrent(world: World): Promise<boolean> {
-  const url = podUrl(world, "alex", ADDRESS_PRODUCT_PATH);
-  const product = new DataProduct(url, await readDataset(world.fetchAs("alex"), url), DataFactory);
+  const product = await readProduct(world);
   const active = (await holderGrants(world)).filter((record) => record.state === "active");
   return (
     active.length === product.policies.size &&

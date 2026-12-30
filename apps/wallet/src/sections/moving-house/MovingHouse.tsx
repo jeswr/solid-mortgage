@@ -19,7 +19,6 @@ import {
   HOLDER_GRANTS,
   HOLDERS,
   type Holder,
-  holderGrants,
   PURPOSE_TEXT,
 } from "@mortgage/content/moving-house/grants";
 import {
@@ -371,7 +370,7 @@ interface GrantRow {
 }
 
 async function loadGrants(world: Parameters<Parameters<typeof usePodData>[0]>[0]) {
-  const records = await holderGrants(world);
+  const { records } = await (await journey()).addressSharing(world);
   return HOLDERS.map<GrantRow>((holder) => {
     const record = records.find((r) => r.code === codeOf(holder));
     return { holder, state: record?.state ?? "none" };
