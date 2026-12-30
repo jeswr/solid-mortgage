@@ -504,11 +504,19 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     lens.addEventListener(name, h);
     return () => lens.removeEventListener(name, h);
   };
-  /** On the page it left, the pressed button is another by now ("Next" is "Skip"): start at the title. */
+  // A second click or repeated Enter can reach the old button while the new
+  // step is being saved. After that, show() retires the departing page's card.
+  let moving = false;
   const move = async (go: () => Promise<void> | undefined) => {
+    if (moving || lens.mode === "free") return;
+    moving = true;
     const from = tour?.current?.id;
-    await go();
-    if (tour?.current && tour.mode !== "free" && tour.current.id !== from) lens.focusStep();
+    try {
+      await go();
+      if (tour?.current && tour.mode !== "free" && tour.current.id !== from) lens.focusStep();
+    } finally {
+      moving = false;
+    }
   };
   const offs = [
     on("lens-review", async () => {

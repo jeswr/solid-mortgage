@@ -43,6 +43,25 @@ test("returning later keeps each app on the calendar of the existing loan", asyn
   }
 });
 
+for (const input of ["double-click", "held Enter"]) {
+  test(`one Next step on a ${input} during the first handoff`, async ({ page }) => {
+    await page.goto(first);
+    await page.locator('solid-lens [data-lens="act"]:visible').click();
+    await expect(next(page)).toHaveText(/Next/);
+    if (input === "double-click") await next(page).dblclick();
+    else {
+      await next(page).focus();
+      await page.keyboard.down("Enter");
+      await page.keyboard.down("Enter");
+      await page.keyboard.up("Enter");
+    }
+    await page.waitForURL(/step=(?:payroll|bank)-share/);
+    await page.waitForFunction(() => window.__demo?.state()?.step);
+    expect((await state(page))?.step).toBe("payroll-share");
+    await expect(page.locator('[data-tour="payroll-sign-send"]')).toBeEnabled();
+  });
+}
+
 test("the credit button starts above the projector panel, and the shortcut brings it back", async ({
   page,
 }) => {
