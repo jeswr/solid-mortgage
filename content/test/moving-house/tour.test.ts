@@ -97,6 +97,26 @@ describe("the moving-house tour", () => {
 });
 
 describe("words a visitor sees", () => {
+  test("distinguishes the illustrated updates from today's reporting and evidence requirements", () => {
+    const shown = TOUR.flatMap((step) => [
+      step.body,
+      step.lens?.headline,
+      step.realWorld?.rule,
+    ]).join(" ");
+    expect
+      .soft(shown)
+      .not.toMatch(
+        /nobody can read it|a form for each|a change-of-address form for each|no forms|copied again for each/i,
+      );
+    expect
+      .soft(TOUR.find((step) => step.id === "driver-services")?.realWorld?.rule)
+      .toMatch(/Ohio.*10 days/);
+    expect
+      .soft(TOUR.find((step) => step.id === "change")?.body)
+      .toMatch(/receipt.*(property|residence|lives)/i);
+    expect(movingHouseLens().revokeCaveat).not.toMatch(/required to keep/);
+  });
+
   test("no grant codes, status codes or web jargon in the tour or the Lens", () => {
     const lens = movingHouseLens();
     const shown = JSON.stringify([

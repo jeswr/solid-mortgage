@@ -132,7 +132,7 @@ function RecordCard({ record, product }: { record: AddressRecord; product: DataP
         </div>
         <div className="field">
           <dt>Checked against</dt>
-          <dd>{proved ? "Your recorded deed, from closing" : "Nothing yet"}</dd>
+          <dd>{proved ? "Your deed recording receipt from closing" : "Nothing yet"}</dd>
         </div>
       </dl>
     </section>
@@ -331,7 +331,8 @@ export function MovingAddress() {
             />
           </div>
           <p className="small">
-            From today. Checked against your recorded deed, already in your data vault from closing.
+            Effective today. When you save, Cairn checks the street against the deed recording
+            receipt in your vault.
           </p>
           <button
             type="submit"
@@ -459,8 +460,8 @@ export function MovingWho() {
   return (
     <Screen title="Who should know" page="Who should know" back={BACK}>
       <p className="muted small mh-note">
-        Each organization you choose can read this record only to “{PURPOSE_TEXT.toLowerCase()}”.
-        You can end access at any time.
+        The agreed purpose is “{PURPOSE_TEXT}”. You decide who may read the address and can end
+        access at any time. The vault cannot control how an organization uses a copy.
       </p>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
