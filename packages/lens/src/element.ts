@@ -2212,6 +2212,7 @@ export class SolidLens extends HTMLElement {
               ? "Runtime said"
               : "App said",
         ),
+        " ",
         ...sentence.parts.map((p) => (typeof p === "string" ? p : h("b", {}, p.b))),
         times > 1 ? h("span", { class: "times" }, ` ×${times}`) : "",
       ),
