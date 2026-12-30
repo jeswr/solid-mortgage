@@ -21,7 +21,12 @@ export function Launcher() {
         } as CSSProperties;
         return (
           <li key={slug} className="launcher__item">
-            <a className="tile" href={appUrl(slug)} style={style} data-app={slug}>
+            <a
+              className="tile"
+              href={appUrl(slug, "", { tour: "off" })}
+              style={style}
+              data-app={slug}
+            >
               <span className="tile__monogram" aria-hidden="true">
                 {org.short.slice(0, 1)}
               </span>

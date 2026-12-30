@@ -11,6 +11,19 @@ const step = (page: Page, id: string) =>
 const next = (page: Page) => page.locator('solid-lens [data-lens="next"]:visible');
 const preparation = ["welcome", "payroll-share", "bank-share", "bureau-share"];
 
+test("opening an app from Apps keeps a first visit out of the tour", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("link", { name: "Apps", exact: true }).first().click();
+  await page.locator('[data-app="wallet"]').click();
+  await page.waitForFunction(() => window.__demo?.state());
+  expect((await state(page))?.mode).toBe("free");
+  await expect(next(page)).toHaveCount(0);
+  await page.getByRole("link", { name: "Open Prove", exact: true }).click();
+  await page.waitForURL(/\/prove/);
+  await page.waitForFunction(() => window.__demo?.state());
+  expect((await state(page))?.mode).toBe("free");
+});
+
 test("returning later keeps each app on the calendar of the existing loan", async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("./journey?tour=off");
