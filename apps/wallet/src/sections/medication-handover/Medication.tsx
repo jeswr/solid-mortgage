@@ -471,11 +471,12 @@ const END_LINKS = [
 /** Step 3: answer the pharmacy's and the practice's requests, and add Alex as carer. */
 export function MedRequests() {
   const { holder } = useWallet();
-  const { data, error } = usePodData(async (world) =>
-    world.holder === MEDICATION_HOLDER.id ? loadRequests(world) : undefined,
+  const declined = useSyncExternalStore(onDeclineChange, declinedCodes);
+  const { data, error } = usePodData(
+    async (world) => (world.holder === MEDICATION_HOLDER.id ? loadRequests(world) : undefined),
+    [...declined],
   );
   const { go, state } = useRun();
-  const declined = useSyncExternalStore(onDeclineChange, declinedCodes);
   const step = useTourStep();
   const resume = useRef<(() => Promise<void>) | undefined>(undefined);
   const active = (code: MedCode) =>
@@ -526,7 +527,6 @@ export function MedRequests() {
       // Not before the discharge, whatever the clock says: that is what these requests follow.
       const day = Math.max(world.day, DAY.discharge);
       await approveMedGrants({ ...world, day }, codes, DECISION_TIME);
-      takeBackDeclined(codes);
     });
   return (
     <Screen title="Requests" page="Health requests" back={BACK}>
@@ -618,7 +618,12 @@ export function MedRequests() {
                   type="button"
                   className="button ghost"
                   disabled={state.running}
-                  onClick={() => approve([code])}
+                  onClick={() => {
+                    // Only this explicit change of mind may clear a no. A group approval
+                    // that was already running in another tab must never clear it.
+                    takeBackDeclined([code]);
+                    approve([code]);
+                  }}
                 >
                   Approve {shortName(code)} after all
                 </button>

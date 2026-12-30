@@ -2,6 +2,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { readAs } from "../../../test-support/e2e.ts";
 import { interruptWrite } from "../../../test-support/interrupt-write.ts";
+import { pauseWrites } from "../../../test-support/pause-writes.ts";
 import { act, gotoStep, startTour, throughGrants } from "./demo.ts";
 
 const requests = "/wallet/health/requests?tour=off";
@@ -70,4 +71,29 @@ test("reopening an interrupted withdrawal finishes it without changing the other
   await page.getByRole("button", { name: /^Approve Corner/ }).click();
   await expect(page.getByTestId("med-approved")).toContainText("Corner Dispensary");
   await access(page, "pharmacy", 200);
+});
+
+test("a later no in a second tab survives a slow group approval", async ({ page, context }) => {
+  await startTour(page);
+  await gotoStep(page, "discharge", "/hospital/discharge");
+  await act(page, "discharge");
+  const path = "rosa/consents/m2-given";
+  const release = await pauseWrites(page, path);
+  await page.goto(requests);
+  const other = await context.newPage();
+  await other.goto(requests);
+  const decline = other.getByRole("button", { name: "Decline Corner" });
+  await expect(decline).toBeEnabled();
+  await approve(page).click();
+  await expect(page.locator("html")).toHaveAttribute("data-pending", `/pods/${path}`);
+  await decline.click();
+  await expect(other.getByTestId("med-declined")).toContainText("Corner Dispensary");
+  await release(path);
+  await expect(page.getByTestId("med-approved")).toContainText("Alex Rivera");
+  await access(page, "pharmacy", 403);
+  await access(page, "clinic", 200);
+  await access(page, "alex", 200);
+  await other.reload();
+  await expect(other.getByTestId("med-declined")).toContainText("Corner Dispensary");
+  await expect(other.getByTestId("med-approved")).not.toContainText("Corner Dispensary");
 });

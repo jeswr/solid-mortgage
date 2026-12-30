@@ -31,6 +31,7 @@ import {
   type PermissionInit,
   permissionInits,
 } from "@mortgage/data-model";
+import { wasDeclined } from "@mortgage/demo-kit/declined";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
 import { ACL, type AclRule } from "../mortgage/acl.js";
@@ -525,7 +526,9 @@ export const reviewMedGrants = locked(async function reviewMedGrants(world: Worl
     }
   }
   const broken = records.filter(
-    (record) => record.state === "active" && incomplete.has(record.agreement.assigneeIri),
+    (record) =>
+      record.state === "active" &&
+      (wasDeclined(record.code) || incomplete.has(record.agreement.assigneeIri)),
   );
   if (!broken.length) return records;
   const today = { ...world, day: Math.max(world.day, DAY.discharge) };
@@ -591,6 +594,7 @@ export const approveMedGrants = locked(async function approveMedGrants(
   const given: { code: MedCode; agreement: AccessAgreement }[] = [];
   const again: string[] = [];
   for (const code of codes) {
+    if (wasDeclined(code)) continue;
     const policy = medPolicyUrl(world, code);
     if (before.some((record) => record.policy === policy && record.state === "active")) {
       // Approved before, but its ACL write may not have finished: written again below.
@@ -615,10 +619,24 @@ export const approveMedGrants = locked(async function approveMedGrants(
   }
   const notices: string[] = [];
   for (const { agreement, code } of given) {
+    if (wasDeclined(code)) continue;
     notices.push(await tell(world, code, agreement));
   }
-  acls.push(...(await syncMedAcls(world, notYetInForce(base, again), await medGrants(world))));
-  return { acls, expired, given: given.map((entry) => entry.code), notices };
+  // A refusal in another tab takes effect even while this tab has the lock. Leave that
+  // recipient out of the update, then finish any refusal that arrived during the writes.
+  const after = await medGrants(world);
+  const declined = after.filter(({ code }) => wasDeclined(code)).map(({ policy }) => policy);
+  acls.push(
+    ...(await syncMedAcls(world, notYetInForce(base, again), notYetInForce(after, declined))),
+  );
+  if (after.some(({ code, state }) => state === "active" && wasDeclined(code)))
+    await reviewMedGrants(world);
+  return {
+    acls,
+    expired,
+    given: given.map((entry) => entry.code).filter((code) => !wasDeclined(code)),
+    notices,
+  };
 });
 
 /** Rosa's wallet tells a grantee of its permission: a copy of the agreement in its inbox. */
