@@ -1,6 +1,6 @@
 // AUTHORED-BY Claude Opus 5.6
 /** What each organisation's page shows, from the records in its own pod at each stage. */
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { DAY } from "../../moving-house/facts.js";
 import { readFile } from "../../moving-house/holders.js";
 import {
@@ -11,8 +11,13 @@ import {
   revokeBank,
   saveNewAddress,
 } from "../../moving-house/journey.js";
-import { describeFile, type FileHolder, type OrgFile } from "../../moving-house/org-file.js";
-import { createHarness, type Harness } from "./harness.js";
+import {
+  describeFile,
+  type FileHolder,
+  type OrgFile,
+  openFile,
+} from "../../moving-house/org-file.js";
+import { createHarness, DAY_ONE, type Harness } from "./harness.js";
 
 let h: Harness;
 beforeAll(async () => {
@@ -20,6 +25,38 @@ beforeAll(async () => {
   await openAddress(h.world());
 }, 180_000);
 afterAll(() => h?.stop());
+
+test("the departing insurer and county leave a freshly reset log empty", async () => {
+  const fresh = await createHarness();
+  try {
+    vi.stubGlobal("location", new URL(fresh.world().podOrigin));
+    fresh.day = 1;
+    for (const holder of ["insurer", "county"] as const) {
+      const view = await openFile(
+        {
+          note: () => undefined,
+          podFetch: fresh.world().fetchAs(holder),
+          ready: async () => ({ dayOne: DAY_ONE }),
+          setDay: async (day) => {
+            fresh.day = day;
+          },
+        },
+        holder,
+      );
+      expect.soft(view).toEqual({ refused: false });
+    }
+    expect.soft(fresh.day).toBe(1);
+    expect(
+      fresh.log.filter(
+        (entry) =>
+          entry.source === "pod" && entry.pod === "alex" && entry.path === "/profile/address",
+      ),
+    ).toHaveLength(0);
+  } finally {
+    vi.unstubAllGlobals();
+    fresh.stop();
+  }
+}, 60_000);
 
 async function shown(holder: FileHolder): Promise<OrgFile> {
   const file = await readFile(h.world(), holder);

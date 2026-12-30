@@ -14,7 +14,7 @@ import { isSmallBusinessLoanPage } from "@mortgage/content/small-business-loan/m
 import { HOLDERS } from "@mortgage/demo-kit/holders";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { type BaseLocationHook, Link, Route, Router, Switch, useLocation } from "wouter";
 import { org } from "./org.ts";
 import { journey, stateRecords, stateWorld, useAction, usePodState } from "./runtime.ts";
@@ -109,10 +109,12 @@ interface DriverServicesView {
   licences: Licence[];
 }
 
-async function loadDriverServices(): Promise<DriverServicesView> {
+async function loadDriverServices(entering: boolean): Promise<DriverServicesView> {
   const here = await stateRecords();
   let refused = false;
-  if (!fromVault(await readCopy(here, "state"))) {
+  const copy = await readCopy(here, "state");
+  // A direct visit asks even without a file. A reset clearing the file is not another visit.
+  if ((entering || copy !== undefined) && !fromVault(copy)) {
     try {
       await (await journey()).stateLooks(await stateWorld());
     } catch (error) {
@@ -210,7 +212,12 @@ function LicenceList({ licences }: { licences: Licence[] }) {
 }
 
 function DriverServices() {
-  const { outcome, reload } = usePodState(loadDriverServices, ["state"]);
+  const entering = useRef(true);
+  const { outcome, reload } = usePodState(async () => {
+    const result = await loadDriverServices(entering.current);
+    entering.current = false;
+    return result;
+  }, ["state"]);
   const update = useAction();
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const file = view?.file;
