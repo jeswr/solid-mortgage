@@ -15,6 +15,7 @@ import {
   streetLine,
 } from "@mortgage/content/moving-house/facts";
 import {
+  ADDRESS_PATH,
   codeOf,
   HOLDER_GRANTS,
   HOLDERS,
@@ -159,7 +160,15 @@ const REACHED: Readonly<Record<ChangeReach, string>> = {
 };
 
 /** After the correction: who has the address as it is now, from the vault's log. */
-function Reach({ entries, title }: { entries: LensEntry[]; title: string }) {
+function Reach({
+  entries,
+  title,
+  previous,
+}: {
+  entries: LensEntry[];
+  title: string;
+  previous?: AddressValue;
+}) {
   const reach = changeReach(entries);
   const updated = HOLDERS.filter((holder) => reach[holder] === "read").length;
   return (
@@ -177,8 +186,14 @@ function Reach({ entries, title }: { entries: LensEntry[]; title: string }) {
               <span className="mh-state">{REACHED[got]}</span>
               {got === "refused" ? (
                 <p className="small">
-                  You withdrew its access, so it still has{" "}
-                  <strong>{streetLine(NEW_ADDRESS_AS_SAVED)}</strong>, marked out of date.
+                  Your vault refused the read.{" "}
+                  {previous ? (
+                    <>
+                      The previous address was <strong>{streetLine(previous)}</strong>.
+                    </>
+                  ) : (
+                    "Any earlier copy may be out of date."
+                  )}
                 </p>
               ) : null}
               <FileLink holder={holder} />
@@ -250,6 +265,7 @@ export function MovingAddress() {
   const { data, error } = useAddress();
   const { go, state } = useRun();
   const [form, setForm] = useState<AddressValue>(NEW_ADDRESS_AS_SAVED);
+  const [previous, setPrevious] = useState<AddressValue>();
   const set = (name: keyof AddressValue, value: string) =>
     setForm((previous) => {
       const next = { ...previous, [name]: value };
@@ -327,7 +343,7 @@ export function MovingAddress() {
           <p>No organization has it yet. Next, you choose who should know.</p>
         </div>
       ) : null}
-      {corrected ? <Reach entries={entries} title="Correction saved" /> : null}
+      {corrected ? <Reach entries={entries} title="Correction saved" previous={previous} /> : null}
       {correctOnMovingDay && step === "correction" ? (
         <div className="notice success" role="status">
           <strong>No correction needed</strong>
@@ -350,7 +366,10 @@ export function MovingAddress() {
             className="button primary wide"
             data-tour="wallet-mh-correct-unit"
             disabled={state.running}
-            onClick={() => go("corrected", async (world) => (await journey()).correctUnit(world))}
+            onClick={() => {
+              setPrevious(current);
+              go("corrected", async (world) => (await journey()).correctUnit(world));
+            }}
           >
             {state.running ? "Saving…" : "Save correction"}
           </button>
@@ -502,12 +521,23 @@ function useLog(): LensEntry[] {
   useEffect(() => {
     let buffer: LensEntry[] = [];
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const flush = () => setEntries([...buffer]);
+    const flush = () => {
+      clearTimeout(timer);
+      timer = undefined;
+      setEntries([...buffer]);
+    };
     const stop = onEvent(
       (entry) => {
         buffer.push(entry);
-        clearTimeout(timer);
-        timer = setTimeout(flush, 50);
+        // A new address immediately invalidates all earlier reads, even in a busy log.
+        if (
+          entry.source === "pod" &&
+          entry.pod === "alex" &&
+          entry.kind === "write" &&
+          entry.path === `/${ADDRESS_PATH}`
+        )
+          flush();
+        else timer ??= setTimeout(flush, 50);
       },
       { replay: true },
     );
