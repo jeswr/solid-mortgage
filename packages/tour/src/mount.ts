@@ -141,16 +141,19 @@ function ignoreAbortedTransitions(): void {
 if (typeof window !== "undefined") ignoreAbortedTransitions();
 
 const SEEN_KEY = "solid-lens:last-seen";
+const RUN_KEY = "solid-lens:run";
 
-type Seen = { pod: number; app: number };
+type Seen = { pod: number; app: number; run: string | null };
 
 function readSeen(): Seen {
   try {
+    const run = localStorage.getItem(RUN_KEY);
     const raw = sessionStorage.getItem(SEEN_KEY);
     const v = raw ? (JSON.parse(raw) as Partial<Seen>) : {};
-    return { pod: Number(v.pod ?? 0), app: Number(v.app ?? 0) };
+    if ((v.run ?? null) !== run) return { pod: 0, app: 0, run };
+    return { pod: Number(v.pod ?? 0), app: Number(v.app ?? 0), run };
   } catch {
-    return { pod: 0, app: 0 };
+    return { pod: 0, app: 0, run: null };
   }
 }
 
@@ -187,6 +190,13 @@ function forgetRun(): void {
 /** Call after clearing the shared progress, before leaving the old page. */
 export function resetTourSession(): void {
   forgetRun();
+  // On returning to a cross-origin isolated page the browser can restore its old
+  // sessionStorage. Keep a shared run ID so those event numbers cannot hide new results.
+  try {
+    localStorage.setItem(RUN_KEY, crypto.randomUUID());
+  } catch {
+    // Where shared storage is refused the tab still clears its own record above.
+  }
   resets.dispatchEvent(new Event("reset"));
 }
 
