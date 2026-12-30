@@ -19,7 +19,8 @@ import { TOUR } from "@mortgage/content/business-kyb/tour";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
+import { checkDecision, declineSharing } from "@mortgage/demo-kit/decision";
+import { takeBackDeclined } from "@mortgage/demo-kit/declined";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
 import { onEvent, onReset } from "@mortgage/pod-runtime";
 import { useEffect, useRef, useState } from "react";
@@ -220,17 +221,22 @@ export function KybRequests() {
     [...declined],
   );
   const { go, state } = useRun<{ code: KybGrantCode; answer: "approved" | "declined" | "again" }>();
-  const done = state.done;
-  // The one just answered goes at once, not when the pods have been read again.
-  const pending = data?.pending.filter(
-    (code) => !declined.has(code) && (done?.answer === "again" || code !== done?.code),
-  );
+  const pending = data?.pending.filter((code) => !declined.has(code));
   const decided = data?.rows.filter((row) => row.record !== undefined) ?? [];
-  const answer = (code: KybGrantCode, kind: "approved" | "declined" | "again") =>
+  const done = decided.some(
+    (row) => row.code === state.done?.code && row.record?.state === "active",
+  )
+    ? state.done
+    : undefined;
+  const answer = (code: KybGrantCode, kind: "approved" | "declined" | "again") => {
+    // Record a no before waiting for another tab's approval to release the lock.
+    if (kind === "declined") {
+      reopen(code, false);
+      declineSharing([code]);
+    }
+    const confirm = checkDecision([code], true);
     go(async (world) => {
       if (kind === "declined") {
-        reopen(code, false);
-        rememberDeclined(code);
         const { declineKybRequest } = await import("@mortgage/content/business-kyb/grants");
         await declineKybRequest(world, code);
       } else if (kind === "again") {
@@ -238,13 +244,16 @@ export function KybRequests() {
         reopen(code, true);
       } else {
         const steps = await journey();
-        if (code === "K1") await steps.approveOnboarding(world);
-        else await steps.approveCredit(world);
+        confirm();
+        if (code === "K1") await steps.approveOnboarding(world, confirm);
+        else await steps.approveCredit(world, confirm);
+        confirm();
         reopen(code, false);
         takeBackDeclined([code]);
       }
       return { answer: kind, code };
     });
+  };
   return (
     <Screen title="Requests" page="Requests to read Northwind's credentials" back={BACK}>
       <p className="muted small">
@@ -527,6 +536,9 @@ export function KybSharing() {
   const grants = usePodData(async (world) => (await journey()).grantRows(world));
   const { go, state } = useRun<{ code: KybGrantCode; onFile: boolean; status: number }>();
   const shown = grants.data?.filter((row) => row.record !== undefined) ?? [];
+  const withdrawn = shown.find(
+    (row) => row.code === state.done?.code && row.record?.state === "revoked",
+  );
   return (
     <Screen title="Who has access" page="Who can read Northwind's records" back={BACK}>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
@@ -579,7 +591,7 @@ export function KybSharing() {
         ))}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done !== undefined ? (
+      {state.done !== undefined && withdrawn !== undefined ? (
         <div className="notice success" role="status" data-testid="kyb-withdrawn">
           <strong>
             {ORGS[KYB_GRANTS[state.done.code].to].organisation} can no longer read Northwind's

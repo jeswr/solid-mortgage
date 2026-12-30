@@ -8,7 +8,7 @@
  * same functions in order against the real wasm. Copy lives in `tour.ts`.
  */
 
-import { withGrantLock } from "../mortgage/grant-lock.js";
+import { locked, withGrantLock } from "../mortgage/grant-lock.js";
 import type { World } from "../mortgage/world.js";
 import { queuePreparation } from "../steps.js";
 import {
@@ -32,6 +32,7 @@ import {
   kybGrantRecords,
   pendingRequest,
   requestKybAccess,
+  reviewKybGrants,
   withdrawKybGrant,
 } from "./grants.js";
 import {
@@ -125,7 +126,7 @@ export async function ensureRequest(world: World, code: KybGrantCode): Promise<s
  * opens its step without having answered (`skippedProof`). A bank in `declined` has just been told
  * no and does not ask again by itself.
  */
-export async function requestsWaiting(
+export const requestsWaiting = locked(async function requestsWaiting(
   world: World,
   { declined, skippedProof }: { declined: ReadonlySet<KybGrantCode>; skippedProof: boolean },
 ) {
@@ -146,12 +147,12 @@ export async function requestsWaiting(
     if ((await pendingRequest(world, code)) !== undefined) pending.push(code);
   }
   return { answered, pending, rows };
-}
+});
 
 /** Step 5. Northwind approves Alder Bank's request (K1). */
-export async function approveOnboarding(world: World) {
+export async function approveOnboarding(world: World, confirm?: () => void) {
   const request = await ensureRequest(world, "K1");
-  return approveKybRequest(on(world, DAY.onboarding), request, "09:45");
+  return approveKybRequest(on(world, DAY.onboarding), request, "09:45", confirm);
 }
 
 /** Step 6. Alder Bank checks the company and its owners. */
@@ -183,10 +184,10 @@ export async function proveOwnership(world: World, onProgress?: (stage: string) 
 }
 
 /** Step 8. Northwind approves Brackenridge's request (K2); its desk builds the deal sheet. */
-export async function approveCredit(world: World) {
+export async function approveCredit(world: World, confirm?: () => void) {
   const request = await ensureRequest(world, "K2");
   const credit = on(world, DAY.credit);
-  const approval = await approveKybRequest(credit, request, "14:00");
+  const approval = await approveKybRequest(credit, request, "14:00", confirm);
   // Read and filed in one go, so the deal page's own reading (`dealDesk`) comes before or after.
   const sheet = await withGrantLock(credit, async (held) => {
     const read = await readDealSheet(held, "14:10");
@@ -228,7 +229,7 @@ export async function endAccess(
 
 /** The grants as the wallet's sharing screen lists them. */
 export async function grantRows(world: World) {
-  const records = await kybGrantRecords(world);
+  const records = await reviewKybGrants(world);
   return (Object.keys(KYB_GRANTS) as KybGrantCode[]).map((code) => ({
     code,
     record: records.find((record) => record.code === code),
