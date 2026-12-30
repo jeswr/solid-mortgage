@@ -205,6 +205,9 @@ async function writeAddress(
   validFrom: string,
   time: string,
 ): Promise<string> {
+  if (!/^\d{5}(-\d{4})?$/.test(address.postalCode)) {
+    throw new Error("Enter a five-digit ZIP code. For ZIP+4, add a hyphen and four more digits.");
+  }
   const receipt = await readReceipt(world);
   if (!receiptMatches(receipt, address)) {
     throw new Error(
@@ -335,7 +338,8 @@ export const bankHasNoAccess = locked(async (world: World): Promise<boolean> => 
 export const correctUnit = locked(async (world: World): Promise<string> => {
   const current = await currentAddress(world);
   if (sameAddress(current.address, NEW_ADDRESS)) return addressUrl(world);
-  return writeAddress(world, NEW_ADDRESS, current.validFrom, "11:00");
+  const { unit: _unit, ...address } = current.address;
+  return writeAddress(world, address, current.validFrom, "11:00");
 });
 
 /** Has the organisation saved the new address, or marked its earlier copy out of date? */
