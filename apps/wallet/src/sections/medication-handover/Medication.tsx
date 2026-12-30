@@ -391,12 +391,16 @@ async function endStay(world: World): Promise<void> {
   await expireMedGrants({ ...world, day }, DECISION_TIME);
 }
 
-async function loadRequests(world: World): Promise<RequestsData> {
+async function loadGrants(world: World) {
   await prepared(world);
-  // A reload can interrupt the last refusal between remembering it and ending the stay.
-  // The expiration check is safe to repeat and requires a signed discharge summary.
+  // The last no can be saved just before the page closes. Finish the stay whether
+  // Rosa comes back to Requests or goes straight to Access. Requires a signed discharge.
   if (ASKED.every(wasDeclined)) await endStay(world);
-  const grants = await reviewMedGrants(world);
+  return reviewMedGrants(world);
+}
+
+async function loadRequests(world: World): Promise<RequestsData> {
+  const grants = await loadGrants(world);
   const active = new Set(grants.filter((g) => g.state === "active").map((g) => g.code));
   const requests = await pendingRequests(world);
   const pending = requests
@@ -725,8 +729,10 @@ function AfterPharmacy({ dispenses }: { dispenses: readonly MedicationDispense[]
 /** Step 9: the grants on record; withdraw one. */
 export function MedSharing() {
   const { holder } = useWallet();
-  const grants = usePodData(async (world) =>
-    world.holder === MEDICATION_HOLDER.id ? reviewMedGrants(await prepared(world)) : [],
+  const declined = useSyncExternalStore(onDeclineChange, declinedCodes);
+  const grants = usePodData(
+    async (world) => (world.holder === MEDICATION_HOLDER.id ? loadGrants(world) : []),
+    [...declined],
   );
   const pharmacyLeft =
     grants.data?.some((record) => record.code === "M2" && record.state === "revoked") === true;

@@ -29,6 +29,29 @@ test("the end of the hospital stay survives an interrupted approval", async ({ p
   await expect(approve(page)).toBeEnabled();
 });
 
+test("opening Access after the last no finishes the stay even if Requests closed", async ({
+  page,
+  context,
+}) => {
+  await startTour(page);
+  await gotoStep(page, "discharge", "/hospital/discharge");
+  await act(page, "discharge");
+  // Leave before even the first access change reaches the pod.
+  const path = "rosa/allergies/.acl";
+  await pauseWrites(page, path);
+  await page.goto(requests);
+  for (const name of ["Corner", "Larch Lane", "Alex"]) {
+    await page.getByRole("button", { name: `Decline ${name}` }).click();
+  }
+  await expect(page.locator("html")).toHaveAttribute("data-pending", `/pods/${path}`);
+  const other = await context.newPage();
+  await page.close();
+  await other.goto(sharing);
+  await expect(other.getByTestId("med-grant-M1")).toBeVisible();
+  for (const reader of ["hospital", "pharmacy", "clinic", "alex"]) await access(other, reader, 403);
+  await expect(other.getByTestId("med-grant-M1")).toContainText("Ended");
+});
+
 test("closing during approval never leaves a partly shared list marked as approved", async ({
   page,
 }) => {
