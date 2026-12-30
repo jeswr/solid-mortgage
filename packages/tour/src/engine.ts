@@ -234,6 +234,15 @@ export class TourEngine extends EventTarget {
     return this.running;
   }
 
+  private canRunEarlier(step: TourStep): boolean {
+    return this.offerEarlier?.(step) === true && this.runStep?.(step) !== undefined;
+  }
+
+  /** Would reopening this page after a reset leave it without records it uses? */
+  get reliesOnEarlier(): boolean {
+    return this.steps.slice(0, this.index).some((step) => this.canRunEarlier(step));
+  }
+
   /**
    * Steps before the current one that have not happened and can be run for the visitor, in order.
    * A step may rely on any of them. Empty on a step that is done, and in free play.
@@ -244,12 +253,7 @@ export class TourEngine extends EventTarget {
       return [];
     return this.steps
       .slice(0, this.index)
-      .filter(
-        (step) =>
-          !this.isDone(step.id) &&
-          this.offerEarlier?.(step) === true &&
-          this.runStep?.(step) !== undefined,
-      );
+      .filter((step) => !this.isDone(step.id) && this.canRunEarlier(step));
   }
 
   /** How many earlier steps were run for the visitor at this one ({@link runEarlier}). */

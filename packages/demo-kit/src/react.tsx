@@ -36,6 +36,7 @@ import {
   wasDeclined,
 } from "./declined.js";
 import type { OrgRecord } from "./registry.js";
+import { leavingForRestart } from "./restart.js";
 import { DemoTrust, TrustBanner } from "./trust.js";
 
 /** An action that includes permission to share. A previous no can only change at a real click. */
@@ -227,7 +228,7 @@ export function createPodsContext<W, I extends { day: number }>(options: PodsCon
     const loadRef = useRef(load);
     loadRef.current = load;
     useEffect(() => {
-      if (pods === null) return;
+      if (pods === null || leavingForRestart()) return;
       let live = true;
       loadRef.current(pods).then(
         (data) => live && setLoaded({ data, state: "ready" }),
@@ -282,6 +283,7 @@ export function createPodHooks<Owner extends string = string>(options: PodHooksO
     const generation = useRef(0);
     const reload = useCallback(() => {
       const mine = ++generation.current;
+      if (leavingForRestart()) return;
       loadRef
         .current()
         .then((value) => {
@@ -577,6 +579,7 @@ export function createUsePod(events: Pick<PodEvents, "onReset">) {
     loadRef.current = load;
     const reload = useCallback(async () => {
       const mine = ++generation.current;
+      if (leavingForRestart()) return;
       try {
         const value = await loadRef.current();
         if (mine === generation.current) setState({ status: "ready", value });

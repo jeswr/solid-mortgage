@@ -4,6 +4,7 @@
  * transitions between apps and `window.__demo`. The runtime is passed in (from
  * `@mortgage/pod-runtime`), so this package depends on its contract, not its code.
  */
+import { leavingForRestart, setLeavingForRestart } from "@mortgage/demo-kit";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
 import { forgetDeclined } from "@mortgage/demo-kit/declined";
@@ -449,7 +450,14 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   resets.addEventListener("reset", notifyReset);
   type Update = { starting?: string; reset?: boolean; demo?: string; state?: TourState };
   channel?.addEventListener("message", (ev: MessageEvent<Update>) => {
-    if (ev.data?.starting && opts.app !== "welcome" && ev.data.starting !== opts.tour?.demo) {
+    // A second tab in this demo may depend on earlier steps. Reopening it
+    // would ask the new vault for records that disappeared in the reset.
+    if (
+      ev.data?.starting &&
+      opts.app !== "welcome" &&
+      (ev.data.starting !== opts.tour?.demo || (!windowMode && tour?.reliesOnEarlier))
+    ) {
+      setLeavingForRestart(true);
       unmount();
       if (opts.tour) leaveDemo(opts.tour.demo);
       writeSeen(null);
@@ -529,12 +537,19 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     on("lens-next", () => move(() => tour?.next())),
     on("lens-back", () => move(() => tour?.back())),
     on("lens-restart", async () => {
-      // Before the pods are cleared: a step still being run would write into the fresh ones.
-      await tour?.stopRun();
-      if (tour) stopOtherDemos(tour.demo);
-      await opts.runtime.resetDemo?.();
-      await tour?.restart();
-      resetTourSession();
+      if (leavingForRestart()) return;
+      setLeavingForRestart(true);
+      try {
+        // Finish pending work first. Use this page's channel so only peers retire.
+        await tour?.stopRun();
+        if (tour) channel?.postMessage({ starting: tour.demo });
+        await opts.runtime.resetDemo?.();
+        await tour?.restart();
+        resetTourSession();
+      } catch (error) {
+        setLeavingForRestart(false);
+        throw error;
+      }
     }),
     on("lens-popout", () => {
       const u = new URL(window.location.href);

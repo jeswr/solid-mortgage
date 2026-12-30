@@ -141,6 +141,73 @@ test("Restart accepts new results in a tab that remembers the previous isolated 
   expect((await state(page))?.done).toContain("wallet-prove");
 });
 
+const readyToOrder = [
+  ...preparation,
+  "apply-consent",
+  "apply-submit",
+  "desk-credit-aus",
+  "intent-to-proceed",
+  "order-services",
+];
+for (const { app, path, current, button, earlier, peer } of [
+  {
+    app: "lender",
+    path: "application",
+    current: "apply-submit",
+    button: "lender-submit-application",
+    earlier: [...preparation, "apply-consent"],
+    peer: false,
+  },
+  {
+    app: "appraisal",
+    path: "orders/PV-7731/field",
+    current: "appraisal-report",
+    button: "appraisal-submit-report",
+    earlier: readyToOrder,
+    peer: true,
+  },
+  {
+    app: "title",
+    path: "files/STE-2026-0417/commitment",
+    current: "title-commitment",
+    button: "title-issue-commitment",
+    earlier: [...readyToOrder, "appraisal-report"],
+    peer: false,
+  },
+] as const) {
+  test(`Restart from ${app} leaves no requests from the old loan in the new log`, async ({
+    page,
+    context,
+  }) => {
+    test.setTimeout(90_000);
+    await page.goto(first);
+    await step(page, "welcome");
+    await page.evaluate((ids) => window.__demo?.run(ids), [...earlier]);
+    const url = appUrl(app, path, { tour: "mortgage", step: current });
+    const other = peer ? await context.newPage() : undefined;
+    for (const tab of other ? [page, other] : [page]) {
+      await tab.goto(url);
+      await step(tab, current);
+      await expect(tab.locator(`[data-tour="${button}"]`)).toBeEnabled({ timeout: 20_000 });
+    }
+    await page.bringToFront();
+    const moved = other?.waitForEvent("load");
+    await page.locator('solid-lens [data-lens="restart"]:visible').click();
+    await page.waitForURL(first);
+    await step(page, "welcome");
+    await moved;
+    expect((await state(page))?.done).toEqual([]);
+    // Step 1 opens the wallet and replays the new log. No organization should have
+    // asked for the previous borrower's records, even in a second open tab.
+    await page.locator('solid-lens [data-lens="act"]:visible').click();
+    await expect(next(page)).toHaveText(/Next/, { timeout: 15_000 });
+    expect(await page.evaluate(() => window.__demo?.totals())).toMatchObject({
+      denied: 0,
+      organisations: 0,
+    });
+  });
+}
+
 test("a second ordinary tab shares completed work but keeps instructions for its own page", async ({
   page,
   context,
