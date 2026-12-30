@@ -11,6 +11,16 @@ const step = (page: Page, id: string) =>
 const next = (page: Page) => page.locator('solid-lens [data-lens="next"]:visible');
 const preparation = ["welcome", "payroll-share", "bank-share", "bureau-share"];
 
+test("starting with Enter puts the first tour action one Tab away", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("link", { name: "Try the mortgage demo", exact: true }).press("Enter");
+  await page.waitForURL(first);
+  await step(page, "welcome");
+  await expect(page.locator('solid-lens [data-lens="title"]:visible')).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator('solid-lens [data-lens="act"]:visible')).toBeFocused();
+});
+
 test("opening an app from Apps keeps a first visit out of the tour", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("link", { name: "Apps", exact: true }).first().click();

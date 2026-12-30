@@ -82,6 +82,15 @@ export async function mountGuidedTour(): Promise<void> {
       window.history.replaceState(window.history.state, "", url.href);
     });
     if (tour.mode === "free") await tour.setMode("guided");
+    // The first step opens from Welcome, outside the tour's Next/Back navigation.
+    // Leave the reader where they are if they used an anchor or already moved on.
+    if (
+      tour.current === tour.steps[0] &&
+      !location.hash &&
+      document.activeElement === document.body
+    ) {
+      lens.focusStep();
+    }
   } else if (tour.current?.id === tour.steps[0]?.id && !tour.isDone(tour.steps[0]?.id ?? "")) {
     // Nobody has asked for the tour yet, and this page has its Start button only once they do:
     // the Lens describes the data vault instead of a step whose button is not on the page.
