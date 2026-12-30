@@ -132,18 +132,23 @@ async function start<H extends CutOffHarness>(
 }
 
 /** Do one step as the tour does it for a visitor, until the back offices are done as well. */
-async function play(table: DemoSteps, id: string, harness: CutOffHarness): Promise<void> {
+async function play(
+  { table, clock }: CutOffOptions<CutOffHarness>,
+  id: string,
+  harness: CutOffHarness,
+): Promise<void> {
   const step = table.steps[id];
   if (step !== undefined) harness.day = step.day;
   // Waiting for a back office that no longer runs is over as soon as nobody is working any more.
   const now = Date.now.bind(Date);
   let ahead = 0;
-  let playing = true;
-  const spy = vi.spyOn(Date, "now").mockImplementation(() => now() + ahead);
+  let playing = harness.runner !== undefined && clock !== "real";
+  const spy = playing ? vi.spyOn(Date, "now").mockImplementation(() => now() + ahead) : undefined;
   const hurry = (async () => {
     while (playing) {
-      await harness.runner?.idle();
       await new Promise((resolve) => setTimeout(resolve, 50));
+      // A handler may have started during the pause. Drain it before advancing time.
+      await harness.runner?.idle();
       ahead += 4_000;
     }
   })();
@@ -154,7 +159,7 @@ async function play(table: DemoSteps, id: string, harness: CutOffHarness): Promi
     playing = false;
     await hurry;
     await harness.runner?.idle();
-    spy.mockRestore();
+    spy?.mockRestore();
   }
 }
 
@@ -285,6 +290,8 @@ type Cuts<T> = Readonly<Record<string, T>>;
 
 export interface CutOffOptions<H extends CutOffHarness> {
   readonly table: DemoSteps;
+  /** Keep real startup deadlines for steps that do not poll for a lost back office. */
+  readonly clock?: "real" | "accelerated";
   readonly create: Create<H>;
   /** Cuts that once left a visitor stuck, or the story with something twice or missing. */
   readonly also?: Cuts<readonly string[]>;
@@ -310,7 +317,7 @@ export function describeCutOff<H extends CutOffHarness>(options: CutOffOptions<H
     const storage = (cutBefore[n - 1] as Checkpoint).copy();
     const again = await start(create, storage, keys, day);
     try {
-      await play(table, id, again);
+      await play(options, id, again);
       const [error] = again.errors ?? [];
       if (error !== undefined) return [`a back office failed: ${error}`];
       return difference((await stateOf(again, storage, written)).lines, after);
@@ -329,7 +336,7 @@ export function describeCutOff<H extends CutOffHarness>(options: CutOffOptions<H
         const writes = new Writes(storage);
         // Each step on a page of its own, as after the reload that follows it.
         const page = await start(create, storage, keys, day, writes.wrap);
-        await play(table, id, page);
+        await play(options, id, page);
         page.runner?.stop();
         expect(page.errors ?? []).toEqual([]);
         const { lines: after, written } = await stateOf(page, storage);
