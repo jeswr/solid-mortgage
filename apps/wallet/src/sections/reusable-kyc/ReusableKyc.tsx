@@ -11,25 +11,16 @@
 import "./reusable-kyc.css";
 import type { World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
+import { onAnswer, queuedAnswer } from "@mortgage/content/reusable-kyc/decisions";
 import { DEMO, SCHEME } from "@mortgage/content/reusable-kyc/facts";
 import type { OneTimeState } from "@mortgage/content/reusable-kyc/grants";
-import {
-  DECLINE_PENDING,
-  ONE_TIME_READ,
-  PURPOSE_TEXT,
-  UNTIL_LABEL,
-} from "@mortgage/content/reusable-kyc/grants";
+import { PURPOSE_TEXT, UNTIL_LABEL } from "@mortgage/content/reusable-kyc/grants";
+import type { Permission } from "@mortgage/content/reusable-kyc/journey";
 import { type ReusableKycTotals, reusableKycTotals } from "@mortgage/content/reusable-kyc/ledger";
 import { REUSABLE_KYC_HOLDER, reusableKycLens } from "@mortgage/content/reusable-kyc/mount";
 import { TOUR } from "@mortgage/content/reusable-kyc/tour";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
-import {
-  onDeclineChange,
-  rememberDeclined,
-  takeBackDeclined,
-  wasDeclined,
-} from "@mortgage/demo-kit/declined";
 import { isAppSlug } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { defineJourneyLedger, type JourneyLedger } from "@mortgage/lens";
@@ -42,6 +33,8 @@ import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
 import { safeReturnUrl } from "../../explain.ts";
 import { usePodData, useWallet } from "../../runtime.tsx";
 
+import { walletAnswer } from "./answer.ts";
+
 const journey = () => import("@mortgage/content/reusable-kyc/journey");
 const grants = () => import("@mortgage/content/reusable-kyc/grants");
 
@@ -51,9 +44,8 @@ const BANK = ORGS.bank;
 
 /** How long the consent screen stays before the tour presses Approve once: time to read it. */
 const READ_FIRST_MS = 4_000;
-const declined = () => wasDeclined(ONE_TIME_READ);
 
-/** The page to go back to, told what Alex answered, so it need not guess. */
+/** Tell the return page to bring the answer into view. It reads the answer from the pods. */
 function answeredUrl(returnTo: string, answer: "approved" | "declined"): string {
   const url = new URL(returnTo);
   url.searchParams.set("answer", answer);
@@ -62,25 +54,24 @@ function answeredUrl(returnTo: string, answer: "approved" | "declined"): string 
 
 const STATE_TEXT: Readonly<Record<OneTimeState, string>> = {
   ended: "Access has ended.",
-  none: "Nobody else can read it.",
+  none: "Cannot read it. No permission given.",
   open: "May read it once, within the hour. Your wallet closes it after the first read.",
-  unopened: "Cannot read it. Your approval did not go through: approve the request again.",
+  unopened: "Cannot read it.",
   used: "Has read it once. Your wallet then closed its access.",
 };
 
-interface IdentityView {
+interface IdentityView extends Permission {
   version?: number;
   validUntil?: Date;
   checks: { method: string; date: string; description: string }[];
-  sharing: OneTimeState;
 }
 
 async function loadIdentity(world: World): Promise<IdentityView> {
-  const [{ readAttestation }, { oneTimeState }] = await Promise.all([journey(), grants()]);
+  const { readAttestation, permission } = await journey();
   const view = await readAttestation(world);
-  const sharing = await oneTimeState(world);
+  const access = await permission(world);
   const credential = view.credential;
-  if (credential === undefined) return { checks: [], sharing };
+  if (credential === undefined) return { checks: [], ...access };
   return {
     checks: credential.credentialSubject.checks
       .map((check) => ({
@@ -89,7 +80,7 @@ async function loadIdentity(world: World): Promise<IdentityView> {
         method: check.method.slice(check.method.lastIndexOf("-") + 1),
       }))
       .sort((a, b) => a.date.localeCompare(b.date)),
-    sharing,
+    ...access,
     validUntil: credential.validUntil,
     version: view.versions.at(-1),
   };
@@ -124,7 +115,8 @@ const dayText = (day: string | Date) =>
 
 /** The statement Alex holds, and who may read it. */
 export function KycHome() {
-  const { data, error } = usePodData(loadIdentity);
+  const queued = useSyncExternalStore(onAnswer, queuedAnswer);
+  const { data, error } = usePodData(loadIdentity, [queued]);
   useRecordUsed(data?.sharing);
   return (
     <Screen title="Verified identity" page="Verified identity">
@@ -168,10 +160,13 @@ export function KycHome() {
                 <strong>{CARD.organisation}</strong>
               </p>
               <p className="small" data-testid="wallet-kyc-sharing" data-state={data.sharing}>
-                {data.sharing === "none"
-                  ? "Cannot read it. No permission given."
-                  : STATE_TEXT[data.sharing]}
+                {STATE_TEXT[data.sharing]}
               </p>
+              {data.retry ? (
+                <a href={appUrl("wallet", "kyc/consent", { request: data.retry })}>
+                  {data.answer === "decline" ? "Finish declining" : "Finish approving"} this request
+                </a>
+              ) : null}
             </div>
           </div>
         </section>
@@ -181,6 +176,9 @@ export function KycHome() {
 }
 
 interface ConsentView {
+  auto: boolean;
+  removed: boolean;
+  expired: boolean;
   reason?: string;
   sharing: OneTimeState;
   hasStatement: boolean;
@@ -190,39 +188,45 @@ interface ConsentView {
 export function KycConsent() {
   const search = new URLSearchParams(useSearch());
   const requestUrl = search.get("request");
-  const refused = useSyncExternalStore(onDeclineChange, declined);
+  const queued = useSyncExternalStore(onAnswer, queuedAnswer);
   const returnTo = safeReturnUrl(search.get("return"), window.location, isAppSlug);
   const { run } = useWallet();
   const { data, error } = usePodData<ConsentView | undefined>(
     async (world) => {
       if (requestUrl === null) return undefined;
       const { reviewOneTimeRead, readAttestation } = await journey();
-      const { reason, sharing } = await reviewOneTimeRead(world, requestUrl);
+      const { reason, sharing, auto, expired, removed } = await reviewOneTimeRead(
+        world,
+        requestUrl,
+      );
       const hasStatement = (await readAttestation(world)).credential !== undefined;
-      return { hasStatement, sharing, ...(reason === undefined ? {} : { reason }) };
+      return {
+        auto,
+        expired,
+        removed,
+        hasStatement,
+        sharing,
+        ...(reason === undefined ? {} : { reason }),
+      };
     },
-    [requestUrl],
+    [requestUrl, queued],
   );
   const [busy, setBusy] = useState<"approve" | "decline">();
   const [failure, setFailure] = useState<unknown>();
   const [answered, setAnswered] = useState<"approved" | "declined">();
 
-  const answer = async (kind: "approve" | "decline") => {
+  const answer = async (kind: "approve" | "decline", byTour = false) => {
     if (requestUrl === null) return;
     setBusy(kind);
     setFailure(undefined);
     try {
-      if (kind === "approve") {
+      if (byTour) {
         await run(async (world) =>
-          (await journey()).approveOneTimeRead(world, requestUrl, oneTimeGrant),
+          (await journey()).approveForGuide(world, oneTimeGrant, requestUrl),
         );
       } else {
-        // Remembered first: a page closed while the vault works must not lose Alex's no.
-        rememberDeclined(ONE_TIME_READ);
-        rememberDeclined(DECLINE_PENDING);
-        await run(async (world) => (await journey()).declineOneTimeRead(world, requestUrl));
+        await run(walletAnswer(requestUrl, kind));
       }
-      takeBackDeclined(kind === "approve" ? [ONE_TIME_READ, DECLINE_PENDING] : [DECLINE_PENDING]);
       const said = kind === "approve" ? "approved" : "declined";
       setAnswered(said);
       if (returnTo !== undefined) window.location.assign(answeredUrl(returnTo, said));
@@ -236,11 +240,12 @@ export function KycConsent() {
   const approvable =
     data !== undefined &&
     data.reason === undefined &&
+    !data.expired &&
     data.hasStatement &&
     data.sharing !== "open" &&
     answered === undefined;
 
-  const auto = search.get("auto") === "1" && !refused && data?.sharing === "none";
+  const auto = search.get("auto") === "1" && queued === null && data?.auto;
   // Handed over by the tour (or presenting): the tour's cursor presses Approve, once, after the
   // visitor has had time to read what is being approved.
   useEffect(() => {
@@ -250,7 +255,11 @@ export function KycConsent() {
       void waitForTarget("wallet-kyc-approve", { timeoutMs: 20_000 })
         .then(async (button) => {
           if (!canceled)
-            await new TourCursor().clickElement(button, document, () => !canceled && !declined());
+            await new TourCursor().clickElement(
+              button,
+              document,
+              () => !canceled && queuedAnswer() === null,
+            );
         })
         .catch(() => undefined);
     }, READ_FIRST_MS);
@@ -267,7 +276,12 @@ export function KycConsent() {
       {requestUrl !== null && data === undefined && error === undefined ? (
         <Loading what="the request" />
       ) : null}
-      {data !== undefined ? (
+      {data?.removed ? (
+        <div className="notice success" role="status">
+          <strong>Declined</strong>
+          <p>You declined this request from Pennant. Check Verified identity for current access.</p>
+        </div>
+      ) : data !== undefined ? (
         <article className="card consent" aria-labelledby="kyc-request">
           <div className="card-head">
             <OrgBadge slug="card-issuer" />
@@ -304,6 +318,10 @@ export function KycConsent() {
             <p role="alert" className="notice problem" data-testid="wallet-kyc-unsafe">
               Cairn will not approve this request: it is {data.reason}.
             </p>
+          ) : data.expired ? (
+            <p role="status" className="notice">
+              This request expired. You can still decline it to remove it from the inbox.
+            </p>
           ) : !data.hasStatement ? (
             <p role="alert" className="notice problem">
               There is no statement in your data vault to share yet. Ask {BANK.organisation} for one
@@ -325,8 +343,8 @@ export function KycConsent() {
               <strong>{answered === "approved" ? "Shared once" : "Declined"}</strong>
               <p>
                 {answered === "approved"
-                  ? `${CARD.short} may read your statement once, within the hour. Your vault has a record of what you agreed.`
-                  : `${CARD.short} cannot read your statement now.`}
+                  ? `You allowed ${CARD.short} one read within the hour. Check Verified identity for current access.`
+                  : `You declined this request from ${CARD.short}.`}
                 {returnTo === undefined ? null : " Taking you back…"}
               </p>
             </div>
@@ -345,7 +363,7 @@ export function KycConsent() {
                 className="button primary"
                 data-tour="wallet-kyc-approve"
                 disabled={busy !== undefined || !approvable}
-                onClick={() => void answer("approve")}
+                onClick={(event) => void answer("approve", !event.nativeEvent.isTrusted)}
               >
                 {busy === "approve" ? "Approving…" : "Approve once"}
               </button>

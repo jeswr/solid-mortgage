@@ -4,6 +4,7 @@ import { approveRequest, isGrantCode, isLimitedUse } from "@mortgage/content/mor
 import type { World } from "@mortgage/content/mortgage/world";
 import { remove } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
+import { GRANT_CODE as ONE_TIME_IDENTITY } from "@mortgage/content/reusable-kyc/facts";
 import type { AccessRequest } from "@mortgage/data-model";
 import { checkDecision, declineSharing } from "@mortgage/demo-kit/decision";
 import { rememberDeclined, takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
@@ -33,6 +34,7 @@ import {
   readWithdrawal,
 } from "../pod-data.ts";
 import { usePodData, useWallet } from "../runtime.tsx";
+import { walletAnswer } from "../sections/reusable-kyc/answer.ts";
 import { continueTour, currentStepId, useTourStep } from "../tour-link.ts";
 
 /** The `data-tour` names of the two approvals the tour drives (content/mortgage/README.md). */
@@ -288,6 +290,8 @@ export function ConsentCard({
             throw error;
           }
         });
+      } else if (code === ONE_TIME_IDENTITY) {
+        await run(walletAnswer(item.url, "decline"));
       } else if (isGrantCode(code)) {
         declineSharing([code], reconsider ? undefined : item.url);
         await run((world) => finishDeclines(world, item));
@@ -395,6 +399,9 @@ export function ConsentCard({
               )}
             </p>
           ) : null}
+          {code === ONE_TIME_IDENTITY ? (
+            <p className="decision-note">Declining also ends any unused read you gave Pennant.</p>
+          ) : null}
           <button
             type="button"
             className="button ghost"
@@ -461,7 +468,7 @@ export function Requests() {
   const onOutcome = (next: Outcome) => {
     setOutcome(next);
     if (next.kind === "declined") {
-      if (!isGrantCode(next.code)) rememberDeclined(next.code);
+      if (!isGrantCode(next.code) && next.code !== ONE_TIME_IDENTITY) rememberDeclined(next.code);
       // Nobody sent the visitor here from another page: they stay, and can have it asked again.
       if (search.get("return") === null) {
         setAsked(undefined);
@@ -520,9 +527,11 @@ export function Requests() {
           <p>
             {outcome.kind === "approved"
               ? `${outcome.who} can now use what you approved. You can see or end it in Sharing.`
-              : isGrantCode(outcome.code)
-                ? `Sharing is off for ${outcome.who}. This does not undo any earlier deliveries.`
-                : `Nothing was shared with ${outcome.who}, and its request is gone from your inbox.`}
+              : outcome.code === ONE_TIME_IDENTITY
+                ? "You declined this request from Pennant. It keeps any copy it already received."
+                : isGrantCode(outcome.code)
+                  ? `Sharing is off for ${outcome.who}. This does not undo any earlier deliveries.`
+                  : `Nothing was shared with ${outcome.who}, and its request is gone from your inbox.`}
             {destination(outcome) === undefined ? null : " Taking you back…"}
           </p>
         </div>
