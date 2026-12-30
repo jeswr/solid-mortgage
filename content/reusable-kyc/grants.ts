@@ -55,10 +55,13 @@ import { GRANT_CODE, GRANT_WINDOW_MINUTES } from "./facts.js";
 
 const CARD = "card-issuer" as const;
 
-/** The Lens handle of the grant's agreement. */
 /** The one-time read, as a request that may be declined (`@mortgage/demo-kit/declined`). */
 export const ONE_TIME_READ = "one-time-identity";
 
+/** A remembered no whose writes have not yet been confirmed by the wallet. */
+export const DECLINE_PENDING = "one-time-identity-pending";
+
+/** The Lens handle of the grant's agreement. */
 export const POLICY_PATH = `policies/${GRANT_CODE.toLowerCase()}`;
 /** The consent record the wallet writes once Pennant's one read has closed the grant. */
 const USED_RECORD_PATH = `consents/${GRANT_CODE.toLowerCase()}-used`;

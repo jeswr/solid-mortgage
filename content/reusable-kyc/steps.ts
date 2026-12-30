@@ -8,7 +8,14 @@
 
 import { statusListUrl } from "../mortgage/issuers.js";
 import type { World } from "../mortgage/world.js";
-import { type DemoSteps, isWatching, oneTimeGrantAs, stillWaiting, watchAs } from "../steps.js";
+import {
+  type DemoSteps,
+  isWatching,
+  leaveDeclined,
+  oneTimeGrantAs,
+  stillWaiting,
+  watchAs,
+} from "../steps.js";
 import { issuedVersions, stillStanding } from "./attestation.js";
 import { hasStatement, readIdentityFile, recheckStatement } from "./card.js";
 import { DAY, DEMO } from "./facts.js";
@@ -37,6 +44,8 @@ async function check(world: World): Promise<void> {
   const watch = watchAs(world, "card-issuer");
   const { check: checked, claims } = await readIdentityFile(world);
   if (claims !== undefined) return watch(statusListUrl(world, "bank"));
+  // A no may have reached storage before the wallet could close an earlier read.
+  leaveDeclined([ONE_TIME_READ]);
   // Read, but the page closed before anything was filed: Pennant has to ask for another read.
   const nothingFiled = checked === undefined && !(await hasStatement(world));
   if (nothingFiled && (await oneTimeState(world)) === "used") await consent(world);
@@ -85,6 +94,7 @@ export const STEPS: DemoSteps = {
     "used-up": {
       day: DAY.apply,
       run: async (world) => {
+        leaveDeclined([ONE_TIME_READ]);
         if ((await askAgain(world)) !== 403)
           throw new Error("the vault did not refuse Pennant's second read");
       },

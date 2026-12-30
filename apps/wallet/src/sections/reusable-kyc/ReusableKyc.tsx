@@ -13,7 +13,12 @@ import type { World } from "@mortgage/content/mortgage/world";
 import { ORGS } from "@mortgage/content/orgs";
 import { DEMO, SCHEME } from "@mortgage/content/reusable-kyc/facts";
 import type { OneTimeState } from "@mortgage/content/reusable-kyc/grants";
-import { ONE_TIME_READ, PURPOSE_TEXT, UNTIL_LABEL } from "@mortgage/content/reusable-kyc/grants";
+import {
+  DECLINE_PENDING,
+  ONE_TIME_READ,
+  PURPOSE_TEXT,
+  UNTIL_LABEL,
+} from "@mortgage/content/reusable-kyc/grants";
 import { type ReusableKycTotals, reusableKycTotals } from "@mortgage/content/reusable-kyc/ledger";
 import { REUSABLE_KYC_HOLDER, reusableKycLens } from "@mortgage/content/reusable-kyc/mount";
 import { TOUR } from "@mortgage/content/reusable-kyc/tour";
@@ -214,9 +219,10 @@ export function KycConsent() {
       } else {
         // Remembered first: a page closed while the vault works must not lose Alex's no.
         rememberDeclined(ONE_TIME_READ);
+        rememberDeclined(DECLINE_PENDING);
         await run(async (world) => (await journey()).declineOneTimeRead(world, requestUrl));
       }
-      if (kind === "approve") takeBackDeclined([ONE_TIME_READ]);
+      takeBackDeclined(kind === "approve" ? [ONE_TIME_READ, DECLINE_PENDING] : [DECLINE_PENDING]);
       const said = kind === "approve" ? "approved" : "declined";
       setAnswered(said);
       if (returnTo !== undefined) window.location.assign(answeredUrl(returnTo, said));

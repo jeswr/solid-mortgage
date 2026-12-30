@@ -17,6 +17,7 @@ import {
   screenName,
 } from "@mortgage/content/reusable-kyc/facts";
 import {
+  DECLINE_PENDING,
   ONE_TIME_READ,
   type OneTimeState,
   oneTimeState,
@@ -43,6 +44,7 @@ import {
 export const CARD_NAME = "Pennant Everyday Card";
 
 const declined = () => wasDeclined(ONE_TIME_READ);
+const pending = () => wasDeclined(DECLINE_PENDING);
 
 /** The return link tells us where to put focus. Only the wallet can confirm an approval. */
 function forgetAnswerInUrl(): boolean {
@@ -200,20 +202,30 @@ function ProveIdentity({
   const ask = useAction();
   const check = useAction();
   const refused = useSyncExternalStore(onDeclineChange, declined);
+  const unconfirmed = useSyncExternalStore(onDeclineChange, pending);
+  // Storage stops the tour immediately. Only the vault can say whether the read closed.
+  const unfinished = refused && (unconfirmed || sharing === "open" || sharing === "unopened");
   const approved = !refused && sharing === "open";
   const step = useTourStep();
   const resume = useRef<(() => Promise<void>) | undefined>(undefined);
   useEffect(() => {
-    if (step !== "card-consent" || !refused || ask.outcome.state !== "idle") return;
+    if (
+      step !== "card-consent" ||
+      !refused ||
+      sharing === undefined ||
+      unfinished ||
+      ask.outcome.state !== "idle"
+    )
+      return;
     resume.current = endOnDecision(step, {
-      title: "Alex kept the statement private",
+      title: sharing === "used" ? "Alex declined another read" : "Alex kept the statement private",
       body: "Pennant cannot read the bank's statement. Alex can still ask the wallet again.",
       links: [
         { href: appUrl("welcome"), label: "All demos" },
         { href: appUrl("welcome", `watch/${DEMO}`), label: "Watch the full application" },
       ],
     });
-  }, [step, refused, ask.outcome.state]);
+  }, [step, refused, sharing, unfinished, ask.outcome.state]);
   const [failed, setFailed] = useState<VerifiedIdentity["result"]>();
   // Back from the wallet: show the applicant's answer, which on a phone is below the first screen.
   useEffect(() => {
@@ -290,7 +302,20 @@ function ProveIdentity({
 
   return (
     <div className="choice">
-      {approved ? (
+      {refused && sharing === undefined ? (
+        <p role="status">Checking your wallet…</p>
+      ) : unfinished ? (
+        <>
+          <h3>Your wallet hasn’t confirmed the decline</h3>
+          <p role="alert">
+            {sharing === "open"
+              ? "Pennant can still read your statement once until the hour is up."
+              : "Pennant cannot read your statement now."}{" "}
+            Ask your wallet again and choose Decline to finish.
+          </p>
+          <div className="actions">{askButton("primary")}</div>
+        </>
+      ) : approved ? (
         <>
           <h3>You approved one read in your wallet</h3>
           <Receipt />
@@ -302,7 +327,12 @@ function ProveIdentity({
       ) : refused ? (
         <>
           <h3>You declined in your wallet</h3>
-          <p>Pennant cannot read your bank's statement. You can use the form instead.</p>
+          <p>
+            {sharing === "used"
+              ? "Pennant already read your statement once. It cannot read it again."
+              : "Pennant cannot read your bank's statement."}{" "}
+            You can use the form instead.
+          </p>
           <div className="actions">{askButton("primary")}</div>
         </>
       ) : sharing === "ended" || (sharing === "used" && !again) ? (
@@ -513,7 +543,7 @@ export function Apply() {
               screening={screenName(claims.name)}
               {...(withdrawnAt === undefined ? {} : { withdrawnAt })}
             >
-              <AskAgain day={day} />
+              {view.sharing === "used" ? <AskAgain day={day} /> : null}
             </IdentityFile>
           )}
         </>

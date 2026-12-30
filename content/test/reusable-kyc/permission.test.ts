@@ -1,13 +1,15 @@
 // AUTHORED-BY GPT-6.3 Astra
+import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { readIdentityFile } from "../../reusable-kyc/card.js";
 import { DAY } from "../../reusable-kyc/facts.js";
-import { oneTimeRecord, oneTimeState } from "../../reusable-kyc/grants.js";
+import { ONE_TIME_READ, oneTimeRecord, oneTimeState } from "../../reusable-kyc/grants.js";
 import {
   applyWithVerifiedIdentity,
   approveOneTimeRead,
   askAgain,
   checkVerifiedIdentity,
+  declineOneTimeRead,
   getAttestation,
   reportDocumentLost,
 } from "../../reusable-kyc/journey.js";
@@ -86,4 +88,47 @@ test("the log dates the unread expiry before the bank replaces the statement", a
   const expired = writes.find((entry) => entry.path === "/consents/y1-expired");
   expect(expired && h.calendar.dayOf(expired.at)).toBe(DAY.apply);
   expect(h.day).toBe(DAY.lost);
+}, 60_000);
+
+test("yes, no, then yes closes the earlier read and grants just one new read", async () => {
+  const world = h.world();
+  const no = await applyWithVerifiedIdentity(world);
+  await declineOneTimeRead(world, no);
+  expect((await world.fetchAs("alex")(no)).status).toBe(404);
+  expect((await oneTimeRecord(world))?.state).toBe("revoked");
+  expect(await oneTimeState(world)).toBe("ended");
+  expect(await askAgain(world)).toBe(403);
+
+  await approveOneTimeRead(world, await applyWithVerifiedIdentity(world), h.grantOneTime);
+  expect(await oneTimeState(world)).toBe("open");
+  expect(await askAgain(world)).toBe(200);
+  await declineOneTimeRead(world, await applyWithVerifiedIdentity(world));
+  expect(await oneTimeState(world)).toBe("used");
+  expect(await askAgain(world)).toBe(403);
+}, 60_000);
+
+test("a cut-off decline blocks tour reads while the vault still allows one", async () => {
+  const world = h.world();
+  const no = await applyWithVerifiedIdentity(world);
+  rememberDeclined(ONE_TIME_READ);
+  try {
+    expect(await oneTimeState(world)).toBe("open");
+    await expect(playStep(STEPS, "card-verify", world, "guide")).rejects.toThrow(/declined/);
+    await expect(playStep(STEPS, "used-up", world, "guide")).rejects.toThrow(/declined/);
+    expect(await oneTimeState(world)).toBe("open");
+    await declineOneTimeRead(world, no);
+    expect(await askAgain(world)).toBe(403);
+  } finally {
+    takeBackDeclined([ONE_TIME_READ]);
+  }
+}, 60_000);
+
+test("a later no after the original hour leaves the first read expired, not used", async () => {
+  const world = h.world();
+  const later = await applyWithVerifiedIdentity(world, "11:10");
+  await declineOneTimeRead(world, later, "11:20");
+  expect((await oneTimeRecord(world))?.state).toBe("expired");
+  expect(await oneTimeState(world)).toBe("ended");
+  expect(await askAgain(world)).toBe(403);
+  expect((await world.fetchAs("alex")(later)).status).toBe(404);
 }, 60_000);
