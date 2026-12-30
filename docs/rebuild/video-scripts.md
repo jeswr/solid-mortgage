@@ -76,7 +76,7 @@ Ledgerly signs that record and puts it in the vault. Any lender Alex lets in can
 
 [do: step bank-share]
 [do: act]
-Alex's bank does the same for savings.
+Alex's bank has agreed to sign a summary of two account balances.
 
 [do: step bureau-share]
 [do: act]
@@ -95,14 +95,14 @@ Imagine proving you're over twenty-one without showing your birthday. Alex can d
 Each lender gets a yes it can rely on, because it rests on what Ledgerly and the credit bureau signed.
 
 [do: step lender-b-received]
-Here's everything one of those lenders, Copperfield, ends up with. Two yeses, and who stands behind them. It never sees the salary or the score, so it doesn't have to protect them.
+Here's what one of those lenders, Copperfield, learns. Two yeses, and who stands behind them. Alex never sends the salary or the score. Copperfield still has the proof and Alex's identifier to protect.
 
 [pause: 0.6]
 
 ## Applying {#apply}
 
 [do: step apply-consent]
-Alex picks the other lender, Juniper. Now Juniper needs the real figures, and it has to say which records, what for, until when, and who else will read them.
+Alex picks the other lender, Juniper. Now Juniper needs the real figures. In Alex's wallet, it lists which records, what for, until when, and who else can read them.
 
 [do: act]
 Alex approves it.
@@ -148,7 +148,7 @@ A week later, Juniper sells the loan to Castellan.
 
 [do: step servicer-connect]
 [do: act]
-A new company, Marigold, starts collecting the payments. It reads Alex's contact details, proof of insurance and payment instruction, and that's all.
+Later, Marigold takes over collecting the payments. Alex shares contact details and proof of insurance. Turning on autopay is a separate choice.
 
 [do: step revoke-juniper]
 But what about Juniper? It sold the loan, and it can still open Alex's bank record. Alex can see that, and end it.
@@ -173,7 +173,7 @@ Juniper still keeps its loan file, as the law requires. What it loses is the way
 ## What changed {#end}
 
 [do: step ledger]
-The vault kept a log of the whole mortgage: who read what, and when.
+The browser logged the requests to Alex's vault. You can see who read what, and when.
 
 [do: lens totals]
 Nine organizations were given access. Alex uploaded no documents.
