@@ -73,6 +73,23 @@ describe("home", () => {
     expect(terms).toEqual(["Data vault", "Grant", "Credential", "Audit trail"]);
   });
 
+  it("explains write access, the limits of a signature and the status of the protocol", () => {
+    render(<App hook={at("/")} probe={missing} />);
+    const primer = document.getElementById("solid") as HTMLElement;
+    const definition = (term: string) => within(primer).getByText(term).nextElementSibling;
+    expect(definition("Grant")?.textContent).toMatch(/write|add records/i);
+    expect(definition("Credential")?.textContent).toMatch(/statement|claim/i);
+    expect(primer.textContent).toMatch(/draft/i);
+    expect(document.getElementById("adoption")?.textContent).not.toMatch(/no new .*integration/i);
+  });
+
+  it("does not promise every participant direct access to the borrower's vault", () => {
+    render(<App hook={at("/")} probe={missing} />);
+    const card = document.getElementById("demo-mortgage");
+    expect(card?.textContent).toMatch(/Juniper/);
+    expect(card?.textContent).not.toMatch(/Each one asks/);
+  });
+
   // Someone sent to see the mortgage had to scroll past the other demos to find it.
   it("opens the list with the mortgage and its two routes, before every other demo", () => {
     render(<App hook={at("/")} probe={missing} />);
@@ -610,6 +627,18 @@ describe("the guided tour", () => {
     expect(start?.textContent).toBe("Start");
     expect(start?.getAttribute("href")).toBe("/wallet/");
   });
+});
+
+it("counts the same parties as the access log and identifies who delivers Alex's appraisal", () => {
+  render(<App hook={at("/story/mortgage")} probe={missing} />);
+  const lead = document.querySelector(".page__lead")?.textContent;
+  expect(lead).toMatch(/11 (?:fictional )?organizations/);
+  expect(lead).toMatch(/Cairn/);
+  expect(lead).not.toMatch(/each organization asks/i);
+  const processing = screen.getByRole("heading", { name: "Processing" }).closest("li");
+  expect(processing?.textContent).toMatch(/Juniper .*copy/i);
+  const takeaways = screen.getByRole("heading", { name: "What to look for" }).closest("section");
+  expect(takeaways?.textContent).not.toMatch(/on the right of every|each grant .*end date/i);
 });
 
 it("explains what connecting the servicer shares and leaves autopay to Alex", () => {

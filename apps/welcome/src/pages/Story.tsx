@@ -24,10 +24,10 @@ export function Story() {
           <p className="eyebrow">Before you start</p>
           <h1>Buying a home: the story</h1>
           <p className="page__lead">
-            Alex Rivera buys 14 Larch Lane for $425,000 with a mortgage. Twelve fictional
-            organizations take part. Alex keeps personal data in a data vault: a Solid pod that Alex
-            controls, acting as a vault. Each organization asks the vault for what it needs; nobody
-            uploads a document.
+            Alex Rivera buys 14 Larch Lane for $425,000 with a mortgage. Alex uses the Cairn wallet
+            to manage a personal data vault, called a Solid pod. The full tour’s access log counts
+            11 fictional organizations besides Cairn. Two of them, Copperfield and Marlow County,
+            never open Alex’s vault.
           </p>
         </header>
 
@@ -46,8 +46,8 @@ export function Story() {
         <section className="story-section" aria-labelledby="story-eyes">
           <h2 id="story-eyes">Through each party's eyes</h2>
           <p>
-            The demo shows everyone at once. Here is the same journey from each side: how little
-            each party had to do, and how little each one learned.
+            Follow Alex and seven of the organizations through the loan. See which records each one
+            uses and which stay private.
           </p>
           <ul className="perspectives">
             {MORTGAGE_PERSPECTIVES.map((party) => (
@@ -71,16 +71,16 @@ export function Story() {
           <h2 id="story-takeaways">What to look for</h2>
           <ul className="story-takeaways">
             <li>
-              <strong>One source.</strong> Alex's data stays in the vault, and organizations read it
-              there instead of collecting uploads. What a lender must keep by law, it keeps.
+              <strong>One source.</strong> Juniper and Castellan check the same signed records in
+              the vault. Alex uploads no documents. Juniper keeps copies in the loan file.
             </li>
             <li>
-              <strong>Granular access.</strong> Each grant names the records, the purpose and the
-              end date. A read outside it is refused.
+              <strong>Limited access.</strong> Each grant says which records an organization can
+              use, why and when access ends. Some permissions end as soon as the job is done.
             </li>
             <li>
-              <strong>A full audit trail.</strong> The Solid Lens, on the right of every screen,
-              logs each read, write and grant. The access log at the end totals them.
+              <strong>An audit trail.</strong> The Solid Lens shows who reads or writes a record and
+              who gets turned away. The access log at the end sums up the journey.
             </li>
           </ul>
         </section>
