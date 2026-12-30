@@ -351,21 +351,15 @@ export async function readEvidence(world: World, address: AddressValue): Promise
 export function receiptMatches(receipt: RecordingReceipt, address: AddressValue): boolean {
   const property = receipt.subjectProperty?.address;
   if (property === undefined) return false;
-  const street = property.streetAddress.toLowerCase();
-  return (
-    street.startsWith(`${address.number} ${address.street}`.toLowerCase()) &&
-    samePremises(
-      { ...address },
-      {
-        country: address.country,
-        locality: property.addressLocality,
-        number: address.number,
-        postalCode: property.postalCode,
-        region: property.addressRegion,
-        street: address.street,
-      },
-    )
-  );
+  const [number, ...street] = property.streetAddress.split(" ");
+  return samePremises(address, {
+    country: address.country,
+    locality: property.addressLocality,
+    number: number ?? "",
+    postalCode: property.postalCode,
+    region: property.addressRegion,
+    street: street.join(" "),
+  });
 }
 
 export interface ChangeOutcome {

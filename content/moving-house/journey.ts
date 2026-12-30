@@ -11,7 +11,7 @@ import { DataFactory } from "n3";
 import { locked } from "../mortgage/grant-lock.js";
 import { at, podUrl, putResource, readDataset, type World } from "../mortgage/world.js";
 import { AddressRecord, buildAddressRecord, DataProduct } from "./address.js";
-import { type AddressValue, NEW_ADDRESS, NEW_ADDRESS_AS_SAVED } from "./facts.js";
+import { type AddressValue, fullAddress, NEW_ADDRESS, NEW_ADDRESS_AS_SAVED } from "./facts.js";
 import {
   ADDRESS_PRODUCT_PATH,
   addressUrl,
@@ -71,7 +71,9 @@ async function writeAddress(
 ): Promise<string> {
   const receipt = await readReceipt(world);
   if (!receiptMatches(receipt, address)) {
-    throw new Error("the recording receipt does not name this address");
+    throw new Error(
+      `Check the address against your recording receipt. It shows ${fullAddress(NEW_ADDRESS)}.`,
+    );
   }
   return putResource(
     world.fetchAs("alex"),
