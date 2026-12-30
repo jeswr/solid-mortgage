@@ -38,6 +38,7 @@ const DAILY_RANGE: Readonly<Record<string, [number, number]>> = {
 };
 
 const classOf = (medicine: Pick<MedicineCode, "rxcui">) => CLASS_OF[medicine.rxcui];
+export const isStatin = (medicine: Pick<MedicineCode, "rxcui">) => classOf(medicine) === "statin";
 const nameOf = (medicine: Pick<MedicineCode, "product">) =>
   medicine.product.replace(/ tablet$/, "");
 const words = (items: readonly string[]) =>

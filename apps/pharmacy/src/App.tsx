@@ -261,26 +261,31 @@ function PatientHead() {
   );
 }
 
-/** What was supplied and held on the discharge day, from our own records. */
+/** Both parts of the workstation use the same recorded fill, even when nothing was held. */
+function latestFill(supplies: readonly MedicationDispense[]) {
+  const date = supplies[0]?.whenHandedOver;
+  if (!date) return undefined;
+  const items = supplies.filter((s) => s.whenHandedOver.getTime() === date.getTime());
+  return { date, supplied: items.filter((s) => !s.isHeld), held: items.filter((s) => s.isHeld) };
+}
+
 function Receipt({
-  supplies,
+  fill,
   lines,
+  justDispensed,
 }: {
-  supplies: readonly MedicationDispense[];
+  fill: NonNullable<ReturnType<typeof latestFill>>;
+  justDispensed: boolean;
   /** Rosa's list as last read, to say whether a hold still waits. */
   lines: readonly QueueLine[] | undefined;
 }) {
   const isDecided = (supply: MedicationDispense) =>
     lines?.some((l) => l.now.rxcui === supply.medicine.rxcui && l.status === "stopped") === true;
-  const newest = supplies[0]?.whenHandedOver;
-  const today = supplies.filter((s) => s.whenHandedOver.getTime() === newest?.getTime());
-  if (newest === undefined) return null;
-  const supplied = today.filter((s) => !s.isHeld);
-  const held = today.filter((s) => s.isHeld);
+  const { date, supplied, held } = fill;
   return (
     <div className="receipt" data-testid="pharmacy-supplied">
       <h3>
-        Dispensed {dateLabel(newest)}, {timeLabel(newest)}
+        Dispensed {dateLabel(date)}, {timeLabel(date)}
       </h3>
       <ul>
         {supplied.map((s) => (
@@ -297,13 +302,15 @@ function Receipt({
         ))}
       </ul>
       <p className="small">
-        Written to Rosa's data vault, where her doctor can see it, and to our own dispensing
-        records, which we must keep.
+        We recorded this in Rosa's data vault and in our own dispensing records.
       </p>
       {held.length > 0 && lines === undefined ? (
         <p className="small" data-testid="pharmacy-rosa-sees">
-          Rosa's own list now shows it too.{" "}
-          <a href={appUrl("wallet", "health")}>See “On hold: do not take” on Rosa's list</a>
+          <a href={appUrl("wallet", "health")}>
+            {justDispensed
+              ? "See “On hold: do not take” on Rosa's list"
+              : "Open Rosa's current list in her wallet"}
+          </a>
         </p>
       ) : null}
     </div>
@@ -315,7 +322,7 @@ function Scope() {
   return (
     <div className="scope" data-testid="pharmacy-scope">
       <div>
-        <h3>Rosa shares with us</h3>
+        <h3>What Rosa shared for this fill</h3>
         <ul>
           {PHARMACY_SEES.yes.map((item) => (
             <li key={item}>{item}</li>
@@ -346,7 +353,10 @@ function Decided({ lines }: { lines: readonly QueueLine[] }) {
   if (decided.length === 0) {
     return (
       <p className="small" role="status">
-        Rosa's list, read just now. Nothing we held has been decided yet.
+        Rosa's list, read just now.{" "}
+        {lines.some((line) => line.heldOn !== undefined)
+          ? "The held refill is still awaiting a decision."
+          : "We did not hold any refills."}
       </p>
     );
   }
@@ -375,6 +385,7 @@ function Queue() {
   const dateOf = useDateOf();
   const [refreshed, setRefreshed] = useState<QueueLine[] | undefined>(undefined);
   const station = outcome.state === "ok" ? outcome.value : undefined;
+  const fill = station && !station.pending ? latestFill(station.supplies) : undefined;
   // What an action did replaces the long check above it: bring the result into view.
   const result = useRef<HTMLDivElement>(null);
   const dispensed = dispense.outcome.state === "ok" && station?.pending === false;
@@ -399,9 +410,11 @@ function Queue() {
                   ? live === undefined || live.prescriptions.length === 0
                     ? "No prescription waiting"
                     : `${live.prescriptions.length} prescriptions from Riverbend General Hospital`
-                  : refreshed === undefined
-                    ? "2 supplied, 1 refill on hold"
-                    : "List read again"}
+                  : refreshed !== undefined
+                    ? "List read again"
+                    : fill
+                      ? `${fill.supplied.length} supplied${fill.held.length ? `, ${fill.held.length} refill held` : ""}`
+                      : "…"}
             </span>
           </li>
         </ol>
@@ -459,11 +472,15 @@ function Queue() {
             </p>
           </>
         ) : null}
-        {station !== undefined && !station.pending ? (
+        {fill !== undefined ? (
           <>
             <div ref={result} />
             {refreshed !== undefined ? <Decided lines={refreshed} /> : null}
-            <Receipt supplies={station.supplies} lines={refreshed} />
+            <Receipt
+              fill={fill}
+              lines={refreshed}
+              justDispensed={dispensed && refresh.outcome.state === "idle"}
+            />
             {refreshed === undefined ? <Scope /> : null}
             <button
               type="button"
@@ -515,8 +532,8 @@ function Records() {
       <section className="patient wide" aria-labelledby="records-title">
         <h1 id="records-title">Our dispensing records</h1>
         <p className="small">
-          What we supplied to Rosa Rivera, and what we held back. The law requires us to keep these,
-          so they stay here if she ends our access to her list.
+          What we supplied to Rosa Rivera and what we held back. These records stay here if she ends
+          our access to her list.
         </p>
         {outcome.state === "loading" ? <p role="status">Connecting to the data vaults…</p> : null}
         {outcome.state === "error" ? (

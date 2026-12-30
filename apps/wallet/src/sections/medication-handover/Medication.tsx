@@ -7,6 +7,7 @@
  */
 import "../moving-house/moving-house.css";
 import "./medication.css";
+import { isStatin } from "@mortgage/content/medication-handover/checks";
 import {
   byTimeOfDay,
   dateLabel,
@@ -168,7 +169,12 @@ function Why({ change }: { change: ProvenanceRecord }) {
 const sentenceOf = (times: readonly string[]) =>
   times.map((time, index) => (index === 0 ? time : time.toLowerCase())).join(" and ");
 
-/** The list in one line: how many to take, what is held and what has stopped. */
+// The discharge list can contain both statins until the pharmacy or doctor resolves it.
+const unresolved = (entries: readonly Entry[]) =>
+  entries.filter((entry) => entry.statement.isActive && !entry.hold && isStatin(entry.medicine))
+    .length > 1;
+
+/** The list in one line: active medicines, holds and stops. */
 function countLine(data: ListData): string {
   const entries = entriesOf(data);
   const held = entries.filter((entry) => entry.hold !== undefined);
@@ -178,7 +184,7 @@ function countLine(data: ListData): string {
     some.length === 0
       ? ""
       : ` ${some.length} ${label}: ${some.map((entry) => entry.medicine.ingredient).join(" and ")}.`;
-  return `${taking} medicines to take.${count("on hold", held)}${count("stopped", stopped)}`;
+  return `${taking} medicines ${unresolved(entries) ? "listed as active" : "to take"}.${count("on hold", held)}${count("stopped", stopped)}`;
 }
 
 function TakeItem({ entry }: { entry: Entry }) {
@@ -211,7 +217,16 @@ function TakeList({ data }: { data: ListData }) {
   const stopped = entries.filter((entry) => !entry.statement.isActive);
   return (
     <>
-      <h2 className="med-h2">Take now</h2>
+      {unresolved(entries) ? (
+        <>
+          <h2 className="med-h2">On the discharge list</h2>
+          <p className="notice">
+            Two statins are listed. The care team needs to confirm which one was intended.
+          </p>
+        </>
+      ) : (
+        <h2 className="med-h2">Take now</h2>
+      )}
       <ul className="mh-list" data-testid="med-take-now">
         {current.map((entry) => (
           <TakeItem key={entry.statement.value} entry={entry} />

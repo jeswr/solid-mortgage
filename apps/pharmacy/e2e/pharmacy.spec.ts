@@ -117,6 +117,10 @@ test("steps 4 and 7 from their tour buttons, then the refusal after Rosa changes
   // 7. Refresh reads the list again: simvastatin is now stopped, with the practice's reason.
   await gotoStep(page, "pharmacy-refresh", "/pharmacy/queue");
   await expect(page.locator('[data-tour="pharmacy-refresh"]')).toBeEnabled({ timeout: 60_000 });
+  // Only the pharmacy's historical record is loaded. Rosa's list has changed since the fill.
+  expect(await page.getByTestId("pharmacy-supplied").innerText()).not.toContain(
+    "On hold: do not take",
+  );
   await act(page, "pharmacy-refresh");
   const refreshed = page.getByTestId("pharmacy-refreshed");
   await expect(refreshed.getByTestId("line-simvastatin")).toHaveAttribute("data-status", "stopped");
@@ -278,4 +282,51 @@ test("a second tab running the earlier steps cannot approve Rosa's three refusal
   for (const code of ["m2", "m3", "m4"])
     expect((await readAs(other, "rosa", `rosa/policies/${code}`)).status, code).toBe(404);
   await expect(other.getByTestId("med-private")).toBeVisible();
+});
+
+test("neither Rosa nor Alex is instructed to take both statins before the check", async ({
+  page,
+}) => {
+  await throughGrants(page);
+  for (const path of ["/wallet/health?tour=off", "/wallet/health/shared?holder=alex&tour=off"]) {
+    await page.goto(path);
+    await expect(page.getByTestId("med-simvastatin")).toContainText("Simvastatin");
+    await expect(page.getByTestId("med-atorvastatin")).toContainText("Atorvastatin");
+    const list = await page.getByRole("main").ariaSnapshot();
+    expect.soft(list).not.toMatch(/Take now|4 medicines to take/);
+    expect.soft(list).toMatch(/two statins/i);
+  }
+});
+
+test("the receipt reports actual holds and separates past sharing from current access", async ({
+  page,
+}) => {
+  await throughGrants(page);
+  // The practice stops the old statin before the pharmacist opens the queue.
+  await page.goto("/clinic/consultation?tour=off");
+  await page.locator('[data-tour="clinic-save-consultation"]').click();
+  await expect(page.getByTestId("clinic-saved")).toBeVisible();
+  await open(page, "./queue");
+  await page.locator('[data-tour="pharmacy-dispense"]').click();
+  await expect(page.getByTestId("pharmacy-supplied")).toContainText("Atorvastatin");
+  expect(
+    (await readAs(page, "pharmacy", "pharmacy/dispensing/rosa-simvastatin-day-53")).status,
+  ).toBe(404);
+  expect
+    .soft(await page.getByRole("main").innerText())
+    .not.toMatch(/1 refill on hold|we must keep/);
+  await page.goto("/wallet/health/sharing?tour=off");
+  await page.getByRole("button", { name: "Withdraw Corner" }).click();
+  await expect(page.getByTestId("med-grant-M2")).toContainText("Withdrawn");
+  await open(page, "./queue");
+  await page.locator('[data-tour="pharmacy-refresh"]').click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("refused");
+  expect((await readAs(page, "pharmacy", "rosa/medications/simvastatin")).status).toBe(403);
+  expect(
+    (await readAs(page, "pharmacy", "pharmacy/dispensing/rosa-atorvastatin-day-53")).status,
+  ).toBe(200);
+  await expect(page.getByTestId("pharmacy-supplied")).toContainText("Atorvastatin");
+  expect(await page.getByRole("main").innerText()).not.toMatch(
+    /Rosa shares with us|her doctor can see it|now shows it/,
+  );
 });
