@@ -21,6 +21,27 @@ test("starting with Enter puts the first tour action one Tab away", async ({ pag
   await expect(page.locator('solid-lens [data-lens="act"]:visible')).toBeFocused();
 });
 
+test("the phone tour leaves Start visible and directly tappable", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(first);
+  await step(page, "welcome");
+  await page.evaluate(() => document.fonts.ready);
+  const start = page.getByRole("link", { name: "Start", exact: true });
+  await expect(page.locator('solid-lens [data-bar="act"]')).toBeVisible();
+  await expect(page.locator("[data-tour-hint] button")).toBeHidden();
+  expect(
+    await start.evaluate((el) => {
+      const { top, bottom, left, width, height } = el.getBoundingClientRect();
+      return [top + 1, top + height / 2, bottom - 1].every((y) =>
+        el.contains(document.elementFromPoint(left + width / 2, y)),
+      );
+    }),
+  ).toBe(true);
+  await start.click();
+  await expect(page.locator('solid-lens [data-bar="next"]:visible')).toHaveText(/Next/);
+  expect((await state(page))?.done).toEqual(["welcome"]);
+});
+
 test("opening an app from Apps keeps a first visit out of the tour", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("link", { name: "Apps", exact: true }).first().click();
