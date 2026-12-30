@@ -36,8 +36,8 @@ export function HomePage() {
           Two yes-or-no questions. <span className="copper">Zero documents.</span>
         </h1>
         <p className="hero-lede">
-          Your wallet proves the answers. We never see your income, your score or your files, and we
-          get no access to your data vault.
+          Your wallet sends proof that you meet each minimum. It leaves out your exact income and
+          credit score and gives us no access to your data vault.
         </p>
         <a
           className="cta"
@@ -59,7 +59,11 @@ export function HomePage() {
           {ASKS.map((ask) => (
             <li key={ask.field}>
               <span className="asks-q">{statementText(ask)}?</span>
-              <span className="asks-a">Yes or no. That is all we learn.</span>
+              <span className="asks-a">
+                {ask.field === MORT.monthlyGrossIncomeUsd
+                  ? "Based on your payroll record."
+                  : "Based on your credit summary."}
+              </span>
             </li>
           ))}
         </ol>
@@ -77,8 +81,9 @@ export function HomePage() {
             provider and the credit bureau signed.
           </li>
           <li>
-            <strong>We check the proofs</strong> against those issuers' signatures and keep only the
-            answer.
+            <strong>We check the proofs</strong> against those issuers' signatures and keep the
+            proofs in our inbox.{" "}
+            <Link href="/received">See what we receive and the privacy limits</Link>.
           </li>
         </ol>
       </section>
