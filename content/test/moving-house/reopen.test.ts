@@ -1,6 +1,7 @@
 // AUTHORED-BY GPT-6.3 Astra
 import { afterEach, expect, test } from "vitest";
 import { podUrl, type World } from "../../mortgage/world.js";
+import { DAY, NEW_ADDRESS } from "../../moving-house/facts.js";
 import {
   addressUrl,
   codeOf,
@@ -11,6 +12,7 @@ import {
 import { fromVault, readCopy } from "../../moving-house/holders.js";
 import {
   approveWhoShouldKnow,
+  correctUnit,
   openAddress,
   productIsCurrent,
   saveNewAddress,
@@ -105,3 +107,23 @@ test.each([
   },
   60_000,
 );
+
+test("a first approval notice cannot stand in for a later one after a refused change", async () => {
+  const world = await moved();
+  await approveWhoShouldKnow(world, ["bank"]);
+  await h.runner.idle();
+  await withdrawAddressGrant(world, "bank");
+  h.day = DAY.correction;
+  const later = h.world();
+  await correctUnit(later);
+  await h.runner.idle();
+  expect((await readCopy(later, "bank"))?.invalidatedAt).toBeDefined();
+  await expect(approveWhoShouldKnow(closeBefore(later, "bank/inbox/"), ["bank"])).rejects.toThrow(
+    "page closed",
+  );
+  await openAddress(later);
+  await h.runner.idle();
+  const copy = await readCopy(later, "bank");
+  expect(copy?.address).toEqual(NEW_ADDRESS);
+  expect(copy?.invalidatedAt).toBeUndefined();
+}, 60_000);

@@ -67,10 +67,18 @@ export const STEPS: DemoSteps = {
     who: {
       day: DAY.moved,
       gives: HOLDER_CODES,
-      done: async (world) =>
-        (await holderGrants(world)).length === HOLDERS.length &&
-        (await productIsCurrent(world)) &&
-        all((holder) => tookUp(world, holder)),
+      done: async (world) => {
+        const grants = await holderGrants(world);
+        return (
+          grants.length === HOLDERS.length &&
+          (await productIsCurrent(world)) &&
+          all(
+            async (holder) =>
+              grants.some(({ code, state }) => code === codeOf(holder) && state !== "active") ||
+              tookUp(world, holder),
+          )
+        );
+      },
       run: approve,
     },
     "driver-services": {

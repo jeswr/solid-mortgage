@@ -26,6 +26,7 @@ import {
   holderGrants,
   isGrantNotice,
   RECEIPT_PATH,
+  readNotice,
   tellHolder,
   withdrawHolder,
 } from "./grants.js";
@@ -122,16 +123,20 @@ async function stillInForce(
 
 /** Has `holder`'s back office taken up Alex's permission? It asks to be told, and some read at once. */
 export async function tookUp(world: World, holder: Holder): Promise<boolean> {
-  return (
-    (await isWatching(world, holder, addressUrl(world))) &&
-    (!READ_ON_GRANT.includes(holder) || fromVault(await readCopy(world, holder)))
-  );
+  if (!(await isWatching(world, holder, addressUrl(world)))) return false;
+  const copy = await readCopy(world, holder);
+  return copy?.invalidatedAt === undefined && (!READ_ON_GRANT.includes(holder) || fromVault(copy));
 }
 
-/** The notice of its permission in `holder`'s inbox. */
-async function noticeTo(world: World, holder: Holder): Promise<string | undefined> {
+/** An old notice can still be in the inbox after the address is shared again. */
+async function noticeTo(world: World, holder: Holder, issued: Date): Promise<string | undefined> {
   const inbox = await membersOf(world.fetchAs(holder), podUrl(world, holder, "inbox/"));
-  return inbox.findLast((url) => isGrantNotice(new URL(url).pathname));
+  for (const url of inbox) {
+    if (!isGrantNotice(new URL(url).pathname)) continue;
+    const notice = await readNotice(world, holder, url);
+    if (notice.issued.getTime() === issued.getTime()) return url;
+  }
+  return undefined;
 }
 
 /** Deliver any missing notices and finish a back office's interrupted first read. */
@@ -140,13 +145,19 @@ export async function finishNotices(
   holders: readonly Holder[],
   told: readonly string[],
 ): Promise<void> {
+  const records = await holderGrants(world);
+  const notice = async (holder: Holder) => {
+    const record = records.find(({ code }) => code === codeOf(holder));
+    if (record?.state !== "active") throw new Error(`No active address permission for ${holder}`);
+    return noticeTo(world, holder, record.agreement.issued);
+  };
   for (const holder of holders)
-    if (!told.includes(codeOf(holder)) && (await noticeTo(world, holder)) === undefined)
+    if (!told.includes(codeOf(holder)) && (await notice(holder)) === undefined)
       await tellHolder(world, holder);
   for (const holder of await stillWaiting(holders, (each) => tookUp(world, each))) {
-    const notice = await noticeTo(world, holder);
-    if (notice === undefined) throw new Error(`${holder} was never told of its permission`);
-    await takeGrantNotice(world, holder, notice, watchAs(world, holder));
+    const url = await notice(holder);
+    if (url === undefined) throw new Error(`${holder} was never told of its permission`);
+    await takeGrantNotice(world, holder, url, watchAs(world, holder));
   }
 }
 
