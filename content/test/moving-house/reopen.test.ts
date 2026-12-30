@@ -9,7 +9,7 @@ import {
   holderGrants,
   RECEIPT_PATH,
 } from "../../moving-house/grants.js";
-import { fromVault, readCopy, takeChange } from "../../moving-house/holders.js";
+import { fromVault, readCopy, readFile, takeChange } from "../../moving-house/holders.js";
 import {
   approveWhoShouldKnow,
   correctUnit,
@@ -174,4 +174,24 @@ test("a second tab saving the same correction does not notify everyone twice", a
           entry.source === "pod" && entry.path === "/profile/address" && entry.kind === "write",
       ),
   ).toHaveLength(0);
+}, 60_000);
+
+test("a refusal before the first visit does not redate the original form or its archive", async () => {
+  const world = await moved();
+  const original = (await readFile(world, "county"))?.history[0];
+  await approveWhoShouldKnow(world, ["county"]);
+  await h.runner.idle();
+  await withdrawAddressGrant(world, "county");
+  h.day = DAY.correction;
+  const later = h.world();
+  await correctUnit(later);
+  await h.runner.idle();
+  const stale = await readFile(later, "county");
+  expect(stale?.current.invalidatedAt).toBeDefined();
+  expect.soft(stale?.history[0]).toEqual(original);
+  await approveWhoShouldKnow(later, ["county"]);
+  await h.runner.idle();
+  const file = await readFile(later, "county");
+  expect(file?.current.address).toEqual(NEW_ADDRESS);
+  expect(file?.history[0]).toEqual(original);
 }, 60_000);

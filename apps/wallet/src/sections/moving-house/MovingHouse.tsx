@@ -669,8 +669,8 @@ export function MovingSharing() {
               <div className="notice mh-ended" role="status">
                 <strong>Access withdrawn</strong>
                 <p>
-                  Your vault no longer answers {ORGS[row.holder].organisation}. It keeps the address
-                  it already read, but will not get your next change.
+                  {ORGS[row.holder].organisation} can no longer read this address from your vault.
+                  Any earlier copy stays on file.
                 </p>
                 <button
                   type="button"

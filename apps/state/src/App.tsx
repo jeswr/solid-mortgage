@@ -151,8 +151,8 @@ function Refused() {
   return (
     <div role="alert" className="alert">
       <p>
-        <strong>Your data vault refused our request.</strong> You have not given Driver Services
-        permission to read your address. You decide who may, in your wallet.
+        <strong>Your data vault refused our request.</strong> You can review Driver Services’ access
+        in your wallet.
       </p>
     </div>
   );
@@ -161,8 +161,14 @@ function Refused() {
 function AddressStep({ file }: { file: AddressFile }) {
   const [line, town] = twoLines(file.current.address);
   const read = fromVault(file.current);
+  const stale = file.current.invalidatedAt;
   return (
     <>
+      {stale === undefined ? null : (
+        <p role="alert" className="alert">
+          Your vault refused our request on {stamp(stale)}. We treat this address as out of date.
+        </p>
+      )}
       <div className="change" data-testid="state-change">
         {file.previous === undefined ? null : (
           <p className="was">
@@ -171,7 +177,7 @@ function AddressStep({ file }: { file: AddressFile }) {
           </p>
         )}
         <div>
-          <span>Now</span>
+          <span>{stale === undefined ? "Now" : "Still on file"}</span>
           <address data-testid="state-address">
             {line}
             <br />
@@ -209,6 +215,7 @@ function DriverServices() {
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const file = view?.file;
   const read = fromVault(file?.current);
+  const stale = file?.current.invalidatedAt !== undefined;
   const checked = [...(file?.current.derivedFrom ?? [])].some((iri) =>
     iri.endsWith("/recording-receipt"),
   );
@@ -242,8 +249,10 @@ function DriverServices() {
           )}
         </li>
         <li>
-          <h2>Checked against the deed</h2>
-          {read && checked ? (
+          <h2>Checked against the deed recording receipt</h2>
+          {stale ? (
+            <p>We have no new address to check.</p>
+          ) : read && checked ? (
             <>
               {strayUnit === undefined ? (
                 <p className="ok" data-testid="state-proof">
@@ -255,25 +264,26 @@ function DriverServices() {
                   <strong>
                     Street matches the deed. The deed shows no unit: please check “{strayUnit}”.
                   </strong>{" "}
-                  We sign the address you gave us, because a deed may not list every unit. This
-                  license is digital: correct your address in your data vault and we replace it at
-                  once.
+                  A deed may omit a unit. In this demo we use the address you provided. If you
+                  correct it while we still have access, we replace the digital license.
                 </p>
               )}
               <p className="provenance">
-                Deed {DEED_REFERENCE}, Marlow County, from your data vault. No upload. A deed shows
-                who owns a home, not who lives there: you told us that you live there.
+                Your vault holds Marlow County’s receipt for deed {DEED_REFERENCE}. It identifies
+                the property. You told us you live there.
               </p>
             </>
           ) : read ? (
-            <p className="alert">The recorded deed is for a different address.</p>
+            <p className="alert">We could not confirm the address against the recording receipt.</p>
           ) : (
             <p className="muted">Checked when we read a new address.</p>
           )}
         </li>
         <li>
           <h2>Your license</h2>
-          {reissued ? (
+          {stale ? (
+            <p>The license on file has not been updated for this change.</p>
+          ) : reissued ? (
             <p role="status" className="ok" data-testid="state-reissued">
               <strong>New license signed and sent to your data vault.</strong> The old one is
               withdrawn, so anyone who checks it will be told it is no longer valid.
