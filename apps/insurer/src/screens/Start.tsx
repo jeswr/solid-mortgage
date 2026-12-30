@@ -9,8 +9,8 @@ export function Start() {
       <p className="eyebrow">Homeowner's insurance</p>
       <h1>Cover your new home without filling in a form.</h1>
       <p className="lede">
-        Wrenfield asks your data vault for two things: the property record and your copy of the
-        appraisal. You see every fact and where it came from before you bind.
+        Review the quote first. Wrenfield gets access to your property record and appraisal only
+        when you bind coverage.
       </p>
       <Link href="/property" className="cta">
         Use my data vault to skip the form

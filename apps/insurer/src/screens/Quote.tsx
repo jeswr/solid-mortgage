@@ -17,7 +17,7 @@ import { Shell } from "./Shell.tsx";
 
 /** Wrenfield's own rate card for this home: the insurer's figures, not data from the pod. */
 const TERMS = [
-  { label: "Dwelling cover", value: usd(INSURANCE.dwellingCoverageUsd) },
+  { label: "Dwelling coverage", value: usd(INSURANCE.dwellingCoverageUsd) },
   { label: "Deductible", value: usd(INSURANCE.deductibleUsd) },
   { label: "Mortgagee at closing", value: INSURANCE.mortgageeClause },
 ];
@@ -84,7 +84,7 @@ export function Quote() {
       <CatchUp
         needed={state === "waiting-for-appraisal" && !bound}
         step="insurance-bind"
-        label="The quote uses your copy of the appraisal. It is not in your data vault yet, so binding has to wait."
+        label="Wrenfield needs your appraisal to bind coverage. It is not in your data vault yet."
       />
       {action.phase === "failed" ? (
         <p className="error" role="alert">
@@ -93,7 +93,7 @@ export function Quote() {
       ) : null}
       {bound ? (
         <div className="success" role="status">
-          <strong>You are covered.</strong> The policy starts on closing day.{" "}
+          <strong>Starting on closing day, you are covered.</strong>{" "}
           {pending && "Juniper still needs to check the evidence. "}
           <Link href="/evidence">See what was written</Link>
         </div>

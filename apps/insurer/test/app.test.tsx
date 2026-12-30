@@ -28,6 +28,25 @@ describe("Wrenfield app", () => {
     expect(screen.getByRole("link", { name: "Use my data vault to skip the form" })).toBeTruthy();
   });
 
+  it("explains that only binding gives Wrenfield the records", () => {
+    render(<App hook={at("/")} />);
+    const intro = screen.getByRole("main").textContent;
+    expect(intro).toMatch(/only when you bind coverage/i);
+    expect(intro).not.toMatch(/see every fact/i);
+  });
+
+  it("does not ask the buyer to confirm a home that has not been shown", () => {
+    render(<App hook={at("/property")} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/records/i);
+    expect(screen.getByRole("link", { name: "Show my quote" }).getAttribute("href")).toBe("/quote");
+  });
+
+  it("labels the dwelling coverage and distinguishes a quote from binding", () => {
+    render(<App hook={at("/quote")} />);
+    expect(screen.getByText("Dwelling coverage")).toBeTruthy();
+    expect(screen.getByRole("main").textContent).not.toMatch(/the quote uses your copy/i);
+  });
+
   it("puts the Bind target on the quote screen, disabled until the pod allows it", () => {
     const { container } = render(<App hook={at("/quote")} />);
     const bind = container.querySelector<HTMLButtonElement>('[data-tour="insurer-bind"]');
