@@ -1,5 +1,6 @@
 // AUTHORED-BY GPT-6.3 Astra
 /** Regressions at the welcome page's two entrances to a guided mortgage. */
+import { TOUR } from "@mortgage/content/mortgage/tour";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { expect, type Page, test } from "@playwright/test";
 
@@ -9,6 +10,38 @@ const step = (page: Page, id: string) =>
   page.waitForFunction((stepId) => window.__demo?.state()?.step === stepId, id);
 const next = (page: Page) => page.locator('solid-lens [data-lens="next"]:visible');
 const preparation = ["welcome", "payroll-share", "bank-share", "bureau-share"];
+
+test("returning later keeps each app on the calendar of the existing loan", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("./journey?tour=off");
+  const log = page.getByRole("region", { name: "Timeline" });
+  await expect(log.locator("[data-step=welcome]")).toContainText("(simulated)");
+  const dates = await log
+    .locator("[data-step]")
+    .evaluateAll((rows) =>
+      Object.fromEntries(
+        rows.map((row) => [
+          row.getAttribute("data-step"),
+          row.querySelector(".day")?.textContent?.replace(/^ · /, ""),
+        ]),
+      ),
+    );
+  // A new visit would use a different Monday. The worker still has this loan's original calendar.
+  await page.clock.setFixedTime(new Date(Date.now() + 90 * 86_400_000));
+  const seen = new Set<string>(["welcome"]);
+  // The step starts in the wallet and hands off to a second app without advancing.
+  const handoff = { app: "servicer", path: "connect", id: "servicer-connect" } as const;
+  for (const entry of [...TOUR, handoff]) {
+    if (seen.has(entry.app)) continue;
+    seen.add(entry.app);
+    await page.goto(appUrl(entry.app, entry.path, { tour: "mortgage", step: entry.id }));
+    await step(page, entry.id);
+    const card = page.locator("solid-lens").getByRole("heading", { name: /^Step / });
+    const date = dates[entry.id];
+    if (!date) throw new Error(`No calendar date for ${entry.id}`);
+    expect.soft(await card.innerText(), entry.app).toContain(date);
+  }
+});
 
 test("the credit button starts above the projector panel, and the shortcut brings it back", async ({
   page,

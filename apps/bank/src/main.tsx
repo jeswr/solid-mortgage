@@ -12,6 +12,7 @@ import { ORGS } from "@mortgage/content/orgs";
 import { isReusableKycPage } from "@mortgage/content/reusable-kyc/pages";
 import { isSmallBusinessLoanPage } from "@mortgage/content/small-business-loan/pages";
 import { isSmallDollarPage } from "@mortgage/content/small-dollar-lending/pages";
+import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import {
   actingAs,
   note,
@@ -119,6 +120,7 @@ startPods(APP).then(
     );
     const { tour } = await mountDemo({
       app: APP,
+      calendar: createDemoCalendar(info.dayOne),
       ...(await demoOptions()),
       registry: ORGS,
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },

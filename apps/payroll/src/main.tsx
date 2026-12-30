@@ -17,6 +17,7 @@ import {
   smallDollarLens,
   smallDollarTour,
 } from "@mortgage/content/small-dollar-lending/mount";
+import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import {
   actingAs,
   note,
@@ -61,6 +62,7 @@ startPods(APP).then(
     );
     void mountDemo({
       app: APP,
+      calendar: createDemoCalendar(info.dayOne),
       holder: lending ? SMALL_DOLLAR_HOLDER : movingHouse ? MOVING_HOUSE_HOLDER : MORTGAGE_HOLDER,
       lens: lending ? smallDollarLens() : movingHouse ? movingHouseLens() : mortgageLens(),
       registry: ORGS,

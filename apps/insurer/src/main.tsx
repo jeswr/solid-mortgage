@@ -18,6 +18,7 @@ import {
   movingHouseTour,
 } from "@mortgage/content/moving-house/mount";
 import { ORGS } from "@mortgage/content/orgs";
+import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import {
   actingAs,
   note,
@@ -44,19 +45,23 @@ const motorClaim = !movingHouse && isMotorClaimPage(location.pathname, "insurer"
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html is missing #root");
 
-startPods().catch((error: unknown) => console.error("pods did not start", error));
-mountDemo({
-  app: APP,
-  holder: movingHouse ? MOVING_HOUSE_HOLDER : motorClaim ? MOTOR_CLAIM_HOLDER : MORTGAGE_HOLDER,
-  lens: movingHouse ? movingHouseLens() : motorClaim ? motorClaimLens() : mortgageLens(),
-  registry: ORGS,
-  runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-  tour: movingHouse
-    ? movingHouseTour(STEP_RUNTIME)
-    : motorClaim
-      ? motorClaimTour(STEP_RUNTIME)
-      : mortgageTour(stepRunner({ actsAs: "insurer", note, podFetch, ready, setDay })),
-}).catch((error: unknown) => console.error("the Lens did not mount", error));
+startPods()
+  .then((info) =>
+    mountDemo({
+      app: APP,
+      calendar: createDemoCalendar(info.dayOne),
+      holder: movingHouse ? MOVING_HOUSE_HOLDER : motorClaim ? MOTOR_CLAIM_HOLDER : MORTGAGE_HOLDER,
+      lens: movingHouse ? movingHouseLens() : motorClaim ? motorClaimLens() : mortgageLens(),
+      registry: ORGS,
+      runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
+      tour: movingHouse
+        ? movingHouseTour(STEP_RUNTIME)
+        : motorClaim
+          ? motorClaimTour(STEP_RUNTIME)
+          : mortgageTour(stepRunner({ actsAs: "insurer", note, podFetch, ready, setDay })),
+    }),
+  )
+  .catch((error: unknown) => console.error("the data vaults or Lens did not start", error));
 
 createRoot(root).render(
   <StrictMode>
