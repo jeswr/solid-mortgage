@@ -255,6 +255,14 @@ export function describe(model: LensModel, rec: Received): Sentence {
           [where, ...via].filter((x): x is string => !!x),
         );
       }
+      if (e.method === "HEAD") {
+        return sentence(
+          "read",
+          "pod",
+          [{ b: actor }, " checked for ", { b: label }, " · found"],
+          [where, ...grantMeta(model, rec), ...via].filter((x): x is string => !!x),
+        );
+      }
       if (actorNode === model.holder) {
         return sentence(
           "read",

@@ -189,7 +189,7 @@ export function renderLedger(
         `Signed record${plural(t.credentialsIssued)} issued`,
         t.credentialsIssued === 0
           ? undefined
-          : `read ${reuse} time${plural(reuse)} by organizations other than the one that signed ${t.credentialsIssued === 1 ? "it" : "them"}`,
+          : `${reuse} successful read request${plural(reuse)} from organizations other than the issuer`,
       ),
       tile(
         "documents",
@@ -320,7 +320,7 @@ export function renderLedger(
               h(
                 "span",
                 { class: "cap" },
-                "What each organization did with each record. Organizations are in the order they appeared.",
+                "Organizations are in the order they appeared. Read counts include checks that a record exists, even when no contents were sent.",
               ),
             ),
             thead,
@@ -703,7 +703,11 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
                   cell(
                     "Action",
                     // The Outcome column says it was refused; this one says what was asked for.
-                    r.action === "refused" ? `tried to ${askedTo(r.method)}` : r.action,
+                    r.action === "refused"
+                      ? `tried to ${askedTo(r.method)}`
+                      : r.method === "HEAD"
+                        ? "checked for"
+                        : r.action,
                   ),
                   h(
                     "td",
