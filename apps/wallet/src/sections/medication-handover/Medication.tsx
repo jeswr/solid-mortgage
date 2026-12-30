@@ -669,8 +669,24 @@ function grantLine(record: GrantRecord): string {
  * from the vault's log.
  */
 function AfterPharmacy({ dispenses }: { dispenses: readonly MedicationDispense[] }) {
-  const refused = useLog().findLast(
-    (entry) => entry.source === "pod" && entry.kind === "denied" && entry.actor.org === "pharmacy",
+  const log = useLog();
+  const withdrawal = log.findLastIndex(
+    (entry) =>
+      entry.source === "pod" &&
+      entry.pod === "rosa" &&
+      entry.kind === "write" &&
+      entry.path === "/consents/m2-withdrawn",
+  );
+  const refused = log.findLast(
+    (entry, index) =>
+      withdrawal >= 0 &&
+      index > withdrawal &&
+      entry.source === "pod" &&
+      entry.pod === "rosa" &&
+      entry.kind === "denied" &&
+      entry.path === "/medications/" &&
+      entry.actor.org === "pharmacy" &&
+      entry.actor.viaAgent,
   );
   return (
     <section className="card med-after" aria-labelledby="med-after" data-testid="med-after">
@@ -687,7 +703,7 @@ function AfterPharmacy({ dispenses }: { dispenses: readonly MedicationDispense[]
           <li key={item}>{item.replace(/^Her/, "Your")}, from now on</li>
         ))}
       </ul>
-      <h3>It keeps, as the law requires</h3>
+      <h3>It keeps its own records</h3>
       <ul>
         {dispenses.map((d) => (
           <li key={d.value}>
@@ -699,8 +715,8 @@ function AfterPharmacy({ dispenses }: { dispenses: readonly MedicationDispense[]
       </ul>
       <h3>Your new pharmacy</h3>
       <p>
-        It asks you the same way {ORGS.pharmacy.organisation} did. When you approve, it reads this
-        same list, with every change and reason. (It is not part of this demo.)
+        A new pharmacy would need your permission to open this list. This demo ends before you
+        choose one.
       </p>
     </section>
   );
@@ -728,6 +744,9 @@ export function MedSharing() {
     );
   }
   const shown = (grants.data ?? []).filter((record) => isMedCode(record.code));
+  const withdrawn = shown.find(
+    (record) => record.code === state.done && record.state === "revoked",
+  );
   return (
     <Screen title="Who can see it" page="Who can see your health record" back={BACK}>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
@@ -774,11 +793,11 @@ export function MedSharing() {
         })}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done !== undefined && state.done !== "M2" ? (
+      {withdrawn !== undefined && withdrawn.code !== "M2" ? (
         <div className="notice success" role="status">
           <strong>Access withdrawn</strong>
           <p>
-            {state.done === "M4"
+            {withdrawn.code === "M4"
               ? "Alex could only read your list. He can no longer open it."
               : `${shortName("M3")} has been told. It keeps its own chart. It can no longer open your list.`}
           </p>

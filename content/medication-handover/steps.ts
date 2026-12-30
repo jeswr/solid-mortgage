@@ -56,7 +56,7 @@ export const STEPS: DemoSteps = {
       run: async (world) => {
         const { given } = await approveSharing(world);
         for (const code of ["M2", "M3", "M4"] as const)
-          if (!given.includes(code)) await tellIfUntold(world, code, "14:30");
+          if (!given.includes(code)) await tellIfUntold(world, code);
       },
     },
     dispense: {
@@ -92,10 +92,12 @@ export const STEPS: DemoSteps = {
     },
     revoke: {
       day: DAY.changePharmacy,
-      done: async (world) =>
-        (await withdrawn(world, ["M2"])) && (await wasTold(world, "M2", "withdrawn")),
+      done: async (world) => {
+        const pharmacy = (await medGrants(world)).find(({ code }) => code === "M2");
+        return pharmacy?.state === "revoked" && (await wasTold(world, pharmacy));
+      },
       run: async (world) => {
-        if (await withdrawn(world, ["M2"])) await tellIfUntold(world, "M2", "10:15");
+        if (await withdrawn(world, ["M2"])) await tellIfUntold(world, "M2");
         else await changePharmacy(world);
         // The pharmacy's back office reads the notice and is refused. Only the vault's log says so,
         // so there is nothing to ask for: leave it the moment that takes before the page changes.

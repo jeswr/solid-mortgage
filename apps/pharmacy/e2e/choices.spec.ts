@@ -97,3 +97,64 @@ test("a later no in a second tab survives a slow group approval", async ({ page,
   await expect(other.getByTestId("med-declined")).toContainText("Corner Dispensary");
   await expect(other.getByTestId("med-approved")).not.toContainText("Corner Dispensary");
 });
+
+test("a new yes in another tab replaces the withdrawal shown to Rosa", async ({
+  page,
+  context,
+}) => {
+  await throughGrants(page);
+  await page.goto(sharing);
+  await page.getByRole("button", { name: "Withdraw Alex" }).click();
+  await expect(page.getByTestId("med-grant-M4")).toContainText("Withdrawn");
+  await expect(
+    page.getByText("Alex could only read your list. He can no longer open it."),
+  ).toBeVisible();
+  await access(page, "alex", 403);
+  const other = await context.newPage();
+  await other.goto(requests);
+  await other.getByRole("button", { name: /^Approve Alex/ }).click();
+  await expect(page.getByRole("button", { name: "Withdraw Alex" })).toBeEnabled();
+  await access(page, "alex", 200);
+  await expect(page.getByText(/He can no longer open it/)).toHaveCount(0);
+});
+
+test("a previous denial cannot stand in for delivery of a new withdrawal", async ({
+  page,
+  context,
+}) => {
+  await startTour(page);
+  await gotoStep(page, "discharge", "/hospital/discharge");
+  await act(page, "discharge");
+  expect((await readAs(page, "pharmacy", "rosa/medications/")).status).toBe(403);
+  await page.goto(requests);
+  await approve(page).click();
+  await expect(page.getByTestId("med-approved")).toBeVisible();
+  await page.goto(sharing);
+  await expect(page.getByRole("button", { name: "Withdraw Corner" })).toBeEnabled();
+  await page.evaluate(() => {
+    const original = window.fetch.bind(window);
+    window.fetch = (input, options) => {
+      if (
+        input instanceof Request &&
+        input.method === "POST" &&
+        new URL(input.url).pathname === "/pods/pharmacy/inbox/"
+      ) {
+        document.documentElement.dataset.notice = "pending";
+        return new Promise<Response>(() => {});
+      }
+      return original(input, options);
+    };
+  });
+  await page.getByRole("button", { name: "Withdraw Corner" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-notice", "pending");
+  await page.close();
+  const next = await context.newPage();
+  await next.goto(sharing);
+  await expect(next.getByTestId("med-grant-M2")).toContainText("Withdrawn");
+  await expect(next.getByTestId("med-refused")).toContainText("refused");
+  expect((await readAs(next, "pharmacy", "pharmacy/inbox/")).body).toContain(
+    "medication-withdrawn-m2",
+  );
+  await access(next, "pharmacy", 403);
+  await access(next, "clinic", 200);
+});
