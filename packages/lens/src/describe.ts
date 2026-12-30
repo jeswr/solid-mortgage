@@ -245,12 +245,22 @@ export function describe(model: LensModel, rec: Received): Sentence {
   const status = isOk(e.status) ? [] : [statusText(e.status)];
   switch (e.kind) {
     case "read": {
+      // The headline and live announcement omit metadata. A lookup for a record
+      // that does not exist yet must not sound like a successful read.
+      if (!isOk(e.status)) {
+        return sentence(
+          "read",
+          "pod",
+          [{ b: actor }, " looked for ", { b: label }, ` · ${statusText(e.status)}`],
+          [where, ...via].filter((x): x is string => !!x),
+        );
+      }
       if (actorNode === model.holder) {
         return sentence(
           "read",
           "pod",
           [{ b: actor }, " opened ", { b: label }],
-          [where, ...status].filter((x): x is string => !!x),
+          [where].filter((x): x is string => !!x),
         );
       }
       const own = !onHolder && actorNode === nodeOf(model.registry, e.pod);
@@ -261,9 +271,7 @@ export function describe(model: LensModel, rec: Received): Sentence {
         "read",
         "pod",
         parts,
-        [own ? undefined : where, ...grantMeta(model, rec), ...status, ...via].filter(
-          (x): x is string => !!x,
-        ),
+        [own ? undefined : where, ...grantMeta(model, rec), ...via].filter((x): x is string => !!x),
       );
     }
     case "write": {

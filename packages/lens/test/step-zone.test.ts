@@ -235,6 +235,26 @@ describe("the log of a step", () => {
     lens.remove();
   });
 
+  it.each([
+    ["alex", "HEAD", "Alex"],
+    ["county", "GET", "Fernhollow"],
+  ] as const)(
+    "reports a missing record instead of a successful read by %s",
+    (actor, method, name) => {
+      const { lens, root } = mount(STEP, {
+        ...CONFIG,
+        labels: { "/certificates/first-aid": "First-aid certificate" },
+      });
+      lens.setMode("free");
+      lens.push({ ...read(910, actor, "/certificates/first-aid"), method, status: 404 });
+      lens.flush();
+      expect(root.querySelector(".headline")?.textContent).toBe(
+        `${name} looked for First-aid certificate · not found`,
+      );
+      lens.remove();
+    },
+  );
+
   it("calls a resource by the name the host gives it", () => {
     const { lens, root } = mount(STEP, {
       ...CONFIG,
