@@ -115,7 +115,8 @@ tabbed log and access-log link are behind one disclosure button.
   resource; the inherited rule stays in force for the rest of the container but no longer makes
   its agent a reader of that resource (`whoCanRead`).
 - **Untagged entries** (app notes carry no `tour`) belong to the current step when they arrive
-  live, and to the step of the latest tagged entry when replayed.
+  live. On replay a note takes the preceding request’s step. A request without a tag and its
+  notes count as free play or background activity.
 - **Organisation-to-organisation notes** name the other party in `refs`, as an org slug or a
   WebID; without one the arc cannot be drawn and only the text appears.
 - **Sharing between organisations** (an ACL write on an organisation's own pod) reads "{org}

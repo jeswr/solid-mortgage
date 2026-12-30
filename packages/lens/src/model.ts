@@ -188,7 +188,7 @@ export class LensModel {
   private readonly labels = new Map<string, string>();
   private readonly recordDrawers: string[];
   private currentStep: string | undefined;
-  private lastTaggedStep: string | undefined;
+  private lastRequestStep: string | undefined;
   /** Organisation → seq of a `grant-used` note whose closing revoke has not arrived yet. */
   private readonly oneTimeOpen = new Map<string, number>();
   /** Seq of a revoke event → the organisation whose one-time grant it closed. */
@@ -265,13 +265,11 @@ export class LensModel {
     if (this.seen.has(key) || this.elsewhere(entry)) return undefined;
     this.seen.add(key);
     const replayed = opts.replayed ?? false;
-    let step: string | undefined;
-    if (isPod(entry) && entry.tour?.step !== undefined) {
-      step = entry.tour.step;
-      this.lastTaggedStep = step;
-    } else {
-      step = !replayed && this.currentStep !== undefined ? this.currentStep : this.lastTaggedStep;
-    }
+    // Only notes inherit the preceding request's step on replay. An untagged
+    // request can come from free play or a background read after leaving the tour.
+    const liveStep = replayed ? undefined : this.currentStep;
+    const step = isPod(entry) ? (entry.tour?.step ?? liveStep) : (liveStep ?? this.lastRequestStep);
+    if (isPod(entry)) this.lastRequestStep = step;
     const rec: Received = {
       entry,
       seq: this.received.length + 1,
