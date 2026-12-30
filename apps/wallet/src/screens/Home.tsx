@@ -111,8 +111,11 @@ export function Home() {
       </section>
       {!inMortgage ? null : (
         <section className="card prove-card" aria-labelledby="prove-heading">
-          <h2 id="prove-heading">Prove without sharing</h2>
-          <p>Answer a lender's questions with a proof. The lender never sees your figures.</p>
+          <h2 id="prove-heading">Prove without sharing records</h2>
+          <p>
+            Compare lenders without showing your exact figures. If you apply, Juniper asks for
+            permission to see the records.
+          </p>
           {/* A full navigation: /prove is the one route served cross-origin isolated. */}
           <a className="button primary" href={appUrl("wallet", "prove")}>
             Open Prove <Icon name="chevron-right" />

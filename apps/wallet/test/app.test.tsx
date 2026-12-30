@@ -35,6 +35,14 @@ describe("Cairn shell", () => {
     expect(link).not.toBeNull();
   });
 
+  it("distinguishes shopping privately from sharing figures for the application", () => {
+    render(<App hook={at("/")} started={never} />);
+    const card = screen.getByRole("region", { name: /Prove without sharing/ });
+    expect(card.textContent).not.toMatch(/never sees/);
+    expect(card.textContent).toContain("without showing your exact figures");
+    expect(card.textContent).toMatch(/apply.*permission.*see/i);
+  });
+
   it("keeps the banner on a not-found route", () => {
     render(<App hook={at("/no-such-page")} started={never} />);
     expect(screen.getByRole("heading", { name: "Nothing here" })).toBeTruthy();
