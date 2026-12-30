@@ -24,7 +24,7 @@ import {
   DPV,
   type PermissionInit,
 } from "@mortgage/data-model";
-import type { Authorization } from "@solid/object";
+import { ACL } from "@solid/object/vocabulary";
 import { DataFactory } from "n3";
 import { locked } from "../mortgage/grant-lock.js";
 import {
@@ -51,20 +51,16 @@ import {
 } from "../mortgage/world.js";
 import { atDeadline, type StepWorld } from "../steps.js";
 import { ATTESTATION_PATH, attestationUrl } from "./attestation.js";
+import { ifPresent } from "./decisions.js";
 import { GRANT_CODE, GRANT_WINDOW_MINUTES } from "./facts.js";
 
 const CARD = "card-issuer" as const;
 
-/** The one-time read, as a request that may be declined (`@mortgage/demo-kit/declined`). */
-export const ONE_TIME_READ = "one-time-identity";
-
-/** A remembered no whose writes have not yet been confirmed by the wallet. */
+export { ONE_TIME_READ } from "./decisions.js";
 export const DECLINE_PENDING = "one-time-identity-pending";
 
 /** The Lens handle of the grant's agreement. */
 export const POLICY_PATH = `policies/${GRANT_CODE.toLowerCase()}`;
-/** The consent record the wallet writes once Pennant's one read has closed the grant. */
-const USED_RECORD_PATH = `consents/${GRANT_CODE.toLowerCase()}-used`;
 export const PURPOSE = DPV.IdentityVerification;
 export { PURPOSE_TEXT } from "./facts.js";
 export const UNTIL_LABEL = `Once, within ${GRANT_WINDOW_MINUTES} minutes`;
@@ -117,7 +113,8 @@ export function requestVerifiedIdentity(world: World, time: string): Promise<str
 export async function readOneTimeRequest(
   world: World,
   url: string,
-): Promise<{ agreement: AccessAgreement; reason?: string }> {
+  time = "10:21",
+): Promise<{ agreement: AccessAgreement; expired: boolean; reason?: string }> {
   const dataset = await readDataset(world.fetchAs("alex"), url);
   // The request and the agreement share their accessors; the agreement class reads both.
   const request = new AccessAgreement(url, dataset, DataFactory);
@@ -132,7 +129,9 @@ export async function readOneTimeRequest(
   else if ([...only.targetIris].join(" ") !== attestationUrl(world)) {
     reason = "names something other than the identity statement";
   } else if (only.assigneeIri !== webid(world, CARD)) reason = "not for Pennant";
-  return { agreement: request, ...(reason === undefined ? {} : { reason }) };
+  const end = only?.end;
+  const expired = !!end && "until" in end && end.until <= at(world, time);
+  return { agreement: request, expired, ...(reason === undefined ? {} : { reason }) };
 }
 
 /**
@@ -206,19 +205,24 @@ export async function oneTimeRecord(world: World): Promise<GrantRecord | undefin
 export async function pennantHasRule(world: World): Promise<boolean> {
   const aclUrl = `${attestationUrl(world)}.acl`;
   const alex = world.fetchAs("alex");
-  if ((await statusOf(alex, aclUrl)) !== 200) return false;
-  const rules: Authorization[] = await readAcl(alex, aclUrl);
+  const rules = await ifPresent(readAcl(alex, aclUrl));
   const pennant = webid(world, CARD);
-  return rules.some((rule) => [...rule.agent].includes(pennant));
+  return (rules ?? []).some(
+    (rule) =>
+      rule.agent.has(pennant) && rule.accessTo === attestationUrl(world) && rule.mode.has(ACL.Read),
+  );
 }
 
-/** Did Pennant's one read end the grant, or did its hour pass unread? The last record says. */
-async function wasUsed(world: World, record: GrantRecord): Promise<boolean> {
-  const alex = world.fetchAs("alex");
-  const url = podUrl(world, "alex", USED_RECORD_PATH);
-  if ((await statusOf(alex, url)) !== 200) return false;
-  const used = new ConsentReceipt(url, await readDataset(alex, url), DataFactory);
-  return used.issued.getTime() === record.since.getTime();
+/** The agreement can change before the new consent is filed. Only a newer *given* receipt
+ * can confirm a new approval. The date of a use or withdrawal belongs to the old grant. */
+export async function consentTime(
+  world: World,
+  kind: "given" | "used",
+): Promise<number | undefined> {
+  const url = podUrl(world, "alex", `consents/${GRANT_CODE.toLowerCase()}-${kind}`);
+  const data = await ifPresent(readDataset(world.fetchAs("alex"), url));
+  if (!data) return;
+  return new ConsentReceipt(url, data, DataFactory).issued.getTime();
 }
 
 /** Is Pennant's one read still registered with the pod runtime? Its first read takes this away. */
@@ -238,12 +242,14 @@ async function readPending(world: World): Promise<boolean> {
  */
 export type OneTimeState = "none" | "open" | "used" | "ended" | "unopened";
 
-export const oneTimeState = locked(async function oneTimeState(
+export const oneTimeAccess = locked(async function oneTimeAccess(
   world: StepWorld,
   time: string = "00:00",
-): Promise<OneTimeState> {
+): Promise<{ sharing: OneTimeState; record?: GrantRecord }> {
   const record = await oneTimeRecord(world);
-  if (record === undefined) return "none";
+  if (record?.state !== "active" && (await pennantHasRule(world)))
+    throw new Error("The access rule does not match the wallet's records.");
+  if (record === undefined) return { sharing: "none" };
   const state = await stateOf(world, record);
   // A read already made stays a read. For an unused approval the wallet applies the
   // deadline in the agreement, even when the clock jumped to a later step or day.
@@ -257,13 +263,18 @@ export const oneTimeState = locked(async function oneTimeState(
     await atDeadline(world, end.until, (due, when) =>
       endGrant(due, record.code, DPV.ConsentExpired, "expired", when),
     );
-    return "ended";
+    return { sharing: "ended", record };
   }
-  return state;
+  return { sharing: state, record };
 });
 
+export async function oneTimeState(world: StepWorld, time?: string): Promise<OneTimeState> {
+  return (await oneTimeAccess(world, time)).sharing;
+}
+
 async function stateOf(world: World, record: GrantRecord): Promise<OneTimeState> {
-  if (record.state === "expired") return (await wasUsed(world, record)) ? "used" : "ended";
+  if (record.state === "expired")
+    return (await consentTime(world, "used")) === record.since.getTime() ? "used" : "ended";
   if (record.state !== "active") return "ended";
   if (await pennantHasRule(world)) return "open";
   return (await readPending(world)) ? "unopened" : "used";

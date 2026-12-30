@@ -1,7 +1,8 @@
 // AUTHORED-BY GPT-6.3 Astra
 import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { readIdentityFile } from "../../reusable-kyc/card.js";
+import { readIdentityFile, recheckStatement } from "../../reusable-kyc/card.js";
+import { receipts } from "../../reusable-kyc/decisions.js";
 import { DAY } from "../../reusable-kyc/facts.js";
 import { ONE_TIME_READ, oneTimeRecord, oneTimeState } from "../../reusable-kyc/grants.js";
 import {
@@ -11,6 +12,7 @@ import {
   checkVerifiedIdentity,
   declineOneTimeRead,
   getAttestation,
+  permission,
   reportDocumentLost,
 } from "../../reusable-kyc/journey.js";
 import { STEPS } from "../../reusable-kyc/steps.js";
@@ -131,4 +133,138 @@ test("a later no after the original hour leaves the first read expired, not used
   expect(await oneTimeState(world)).toBe("ended");
   expect(await askAgain(world)).toBe(403);
   expect((await world.fetchAs("alex")(later)).status).toBe(404);
+}, 60_000);
+
+test("the guide notices a decline during the final access check before a read", async () => {
+  const world = h.world();
+  let reads = 0;
+  const paused: typeof world = {
+    ...world,
+    fetchAs(owner) {
+      const send = world.fetchAs(owner);
+      return (input, init) => {
+        const { pathname } = new URL(new Request(input, init).url);
+        // The guide checks the rule, then the wallet checks it again before the actual read.
+        if (pathname.endsWith("kyc-attestation.acl") && ++reads === 3)
+          rememberDeclined(ONE_TIME_READ);
+        return send(input, init);
+      };
+    },
+  };
+  try {
+    await expect(playStep(STEPS, "card-verify", paused, "guide")).rejects.toThrow(/declined/);
+    expect(reads).toBeGreaterThanOrEqual(3);
+    expect((await readIdentityFile(world)).check).toBeUndefined();
+    expect(await oneTimeState(world)).toBe("open");
+  } finally {
+    takeBackDeclined([ONE_TIME_READ]);
+  }
+}, 60_000);
+
+test("catching up to the ledger never uses a replacement read to demonstrate a refusal", async () => {
+  const world = h.world();
+  expect((await checkVerifiedIdentity(world)).result.verified).toBe(true);
+  const later = h.world(DAY.lost);
+  await reportDocumentLost(later);
+  await approveOneTimeRead(later, await applyWithVerifiedIdentity(later), h.grantOneTime);
+  // The guide plays earlier steps on their original day. Leave the new Check identity to Alex.
+  await expect(playStep(STEPS, "used-up", world, "guide")).rejects.toThrow(/used permission/);
+  expect(await oneTimeState(later)).toBe("open");
+  expect((await checkVerifiedIdentity(later)).result.verified).toBe(true);
+  expect(await askAgain(later)).toBe(403);
+}, 60_000);
+
+test("the wallet's first refusal also stops a headless guide with no tab storage", async () => {
+  const first = await createHarness();
+  try {
+    const world = first.world();
+    await getAttestation(world);
+    const request = await applyWithVerifiedIdentity(world);
+    await declineOneTimeRead(world, request);
+    await expect(playStep(STEPS, "card-consent", world, "guide")).rejects.toThrow(/declined/);
+    expect(await oneTimeState(world)).toBe("none");
+    expect(await askAgain(world)).toBe(403);
+  } finally {
+    first.stop();
+  }
+}, 60_000);
+
+function cutApproval(path: string) {
+  const world = h.world();
+  const broken: typeof world = {
+    ...world,
+    fetchAs(owner) {
+      const send = world.fetchAs(owner);
+      return (input, init) =>
+        init?.method === "PUT" && String(input).endsWith(path)
+          ? Promise.resolve(new Response(null, { status: 507 }))
+          : send(input, init);
+    },
+  };
+  return broken;
+}
+
+test("an earlier use receipt cannot finish the next yes if only the new agreement landed", async () => {
+  const world = h.world();
+  expect(await askAgain(world)).toBe(200);
+  const request = await applyWithVerifiedIdentity(world);
+  await expect(
+    approveOneTimeRead(cutApproval("/consents/y1-given"), request, h.grantOneTime),
+  ).rejects.toThrow(/507/);
+  const chosen = await receipts(world);
+  expect(await permission(world)).toMatchObject({ answer: "approve", retry: request, read: true });
+  await approveOneTimeRead(world, request, h.grantOneTime);
+  expect(await receipts(world)).toEqual(chosen);
+  expect(await oneTimeState(world)).toBe("open");
+  expect(await askAgain(world)).toBe(200);
+  expect(await askAgain(world)).toBe(403);
+}, 60_000);
+
+test("a yes cut before its agreement cannot offer approval of an expired request", async () => {
+  const world = h.world();
+  await declineOneTimeRead(world, await applyWithVerifiedIdentity(world));
+  const request = await applyWithVerifiedIdentity(world);
+  await expect(
+    approveOneTimeRead(cutApproval("/policies/y1"), request, h.grantOneTime),
+  ).rejects.toThrow(/507/);
+  expect(await permission(world)).toMatchObject({ answer: "approve", retry: request });
+  const later = h.world(DAY.lost);
+  await reportDocumentLost(later);
+  const view = await permission(world);
+  expect(view.retry).toBeUndefined();
+  expect(view.sharing).toBe("ended");
+  expect(await askAgain(later)).toBe(403);
+}, 60_000);
+
+test("a failed lookup of the filed copy cannot support a claim that nothing was disclosed", async () => {
+  const world = h.world();
+  await declineOneTimeRead(world, await applyWithVerifiedIdentity(world));
+  const failed: typeof world = {
+    ...world,
+    fetchAs(owner) {
+      const send = world.fetchAs(owner);
+      return (input, init) =>
+        String(input).endsWith("/alex-signed-statement")
+          ? Promise.resolve(new Response(null, { status: 503 }))
+          : send(input, init);
+    },
+  };
+  await expect(permission(failed)).rejects.toMatchObject({ status: 503 });
+}, 60_000);
+
+test("a status lookup failure is not a withdrawal of Pennant's saved copy", async () => {
+  await checkVerifiedIdentity(h.world());
+  const world = h.world(DAY.lost);
+  const offline: typeof world = {
+    ...world,
+    fetchAs(owner) {
+      const send = world.fetchAs(owner);
+      return (input, init) =>
+        String(input).endsWith("/status/list")
+          ? Promise.resolve(new Response(null, { status: 503 }))
+          : send(input, init);
+    },
+  };
+  await expect(recheckStatement(offline, "09:35")).rejects.toThrow(/status/i);
+  expect((await readIdentityFile(world)).recheck).toBeUndefined();
 }, 60_000);

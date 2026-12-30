@@ -8,44 +8,27 @@
 
 import { statusListUrl } from "../mortgage/issuers.js";
 import type { World } from "../mortgage/world.js";
-import {
-  type DemoSteps,
-  isWatching,
-  leaveDeclined,
-  oneTimeGrantAs,
-  stillWaiting,
-  watchAs,
-} from "../steps.js";
+import { type DemoSteps, isWatching, oneTimeGrantAs, stillWaiting, watchAs } from "../steps.js";
 import { issuedVersions, stillStanding } from "./attestation.js";
 import { hasStatement, readIdentityFile, recheckStatement } from "./card.js";
 import { DAY, DEMO } from "./facts.js";
-import { ONE_TIME_READ, oneTimeState, openRequest } from "./grants.js";
+import { ONE_TIME_READ, oneTimeState } from "./grants.js";
 import {
-  applyWithVerifiedIdentity,
-  approveOneTimeRead,
-  askAgain,
+  approveForGuide,
   checkVerifiedIdentity,
+  demonstrateRefusal,
   getAttestation,
   prepareReusableKyc,
   reportDocumentLost,
 } from "./journey.js";
 
-/** Pennant asks and Alex's wallet approves, as the page does by way of the wallet. */
-async function consent(world: World): Promise<void> {
-  if ((await oneTimeState(world, "10:21")) === "ended")
-    throw new Error("Alex needs to approve a new read in the wallet");
-  // A request that a closed page left unanswered is answered, not sent a second time.
-  const request = (await openRequest(world)) ?? (await applyWithVerifiedIdentity(world));
-  await approveOneTimeRead(world, request, oneTimeGrantAs(world, "alex"));
-}
+const consent = (world: World) => approveForGuide(world, oneTimeGrantAs(world, "alex"));
 
 /** Pennant reads and checks. A statement that does not pass is not filed, and is a failed step. */
 async function check(world: World): Promise<void> {
   const watch = watchAs(world, "card-issuer");
   const { check: checked, claims } = await readIdentityFile(world);
   if (claims !== undefined) return watch(statusListUrl(world, "bank"));
-  // A no may have reached storage before the wallet could close an earlier read.
-  leaveDeclined([ONE_TIME_READ]);
   // Read, but the page closed before anything was filed: Pennant has to ask for another read.
   const nothingFiled = checked === undefined && !(await hasStatement(world));
   if (nothingFiled && (await oneTimeState(world)) === "used") await consent(world);
@@ -94,8 +77,7 @@ export const STEPS: DemoSteps = {
     "used-up": {
       day: DAY.apply,
       run: async (world) => {
-        leaveDeclined([ONE_TIME_READ]);
-        if ((await askAgain(world)) !== 403)
+        if ((await demonstrateRefusal(world)) !== 403)
           throw new Error("the vault did not refuse Pennant's second read");
       },
     },

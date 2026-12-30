@@ -32,12 +32,12 @@ import {
   putResource,
   readDataset,
   readText,
-  statusOf,
   type World,
   webid,
 } from "../mortgage/world.js";
 import { ORGS } from "../orgs.js";
 import { ATTESTATION_CLASS, attestationUrl } from "./attestation.js";
+import { ifPresent } from "./decisions.js";
 import { DAY } from "./facts.js";
 import { readTrustedListText, TRUSTED_LIST_NAME, trustedListUrl } from "./scheme.js";
 
@@ -222,7 +222,7 @@ export function readRecheck(world: World): Promise<CredentialPointer | undefined
 async function statementOnFile(world: World): Promise<string | undefined> {
   const url = statementCopyUrl(world);
   const card = world.fetchAs(CARD);
-  return (await statusOf(card, url)) === 200 ? readText(card, url) : undefined;
+  return ifPresent(readText(card, url));
 }
 
 /** Has Pennant filed a statement, checked or not? */
@@ -264,10 +264,16 @@ export async function readIdentityFile(world: World): Promise<IdentityFile> {
 export async function recheckStatement(
   world: World,
   time: string,
+  cause: "notification" | "resume" = "notification",
 ): Promise<TrustListVerificationResult | undefined> {
   const body = await statementOnFile(world);
   if (body === undefined) return undefined;
   const result = await verifyBody(world, body, time);
+  // An unavailable status list is not evidence of withdrawal. When reopening the page,
+  // only a confirmed change belongs in the file.
+  if (!result.verified && !result.errors.some(({ code }) => code === "STATUS_REVOKED"))
+    throw new Error("Pennant could not confirm the status of the statement on file.");
+  if (cause === "resume" && result.verified) return result;
   await putResource(
     world.fetchAs(CARD),
     outcomeRecord(world, recheckUrl(world), body, result, time),
@@ -277,8 +283,8 @@ export async function recheckStatement(
 
 async function readOutcome(world: World, url: string): Promise<CredentialPointer | undefined> {
   const card = world.fetchAs(CARD);
-  if ((await statusOf(card, url)) !== 200) return undefined;
-  return new CredentialPointer(url, await readDataset(card, url), DataFactory);
+  const data = await ifPresent(readDataset(card, url));
+  return data && new CredentialPointer(url, data, DataFactory);
 }
 
 /**
