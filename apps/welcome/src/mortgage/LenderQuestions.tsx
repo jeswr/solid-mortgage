@@ -23,12 +23,12 @@ const QUESTIONS: readonly { question: string; answer: string }[] = [
   },
   {
     answer:
-      "New reads stop. Keep the existing file and ask whether Alex wants to continue. Ending access does not withdraw the application. Offer another verification route. If the application is incomplete and Alex can supply the missing items, take action or send a written notice within 30 days of application. List what’s needed, a reasonable deadline and what happens if Alex does not reply.",
+      "Juniper loses access to the vault. That does not withdraw the application. Keep the loan file, ask whether Alex wants to continue and offer another way to verify the records. If the application is incomplete and Alex can supply what’s missing, within 30 days of receiving the application either notify Alex of the decision or send a written notice of incompleteness. In that notice, list the missing items, give a reasonable deadline and say Juniper will stop considering the application if the items don’t arrive in time.",
     question: "What if the borrower ends access before closing?",
   },
   {
     answer:
-      "Send a written adverse action notice within 30 days of receiving a complete application. Include lender contacts, the equal credit opportunity notice and the enforcement agency. Give specific principal reasons or explain how to request them within 60 days. Reply within 30 days of a request. If a consumer report contributed, give the bureau’s name, address and phone number. Explain that the bureau did not decide and cannot give Juniper’s reasons. Explain dispute rights and how to get a free report within 60 days. For a score used, give the score, date, source, range and key factors. Keep application and decision records for at least 25 months after notice.",
+      "Send Alex a written adverse action notice within 30 days of receiving a complete application. State the decision, give the names and addresses of the lender and federal enforcement agency, and include the equal credit opportunity notice. Give the specific main reasons or explain Alex’s right to request them within 60 days. In that case, give the contact’s name, address and phone number and respond within 30 days of a request. If a consumer report contributed, give the bureau’s name, address and phone number, including a toll-free number for a nationwide bureau. Explain that the bureau did not decide and cannot give Juniper’s reasons. Explain how to dispute errors and get a free report within 60 days. If Juniper used a score, give the score, date, source, range and key factors. Keep application and decision records for at least 25 months after notice.",
     question: "What if the loan is declined?",
   },
 ];

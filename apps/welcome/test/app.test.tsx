@@ -574,6 +574,23 @@ describe("honesty and ledger", () => {
     expect(answers[4]).toMatch(/at least 25 months after (?:the )?notice/i);
   });
 
+  it("distinguishes notice of a decision from a written request for missing information", async () => {
+    render(<App hook={at("/journey")} />);
+    const region = await screen.findByRole("region", { name: "Questions a lender asks" });
+    const answer = region.querySelectorAll("details p")[3]?.textContent;
+    expect(answer).toMatch(/30 days.*(notify|tell).*decision/i);
+    expect(answer).toMatch(/writ.*reasonable.*(stop considering|no further consideration)/i);
+  });
+
+  it("lists who to contact for a denial, the reasons and the credit report", async () => {
+    render(<App hook={at("/journey")} />);
+    const region = await screen.findByRole("region", { name: "Questions a lender asks" });
+    const answer = region.querySelectorAll("details p")[4]?.textContent;
+    expect(answer).toMatch(/name.*address.*(agency|regulator)/i);
+    expect(answer).toMatch(/reasons.*60 days.*name, address and phone/i);
+    expect(answer).toMatch(/bureau.*toll-free/i);
+  });
+
   it("shows no grants table when the pod has no grant on record", async () => {
     const { readGrantsOnRecord } = await import("../src/guided-tour.ts");
     render(<App hook={at("/journey")} />);
