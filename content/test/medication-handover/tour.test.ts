@@ -63,6 +63,12 @@ describe("the medication-handover tour", () => {
     expect(acted).toEqual(TOUR.filter((s) => s.action).map((s) => s.id));
   });
 
+  test("the guide distinguishes this handover from a nationwide rule or usual workflow", () => {
+    const text = TOUR.flatMap(({ body, realWorld }) => [body, realWorld?.rule]).join(" ");
+    expect(text).not.toMatch(/usually travels by letter|as the law requires|the one read/);
+    expect(medicationLens().revokeCaveat).not.toMatch(/required to keep/);
+  });
+
   test("chapters run in order; days are discharge, a week later, then the change of pharmacy", () => {
     const order = TOUR.map((step) => CHAPTERS.indexOf(step.chapter as (typeof CHAPTERS)[number]));
     expect(order.every((index) => index >= 0)).toBe(true);
