@@ -97,9 +97,10 @@ export function ActionBar({
   const [busy, setBusy] = useState(false);
   const catchingUp = useCatchingUp();
   /** The loan file has been read once, so "nothing yet" is known rather than assumed. */
-  const { application } = useLoanFile();
+  const { application, loading } = useLoanFile();
   const read = application !== undefined;
   const [result, setResult] = useState<ActionResult>();
+  const refreshing = onDone !== undefined && result?.ok && loading && gate.allowed;
   const click = async () => {
     setBusy(true);
     setResult(undefined);
@@ -129,16 +130,16 @@ export function ActionBar({
         type="button"
         className="btn-primary"
         data-tour={tour}
-        disabled={busy || catchingUp || !gate.allowed}
+        disabled={busy || refreshing || catchingUp || !gate.allowed}
         aria-describedby={`${tour}-why`}
         onClick={() => void click()}
       >
-        {busy ? "Working…" : label}
+        {busy ? "Working…" : refreshing ? "Updating the loan file…" : label}
       </SharingAction>
       <span id={`${tour}-why`} className="dim action-why">
         {busy ? "Requests in flight, as Juniper Home Loans." : gate.allowed ? "" : gate.reason}
       </span>
-      {result !== undefined && (
+      {result !== undefined && !refreshing && (
         <p className={result.ok ? "action-ok" : "refusal"} role="status">
           {result.ok ? (result.message ?? "Done.") : result.message}
         </p>
