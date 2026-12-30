@@ -110,8 +110,8 @@ function ApplicationForm({ data, reload }: { data: ApplicationData; reload: () =
     setSubmitting({ kind: "busy" });
     try {
       await act(DAY.application, submitApplication);
-      setSubmitting({ kind: "idle" });
       await reload();
+      setSubmitting({ kind: "idle" });
     } catch (error) {
       setSubmitting({ error, kind: "failed" });
     }
