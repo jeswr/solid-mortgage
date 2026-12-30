@@ -153,6 +153,7 @@ export function renderLedger(
   const sec = opts.headingLevel === 1 ? "h2" : "h3";
 
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const plural = (n: number) => (n === 1 ? "" : "s");
   const given = t.permissions.active + t.permissions.expired + t.permissions.revoked;
   const reuse = t.credentials.reduce((n, c) => n + c.reuses, 0);
   const tile = (key: string, n: number, label: string, detail?: string) =>
@@ -171,7 +172,11 @@ export function renderLedger(
     h(
       "ul",
       { class: "totals" },
-      tile("organisations", t.organisations, "Organizations that took part"),
+      tile(
+        "organisations",
+        t.organisations,
+        `Organization${plural(t.organisations)} that took part`,
+      ),
       tile(
         "grants",
         t.grants.active + t.grants.expired + t.grants.revoked,
@@ -181,14 +186,18 @@ export function renderLedger(
       tile(
         "credentials",
         t.credentialsIssued,
-        "Signed records issued",
+        `Signed record${plural(t.credentialsIssued)} issued`,
         t.credentialsIssued === 0
           ? undefined
-          : `read ${reuse} time${reuse === 1 ? "" : "s"} by organizations other than the one that signed them`,
+          : `read ${reuse} time${plural(reuse)} by organizations other than the one that signed ${t.credentialsIssued === 1 ? "it" : "them"}`,
       ),
-      tile("documents", t.documentsDelivered, "Documents delivered to the data vault"),
-      tile("denied", t.denied, "Requests refused"),
-      tile("uploads", t.uploads, `Uploads by ${holder}`),
+      tile(
+        "documents",
+        t.documentsDelivered,
+        `Document${plural(t.documentsDelivered)} delivered to the data vault`,
+      ),
+      tile("denied", t.denied, `Request${plural(t.denied)} refused`),
+      tile("uploads", t.uploads, `Upload${plural(t.uploads)} by ${holder}`),
     ),
   );
 

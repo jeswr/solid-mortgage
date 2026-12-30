@@ -32,6 +32,33 @@ const rec = (m: LensModel, id: number) => {
   return r;
 };
 
+it("uses the singular for one organization and one refused request", () => {
+  const m = new LensModel(CONFIG);
+  m.push(rec(loaded(), 22).entry, { replayed: true });
+  const { el, ledger } = renderLedger(m);
+  expect(ledger.totals).toMatchObject({ denied: 1, organisations: 1 });
+  expect.soft(el.querySelector('[data-total="denied"] .l')?.textContent).toBe("Request refused");
+  expect
+    .soft(el.querySelector('[data-total="organisations"] .l')?.textContent)
+    .toBe("Organization that took part");
+});
+
+it("names a single delivery, signed record and upload in the same totals strip", () => {
+  const m = new LensModel(CONFIG);
+  const events: LensEntry[] = JSON.parse(
+    readFileSync(join(import.meta.dirname, "fixtures", "events.json"), "utf8"),
+  );
+  for (const entry of events) {
+    if ([2, 3, 10].includes(entry.id)) m.push(entry, { replayed: true });
+  }
+  const { el, ledger } = renderLedger(m);
+  expect(ledger.totals).toMatchObject({ credentialsIssued: 1, documentsDelivered: 1, uploads: 1 });
+  const label = (tile: string) => el.querySelector(`[data-total="${tile}"] .l`)?.textContent;
+  expect.soft(label("credentials")).toBe("Signed record issued");
+  expect.soft(label("documents")).toBe("Document delivered to the data vault");
+  expect.soft(label("uploads")).toBe("Upload by Alex");
+});
+
 const COMPLIANCE: ComplianceItem[] = [
   {
     evidence: [
