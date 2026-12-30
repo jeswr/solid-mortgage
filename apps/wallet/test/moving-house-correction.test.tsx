@@ -1,12 +1,24 @@
 // AUTHORED-BY GPT-6.3 Astra
-import { type AddressValue, NEW_ADDRESS } from "@mortgage/content/moving-house/facts";
+import {
+  type AddressValue,
+  DAY,
+  NEW_ADDRESS,
+  NEW_ADDRESS_AS_SAVED,
+  OLD_ADDRESS,
+} from "@mortgage/content/moving-house/facts";
 import type { LensEntry } from "@mortgage/demo-kit/contracts";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { MovingAddress } from "../src/sections/moving-house/MovingHouse.tsx";
 
 let address: AddressValue;
+let day = 1;
+const written = vi.fn();
 let emit: (entry: LensEntry) => void;
+vi.mock("@mortgage/content/moving-house/journey", () => ({
+  correctUnit: async (world: { day: number }) => written(world.day),
+  saveNewAddress: async (world: { day: number }) => written(world.day),
+}));
 vi.mock("../src/runtime.tsx", async (original) => ({
   ...(await original<typeof import("../src/runtime.tsx")>()),
   usePodData: () => ({
@@ -15,7 +27,12 @@ vi.mock("../src/runtime.tsx", async (original) => ({
       record: { address, correctOnMovingDay: false, derivedFrom: new Set<string>() },
     },
   }),
-  useWallet: () => ({ run: async () => undefined }),
+  setWalletDay: (next: number) => {
+    day = next;
+  },
+  useWallet: () => ({
+    run: async (action: (world: { day: number }) => Promise<void>) => action({ day }),
+  }),
 }));
 vi.mock("@mortgage/pod-runtime", async (original) => ({
   ...(await original<typeof import("@mortgage/pod-runtime")>()),
@@ -39,7 +56,25 @@ const event = (kind: "write" | "denied" | "read") =>
 
 afterEach(() => {
   cleanup();
+  day = 1;
+  written.mockClear();
   vi.useRealTimers();
+});
+
+test("outside the guide a move follows closing, and the correction comes a week later", async () => {
+  address = OLD_ADDRESS;
+  const page = render(<MovingAddress />);
+  fireEvent.click(screen.getByRole("button", { name: "Save address" }));
+  await screen.findByText("Saved once, in your data vault");
+  expect.soft(written).toHaveBeenLastCalledWith(DAY.moved);
+  expect.soft(day).toBe(DAY.moved);
+  address = NEW_ADDRESS_AS_SAVED;
+  page.rerender(<MovingAddress />);
+  expect.soft(screen.queryByText(/address you shared/i)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
+  await screen.findByRole("button", { name: "Save correction" });
+  expect.soft(written).toHaveBeenLastCalledWith(DAY.correction);
+  expect(day).toBe(DAY.correction);
 });
 
 test("the bank's old read never counts as taking the correction, even before the log goes quiet", async () => {

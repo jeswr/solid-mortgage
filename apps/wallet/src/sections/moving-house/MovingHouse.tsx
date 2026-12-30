@@ -8,6 +8,7 @@ import "./moving-house.css";
 import type { AddressRecord, DataProduct } from "@mortgage/content/moving-house/address";
 import {
   type AddressValue,
+  DAY,
   NEW_ADDRESS,
   NEW_ADDRESS_AS_SAVED,
   OLD_ADDRESS,
@@ -54,7 +55,7 @@ import {
 import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
-import { usePodData, useWallet } from "../../runtime.tsx";
+import { setWalletDay, usePodData, useWallet } from "../../runtime.tsx";
 import { endOnDecision, useTourStep } from "../../tour-link.ts";
 
 const journey = () => import("@mortgage/content/moving-house/journey");
@@ -71,9 +72,14 @@ function useRun() {
   const [state, setState] = useState<{ running: boolean; error?: unknown; done?: string }>({
     running: false,
   });
-  const go = (label: string, action: Parameters<typeof run>[0]) => {
+  const go = (label: string, action: Parameters<typeof run>[0], earliest: number = DAY.moved) => {
     setState({ running: true });
-    run(action).then(
+    run((world) => {
+      // The guide normally advances the clock. A direct visit can still be on day one.
+      if (world.day >= earliest) return action(world);
+      setWalletDay(earliest, true);
+      return action({ ...world, day: earliest });
+    }).then(
       () => setState({ done: label, running: false }),
       (error: unknown) => setState({ error, running: false }),
     );
@@ -355,7 +361,7 @@ export function MovingAddress() {
           <h2 id="mh-correct">“{current?.unit}” should not be there</h2>
           <p>
             {flagged ? "The state and the county have both flagged it. " : null}
-            {streetLine(NEW_ADDRESS)} is a house. The address you shared includes a unit number.
+            {streetLine(NEW_ADDRESS)} is a house. The address you saved includes a unit number.
           </p>
           <p className="mh-swap">
             <s>{streetLine(current)}</s>
@@ -368,7 +374,11 @@ export function MovingAddress() {
             disabled={state.running}
             onClick={() => {
               setPrevious(current);
-              go("corrected", async (world) => (await journey()).correctUnit(world));
+              go(
+                "corrected",
+                async (world) => (await journey()).correctUnit(world),
+                DAY.correction,
+              );
             }}
           >
             {state.running ? "Saving…" : "Save correction"}
