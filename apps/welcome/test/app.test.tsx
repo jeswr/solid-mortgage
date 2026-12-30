@@ -497,6 +497,29 @@ describe("honesty and ledger", () => {
     expect(more.getAttribute("href")).toBe("/questions");
   });
 
+  it("describes a single permission after the first share", async () => {
+    const { readGrantsOnRecord } = await import("../src/guided-tour.ts");
+    vi.mocked(readGrantsOnRecord).mockResolvedValueOnce([
+      { code: "G1", name: "Deliver", state: "active", to: "Ledgerly", when: "Day 1" },
+    ]);
+    render(<App hook={at("/journey")} />);
+    await screen.findByRole("table");
+    expect(document.body.textContent).toContain(
+      "Alex gave 1 permission. 1 still stands: Ledgerly.",
+    );
+  });
+
+  it("explains the recorded date for an expired permission", async () => {
+    const { readGrantsOnRecord } = await import("../src/guided-tour.ts");
+    vi.mocked(readGrantsOnRecord).mockResolvedValueOnce([
+      { code: "G1", name: "Deliver", state: "expired", to: "Ledgerly", when: "Day 38" },
+    ]);
+    render(<App hook={at("/journey")} />);
+    await screen.findByRole("table");
+    const grants = screen.getByRole("region", { name: "Grants on record in Alex's vault" });
+    expect(grants.textContent).toContain("when the wallet marked the permission as expired");
+  });
+
   it("lists the grants on record in Alex's pod, read when the page opens", async () => {
     const { readGrantsOnRecord } = await import("../src/guided-tour.ts");
     vi.mocked(readGrantsOnRecord).mockResolvedValueOnce([
