@@ -21,12 +21,9 @@ import {
   usd,
 } from "@mortgage/content/small-dollar-lending/facts";
 import { CREDENTIAL_PATHS, LENDING_GRANTS } from "@mortgage/content/small-dollar-lending/grants";
-import {
-  onDeclineChange,
-  rememberDeclined,
-  takeBackDeclined,
-  wasDeclined,
-} from "@mortgage/demo-kit/declined";
+import type { DecisionAccess } from "@mortgage/content/small-dollar-lending/journey";
+import { checkDecision, declineSharing } from "@mortgage/demo-kit/decision";
+import { onDeclineChange, wasDeclined } from "@mortgage/demo-kit/declined";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -144,7 +141,7 @@ interface ApplyView {
   quoted: boolean;
   available: readonly boolean[];
   /** Does Finchly's permission to decide stand? */
-  access: "none" | "open" | "ended";
+  access: DecisionAccess;
 }
 
 /** The three records L1 lets Finchly read, and who signed each. */
@@ -175,7 +172,9 @@ async function loadApply(): Promise<ApplyView> {
 }
 
 const canApply = (view?: ApplyView) =>
-  view?.access === "none" && view.quoted && view.available.every(Boolean);
+  (view?.access === "none" || view?.access === "stopped") &&
+  view.quoted &&
+  view.available.every(Boolean);
 
 function Apply() {
   const { outcome, reload } = usePodState(loadApply, ["fintech-lender", "maya"]);
@@ -184,18 +183,19 @@ function Apply() {
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const ended = view?.access === "ended";
   const granted = view?.access === "open" || ended;
+  const stopped = view?.access === "stopped";
   const resume = useRef<(() => Promise<void>) | undefined>(undefined);
   useEffect(() => {
-    if (!declined || !view || granted || apply.outcome.state === "running") return;
+    if ((!declined && !stopped) || !view || granted || apply.outcome.state === "running") return;
     resume.current ??= endOnDecision("apply", {
-      title: view.quoted ? "Maya kept her quote" : "Maya chose not to apply",
-      body: "Maya chose not to apply. Finchly cannot read her records or run a credit check.",
+      title: view.quoted ? "Maya kept her quote" : "No application in progress",
+      body: "Finchly cannot read Maya's records or run a credit check. Only Maya can decide to apply.",
       links: [
         { href: appUrl("welcome"), label: "All demos" },
         { href: appUrl("welcome", "watch/small-dollar-lending"), label: "Watch the full loan" },
       ],
     });
-  }, [declined, view, granted, apply.outcome.state]);
+  }, [declined, stopped, view, granted, apply.outcome.state]);
   const mark = (yes: string, no: string) =>
     view === undefined ? "…" : ended ? "Ended" : granted ? yes : no;
   const tag = view?.access === "open" ? "tag tag-yes" : "tag";
@@ -281,10 +281,19 @@ function Apply() {
             records your consent before we can read anything. We cannot see your credit summary or
             transactions in your vault.
           </p>
-          {declined && !granted ? (
+          {stopped && !declined ? (
+            <p role="status">Sharing stopped before a decision. Only you can apply again.</p>
+          ) : null}
+          {declined &&
+          view &&
+          !granted &&
+          apply.outcome.state !== "running" &&
+          (stopped || apply.outcome.state !== "error") ? (
             <p role="status" data-testid="fintech-declined">
-              <strong>Nothing shared.</strong> We cannot read any of your records, and no credit
-              check was made.
+              <strong>You declined.</strong>{" "}
+              {stopped
+                ? "We cannot read these records or use this permission to check your credit."
+                : "We cannot read these records, and no credit check was made by Finchly."}
               {canApply(view) ? " Your quote stands. You can still apply below." : null}
             </p>
           ) : null}
@@ -293,22 +302,26 @@ function Apply() {
             className="cta"
             data-tour="fintech-apply"
             disabled={!canApply(view) || apply.outcome.state === "running"}
-            onClick={() =>
+            onClick={() => {
+              const confirm = checkDecision(["L1"], declined);
               void apply.run(async () => {
                 if (!canApply(await loadApply())) return reload();
+                confirm();
                 await resume.current?.();
+                resume.current = undefined;
                 const { applyToFinchly } = await journey();
-                await applyToFinchly(await appWorld(DAY.apply));
-                takeBackDeclined(["L1"]);
+                await applyToFinchly(await appWorld(DAY.apply), confirm);
                 reload();
-              })
-            }
+              });
+            }}
           >
             {apply.outcome.state === "running"
               ? "Asking your wallet…"
-              : granted
-                ? "✓ Applied and shared"
-                : "Apply and share"}
+              : ended
+                ? "Sharing ended"
+                : granted
+                  ? "✓ Applied and shared"
+                  : "Apply and share"}
           </button>
           {view === undefined || granted || declined ? null : (
             <button
@@ -316,7 +329,11 @@ function Apply() {
               className="ghost"
               disabled={apply.outcome.state === "running"}
               onClick={() => {
-                rememberDeclined("L1");
+                declineSharing(["L1"]);
+                void apply.run(async () => {
+                  await loadAccess();
+                  reload();
+                });
               }}
             >
               Decline
@@ -325,7 +342,7 @@ function Apply() {
           {apply.outcome.state === "refused" ? (
             <Refused what="The application could not be recorded." />
           ) : null}
-          <Failure outcome={apply.outcome} />
+          {!granted ? <Failure outcome={apply.outcome} /> : null}
         </li>
       </ol>
     </Page>
@@ -657,7 +674,7 @@ function DecisionPage() {
 
 interface ServicingView {
   /** Does the permission to read her records and decide stand? */
-  decision: "none" | "open" | "ended";
+  decision: DecisionAccess;
   paid: boolean;
   /** Finchly added the repayment record to Maya's vault. */
   credentialIssued: boolean;

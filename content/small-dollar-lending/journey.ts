@@ -21,8 +21,11 @@ import {
   MORT,
   PayoutInstruction,
 } from "@mortgage/data-model";
+import { checkDecision } from "@mortgage/demo-kit/decision";
+import { takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
+import { withGrantLock } from "../mortgage/grant-lock.js";
 import { membersOf } from "../mortgage/grants.js";
 import { checkAtSource } from "../mortgage/issuers.js";
 import { shareInOwnPod } from "../mortgage/messages.js";
@@ -34,7 +37,6 @@ import {
   podUrl,
   putResource,
   readDataset,
-  readText,
   statusOf,
   type World,
   webid,
@@ -72,6 +74,7 @@ import {
   lendingGrantRecords,
   mayaUrl,
   oneTimeState,
+  reviewLendingGrants,
   wasUsed,
   withdrawLendingGrant,
 } from "./grants.js";
@@ -304,23 +307,34 @@ export async function authoriseAlderCheck(world: World): Promise<void> {
  * agreement, the consent record and the credit-check authorisation are written before the ACL
  * change that lets Finchly read anything.
  */
-export async function applyToFinchly(world: World): Promise<boolean> {
-  return (await askAndApprove(world, "L1", ["10:40", "10:42"])) !== undefined;
+export async function applyToFinchly(
+  world: World,
+  confirm = checkDecision(["L1"]),
+): Promise<boolean> {
+  return withGrantLock(world, async (held) => {
+    confirm();
+    try {
+      const approval = await askAndApprove(held, "L1", ["10:40", "10:42"], confirm);
+      confirm();
+      takeBackDeclined(["L1"]);
+      return approval !== undefined;
+    } finally {
+      // A no can arrive while even the last write is on its way.
+      if (wasDeclined("L1")) await reviewLendingGrants(held);
+    }
+  });
 }
 
-/**
- * Does Finchly's permission to decide stand? Maya's own consent records answer first, then
- * the access rule on the last record approving opens: a page that only wants to know causes no
- * refused read, and one that looks while the approval is still being written does not either.
- */
-export async function decisionAccess(world: World): Promise<"none" | "open" | "ended"> {
-  const record = (name: string) => has(world, MAYA, mayaUrl(world, `consents/l1-${name}`));
-  if (!(await record("given"))) return "none";
-  if ((await record("expired")) || (await record("withdrawn"))) return "ended";
-  const rules = `${mayaUrl(world, CREDENTIAL_PATHS.identity)}.acl`;
-  if (!(await has(world, MAYA, rules))) return "none";
-  const opened = (await readText(maya(world), rules)).includes(webid(world, "fintech-lender"));
-  return opened ? "open" : "none";
+export type DecisionAccess = "none" | "open" | "stopped" | "ended";
+
+/** A permission closed before a decision needs Maya's answer again. */
+export async function decisionAccess(world: World): Promise<DecisionAccess> {
+  const application = (await reviewLendingGrants(world)).find(({ code }) => code === "L1");
+  if (!application) return "none";
+  if (application.state === "active") return "open";
+  if (application.state === "revoked" && !(await has(world, "fintech-lender", decisionUrl(world))))
+    return "stopped";
+  return "ended";
 }
 
 // --- Step 8 --------------------------------------------------------------------------------------
@@ -1132,7 +1146,7 @@ export interface GrantView {
 /** The grants on Maya's record, with their states, for the sharing screen and the ledger. */
 export async function readGrants(world: World): Promise<GrantView[]> {
   return Promise.all(
-    (await lendingGrantRecords(world)).map(async (record) => ({
+    (await reviewLendingGrants(world)).map(async (record) => ({
       code: record.code,
       reads: [...record.agreement.permissions].some(
         (permission) =>

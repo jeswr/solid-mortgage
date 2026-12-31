@@ -32,6 +32,7 @@ import {
   type PermissionInit,
   permissionInits,
 } from "@mortgage/data-model";
+import { wasDeclined } from "@mortgage/demo-kit/declined";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
 import type { AclRule } from "../mortgage/acl.js";
@@ -546,6 +547,7 @@ export const approveLendingRequest = locked(async function approveLendingRequest
   world: World,
   requestUrl: string,
   time: string,
+  confirm?: () => void,
 ): Promise<LendingApproval> {
   const fetcher = maya(world);
   const request = new AccessRequest(
@@ -565,6 +567,7 @@ export const approveLendingRequest = locked(async function approveLendingRequest
   }
   const policy = lendingPolicyUrl(world, code);
   const before = await lendingGrantRecords(world);
+  confirm?.();
   if (before.some((record) => record.policy === policy && record.state === "active")) {
     // Approved before, but what followed the consent record may not have finished: write the
     // credit-check authorisation and the ACL documents again. A one-time grant is not reopened
@@ -614,6 +617,7 @@ export const approveLendingRequest = locked(async function approveLendingRequest
   const agreement = new AccessAgreement(policy, await readDataset(fetcher, policy), DataFactory);
   // Dated after the grant's last record, or a grant ended earlier today would still read as ended.
   const last = before.find((record) => record.policy === policy)?.since;
+  confirm?.();
   const consent = await writeConsent(
     world,
     { agreement, code, policy, ...(last === undefined ? {} : { since: last }) },
@@ -623,6 +627,7 @@ export const approveLendingRequest = locked(async function approveLendingRequest
   );
   if (code === "A1" || code === "L1") await writeAuthorisation(world, code, spec.to, time);
   const after = await lendingGrantRecords(world);
+  confirm?.();
   // Only this approval opens a one-time grant's rule; no later recompute does.
   return { acls: await syncLendingAcls(world, before, after, [policy]), code, consent, policy };
 });
@@ -691,6 +696,7 @@ export async function askAndApprove(
   world: World,
   code: LendingGrantCode,
   times: readonly [string, string],
+  confirm?: () => void,
 ): Promise<LendingApproval | undefined> {
   // Under the lock: an approval that is still running has not broken off.
   const { active, broken } = await withGrantLock(world, async (held) => {
@@ -708,7 +714,7 @@ export async function askAndApprove(
     active?.agreement.sourceIri ??
     (await waitingRequest(world, code)) ??
     (await requestLendingAccess(world, code, times[0]));
-  return approveLendingRequest(world, request, times[1]);
+  return approveLendingRequest(world, request, times[1], confirm);
 }
 
 /** A request for `code` in Maya's inbox that no consent record has answered. */
@@ -732,6 +738,24 @@ export async function isActive(world: World, code: LendingGrantCode): Promise<bo
     (record) => record.code === code && record.state === "active",
   );
 }
+
+/**
+ * A tab can stop partway through either opening or closing Finchly's application.
+ * Wait for the writer. A later refusal or any missing rule closes the whole permission,
+ * including Quillon's read of the credit authorization.
+ */
+export const reviewLendingGrants = locked(async function reviewLendingGrants(world: World) {
+  const records = await lendingGrantRecords(world);
+  const application = records.find((record) => record.code === "L1");
+  if (
+    application?.state === "active" &&
+    (wasDeclined("L1") || !(await rulesWritten(world, records, application)))
+  ) {
+    await endLendingGrant(world, "L1", DPV.ConsentWithdrawn, "withdrawn", "10:43");
+    return lendingGrantRecords(world);
+  }
+  return records;
+});
 
 /**
  * End an active grant: a "withdrawn" or "expired" consent record. With `syncAcl` the ACL documents

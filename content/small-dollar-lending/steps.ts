@@ -64,8 +64,11 @@ export const STEPS: DemoSteps = {
     apply: {
       gives: ["L1"],
       day: DAY.apply,
-      // Access that ran out, or that Maya ended, is not asked for again.
-      done: async (world) => (await decisionAccess(world)) !== "none",
+      done: async (world) => {
+        const access = await decisionAccess(world);
+        return access === "open" || access === "ended";
+      },
+      needsAnswer: async (world) => (await decisionAccess(world)) === "stopped",
       run: applyToFinchly,
     },
     decision: {
