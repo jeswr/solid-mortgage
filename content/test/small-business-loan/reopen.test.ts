@@ -139,3 +139,15 @@ test("the holder and the lender agree after a close just before recording an ear
   await loanGrantRows(world);
   expect(await accessEndedOn(world)).toEqual(world.calendar.clock(DAY.decision, "16:05"));
 }, 60_000);
+
+test("a reserved cash flow record is not permission for Alder to publish", async () => {
+  const world = (await createHarness()).world(DAY.cashFlow);
+  const interrupted = closeBefore(world, "northwind/finance/cash-flow.acl");
+  await expect(publishCashFlowStep(interrupted)).rejects.toThrow("page closed");
+  const bank = async () => (await loanGrantRows(world)).find((row) => row.code === "S1")?.record;
+  expect(await loanGrantInForce(world, "S1")).toBe(false);
+  expect.soft((await bank())?.state).not.toBe("active");
+  await publishCashFlowStep(world);
+  expect((await bank())?.state).toBe("active");
+  expect(await statusOf(world.fetchAs("bank"), podUrl(world, HOLDER, PATHS.cashFlow))).toBe(403);
+}, 60_000);

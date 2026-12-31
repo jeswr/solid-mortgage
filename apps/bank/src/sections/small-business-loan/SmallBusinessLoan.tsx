@@ -45,8 +45,8 @@ interface Published {
 }
 
 interface AccountView {
-  /** The state of Northwind's permission for Alder to write the record. */
-  grant?: string;
+  /** The record is writable even if the page closed before the first publication. */
+  allowed: boolean;
   /** Alder has signed and written the record at least once. */
   written: boolean;
   /** Alder's own ledger for the account: the last twelve months. */
@@ -55,11 +55,11 @@ interface AccountView {
 
 async function loadAccount(): Promise<AccountView> {
   const world = await loanWorld(runtime, BANK);
-  const record = await (await grants()).loanGrant(world, "S1");
+  const allowed = await (await grants()).loanGrantInForce(world, "S1");
   const { cashFlowVersions, monthsUpTo } = await cashFlow();
   const ledger = monthsUpTo(world, DAY.cashFlow, DAY.cashFlow);
   const written = (await cashFlowVersions(world)).length > 0;
-  return { ledger, written, ...(record === undefined ? {} : { grant: record.state }) };
+  return { allowed, ledger, written };
 }
 
 function Months({ caption, rows }: { caption: string; rows: readonly MonthlyCashFlowInit[] }) {
@@ -104,7 +104,7 @@ export function BusinessBanking() {
   const [published, setPublished] = useState<Published | undefined>();
   const view = outcome.state === "ok" ? outcome.value : undefined;
   // Permission without a record: the page was closed half-way through, so the button does the rest.
-  const active = view?.grant === "active" && view.written;
+  const active = view?.allowed && view.written;
   const latest = view?.ledger.at(-1);
   return (
     <div className="sbl">
@@ -141,7 +141,8 @@ export function BusinessBanking() {
           <dd>You withdraw it</dd>
         </dl>
         <p className="sbl-small" data-testid="bank-s1-state">
-          Your permission: {active ? "active" : (view?.grant ?? "not given yet")}
+          Your permission:{" "}
+          {view === undefined ? "checking…" : view.allowed ? "active" : "not given yet"}
         </p>
         <button
           type="button"

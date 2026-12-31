@@ -246,6 +246,12 @@ const resumeGrants = locked(async (world: World) => {
   if (quarterly && withdrawnEarly(world, quarterly) && !(await accessEndedOn(world))) {
     await noteAccessEnded(on(world, world.calendar.dayOf(quarterly.since)));
   }
+  // A reservation and a consent can exist before Alder's one write rule takes effect.
+  if (
+    records.some((row) => row.code === "S1" && row.state === "active") &&
+    !(await loanGrantInForce(world, "S1"))
+  )
+    records = records.filter((row) => row.code !== "S1");
   return { expired, records };
 });
 
