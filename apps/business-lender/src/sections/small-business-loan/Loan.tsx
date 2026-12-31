@@ -653,23 +653,20 @@ interface CovenantView {
   test?: CashFlowAssessment;
   /** When Northwind withdrew the quarterly read with the loan still open. */
   ended?: Date;
-  /** The quarter has come and Northwind never allowed the quarterly read. */
-  notAllowed?: true;
 }
 
-let arriving: Promise<unknown> | undefined;
+const advanceQuarter = async () => (await journey()).quarterArrives(await world(DAY.quarter));
+let arriving: ReturnType<typeof advanceQuarter> | undefined;
 
 /**
  * The quarterly page advances the same calendar in and out of the guide. The application
  * expires independently of the answer to the monitoring request.
  */
-async function arriveAtQuarter(): Promise<boolean> {
-  const steps = await journey();
-  arriving ??= (async () => steps.quarterArrives(await world(DAY.quarter)))().finally(() => {
+function arriveAtQuarter() {
+  arriving ??= advanceQuarter().finally(() => {
     arriving = undefined;
   });
-  await arriving;
-  return steps.loanIsOpen(await world());
+  return arriving;
 }
 
 async function loadCovenants(): Promise<CovenantView> {
@@ -684,12 +681,10 @@ async function loadCovenants(): Promise<CovenantView> {
   // Until the decision is delivered there is no loan. Bringing the quarter on before that would
   // end the 30-day permission the decision is written under.
   const origin = notice === undefined ? undefined : assessed;
-  const allowed = !origin || !!test || (await arriveAtQuarter());
   return {
     ...(origin === undefined ? {} : { origin }),
     ...(test === undefined ? {} : { test }),
     ...(ended === undefined ? {} : { ended }),
-    ...(allowed ? {} : { notAllowed: true as const }),
   };
 }
 
@@ -734,7 +729,7 @@ const CERTIFICATE =
 
 /** Step 7: `loan/covenants`. */
 export function LoanCovenants() {
-  const { outcome, reload } = usePodState(loadCovenants, [LENDER, "northwind"]);
+  const { outcome, reload } = usePodState(loadCovenants, [LENDER]);
   const run = useAction();
   const again = useAction();
   const [result, setResult] = useState<
@@ -745,6 +740,19 @@ export function LoanCovenants() {
   // The result just filed, until the page has read its file again: the months and the verdict
   // appear together, never months read beside "Not tested yet".
   const test = view?.test ?? result?.saved;
+  // Once the lender has a loan, it can take the visitor's click. The test and this
+  // page share the same refresh, so neither reads cash flow before the 30 days end.
+  const due = view?.origin !== undefined && test === undefined;
+  const { outcome: access } = usePodState(
+    async () => {
+      if (!due) return undefined;
+      await arriveAtQuarter();
+      return (await journey()).loanIsOpen(await world());
+    },
+    ["northwind"],
+    [due],
+  );
+  const allowed = access.state === "ok" ? access.value : undefined;
   const column = (label: string, record: CashFlowAssessment) => ({
     balance: record.averageBalanceUsd,
     coverage: record.debtServiceCoverageRatio,
@@ -770,15 +778,19 @@ export function LoanCovenants() {
         data-testid={test === undefined ? undefined : "lender-quarter"}
       >
         <h2 id="quarter-heading">
-          {noLoan
+          {view === undefined || noLoan
             ? "Quarterly test"
             : test === undefined
               ? "Quarter 1 test is due"
               : "Quarter 1 test"}
         </h2>
-        {columns.length === 0 ? (
-          view === undefined ? null : (
-            <p className="muted">There is no loan to test yet.</p>
+        {noLoan ? (
+          <p className="muted">There is no loan to test yet.</p>
+        ) : due && allowed === undefined ? (
+          access.state === "error" ? (
+            <Loading outcome={access} />
+          ) : (
+            <p role="status">Checking the cash flow record and permissions…</p>
           )
         ) : (
           <MeasuresTable
@@ -787,9 +799,9 @@ export function LoanCovenants() {
             {...(test === undefined ? { due: "Quarter 1" } : {})}
           />
         )}
-        {view && test === undefined && !noLoan ? (
+        {due && allowed !== undefined ? (
           <p className="muted small">
-            {view?.ended !== undefined || view?.notAllowed === true
+            {view?.ended !== undefined || !allowed
               ? "Northwind does not let us read its cash flow each quarter. We test this quarter from its signed certificate, which this demo does not show."
               : "We read the full cash flow record, check Alder Bank's signature and use the latest three months. Northwind prepares no certificate for this quarterly check."}
           </p>
@@ -802,13 +814,15 @@ export function LoanCovenants() {
           label="Run the quarter's test"
           running={run.outcome.state === "running" && "Reading and testing…"}
           done={test === undefined ? undefined : `Tested ${dateOnly(test.checkedAt)}`}
-          disabled={outcome.state === "loading" || noLoan}
+          disabled={outcome.state !== "ok" || noLoan}
           onClick={() =>
             void run.run(async () => {
+              await arriveAtQuarter();
               const here = await world(DAY.quarter);
-              const done = await (await journey()).quarterStep(here);
-              const saved = await (await lender()).readCovenantTest(here, 1);
-              setResult({ months: done.test.months, saved });
+              const { testQuarter, readCovenantTest } = await lender();
+              const { months } = await testQuarter(here);
+              const saved = await readCovenantTest(here, 1);
+              setResult({ months, saved });
               reload();
             })
           }
