@@ -93,20 +93,23 @@ export const FIRST_HEARD: Readonly<Record<Holder, { how: string; day?: number }>
   state: { how: "License application" },
 });
 
+function formDate(world: World, holder: Holder): Date {
+  const { day } = FIRST_HEARD[holder];
+  return day === undefined
+    ? new Date(`${OLD_ADDRESS_FROM}T09:00:00Z`)
+    : world.calendar.clock(day, "15:30");
+}
+
 /** Before the story: every organisation's own record of the old address, from its own paperwork. */
 export async function seedFiles(world: World): Promise<void> {
   for (const holder of HOLDERS) {
     if ((await readCopy(world, holder)) !== undefined) continue;
-    const { day } = FIRST_HEARD[holder];
     await putResource(
       world.fetchAs(holder),
       buildAddressRecord({
         address: OLD_ADDRESS,
         iri: copyUrl(world, holder),
-        modified:
-          day === undefined
-            ? new Date(`${OLD_ADDRESS_FROM}T09:00:00Z`)
-            : world.calendar.clock(day, "15:30"),
+        modified: formDate(world, holder),
         validFrom: OLD_ADDRESS_FROM,
       }),
     );
@@ -162,7 +165,8 @@ export async function readFile(world: World, holder: Holder): Promise<AddressFil
     current,
     history: [...earlier, current].map((record) => ({
       address: record.address,
-      at: record.generatedAt ?? record.modified,
+      // Marking a file stale changes its modification date, not the date of the original form.
+      at: record.generatedAt ?? formDate(world, holder),
       how: fromVault(record) ? "Read from Alex's data vault" : FIRST_HEARD[holder].how,
     })),
     ...(previous === undefined ? {} : { previous }),
@@ -351,21 +355,15 @@ export async function readEvidence(world: World, address: AddressValue): Promise
 export function receiptMatches(receipt: RecordingReceipt, address: AddressValue): boolean {
   const property = receipt.subjectProperty?.address;
   if (property === undefined) return false;
-  const street = property.streetAddress.toLowerCase();
-  return (
-    street.startsWith(`${address.number} ${address.street}`.toLowerCase()) &&
-    samePremises(
-      { ...address },
-      {
-        country: address.country,
-        locality: property.addressLocality,
-        number: address.number,
-        postalCode: property.postalCode,
-        region: property.addressRegion,
-        street: address.street,
-      },
-    )
-  );
+  const [number, ...street] = property.streetAddress.split(" ");
+  return samePremises(address, {
+    country: address.country,
+    locality: property.addressLocality,
+    number: number ?? "",
+    postalCode: property.postalCode,
+    region: property.addressRegion,
+    street: street.join(" "),
+  });
 }
 
 export interface ChangeOutcome {

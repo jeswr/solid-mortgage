@@ -64,11 +64,6 @@ const month = (date: Date) =>
 const MIN_COVERAGE = COVENANTS.find((c) => c.metric === "dscr")?.threshold ?? 0;
 const MIN_BALANCE = COVENANTS.find((c) => c.metric === "average-balance")?.threshold ?? 0;
 
-const COVENANT_WORDS: Record<string, string> = {
-  "average-balance": `Average balance at least ${usd(MIN_BALANCE)}`,
-  dscr: `Debt service coverage at least ${MIN_COVERAGE.toFixed(2)}x`,
-};
-
 const TABS = [
   { href: "/loan", label: "Application" },
   { href: "/loan/decision", label: "Decision" },
@@ -229,7 +224,7 @@ function MeasuresTable({
             <td>{result(last.coverage >= MIN_COVERAGE)}</td>
           </tr>
           <tr>
-            <th scope="row">Average balance</th>
+            <th scope="row">Average month-end balance</th>
             <td className="num">{usd(MIN_BALANCE)}</td>
             {columns.map((column) => (
               <td key={column.label} className="num">
@@ -339,7 +334,7 @@ function DealSheet({ sheet }: { sheet: Assessment }) {
           <h2 id="coverage-heading">Can the business carry the payment?</h2>
           <p className="loan-figure">
             <span data-testid="lender-sheet-dscr">{flow.dscr.toFixed(2)}x</span>{" "}
-            <span className="loan-figure-note">coverage; the loan needs {MIN_COVERAGE}x</span>
+            <span className="loan-figure-note">coverage (minimum {MIN_COVERAGE}x)</span>
           </p>
           <p className="muted small">Monthly averages over the {flow.months} months read.</p>
           <dl className="loan-sum" data-testid="lender-coverage">
@@ -368,18 +363,19 @@ function DealSheet({ sheet }: { sheet: Assessment }) {
             <dd>{sheet.legalName}</dd>
             <dt>Owners at 25% or more</dt>
             <dd>{sheet.beneficialOwners.join(", ")}</dd>
-            <dt>State taxes</dt>
-            <dd>In order, filed through {dateOnly(sheet.filingsCurrentThrough)}</dd>
+            <dt>State tax filings</dt>
+            <dd>Current through {dateOnly(sheet.filingsCurrentThrough)}</dd>
             <dt>Yearly deposits</dt>
             <dd data-testid="lender-band">
               {usd(flow.annualisedInflowUsd)}.{" "}
               {sheet.bandAgrees
-                ? `Agrees with the state's turnover band, ${BANDS[sheet.turnoverBand ?? ""] ?? "–"}`
-                : "Outside the state's turnover band: refer"}
+                ? `Agrees with the state's revenue range, ${BANDS[sheet.turnoverBand ?? ""] ?? "–"}.`
+                : "Outside the state's revenue range. Refer for review."}{" "}
+              Deposits can include money other than sales.
             </dd>
-            <dt>Average balance</dt>
+            <dt>Average month-end balance</dt>
             <dd>
-              {usd(flow.averageBalanceUsd)}; the loan needs {usd(MIN_BALANCE)}
+              {usd(flow.averageBalanceUsd)} (minimum {usd(MIN_BALANCE)})
             </dd>
             <dt>Recommendation</dt>
             <dd>
@@ -564,7 +560,7 @@ function DeliveredDocuments({ delivered }: { delivered: Delivered }) {
             <dd>{usd(terms.monthlyPaymentUsd)} a month</dd>
             {terms.covenants.map((covenant) => (
               <FragmentRow key={covenant.metric ?? covenant.name} label="Condition">
-                {COVENANT_WORDS[covenant.metric ?? ""] ?? covenant.name}, tested quarterly
+                {covenant.name}, tested quarterly
               </FragmentRow>
             ))}
           </dl>
@@ -657,23 +653,20 @@ interface CovenantView {
   test?: CashFlowAssessment;
   /** When Northwind withdrew the quarterly read with the loan still open. */
   ended?: Date;
-  /** The quarter has come and Northwind never allowed the quarterly read. */
-  notAllowed?: true;
 }
 
-let arriving: Promise<unknown> | undefined;
+const advanceQuarter = async () => (await journey()).quarterArrives(await world(DAY.quarter));
+let arriving: ReturnType<typeof advanceQuarter> | undefined;
 
 /**
  * The quarterly page advances the same calendar in and out of the guide. The application
  * expires independently of the answer to the monitoring request.
  */
-async function arriveAtQuarter(): Promise<boolean> {
-  const steps = await journey();
-  arriving ??= (async () => steps.quarterArrives(await world(DAY.quarter)))().finally(() => {
+function arriveAtQuarter() {
+  arriving ??= advanceQuarter().finally(() => {
     arriving = undefined;
   });
-  await arriving;
-  return steps.loanIsOpen(await world());
+  return arriving;
 }
 
 async function loadCovenants(): Promise<CovenantView> {
@@ -688,12 +681,10 @@ async function loadCovenants(): Promise<CovenantView> {
   // Until the decision is delivered there is no loan. Bringing the quarter on before that would
   // end the 30-day permission the decision is written under.
   const origin = notice === undefined ? undefined : assessed;
-  const allowed = !origin || !!test || (await arriveAtQuarter());
   return {
     ...(origin === undefined ? {} : { origin }),
     ...(test === undefined ? {} : { test }),
     ...(ended === undefined ? {} : { ended }),
-    ...(allowed ? {} : { notAllowed: true as const }),
   };
 }
 
@@ -703,10 +694,11 @@ function MonthsTested({ rows }: { rows: readonly MonthlyCashFlowInit[] }) {
     <div className="table-wrap">
       <table className="table" data-testid="lender-quarter-months">
         <caption>
-          The three months read from Northwind's data vault, Alder Bank's signature checked.
+          We read the full record and checked Alder Bank's signature. The test uses the latest three
+          months.
           {paying === undefined
             ? ""
-            : ` The new loan payment starts in ${month(paying.periodStart)}; the coverage above counts it in all three months.`}
+            : ` Payments started in ${month(paying.periodStart)}. Coverage counts the new payment in all three months.`}
         </caption>
         <thead>
           <tr>
@@ -733,11 +725,11 @@ function MonthsTested({ rows }: { rows: readonly MonthlyCashFlowInit[] }) {
 
 /** The alternative in this loan agreement covers the two financial conditions. */
 const CERTIFICATE =
-  "Under this loan agreement, Northwind sends us a signed compliance certificate each quarter instead. It shows cash flow coverage and average balance.";
+  "Under this loan agreement, Northwind sends us a signed compliance certificate each quarter instead. It shows cash flow coverage and the average month-end balance.";
 
 /** Step 7: `loan/covenants`. */
 export function LoanCovenants() {
-  const { outcome, reload } = usePodState(loadCovenants, [LENDER, "northwind"]);
+  const { outcome, reload } = usePodState(loadCovenants, [LENDER]);
   const run = useAction();
   const again = useAction();
   const [result, setResult] = useState<
@@ -748,6 +740,19 @@ export function LoanCovenants() {
   // The result just filed, until the page has read its file again: the months and the verdict
   // appear together, never months read beside "Not tested yet".
   const test = view?.test ?? result?.saved;
+  // Once the lender has a loan, it can take the visitor's click. The test and this
+  // page share the same refresh, so neither reads cash flow before the 30 days end.
+  const due = view?.origin !== undefined && test === undefined;
+  const { outcome: access } = usePodState(
+    async () => {
+      if (!due) return undefined;
+      await arriveAtQuarter();
+      return (await journey()).loanIsOpen(await world());
+    },
+    ["northwind"],
+    [due],
+  );
+  const allowed = access.state === "ok" ? access.value : undefined;
   const column = (label: string, record: CashFlowAssessment) => ({
     balance: record.averageBalanceUsd,
     coverage: record.debtServiceCoverageRatio,
@@ -773,15 +778,19 @@ export function LoanCovenants() {
         data-testid={test === undefined ? undefined : "lender-quarter"}
       >
         <h2 id="quarter-heading">
-          {noLoan
+          {view === undefined || noLoan
             ? "Quarterly test"
             : test === undefined
               ? "Quarter 1 test is due"
               : "Quarter 1 test"}
         </h2>
-        {columns.length === 0 ? (
-          view === undefined ? null : (
-            <p className="muted">There is no loan to test yet.</p>
+        {noLoan ? (
+          <p className="muted">There is no loan to test yet.</p>
+        ) : due && allowed === undefined ? (
+          access.state === "error" ? (
+            <Loading outcome={access} />
+          ) : (
+            <p role="status">Checking the cash flow record and permissions…</p>
           )
         ) : (
           <MeasuresTable
@@ -790,11 +799,11 @@ export function LoanCovenants() {
             {...(test === undefined ? { due: "Quarter 1" } : {})}
           />
         )}
-        {view && test === undefined && !noLoan ? (
+        {due && allowed !== undefined ? (
           <p className="muted small">
-            {view?.ended !== undefined || view?.notAllowed === true
+            {view?.ended !== undefined || !allowed
               ? "Northwind does not let us read its cash flow each quarter. We test this quarter from its signed certificate, which this demo does not show."
-              : "Alder Bank signs the cash flow record. We check its signature and read the last three months. Northwind prepares no certificate for this quarterly check."}
+              : "We read the full cash flow record, check Alder Bank's signature and use the latest three months. Northwind prepares no certificate for this quarterly check."}
           </p>
         ) : null}
         {result === undefined ? null : <MonthsTested rows={result.months} />}
@@ -805,13 +814,15 @@ export function LoanCovenants() {
           label="Run the quarter's test"
           running={run.outcome.state === "running" && "Reading and testing…"}
           done={test === undefined ? undefined : `Tested ${dateOnly(test.checkedAt)}`}
-          disabled={outcome.state === "loading" || noLoan}
+          disabled={outcome.state !== "ok" || noLoan}
           onClick={() =>
             void run.run(async () => {
+              await arriveAtQuarter();
               const here = await world(DAY.quarter);
-              const done = await (await journey()).quarterStep(here);
-              const saved = await (await lender()).readCovenantTest(here, 1);
-              setResult({ months: done.test.months, saved });
+              const { testQuarter, readCovenantTest } = await lender();
+              const { months } = await testQuarter(here);
+              const saved = await readCovenantTest(here, 1);
+              setResult({ months, saved });
               reload();
             })
           }

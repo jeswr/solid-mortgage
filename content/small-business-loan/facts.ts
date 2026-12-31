@@ -105,7 +105,7 @@ export const COVENANTS: readonly CovenantInit[] = Object.freeze([
   { metric: "dscr", name: "Debt service coverage of at least 1.25x", threshold: 1.25 },
   {
     metric: "average-balance",
-    name: "Average monthly balance of at least $40,000",
+    name: "Average month-end balance of at least $40,000",
     threshold: 40_000,
   },
 ]);
@@ -121,4 +121,8 @@ export function monthlyPayment(principalUsd: number, ratePercent: number, months
 export const LOAN_PAYMENT = monthlyPayment(LOAN.principalUsd, LOAN.interestRate, LOAN.termMonths);
 
 export const usd = (value: number) =>
-  value.toLocaleString("en-US", { currency: "USD", maximumFractionDigits: 0, style: "currency" });
+  value.toLocaleString("en-US", {
+    currency: "USD",
+    maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    style: "currency",
+  });

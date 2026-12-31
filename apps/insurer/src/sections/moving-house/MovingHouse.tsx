@@ -25,7 +25,7 @@ function File({ file }: { file: OrgFile }) {
           </p>
           <p>
             We asked your data vault for your address on {file.staleSince} and it refused, so we
-            treat this one as out of date. Tell us where the car is kept so your cover stays right.
+            treat this one as out of date. Check where your policy says you keep the car overnight.
           </p>
         </div>
       )}
@@ -97,10 +97,10 @@ export function MovingPolicies() {
         <p>Larkspur Tern, blue. We rate the car by where it is kept overnight.</p>
         {outcome.state === "loading" ? <p role="status">Opening the record…</p> : null}
         {outcome.state === "error" ? <p role="alert">{outcome.message}</p> : null}
-        {opened?.file !== undefined && opened.refused ? (
+        {opened?.file !== undefined && opened.refused && opened.file.staleSince === undefined ? (
           <p role="alert" className="mh-held-alert">
-            <strong>Your data vault refused our request.</strong> You have not given Wrenfield
-            permission to read the new address, so your policy below is unchanged.
+            <strong>Your data vault refused our request.</strong> Your policy still uses the address
+            on file.
           </p>
         ) : null}
         {opened !== undefined && opened.file === undefined ? (

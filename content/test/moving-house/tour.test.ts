@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
 import { validateTour } from "../../../packages/tour/src/schema.js";
 import { DAY } from "../../moving-house/facts.js";
 import { ADDRESS_PATH, HOLDER_CODES, HOLDER_GRANTS } from "../../moving-house/grants.js";
-import { movingHouseTotals } from "../../moving-house/ledger.js";
+import { changeReach, movingHouseTotals } from "../../moving-house/ledger.js";
 import {
   isMovingHousePage,
   MOVING_HOUSE_REVOKE_CAVEAT,
@@ -97,6 +97,26 @@ describe("the moving-house tour", () => {
 });
 
 describe("words a visitor sees", () => {
+  test("distinguishes the illustrated updates from today's reporting and evidence requirements", () => {
+    const shown = TOUR.flatMap((step) => [
+      step.body,
+      step.lens?.headline,
+      step.realWorld?.rule,
+    ]).join(" ");
+    expect
+      .soft(shown)
+      .not.toMatch(
+        /nobody can read it|a form for each|a change-of-address form for each|no forms|copied again for each/i,
+      );
+    expect
+      .soft(TOUR.find((step) => step.id === "driver-services")?.realWorld?.rule)
+      .toMatch(/Ohio.*10 days/);
+    expect
+      .soft(TOUR.find((step) => step.id === "change")?.body)
+      .toMatch(/receipt.*(property|residence|lives)/i);
+    expect(movingHouseLens().revokeCaveat).not.toMatch(/required to keep/);
+  });
+
   test("no grant codes, status codes or web jargon in the tour or the Lens", () => {
     const lens = movingHouseLens();
     const shown = JSON.stringify([
@@ -188,5 +208,31 @@ describe("the ledger totals", () => {
 
   test("are zero for an empty log", () => {
     expect(movingHouseTotals([])).toMatchObject({ organisations: 0, reads: 0, records: 0 });
+  });
+
+  test("the state's supporting receipt is separate even if only the state was chosen", () => {
+    expect(
+      movingHouseTotals([
+        event("state", "/profile/address"),
+        event("state", "/mortgage/closing/recording-receipt"),
+      ]),
+    ).toMatchObject({ deedReads: 1, organisations: 1, reads: 1, records: 1 });
+  });
+
+  test("other services and refused writes cannot change who read the address", () => {
+    const entries: LensEntry[] = [
+      event("bank", "/profile/address"),
+      event("insurer", "/claims/damage"),
+      event("insurer", "/claims/photos", "denied", 403),
+      { ...event("bank", "/profile/address", "denied", 403), method: "PUT" } as LensEntry,
+    ];
+    expect.soft(movingHouseTotals(entries)).toMatchObject({
+      denied: 0,
+      organisations: 1,
+      readers: { bank: 1 },
+      reads: 1,
+      records: 1,
+    });
+    expect(changeReach(entries)).toEqual({ bank: "read" });
   });
 });

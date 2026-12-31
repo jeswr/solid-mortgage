@@ -1168,7 +1168,9 @@ export class SolidLens extends HTMLElement {
         { class: primary ? "btn primary" : "btn", type: "button", [attr]: name, ...props },
         label,
       );
-      b.addEventListener("click", () => {
+      b.addEventListener("click", (event) => {
+        // The second click can land on the next step before its page opens. Keyboard clicks have detail 0.
+        if (event.detail > 1) return;
         if (b.getAttribute("aria-disabled") !== "true") this.emit(`lens-${name}`);
       });
       return b;
