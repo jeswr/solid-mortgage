@@ -11,12 +11,13 @@ import {
 } from "../src/sections/small-business-loan/SmallBusinessLoan.tsx";
 
 type Status = "active" | "revoked" | "expired";
-const row = (code: "S2" | "S3", state?: Status) => ({
+const row = (code: "S1" | "S2" | "S3", state?: Status) => ({
   code,
   record: state ? { state } : undefined,
   spec: LOAN_GRANTS[code],
 });
 let data: unknown;
+let day: number = DAY.decision;
 const approve = vi.fn();
 let waiting = true;
 vi.mock("@mortgage/content/small-business-loan/journey", () => ({
@@ -24,6 +25,7 @@ vi.mock("@mortgage/content/small-business-loan/journey", () => ({
   approveApplication: async () => approve(),
   approveMonitoring: async () => approve(),
   withdrawMonitoring: async () => ({ reread: { status: 200 } }),
+  repaidStep: async () => ({ reread: { status: 403 } }),
 }));
 vi.mock("@mortgage/content/small-business-loan/grants", async (original) => ({
   ...(await original<typeof import("@mortgage/content/small-business-loan/grants")>()),
@@ -33,14 +35,14 @@ vi.mock("../src/runtime.tsx", async (original) => ({
   ...(await original<typeof import("../src/runtime.tsx")>()),
   usePodData: () => ({ data }),
   useWallet: () => ({
-    day: DAY.decision,
-    run: async (action: (world: { day: number }) => Promise<unknown>) =>
-      action({ day: DAY.decision }),
+    day,
+    run: async (action: (world: { day: number }) => Promise<unknown>) => action({ day }),
   }),
 }));
 
 afterEach(() => {
   cleanup();
+  day = DAY.decision;
   forgetDeclined();
   waiting = true;
   approve.mockClear();
@@ -110,4 +112,17 @@ test("the borrower's monthly payment matches the delivered terms to the cent", (
   data = { delivered: { terms: { ...LOAN, monthlyPaymentUsd: LOAN_PAYMENT } } };
   render(<LoanHome />);
   expect(screen.getByTestId("wallet-loan-terms").textContent).toContain("$3,059.44 a month");
+});
+
+test("the repayment receipt does not promise future updates from the bank", async () => {
+  day = DAY.repaid;
+  data = [row("S1", "active"), row("S2", "expired"), row("S3", "active")];
+  const page = render(<LoanSharing />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: /Loan repaid/ })));
+  data = [row("S1", "active"), row("S2", "expired"), row("S3", "revoked")];
+  page.rerender(<LoanSharing />);
+  const receipt = (await screen.findByTestId("wallet-loan-withdrawn")).textContent;
+  expect(receipt).toContain("refused by the vault");
+  expect(screen.getByTestId("wallet-loan-grant-s1").textContent).toContain("May write");
+  expect(receipt).not.toMatch(/still updates|will update/);
 });

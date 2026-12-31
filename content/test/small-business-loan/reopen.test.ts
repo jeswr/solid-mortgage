@@ -7,6 +7,7 @@ import {
   DELIVERIES,
   declineLoanRequest,
   loanGrantInForce,
+  withdrawLoanGrant,
 } from "../../small-business-loan/grants.js";
 import {
   approveApplication,
@@ -150,4 +151,17 @@ test("a reserved cash flow record is not permission for Alder to publish", async
   await publishCashFlowStep(world);
   expect((await bank())?.state).toBe("active");
   expect(await statusOf(world.fetchAs("bank"), podUrl(world, HOLDER, PATHS.cashFlow))).toBe(403);
+}, 60_000);
+
+test("Alder can write until withdrawal and the existing record remains Northwind's", async () => {
+  const world = (await createHarness()).world(DAY.cashFlow);
+  await publishCashFlowStep(world);
+  const cashFlow = podUrl(world, HOLDER, PATHS.cashFlow);
+  await withdrawLoanGrant(world, "S1");
+  const bank = (await loanGrantRows(world)).find((row) => row.code === "S1");
+  expect(bank?.record?.state).toBe("revoked");
+  expect(await loanGrantInForce(world, "S1")).toBe(false);
+  await expect(quarterArrives(world)).rejects.toThrow(/403/);
+  expect(await statusOf(world.fetchAs("bank"), cashFlow)).toBe(403);
+  expect(await statusOf(world.fetchAs(HOLDER), cashFlow)).toBe(200);
 }, 60_000);

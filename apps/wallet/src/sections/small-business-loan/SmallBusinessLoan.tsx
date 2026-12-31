@@ -442,8 +442,7 @@ export function LoanSharing() {
                   {state.done.status === 200
                     ? "Its next read was still allowed."
                     : "Its next read, just now, was refused by the vault."}{" "}
-                  It keeps its own credit file. Alder Bank still updates the record, and Northwind
-                  decides who reads it next.
+                  It keeps its own credit file. Northwind decides who reads the record next.
                 </p>
               </div>
             ) : null}
