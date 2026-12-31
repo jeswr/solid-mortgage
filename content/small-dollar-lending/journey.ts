@@ -606,8 +606,8 @@ export const ECOA_NOTICE = Object.freeze([
 export const REPORT_RIGHTS = `Quillon supplied the report and the score. It did not make this decision and cannot say why it was made. You have the right to a free copy of your credit report from Quillon if you ask within 60 days, and to dispute with Quillon anything in it that is inaccurate or incomplete. ${CONTACTS.quillon}. ${CONTACTS.quillonPhone}.`;
 
 export const ADVERSE_ACTION_REASONS = Object.freeze([
-  "Length of credit history",
-  "Limited number of credit accounts",
+  `Length of credit history. Your oldest account is only ${CREDIT.historyMonths} months old.`,
+  `Limited number of credit accounts. Your file shows ${CREDIT.tradeLines} accounts paid as agreed.`,
 ]);
 
 const alderDecisionUrl = (world: Pick<World, "podOrigin">) =>
@@ -995,14 +995,14 @@ const FINCHLY_AGAIN: Readonly<
 > = Object.freeze({
   L1: {
     asks: CREDENTIAL_PATHS.cashFlow,
-    keeps: "We keep our own record of the decision, as the law requires.",
+    keeps: "We keep our own records of any decision we made.",
     note: "loans/fl-2048-decision-access-ended",
     words: "her bank summary",
   },
   L3: {
     asks: DOCUMENT_PATHS.disclosure,
     keeps:
-      "We keep our own loan records, as the law requires; we can no longer open or add anything in her vault under this permission.",
+      "We keep our own loan records. We can no longer open or add anything in her vault under this permission.",
     note: "loans/fl-2048-access-ended",
     words: "the loan papers",
   },

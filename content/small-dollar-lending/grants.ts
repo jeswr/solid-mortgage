@@ -59,7 +59,7 @@ import {
   type World,
   webid,
 } from "../mortgage/world.js";
-import { MAYA } from "./facts.js";
+import { DELIVERY_DAYS, MAYA } from "./facts.js";
 
 export const LENDING_GRANT_CODES = ["S1", "S2", "S3", "S4", "A1", "L1", "L3", "L2"] as const;
 export type LendingGrantCode = (typeof LENDING_GRANT_CODES)[number];
@@ -118,9 +118,9 @@ const slot = (
   paths: readonly string[],
 ): LendingGrantSpec => ({
   code,
-  days: 7,
+  days: DELIVERY_DAYS,
   description,
-  endLabel: "Ends after 7 days",
+  endLabel: `Ends after ${DELIVERY_DAYS} days`,
   name,
   permissions: [
     { modes: ["Append"], paths: ["credentials/"] },
@@ -181,7 +181,8 @@ export const LENDING_GRANTS: Readonly<Record<LendingGrantCode, LendingGrantSpec>
   L2: {
     code: "L2",
     days: 1,
-    description: "Pay loan FL-2048 to my debit card: open the payout instruction, once",
+    description:
+      "Read the payout instruction once on the day of approval to send loan FL-2048 to my debit card",
     endLabel: "Closes after one use",
     name: "Payout",
     oneTime: true,
@@ -196,14 +197,14 @@ export const LENDING_GRANTS: Readonly<Record<LendingGrantCode, LendingGrantSpec>
     "S2",
     "payroll",
     "Deliver employment verification",
-    "Add one signed statement of employment and income; read nothing",
+    "Add my pay statement and one signed value for the income check. No read access",
     [CREDENTIAL_PATHS.income, CREDENTIAL_PATHS.incomeAnchor],
   ),
   S3: slot(
     "S3",
     "bank",
     "Deliver cash-flow summary",
-    "Add one signed summary of the checking account; read nothing",
+    "Add my checking account summary and two signed values for the bank checks. No read access",
     [
       CREDENTIAL_PATHS.cashFlow,
       CREDENTIAL_PATHS.cashFlowAnchor,

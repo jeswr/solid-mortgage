@@ -50,16 +50,14 @@ export function LendingLoans() {
     <div className="sd-section">
       <h1>Your personal loan application</h1>
       <p className="sd-lede">
-        {usd(LOAN.amountFinancedUsd)}, {PERSON.name}. You meet our income minimum. Our policy for
-        this loan then uses one thing: your credit score, from Quillon.
+        {usd(LOAN.amountFinancedUsd)}, {PERSON.name}. If you meet our income minimum, we decide
+        based on your credit score from Quillon.
       </p>
-      {outcome.state === "loading" ? (
-        <p role="status">Asking Quillon for your score, as you authorized…</p>
-      ) : null}
+      {outcome.state === "loading" ? <p role="status">Checking your application…</p> : null}
       {outcome.state === "refused" ? (
         <p role="alert" className="sd-alert">
-          <strong>No credit check yet.</strong> Maya has not authorized one for Alder Bank, so
-          Quillon cannot answer. She does that when she answers our question about her income.
+          <strong>No credit check available.</strong> Quillon cannot read an active authorization
+          for Alder Bank. Maya can authorize the check when she answers our income question.
         </p>
       ) : null}
       {outcome.state === "error" ? (
@@ -79,7 +77,7 @@ export function LendingLoans() {
               {CONTACTS.alder} · {longDate(DAY.apply)}
             </p>
             <h2 id="sd-decision">Notice of action taken: declined</h2>
-            <p>We cannot offer you this loan.</p>
+            <p>We cannot offer you this loan. Two factors kept your score below our minimum.</p>
             <h3>Principal reasons</h3>
             <ol data-testid="bank-lending-reasons">
               {view.reasons.map((reason) => (

@@ -220,9 +220,9 @@ function Apply() {
           <li className="card">
             <h2>Pre-qualified</h2>
             <p data-testid="fintech-quote">
-              Not a commitment to lend. Your wallet answered our three questions with a yes, each
-              vouched for by the organization that holds the figure. We did not receive your income,
-              a score or any transaction.
+              This quote is an estimate. Your wallet answered our three questions with a yes, each
+              backed by the organization that holds the figure. Those answers left out your income,
+              scores and transactions.
             </p>
             <dl className="pairs">
               <div>
@@ -479,21 +479,21 @@ function CreditDesk({ decision }: { decision: Decision }) {
         <p className="small" data-testid="fintech-affordability">
           {usd(LOAN.paymentAmountUsd, true)} every two weeks is about{" "}
           {usd(Math.round(LOAN.monthlyEquivalentUsd))} a month, from {usd(read.takeHome)} take-home
-          pay. Alder Bank's records give the pay; Maya states her rent and other spending.{" "}
+          pay. Alder Bank recorded the deposits. Maya reported her rent and other spending.{" "}
           {decision.shorterTerm.affordable
             ? null
-            : `Over six months it would be ${usd(decision.shorterTerm.paymentAmountUsd, true)}, over our ${POLICY.maximumPaymentShare * 100}% limit, so we offer ${LOAN.termMonths} months.`}
+            : `A six-month loan would cost ${usd(decision.shorterTerm.paymentAmountUsd, true)} every two weeks. That exceeds our limit of ${POLICY.maximumPaymentShare * 100}% of take-home pay, so we offer ${LOAN.termMonths} months.`}
         </p>
-        <h3>Reasons a decline on the score alone would give</h3>
+        <h3>Factors that lowered Maya's credit score</h3>
         <ol className="reasons" data-testid="fintech-reasons">
           {decision.scoreFactors.map((factor) => (
             <li key={factor}>{factor}</li>
           ))}
         </ol>
         <p className="small">
-          From Quillon's report. All three records were checked: signed by the organization named,
-          about Maya, unchanged and not canceled. This decision and its inputs are on Finchly's own
-          file.
+          Quillon reported these factors. A lender that denies an application must be able to
+          explain its own decision. Finchly checked the signatures and status of all three records
+          and keeps its decision on file.
         </p>
       </div>
       <details className="card">
@@ -553,7 +553,7 @@ function Offer({ disclosed, reload }: { disclosed: boolean; reload: () => void }
             ? "Loan accepted"
             : `Maya, you are approved for ${usd(LOAN.amountFinancedUsd)}`}
         </h2>
-        <h3>Truth in Lending disclosure</h3>
+        <h3>Sample Truth in Lending disclosure</h3>
         <dl className="tila">
           {TILA.map(([label, meaning, value]) => (
             <div key={label}>
@@ -584,11 +584,12 @@ function Offer({ disclosed, reload }: { disclosed: boolean; reload: () => void }
         </dl>
         <h3>What accepting lets Finchly do in your vault</h3>
         <p data-testid="fintech-servicing-permission">
-          Keep the loan papers there and add your repayment record. It opens nothing else.{" "}
-          {L3.endLabel}. Repaying early does not end it by itself; you can.
+          This permission lets Finchly read and save loan papers and add your repayment record. It
+          is separate from access to your application records. {L3.endLabel}. Paying off the loan
+          early does not end this permission.
         </p>
         <p className="small">
-          Demonstration only: state licensing and rate limits are not modeled.
+          This example shows selected terms. It leaves out state licensing and rate limits.
         </p>
         <button
           type="button"
@@ -733,7 +734,7 @@ function Servicing() {
         <BigNumber
           label={paid ? `Paid in full on ${longDate(DAY.payoff)}` : "Left to pay"}
           value={usd(Math.max(0, left), true)}
-          note={`${ticks} of ${LOAN.numberOfPayments} payments made, ${paid ? "every one on time" : `${usd(LOAN.paymentAmountUsd, true)} every second Monday`}`}
+          note={`${ticks} of ${LOAN.numberOfPayments} payments made, ${paid ? "every one on time" : `${usd(LOAN.paymentAmountUsd, true)} every other Monday`}`}
         />
       ) : view ? (
         <p role="status">You have no loan to repay yet.</p>
@@ -742,17 +743,17 @@ function Servicing() {
       <Failure outcome={outcome} />
       <ol className="stack">
         <li className="card">
-          <h2>{paid ? "A year of payments" : "Payments"}</h2>
-          {view?.accepted ? (
-            <ol className="schedule" aria-label="Payment schedule">
-              {PAYMENT_DAYS.map((day, index) => (
-                <li key={day} className={index < ticks ? "met" : undefined}>
-                  <span aria-hidden="true">{index < ticks ? "✓" : index + 1}</span>
-                  <small>{shortDate(day)}</small>
-                </li>
-              ))}
-            </ol>
-          ) : null}
+          <h2 id="schedule-title">
+            {paid ? "A year of payments" : view?.accepted ? "Payments" : "Sample payment dates"}
+          </h2>
+          <ol className="schedule" aria-labelledby="schedule-title">
+            {PAYMENT_DAYS.map((day, index) => (
+              <li key={day} className={index < ticks ? "met" : undefined}>
+                <span aria-hidden="true">{index < ticks ? "✓" : index + 1}</span>
+                <small>{shortDate(day)}</small>
+              </li>
+            ))}
+          </ol>
           <button
             type="button"
             className="cta"
