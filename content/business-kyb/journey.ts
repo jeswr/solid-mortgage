@@ -15,11 +15,14 @@ import {
   type DealDesk,
   type DueDiligence,
   dealDesk,
+  dealIsFiled,
   type KeptDeal,
   keptDeal,
   type Reread,
   readCddRecord,
+  readDealFile,
   readDealSheet,
+  readEnded,
   recordDealSource,
   rereadOwnership,
   runDueDiligence,
@@ -228,13 +231,25 @@ export async function endAccess(
 }
 
 /** The grants as the wallet's sharing screen lists them. */
-export async function grantRows(world: World) {
+export const grantRows = locked(async function grantRows(world: World) {
   const records = await reviewKybGrants(world);
+  // The credit desk files the ownership record on approval and notes its first refusal
+  // on withdrawal. A closed tab can leave either part unfinished after access changed.
+  const credit = records.find((record) => record.code === "K2");
+  if (credit?.state === "active" && !(await dealIsFiled(world))) {
+    await dealDesk(on(world, Math.max(world.day, DAY.credit)), "14:10");
+  } else if (
+    credit?.state === "revoked" &&
+    (await readEnded(world)) === undefined &&
+    (await readDealFile(world)).held !== undefined
+  ) {
+    await endAccess(world, "K2");
+  }
   return (Object.keys(KYB_GRANTS) as KybGrantCode[]).map((code) => ({
     code,
     record: records.find((record) => record.code === code),
     spec: KYB_GRANTS[code],
   }));
-}
+});
 
 export { readHeld };

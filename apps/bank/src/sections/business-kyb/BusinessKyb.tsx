@@ -109,8 +109,8 @@ async function loadFile(): Promise<BankFile> {
     readReview(world),
   ]);
   return {
-    ...(record === undefined ? {} : { record }),
-    ...(rating === undefined ? {} : { rating }),
+    // The rating is the last part saved. A partial decision still needs the run button.
+    ...(record === undefined || rating === undefined ? {} : { record, rating }),
     ...(review === undefined ? {} : { review }),
   };
 }
@@ -401,7 +401,7 @@ export function KybDueDiligence() {
         type="button"
         className={record === undefined ? "kyb-button" : "kyb-button done"}
         data-tour="bank-kyb-run-cdd"
-        disabled={running || record !== undefined}
+        disabled={file === undefined || running || record !== undefined}
         onClick={() =>
           void run.run(async () => {
             const world = await kybWorld(runtime, BANK, DAY.onboarding);

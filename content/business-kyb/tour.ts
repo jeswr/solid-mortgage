@@ -76,7 +76,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "As Imani at Halyard, the business register, sign Northwind's details. Press Issue identity record. Halyard signs the company's name, legal form, address and LEI, and the signed record goes into Northwind's vault.",
     chapter: "1 The register",
     clock: { day: DAY.register },
-    done: { event: write("northwind", "/credentials/org-identity") },
+    done: { event: write("registry", "/issued/org-identity-v1", "registry") },
     expect: [
       write("registry", "/issued/org-identity-v1", "registry"),
       write("northwind", "/credentials/org-identity"),
@@ -100,7 +100,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "At the register, confirm who can sign for Northwind. Press Issue signing authority. It lists Jordan Blake as managing member and signatory, and the signed record says who may act for Northwind.",
     chapter: "1 The register",
     clock: { day: DAY.register },
-    done: { event: write("northwind", "/credentials/officer-authorisation") },
+    done: { event: write("registry", "/issued/officer-authorisation-v1", "registry") },
     expect: [write("northwind", "/credentials/officer-authorisation")],
     id: "officer",
     lens: {
@@ -121,7 +121,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Press Issue ownership record to sign the list of four owners. Two people own at least 25% each. Our fictional register supplies this extra information. An LEI alone does not tell a bank who those people are.",
     chapter: "1 The register",
     clock: { day: DAY.register },
-    done: { event: write("northwind", "/credentials/anchors/owner-2") },
+    done: { event: write("registry", "/issued/beneficial-ownership-v1", "registry") },
     expect: [
       write("northwind", "/credentials/beneficial-ownership"),
       write("northwind", "/credentials/anchors/owner-array"),
@@ -177,7 +177,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "As Ruth Adeyemi at Alder Bank, check the company and its owners. Press Run due diligence. The bank checks three records with the register, screens owners at 25% or more and rates risk. Individual identity checks follow before opening.",
     chapter: "2 Opening the account",
     clock: { day: DAY.onboarding },
-    done: { event: write("bank", "/kyb/cdd/northwind") },
+    done: { event: write("bank", "/kyb/rating/northwind", "bank") },
     expect: [
       read("northwind", "/credentials/org-identity", "bank"),
       read("northwind", "/credentials/officer-authorisation", "bank"),
@@ -234,7 +234,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "Brackenridge now asks to read three records for 90 days. Press Approve to continue, or decline. If you approve, its credit team reads the records now and keeps a copy of the signed ownership table.",
     chapter: "3 The credit line",
     clock: { day: DAY.credit },
-    done: { event: read("northwind", "/credentials/beneficial-ownership", "business-lender") },
+    done: { event: write("business-lender", "/kyb/deals/northwind-ownership", "business-lender") },
     expect: [
       write("northwind", "/policies/k2"),
       grant("/credentials/beneficial-ownership"),
@@ -264,7 +264,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: `Marcus Webb sold his 18% share to Dana. Press Record the sale. It is ${DAY.sale - DAY.credit} days later, and you are Imani at the register. Halyard signs a new ownership record into Northwind's vault and withdraws the old one.`,
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
-    done: { event: write("registry", "/status/list", "registry") },
+    done: { event: write("registry", "/issued/beneficial-ownership-v2", "registry") },
     expect: [
       write("registry", "/issued/beneficial-ownership-v2", "registry"),
       write("northwind", "/credentials/beneficial-ownership"),
@@ -292,7 +292,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "As Tomas Whitfield at Brackenridge, compare Dana Reyes's shares. She now owns 30%. Each bank reads the new record. In this example both ask Northwind to certify Dana's details and plan to verify her identity.",
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
-    done: { event: read("northwind", "/credentials/beneficial-ownership", "business-lender") },
+    done: { event: write("business-lender", "/kyb/deals/northwind-ownership", "business-lender") },
     expect: [
       read("northwind", "/credentials/beneficial-ownership", "bank"),
       read("northwind", "/credentials/beneficial-ownership", "business-lender"),
@@ -318,12 +318,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
     done: {
-      event: {
-        actor: by("business-lender"),
-        kind: "denied",
-        path: "/credentials/beneficial-ownership",
-        pod: "northwind",
-      },
+      event: write("business-lender", "/kyb/deals/northwind-access-ended", "business-lender"),
     },
     expect: [
       write("northwind", "/consents/k2-withdrawn"),
