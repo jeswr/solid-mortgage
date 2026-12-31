@@ -68,6 +68,7 @@ import {
   type FinchlyGrant,
   type GrantState,
   isActive,
+  isInForce,
   LENDING_GRANTS,
   type LendingGrantCode,
   lendingGrantRecords,
@@ -295,10 +296,19 @@ async function prequalify(world: World, lender: PrequalifyingLender): Promise<Le
   return quote;
 }
 
+/** An interrupted approval still needs finishing. A completed check stays ended. */
+export const alderCheckState = locked(async function alderCheckState(world: World) {
+  const record = (await lendingGrantRecords(world)).find(({ code }) => code === "A1");
+  if (record?.state === "active" && !(await isInForce(world, "A1"))) return undefined;
+  return record?.state;
+});
+
 /** Step 6's grant: A1, so Quillon may answer Alder's credit check and Alder may deliver into `loans/alder/`. */
-export async function authoriseAlderCheck(world: World): Promise<void> {
-  await askAndApprove(world, "A1", ["10:23", "10:24"]);
-}
+export const authoriseAlderCheck = locked(async function authoriseAlderCheck(world: World) {
+  if ((await alderCheckState(world)) === undefined) {
+    await askAndApprove(world, "A1", ["10:23", "10:24"]);
+  }
+});
 
 // --- Step 7 --------------------------------------------------------------------------------------
 

@@ -13,6 +13,7 @@ import { DAY, DEMO, MAYA } from "./facts.js";
 import { DOCUMENT_PATHS, isInForce, type LendingGrantCode, lendingGrantRecords } from "./grants.js";
 import {
   acceptLoan,
+  alderCheckState,
   alderDecides,
   applyToFinchly,
   authorisePayout,
@@ -55,10 +56,7 @@ export const STEPS: DemoSteps = {
     prove: {
       day: DAY.apply,
       // Alder's permission is the last thing given, and ends once it has decided.
-      done: async (world) => {
-        const given = await stateOf(world, "A1");
-        return given !== undefined && (given !== "active" || (await isInForce(world, "A1")));
-      },
+      done: async (world) => (await alderCheckState(world)) !== undefined,
       run: finishProving,
     },
     apply: {

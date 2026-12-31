@@ -141,8 +141,14 @@ export function LendingHome() {
 export function LendingProve() {
   const { run, runApart } = useWallet();
   const questions = usePodData(async (world) => {
-    const { LENDER_STATEMENTS, PREQUALIFYING_LENDERS, STATEMENT_SOURCES, statementLabel } =
-      await prequalification();
+    const {
+      LENDER_STATEMENTS,
+      PREQUALIFYING_LENDERS,
+      STATEMENT_SOURCES,
+      statementLabel,
+      readQuote,
+      quoteText,
+    } = await prequalification();
     const { statusOf, podUrl } = await import("@mortgage/content/mortgage/world");
     const maya = world.fetchAs(SMALL_DOLLAR_HOLDER.id);
     const rows = [];
@@ -155,28 +161,32 @@ export function LendingProve() {
           (await statusOf(maya, podUrl(world, SMALL_DOLLAR_HOLDER.id, source.anchor))) === 200;
         statements.push({ issuer: source?.issuer, label: statementLabel(statement), ready });
       }
-      rows.push({ lender, statements });
+      const answer = await readQuote(world, lender);
+      rows.push({ lender, statements, met: answer?.startsWith(quoteText(lender)) === true });
     }
-    return rows;
+    return { rows, permission: await (await journey()).alderCheckState(world) };
   });
-  const [state, setState] = useState<"idle" | "proving" | "granting" | "done">("idle");
+  const [state, setState] = useState<"idle" | "proving" | "granting">("idle");
   const [error, setError] = useState<unknown>();
-  const [proved, setProved] = useState<Record<string, boolean>>({});
-  const ready =
-    questions.data?.every((row) => row.statements.every((statement) => statement.ready)) === true;
+  const { rows, permission } = questions.data ?? {};
+  const answered = rows?.every((row) => row.met);
+  const ended = permission === "expired" || permission === "revoked";
+  const done = answered && permission !== undefined;
+  const ready = rows?.every((row) => row.statements.every((statement) => statement.ready)) === true;
 
   const prove = async () => {
-    setState("proving");
     setError(undefined);
     try {
       // The proofs grant nothing, so they run outside the grant queue; A1 is a grant.
-      const quotes = await runApart(async (world) => (await journey()).prequalifyWithBoth(world));
-      setProved(Object.fromEntries(quotes.map((quote) => [quote.lender, quote.qualified])));
+      if (!answered) {
+        setState("proving");
+        await runApart(async (world) => (await journey()).prequalifyWithBoth(world));
+      }
       setState("granting");
       await run(async (world) => (await journey()).authoriseAlderCheck(world));
-      setState("done");
     } catch (caught) {
       setError(caught);
+    } finally {
       setState("idle");
     }
   };
@@ -188,15 +198,28 @@ export function LendingProve() {
         no and who vouched for it. Your figures stay on this device.
       </p>
       <p className="notice" id="alder-permission">
-        <strong>This also authorizes a credit check.</strong> You let Quillon read your permission
-        for Alder's credit check and let Alder send its decision to your vault. These permissions
-        end when Alder declines or after 30 days.
+        {ended ? (
+          <strong>
+            Alder's permission to send its decision and Quillon's permission to read the
+            authorization for this check have ended.
+          </strong>
+        ) : (
+          <>
+            <strong>
+              {permission === "active"
+                ? "You authorized Alder's credit check."
+                : "This also authorizes a credit check."}
+            </strong>{" "}
+            You let Quillon read your permission for Alder's credit check and let Alder send its
+            decision to your vault. These permissions end when Alder declines or after 30 days.
+          </>
+        )}
       </p>
       {questions.error !== undefined ? <Problem error={questions.error} /> : null}
       {questions.data === undefined && questions.error === undefined ? (
         <Loading what="your records" />
       ) : null}
-      {questions.data?.map((row) => (
+      {rows?.map((row) => (
         <section key={row.lender} className="card" aria-labelledby={`sd-asks-${row.lender}`}>
           <h2 id={`sd-asks-${row.lender}`}>
             <OrgBadge slug={row.lender} /> {orgName(row.lender)} asks
@@ -207,13 +230,13 @@ export function LendingProve() {
                 <span>{statement.label}?</span>
                 <span className="muted small">
                   {statement.ready
-                    ? `${proved[row.lender] ? "Yes. " : ""}Vouched for by ${orgName(statement.issuer ?? "")}`
+                    ? `${row.met ? "Yes. " : ""}Vouched for by ${orgName(statement.issuer ?? "")}`
                     : "No record for this in your data vault yet"}
                 </span>
               </li>
             ))}
           </ul>
-          {proved[row.lender] ? (
+          {row.met && done ? (
             <p className="sd-yes" data-testid={`sd-proved-${row.lender}`}>
               {row.lender === "fintech-lender"
                 ? `Quote: ${usd(LOAN.amountFinancedUsd)} over ${LOAN.termMonths} months, ${usd(LOAN.paymentAmountUsd, true)} every two weeks, ${LOAN.annualPercentageRate}% APR.`
@@ -228,20 +251,20 @@ export function LendingProve() {
         className="button primary wide"
         data-tour="wallet-lending-prove"
         aria-describedby="alder-permission"
-        disabled={!ready || state !== "idle"}
+        disabled={!ready || done || ended || state !== "idle" || questions.loading}
         onClick={prove}
       >
         {state === "proving"
           ? "Making proofs on this device…"
           : state === "granting"
             ? "Recording your credit check permission…"
-            : state === "done"
+            : done
               ? "✓ Both lenders answered"
               : "Prove to two lenders"}
       </button>
       <p className="small muted" role="status">
-        {state === "done"
-          ? "Neither lender saw your income, your score or a transaction. Each does know which data vault answered. You also let Quillon answer Alder's credit check, and Alder deliver its decision to your vault."
+        {done
+          ? "The proofs shared yes or no answers and identified your vault. They left out your exact income, scores and transactions."
           : "Making the proofs takes a few seconds."}
       </p>
     </Screen>

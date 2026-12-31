@@ -29,6 +29,7 @@ import {
 } from "../../small-dollar-lending/grants.js";
 import {
   applyToFinchly,
+  authoriseAlderCheck,
   authorisePayout,
   openVault,
   readGrants,
@@ -153,4 +154,16 @@ test("Maya can stop Finchly reading her records before the 30 days are up", asyn
   const note = (name: string) => podUrl(h.world(), "fintech-lender", `loans/${name}`);
   expect(await statusOf(finchly, note("fl-2048-decision-access-ended"))).toBe(200);
   expect(await statusOf(finchly, note("fl-2048-access-ended"))).toBe(404);
+}, 120_000);
+
+test("a late answer from the wallet cannot restart an ended Alder check", async () => {
+  const world = h.world();
+  const authority = mayaUrl(world, "consents/a1-credit-report-authorisation");
+  const check = () => statusOf(world.fetchAs("bureau"), authority);
+  await authoriseAlderCheck(world);
+  expect(await check()).toBe(200);
+  await applyLendingExpiries(h.world(world.day + 30), "09:00");
+  expect(await check()).toBe(403);
+  await authoriseAlderCheck(world);
+  expect(await check()).toBe(403);
 }, 120_000);

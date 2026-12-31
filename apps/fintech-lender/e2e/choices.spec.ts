@@ -85,3 +85,34 @@ test("a later no in another tab beats a slow application, including its credit a
   await expect(shared(page)).toHaveCount(3);
   await access(page, 200);
 });
+
+test("reloading the wallet keeps both lenders' answers without reopening Alder's ended check", async ({
+  page,
+}) => {
+  await quote(page);
+  const proof = "/wallet/lending/prove?tour=off";
+  const check = "maya/consents/a1-credit-report-authorisation";
+  for (const lender of ["bank", "fintech-lender"])
+    expect((await readAs(page, lender, `${lender}/quotes/maya`)).status).toBe(200);
+  const answers = async () => {
+    await expect(page.getByRole("heading", { name: /Finchly Loans asks/ })).toBeVisible();
+    expect.soft(await page.getByTestId("sd-proved-fintech-lender").count()).toBe(1);
+    expect.soft(await page.getByTestId("sd-proved-bank").count()).toBe(1);
+    expect.soft(await page.locator('[data-tour="wallet-lending-prove"]').isDisabled()).toBe(true);
+  };
+  await open(page, proof);
+  await answers();
+  expect((await readAs(page, "bureau", check)).status).toBe(200);
+  await open(page, "/bank/lending/loans?tour=off");
+  await expect(page.getByTestId("bank-lending-notice")).toBeVisible();
+  await open(page, proof);
+  await page.reload();
+  await answers();
+  const button = page.locator('[data-tour="wallet-lending-prove"]');
+  expect.soft(await page.locator("#alder-permission").innerText()).toMatch(/ended/i);
+  if (await button.isEnabled()) {
+    await button.click();
+    await expect(button).toContainText("Both lenders answered", { timeout: 120_000 });
+  }
+  expect((await readAs(page, "bureau", check)).status).toBe(403);
+});
