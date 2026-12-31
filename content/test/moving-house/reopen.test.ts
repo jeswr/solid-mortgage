@@ -18,27 +18,11 @@ import {
   saveNewAddress,
   withdrawAddressGrant,
 } from "../../moving-house/journey.js";
+import { closeBefore } from "../close-before.js";
 import { createHarness, type Harness } from "./harness.js";
 
 let h: Harness;
 afterEach(() => h?.stop());
-
-/** Stop the page just before a write. Every other request goes to the real pod. */
-function closeBefore(world: World, path: string): World {
-  return {
-    ...world,
-    fetchAs: (owner) => async (input, init) => {
-      const request = new Request(input, init);
-      if (
-        request.method !== "GET" &&
-        request.method !== "HEAD" &&
-        new URL(request.url).pathname === `/pods/${path}`
-      )
-        throw new Error("page closed");
-      return world.fetchAs(owner)(input, init);
-    },
-  };
-}
 
 async function moved() {
   h = await createHarness();

@@ -9,8 +9,9 @@
  * against the real wasm. Copy lives in `tour.ts`.
  */
 
-import { withGrantLock } from "../mortgage/grant-lock.js";
-import { dateOf, type World } from "../mortgage/world.js";
+import { locked, withGrantLock } from "../mortgage/grant-lock.js";
+import { readAcl } from "../mortgage/grants.js";
+import { dateOf, podUrl, type World } from "../mortgage/world.js";
 import {
   cashFlowUrl,
   cashFlowVersions,
@@ -18,7 +19,7 @@ import {
   publishCashFlow,
   readCashFlow,
 } from "./cash-flow.js";
-import { DAY, HOLDER } from "./facts.js";
+import { DAY, HOLDER, PATHS } from "./facts.js";
 import {
   approveLoanRequest,
   ensureLoanRequest,
@@ -36,6 +37,7 @@ import {
   withdrawLoanGrant,
 } from "./grants.js";
 import {
+  accessEndedOn,
   assess,
   clearAccessEnded,
   decide,
@@ -89,7 +91,8 @@ export const withdrawnEarly = (world: World, grant: LoanGrantRecord) =>
 async function askOnce(world: World, code: "S2" | "S3", time: string): Promise<string | undefined> {
   const answered = async () => {
     const grant = await loanGrant(world, code);
-    if (grant === undefined || (code === "S3" && withdrawnEarly(world, grant))) return false;
+    // A cut-off application is closed before the wallet offers a fresh choice.
+    if (grant === undefined || withdrawnEarly(world, grant)) return false;
     // On record, but an approval that broke off gave no access: its request is still open.
     return grant.state !== "active" || withGrantLock(world, (held) => loanGrantInForce(held, code));
   };
@@ -141,18 +144,20 @@ export async function approveMonitoring(world: World) {
  * from the start, the quarterly read's once the decision is in. One in `declined` has just been
  * told no, and Brackenridge does not ask again by itself.
  */
-export async function requestsWaiting(world: World, declined: ReadonlySet<LoanGrantCode>) {
-  if (!declined.has("S2")) await ensureApplication(world);
-  const delivered = await readDelivered(world);
-  if (delivered.decision !== undefined && !declined.has("S3")) {
-    await ensureMonitoringRequest(world);
-  }
-  const pending: ("S2" | "S3")[] = [];
-  for (const code of ["S2", "S3"] as const) {
-    if ((await pendingRequest(world, code)) !== undefined) pending.push(code);
-  }
-  return { pending, rows: await loanGrantRows(world) };
-}
+export const requestsWaiting = locked(
+  async (world: World, declined: ReadonlySet<LoanGrantCode>) => {
+    const rows = await loanGrantRows(world);
+    const pending: ("S2" | "S3")[] = [];
+    if (!declined.has("S2") && (await ensureApplication(world))) pending.push("S2");
+    if (
+      !declined.has("S3") &&
+      (await readDelivered(world)).decision &&
+      (await ensureMonitoringRequest(world))
+    )
+      pending.push("S3");
+    return { pending, rows };
+  },
+);
 
 /**
  * Step 7, before the click. One quarter on (the simulated calendar): Northwind's back office ends
@@ -161,7 +166,7 @@ export async function requestsWaiting(world: World, declined: ReadonlySet<LoanGr
  */
 export async function quarterArrives(world: World) {
   const day = on(world, DAY.quarter);
-  const expired = await expireLoanGrants(day, "00:05");
+  const { expired } = await resumeGrants(day);
   const months = monthsUpTo(day, DAY.cashFlow, DAY.quarter, DAY.decision);
   const latest = (await cashFlowVersions(day)).at(-1);
   if (latest === undefined || latest.asOf.getTime() < dateOf(day, DAY.quarter).getTime()) {
@@ -206,9 +211,47 @@ export async function withdrawMonitoring(world: World) {
   return { acls, reread };
 }
 
+/**
+ * The inbox, sharing screen and lender must agree even when the previous page closed between
+ * writing a consent and the last access rule, or between removing a rule and recording
+ * the withdrawal. Under the lock, no other tab is still finishing that change.
+ */
+const resumeGrants = locked(async (world: World) => {
+  let records = await grantRecords(world);
+  const application = records.find((row) => row.code === "S2");
+  const monitoring = records.find((row) => row.code === "S3");
+  if (monitoring?.state === "active" && !(await loanGrantInForce(world, "S3"))) {
+    // One cash flow rule instead of two. Application expiry removes tax clearance access
+    // before cash flow. If that rule is still there, the missing read is monitoring's.
+    const tax = podUrl(world, HOLDER, PATHS.tax);
+    if (
+      application?.state !== "active" ||
+      (await readAcl(world.fetchAs(HOLDER), `${tax}.acl`)).some((rule) =>
+        rule.agent.has(application.agreement.assigneeIri),
+      )
+    ) {
+      await withdrawLoanGrant(world, "S3");
+      records = await grantRecords(world);
+    }
+  }
+  // Ending S2 recomputes both rules. Never let that write restore a withdrawn read.
+  const expired = application?.state === "active" ? await expireLoanGrants(world) : [];
+  if (expired.length) records = await grantRecords(world);
+  else if (application?.state === "active" && !(await loanGrantInForce(world, "S2"))) {
+    // Never leave partial access in place while asking again.
+    await withdrawLoanGrant(world, "S2", "10:21");
+    records = await grantRecords(world);
+  }
+  const quarterly = records.find((row) => row.code === "S3");
+  if (quarterly && withdrawnEarly(world, quarterly) && !(await accessEndedOn(world))) {
+    await noteAccessEnded(on(world, world.calendar.dayOf(quarterly.since)));
+  }
+  return { expired, records };
+});
+
 /** The loan grants as the wallet's sharing screen lists them. */
 export async function loanGrantRows(world: World) {
-  const records = await grantRecords(world);
+  const { records } = await resumeGrants(world);
   return LOAN_GRANT_CODES.map((code) => ({
     code,
     record: records.find((record) => record.policy === loanPolicyUrl(world, code)),
