@@ -17,6 +17,7 @@ import {
   ACCOUNT_LAST4,
   ACCOUNT_OPENED,
   DAY,
+  HOLDER,
   usd,
 } from "@mortgage/content/small-business-loan/facts";
 import type { MonthlyCashFlowInit } from "@mortgage/data-model";
@@ -99,12 +100,14 @@ function Months({ caption, rows }: { caption: string; rows: readonly MonthlyCash
 /** Step 1: `business`. */
 export function BusinessBanking() {
   useEffect(() => applyDocumentMeta(org, "Business banking"), []);
-  const { outcome, reload } = usePodState(loadAccount, [BANK]);
+  const { outcome, reload } = usePodState(loadAccount, [BANK, HOLDER]);
   const publish = useAction();
   const [published, setPublished] = useState<Published | undefined>();
   const view = outcome.state === "ok" ? outcome.value : undefined;
-  // Permission without a record: the page was closed half-way through, so the button does the rest.
-  const active = view?.allowed && view.written;
+  // A successful PUT confirms both facts before the background read catches up.
+  // With permission alone, a tab closed before the write and the button can finish it.
+  const active = published !== undefined || (view?.allowed && view.written);
+  const allowed = active || view?.allowed;
   const latest = view?.ledger.at(-1);
   return (
     <div className="sbl">
@@ -142,7 +145,7 @@ export function BusinessBanking() {
         </dl>
         <p className="sbl-small" data-testid="bank-s1-state">
           Your permission:{" "}
-          {view === undefined ? "checking…" : view.allowed ? "active" : "not given yet"}
+          {allowed === undefined ? "checking…" : allowed ? "active" : "not given yet"}
         </p>
         <button
           type="button"
