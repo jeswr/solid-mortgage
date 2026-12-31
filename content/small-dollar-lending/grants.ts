@@ -32,6 +32,7 @@ import {
   type PermissionInit,
   permissionInits,
 } from "@mortgage/data-model";
+import { wasDeclined } from "@mortgage/demo-kit/declined";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
 import type { AclRule } from "../mortgage/acl.js";
@@ -58,7 +59,7 @@ import {
   type World,
   webid,
 } from "../mortgage/world.js";
-import { MAYA } from "./facts.js";
+import { DELIVERY_DAYS, MAYA } from "./facts.js";
 
 export const LENDING_GRANT_CODES = ["S1", "S2", "S3", "S4", "A1", "L1", "L3", "L2"] as const;
 export type LendingGrantCode = (typeof LENDING_GRANT_CODES)[number];
@@ -117,9 +118,9 @@ const slot = (
   paths: readonly string[],
 ): LendingGrantSpec => ({
   code,
-  days: 7,
+  days: DELIVERY_DAYS,
   description,
-  endLabel: "Ends after 7 days",
+  endLabel: `Ends after ${DELIVERY_DAYS} days`,
   name,
   permissions: [
     { modes: ["Append"], paths: ["credentials/"] },
@@ -180,7 +181,8 @@ export const LENDING_GRANTS: Readonly<Record<LendingGrantCode, LendingGrantSpec>
   L2: {
     code: "L2",
     days: 1,
-    description: "Pay loan FL-2048 to my debit card: open the payout instruction, once",
+    description:
+      "Read the payout instruction once on the day of approval to send loan FL-2048 to my debit card",
     endLabel: "Closes after one use",
     name: "Payout",
     oneTime: true,
@@ -195,14 +197,14 @@ export const LENDING_GRANTS: Readonly<Record<LendingGrantCode, LendingGrantSpec>
     "S2",
     "payroll",
     "Deliver employment verification",
-    "Add one signed statement of employment and income; read nothing",
+    "Add my pay statement and one signed value for the income check. No read access",
     [CREDENTIAL_PATHS.income, CREDENTIAL_PATHS.incomeAnchor],
   ),
   S3: slot(
     "S3",
     "bank",
     "Deliver cash-flow summary",
-    "Add one signed summary of the checking account; read nothing",
+    "Add my checking account summary and two signed values for the bank checks. No read access",
     [
       CREDENTIAL_PATHS.cashFlow,
       CREDENTIAL_PATHS.cashFlowAnchor,
@@ -546,6 +548,7 @@ export const approveLendingRequest = locked(async function approveLendingRequest
   world: World,
   requestUrl: string,
   time: string,
+  confirm?: () => void,
 ): Promise<LendingApproval> {
   const fetcher = maya(world);
   const request = new AccessRequest(
@@ -565,6 +568,7 @@ export const approveLendingRequest = locked(async function approveLendingRequest
   }
   const policy = lendingPolicyUrl(world, code);
   const before = await lendingGrantRecords(world);
+  confirm?.();
   if (before.some((record) => record.policy === policy && record.state === "active")) {
     // Approved before, but what followed the consent record may not have finished: write the
     // credit-check authorisation and the ACL documents again. A one-time grant is not reopened
@@ -614,6 +618,7 @@ export const approveLendingRequest = locked(async function approveLendingRequest
   const agreement = new AccessAgreement(policy, await readDataset(fetcher, policy), DataFactory);
   // Dated after the grant's last record, or a grant ended earlier today would still read as ended.
   const last = before.find((record) => record.policy === policy)?.since;
+  confirm?.();
   const consent = await writeConsent(
     world,
     { agreement, code, policy, ...(last === undefined ? {} : { since: last }) },
@@ -623,6 +628,7 @@ export const approveLendingRequest = locked(async function approveLendingRequest
   );
   if (code === "A1" || code === "L1") await writeAuthorisation(world, code, spec.to, time);
   const after = await lendingGrantRecords(world);
+  confirm?.();
   // Only this approval opens a one-time grant's rule; no later recompute does.
   return { acls: await syncLendingAcls(world, before, after, [policy]), code, consent, policy };
 });
@@ -691,6 +697,7 @@ export async function askAndApprove(
   world: World,
   code: LendingGrantCode,
   times: readonly [string, string],
+  confirm?: () => void,
 ): Promise<LendingApproval | undefined> {
   // Under the lock: an approval that is still running has not broken off.
   const { active, broken } = await withGrantLock(world, async (held) => {
@@ -708,7 +715,7 @@ export async function askAndApprove(
     active?.agreement.sourceIri ??
     (await waitingRequest(world, code)) ??
     (await requestLendingAccess(world, code, times[0]));
-  return approveLendingRequest(world, request, times[1]);
+  return approveLendingRequest(world, request, times[1], confirm);
 }
 
 /** A request for `code` in Maya's inbox that no consent record has answered. */
@@ -732,6 +739,27 @@ export async function isActive(world: World, code: LendingGrantCode): Promise<bo
     (record) => record.code === code && record.state === "active",
   );
 }
+
+/**
+ * A tab can stop partway through opening or closing either permission. Wait for
+ * the writer, then check each grant independently. A missing rule or later refusal
+ * closes just that grant. The notice follows, even if the previous page closed.
+ */
+export const reviewLendingGrants = locked(async function reviewLendingGrants(world: World) {
+  let records = await lendingGrantRecords(world);
+  for (const code of ["L1", "L3"] as const) {
+    const grant = records.find((record) => record.code === code);
+    if (!grant) continue;
+    if (grant.state === "active") {
+      if (!wasDeclined(code) && (await rulesWritten(world, [grant], grant))) continue;
+      await withdrawLendingGrant(world, code, "16:00");
+      records = await lendingGrantRecords(world);
+    } else if (grant.state === "revoked" && !(await withdrawalDelivered(world, grant))) {
+      await sendWithdrawal(world, code);
+    }
+  }
+  return records;
+});
 
 /**
  * End an active grant: a "withdrawn" or "expired" consent record. With `syncAcl` the ACL documents
@@ -777,6 +805,13 @@ export async function wasUsed(world: World, record: LendingGrantRecord): Promise
   return used.issued.getTime() === record.since.getTime();
 }
 
+/** The runtime has already closed this one read. Keep that fact even if the
+ * page disappeared before Swiftline saved its receipt. */
+export const recordPayoutUsed = locked(async function recordPayoutUsed(world: World) {
+  if (!(await isActive(world, "L2"))) return;
+  await endLendingGrant(world, "L2", DPV.ConsentExpired, "used", "14:47", false);
+});
+
 /** Alder has declined: its notice is in Maya's vault, so its permission has nothing left to do. */
 async function alderDeclined(world: World): Promise<boolean> {
   return (await statusOf(maya(world), mayaUrl(world, DOCUMENT_PATHS.adverseAction))) === 200;
@@ -798,7 +833,7 @@ function dayItEnded(world: World, record: LendingGrantRecord, now: Date): number
  * consent record (Web Access Control has no expiry of its own). The record is dated the day the
  * grant ended, also when nobody opened the wallet until long after. Returns the codes that ended.
  */
-export async function applyLendingExpiries(
+export const applyLendingExpiries = locked(async function applyLendingExpiries(
   world: World,
   time: string,
 ): Promise<LendingGrantCode[]> {
@@ -808,12 +843,17 @@ export async function applyLendingExpiries(
     if (record.state !== "active" || !isLendingGrantCode(code)) continue;
     const day = dayItEnded(world, record, at(world, time));
     if (day === undefined && !(code === "A1" && (await alderDeclined(world)))) continue;
-    const then = day === undefined ? world : { ...world, day };
-    await endLendingGrant(then, code, DPV.ConsentExpired, "expired", time);
+    if (code === "L2" && (await oneTimeState(world, code)) === "used") {
+      // The instruction was accessible only on the day of approval.
+      await recordPayoutUsed({ ...world, day: world.calendar.dayOf(record.since) });
+    } else {
+      const then = day === undefined ? world : { ...world, day };
+      await endLendingGrant(then, code, DPV.ConsentExpired, "expired", time);
+    }
     ended.push(code);
   }
   return ended;
-}
+});
 
 /** The inbox slug of the wallet's withdrawal notice to an organisation. */
 export const WITHDRAWAL_SLUG_PREFIX = "grant-withdrawn-";
@@ -830,19 +870,36 @@ export function withdrawnGrant(path: string): FinchlyGrant | undefined {
  * Maya withdraws a grant: the ACL change, the consent record once it is written, then a copy of the withdrawal in
  * the organisation's inbox, so its back office learns the access has ended.
  */
-export async function withdrawLendingGrant(
+export const withdrawLendingGrant = locked(async function withdrawLendingGrant(
   world: World,
   code: LendingGrantCode,
   time: string,
 ): Promise<{ acls: string[]; notice: string }> {
   const acls = await endLendingGrant(world, code, DPV.ConsentWithdrawn, "withdrawn", time);
+  return { acls, notice: await sendWithdrawal(world, code) };
+});
+
+/** Finchly can check its own inbox. Maya can only add to it. */
+async function withdrawalDelivered(world: World, record: LendingGrantRecord): Promise<boolean> {
+  const fetcher = world.fetchAs("fintech-lender");
+  const inbox = await membersOf(fetcher, podUrl(world, "fintech-lender", "inbox/"));
+  for (const url of inbox) {
+    if (withdrawnGrant(url) !== record.code) continue;
+    const receipt = new ConsentReceipt(url, await readDataset(fetcher, url), DataFactory);
+    if (receipt.policyIri === record.policy && receipt.issued.getTime() === record.since.getTime())
+      return true;
+  }
+  return false;
+}
+
+async function sendWithdrawal(world: World, code: LendingGrantCode): Promise<string> {
   const fetcher = maya(world);
   const url = mayaUrl(world, `consents/${slugOf(code)}-withdrawn`);
   const receipt = new ConsentReceipt(url, await readDataset(fetcher, url), DataFactory);
   const spec = LENDING_GRANTS[code];
   const [first, ...rest] = [...receipt.targetIris].sort();
   if (first === undefined) throw new Error(`${code}'s withdrawal names no resource`);
-  const notice = await postResource(
+  return postResource(
     fetcher,
     podUrl(world, spec.to, "inbox/"),
     `${WITHDRAWAL_SLUG_PREFIX}${slugOf(code)}`,
@@ -859,5 +916,4 @@ export async function withdrawLendingGrant(
         target: first,
       }),
   );
-  return { acls, notice };
 }

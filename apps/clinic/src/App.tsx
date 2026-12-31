@@ -239,7 +239,9 @@ function Statins({ view, stopped }: { view: ConsultationView; stopped: boolean }
           {statins.map((s) => (
             <li key={s.value}>
               {s.medicine.ingredient === PRACTICE_CHANGE.medicine.key ? (
-                <s>{s.medicine.product}</s>
+                <>
+                  <s>{s.medicine.product}</s>, stopped
+                </>
               ) : (
                 `${s.medicine.product}, at night`
               )}
@@ -312,7 +314,7 @@ function HospitalSummary({ view }: { view: ConsultationView }) {
 }
 
 function Consultation() {
-  const { outcome } = usePodState(loadConsultation, ["rosa"]);
+  const { outcome } = usePodState(loadConsultation, ["rosa", "clinic"]);
   const save = useAction();
   const dateOf = useDateOf();
   const view = outcome.state === "ok" ? outcome.value : undefined;
@@ -320,7 +322,7 @@ function Consultation() {
     view?.statements.some((s) => s.medicine.ingredient === ingredient && s.isActive) === true;
   const duplicate = active("simvastatin") && active("atorvastatin");
   const stopped = view !== undefined && !active("simvastatin");
-  const saved = stopped || save.outcome.state === "ok";
+  const saved = view?.filed === true;
   return (
     <Page title="Consultation">
       <div className="consult">
@@ -365,11 +367,15 @@ function Consultation() {
                 aria-labelledby="decision-title"
               >
                 <h2 id="decision-title" data-testid={duplicate ? "clinic-duplicate" : undefined}>
-                  {saved ? "One statin, not two" : "Two statins on her list"}
+                  {stopped ? "One statin on her list" : "Two statins on her list"}
                 </h2>
                 <StatinTrail view={view} />
                 <Statins view={view} stopped={stopped} />
-                {saved ? null : (
+                {saved ? null : stopped ? (
+                  <p>
+                    Simvastatin has been stopped on Rosa's list. Save to finish filing the visit.
+                  </p>
+                ) : (
                   <p>
                     Your decision: stop simvastatin. Reason to record: <q>{PRACTICE_CHANGE.why}</q>
                   </p>

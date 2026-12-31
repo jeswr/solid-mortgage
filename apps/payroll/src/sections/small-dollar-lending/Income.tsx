@@ -13,6 +13,7 @@ import { TAKE_HOME_PER_PAYDAY_USD } from "@mortgage/content/small-dollar-lending
 import { lendingPages } from "@mortgage/content/small-dollar-lending/browser";
 import {
   DAY,
+  DELIVERY_DAYS,
   EMPLOYMENT,
   INCOME_STREAMS,
   lastPayday,
@@ -47,7 +48,7 @@ async function load(): Promise<boolean> {
 
 /** One fortnight's pay, before and after tax: 26 paydays a year. */
 const GROSS = ((INCOME_STREAMS[0]?.monthlyAmountUsd ?? 0) * 12) / 26;
-const HOW_PAID = ["Every second Friday", "Weekly, after each weekend"];
+const HOW_PAID = ["Every other Friday", "Weekly, after each weekend"];
 
 export function LendingIncome() {
   useEffect(() => applyDocumentMeta(org, "Income statement"), []);
@@ -117,8 +118,7 @@ export function LendingIncome() {
         {done ? (
           <p className="sd-ok" role="status" data-testid="payroll-lending-issued">
             Signed by Ledgerly and added {longDate(DAY.apply)}: employer, job, start date and{" "}
-            {usd(EMPLOYMENT.monthlyGrossIncomeUsd)} a month. Good for {VALID_DAYS.income} days. A
-            second signed value lets you answer “at least $2,200?” with a yes and no figure.
+            {usd(EMPLOYMENT.monthlyGrossIncomeUsd)} a month. Good for {VALID_DAYS.income} days.
           </p>
         ) : (
           <p>
@@ -157,8 +157,9 @@ export function LendingIncome() {
           </p>
         ) : null}
         <p className="sd-note">
-          You let Ledgerly add this one record. It cannot open anything in your vault. It keeps a
-          note of what it issued and when.
+          Sending gives Ledgerly {DELIVERY_DAYS} days to add your pay statement and one signed value
+          for the income check. That value lets you answer “at least $2,200?” without giving the
+          exact amount. This permission gives no read access.
         </p>
       </section>
     </div>

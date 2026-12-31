@@ -17,6 +17,77 @@ async function earlier(page: Page, path: string, last: string) {
   await stepDone(page, last);
 }
 
+test("neither bank approval nor a successful income check is assumed on a fresh visit", async ({
+  page,
+}) => {
+  await open(page, "/bank/lending/loans?tour=off");
+  await expect(page.getByRole("alert")).toBeVisible();
+  expect((await readAs(page, "bank", "bank/quotes/maya")).status).toBe(404);
+  expect(
+    (await readAs(page, "bureau", "maya/consents/a1-credit-report-authorisation")).status,
+  ).toBe(403);
+  expect(await page.getByRole("main").innerText()).not.toContain("You meet our income minimum");
+});
+
+test("the loan example separates score factors from denial reasons and identifies the sample terms", async ({
+  page,
+}) => {
+  await earlier(page, "./decision?tour=small-dollar-lending&step=decision", "apply");
+  await expect(page.getByTestId("fintech-reasons")).toBeVisible({ timeout: 90_000 });
+  const desk = await page.getByRole("main").innerText();
+  expect.soft(desk).not.toContain("Reasons a decline on the score alone would give");
+  expect.soft(desk).toContain("Factors that lowered");
+  expect.soft(desk).toContain("Sample Truth in Lending");
+  expect.soft(desk).toMatch(/\$167\.82 (every two weeks|per payment)/);
+  await open(page, "/bank/lending/loans?tour=off");
+  await expect(page.getByTestId("bank-lending-notice")).toBeVisible();
+  const reasons = await page.getByTestId("bank-lending-reasons").innerText();
+  expect.soft(reasons).toContain("14 months");
+  expect.soft(reasons).toMatch(/2 accounts|two accounts/);
+  await expect(page.getByTestId("bank-lending-factors")).toContainText("Too few accounts");
+});
+
+test("each issuer describes the records and permission it actually got", async ({ page }) => {
+  await earlier(page, "./decision?tour=small-dollar-lending&step=decision", "apply");
+  for (const [issuer, path, id, names, words] of [
+    [
+      "payroll",
+      "/payroll/lending",
+      "payroll-lending-issued",
+      ["employment-income", "employment-income-anchor"],
+      "one signed value",
+    ],
+    [
+      "bank",
+      "/bank/lending/cash-flow",
+      "bank-lending-issued",
+      ["cash-flow", "cash-flow-score-anchor", "returned-payments-anchor"],
+      "two signed values",
+    ],
+    [
+      "bureau",
+      "/bureau/lending",
+      "bureau-lending-issued",
+      ["credit-summary"],
+      "separate permission",
+    ],
+  ] as const) {
+    await open(page, `${path}?tour=off`);
+    await expect(page.getByTestId(id)).toBeVisible();
+    for (const name of names) {
+      expect((await readAs(page, "maya", `maya/credentials/${name}`)).status).toBe(200);
+      expect((await readAs(page, issuer, `maya/credentials/${name}`)).status).toBe(403);
+    }
+    if (issuer === "bureau")
+      expect(
+        (await readAs(page, issuer, "maya/consents/l1-credit-report-authorisation")).status,
+      ).toBe(200);
+    const text = await page.getByRole("main").innerText();
+    expect.soft(text).not.toMatch(/It cannot open anything|add this one record/);
+    expect.soft(text).toContain(words);
+  }
+});
+
 test("the phone shows both Alder permissions before proving, including the guide's first line", async ({
   page,
 }) => {

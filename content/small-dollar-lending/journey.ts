@@ -16,13 +16,15 @@ import {
   CashFlowCredential,
   ClosedEndCreditDisclosure,
   DeliveredDocument,
-  DPV,
   EmploymentIncomeCredential,
   MORT,
   PayoutInstruction,
 } from "@mortgage/data-model";
+import { checkDecision } from "@mortgage/demo-kit/decision";
+import { takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
+import { locked, withGrantLock } from "../mortgage/grant-lock.js";
 import { membersOf } from "../mortgage/grants.js";
 import { checkAtSource } from "../mortgage/issuers.js";
 import { shareInOwnPod } from "../mortgage/messages.js";
@@ -34,7 +36,6 @@ import {
   podUrl,
   putResource,
   readDataset,
-  readText,
   statusOf,
   type World,
   webid,
@@ -64,14 +65,17 @@ import {
   askAndApprove,
   CREDENTIAL_PATHS,
   DOCUMENT_PATHS,
-  endLendingGrant,
   type FinchlyGrant,
+  type GrantState,
   isActive,
+  isInForce,
   LENDING_GRANTS,
   type LendingGrantCode,
   lendingGrantRecords,
   mayaUrl,
   oneTimeState,
+  recordPayoutUsed,
+  reviewLendingGrants,
   wasUsed,
   withdrawLendingGrant,
 } from "./grants.js";
@@ -292,10 +296,19 @@ async function prequalify(world: World, lender: PrequalifyingLender): Promise<Le
   return quote;
 }
 
+/** An interrupted approval still needs finishing. A completed check stays ended. */
+export const alderCheckState = locked(async function alderCheckState(world: World) {
+  const record = (await lendingGrantRecords(world)).find(({ code }) => code === "A1");
+  if (record?.state === "active" && !(await isInForce(world, "A1"))) return undefined;
+  return record?.state;
+});
+
 /** Step 6's grant: A1, so Quillon may answer Alder's credit check and Alder may deliver into `loans/alder/`. */
-export async function authoriseAlderCheck(world: World): Promise<void> {
-  await askAndApprove(world, "A1", ["10:23", "10:24"]);
-}
+export const authoriseAlderCheck = locked(async function authoriseAlderCheck(world: World) {
+  if ((await alderCheckState(world)) === undefined) {
+    await askAndApprove(world, "A1", ["10:23", "10:24"]);
+  }
+});
 
 // --- Step 7 --------------------------------------------------------------------------------------
 
@@ -304,23 +317,34 @@ export async function authoriseAlderCheck(world: World): Promise<void> {
  * agreement, the consent record and the credit-check authorisation are written before the ACL
  * change that lets Finchly read anything.
  */
-export async function applyToFinchly(world: World): Promise<boolean> {
-  return (await askAndApprove(world, "L1", ["10:40", "10:42"])) !== undefined;
+export async function applyToFinchly(
+  world: World,
+  confirm = checkDecision(["L1"]),
+): Promise<boolean> {
+  return withGrantLock(world, async (held) => {
+    confirm();
+    try {
+      const approval = await askAndApprove(held, "L1", ["10:40", "10:42"], confirm);
+      confirm();
+      takeBackDeclined(["L1"]);
+      return approval !== undefined;
+    } finally {
+      // A no can arrive while even the last write is on its way.
+      if (wasDeclined("L1")) await reviewLendingGrants(held);
+    }
+  });
 }
 
-/**
- * Does Finchly's permission to decide stand? Maya's own consent records answer first, then
- * the access rule on the last record approving opens: a page that only wants to know causes no
- * refused read, and one that looks while the approval is still being written does not either.
- */
-export async function decisionAccess(world: World): Promise<"none" | "open" | "ended"> {
-  const record = (name: string) => has(world, MAYA, mayaUrl(world, `consents/l1-${name}`));
-  if (!(await record("given"))) return "none";
-  if ((await record("expired")) || (await record("withdrawn"))) return "ended";
-  const rules = `${mayaUrl(world, CREDENTIAL_PATHS.identity)}.acl`;
-  if (!(await has(world, MAYA, rules))) return "none";
-  const opened = (await readText(maya(world), rules)).includes(webid(world, "fintech-lender"));
-  return opened ? "open" : "none";
+export type DecisionAccess = "none" | "open" | "stopped" | "ended";
+
+/** A permission closed before a decision needs Maya's answer again. */
+export async function decisionAccess(world: World): Promise<DecisionAccess> {
+  const application = (await reviewLendingGrants(world)).find(({ code }) => code === "L1");
+  if (!application) return "none";
+  if (application.state === "active") return "open";
+  if (application.state === "revoked" && !(await has(world, "fintech-lender", decisionUrl(world))))
+    return "stopped";
+  return "ended";
 }
 
 // --- Step 8 --------------------------------------------------------------------------------------
@@ -592,8 +616,8 @@ export const ECOA_NOTICE = Object.freeze([
 export const REPORT_RIGHTS = `Quillon supplied the report and the score. It did not make this decision and cannot say why it was made. You have the right to a free copy of your credit report from Quillon if you ask within 60 days, and to dispute with Quillon anything in it that is inaccurate or incomplete. ${CONTACTS.quillon}. ${CONTACTS.quillonPhone}.`;
 
 export const ADVERSE_ACTION_REASONS = Object.freeze([
-  "Length of credit history",
-  "Limited number of credit accounts",
+  `Length of credit history. Your oldest account is only ${CREDIT.historyMonths} months old.`,
+  `Limited number of credit accounts. Your file shows ${CREDIT.tradeLines} accounts paid as agreed.`,
 ]);
 
 const alderDecisionUrl = (world: Pick<World, "podOrigin">) =>
@@ -685,12 +709,13 @@ export interface PayoutOutcome {
  * that read), pays the card, keeps its receipt and confirms to Finchly. Maya's wallet then records
  * the grant as used.
  */
-export async function authorisePayout(world: World): Promise<PayoutOutcome> {
+export const authorisePayout = locked(async function authorisePayout(
+  world: World,
+): Promise<PayoutOutcome> {
   const instruction = mayaUrl(world, DOCUMENT_PATHS.payoutInstruction);
   if (await has(world, "payout", receiptUrl(world))) {
     // Paid, but the page may have closed before Finchly was told, or the wallet recorded the end.
-    const confirmation = await confirmPayout(world);
-    await recordPayoutUsed(world);
+    const confirmation = await finishPayout(world);
     return { confirmation, instruction, receipt: receiptUrl(world) };
   }
   // Swiftline opened the instruction and the page closed before it paid: it has to ask again.
@@ -712,7 +737,7 @@ export async function authorisePayout(world: World): Promise<PayoutOutcome> {
   }
   await askAndApprove(world, "L2", ["14:41", "14:42"]);
   return swiftlinePays(world);
-}
+});
 
 /** Swiftline's half: one read of the instruction, the payment, the receipt and the confirmation. */
 export async function swiftlinePays(world: World): Promise<PayoutOutcome> {
@@ -736,9 +761,14 @@ export async function swiftlinePays(world: World): Promise<PayoutOutcome> {
       name: "Payout receipt",
     }),
   );
+  const confirmation = await finishPayout(world);
+  return { confirmation, instruction, receipt };
+}
+
+async function finishPayout(world: World): Promise<string> {
   const confirmation = await confirmPayout(world);
   await recordPayoutUsed(world);
-  return { confirmation, instruction, receipt };
+  return confirmation;
 }
 
 /** Swiftline lets Finchly read the receipt and tells it so, once. Returns the message. */
@@ -758,15 +788,6 @@ async function confirmPayout(world: World): Promise<string> {
   });
 }
 
-/**
- * Swiftline's receipt says it read the instruction. The runtime removed its rule after that read;
- * the wallet records the end.
- */
-async function recordPayoutUsed(world: World): Promise<void> {
-  if (!(await isActive(world, "L2"))) return;
-  await endLendingGrant(world, "L2", DPV.ConsentExpired, "used", "14:47", false);
-}
-
 /** Swiftline tries the instruction again: the one-time grant is closed, so the pod refuses. */
 export function swiftlineReadsAgain(world: World): Promise<number> {
   return statusOf(world.fetchAs("payout"), mayaUrl(world, DOCUMENT_PATHS.payoutInstruction));
@@ -781,6 +802,14 @@ export async function readPayoutReceipt(world: World): Promise<DeliveredDocument
     DataFactory,
   );
 }
+
+/** A saved receipt can finish its delivery without asking for another read or paying again. */
+export const payoutStatus = locked(async function payoutStatus(world: World) {
+  const receipt = await readPayoutReceipt(world);
+  if (receipt) await finishPayout(world);
+  const grant = (await readGrants(world)).find(({ code }) => code === "L2");
+  return { grant, receipt };
+});
 
 // --- Step 11 -------------------------------------------------------------------------------------
 
@@ -976,14 +1005,14 @@ const FINCHLY_AGAIN: Readonly<
 > = Object.freeze({
   L1: {
     asks: CREDENTIAL_PATHS.cashFlow,
-    keeps: "We keep our own record of the decision, as the law requires.",
+    keeps: "We keep our own records of any decision we made.",
     note: "loans/fl-2048-decision-access-ended",
     words: "her bank summary",
   },
   L3: {
     asks: DOCUMENT_PATHS.disclosure,
     keeps:
-      "We keep our own loan records, as the law requires; we can no longer open or add anything in her vault under this permission.",
+      "We keep our own loan records. We can no longer open or add anything in her vault under this permission.",
     note: "loans/fl-2048-access-ended",
     words: "the loan papers",
   },
@@ -1119,7 +1148,7 @@ export async function readCredentials(world: World): Promise<CredentialCard[]> {
 /** One permission on Maya's record, as her wallet shows it. */
 export interface GrantView {
   readonly code: string;
-  readonly state: string;
+  readonly state: GrantState | "unopened";
   readonly to: string;
   /** Does it let the organisation it was given to open anything? */
   readonly reads: boolean;
@@ -1130,21 +1159,31 @@ export interface GrantView {
 }
 
 /** The grants on Maya's record, with their states, for the sharing screen and the ledger. */
-export async function readGrants(world: World): Promise<GrantView[]> {
+export const readGrants = locked(async function readGrants(world: World): Promise<GrantView[]> {
+  const records = await reviewLendingGrants(world);
   return Promise.all(
-    (await lendingGrantRecords(world)).map(async (record) => ({
-      code: record.code,
-      reads: [...record.agreement.permissions].some(
-        (permission) =>
-          permission.assigneeIri === record.agreement.assigneeIri &&
-          permission.modes.includes("Read"),
-      ),
-      since: record.since.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" }),
-      state: record.state,
-      to: record.agreement.assigneeIri,
-      used: record.code === "L2" && (await wasUsed(world, record)),
-    })),
+    records.map(async (record): Promise<GrantView> => {
+      // Consent can precede the one read, and the runtime closes the rule before
+      // the wallet gets to record that read. Both gaps can outlive the page.
+      const access =
+        record.code === "L2" && record.state === "active"
+          ? await oneTimeState(world, "L2")
+          : undefined;
+      const used = access === "used" || (record.code === "L2" && (await wasUsed(world, record)));
+      return {
+        code: record.code,
+        reads: [...record.agreement.permissions].some(
+          (permission) =>
+            permission.assigneeIri === record.agreement.assigneeIri &&
+            permission.modes.includes("Read"),
+        ),
+        since: record.since.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" }),
+        state: used ? "expired" : access === "unopened" ? "unopened" : record.state,
+        to: record.agreement.assigneeIri,
+        used,
+      };
+    }),
   );
-}
+});
 
 export { PodRequestError };

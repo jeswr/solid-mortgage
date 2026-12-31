@@ -84,8 +84,8 @@ function Search() {
   return (
     <Page title="Search the register">
       <p className="lede">
-        Signed in as {org.persona?.name}, {org.persona?.role}. Find an entity by legal name or by
-        LEI. Every LEI on this register is illustrative: it starts 9999, a prefix no issuer uses.
+        Signed in as {org.persona?.name}, {org.persona?.role}. Find a company by legal name or legal
+        entity identifier (LEI). All the identifiers here are fictional.
       </p>
       <search>
         <form className="search" onSubmit={(event) => event.preventDefault()}>
@@ -168,13 +168,13 @@ function useVersions(name: RegisterCredential) {
 function Issued({ versions, label }: { versions: number[]; label: string }) {
   const latest = versions.at(-1);
   if (latest === undefined) {
-    return <p className="muted">Not signed yet. Northwind has nothing to show a bank.</p>;
+    return <p className="muted">The register has yet to sign this record.</p>;
   }
   return (
     <p role="status" data-testid={`registry-issued-${label}`}>
       {latest > 1
         ? "The new record is in Northwind's vault. The old record is withdrawn: anyone who checks it with us is told so."
-        : `The signed record is in Northwind's vault. ${org.short} cannot read it back; Northwind decides who can.`}
+        : `The signed record is in Northwind's vault. ${org.short} cannot read it back. Northwind decides who can.`}
     </p>
   );
 }
@@ -354,8 +354,8 @@ function Ownership() {
         <div className="issue">
           <h2>Signed ownership record</h2>
           <p className="muted small">
-            The whole table, signed once. Northwind can show it to a bank, or use it to answer a
-            question such as "does anyone else own 25%?" without showing it.
+            Our fictional register signs this extra record of individual ownership. Northwind can
+            name the people listed at 25% or more without sharing the whole table.
           </p>
           {outcome.state === "loading" ? <p role="status">Reading the register…</p> : null}
           <Problem outcome={outcome} />

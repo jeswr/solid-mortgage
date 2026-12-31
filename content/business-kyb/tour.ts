@@ -60,12 +60,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "vault",
     lens: {
       chips: [{ kind: "pod read", label: "Credentials drawer" }],
-      headline: "A data vault the company controls, not a bank",
+      headline: "Northwind controls its own data vault",
     },
     mode: "summary",
     path: "kyb",
     realWorld: {
-      rule: "For a company like Northwind, each bank checks the people who own at least 25% and one person who controls the company.",
+      rule: "For an LLC like Northwind, banks generally check each person who owns at least 25% directly or indirectly and one person who controls the company.",
       stage: STAGE,
     },
     title: "A company about to open a bank account",
@@ -76,7 +76,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "As Imani at Halyard, the business register, sign Northwind's details. Press Issue identity record. Halyard signs the company's name, legal form, address and LEI, and the signed record goes into Northwind's vault.",
     chapter: "1 The register",
     clock: { day: DAY.register },
-    done: { event: write("northwind", "/credentials/org-identity") },
+    done: { event: write("registry", "/issued/org-identity-v1", "registry") },
     expect: [
       write("registry", "/issued/org-identity-v1", "registry"),
       write("northwind", "/credentials/org-identity"),
@@ -89,7 +89,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "entity",
     realWorld: {
-      rule: "A legal entity identifier (LEI) follows ISO 17442. Every LEI here is illustrative: prefix 9999 is not in use.",
+      rule: "A legal entity identifier (LEI) identifies a business. A US bank generally also collects the company's tax ID. The LEIs here are fictional.",
       stage: STAGE,
     },
     title: "The register issues Northwind's identity",
@@ -100,7 +100,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "At the register, confirm who can sign for Northwind. Press Issue signing authority. It lists Jordan Blake as managing member and signatory, and the signed record says who may act for Northwind.",
     chapter: "1 The register",
     clock: { day: DAY.register },
-    done: { event: write("northwind", "/credentials/officer-authorisation") },
+    done: { event: write("registry", "/issued/officer-authorisation-v1", "registry") },
     expect: [write("northwind", "/credentials/officer-authorisation")],
     id: "officer",
     lens: {
@@ -110,7 +110,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "officers",
     realWorld: {
-      rule: "Banks must also identify one individual who controls the company (31 CFR 1010.230(d)(2)).",
+      rule: "Signing authority and control are separate questions. Here Jordan both signs for Northwind and manages it (31 CFR 1010.230(d)(2)).",
       stage: STAGE,
     },
     title: "Who may act for Northwind",
@@ -118,10 +118,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Issue ownership record", target: "registry-issue-ownership" },
     app: "registry",
-    body: "Four people own Northwind. Sign the list of owners. Press Issue ownership record. The signed table goes into Northwind's vault. Two of the four hold 25% or more, the line banks must check.",
+    body: "Press Issue ownership record to sign the list of four owners. Two people own at least 25% each. Our fictional register supplies this extra information. An LEI alone does not tell a bank who those people are.",
     chapter: "1 The register",
     clock: { day: DAY.register },
-    done: { event: write("northwind", "/credentials/anchors/owner-2") },
+    done: { event: write("registry", "/issued/beneficial-ownership-v1", "registry") },
     expect: [
       write("northwind", "/credentials/beneficial-ownership"),
       write("northwind", "/credentials/anchors/owner-array"),
@@ -139,7 +139,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "ownership",
     realWorld: {
-      rule: "At the company's first account with each bank, the person opening it certifies the ownership details. The register's signature is extra evidence in this demo.",
+      rule: "When a company like Northwind opens its first account at a bank, its representative generally certifies the ownership details. The register's signature is extra evidence here.",
       stage: STAGE,
     },
     title: "The register records who owns Northwind",
@@ -147,7 +147,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-kyb-approve-k1" },
     app: "wallet",
-    body: "As Jordan, let Alder Bank read the three records. Press Approve. It needs them to open a business account. The access covers nothing else, ends after a year, and Northwind can end it sooner.",
+    body: "As Jordan, review Alder Bank's request to read three records. Press Approve to follow this example, or decline. The permission lasts a year. Northwind can end it sooner.",
     chapter: "2 Opening the account",
     clock: { day: DAY.onboarding },
     done: { event: grant("/credentials/org-identity") },
@@ -177,7 +177,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: "As Ruth Adeyemi at Alder Bank, check the company and its owners. Press Run due diligence. The bank checks three records with the register, screens owners at 25% or more and rates risk. Individual identity checks follow before opening.",
     chapter: "2 Opening the account",
     clock: { day: DAY.onboarding },
-    done: { event: write("bank", "/kyb/cdd/northwind") },
+    done: { event: write("bank", "/kyb/rating/northwind", "bank") },
     expect: [
       read("northwind", "/credentials/org-identity", "bank"),
       read("northwind", "/credentials/officer-authorisation", "bank"),
@@ -196,7 +196,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "kyb/due-diligence",
     realWorld: {
-      rule: "A bank must identify and verify a company's beneficial owners when it first opens an account (31 CFR 1010.230).",
+      rule: "For an LLC like Northwind, a bank generally identifies the beneficial owners and verifies their identities under its risk-based procedures (31 CFR 1010.230).",
       stage: STAGE,
     },
     title: "Alder Bank does its due diligence",
@@ -204,7 +204,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Prove", target: "wallet-kyb-prove" },
     app: "wallet",
-    body: "As Jordan, answer Brackenridge Bank's question about unnamed owners. Press Prove. You want a credit line, and it first asks whether anyone you have not named owns 25% or more. This browser answers with a mathematical proof that gives away no percentages.",
+    body: "As Jordan, press Prove to answer Brackenridge Bank's question. The proof names everyone listed at 25% or more in the signed table. It leaves out the exact percentages and cannot reveal anyone missing from that table.",
     chapter: "3 The credit line",
     clock: { day: DAY.credit },
     done: { event: write("business-lender", "/kyb/pre-decisions/northwind") },
@@ -216,25 +216,25 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     ],
     id: "proof",
     lens: {
-      chips: [{ kind: "proof", label: "No undisclosed owner at 25%" }],
-      headline: "A yes-or-no answer, with no owner's share disclosed",
+      chips: [{ kind: "proof", label: "Listed owners at 25% or more" }],
+      headline: "The bank learns two names without seeing exact percentages",
       notShared: ["Any owner's share", "Marcus's and Dana's names", "The ownership record itself"],
     },
     mode: "interactive",
     path: "prove/kyb",
     realWorld: {
-      rule: "A lender usually asks for the full ownership table before saying whether to proceed.",
+      rule: "This is a preliminary question for a credit line. The proof does not verify anyone's identity or replace the bank's checks.",
       stage: "Credit application",
     },
-    title: "Prove no hidden owner holds 25%",
+    title: "Which listed owners hold at least 25%?",
   },
   {
     action: { label: "Approve", target: "wallet-kyb-approve-k2" },
     app: "wallet",
-    body: "Brackenridge now asks to see the records behind that answer. Press Approve. An answer was enough to go on. To lend, it needs the signed ownership record itself on its file. It asks for 90 days and reads straight away.",
+    body: "Brackenridge now asks to read three records for 90 days. Press Approve to continue, or decline. If you approve, its credit team reads the records now and keeps a copy of the signed ownership table.",
     chapter: "3 The credit line",
     clock: { day: DAY.credit },
-    done: { event: read("northwind", "/credentials/beneficial-ownership", "business-lender") },
+    done: { event: write("business-lender", "/kyb/deals/northwind-ownership", "business-lender") },
     expect: [
       write("northwind", "/policies/k2"),
       grant("/credentials/beneficial-ownership"),
@@ -248,12 +248,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "grant", label: "Brackenridge: credit decision, 90 days" },
         { kind: "pod read", label: "Three signed records" },
       ],
-      headline: "A second bank reads the same records. Nothing sent twice",
+      headline: "A second bank reads the same records with its own permission",
     },
     mode: "interactive",
     path: "kyb/requests",
     realWorld: {
-      rule: "Each bank does its own due diligence, so a second bank normally collects the same documents again.",
+      rule: "Each bank is responsible for its checks. Which documents it asks for depends on its procedures and the risks it finds.",
       stage: "Credit application",
     },
     title: "Share the records with Brackenridge",
@@ -264,7 +264,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     body: `Marcus Webb sold his 18% share to Dana. Press Record the sale. It is ${DAY.sale - DAY.credit} days later, and you are Imani at the register. Halyard signs a new ownership record into Northwind's vault and withdraws the old one.`,
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
-    done: { event: write("registry", "/status/list", "registry") },
+    done: { event: write("registry", "/issued/beneficial-ownership-v2", "registry") },
     expect: [
       write("registry", "/issued/beneficial-ownership-v2", "registry"),
       write("northwind", "/credentials/beneficial-ownership"),
@@ -277,22 +277,22 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "credential", label: "New ownership record" },
         { kind: "pod write", label: "Old record withdrawn" },
       ],
-      headline: "One change at the register; the old record no longer checks out",
+      headline: "Halyard replaces the old ownership record",
     },
     mode: "interactive",
     path: "ownership",
     realWorld: {
-      rule: "Banks keep ownership information current on a risk basis. A sale like this often surfaces only at the next review.",
+      rule: "Banks update customer information based on risk. Here the banks learn about the sale when they read the updated record.",
       stage: "Ongoing monitoring",
     },
     title: "Ownership changes at the register",
   },
   {
     app: "business-lender",
-    body: "You are Tomas Whitfield at Brackenridge. Dana Reyes now owns 30%. Both banks saw the change without waiting for a form. Northwind still needs to certify Dana's details and each bank needs to verify her identity.",
+    body: "As Tomas Whitfield at Brackenridge, compare Dana Reyes's shares. She now owns 30%. Each bank reads the new record. In this example both ask Northwind to certify Dana's details and plan to verify her identity.",
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
-    done: { event: read("northwind", "/credentials/beneficial-ownership", "business-lender") },
+    done: { event: write("business-lender", "/kyb/deals/northwind-ownership", "business-lender") },
     expect: [
       read("northwind", "/credentials/beneficial-ownership", "bank"),
       read("northwind", "/credentials/beneficial-ownership", "business-lender"),
@@ -306,7 +306,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "summary",
     path: "deal",
     realWorld: {
-      rule: "A sale changes who qualifies as a beneficial owner here. The company must certify the new owner's details and the bank must verify her identity.",
+      rule: "When the bank learns of a new beneficial owner for an account like this, it needs the new owner's certified details and must verify her identity.",
       stage: "Ongoing monitoring",
     },
     title: "Both banks find a new owner",
@@ -318,12 +318,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     chapter: "4 Ownership changes",
     clock: { day: DAY.sale },
     done: {
-      event: {
-        actor: by("business-lender"),
-        kind: "denied",
-        path: "/credentials/beneficial-ownership",
-        pod: "northwind",
-      },
+      event: write("business-lender", "/kyb/deals/northwind-access-ended", "business-lender"),
     },
     expect: [
       write("northwind", "/consents/k2-withdrawn"),
@@ -352,14 +347,14 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "kyb/sharing",
     realWorld: {
-      rule: "Lenders keep business credit applications for 12 months, and longer in some cases (12 CFR 1002.12(b)).",
+      rule: "Business credit recordkeeping depends on the type of credit, the applicant's revenue and the action taken (12 CFR 1002.12(b)).",
       stage: "Application withdrawn",
     },
     title: "Withdraw from the credit line",
   },
   {
     app: "bank",
-    body: "You are Ruth at Alder Bank, showing an examiner your records. Each row pairs a duty with evidence. One row stays open because the demo omits Northwind's certification and the bank's identity checks on the people it names.",
+    body: "As Ruth at Alder Bank, show an examiner what the bank recorded. One row stays open because Northwind's certification and the bank's identity checks on the people it names are outside this demo. The log alone cannot establish compliance.",
     chapter: "Summary",
     clock: { day: DAY.sale },
     done: {},
@@ -367,12 +362,12 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     id: "examiner",
     lens: {
       chips: [{ kind: "pod read", label: "Alder Bank's own entries" }],
-      headline: "Each duty beside the evidence for it",
+      headline: "What the bank can show from its log",
     },
     mode: "summary",
     path: "kyb/examiner",
     realWorld: {
-      rule: "An examiner normally samples files to see whether each obligation was met.",
+      rule: "For beneficial ownership records, banks generally keep identifying information for five years after account closure and records of verification for five years after making them (31 CFR 1010.230(i)).",
       stage: "Examination",
     },
     title: "What an examiner sees",

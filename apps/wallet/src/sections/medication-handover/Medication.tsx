@@ -7,6 +7,7 @@
  */
 import "../moving-house/moving-house.css";
 import "./medication.css";
+import { isStatin } from "@mortgage/content/medication-handover/checks";
 import {
   byTimeOfDay,
   dateLabel,
@@ -31,8 +32,8 @@ import {
   MED_CODES,
   MED_GRANTS,
   type MedCode,
-  medGrants,
   pendingRequests,
+  reviewMedGrants,
   UNTIL_WITHDRAWN,
   withdrawMedGrant,
 } from "@mortgage/content/medication-handover/grants";
@@ -168,7 +169,12 @@ function Why({ change }: { change: ProvenanceRecord }) {
 const sentenceOf = (times: readonly string[]) =>
   times.map((time, index) => (index === 0 ? time : time.toLowerCase())).join(" and ");
 
-/** The list in one line: how many to take, what is held and what has stopped. */
+// The discharge list can contain both statins until the pharmacy or doctor resolves it.
+const unresolved = (entries: readonly Entry[]) =>
+  entries.filter((entry) => entry.statement.isActive && !entry.hold && isStatin(entry.medicine))
+    .length > 1;
+
+/** The list in one line: active medicines, holds and stops. */
 function countLine(data: ListData): string {
   const entries = entriesOf(data);
   const held = entries.filter((entry) => entry.hold !== undefined);
@@ -178,7 +184,7 @@ function countLine(data: ListData): string {
     some.length === 0
       ? ""
       : ` ${some.length} ${label}: ${some.map((entry) => entry.medicine.ingredient).join(" and ")}.`;
-  return `${taking} medicines to take.${count("on hold", held)}${count("stopped", stopped)}`;
+  return `${taking} medicines ${unresolved(entries) ? "listed as active" : "to take"}.${count("on hold", held)}${count("stopped", stopped)}`;
 }
 
 function TakeItem({ entry }: { entry: Entry }) {
@@ -211,7 +217,16 @@ function TakeList({ data }: { data: ListData }) {
   const stopped = entries.filter((entry) => !entry.statement.isActive);
   return (
     <>
-      <h2 className="med-h2">Take now</h2>
+      {unresolved(entries) ? (
+        <>
+          <h2 className="med-h2">On the discharge list</h2>
+          <p className="notice">
+            Two statins are listed. The care team needs to confirm which one was intended.
+          </p>
+        </>
+      ) : (
+        <h2 className="med-h2">Take now</h2>
+      )}
       <ul className="mh-list" data-testid="med-take-now">
         {current.map((entry) => (
           <TakeItem key={entry.statement.value} entry={entry} />
@@ -376,12 +391,16 @@ async function endStay(world: World): Promise<void> {
   await expireMedGrants({ ...world, day }, DECISION_TIME);
 }
 
-async function loadRequests(world: World): Promise<RequestsData> {
+async function loadGrants(world: World) {
   await prepared(world);
-  // A reload can interrupt the last refusal between remembering it and ending the stay.
-  // The expiration check is safe to repeat and requires a signed discharge summary.
+  // The last no can be saved just before the page closes. Finish the stay whether
+  // Rosa comes back to Requests or goes straight to Access. Requires a signed discharge.
   if (ASKED.every(wasDeclined)) await endStay(world);
-  const grants = await medGrants(world);
+  return reviewMedGrants(world);
+}
+
+async function loadRequests(world: World): Promise<RequestsData> {
+  const grants = await loadGrants(world);
   const active = new Set(grants.filter((g) => g.state === "active").map((g) => g.code));
   const requests = await pendingRequests(world);
   const pending = requests
@@ -471,11 +490,12 @@ const END_LINKS = [
 /** Step 3: answer the pharmacy's and the practice's requests, and add Alex as carer. */
 export function MedRequests() {
   const { holder } = useWallet();
-  const { data, error } = usePodData(async (world) =>
-    world.holder === MEDICATION_HOLDER.id ? loadRequests(world) : undefined,
+  const declined = useSyncExternalStore(onDeclineChange, declinedCodes);
+  const { data, error } = usePodData(
+    async (world) => (world.holder === MEDICATION_HOLDER.id ? loadRequests(world) : undefined),
+    [...declined],
   );
   const { go, state } = useRun();
-  const declined = useSyncExternalStore(onDeclineChange, declinedCodes);
   const step = useTourStep();
   const resume = useRef<(() => Promise<void>) | undefined>(undefined);
   const active = (code: MedCode) =>
@@ -483,8 +503,11 @@ export function MedRequests() {
   const open = ASKED.filter(
     (code) => !active(code) && (code === "M4" || data?.pending.some((p) => p.code === code)),
   );
-  const waiting = open.filter((code) => !declined.has(code));
-  const refused = open.filter((code) => declined.has(code));
+  const ended = (code: AskedCode) =>
+    data?.grants.some((grant) => grant.code === code && grant.state === "revoked");
+  const refused = open.filter((code) => declined.has(code) || ended(code));
+  const waiting = open.filter((code) => !refused.includes(code));
+  const withdrawn = refused.some(ended);
   const allDeclined = refused.length === ASKED.length;
   const answered = ASKED.every((code) => active(code) || refused.includes(code));
   // The rest of the guided example depends on all three permissions. A refusal is a valid
@@ -492,13 +515,16 @@ export function MedRequests() {
   useEffect(() => {
     if (step !== "grants" || !answered || !refused.length || state.running) return;
     resume.current = endOnDecision({
-      title: allDeclined ? "Rosa declined all three requests" : "Rosa limited who can see her list",
+      title:
+        allDeclined && !withdrawn
+          ? "Rosa declined all three requests"
+          : "Rosa limited who can see her list",
       body: allDeclined
         ? "The pharmacy, the practice and Alex have no access. Rosa can still change her mind."
         : "Only the people Rosa approved can see her list. The full handover needs all three permissions.",
       links: END_LINKS,
     });
-  }, [step, answered, allDeclined, refused.length, state.running]);
+  }, [step, answered, allDeclined, withdrawn, refused.length, state.running]);
   if (holder !== MEDICATION_HOLDER.id) {
     return (
       <Screen title="Requests" page="Health requests" back={BACK}>
@@ -520,7 +546,6 @@ export function MedRequests() {
       // Not before the discharge, whatever the clock says: that is what these requests follow.
       const day = Math.max(world.day, DAY.discharge);
       await approveMedGrants({ ...world, day }, codes, DECISION_TIME);
-      takeBackDeclined(codes);
     });
   return (
     <Screen title="Requests" page="Health requests" back={BACK}>
@@ -600,18 +625,24 @@ export function MedRequests() {
           aria-live="polite"
           data-testid="med-declined"
         >
-          <h2 id="med-declined">You declined</h2>
+          <h2 id="med-declined">{withdrawn ? "No current access" : "You declined"}</h2>
           <ul className="mh-list">
             {refused.map((code) => (
               <li key={code} className="med-request">
                 <p>
-                  <strong>{granteeName(code)}</strong>: nothing was shared. {WITHOUT[code]}
+                  <strong>{granteeName(code)}</strong>:{" "}
+                  {ended(code) ? "access ended." : "nothing was shared."} {WITHOUT[code]}
                 </p>
                 <button
                   type="button"
                   className="button ghost"
                   disabled={state.running}
-                  onClick={() => approve([code])}
+                  onClick={() => {
+                    // Only this explicit change of mind may clear a no. A group approval
+                    // that was already running in another tab must never clear it.
+                    takeBackDeclined([code]);
+                    approve([code]);
+                  }}
                 >
                   Approve {shortName(code)} after all
                 </button>
@@ -642,8 +673,24 @@ function grantLine(record: GrantRecord): string {
  * from the vault's log.
  */
 function AfterPharmacy({ dispenses }: { dispenses: readonly MedicationDispense[] }) {
-  const refused = useLog().findLast(
-    (entry) => entry.source === "pod" && entry.kind === "denied" && entry.actor.org === "pharmacy",
+  const log = useLog();
+  const withdrawal = log.findLastIndex(
+    (entry) =>
+      entry.source === "pod" &&
+      entry.pod === "rosa" &&
+      entry.kind === "write" &&
+      entry.path === "/consents/m2-withdrawn",
+  );
+  const refused = log.findLast(
+    (entry, index) =>
+      withdrawal >= 0 &&
+      index > withdrawal &&
+      entry.source === "pod" &&
+      entry.pod === "rosa" &&
+      entry.kind === "denied" &&
+      entry.path === "/medications/" &&
+      entry.actor.org === "pharmacy" &&
+      entry.actor.viaAgent,
   );
   return (
     <section className="card med-after" aria-labelledby="med-after" data-testid="med-after">
@@ -660,7 +707,7 @@ function AfterPharmacy({ dispenses }: { dispenses: readonly MedicationDispense[]
           <li key={item}>{item.replace(/^Her/, "Your")}, from now on</li>
         ))}
       </ul>
-      <h3>It keeps, as the law requires</h3>
+      <h3>It keeps its own records</h3>
       <ul>
         {dispenses.map((d) => (
           <li key={d.value}>
@@ -672,8 +719,8 @@ function AfterPharmacy({ dispenses }: { dispenses: readonly MedicationDispense[]
       </ul>
       <h3>Your new pharmacy</h3>
       <p>
-        It asks you the same way {ORGS.pharmacy.organisation} did. When you approve, it reads this
-        same list, with every change and reason. (It is not part of this demo.)
+        A new pharmacy would need your permission to open this list. This demo ends before you
+        choose one.
       </p>
     </section>
   );
@@ -682,8 +729,10 @@ function AfterPharmacy({ dispenses }: { dispenses: readonly MedicationDispense[]
 /** Step 9: the grants on record; withdraw one. */
 export function MedSharing() {
   const { holder } = useWallet();
-  const grants = usePodData(async (world) =>
-    world.holder === MEDICATION_HOLDER.id ? medGrants(await prepared(world)) : [],
+  const declined = useSyncExternalStore(onDeclineChange, declinedCodes);
+  const grants = usePodData(
+    async (world) => (world.holder === MEDICATION_HOLDER.id ? loadGrants(world) : []),
+    [...declined],
   );
   const pharmacyLeft =
     grants.data?.some((record) => record.code === "M2" && record.state === "revoked") === true;
@@ -701,6 +750,9 @@ export function MedSharing() {
     );
   }
   const shown = (grants.data ?? []).filter((record) => isMedCode(record.code));
+  const withdrawn = shown.find(
+    (record) => record.code === state.done && record.state === "revoked",
+  );
   return (
     <Screen title="Who can see it" page="Who can see your health record" back={BACK}>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
@@ -747,11 +799,11 @@ export function MedSharing() {
         })}
       </ul>
       {state.error !== undefined ? <Problem error={state.error} /> : null}
-      {state.done !== undefined && state.done !== "M2" ? (
+      {withdrawn !== undefined && withdrawn.code !== "M2" ? (
         <div className="notice success" role="status">
           <strong>Access withdrawn</strong>
           <p>
-            {state.done === "M4"
+            {withdrawn.code === "M4"
               ? "Alex could only read your list. He can no longer open it."
               : `${shortName("M3")} has been told. It keeps its own chart. It can no longer open your list.`}
           </p>
@@ -935,8 +987,8 @@ export function MedLedger() {
   return (
     <Screen title="Access log" page="Access log" back={BACK}>
       <p className="muted small">
-        Counted from the log of every request to your vault: who wrote to your list, who read it,
-        each change with its name and reason, and the read your vault refused.
+        See who read or updated your list, who recorded each change and why, and any reads your
+        vault refused.
       </p>
       <Totals totals={totals} />
       <div ref={mount} className="mh-ledger" data-tour="med-journey-ledger" />

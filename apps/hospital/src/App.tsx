@@ -232,16 +232,8 @@ const MARK: Record<MedicineChange["kind"], string> = {
   stopped: "Stopped",
 };
 
-interface DischargeState {
-  view: DischargeView;
-  signed: boolean;
-}
-
-async function loadDischarge(): Promise<DischargeState> {
-  const view = await (await journey()).openDischarge(await appWorld());
-  const lisinopril = view.statements.find((s) => s.medicine.ingredient === "lisinopril");
-  const signed = lisinopril?.medicine.product === "Lisinopril 20 mg tablet";
-  return { signed, view };
+async function loadDischarge(): Promise<DischargeView> {
+  return (await journey()).openDischarge(await appWorld());
 }
 
 function Dose({ product, dosage }: { product: string; dosage: string }) {
@@ -316,8 +308,8 @@ function Discharge() {
   const { outcome } = usePodState(loadDischarge, ["rosa"]);
   const sign = useAction();
   const dateOf = useDateOf();
-  const state = outcome.state === "ok" ? outcome.value : undefined;
-  const signed = state?.signed === true || sign.outcome.state === "ok";
+  const view = outcome.state === "ok" ? outcome.value : undefined;
+  const signed = view?.signed === true;
   return (
     <Page title="Discharge medicines">
       <h2>Discharge medicines reconciliation</h2>
@@ -330,16 +322,16 @@ function Discharge() {
           {outcome.message}
         </p>
       ) : null}
-      {state !== undefined ? (
+      {view !== undefined ? (
         <>
           <p className="small">
             {signed
               ? "Rosa's own list, as it was when she came in, against the discharge orders."
-              : `Read just now from Rosa's data vault: ${state.view.statements.length} medicines and ${state.view.allergies.length} allergy, compared with the discharge orders.`}{" "}
+              : `Read just now from Rosa's data vault: ${view.statements.length} medicines and ${view.allergies.length} allergy, compared with the discharge orders.`}{" "}
             Orders signed by {CLINICIANS.hospitalPrescriber}, {dateLabel(dateOf(DAY.discharge))},
             10:40 AM.
           </p>
-          <Reconciliation view={state.view} />
+          <Reconciliation view={view} />
           <aside className="aside" data-testid="hospital-missed">
             <p>
               <strong>Demo note, not on the hospital's screen.</strong> Atorvastatin was meant to

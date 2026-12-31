@@ -37,7 +37,7 @@ export const BUSINESS_KYB_DRAWERS: readonly { path: string; label: string }[] = 
 
 /** The caveat under a refused read after a withdrawal (`{org}` and `{holder}` are filled in). */
 export const BUSINESS_KYB_REVOKE_CAVEAT =
-  "{org} keeps what is already on its own file, as its rules require. What has ended is its access to {holder}'s vault.";
+  "{org} can keep copies it already filed. It cannot use this permission to read {holder}'s vault again.";
 
 export interface BusinessKybLensOptions {
   drawers: { path: string; label: string }[];
@@ -76,8 +76,8 @@ export function businessKybLens(): BusinessKybLensOptions {
 const END: TourEnd = tourEnd(
   "business-kyb",
   "wallet",
-  "Due diligence from the source, kept current",
-  "Two banks worked from the register's signed records. When Dana's share grew to 30%, each saw that she must now be identified, and neither waited for a form or the next review.",
+  "Two banks checked the same records",
+  "When the banks read the new ownership record, each saw that Dana's share had grown to 30%. Both flagged her for an identity check.",
 );
 
 /**
@@ -160,7 +160,7 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
       { kind: "verified", org: "bank" },
     ],
     id: "identify-customer",
-    obligation: "Identify and verify the legal entity customer",
+    obligation: "Check the signed company record as part of customer identification",
     rule: "31 CFR 1020.220(a)(2)",
     source: CIP_RULE,
   },
@@ -176,7 +176,7 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
       { kind: "write", path: "/kyb/cdd/northwind", pod: "bank" },
     ],
     id: "ownership-prong",
-    obligation: "Identify each individual owning 25% or more of the business",
+    obligation: "List the people shown as owning at least 25% of Northwind",
     rule: "31 CFR 1010.230(d)(1)",
     source: CDD_RULE,
   },
@@ -191,7 +191,7 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
       },
     ],
     id: "control-prong",
-    obligation: "Identify one individual who controls the business",
+    obligation: "Check the record naming the managing member who controls Northwind",
     rule: "31 CFR 1010.230(d)(2)",
     source: CDD_RULE,
   },
@@ -217,7 +217,7 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
       { kind: "write", path: "/kyb/reviews/northwind-ownership", pod: "bank" },
     ],
     id: "monitoring",
-    obligation: "Keep beneficial ownership information current",
+    obligation: "Review the change in Northwind's ownership",
     rule: "31 CFR 1020.210(a)(2)(v)",
     source: BSA_RULE,
   },
@@ -233,7 +233,7 @@ export const KYB_COMPLIANCE: readonly KybComplianceItem[] = Object.freeze([
       },
     ],
     id: "retention",
-    obligation: "Keep a due diligence record of our own, for five years after the account closes",
+    obligation: "Save and retrieve the bank's own due diligence record",
     rule: "31 CFR 1010.230(i)",
     source: CDD_RULE,
   },

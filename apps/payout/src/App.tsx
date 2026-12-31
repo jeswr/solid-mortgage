@@ -68,21 +68,9 @@ function Home() {
   );
 }
 
-interface Receipt {
-  issued: Date | undefined;
-}
-
-interface StatusView {
-  receipt: Receipt | undefined;
-}
-
-async function loadStatus(): Promise<StatusView> {
-  const world = await appWorld();
-  const { readPayoutReceipt } = await journey();
-  const record = await readPayoutReceipt(world);
-  return {
-    receipt: record === undefined ? undefined : { issued: record.issued },
-  };
+async function loadStatus() {
+  const { payoutStatus } = await journey();
+  return payoutStatus(await appWorld());
 }
 
 const instructionUrl = (world: World) => podUrl(world, "maya", "banking/payout-instruction");
@@ -97,9 +85,13 @@ function Status() {
   const authorise = useAction();
   const again = useAction();
   const [secondRead, setSecondRead] = useState<number>();
-  const receipt = outcome.state === "ok" ? outcome.value.receipt : undefined;
+  const view = outcome.state === "ok" ? outcome.value : undefined;
+  const receipt = view?.receipt;
+  const grant = view?.grant;
   const paid = receipt !== undefined;
-  const reached = paid ? STAGES.length : authorise.outcome.state === "running" ? 1 : 0;
+  const open = grant?.state === "active";
+  const busy = authorise.outcome.state === "running";
+  const reached = paid ? STAGES.length : grant?.used ? 2 : grant ? 1 : 0;
   return (
     <Page title={paid ? "Your money is on its way" : "Get your money"}>
       <p className="amount">
@@ -113,7 +105,9 @@ function Status() {
         </p>
       ) : null}
       <section className="asks" aria-labelledby="asks-heading">
-        <h2 id="asks-heading">{paid ? "What Swiftline saw" : "What Swiftline asks to see"}</h2>
+        <h2 id="asks-heading">
+          {grant?.used ? "What Swiftline saw" : "What Swiftline asks to see"}
+        </h2>
         <dl>
           <div>
             <dt>One record</dt>
@@ -122,7 +116,9 @@ function Status() {
           <div>
             <dt>How often</dt>
             <dd>
-              {paid ? "Once. The permission has closed." : "Once, then the permission closes"}
+              {grant?.used
+                ? "Once. The permission has closed."
+                : "Once, then the permission closes"}
             </dd>
           </div>
           <div>
@@ -140,24 +136,38 @@ function Status() {
           </li>
         ))}
       </ol>
+      {grant && !paid && !busy ? (
+        <p role="status">
+          {grant.used
+            ? "Swiftline opened the instruction, but no payment was recorded. Approve another read to continue."
+            : open
+              ? "Your approval allows one read. Resume the payout to use it."
+              : grant.state === "unopened"
+                ? "Approval was interrupted. Swiftline cannot open the instruction yet."
+                : "Your permission ended before Swiftline read the instruction."}
+        </p>
+      ) : null}
       <button
         type="button"
         className="primary"
         data-tour="payout-authorise"
-        disabled={paid || authorise.outcome.state === "running"}
+        disabled={!view || paid || busy}
         onClick={() =>
           void authorise.run(async () => {
+            setSecondRead(undefined);
             const { authorisePayout } = await journey();
             await authorisePayout(await appWorld(DAY.apply));
             reload();
           })
         }
       >
-        {authorise.outcome.state === "running"
+        {busy
           ? "Waiting for your wallet…"
           : paid
             ? "✓ Approved and paid"
-            : "Approve in my wallet"}
+            : open
+              ? "Resume payout"
+              : "Approve in my wallet"}
       </button>
       {authorise.outcome.state === "refused" ? (
         <p role="alert" className="alert">
@@ -196,14 +206,14 @@ function Status() {
       <section className="probe" aria-labelledby="probe-heading">
         <h2 id="probe-heading">Can Swiftline look again?</h2>
         <p className="small">
-          {paid
-            ? "Try it: this sends Swiftline's request to your data vault a second time."
-            : "You have not approved anything yet. Try it: your data vault answers for itself."}
+          {open
+            ? "The one read is reserved for the payout."
+            : "Try sending Swiftline's request to your data vault."}
         </p>
         <button
           type="button"
           className="secondary"
-          disabled={again.outcome.state === "running"}
+          disabled={!view || open || busy || again.outcome.state === "running"}
           onClick={() =>
             void again.run(async () => {
               const world = await appWorld();
@@ -220,9 +230,11 @@ function Status() {
         ) : (
           <p role="alert" className="alert" data-testid="payout-second-read">
             <strong>Refused by your data vault.</strong>{" "}
-            {paid
+            {grant?.used
               ? "The permission closed after one use."
-              : "You have not approved a payout, so there is nothing Swiftline may open."}
+              : grant
+                ? "Swiftline has no active permission."
+                : "You have not approved a payout, so there is nothing Swiftline may open."}
           </p>
         )}
       </section>

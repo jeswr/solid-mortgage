@@ -241,16 +241,22 @@ async function writeChange(
 // --- Step 2: the ward reconciles and signs -------------------------------------------------------
 
 export interface DischargeView {
+  readonly signed: boolean;
   readonly statements: MedicationStatement[];
   readonly allergies: AllergyIntolerance[];
   readonly changes: readonly MedicineChange[];
 }
+
+/** The ward writes the summary last. A change to one prescription can precede a reload. */
+export const dischargeSigned = async (world: World, reader: PodOwner) =>
+  (await statusOf(world.fetchAs(reader), summaryUrl(world))) === 200;
 
 /** The ward pharmacist opens Rosa's list under M1 (the grant for the stay). */
 export async function openDischarge(world: World): Promise<DischargeView> {
   return {
     allergies: await readAllergies(world, "hospital"),
     changes: DISCHARGE_CHANGES,
+    signed: await dischargeSigned(world, "hospital"),
     statements: await readMedicationList(world, "hospital"),
   };
 }
@@ -545,6 +551,7 @@ export async function refreshQueue(world: World): Promise<QueueLine[]> {
 // --- Step 6: the practice -----------------------------------------------------------------------
 
 export interface ConsultationView {
+  readonly filed: boolean;
   readonly statements: MedicationStatement[];
   readonly provenance: ProvenanceRecord[];
   readonly allergies: AllergyIntolerance[];
@@ -552,6 +559,10 @@ export interface ConsultationView {
   /** What the pharmacy supplied, and what it held back. */
   readonly dispenses: MedicationDispense[];
 }
+
+/** The encounter closes the visit, after both the decision and the list have been filed. */
+export const visitFiled = async (world: World) =>
+  (await statusOf(world.fetchAs("clinic"), encounterUrl(world))) === 200;
 
 /**
  * Dr Marsh opens Rosa's record under M3: the summary, the reasons, what the pharmacy supplied and
@@ -563,7 +574,7 @@ export async function openConsultation(world: World): Promise<ConsultationView> 
   const dispenses = await readDispenses(world, "clinic");
   const statements = await readMedicationList(world, "clinic");
   const allergies = await readAllergies(world, "clinic");
-  return { allergies, dispenses, provenance, statements, summary };
+  return { allergies, dispenses, filed: await visitFiled(world), provenance, statements, summary };
 }
 
 /**

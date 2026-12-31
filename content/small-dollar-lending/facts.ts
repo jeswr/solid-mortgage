@@ -228,6 +228,9 @@ export const PAYOUT = Object.freeze({
   cardIssuer: CASH_FLOW.bankName,
 });
 
+/** Time to add the records, independent of how long the signatures stay valid. */
+export const DELIVERY_DAYS = 7;
+
 /** How long the credentials the issuers sign stay valid, in days. */
 export const VALID_DAYS = Object.freeze({
   cashFlow: 60,

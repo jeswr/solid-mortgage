@@ -13,6 +13,7 @@ import { DAY, DEMO, MAYA } from "./facts.js";
 import { DOCUMENT_PATHS, isInForce, type LendingGrantCode, lendingGrantRecords } from "./grants.js";
 import {
   acceptLoan,
+  alderCheckState,
   alderDecides,
   applyToFinchly,
   authorisePayout,
@@ -55,17 +56,22 @@ export const STEPS: DemoSteps = {
     prove: {
       day: DAY.apply,
       // Alder's permission is the last thing given, and ends once it has decided.
-      done: async (world) => {
-        const given = await stateOf(world, "A1");
-        return given !== undefined && (given !== "active" || (await isInForce(world, "A1")));
-      },
+      done: async (world) => (await alderCheckState(world)) !== undefined,
       run: finishProving,
     },
     apply: {
       gives: ["L1"],
       day: DAY.apply,
-      // Access that ran out, or that Maya ended, is not asked for again.
-      done: async (world) => (await decisionAccess(world)) !== "none",
+      done: async (world) => {
+        // An explicit retry can finish the same approval without a withdrawal
+        // and a second request. The guide must ask Maya about a partial grant.
+        const state = await stateOf(world, "L1");
+        if (state === "active") return isInForce(world, "L1");
+        return (
+          state === "expired" || (state === "revoked" && (await decisionAccess(world)) === "ended")
+        );
+      },
+      needsAnswer: async (world) => (await decisionAccess(world)) === "stopped",
       run: applyToFinchly,
     },
     decision: {
