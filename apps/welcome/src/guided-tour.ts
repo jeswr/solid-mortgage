@@ -37,15 +37,16 @@ import { guidedDemo } from "./demos-links.ts";
 
 const APP = "welcome" as const;
 
-let started: Promise<string> | undefined;
+let configured = false;
 
 /** Configure the pod runtime as the welcome page and wait for the pods. Resolves with day 1. */
-function startPods(): Promise<string> {
-  started ??= (async () => {
+async function startPods(): Promise<string> {
+  if (!configured) {
     configure({ app: APP, registry: ORGS, seed: mortgageSeed() });
-    return (await ready()).dayOne;
-  })();
-  return started;
+    configured = true;
+  }
+  // ready() shares an in-flight start and allows another attempt after a failure.
+  return (await ready()).dayOne;
 }
 
 /** The demo calendar from day 1, as the Lens and the ledger show dates. */
