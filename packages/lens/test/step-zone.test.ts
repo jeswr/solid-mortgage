@@ -84,6 +84,27 @@ const read = (id: number, org: "alex" | "county", path: string): PodLensEntry =>
 
 describe("the step card", () => {
   it.each(["data-lens", "data-bar"])(
+    "moves just once on a double-click and still accepts a keyboard press (%s)",
+    (attribute) => {
+      wide = attribute === "data-lens";
+      const { lens, root } = mount({ ...STEP, done: true });
+      try {
+        let moves = 0;
+        lens.addEventListener("lens-next", () => moves++);
+        const next = root.querySelector<HTMLButtonElement>(`[${attribute}="next"]`);
+        next?.dispatchEvent(new MouseEvent("click", { detail: 1 }));
+        next?.dispatchEvent(new MouseEvent("click", { detail: 2 }));
+        expect(moves).toBe(1);
+        next?.click();
+        expect(moves).toBe(2);
+      } finally {
+        lens.remove();
+        wide = true;
+      }
+    },
+  );
+
+  it.each(["data-lens", "data-bar"])(
     "keeps Leave tour in place across a background read (%s)",
     (attribute) => {
       wide = attribute === "data-lens";
