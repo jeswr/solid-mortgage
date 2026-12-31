@@ -178,6 +178,7 @@ export function KycHome() {
 interface ConsentView {
   auto: boolean;
   removed: boolean;
+  replaces: boolean;
   expired: boolean;
   reason?: string;
   sharing: OneTimeState;
@@ -195,7 +196,7 @@ export function KycConsent() {
     async (world) => {
       if (requestUrl === null) return undefined;
       const { reviewOneTimeRead, readAttestation } = await journey();
-      const { reason, sharing, auto, expired, removed } = await reviewOneTimeRead(
+      const { reason, sharing, auto, expired, removed, replaces } = await reviewOneTimeRead(
         world,
         requestUrl,
       );
@@ -204,6 +205,7 @@ export function KycConsent() {
         auto,
         expired,
         removed,
+        replaces,
         hasStatement,
         sharing,
         ...(reason === undefined ? {} : { reason }),
@@ -242,7 +244,7 @@ export function KycConsent() {
     data.reason === undefined &&
     !data.expired &&
     data.hasStatement &&
-    data.sharing !== "open" &&
+    (data.sharing !== "open" || data.replaces) &&
     answered === undefined;
 
   const auto = search.get("auto") === "1" && queued === null && data?.auto;
@@ -331,6 +333,9 @@ export function KycConsent() {
             <p className="notice success" role="status">
               Already approved. {CARD.short} may read it once. Declining now also ends that unused
               read.
+              {data.replaces
+                ? " Approving this request replaces the earlier permission. Pennant still gets just one read."
+                : null}
             </p>
           ) : data.sharing === "ended" && answered === undefined ? (
             <p className="notice" role="status">

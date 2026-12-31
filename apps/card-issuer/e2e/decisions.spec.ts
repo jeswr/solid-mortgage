@@ -542,3 +542,34 @@ for (const choice of ["Decline", "Approve once"]) {
     expect((await readAs(back, "card-issuer", STATEMENT)).status).toBe(403);
   });
 }
+
+test("a later yes on a different request can finish while the first read is still open", async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  await open(other, apply);
+  const later = await ask(other);
+  expect(later).not.toBe(request(page));
+  const path = `${STATEMENT}.acl`;
+  const close = await interrupt(page, "PUT", path, true);
+  await button(page, "Approve once").click();
+  await expect(page.locator("html")).toHaveAttribute("data-stopped", path);
+  await button(other, "Approve once").click();
+  await expect(button(other, "Approving…")).toBeVisible();
+  await other.close();
+  await close();
+
+  const back = await context.newPage();
+  await open(back, apply);
+  await expect(back.getByRole("main")).toContainText("Your approval is unfinished");
+  await expect(back.getByRole("main")).toContainText("Pennant can still read");
+  expect(await ask(back)).toBe(later);
+  await expect(back.getByText(/replaces the earlier permission/)).toBeVisible();
+  await expect(button(back, "Approve once")).toBeEnabled();
+  await approve(back);
+  expect((await readAs(back, "alex", "alex/consents/y1-withdrawn")).status).toBe(200);
+  expect((await readAs(back, "alex", "alex/policies/y1")).body).toContain(pathOf(later));
+  expect((await readAs(back, "card-issuer", STATEMENT)).status).toBe(200);
+  expect((await readAs(back, "card-issuer", STATEMENT)).status).toBe(403);
+});

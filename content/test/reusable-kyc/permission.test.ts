@@ -204,6 +204,27 @@ function cutApproval(path: string) {
   return broken;
 }
 
+test.each(["/consents/y1-withdrawn", "/policies/y1", "/consents/y1-given"])(
+  "a replacement yes interrupted at %s resumes its own request and leaves one read",
+  async (path) => {
+    const world = h.world();
+    const request = await applyWithVerifiedIdentity(world);
+    await expect(approveOneTimeRead(cutApproval(path), request, h.grantOneTime)).rejects.toThrow(
+      /507/,
+    );
+    expect(await askAgain(world)).toBe(403);
+    const answers = await receipts(world);
+    expect(answers).toHaveLength(2);
+    expect(await permission(world)).toMatchObject({ answer: "approve", retry: request });
+    await approveOneTimeRead(world, request, h.grantOneTime);
+    expect(await receipts(world)).toEqual(answers);
+    expect((await oneTimeRecord(world))?.agreement.sourceIri).toBe(request);
+    expect(await askAgain(world)).toBe(200);
+    expect(await askAgain(world)).toBe(403);
+  },
+  60_000,
+);
+
 test("an earlier use receipt cannot finish the next yes if only the new agreement landed", async () => {
   const world = h.world();
   expect(await askAgain(world)).toBe(200);

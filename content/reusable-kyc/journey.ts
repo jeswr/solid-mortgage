@@ -159,6 +159,8 @@ export const reviewOneTimeRead = locked(async function reviewOneTimeRead(
   if (!question && !removed) throw new Error("That request is no longer in your inbox.");
   const reason = removed ? "already declined" : question?.reason;
   const expired = question?.expired ?? false;
+  const source = record?.agreement.sourceIri;
+  const replaces = sharing === "open" && source !== undefined && source !== requestUrl;
   const auto = !latest && queuedAnswer() === null && !declinedBefore() && sharing === "none";
   return {
     today,
@@ -171,6 +173,7 @@ export const reviewOneTimeRead = locked(async function reviewOneTimeRead(
     auto,
     latest,
     removed,
+    replaces,
     applied,
   };
 });
@@ -229,7 +232,8 @@ async function approve(review: Review, grantOneTime: GrantOneTime, ticket: strin
   const { today, time, requestUrl, reason, expired, record, sharing, latest } = review;
   if (reason || expired)
     throw new Error(`the wallet will not approve this request: ${reason ?? "expired"}`);
-  if (sharing === "open") throw new Error("Pennant already has an unused read.");
+  if (sharing === "open" && !review.replaces)
+    throw new Error("Pennant already has an unused read.");
   const retry =
     sharing === "unopened" &&
     record?.agreement.sourceIri === requestUrl &&
@@ -243,7 +247,11 @@ async function approve(review: Review, grantOneTime: GrantOneTime, ticket: strin
     ticket,
     latest,
   );
-  return approveVerifiedIdentity(whileCurrent(today), requestUrl, grantOneTime, time);
+  // The later yes replaces the earlier permission. Keep the old request's rule and
+  // the new request's rule from ever being in force together, even across a reload.
+  const current = whileCurrent(today);
+  if (review.replaces) await endGrant(current, GRANT_CODE, DPV.ConsentWithdrawn, "withdrawn", time);
+  return approveVerifiedIdentity(current, requestUrl, grantOneTime, time);
 }
 
 /** An answer may arrive while a request is being checked. Stop before writing over it. */
