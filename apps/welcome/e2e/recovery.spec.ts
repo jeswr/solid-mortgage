@@ -28,6 +28,18 @@ for (const entry of sites.filter(
   });
 }
 
+function blockNextPage(page: Page) {
+  return page.addInitScript(() => {
+    if (sessionStorage.getItem("blocked")) return;
+    sessionStorage.setItem("blocked", "1");
+    Object.defineProperty(window, "indexedDB", {
+      get() {
+        throw new DOMException("Storage is disabled", "SecurityError");
+      },
+    });
+  });
+}
+
 for (const storage of ["blocked", "full"] as const) {
   test(`Welcome explains ${storage} storage and Reload recovers after it is available`, async ({
     page,
@@ -38,15 +50,7 @@ for (const storage of ["blocked", "full"] as const) {
     if (storage === "full") {
       await devtools.send("Storage.overrideQuotaForOrigin", { origin, quotaSize: 1 });
     } else {
-      await page.addInitScript(() => {
-        if (sessionStorage.getItem("visited")) return;
-        sessionStorage.setItem("visited", "1");
-        Object.defineProperty(window, "indexedDB", {
-          get() {
-            throw new DOMException("Storage is disabled", "SecurityError");
-          },
-        });
-      });
+      await blockNextPage(page);
     }
     await page.goto("./");
     const notice = page.getByRole("alert").filter({ hasText: "This demo could not start." });
@@ -60,6 +64,28 @@ for (const storage of ["blocked", "full"] as const) {
     await expect(page.locator('solid-lens [data-lens="act"]:visible')).toBeEnabled();
   });
 }
+
+test("if storage is refused after startup, the next app still explains how to recover", async ({
+  page,
+}) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await page.goto("./?tour=mortgage&step=welcome");
+  await page.locator('solid-lens [data-lens="act"]:visible').click();
+  const next = page.locator('solid-lens [data-lens="next"]:visible');
+  await expect(next).toHaveText(/Next/);
+  // The worker has already opened the vaults. Now the page itself loses storage.
+  await blockNextPage(page);
+  await next.click();
+  await page.waitForURL(/step=payroll-share/);
+  const notice = page.getByRole("alert").filter({ hasText: /allow.*save data/i });
+  await expect(notice).toBeVisible();
+  await expect(page.locator("[data-demo-trust]")).toBeVisible();
+  expect(errors).toEqual([]);
+  await notice.getByRole("button", { name: "Reload the page" }).click();
+  await expect(page.locator('[data-tour="payroll-sign-send"]')).toBeEnabled();
+  await expect.poll(() => page.evaluate(() => window.__demo?.state()?.done)).toEqual(["welcome"]);
+});
 
 /** Fail just one vault operation. The next request can succeed without a page reload. */
 async function failOnce(page: Page, operation: "hello" | "seed" | "reset") {

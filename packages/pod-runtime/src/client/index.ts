@@ -208,6 +208,12 @@ export function ready(): Promise<RuntimeInfo> {
   const starting = started === undefined;
   started ??= (async () => {
     const current = requireConfig();
+    // A worker can still have open vaults when the page has lost storage access.
+    // Reading the property itself can throw. Catch that in the normal start path,
+    // before handing a seeded demo to screens that need the page's IndexedDB.
+    if (current.seed !== undefined && typeof window !== "undefined" && !window.indexedDB) {
+      throw new Error("This browser does not offer storage for this demo.");
+    }
     ensureChannel();
     // The agent list (`/site.json`) is read while the service worker starts, not after the seed.
     const listed = current.agents === undefined ? siteAgents() : undefined;
