@@ -159,11 +159,14 @@ async function start(): Promise<void> {
 
   const root = document.getElementById("root");
   if (root === null) throw new Error("index.html is missing #root");
-  createRoot(root).render(
+  const view = createRoot(root);
+  view.render(
     <StrictMode>
       <App started={started} settled={settled} holder={holder} demoHolder={demo.tour.holder} />
     </StrictMode>,
   );
+  // A failed start cannot finish any of the screen's pending reads.
+  void started.catch(() => view.render(<StartFailed holder={holder} />));
 }
 
 start().catch((error: unknown) => {

@@ -18,6 +18,7 @@ import {
   smallDollarTour,
 } from "@mortgage/content/small-dollar-lending/mount";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
+import { StartFailed } from "@mortgage/demo-kit/react";
 import {
   actingAs,
   note,
@@ -74,5 +75,5 @@ startPods(APP).then(
           : mortgageTour(stepRunner({ actsAs: "payroll", note, podFetch, ready, setDay })),
     });
   },
-  (error: unknown) => console.error("payroll: the pods did not start", error),
+  (error: unknown) => view.render(<StartFailed error={error} org={ORGS[APP]} />),
 );

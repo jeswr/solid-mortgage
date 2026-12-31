@@ -6,6 +6,7 @@ import "./app.css";
 import { stepRunner, trackTourContext } from "@mortgage/content/mortgage/browser";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
 import { ORGS } from "@mortgage/content/orgs";
+import { StartFailed } from "@mortgage/demo-kit/react";
 import {
   note,
   onEvent,
@@ -23,7 +24,8 @@ import { APP, start } from "./runtime.ts";
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html is missing #root");
-createRoot(root).render(
+const view = createRoot(root);
+view.render(
   <StrictMode>
     <App />
   </StrictMode>,
@@ -42,5 +44,5 @@ start().then(
       runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
       tour: mortgageTour(stepRunner({ actsAs: "lender", note, podFetch, ready, setDay })),
     }),
-  (error: unknown) => console.error("Juniper: the pod runtime did not start", error),
+  (error: unknown) => view.render(<StartFailed error={error} org={ORGS[APP]} />),
 );

@@ -19,6 +19,7 @@ import {
 } from "@mortgage/content/moving-house/mount";
 import { ORGS } from "@mortgage/content/orgs";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
+import { StartFailed } from "@mortgage/demo-kit/react";
 import {
   actingAs,
   note,
@@ -44,6 +45,7 @@ const movingHouse = isMovingHousePage(location.pathname, "insurer", location.sea
 const motorClaim = !movingHouse && isMotorClaimPage(location.pathname, "insurer", location.search);
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html is missing #root");
+const view = createRoot(root);
 
 startPods()
   .then((info) =>
@@ -61,9 +63,9 @@ startPods()
           : mortgageTour(stepRunner({ actsAs: "insurer", note, podFetch, ready, setDay })),
     }),
   )
-  .catch((error: unknown) => console.error("the data vaults or Lens did not start", error));
+  .catch((error: unknown) => view.render(<StartFailed error={error} org={ORGS[APP]} />));
 
-createRoot(root).render(
+view.render(
   <StrictMode>
     <App />
   </StrictMode>,

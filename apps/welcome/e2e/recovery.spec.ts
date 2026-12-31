@@ -1,5 +1,32 @@
 // AUTHORED-BY GPT-6.3 Astra
+import { TOUR } from "@mortgage/content/mortgage/tour";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { expect, type Page, test } from "@playwright/test";
+
+// First visit from a shared tour link. The servicing step ends on a different site.
+const sites = [...TOUR, { app: "servicer", path: "connect", id: "servicer-connect" } as const];
+for (const entry of sites.filter(
+  (s, i) => s.app !== "welcome" && sites.findIndex((p) => p.app === s.app) === i,
+)) {
+  test(`${entry.app} shows a way back when the vault could not open`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.addInitScript(() => {
+      IDBFactory.prototype.open = () => {
+        throw new DOMException("Access to storage is denied for this document.", "SecurityError");
+      };
+    });
+    await page.goto(appUrl(entry.app, entry.path, { tour: "mortgage", step: entry.id }));
+    await expect(page.getByRole("button", { name: "Reload the page" })).toBeInViewport();
+    await expect(page.locator("[data-demo-trust]")).toBeVisible();
+    const main = page.getByRole("main");
+    await expect(main).toContainText(/reload/i);
+    await expect(page.getByText(/Access to storage is denied/)).toBeHidden();
+    await expect(
+      page.getByText(/Connecting to the data vaults|Reading .*from your data vault/),
+    ).toBeHidden();
+    await expect(page.getByRole("button", { name: /run the earlier steps/i })).toHaveCount(0);
+  });
+}
 
 for (const storage of ["blocked", "full"] as const) {
   test(`Welcome explains ${storage} storage and Reload recovers after it is available`, async ({

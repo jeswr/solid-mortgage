@@ -13,6 +13,7 @@ import { isReusableKycPage } from "@mortgage/content/reusable-kyc/pages";
 import { isSmallBusinessLoanPage } from "@mortgage/content/small-business-loan/pages";
 import { isSmallDollarPage } from "@mortgage/content/small-dollar-lending/pages";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
+import { StartFailed } from "@mortgage/demo-kit/react";
 import {
   actingAs,
   note,
@@ -127,5 +128,5 @@ startPods(APP).then(
     });
     if (tour !== undefined) linkTour(tour);
   },
-  (error: unknown) => console.error("bank: the pods did not start", error),
+  (error: unknown) => view.render(<StartFailed error={error} org={ORGS[APP]} />),
 );
