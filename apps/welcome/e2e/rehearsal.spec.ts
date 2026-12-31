@@ -11,6 +11,41 @@ const step = (page: Page, id: string) =>
 const next = (page: Page) => page.locator('solid-lens [data-lens="next"]:visible');
 const preparation = ["welcome", "payroll-share", "bank-share", "bureau-share"];
 
+for (const problem of ["full", "refused"] as const) {
+  test(`the wallet-to-lender handoff keeps the tour with tab storage ${problem}`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.addInitScript((problem) => {
+      if (problem === "refused") {
+        Object.defineProperty(window, "sessionStorage", {
+          get() {
+            throw new DOMException("Storage is disabled", "SecurityError");
+          },
+        });
+      } else {
+        const write = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+          if (this === sessionStorage) throw new DOMException("No space", "QuotaExceededError");
+          write.call(this, key, value);
+        };
+      }
+    }, problem);
+    await page.goto(first);
+    await step(page, "welcome");
+    await page.evaluate((ids) => window.__demo?.run(ids), preparation);
+    const consent = appUrl("wallet", "requests", { tour: "mortgage", step: "apply-consent" });
+    await page.goto(consent);
+    await step(page, "apply-consent");
+    await page.locator('solid-lens [data-lens="act"]:visible').click();
+    await page.waitForURL(appUrl("lender", "application"));
+    await expect(next(page)).toHaveText(/Next/, { timeout: 12_000 });
+    await next(page).click();
+    await step(page, "apply-submit");
+    expect((await state(page))?.done).toContain("apply-consent");
+  });
+}
+
 test("starting with Enter puts the first tour action one Tab away", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("link", { name: "Try the mortgage demo", exact: true }).press("Enter");

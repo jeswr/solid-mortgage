@@ -2,7 +2,8 @@
 /**
  * What this browser tab remembers of the visit from one page to the next (`sessionStorage`): the
  * demo under way and the page of its current step, and whether the page now opening was reached
- * from the step card. Where storage is refused, every page is a first visit.
+ * from the step card. A same-site link from a tour step can still point to a handoff when the
+ * browser did not save this tab's marker.
  */
 
 const DEMO = "solid-demo-tour:under-way";
@@ -47,7 +48,19 @@ export function demoUnderWay(demo: string): { href: string } | undefined {
 }
 
 /** A page within this demo can be a handoff from the current step. */
-export const continuingDemo = (demo: string): boolean => underWay()?.demo === demo;
+export function continuingDemo(demo: string): boolean {
+  const visit = underWay();
+  if (visit) return visit.demo === demo;
+  // A bookmark has no referring step. A handoff can land on an ordinary app URL
+  // even though the preceding page was guiding this very demo.
+  if (!document.referrer) return false;
+  const from = new URL(document.referrer);
+  return (
+    from.origin === location.origin &&
+    from.searchParams.get("tour") === demo &&
+    from.searchParams.has("step")
+  );
+}
 
 /** The step card is about to open another page. */
 export const arriveByTour = (): void => set(ARRIVING, "1");
