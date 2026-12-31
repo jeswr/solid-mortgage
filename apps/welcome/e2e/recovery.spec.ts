@@ -1,6 +1,39 @@
 // AUTHORED-BY GPT-6.3 Astra
 import { expect, type Page, test } from "@playwright/test";
 
+for (const storage of ["blocked", "full"] as const) {
+  test(`Welcome explains ${storage} storage and Reload recovers after it is available`, async ({
+    page,
+    baseURL,
+  }) => {
+    const devtools = await page.context().newCDPSession(page);
+    const origin = new URL(baseURL as string).origin;
+    if (storage === "full") {
+      await devtools.send("Storage.overrideQuotaForOrigin", { origin, quotaSize: 1 });
+    } else {
+      await page.addInitScript(() => {
+        if (sessionStorage.getItem("visited")) return;
+        sessionStorage.setItem("visited", "1");
+        Object.defineProperty(window, "indexedDB", {
+          get() {
+            throw new DOMException("Storage is disabled", "SecurityError");
+          },
+        });
+      });
+    }
+    await page.goto("./");
+    const notice = page.getByRole("alert").filter({ hasText: "This demo could not start." });
+    await expect(notice).toBeVisible({ timeout: 20_000 });
+    await expect(notice).toContainText(storage === "full" ? /free space/i : /allow.*save data/i);
+    if (storage === "full") await devtools.send("Storage.overrideQuotaForOrigin", { origin });
+    await notice.getByRole("button", { name: "Reload the page" }).click();
+    await expect(page.locator("solid-lens")).toBeVisible({ timeout: 15_000 });
+    await expect(notice).toHaveCount(0);
+    await page.getByRole("link", { name: "Try the mortgage demo", exact: true }).click();
+    await expect(page.locator('solid-lens [data-lens="act"]:visible')).toBeEnabled();
+  });
+}
+
 /** Fail just one vault operation. The next request can succeed without a page reload. */
 async function failOnce(page: Page, operation: "hello" | "seed" | "reset") {
   await page.addInitScript((operation) => {
