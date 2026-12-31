@@ -314,11 +314,22 @@ function Position() {
 
 /** Has Finchly asked for the loan papers since the withdrawal, and been refused? */
 function useFinchlyRefused(): boolean {
-  return useLog().some(
+  const log = useLog();
+  const withdrawal = log.findLastIndex(
     (entry) =>
       entry.source === "pod" &&
       entry.pod === SMALL_DOLLAR_HOLDER.id &&
+      entry.kind === "write" &&
+      entry.path === "/consents/l3-withdrawn",
+  );
+  return log.some(
+    (entry, index) =>
+      withdrawal >= 0 &&
+      index > withdrawal &&
+      entry.source === "pod" &&
+      entry.pod === SMALL_DOLLAR_HOLDER.id &&
       entry.kind === "denied" &&
+      entry.actor.viaAgent &&
       entry.actor.org === "fintech-lender" &&
       entry.path.endsWith(DOCUMENT_PATHS.disclosure),
   );

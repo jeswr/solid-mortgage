@@ -740,19 +740,22 @@ export async function isActive(world: World, code: LendingGrantCode): Promise<bo
 }
 
 /**
- * A tab can stop partway through either opening or closing Finchly's application.
- * Wait for the writer. A later refusal or any missing rule closes the whole permission,
- * including Quillon's read of the credit authorization.
+ * A tab can stop partway through opening or closing either permission. Wait for
+ * the writer, then check each grant independently. A missing rule or later refusal
+ * closes just that grant. The notice follows, even if the previous page closed.
  */
 export const reviewLendingGrants = locked(async function reviewLendingGrants(world: World) {
-  const records = await lendingGrantRecords(world);
-  const application = records.find((record) => record.code === "L1");
-  if (
-    application?.state === "active" &&
-    (wasDeclined("L1") || !(await rulesWritten(world, records, application)))
-  ) {
-    await endLendingGrant(world, "L1", DPV.ConsentWithdrawn, "withdrawn", "10:43");
-    return lendingGrantRecords(world);
+  let records = await lendingGrantRecords(world);
+  for (const code of ["L1", "L3"] as const) {
+    const grant = records.find((record) => record.code === code);
+    if (!grant) continue;
+    if (grant.state === "active") {
+      if (!wasDeclined(code) && (await rulesWritten(world, [grant], grant))) continue;
+      await withdrawLendingGrant(world, code, "16:00");
+      records = await lendingGrantRecords(world);
+    } else if (grant.state === "revoked" && !(await withdrawalDelivered(world, grant))) {
+      await sendWithdrawal(world, code);
+    }
   }
   return records;
 });
@@ -854,19 +857,36 @@ export function withdrawnGrant(path: string): FinchlyGrant | undefined {
  * Maya withdraws a grant: the ACL change, the consent record once it is written, then a copy of the withdrawal in
  * the organisation's inbox, so its back office learns the access has ended.
  */
-export async function withdrawLendingGrant(
+export const withdrawLendingGrant = locked(async function withdrawLendingGrant(
   world: World,
   code: LendingGrantCode,
   time: string,
 ): Promise<{ acls: string[]; notice: string }> {
   const acls = await endLendingGrant(world, code, DPV.ConsentWithdrawn, "withdrawn", time);
+  return { acls, notice: await sendWithdrawal(world, code) };
+});
+
+/** Finchly can check its own inbox. Maya can only add to it. */
+async function withdrawalDelivered(world: World, record: LendingGrantRecord): Promise<boolean> {
+  const fetcher = world.fetchAs("fintech-lender");
+  const inbox = await membersOf(fetcher, podUrl(world, "fintech-lender", "inbox/"));
+  for (const url of inbox) {
+    if (withdrawnGrant(url) !== record.code) continue;
+    const receipt = new ConsentReceipt(url, await readDataset(fetcher, url), DataFactory);
+    if (receipt.policyIri === record.policy && receipt.issued.getTime() === record.since.getTime())
+      return true;
+  }
+  return false;
+}
+
+async function sendWithdrawal(world: World, code: LendingGrantCode): Promise<string> {
   const fetcher = maya(world);
   const url = mayaUrl(world, `consents/${slugOf(code)}-withdrawn`);
   const receipt = new ConsentReceipt(url, await readDataset(fetcher, url), DataFactory);
   const spec = LENDING_GRANTS[code];
   const [first, ...rest] = [...receipt.targetIris].sort();
   if (first === undefined) throw new Error(`${code}'s withdrawal names no resource`);
-  const notice = await postResource(
+  return postResource(
     fetcher,
     podUrl(world, spec.to, "inbox/"),
     `${WITHDRAWAL_SLUG_PREFIX}${slugOf(code)}`,
@@ -883,5 +903,4 @@ export async function withdrawLendingGrant(
         target: first,
       }),
   );
-  return { acls, notice };
 }

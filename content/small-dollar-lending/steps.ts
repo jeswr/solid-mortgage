@@ -65,8 +65,13 @@ export const STEPS: DemoSteps = {
       gives: ["L1"],
       day: DAY.apply,
       done: async (world) => {
-        const access = await decisionAccess(world);
-        return access === "open" || access === "ended";
+        // An explicit retry can finish the same approval without a withdrawal
+        // and a second request. The guide must ask Maya about a partial grant.
+        const state = await stateOf(world, "L1");
+        if (state === "active") return isInForce(world, "L1");
+        return (
+          state === "expired" || (state === "revoked" && (await decisionAccess(world)) === "ended")
+        );
       },
       needsAnswer: async (world) => (await decisionAccess(world)) === "stopped",
       run: applyToFinchly,
