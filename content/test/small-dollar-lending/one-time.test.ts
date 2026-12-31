@@ -114,6 +114,17 @@ describe("the one-time payout grant", () => {
     expect(await swiftlineRule()).toBe(false);
   }, 120_000);
 
+  test("the next day's expiry pass remembers a read interrupted before the receipt", async () => {
+    const today = h.world(DAY.apply + 1);
+    await askAndApprove(today, "L2", ["12:20", "12:21"]);
+    expect(await swiftlineReads()).toBe(200);
+    expect(await swiftlineReads()).toBe(403);
+    await applyLendingExpiries(h.world(DAY.apply + 2), "09:00");
+    expect(await l2State()).toBe("expired");
+    expect(await l2Used()).toBe(true);
+    expect(await swiftlineReads()).toBe(403);
+  }, 120_000);
+
   test("a payout whose end was never recorded is recorded when the page is used again", async () => {
     const later = h.world(DAY.apply + 2);
     h.day = DAY.apply + 2;

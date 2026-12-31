@@ -804,6 +804,13 @@ export async function wasUsed(world: World, record: LendingGrantRecord): Promise
   return used.issued.getTime() === record.since.getTime();
 }
 
+/** The runtime has already closed this one read. Keep that fact even if the
+ * page disappeared before Swiftline saved its receipt. */
+export const recordPayoutUsed = locked(async function recordPayoutUsed(world: World) {
+  if (!(await isActive(world, "L2"))) return;
+  await endLendingGrant(world, "L2", DPV.ConsentExpired, "used", "14:47", false);
+});
+
 /** Alder has declined: its notice is in Maya's vault, so its permission has nothing left to do. */
 async function alderDeclined(world: World): Promise<boolean> {
   return (await statusOf(maya(world), mayaUrl(world, DOCUMENT_PATHS.adverseAction))) === 200;
@@ -825,7 +832,7 @@ function dayItEnded(world: World, record: LendingGrantRecord, now: Date): number
  * consent record (Web Access Control has no expiry of its own). The record is dated the day the
  * grant ended, also when nobody opened the wallet until long after. Returns the codes that ended.
  */
-export async function applyLendingExpiries(
+export const applyLendingExpiries = locked(async function applyLendingExpiries(
   world: World,
   time: string,
 ): Promise<LendingGrantCode[]> {
@@ -835,12 +842,17 @@ export async function applyLendingExpiries(
     if (record.state !== "active" || !isLendingGrantCode(code)) continue;
     const day = dayItEnded(world, record, at(world, time));
     if (day === undefined && !(code === "A1" && (await alderDeclined(world)))) continue;
-    const then = day === undefined ? world : { ...world, day };
-    await endLendingGrant(then, code, DPV.ConsentExpired, "expired", time);
+    if (code === "L2" && (await oneTimeState(world, code)) === "used") {
+      // The instruction was accessible only on the day of approval.
+      await recordPayoutUsed({ ...world, day: world.calendar.dayOf(record.since) });
+    } else {
+      const then = day === undefined ? world : { ...world, day };
+      await endLendingGrant(then, code, DPV.ConsentExpired, "expired", time);
+    }
     ended.push(code);
   }
   return ended;
-}
+});
 
 /** The inbox slug of the wallet's withdrawal notice to an organisation. */
 export const WITHDRAWAL_SLUG_PREFIX = "grant-withdrawn-";

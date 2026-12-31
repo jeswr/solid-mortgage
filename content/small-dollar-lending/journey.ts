@@ -16,7 +16,6 @@ import {
   CashFlowCredential,
   ClosedEndCreditDisclosure,
   DeliveredDocument,
-  DPV,
   EmploymentIncomeCredential,
   MORT,
   PayoutInstruction,
@@ -25,7 +24,7 @@ import { checkDecision } from "@mortgage/demo-kit/decision";
 import { takeBackDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import type { PodOwner } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
-import { withGrantLock } from "../mortgage/grant-lock.js";
+import { locked, withGrantLock } from "../mortgage/grant-lock.js";
 import { membersOf } from "../mortgage/grants.js";
 import { checkAtSource } from "../mortgage/issuers.js";
 import { shareInOwnPod } from "../mortgage/messages.js";
@@ -66,14 +65,15 @@ import {
   askAndApprove,
   CREDENTIAL_PATHS,
   DOCUMENT_PATHS,
-  endLendingGrant,
   type FinchlyGrant,
+  type GrantState,
   isActive,
   LENDING_GRANTS,
   type LendingGrantCode,
   lendingGrantRecords,
   mayaUrl,
   oneTimeState,
+  recordPayoutUsed,
   reviewLendingGrants,
   wasUsed,
   withdrawLendingGrant,
@@ -699,12 +699,13 @@ export interface PayoutOutcome {
  * that read), pays the card, keeps its receipt and confirms to Finchly. Maya's wallet then records
  * the grant as used.
  */
-export async function authorisePayout(world: World): Promise<PayoutOutcome> {
+export const authorisePayout = locked(async function authorisePayout(
+  world: World,
+): Promise<PayoutOutcome> {
   const instruction = mayaUrl(world, DOCUMENT_PATHS.payoutInstruction);
   if (await has(world, "payout", receiptUrl(world))) {
     // Paid, but the page may have closed before Finchly was told, or the wallet recorded the end.
-    const confirmation = await confirmPayout(world);
-    await recordPayoutUsed(world);
+    const confirmation = await finishPayout(world);
     return { confirmation, instruction, receipt: receiptUrl(world) };
   }
   // Swiftline opened the instruction and the page closed before it paid: it has to ask again.
@@ -726,7 +727,7 @@ export async function authorisePayout(world: World): Promise<PayoutOutcome> {
   }
   await askAndApprove(world, "L2", ["14:41", "14:42"]);
   return swiftlinePays(world);
-}
+});
 
 /** Swiftline's half: one read of the instruction, the payment, the receipt and the confirmation. */
 export async function swiftlinePays(world: World): Promise<PayoutOutcome> {
@@ -750,9 +751,14 @@ export async function swiftlinePays(world: World): Promise<PayoutOutcome> {
       name: "Payout receipt",
     }),
   );
+  const confirmation = await finishPayout(world);
+  return { confirmation, instruction, receipt };
+}
+
+async function finishPayout(world: World): Promise<string> {
   const confirmation = await confirmPayout(world);
   await recordPayoutUsed(world);
-  return { confirmation, instruction, receipt };
+  return confirmation;
 }
 
 /** Swiftline lets Finchly read the receipt and tells it so, once. Returns the message. */
@@ -772,15 +778,6 @@ async function confirmPayout(world: World): Promise<string> {
   });
 }
 
-/**
- * Swiftline's receipt says it read the instruction. The runtime removed its rule after that read;
- * the wallet records the end.
- */
-async function recordPayoutUsed(world: World): Promise<void> {
-  if (!(await isActive(world, "L2"))) return;
-  await endLendingGrant(world, "L2", DPV.ConsentExpired, "used", "14:47", false);
-}
-
 /** Swiftline tries the instruction again: the one-time grant is closed, so the pod refuses. */
 export function swiftlineReadsAgain(world: World): Promise<number> {
   return statusOf(world.fetchAs("payout"), mayaUrl(world, DOCUMENT_PATHS.payoutInstruction));
@@ -795,6 +792,14 @@ export async function readPayoutReceipt(world: World): Promise<DeliveredDocument
     DataFactory,
   );
 }
+
+/** A saved receipt can finish its delivery without asking for another read or paying again. */
+export const payoutStatus = locked(async function payoutStatus(world: World) {
+  const receipt = await readPayoutReceipt(world);
+  if (receipt) await finishPayout(world);
+  const grant = (await readGrants(world)).find(({ code }) => code === "L2");
+  return { grant, receipt };
+});
 
 // --- Step 11 -------------------------------------------------------------------------------------
 
@@ -1133,7 +1138,7 @@ export async function readCredentials(world: World): Promise<CredentialCard[]> {
 /** One permission on Maya's record, as her wallet shows it. */
 export interface GrantView {
   readonly code: string;
-  readonly state: string;
+  readonly state: GrantState | "unopened";
   readonly to: string;
   /** Does it let the organisation it was given to open anything? */
   readonly reads: boolean;
@@ -1144,21 +1149,31 @@ export interface GrantView {
 }
 
 /** The grants on Maya's record, with their states, for the sharing screen and the ledger. */
-export async function readGrants(world: World): Promise<GrantView[]> {
+export const readGrants = locked(async function readGrants(world: World): Promise<GrantView[]> {
+  const records = await reviewLendingGrants(world);
   return Promise.all(
-    (await reviewLendingGrants(world)).map(async (record) => ({
-      code: record.code,
-      reads: [...record.agreement.permissions].some(
-        (permission) =>
-          permission.assigneeIri === record.agreement.assigneeIri &&
-          permission.modes.includes("Read"),
-      ),
-      since: record.since.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" }),
-      state: record.state,
-      to: record.agreement.assigneeIri,
-      used: record.code === "L2" && (await wasUsed(world, record)),
-    })),
+    records.map(async (record): Promise<GrantView> => {
+      // Consent can precede the one read, and the runtime closes the rule before
+      // the wallet gets to record that read. Both gaps can outlive the page.
+      const access =
+        record.code === "L2" && record.state === "active"
+          ? await oneTimeState(world, "L2")
+          : undefined;
+      const used = access === "used" || (record.code === "L2" && (await wasUsed(world, record)));
+      return {
+        code: record.code,
+        reads: [...record.agreement.permissions].some(
+          (permission) =>
+            permission.assigneeIri === record.agreement.assigneeIri &&
+            permission.modes.includes("Read"),
+        ),
+        since: record.since.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" }),
+        state: used ? "expired" : access === "unopened" ? "unopened" : record.state,
+        to: record.agreement.assigneeIri,
+        used,
+      };
+    }),
   );
-}
+});
 
 export { PodRequestError };

@@ -254,6 +254,7 @@ const STATE_WORDS: Readonly<Record<string, string>> = {
   active: "Has access",
   expired: "Ended",
   revoked: "Withdrawn",
+  unopened: "Approval unfinished",
 };
 
 function stateOf(row: GrantRow): string {
@@ -390,7 +391,11 @@ export function LendingSharing() {
         </div>
         <p className="small">{spec?.description}.</p>
         <p className="small muted">
-          {row.state === "active" ? `${spec?.endLabel}.` : `Closed on ${row.since}.`}
+          {row.state === "unopened"
+            ? "Swiftline cannot open the instruction."
+            : row.state === "active"
+              ? `${spec?.endLabel}.`
+              : `Closed on ${row.since}.`}
         </p>
         {isFinchly(row.code) && row.state === "active" ? (
           <button
