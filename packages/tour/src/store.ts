@@ -20,6 +20,8 @@ export interface TourState {
 }
 
 export interface TourStore {
+  /** A failed store can keep a page alive but cannot carry progress to the next one. */
+  readonly persistenceFailed?: boolean;
   load(demo: string): Promise<TourState | undefined>;
   save(state: TourState): Promise<void>;
   /** Forget one demo's progress, or every demo's. */
@@ -41,9 +43,17 @@ export function memoryStore(): TourStore {
 const DB = "solid-demo-tour";
 const STORE = "state";
 
+function browserDatabase(): IDBFactory | undefined {
+  try {
+    return globalThis.indexedDB;
+  } catch {
+    return undefined;
+  }
+}
+
 /** IndexedDB-backed store; falls back to memory where IndexedDB is unavailable or refuses. */
-export function idbStore(factory: IDBFactory | undefined = globalThis.indexedDB): TourStore {
-  if (!factory) return memoryStore();
+export function idbStore(factory: IDBFactory | undefined = browserDatabase()): TourStore {
+  if (!factory) return { ...memoryStore(), persistenceFailed: true };
   let db: Promise<IDBPDatabase> | undefined;
   const fallback = memoryStore();
   let broken = false;
@@ -68,6 +78,9 @@ export function idbStore(factory: IDBFactory | undefined = globalThis.indexedDB)
     }
   };
   return {
+    get persistenceFailed() {
+      return broken;
+    },
     load: (demo) =>
       guard(
         (d) => d.get(STORE, demo) as Promise<TourState | undefined>,

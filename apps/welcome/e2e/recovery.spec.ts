@@ -87,6 +87,81 @@ test("if storage is refused after startup, the next app still explains how to re
   await expect.poll(() => page.evaluate(() => window.__demo?.state()?.done)).toEqual(["welcome"]);
 });
 
+test("a failed progress store on Welcome does not send the visitor into a tour it cannot save", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (name, ...args) {
+      if (name === "solid-demo-tour") throw new DOMException("No access", "SecurityError");
+      return open.call(this, name, ...args);
+    };
+  });
+  await page.goto("./");
+  await page.getByRole("link", { name: "Try the mortgage demo", exact: true }).click();
+  const notice = page.locator("[data-restart-error]");
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText(/save data/i);
+  await expect(page).toHaveURL(/\/welcome\/$/);
+});
+
+for (const operation of ["open", "save"] as const) {
+  test(`the tour reports a failed progress ${operation} before going on`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    const act = page.locator('solid-lens [data-bar="act"]:visible');
+    const next = page.locator('solid-lens [data-bar="next"]:visible');
+    await page.goto("./?tour=mortgage&step=welcome");
+    await act.click();
+    await expect(next).toHaveText(/Next/);
+    await page.addInitScript((operation) => {
+      if (sessionStorage.getItem("interrupted")) return;
+      sessionStorage.setItem("interrupted", "1");
+      if (operation === "open") {
+        const open = IDBFactory.prototype.open;
+        IDBFactory.prototype.open = function (name, ...args) {
+          if (name === "solid-demo-tour") throw new DOMException("No access", "SecurityError");
+          return open.call(this, name, ...args);
+        };
+      } else {
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (value, ...args) {
+          if (
+            this.transaction.db.name === "solid-demo-tour" &&
+            value.done.includes("payroll-share")
+          )
+            throw new DOMException("No space", "QuotaExceededError");
+          return put.call(this, value, ...args);
+        };
+      }
+    }, operation);
+    const deliveries: number[] = [];
+    page.on("response", (res) => {
+      if (
+        res.request().method() === "PUT" &&
+        res.url().endsWith("/alex/credentials/employment-income")
+      )
+        deliveries.push(res.status());
+    });
+    await next.click();
+    await page.waitForURL(/step=payroll-share/);
+    if (operation === "save") await act.click();
+    const notice = page.getByRole("alert").filter({ hasText: /save your place/i });
+    await expect(notice).toBeInViewport();
+    await expect(notice).toContainText(/reload/i);
+    await expect(next).toHaveCount(0);
+    await page.reload();
+    await expect(notice).toHaveCount(0);
+    if (operation === "open") await act.click();
+    await expect(next).toHaveText(/Next/);
+    await next.click();
+    await page.waitForURL(/step=bank-share/);
+    await expect
+      .poll(() => page.evaluate(() => window.__demo?.state()?.done))
+      .toEqual(["welcome", "payroll-share"]);
+    expect(deliveries).toEqual([201]);
+  });
+}
+
 /** Fail just one vault operation. The next request can succeed without a page reload. */
 async function failOnce(page: Page, operation: "hello" | "seed" | "reset") {
   await page.addInitScript((operation) => {

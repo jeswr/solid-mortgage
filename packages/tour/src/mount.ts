@@ -326,6 +326,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       : undefined;
   if (elsewhere) lens.setUnderWay(elsewhere);
   const arrived = arrivedByTour();
+  const store = opts.store ?? idbStore();
   let tour: TourEngine | undefined;
   if (opts.tour && !elsewhere) {
     const steps = validateTour(
@@ -337,7 +338,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         demo: opts.tour.demo,
         steps,
         app: opts.app,
-        store: opts.store ?? idbStore(),
+        store,
         ...(opts.tour.short ? { short: opts.tour.short } : {}),
         ...(opts.tour.progress ? { progress: opts.tour.progress } : {}),
         ...(opts.tour.waitFor ? { waitFor: opts.tour.waitFor } : {}),
@@ -345,6 +346,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         ...(opts.tour.runStep ? { runStep: opts.tour.runStep } : {}),
         ...(opts.tour.offerEarlier ? { offerEarlier: opts.tour.offerEarlier } : {}),
         navigate: (to: string) => {
+          if (store.persistenceFailed) return;
           arriveByTour();
           if (opts.navigate) opts.navigate(to);
           else window.location.assign(to);
@@ -382,12 +384,21 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     hint.inset(bottomInset);
   }
   const arrivalStep = tour?.current;
+  let warned = false;
   const show = () => {
     // Back in the tour (Restart, or a step opened from the page): the ending goes.
     if (tour && tour.mode !== "free") lens.setEnd(null);
-    if (!tour) {
+    if (!tour || store.persistenceFailed) {
       lens.setMode("free");
       lens.setStep(null);
+      if (tour && !warned) {
+        warned = true;
+        hint?.show(undefined);
+        lens.setResume(null);
+        lens.setTourProblem("storage");
+        if (!opts.folded) lens.collapsed = false;
+        opts.runtime.setTourContext?.(null);
+      }
       return;
     }
     const step = tour.current;
@@ -443,7 +454,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     typeof BroadcastChannel === "function" ? new BroadcastChannel(TOUR_CHANNEL) : undefined;
   let receiving = false;
   tour?.addEventListener("change", () => {
-    if (!receiving && !windowMode)
+    if (!receiving && !windowMode && !store.persistenceFailed)
       channel?.postMessage({ demo: tour?.demo, state: tour?.snapshot() });
   });
   const notifyReset = () => channel?.postMessage({ reset: true });
@@ -547,7 +558,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     on("lens-restart", async () => {
       if (leavingForRestart()) return;
       setLeavingForRestart(true);
-      lens.setRestartFailed(false);
+      lens.setTourProblem(null);
       try {
         // Finish pending work first. Use this page's channel so only peers retire.
         await tour?.stopRun();
@@ -557,7 +568,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         resetTourSession();
       } catch (error) {
         setLeavingForRestart(false);
-        lens.setRestartFailed(true);
+        lens.setTourProblem("restart");
         console.warn("[tour] could not restart the demo", error);
       }
     }),
@@ -615,7 +626,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   }
 
   // Resume "Do it for me" after arriving from another page.
-  if (tour && params.act) {
+  if (tour && params.act && !store.persistenceFailed) {
     const clean = new URL(window.location.href);
     clean.searchParams.delete("act");
     history.replaceState(history.state, "", clean.href);
