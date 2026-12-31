@@ -146,9 +146,9 @@ function RecordCard({ file }: { file: BankFile & { record: CddDecisionRecord } }
       </p>
       {record.decision === "pending-review" ? (
         <p data-testid="bank-cdd-waiting">
-          The account opens once {possessives(people(record))} own identities are verified
-          {file.review === undefined ? "" : ", and those of anyone new in the later review"} and
-          Northwind certifies the ownership details. Neither step is shown here.
+          The account opens once {possessives(people(record))} own identities are verified,
+          Northwind certifies the ownership details and the bank completes its other checks. Those
+          steps, including collecting the company's tax ID, are outside this demo.
         </p>
       ) : null}
       <dl className="kyb-dl">
@@ -160,16 +160,18 @@ function RecordCard({ file }: { file: BankFile & { record: CddDecisionRecord } }
         <dd>{record.controlPerson}</dd>
         {rating === undefined ? null : (
           <>
-            <dt>Risk rating</dt>
+            <dt>Original risk assessment</dt>
             <dd data-testid="bank-risk-rating">
-              <strong>{rating.name}.</strong> {rating.description}
+              <strong>{rating.name}.</strong> On {dateOnly(record.checkDate)} we recorded “
+              {rating.description}”
             </dd>
           </>
         )}
       </dl>
       <p className="kyb-small">
-        This record is Alder Bank's own and names only the owners it must identify. The bank keeps
-        it for five years after the account closes, whatever Northwind later withdraws.
+        Ending access leaves the bank's copy in place. For beneficial ownership checks, the bank
+        generally keeps identifying information for five years after account closure and records of
+        how it verified identities for five years after each record is made.
       </p>
     </section>
   );
@@ -267,17 +269,15 @@ function Findings({ result }: { result: DueDiligence }) {
           {officer === undefined ? "" : `, ${officer.jobTitle.toLowerCase()}`}.
         </p>
         <p className="kyb-small">
-          Northwind certifies the ownership details. We also verify each qualifying person's
-          identity, including date of birth, address and taxpayer number. Neither step is shown
-          here.
+          Outside this demo, Northwind certifies the ownership details and we verify the identities
+          of the qualifying owners and control person.
         </p>
       </section>
       <section className="kyb-card" aria-labelledby="kyb-screening">
         <h2 id="kyb-screening">3. Screening and risk rating</h2>
         <p className="kyb-small">
-          Alder Bank's own step, simulated: a fictional list of {SCREENING_LIST.length} names and a
-          fictional rating policy, applied to what we read. We screen the company, its owners at 25%
-          or more and the control person, not its smaller owners.
+          This simulation uses a fictional list of {SCREENING_LIST.length} names and a fictional
+          rating policy. We screen the company, its owners at 25% or more and the control person.
         </p>
         <div className="kyb-scroll">
           <table className="kyb-table" data-testid="bank-screening">
@@ -433,7 +433,7 @@ export function KybDueDiligence() {
         <section className="kyb-card" aria-labelledby="kyb-monitor">
           <h2 id="kyb-monitor">Monitoring</h2>
           <p className="kyb-small">
-            Read the ownership record again, as our monitoring does when the register changes it.
+            Read the ownership record again to check for changes since our first review.
           </p>
           <button
             type="button"
@@ -528,9 +528,9 @@ export function KybExaminer() {
     <div className="kyb">
       <Header title={`For the examiner: ${ENTITY.legalName}`} />
       <p>
-        Prepared by {BANK_ANALYST.name}, {BANK_ANALYST.role}. Each duty sits beside our own entries
-        that show it was met: what Northwind allowed, and what Alder Bank read, checked and wrote.
-        No other bank's activity is shown.
+        Prepared by {BANK_ANALYST.name}, {BANK_ANALYST.role}. These entries show what Northwind
+        allowed and what Alder Bank read, checked and saved. A matching entry documents one step. It
+        cannot establish full compliance or how long a record will be kept.
       </p>
       <div ref={mount} className="kyb-ledger" data-tour="kyb-journey-ledger" />
       {file?.record !== undefined ? <RecordCard file={{ ...file, record: file.record }} /> : null}

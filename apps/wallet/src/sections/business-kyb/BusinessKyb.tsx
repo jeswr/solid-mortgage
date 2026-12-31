@@ -120,9 +120,8 @@ export function KybHome() {
             <li>Brackenridge Bank: apply for a credit line</li>
           </ul>
           <p className="muted small">
-            The usual way: send formation papers, an ownership form and copies of IDs to each bank,
-            then again when anything changes. Here, the register signs the answers once and
-            Northwind decides which bank reads them.
+            A bank may ask for formation papers, ownership details and identification. In this demo,
+            Northwind chooses which bank can read each set of signed records.
           </p>
         </section>
       ) : null}
@@ -257,8 +256,8 @@ export function KybRequests() {
   return (
     <Screen title="Requests" page="Requests to read Northwind's credentials" back={BACK}>
       <p className="muted small">
-        A bank asks; you decide for Northwind. Saying yes lets that one bank read these records, for
-        this purpose, until the date shown. You send nothing.
+        You decide for Northwind. Approval lets that bank read the records until the date shown or
+        until you withdraw access. The bank can keep a copy of what it reads.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="Northwind's inbox" /> : null}
@@ -422,8 +421,8 @@ export function KybProve() {
   return (
     <Screen title="Prove ownership" page="Prove ownership to Brackenridge" back={BACK}>
       <p className="lede">
-        Brackenridge Bank has one question before it goes further. You can answer it without showing
-        the ownership table.
+        Brackenridge Bank first asks about the signed ownership table. You can answer without
+        showing the whole table.
       </p>
       <section className="card" aria-labelledby="kyb-question">
         <h2 id="kyb-question">The question</h2>
@@ -431,35 +430,35 @@ export function KybProve() {
         {view.data === undefined && view.error === undefined ? (
           <Loading what="Brackenridge's question" />
         ) : null}
-        <p>"Name everyone who owns 25% or more. Is there anyone else?"</p>
+        <p>“Who is listed as owning at least 25%?”</p>
         {/* The answer takes the explanation's place, so it is in view where the visitor pressed. */}
-        {result === undefined ? (
+        {result === undefined && !view.data?.overtaken ? (
           <dl className="fields">
             <div className="field">
-              <dt>The bank learns</dt>
+              <dt>What the proof shows</dt>
               <dd>
-                That Jordan Blake and Priya Nandakumar each hold at least 25%, and that no one else
-                does
+                The names of all owners at or above 25% in the signed record used for the proof
               </dd>
             </div>
             <div className="field">
-              <dt>Stays here</dt>
-              <dd>Every owner's percentage, and the other owners' names</dd>
+              <dt>What the proof leaves out</dt>
+              <dd>Exact percentages and the other owners' names</dd>
             </div>
             <div className="field">
-              <dt>Why believe it</dt>
+              <dt>What the bank can check</dt>
               <dd>
-                The answer is a mathematical proof made from the ownership record the register
-                signed. A false answer would not check out.
+                The bank checks the answer against what the register signed. It cannot detect owners
+                missing from the register.
               </dd>
             </div>
           </dl>
-        ) : (
+        ) : null}
+        {result !== undefined ? (
           <div data-testid="kyb-answer">
             <h3 id="kyb-proved">Brackenridge's answer</h3>
             <p data-testid="kyb-pre-decision">
               {result.decision.passed
-                ? `Proceed. Brackenridge checked the proof: ${result.decision.disclosed.join(" and ")} each hold 25% or more, and no one else does. It has not seen a single percentage.`
+                ? `Proceed. Brackenridge verified that only ${result.decision.disclosed.join(" and ")} held at least 25% in the signed table used for this proof. The proof left out exact percentages.`
                 : `Brackenridge could not verify the proofs: ${result.decision.errors.join("; ")}`}
             </p>
             <p
@@ -474,7 +473,7 @@ export function KybProve() {
               <Link href="/kyb/requests">See what Brackenridge asks next</Link>
             </p>
           </div>
-        )}
+        ) : null}
         {view.data?.answered === true && result === undefined ? (
           <p className="notice success" role="status">
             Answered. Brackenridge has the proof and has asked to read the records.
@@ -482,8 +481,8 @@ export function KybProve() {
         ) : null}
         {view.data?.overtaken === true ? (
           <p className="notice" role="status" data-testid="kyb-overtaken">
-            No longer needed. Brackenridge asked to read the signed ownership record itself, which
-            names every owner.
+            No longer needed. Brackenridge requested the signed ownership record directly. No
+            separate proof was sent.
           </p>
         ) : null}
         {error !== undefined ? <Problem error={error} /> : null}
@@ -502,9 +501,9 @@ export function KybProve() {
         </button>
         <p className="small muted" role="status" data-testid="kyb-prove-status">
           {proving
-            ? `${stage === undefined ? "Loading the prover" : (STAGE_WORDS[stage] ?? `Proving: ${stage.replace("share:", "")} holds at least 25%`)}. Usually under a minute.`
+            ? `${stage === undefined ? "Preparing the proof" : (STAGE_WORDS[stage] ?? `Checking that ${stage.replace("share:", "")} holds at least 25%`)}.`
             : result === undefined && view.data?.answered !== true && view.data?.overtaken !== true
-              ? "Usually takes under a minute. Nothing leaves this browser until it is done."
+              ? "This can take a minute or more on a slower device."
               : null}
         </p>
       </section>
