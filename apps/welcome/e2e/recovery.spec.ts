@@ -2,7 +2,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 /** Fail just one vault operation. The next request can succeed without a page reload. */
-async function failOnce(page: Page, operation: "hello" | "seed") {
+async function failOnce(page: Page, operation: "hello" | "seed" | "reset") {
   await page.addInitScript((operation) => {
     if (sessionStorage.getItem("failed-once")) return;
     const send = ServiceWorker.prototype.postMessage;
@@ -29,5 +29,35 @@ for (const operation of ["hello", "seed"] as const) {
     await expect(page).toHaveURL(/tour=mortgage&step=welcome/, { timeout: 15_000 });
     await expect(page.locator('solid-lens [data-lens="act"]:visible')).toBeEnabled();
     await expect(notice).toHaveCount(0);
+  });
+}
+
+for (const phone of [false, true]) {
+  test(`Restart explains a failed reset and can be retried on ${phone ? "phone" : "laptop"}`, async ({
+    page,
+  }) => {
+    if (phone) await page.setViewportSize({ width: 375, height: 667 });
+    const errors: Error[] = [];
+    page.on("pageerror", (error) => errors.push(error));
+    await failOnce(page, "reset");
+    await page.goto("./?tour=mortgage&step=welcome");
+    const key = phone ? "bar" : "lens";
+    await page.locator(`solid-lens [data-${key}="act"]:visible`).click();
+    const next = page.locator(`solid-lens [data-${key}="next"]:visible`);
+    await expect(next).toHaveText(/Next/);
+    await next.click();
+    await page.waitForURL(/step=payroll-share/);
+    if (phone) await page.getByRole("button", { name: /Expand the Solid Lens/ }).click();
+    const restart = page.locator('solid-lens [data-lens="restart"]:visible');
+    await restart.click();
+    const warning = page.getByRole("alert").filter({ hasText: /could not restart/i });
+    await expect(warning).toBeInViewport();
+    await expect(warning).toContainText(/try again/i);
+    await expect(restart).toBeEnabled();
+    expect(errors).toEqual([]);
+    await restart.click();
+    await page.waitForURL(/step=welcome/);
+    await expect.poll(() => page.evaluate(() => window.__demo?.state()?.done)).toEqual([]);
+    await expect(warning).toHaveCount(0);
   });
 }

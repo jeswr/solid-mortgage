@@ -547,6 +547,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     on("lens-restart", async () => {
       if (leavingForRestart()) return;
       setLeavingForRestart(true);
+      lens.setRestartFailed(false);
       try {
         // Finish pending work first. Use this page's channel so only peers retire.
         await tour?.stopRun();
@@ -556,7 +557,8 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         resetTourSession();
       } catch (error) {
         setLeavingForRestart(false);
-        throw error;
+        lens.setRestartFailed(true);
+        console.warn("[tour] could not restart the demo", error);
       }
     }),
     on("lens-popout", () => {

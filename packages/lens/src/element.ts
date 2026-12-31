@@ -255,6 +255,7 @@ export class SolidLens extends HTMLElement {
     pulse: HTMLElement;
     peek: HTMLElement;
     popout: HTMLButtonElement;
+    restartProblem: HTMLElement;
     stepZone: HTMLElement;
     whereZone: HTMLElement;
     detailToggle: HTMLButtonElement;
@@ -421,6 +422,15 @@ export class SolidLens extends HTMLElement {
     this.end = end;
     this.toggleAttribute("ended", end !== null);
     if (this._model) this.invalidate();
+  }
+
+  /** Keep the warning visible even if the step's contents change during a reset. */
+  setRestartFailed(failed: boolean): void {
+    const { restartProblem } = this.els;
+    restartProblem.hidden = !failed;
+    restartProblem.textContent = failed
+      ? "This demo could not restart. Check your connection, allow this site to save data and make sure you have space. Try again."
+      : "";
   }
 
   /** Say that another demo is under way, with the way back to its step, in the step's place. */
@@ -741,7 +751,8 @@ export class SolidLens extends HTMLElement {
       h("div", { class: "detail-bar" }, detailToggle),
       detail,
     );
-    const panel = h("div", { class: "panel" }, bar, body);
+    const restartProblem = h("div", { class: "zone", role: "alert", hidden: true });
+    const panel = h("div", { class: "panel" }, bar, restartProblem, body);
     const rail = h(
       "div",
       { class: "rail" },
@@ -768,6 +779,7 @@ export class SolidLens extends HTMLElement {
       pulse,
       peek,
       popout,
+      restartProblem,
       stepZone,
       whereZone,
       detailToggle,
