@@ -4,6 +4,7 @@
  * transitions between apps and `window.__demo`. The runtime is passed in (from
  * `@mortgage/pod-runtime`), so this package depends on its contract, not its code.
  */
+import { leavingForRestart, setLeavingForRestart } from "@mortgage/demo-kit";
 import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import type { LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
 import { forgetDeclined } from "@mortgage/demo-kit/declined";
@@ -141,16 +142,19 @@ function ignoreAbortedTransitions(): void {
 if (typeof window !== "undefined") ignoreAbortedTransitions();
 
 const SEEN_KEY = "solid-lens:last-seen";
+const RUN_KEY = "solid-lens:run";
 
-type Seen = { pod: number; app: number };
+type Seen = { pod: number; app: number; run: string | null };
 
 function readSeen(): Seen {
   try {
+    const run = localStorage.getItem(RUN_KEY);
     const raw = sessionStorage.getItem(SEEN_KEY);
     const v = raw ? (JSON.parse(raw) as Partial<Seen>) : {};
-    return { pod: Number(v.pod ?? 0), app: Number(v.app ?? 0) };
+    if ((v.run ?? null) !== run) return { pod: 0, app: 0, run };
+    return { pod: Number(v.pod ?? 0), app: Number(v.app ?? 0), run };
   } catch {
-    return { pod: 0, app: 0 };
+    return { pod: 0, app: 0, run: null };
   }
 }
 
@@ -187,6 +191,13 @@ function forgetRun(): void {
 /** Call after clearing the shared progress, before leaving the old page. */
 export function resetTourSession(): void {
   forgetRun();
+  // On returning to a cross-origin isolated page the browser can restore its old
+  // sessionStorage. Keep a shared run ID so those event numbers cannot hide new results.
+  try {
+    localStorage.setItem(RUN_KEY, crypto.randomUUID());
+  } catch {
+    // Where shared storage is refused the tab still clears its own record above.
+  }
   resets.dispatchEvent(new Event("reset"));
 }
 
@@ -204,6 +215,20 @@ export function endingFor(end: LensEnd, allDone: boolean): LensEnd {
 const isFrontPage = (url: URL, app: AppSlug) =>
   app !== "welcome" &&
   url.pathname.replace(/\/+$/, "") === new URL(appUrl(app), url).pathname.replace(/\/+$/, "");
+
+/** Welcome's Apps list links directly to each home page. Only the guided
+ * version of Welcome also has a Start link that hands off to the tour. */
+function fromAppList(referrer: string): boolean {
+  if (!referrer) return false;
+  const from = new URL(referrer);
+  const home = new URL(appUrl("welcome"), location.href);
+  return (
+    from.origin === home.origin &&
+    from.pathname.replace(/\/+$/, "") === home.pathname.replace(/\/+$/, "") &&
+    !parseTourParams(from.search).demo &&
+    from.searchParams.get("guided") !== "1"
+  );
+}
 
 type SourceLinks = NonNullable<NonNullable<MountOptions["tour"]>["sourceLinks"]>;
 
@@ -271,6 +296,15 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     !params.act &&
     !isFrontPage(url, opts.app);
   if (inside && opts.tour && !continuingDemo(opts.tour.demo)) params.free = true;
+  if (
+    !windowMode &&
+    !params.demo &&
+    !params.present &&
+    !params.act &&
+    isFrontPage(url, opts.app) &&
+    fromAppList(doc.referrer)
+  )
+    params.free = true;
 
   if (!doc.getElementById(HOST_STYLE_ID)) {
     const style = doc.createElement("style");
@@ -315,6 +349,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
       : undefined;
   if (elsewhere) lens.setUnderWay(elsewhere);
   const arrived = arrivedByTour();
+  const store = opts.store ?? idbStore();
   let tour: TourEngine | undefined;
   if (opts.tour && !elsewhere) {
     const steps = validateTour(
@@ -326,7 +361,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         demo: opts.tour.demo,
         steps,
         app: opts.app,
-        store: opts.store ?? idbStore(),
+        store,
         ...(opts.tour.short ? { short: opts.tour.short } : {}),
         ...(opts.tour.progress ? { progress: opts.tour.progress } : {}),
         ...(opts.tour.waitFor ? { waitFor: opts.tour.waitFor } : {}),
@@ -334,6 +369,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
         ...(opts.tour.runStep ? { runStep: opts.tour.runStep } : {}),
         ...(opts.tour.offerEarlier ? { offerEarlier: opts.tour.offerEarlier } : {}),
         navigate: (to: string) => {
+          if (store.persistenceFailed) return;
           arriveByTour();
           if (opts.navigate) opts.navigate(to);
           else window.location.assign(to);
@@ -371,12 +407,21 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     hint.inset(bottomInset);
   }
   const arrivalStep = tour?.current;
+  let warned = false;
   const show = () => {
     // Back in the tour (Restart, or a step opened from the page): the ending goes.
     if (tour && tour.mode !== "free") lens.setEnd(null);
-    if (!tour) {
+    if (!tour || store.persistenceFailed) {
       lens.setMode("free");
       lens.setStep(null);
+      if (tour && !warned) {
+        warned = true;
+        hint?.show(undefined);
+        lens.setResume(null);
+        lens.setTourProblem("storage");
+        if (!opts.folded) lens.collapsed = false;
+        opts.runtime.setTourContext?.(null);
+      }
       return;
     }
     const step = tour.current;
@@ -432,14 +477,21 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     typeof BroadcastChannel === "function" ? new BroadcastChannel(TOUR_CHANNEL) : undefined;
   let receiving = false;
   tour?.addEventListener("change", () => {
-    if (!receiving && !windowMode)
+    if (!receiving && !windowMode && !store.persistenceFailed)
       channel?.postMessage({ demo: tour?.demo, state: tour?.snapshot() });
   });
   const notifyReset = () => channel?.postMessage({ reset: true });
   resets.addEventListener("reset", notifyReset);
   type Update = { starting?: string; reset?: boolean; demo?: string; state?: TourState };
   channel?.addEventListener("message", (ev: MessageEvent<Update>) => {
-    if (ev.data?.starting && opts.app !== "welcome" && ev.data.starting !== opts.tour?.demo) {
+    // A second tab in this demo may depend on earlier steps. Reopening it
+    // would ask the new vault for records that disappeared in the reset.
+    if (
+      ev.data?.starting &&
+      opts.app !== "welcome" &&
+      (ev.data.starting !== opts.tour?.demo || (!windowMode && tour?.reliesOnEarlier))
+    ) {
+      setLeavingForRestart(true);
       unmount();
       if (opts.tour) leaveDemo(opts.tour.demo);
       writeSeen(null);
@@ -486,11 +538,19 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     lens.addEventListener(name, h);
     return () => lens.removeEventListener(name, h);
   };
-  /** On the page it left, the pressed button is another by now ("Next" is "Skip"): start at the title. */
+  // A second click or repeated Enter can reach the old button while the new
+  // step is being saved. After that, show() retires the departing page's card.
+  let moving = false;
   const move = async (go: () => Promise<void> | undefined) => {
+    if (moving || lens.mode === "free") return;
+    moving = true;
     const from = tour?.current?.id;
-    await go();
-    if (tour?.current && tour.mode !== "free" && tour.current.id !== from) lens.focusStep();
+    try {
+      await go();
+      if (tour?.current && tour.mode !== "free" && tour.current.id !== from) lens.focusStep();
+    } finally {
+      moving = false;
+    }
   };
   const offs = [
     on("lens-review", async () => {
@@ -519,12 +579,21 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     on("lens-next", () => move(() => tour?.next())),
     on("lens-back", () => move(() => tour?.back())),
     on("lens-restart", async () => {
-      // Before the pods are cleared: a step still being run would write into the fresh ones.
-      await tour?.stopRun();
-      if (tour) stopOtherDemos(tour.demo);
-      await opts.runtime.resetDemo?.();
-      await tour?.restart();
-      resetTourSession();
+      if (leavingForRestart()) return;
+      setLeavingForRestart(true);
+      lens.setTourProblem(null);
+      try {
+        // Finish pending work first. Use this page's channel so only peers retire.
+        await tour?.stopRun();
+        if (tour) channel?.postMessage({ starting: tour.demo });
+        await opts.runtime.resetDemo?.();
+        await tour?.restart();
+        resetTourSession();
+      } catch (error) {
+        setLeavingForRestart(false);
+        lens.setTourProblem("restart");
+        console.warn("[tour] could not restart the demo", error);
+      }
     }),
     on("lens-popout", () => {
       const u = new URL(window.location.href);
@@ -580,7 +649,7 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
   }
 
   // Resume "Do it for me" after arriving from another page.
-  if (tour && params.act) {
+  if (tour && params.act && !store.persistenceFailed) {
     const clean = new URL(window.location.href);
     clean.searchParams.delete("act");
     history.replaceState(history.state, "", clean.href);

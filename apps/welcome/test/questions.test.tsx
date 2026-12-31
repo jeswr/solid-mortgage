@@ -47,6 +47,34 @@ afterEach(() => {
 });
 
 describe("the answers", () => {
+  it("limits bank reliance to eligible institutions and explains the annual certification", () => {
+    const liability = BOSS_QUESTIONS.find((item) => item.id === "liability")?.detail.join(" ");
+    expect(liability).toMatch(/account.*formal.*relationship/i);
+    expect(liability).toMatch(/anti-money laundering/i);
+    expect(liability).toMatch(/federal functional regulator/i);
+    expect(liability).toMatch(/contract.*certif.*(annually|each year).*checks/i);
+    expect(liability).not.toMatch(/signature proves who/i);
+  });
+
+  it("distinguishes ending one permission from blocking every future read", () => {
+    const control = BOSS_QUESTIONS.find((item) => item.id === "customer-control")?.answer;
+    expect(control).toMatch(/another (permission|grant)/i);
+    expect(control).not.toMatch(/next read is refused/i);
+  });
+
+  it("identifies voluntary sharing and the fictional lender's own credit policy", () => {
+    const banking = BOSS_QUESTIONS.find((item) => item.id === "open-banking");
+    expect(banking?.answer).toMatch(/voluntar|chooses to share/i);
+    const score = JOB_QUESTIONS.mortgage?.find((item) => item.id === "borrower-score");
+    expect(score?.answer).toMatch(/^Juniper/);
+    expect(score?.answer).toMatch(/three-bureau report/);
+  });
+
+  it("avoids promising a permanent integration or a complete backup at every organization", () => {
+    const explanation = BOSS_QUESTIONS.flatMap((question) => question.detail).join(" ");
+    expect(explanation).not.toMatch(/one-time job|each organization in the demos keeps/i);
+  });
+
   it("distinguishes ownership certification from quarterly loan conditions and overlapping access", () => {
     const loan = JOB_QUESTIONS["small-business-loan"];
     const ownership = loan?.find((item) => item.id === "ownership-certification");
@@ -92,6 +120,13 @@ describe("the answers", () => {
 });
 
 describe("the questions page", () => {
+  it("distinguishes a permitted credit check from a separate permission", () => {
+    render(<App hook={at("/questions")} probe={missing} />);
+    const rules = document.getElementById("rules")?.querySelector("details");
+    expect(rules?.textContent).toContain("when a lender may obtain a credit report");
+    expect(rules?.textContent).toContain("Fair Credit Reporting Act, section 604");
+  });
+
   it("makes bank participation clear before expanding the legal background", () => {
     render(<App hook={at("/questions")} probe={missing} />);
     const section = document.getElementById("open-banking") as HTMLElement;

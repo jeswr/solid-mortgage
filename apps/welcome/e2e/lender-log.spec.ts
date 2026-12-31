@@ -20,6 +20,38 @@ test("the log links a presenter straight to the five lender answers at projector
   await expectNoHorizontalScroll(page);
 });
 
+test("the timeline keeps a manual payroll visit separate after Leave tour", async ({
+  page,
+  context,
+}) => {
+  await page.goto("./?tour=mortgage&step=welcome");
+  await page.locator('solid-lens [data-lens="act"]:visible').click();
+  await expect(page.locator('solid-lens [data-lens="next"]:visible')).toHaveText(/Next/);
+  await page.getByRole("button", { name: "Leave tour" }).click();
+  const log = await context.newPage();
+  await log.goto("./journey?tour=off");
+  const welcome = log.getByRole("region", { name: "Timeline" }).locator("[data-step=welcome]");
+  await expect(welcome).toContainText(/[1-9]\d* data vault request/);
+  const before = await welcome.textContent();
+  await page.bringToFront();
+  await page.getByRole("link", { name: "Open Prove" }).click();
+  await page.getByRole("link", { name: /get it from Ledgerly/ }).click();
+  const send = page.locator('[data-tour="payroll-sign-send"]');
+  await send.click();
+  await expect(send).toHaveText(/Already in your data vault/);
+  await expect(log.locator('[data-grant="G1"]')).toHaveAttribute("data-state", "active");
+  await expect(welcome).toHaveText(before ?? "");
+  await page.goto("./journey?tour=off");
+  const timeline = page.getByRole("region", { name: "Timeline" });
+  await expect(timeline.locator("[data-step=welcome]")).toContainText(
+    /[1-9]\d* data vault request/,
+  );
+  await expect(timeline.locator('[data-step=""]')).toContainText(
+    /Free play.*[1-9]\d* data vault request/,
+  );
+  await expect(timeline.locator("[data-step=welcome]")).toHaveText(before ?? "");
+});
+
 test("the permissions table follows a withdrawal in the other tab", async ({ page, context }) => {
   await page.goto("./?tour=mortgage&step=welcome");
   await page.waitForFunction(() => window.__demo?.state()?.step === "welcome");

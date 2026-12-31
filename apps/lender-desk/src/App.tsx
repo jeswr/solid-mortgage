@@ -112,8 +112,8 @@ function Pipeline() {
         </table>
       </TableScroll>
       <p className="dim">
-        Amounts are illustrative figures, not an offer. Juniper files the signed records it relied
-        on, as a lender must.
+        Amounts are illustrative figures, not an offer. Juniper keeps copies of the signed records
+        it uses to evaluate the application.
       </p>
     </main>
   );

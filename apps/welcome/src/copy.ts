@@ -12,7 +12,7 @@ export const OPENING =
 
 /** design.md §e item 1, with the data-vault wording agreed on 9 Dec 2026 (docs/glossary.md). */
 export const EXPLAINER =
-  "Solid is an open standard, now being standardized at the W3C, for keeping data in a pod: a web-addressable store that belongs to the person or business the data is about. In these demos a Solid pod acts as a data vault, and we call it that. Applications read at the source instead of collecting uploads. They ask for access to named resources, and the owner grants it for a stated purpose and period, and can withdraw it. What the law requires a lender to keep, it keeps. For a data manager that turns the usual model around: one authoritative copy at the source, access policy attached to the data instead of rebuilt in every system, shared vocabularies such as FIBO so a field means the same to every reader, and a record of who read what. These demos show that model inside processes you already run.";
+  "The Solid Protocol is a published draft. The World Wide Web Consortium (W3C) is building on that work. In these demos a customer uses a Solid pod as a data vault. An organization can ask to read or write a particular record. The vault checks each request and logs the result. Several readers can use the same signed record. Each still has to match the fields to its own systems, decide which sources to trust and keep the copies it needs.";
 
 /** The primer for visitors new to Solid: four ideas the demos rely on, one sentence each. */
 export const PRIMER = [
@@ -22,21 +22,21 @@ export const PRIMER = [
   },
   {
     term: "Grant",
-    body: "Permission to read named records, for a purpose and a period. The owner gives it, and can withdraw it.",
+    body: "Permission to read or write specific records for a stated purpose and period. The owner can withdraw it.",
   },
   {
     term: "Credential",
-    body: "A fact, such as income, signed by the organization that knows it, so any reader can check it.",
+    body: "A signed statement, such as an employer’s report of income. A reader can check the signature. The employer could still make a mistake.",
   },
   {
     term: "Audit trail",
-    body: "The Solid Lens, a panel beside every demo, lists each read, write and refusal as it happens.",
+    body: "The Solid Lens shows who read or wrote a record and which requests the vault refused.",
   },
 ] as const;
 
 /** The adoption narrative: build the infrastructure for one journey, reuse it for the rest. */
 export const ADOPTION_LEAD =
-  "A mortgage needs every piece: data vaults, grants, credentials and an audit trail. Once customers hold data vaults and lenders, insurers and agencies read from them, the next process reuses the same pieces. The vault that closed a loan could then handle the move, the car claim and the next account opening, with no new point-to-point integration. The demos show one process each, and nothing passes from one demo to another.";
+  "The mortgage demo uses data vaults, grants, credentials and an audit trail. The same tools could help a customer report a move, file a car claim or open an account. Each organization would still need to connect its systems. The demos show one process each, and nothing passes from one demo to another.";
 
 /** Where the demos are listed: they name the same people, and are still separate. */
 export const SEPARATE_DEMOS =

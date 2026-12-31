@@ -112,6 +112,26 @@ describe("when a step is done", () => {
     },
   );
 
+  it("takes one move while saving, then ignores presses on the outgoing step", async () => {
+    const navigate = vi.fn();
+    const mounted = await mountTrail("payroll", "https://trail.example/payroll/", navigate);
+    try {
+      await mounted.tour?.markDone("certify");
+      await vi.advanceTimersByTimeAsync(600);
+      const next = () => mounted.lens.dispatchEvent(new CustomEvent("lens-next"));
+      next();
+      next();
+      await vi.advanceTimersByTimeAsync(50);
+      next();
+      await vi.advanceTimersByTimeAsync(50);
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(navigate).toHaveBeenCalledWith(expect.stringContaining("step=permit"));
+      expect(mounted.tour?.current?.id).toBe("permit");
+    } finally {
+      mounted.unmount();
+    }
+  });
+
   it("waits for the destination page before offering its action", async () => {
     const navigate = vi.fn();
     const mounted = await mountTrail("payroll", "https://trail.example/payroll/", navigate);

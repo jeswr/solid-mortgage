@@ -87,6 +87,8 @@ function restartInto(event: MouseEvent<HTMLAnchorElement>, mode: "fresh" | "step
     .catch((error: unknown) => {
       if (separate) target.close();
       console.error("welcome: could not restart the demo before the tour", error);
-      fail("We couldn’t load fresh records. Try again or reload this page.");
+      fail(
+        "We couldn’t load fresh records. Check your connection, allow this site to save data and make sure you have space. Reload this page to try again.",
+      );
     });
 }

@@ -115,14 +115,15 @@ export function Ledger() {
             <h2 id="grants-on-record">Grants on record in Alex's vault</h2>
             <p>
               <strong>
-                Alex gave {grants.length} permissions. {open.length} still{" "}
-                {open.length === 1 ? "stands" : "stand"}
+                Alex gave {grants.length} {grants.length === 1 ? "permission" : "permissions"}.{" "}
+                {open.length} still {open.length === 1 ? "stands" : "stand"}
                 {open.length === 0 ? "" : `: ${AND.format(open.map((grant) => grant.to))}`}.
               </strong>
             </p>
             <p>
-              The table shows the main recipient of each permission and the date of its latest
-              consent record. The wallet records expiry when it applies the change.
+              The table lists the main recipient of each permission. “Last recorded” is the date of
+              the latest consent record. For an expired permission, it shows when the wallet marked
+              the permission as expired.
             </p>
             {grants.some(({ code }) => code === "G4") && (
               <p>

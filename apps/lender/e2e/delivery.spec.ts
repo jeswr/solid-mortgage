@@ -124,6 +124,27 @@ test("an interrupted filing leaves a way to finish the receipt without changing 
   expect((await copy()).receivedDate).toEqual(date);
 });
 
+test("Submit stays disabled until the receipt replaces the application button", async ({
+  page,
+}) => {
+  await before(page, "apply-submit");
+  await page.goto("application?tour=mortgage&step=apply-submit");
+  const submit = page.locator('[data-tour="lender-submit-application"]');
+  await expect(submit).toBeEnabled();
+  // Polling after the fact misses the window in which a second press is accepted.
+  const enabled = await submit.evaluateHandle((el) => {
+    const reopened: string[] = [];
+    new MutationObserver(() => {
+      if (el.isConnected && el.matches(":enabled")) reopened.push(el.textContent ?? "");
+    }).observe(el, { attributes: true, attributeFilter: ["disabled"] });
+    return reopened;
+  });
+  await submit.click();
+  await expect(page.getByText(/copy of the application is in your data vault/i)).toBeVisible();
+  await expect(submit).toHaveCount(0);
+  expect(await enabled.jsonValue()).toEqual([]);
+});
+
 test("Submit finishes an interrupted application copy before promising it reached Alex", async ({
   page,
 }) => {

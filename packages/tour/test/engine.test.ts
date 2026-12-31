@@ -439,6 +439,13 @@ describe("TourEngine", () => {
     expect(t.ingest(write, { replayed: true })).toBe(true);
   });
 
+  it("ignores a match from a different step even on first sight in this tab", async () => {
+    const t = await TourEngine.create(options());
+    expect(t.ingest({ ...write, tour: { demo: "trail", step: "permit" } })).toBe(false);
+    expect(t.isDone("certify")).toBe(false);
+    expect(t.ingest({ ...write, id: 2 })).toBe(true);
+  });
+
   it("navigates to a step on another page with the deep-link parameters", async () => {
     const o = options();
     const t = await TourEngine.create(o);

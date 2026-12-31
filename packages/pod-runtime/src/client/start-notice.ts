@@ -22,7 +22,8 @@ const NORMAL_WINDOW =
   "Please open it in an ordinary (not private) window of an up-to-date Safari, Chrome, Edge or Firefox.";
 
 const TEXT: Record<StartProblem, string> = {
-  failed: `This demo could not start. Its data vaults run inside your browser, and setting them up failed. Reload the page to try again. If that does not help: ${NORMAL_WINDOW}`,
+  failed:
+    "This demo could not start. Allow this site to save data and check that your device has free space. Reload the page. If that fails, try an ordinary (not private) window in an up-to-date browser.",
   limited: `Some steps of this demo will not work in this window, because the browser is not letting the page run its data vaults in the background. ${NORMAL_WINDOW}`,
   slow: "This demo is taking longer than usual to start. Its data vaults run inside your browser and are still being set up. You can wait, or reload the page to try again.",
   unsupported: `This demo cannot run in this browser, because WebAssembly is turned off or missing (Lockdown Mode turns it off). ${NORMAL_WINDOW}`,

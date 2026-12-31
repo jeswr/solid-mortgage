@@ -75,6 +75,9 @@ test("step 15: Bind reads the property facts and writes the evidence into Alex's
   await expect(bind).toBeEnabled({ timeout: 20_000 });
   await bind.click();
   await expect(page.getByText("You are covered.")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("main").getByRole("status")).toContainText(
+    /starting on closing day, you are covered/i,
+  );
   await bindSettled(page);
 
   // The evidence exists in Alex's pod, read back as Alex, the owner.

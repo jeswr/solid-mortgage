@@ -6,6 +6,7 @@ import "./app.css";
 import { stepRunner } from "@mortgage/content/mortgage/browser";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
 import { ORGS } from "@mortgage/content/orgs";
+import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import { note, onEvent, podFetch, ready, resetDemo, setDay } from "@mortgage/pod-runtime";
 import { mountDemo } from "@mortgage/tour/mount";
 import { StrictMode } from "react";
@@ -27,6 +28,7 @@ startRuntime()
     );
     return mountDemo({
       app: APP,
+      calendar: createDemoCalendar(info.dayOne),
       holder: MORTGAGE_HOLDER,
       lens: mortgageLens(),
       registry: ORGS,

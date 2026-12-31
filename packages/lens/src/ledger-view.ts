@@ -153,6 +153,7 @@ export function renderLedger(
   const sec = opts.headingLevel === 1 ? "h2" : "h3";
 
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const plural = (n: number) => (n === 1 ? "" : "s");
   const given = t.permissions.active + t.permissions.expired + t.permissions.revoked;
   const reuse = t.credentials.reduce((n, c) => n + c.reuses, 0);
   const tile = (key: string, n: number, label: string, detail?: string) =>
@@ -171,7 +172,11 @@ export function renderLedger(
     h(
       "ul",
       { class: "totals" },
-      tile("organisations", t.organisations, "Organizations that took part"),
+      tile(
+        "organisations",
+        t.organisations,
+        `Organization${plural(t.organisations)} that took part`,
+      ),
       tile(
         "grants",
         t.grants.active + t.grants.expired + t.grants.revoked,
@@ -181,14 +186,18 @@ export function renderLedger(
       tile(
         "credentials",
         t.credentialsIssued,
-        "Signed records issued",
+        `Signed record${plural(t.credentialsIssued)} issued`,
         t.credentialsIssued === 0
           ? undefined
-          : `read ${reuse} time${reuse === 1 ? "" : "s"} by organizations other than the one that signed them`,
+          : `${reuse} successful read request${plural(reuse)} from organizations other than the issuer`,
       ),
-      tile("documents", t.documentsDelivered, "Documents delivered to the data vault"),
-      tile("denied", t.denied, "Requests refused"),
-      tile("uploads", t.uploads, `Uploads by ${holder}`),
+      tile(
+        "documents",
+        t.documentsDelivered,
+        `Document${plural(t.documentsDelivered)} delivered to the data vault`,
+      ),
+      tile("denied", t.denied, `Request${plural(t.denied)} refused`),
+      tile("uploads", t.uploads, `Upload${plural(t.uploads)} by ${holder}`),
     ),
   );
 
@@ -311,7 +320,7 @@ export function renderLedger(
               h(
                 "span",
                 { class: "cap" },
-                "What each organization did with each record. Organizations are in the order they appeared.",
+                "Organizations are in the order they appeared. Read counts include checks that a record exists, even when no contents were sent.",
               ),
             ),
             thead,
@@ -694,7 +703,11 @@ function renderExaminer(model: LensModel, x: Examination, sec: "h2" | "h3"): HTM
                   cell(
                     "Action",
                     // The Outcome column says it was refused; this one says what was asked for.
-                    r.action === "refused" ? `tried to ${askedTo(r.method)}` : r.action,
+                    r.action === "refused"
+                      ? `tried to ${askedTo(r.method)}`
+                      : r.method === "HEAD"
+                        ? "checked for"
+                        : r.action,
                   ),
                   h(
                     "td",

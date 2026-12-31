@@ -134,6 +134,7 @@ function GrantCard({
   // Step 22 withdraws G4, Juniper's application grant (content/mortgage/journey.ts revokeJuniper).
   const isJuniper = record.code === "G4" && orgOfWebid(agreement.assigneeIri) === "lender";
   const headingId = `grant-${record.code}`;
+  const description = `${headingId} ${headingId}-purpose`;
   const ending = consequence(record.code, day);
 
   const revoke = async () => {
@@ -160,7 +161,9 @@ function GrantCard({
           <h2 id={headingId} tabIndex={isJuniper ? -1 : undefined}>
             {who}
           </h2>
-          <p className="muted">{agreement.name}</p>
+          <p className="muted" id={`${headingId}-purpose`}>
+            {agreement.name}
+          </p>
         </div>
         <span className={`state state-${record.state}`}>{explainGrantState(record.state)}</span>
       </div>
@@ -204,12 +207,15 @@ function GrantCard({
       </ol>
       {error !== undefined ? <Problem error={error} /> : null}
       {record.state === "active" && ending !== undefined ? (
-        <p className="small consequence">{ending}</p>
+        <p className="small consequence" id={`${headingId}-ending`}>
+          {ending}
+        </p>
       ) : null}
       <div className="actions">
         <button
           type="button"
           className="button ghost"
+          aria-describedby={description}
           aria-expanded={showRules}
           onClick={() => setShowRules((shown) => !shown)}
         >
@@ -219,6 +225,7 @@ function GrantCard({
           <button
             type="button"
             className="button revoke"
+            aria-describedby={ending ? `${description} ${headingId}-ending` : description}
             data-tour={isJuniper ? "wallet-revoke-juniper" : undefined}
             data-tour-inline-hint={isJuniper ? "" : undefined}
             disabled={busy}

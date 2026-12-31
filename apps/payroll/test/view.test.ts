@@ -8,6 +8,7 @@ import {
   payslips,
   podPath,
   refusalText,
+  shortDate,
   statusSeed,
   usd,
 } from "../src/view.ts";
@@ -45,6 +46,11 @@ describe("Ledgerly view logic", () => {
     expect(organisationOf("https://x.test/pods/alex/profile/card#me", ORGS, "https://x.test")).toBe(
       "Alex Rivera",
     );
+  });
+
+  it("shows employment and issuance dates in US order on the same UTC day", () => {
+    expect(shortDate("2019-06-03")).toBe("Jun 3, 2019");
+    expect(shortDate(new Date("2026-09-14T00:00:00Z"))).toBe("Sep 14, 2026");
   });
 
   it("dates payslips on the last weekday of the months before day 1", () => {

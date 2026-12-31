@@ -258,10 +258,18 @@ function timeline(model: LensModel, steps: TimelineStep[]): TimelineGroup[] {
   for (const r of model.received) {
     if (r.step !== undefined && known.has(r.step)) continue;
     const key = r.step ?? "";
-    loose.set(key, [...(loose.get(key) ?? []), r]);
+    const entries = loose.get(key);
+    if (entries) entries.push(r);
+    else loose.set(key, [r]);
   }
   for (const [id, entries] of loose) {
-    add("Outside the guided steps", id, id === "" ? "Free play" : id, undefined, entries);
+    add(
+      "Outside the guided steps",
+      id,
+      id === "" ? "Free play and background activity" : id,
+      undefined,
+      entries,
+    );
   }
   return groups;
 }
