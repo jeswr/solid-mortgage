@@ -733,15 +733,22 @@ export function createUsePodResource<D>(read: (url: string) => Promise<D>) {
 
 /** Shown when the in-browser pods could not start (no service worker or worker available). */
 export function StartFailed({ org, error }: { org: OrgRecord; error: unknown }) {
+  const reason = error instanceof Error || typeof error === "string" ? messageOf(error).trim() : "";
   return (
     <DemoTrust org={org}>
       <TrustBanner />
       <main id="main" className="work">
         <h1>The data vaults could not start</h1>
         <p>
-          This demo keeps every data vault in your browser. They did not start here:{" "}
-          {error instanceof Error ? error.message : String(error)}
+          This demo keeps its data vaults in your browser. Once this site can save data, reload the
+          page to try again.
         </p>
+        {reason && (
+          <details>
+            <summary>Technical details</summary>
+            <p>They did not start here: {reason}</p>
+          </details>
+        )}
       </main>
     </DemoTrust>
   );
