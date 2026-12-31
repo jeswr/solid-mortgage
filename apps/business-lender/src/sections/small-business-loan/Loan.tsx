@@ -64,11 +64,6 @@ const month = (date: Date) =>
 const MIN_COVERAGE = COVENANTS.find((c) => c.metric === "dscr")?.threshold ?? 0;
 const MIN_BALANCE = COVENANTS.find((c) => c.metric === "average-balance")?.threshold ?? 0;
 
-const COVENANT_WORDS: Record<string, string> = {
-  "average-balance": `Average balance at least ${usd(MIN_BALANCE)}`,
-  dscr: `Debt service coverage at least ${MIN_COVERAGE.toFixed(2)}x`,
-};
-
 const TABS = [
   { href: "/loan", label: "Application" },
   { href: "/loan/decision", label: "Decision" },
@@ -229,7 +224,7 @@ function MeasuresTable({
             <td>{result(last.coverage >= MIN_COVERAGE)}</td>
           </tr>
           <tr>
-            <th scope="row">Average balance</th>
+            <th scope="row">Average month-end balance</th>
             <td className="num">{usd(MIN_BALANCE)}</td>
             {columns.map((column) => (
               <td key={column.label} className="num">
@@ -339,7 +334,7 @@ function DealSheet({ sheet }: { sheet: Assessment }) {
           <h2 id="coverage-heading">Can the business carry the payment?</h2>
           <p className="loan-figure">
             <span data-testid="lender-sheet-dscr">{flow.dscr.toFixed(2)}x</span>{" "}
-            <span className="loan-figure-note">coverage; the loan needs {MIN_COVERAGE}x</span>
+            <span className="loan-figure-note">coverage (minimum {MIN_COVERAGE}x)</span>
           </p>
           <p className="muted small">Monthly averages over the {flow.months} months read.</p>
           <dl className="loan-sum" data-testid="lender-coverage">
@@ -368,18 +363,19 @@ function DealSheet({ sheet }: { sheet: Assessment }) {
             <dd>{sheet.legalName}</dd>
             <dt>Owners at 25% or more</dt>
             <dd>{sheet.beneficialOwners.join(", ")}</dd>
-            <dt>State taxes</dt>
-            <dd>In order, filed through {dateOnly(sheet.filingsCurrentThrough)}</dd>
+            <dt>State tax filings</dt>
+            <dd>Current through {dateOnly(sheet.filingsCurrentThrough)}</dd>
             <dt>Yearly deposits</dt>
             <dd data-testid="lender-band">
               {usd(flow.annualisedInflowUsd)}.{" "}
               {sheet.bandAgrees
-                ? `Agrees with the state's turnover band, ${BANDS[sheet.turnoverBand ?? ""] ?? "–"}`
-                : "Outside the state's turnover band: refer"}
+                ? `Agrees with the state's revenue range, ${BANDS[sheet.turnoverBand ?? ""] ?? "–"}.`
+                : "Outside the state's revenue range. Refer for review."}{" "}
+              Deposits can include money other than sales.
             </dd>
-            <dt>Average balance</dt>
+            <dt>Average month-end balance</dt>
             <dd>
-              {usd(flow.averageBalanceUsd)}; the loan needs {usd(MIN_BALANCE)}
+              {usd(flow.averageBalanceUsd)} (minimum {usd(MIN_BALANCE)})
             </dd>
             <dt>Recommendation</dt>
             <dd>
@@ -564,7 +560,7 @@ function DeliveredDocuments({ delivered }: { delivered: Delivered }) {
             <dd>{usd(terms.monthlyPaymentUsd)} a month</dd>
             {terms.covenants.map((covenant) => (
               <FragmentRow key={covenant.metric ?? covenant.name} label="Condition">
-                {COVENANT_WORDS[covenant.metric ?? ""] ?? covenant.name}, tested quarterly
+                {covenant.name}, tested quarterly
               </FragmentRow>
             ))}
           </dl>
@@ -703,10 +699,11 @@ function MonthsTested({ rows }: { rows: readonly MonthlyCashFlowInit[] }) {
     <div className="table-wrap">
       <table className="table" data-testid="lender-quarter-months">
         <caption>
-          The three months read from Northwind's data vault, Alder Bank's signature checked.
+          We read the full record and checked Alder Bank's signature. The test uses the latest three
+          months.
           {paying === undefined
             ? ""
-            : ` The new loan payment starts in ${month(paying.periodStart)}; the coverage above counts it in all three months.`}
+            : ` Payments started in ${month(paying.periodStart)}. Coverage counts the new payment in all three months.`}
         </caption>
         <thead>
           <tr>
@@ -733,7 +730,7 @@ function MonthsTested({ rows }: { rows: readonly MonthlyCashFlowInit[] }) {
 
 /** The alternative in this loan agreement covers the two financial conditions. */
 const CERTIFICATE =
-  "Under this loan agreement, Northwind sends us a signed compliance certificate each quarter instead. It shows cash flow coverage and average balance.";
+  "Under this loan agreement, Northwind sends us a signed compliance certificate each quarter instead. It shows cash flow coverage and the average month-end balance.";
 
 /** Step 7: `loan/covenants`. */
 export function LoanCovenants() {
@@ -794,7 +791,7 @@ export function LoanCovenants() {
           <p className="muted small">
             {view?.ended !== undefined || view?.notAllowed === true
               ? "Northwind does not let us read its cash flow each quarter. We test this quarter from its signed certificate, which this demo does not show."
-              : "Alder Bank signs the cash flow record. We check its signature and read the last three months. Northwind prepares no certificate for this quarterly check."}
+              : "We read the full cash flow record, check Alder Bank's signature and use the latest three months. Northwind prepares no certificate for this quarterly check."}
           </p>
         ) : null}
         {result === undefined ? null : <MonthsTested rows={result.months} />}

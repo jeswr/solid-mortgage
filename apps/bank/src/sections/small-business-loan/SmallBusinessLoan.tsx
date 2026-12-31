@@ -124,11 +124,11 @@ export function BusinessBanking() {
         </p>
       )}
       <section className="sbl-card" aria-labelledby="sbl-pod">
-        <h2 id="sbl-pod">Applying for a loan? Skip the statements</h2>
+        <h2 id="sbl-pod">A cash flow record for your loan application</h2>
         <p>
-          We can put a month-by-month summary of this account in Northwind's own data vault, and
-          update it each month. We sign each one, so a lender can check it came from us. You decide
-          which lender reads it.
+          We can put a signed record of monthly totals in Northwind's data vault. You decide which
+          lender can read it. With your permission, we can update the record for the quarterly
+          review.
         </p>
         <dl className="sbl-dl">
           <dt>What we write</dt>

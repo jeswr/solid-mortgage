@@ -70,32 +70,18 @@ const READ_LABELS: Record<string, string> = {
   "loans/brackenridge/terms": "Loan terms",
 };
 
-const MODE_WORDS: Record<string, string> = { Read: "May read", Write: "May write" };
-const PAST_MODE_WORDS: Record<string, string> = { Read: "Could read", Write: "Could write" };
-
-/** What a grant covers, in words: "Reads: …", "Writes: …". */
+/** Keep the permissions together for documents the lender can also read back. */
 function Covers({ code, ended = false }: { code: LoanGrantCode; ended?: boolean }) {
-  const words = ended ? PAST_MODE_WORDS : MODE_WORDS;
-  const rows = new Map<string, string[]>();
-  for (const permission of LOAN_GRANTS[code].permissions) {
-    for (const mode of permission.modes) {
-      const list = rows.get(mode) ?? [];
-      // What a lender delivers it can also read back: say it once, under what it may write.
-      const delivers = mode === "Read" && permission.modes.includes("Write");
-      if (!delivers) for (const path of permission.paths) list.push(READ_LABELS[path] ?? path);
-      rows.set(mode, list);
-    }
-  }
   return (
     <>
-      {[...rows]
-        .filter(([, list]) => list.length > 0)
-        .map(([mode, list]) => (
-          <div className="field" key={mode}>
-            <dt>{words[mode] ?? mode}</dt>
-            <dd>{list.join(", ")}</dd>
-          </div>
-        ))}
+      {LOAN_GRANTS[code].permissions.map(({ modes, paths }) => (
+        <div className="field" key={paths.join()}>
+          <dt>
+            {ended ? "Could" : "May"} {modes.join(" and ").toLowerCase()}
+          </dt>
+          <dd>{paths.map((path) => READ_LABELS[path] ?? path).join(", ")}</dd>
+        </div>
+      ))}
     </>
   );
 }
@@ -231,8 +217,8 @@ export function LoanRequests() {
   return (
     <Screen title="Requests" page="Requests to use Northwind's data" back={BACK}>
       <p className="muted small">
-        A lender asks; you decide for Northwind. Saying yes covers only the records named, for this
-        purpose, until the end shown. You send nothing.
+        You decide for Northwind. Approval lets the lender use the records below for the stated
+        purpose and time. You do not need to send files.
       </p>
       {error !== undefined ? <Problem error={error} /> : null}
       {data === undefined && error === undefined ? <Loading what="Northwind's inbox" /> : null}
@@ -275,8 +261,8 @@ export function LoanRequests() {
                   <div className="field">
                     <dt>How often</dt>
                     <dd>
-                      Once a quarter, by agreement. The vault logs every read; it does not count
-                      them.
+                      Once a quarter by agreement. The vault logs each read, but it does not count
+                      them or block extra reads.
                     </dd>
                   </div>
                 )}
@@ -329,7 +315,7 @@ export function LoanRequests() {
           </strong>
           <p>
             {done.code === "S2"
-              ? "Only to decide on this loan. It can also deliver three documents: its decision, the loan terms and the notice."
+              ? "Only to decide on this loan. It can also write and read back its decision, the loan terms and the notice."
               : "It has agreed to read it once a quarter, to test the loan's two conditions. The vault logs every read, so an extra one would show. You end the access when the loan is repaid."}{" "}
             Northwind's vault keeps the consent record.
           </p>
@@ -547,9 +533,8 @@ export function LoanLedger() {
   return (
     <Screen title="Access log" page="Access log and examiner view" back={BACK}>
       <p className="muted small">
-        Counted from the log this demo keeps of every request to the vaults: who put data in, who
-        read it and with what permission. Each lending duty sits beside the entries that show it was
-        met.
+        The log shows who wrote and read records, and which permissions they used. Saving a file
+        shows when it was written. It cannot tell you how long the lender kept it.
       </p>
       <dl className="sbl-totals" data-testid="wallet-loan-totals">
         <div>

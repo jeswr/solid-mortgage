@@ -1,10 +1,11 @@
 // AUTHORED-BY GPT-6.3 Astra
-import { DAY } from "@mortgage/content/small-business-loan/facts";
+import { DAY, LOAN, LOAN_PAYMENT } from "@mortgage/content/small-business-loan/facts";
 import { LOAN_GRANTS } from "@mortgage/content/small-business-loan/grants";
 import { forgetDeclined, wasDeclined } from "@mortgage/demo-kit/declined";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import {
+  LoanHome,
   LoanRequests,
   LoanSharing,
 } from "../src/sections/small-business-loan/SmallBusinessLoan.tsx";
@@ -89,4 +90,24 @@ test("a withdrawal confirmation tracks the separate 30-day permission across tab
   data = [row("S2", "expired"), row("S3", "revoked")];
   page.rerender(<LoanSharing />);
   expect(screen.getByTestId("wallet-loan-withdrawn").textContent).not.toContain("still runs");
+});
+
+test("the application spells out read access to all three delivery locations", () => {
+  data = { pending: ["S2"], rows: [row("S2")] };
+  const page = render(<LoanRequests />);
+  const deliveries = /decision.*terms.*notice|decision.*notice.*terms/i;
+  expect
+    .soft(screen.queryByText("May read and write")?.nextElementSibling?.textContent)
+    .toMatch(deliveries);
+  data = [row("S2", "expired")];
+  page.rerender(<LoanSharing />);
+  expect(screen.queryByText("Could read and write")?.nextElementSibling?.textContent).toMatch(
+    deliveries,
+  );
+});
+
+test("the borrower's monthly payment matches the delivered terms to the cent", () => {
+  data = { delivered: { terms: { ...LOAN, monthlyPaymentUsd: LOAN_PAYMENT } } };
+  render(<LoanHome />);
+  expect(screen.getByTestId("wallet-loan-terms").textContent).toContain("$3,059.44 a month");
 });

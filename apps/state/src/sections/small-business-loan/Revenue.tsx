@@ -98,9 +98,9 @@ export function Revenue() {
         <li>
           <h2>Tax clearance</h2>
           <p>
-            A lender may ask whether Northwind's state taxes are in order. We sign a clearance that
-            says so, and it goes into Northwind's own data vault. It gives a turnover band, never
-            the figure, and is valid for {TAX.validDays} days.
+            We can sign a clearance showing how current Northwind's filings are. In this example, it
+            includes an annual revenue range and is valid for {TAX.validDays} days. Northwind's
+            wallet saves it in the company's data vault.
           </p>
           <button
             type="button"
@@ -146,7 +146,7 @@ export function Revenue() {
               <dd>{subject.status === "compliant" ? "Compliant" : "Not compliant"}</dd>
               <dt>Filings current through</dt>
               <dd>{dateOnly(subject.filingsCurrentThrough)}</dd>
-              <dt>Turnover band</dt>
+              <dt>Annual revenue range</dt>
               <dd>{BANDS[subject.turnoverBand ?? ""] ?? "–"}</dd>
               <dt>Valid</dt>
               <dd>
@@ -156,8 +156,8 @@ export function Revenue() {
           )}
           {view !== undefined && view.versions.length > 0 ? (
             <p className="provenance" role="status">
-              Read back from the signed clearance in Northwind's vault. We keep a note that we
-              issued it, so we can withdraw it if a return is missed.
+              These details come from the signed clearance in Northwind's vault. We keep a record
+              that we issued it.
             </p>
           ) : null}
         </li>

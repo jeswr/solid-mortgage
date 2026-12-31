@@ -70,7 +70,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "business",
     realWorld: {
-      rule: "Today a lender asks for twelve months of bank statements, exported as PDFs and retyped.",
+      rule: "A lender may ask for bank statements to see how much cash a business has available for payments.",
       stage: "Preparing to borrow",
     },
     title: "The bank fills in Northwind's cash flow",
@@ -78,7 +78,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Request tax clearance", target: "state-revenue-issue-tax" },
     app: "state",
-    body: "As Jordan, ask the state for proof that Northwind filed its tax returns. Press Request tax clearance. The department signs that Northwind's returns are filed, with a turnover band and no exact figure, and the signed clearance goes into Northwind's vault.",
+    body: "As Jordan, ask the state for proof of Northwind's tax filings. Press Request tax clearance. In this example, the state signs a clearance with an annual revenue range. Northwind's wallet saves it in the vault.",
     chapter: "1 Data from the source",
     clock: { day: DAY.tax },
     done: { event: write("northwind", "/credentials/tax-compliance") },
@@ -94,7 +94,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "revenue",
     realWorld: {
-      rule: "A business usually requests a tax clearance letter by mail or online and emails the PDF to the bank.",
+      rule: "What a tax clearance covers and how to request one vary by state.",
       stage: "Preparing to borrow",
     },
     title: "The state confirms tax filings",
@@ -102,7 +102,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-loan-approve-s2" },
     app: "wallet",
-    body: "Northwind wants to borrow $150,000 for two trucks. Press Approve. Brackenridge Bank asks for four records: identity, ownership, tax clearance and cash flow. It may read them for 30 days, for this credit decision only.",
+    body: "Northwind wants to borrow $150,000 for two trucks. Press Approve. For 30 days, Brackenridge Bank can read identity, ownership, tax clearance and cash flow to decide on the loan. It can also write and read back three documents.",
     chapter: "2 The application",
     clock: { day: DAY.apply },
     // S2's documents are written in path order: the loan terms come last.
@@ -120,13 +120,13 @@ export const TOUR: readonly TourStep[] = Object.freeze([
         { kind: "grant", label: "Brackenridge: four records, 30 days" },
         { kind: "grant", label: "Credit decision" },
       ],
-      headline: "Four records, one purpose, thirty days",
+      headline: "Four records to review, three documents to deliver",
       notShared: ["Signing authority", "Bank statements and transactions"],
     },
     mode: "interactive",
     path: "loan/requests",
     realWorld: {
-      rule: "At Northwind's first account with this bank, its representative must certify the beneficial ownership details. The register's signature alone cannot do that (31 CFR 1010.230).",
+      rule: "Banks generally obtain certified beneficial ownership details when a covered business opens its first account. Some equipment loans paid directly to a vendor are exempt (31 CFR 1010.230).",
       stage: "Loan application",
     },
     title: "Northwind applies to Brackenridge",
@@ -156,7 +156,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "loan",
     realWorld: {
-      rule: "Lenders usually spread statements by hand into a cash flow model before deciding.",
+      rule: "A lender can compare cash available for debt payments with the payments due. This loan calls for at least $1.25 for each $1 due.",
       stage: "Underwriting",
     },
     title: "Brackenridge assesses the loan",
@@ -184,7 +184,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "loan/decision",
     realWorld: {
-      rule: "Regulation B: notify the applicant of action taken within 30 days of a completed application (12 CFR 1002.9).",
+      rule: "Assume ordinary business credit and gross revenue of $1 million or less last fiscal year. Regulation B generally gives the lender 30 days after receiving a complete application to notify the applicant (12 CFR 1002.9).",
       stage: "Credit decision",
     },
     title: "The decision, written back",
@@ -192,7 +192,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Approve", target: "wallet-loan-approve-s3" },
     app: "wallet",
-    body: "As Jordan, let the lender check cash flow each quarter. Press Approve. The loan has two conditions: enough coverage, enough balance. Brackenridge reads the cash flow record to test them. When the loan is repaid, you end the access.",
+    body: "As Jordan, let the lender check cash flow each quarter. Press Approve. The bank can read the full record. It agrees to check coverage and average month-end balance once a quarter. You can end access early or at repayment.",
     chapter: "3 While the loan runs",
     clock: { day: DAY.decision },
     // Leaving at the agreement can cut off the write that gives the bank its quarterly read.
@@ -282,14 +282,14 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "loan/sharing",
     realWorld: {
-      rule: "Today a lender's copies of statements stay in its files after the loan is repaid.",
+      rule: "Ending access leaves the lender's existing copies in place. Retention periods depend on the records and the rules that apply.",
       stage: "Repayment",
     },
     title: "Repaid: the access ends",
   },
   {
     app: "wallet",
-    body: "The log shows who put data in, who read it and what was written back. Each lending duty sits beside the entries that show it was met.",
+    body: "The log shows who read and wrote each record. Check the entries for the decision, the quarterly test and the refused read. The log alone cannot prove the lender met all its legal duties.",
     chapter: "Summary",
     clock: { day: DAY.repaid },
     done: {},
@@ -302,7 +302,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "summary",
     path: "loan/ledger",
     realWorld: {
-      rule: "A borrower rarely sees who holds copies of its financial records.",
+      rule: "For a business application like this one, Regulation B generally calls for 12 months of record retention (12 CFR 1002.12). The log shows when files were saved.",
       stage: "Summary",
     },
     title: "Who used Northwind's data",

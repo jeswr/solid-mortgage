@@ -54,7 +54,7 @@ export const SMALL_BUSINESS_LOAN_DRAWERS: readonly { path: string; label: string
 
 /** The caveat under a refused read after a withdrawal (`{org}` and `{holder}` are filled in). */
 export const SMALL_BUSINESS_LOAN_REVOKE_CAVEAT =
-  "{org} keeps its own credit file, as lenders must. What has ended is its access to {holder}'s cash flow record.";
+  "{org} keeps its own credit file. Its access to {holder}'s cash flow record has ended.";
 
 export interface SmallBusinessLoanLensOptions {
   drawers: { path: string; label: string }[];
@@ -94,7 +94,7 @@ const END: TourEnd = tourEnd(
   "small-business-loan",
   "wallet",
   "A business loan, decided on records from the source",
-  "Brackenridge decided from cash flow the borrower's own bank signed, and records the register and the state signed. One covenant test read the same cash flow. Once the loan was repaid, its access ended.",
+  "Brackenridge used signed records to decide on the loan. It checked the latest quarter of cash flow, then Northwind ended its access after repayment.",
 );
 
 /**
@@ -146,7 +146,7 @@ export const LOAN_COMPLIANCE: readonly LoanComplianceItem[] = Object.freeze([
       },
     ],
     id: "notice-of-action",
-    obligation: "Notify the applicant of the action taken on a completed application",
+    obligation: "Deliver the decision and notice to Northwind's vault",
     rule: "12 CFR 1002.9(a)(1)(i)",
     source: REG_B,
   },
@@ -156,7 +156,7 @@ export const LOAN_COMPLIANCE: readonly LoanComplianceItem[] = Object.freeze([
       { kind: "write", path: `/${LENDER_PATHS.notice}`, pod: "business-lender" },
     ],
     id: "retain-records",
-    obligation: "Retain the application records and the notice for at least 12 months",
+    obligation: "Save the assessment and a copy of the notice in the lender's file",
     rule: "12 CFR 1002.12(b)",
     source: REG_B_RECORDS,
   },
@@ -175,8 +175,8 @@ export const LOAN_COMPLIANCE: readonly LoanComplianceItem[] = Object.freeze([
       { actor: { org: "business-lender" }, kind: "denied", path: `/${PATHS.cashFlow}` },
     ],
     id: "access-ends",
-    obligation: "Stop reading the borrower's data once the loan is repaid",
-    rule: "Sharing agreement, ends on repayment",
+    obligation: "Record the withdrawal and a refused cash flow read",
+    rule: "Sharing agreement, quarterly access",
   },
 ]);
 

@@ -11,6 +11,7 @@ import {
   LOAN_PAYMENT,
   monthlyPayment,
   QUARTER_DAYS,
+  usd,
 } from "../../small-business-loan/facts.js";
 import { LOAN_GRANT_CODES, LOAN_GRANTS } from "../../small-business-loan/grants.js";
 import { loanTotals, ownerOfWebid } from "../../small-business-loan/ledger.js";
@@ -49,6 +50,19 @@ describe("the small business loan tour", () => {
     expect(rule("monitoring")).toMatch(/this loan agreement.*certificate/i);
     expect(rule("quarter")).toMatch(/cash flow|balance/i);
     expect(rule("quarter")).not.toMatch(/default/i);
+  });
+
+  test("describes loan assumptions and limits the log to what it shows", () => {
+    const rule = (id: string) => TOUR.find((step) => step.id === id)?.realWorld.rule;
+    expect.soft(rule("apply")).toMatch(/except|exempt/i);
+    expect.soft(rule("decision")).toMatch(/\$1 million/i);
+    expect
+      .soft(JSON.stringify(TOUR))
+      .not.toMatch(/turnover band|exported as PDFs and retyped|show it was met/);
+    expect.soft(TOUR.find((step) => step.id === "apply")?.body).toMatch(/read back|read and write/);
+    const record = LOAN_COMPLIANCE.find((item) => item.id === "retain-records");
+    expect.soft(record?.obligation).toMatch(/save|file/i);
+    expect(record?.obligation).not.toMatch(/12 months|retain/i);
   });
 
   test("passes the tour engine's own validator (shape, editorial limits)", () => {
@@ -151,6 +165,7 @@ describe("which pages belong to the demo", () => {
 describe("the loan's facts and grants", () => {
   test("the payment is the amortising payment to the cent", () => {
     expect(LOAN_PAYMENT).toBe(3059.44);
+    expect(usd(LOAN_PAYMENT)).toBe("$3,059.44");
     expect(monthlyPayment(LOAN.principalUsd, 0, 60)).toBe(2500);
   });
 
