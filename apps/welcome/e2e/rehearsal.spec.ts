@@ -90,6 +90,25 @@ test("opening an app from Apps keeps a first visit out of the tour", async ({ pa
   expect((await state(page))?.mode).toBe("free");
 });
 
+test("an Apps link opens the app's home address in a fresh tab without starting a tour", async ({
+  page,
+  context,
+}) => {
+  await page.goto("./");
+  await page.getByRole("link", { name: "Apps", exact: true }).first().click();
+  const desk = page.locator('[data-app="lender-desk"]');
+  await expect(desk).toHaveAttribute("href", appUrl("lender-desk"));
+  const [tab] = await Promise.all([
+    context.waitForEvent("page"),
+    desk.click({ modifiers: ["ControlOrMeta"] }),
+  ]);
+  await tab.waitForFunction(() => window.__demo?.state());
+  expect((await state(tab))?.mode).toBe("free");
+  await tab.reload();
+  await tab.waitForFunction(() => window.__demo?.state());
+  expect((await state(tab))?.mode).toBe("free");
+});
+
 test("returning later keeps each app on the calendar of the existing loan", async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("./journey?tour=off");

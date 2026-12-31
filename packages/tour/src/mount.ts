@@ -216,6 +216,20 @@ const isFrontPage = (url: URL, app: AppSlug) =>
   app !== "welcome" &&
   url.pathname.replace(/\/+$/, "") === new URL(appUrl(app), url).pathname.replace(/\/+$/, "");
 
+/** Welcome's Apps list links directly to each home page. Only the guided
+ * version of Welcome also has a Start link that hands off to the tour. */
+function fromAppList(referrer: string): boolean {
+  if (!referrer) return false;
+  const from = new URL(referrer);
+  const home = new URL(appUrl("welcome"), location.href);
+  return (
+    from.origin === home.origin &&
+    from.pathname.replace(/\/+$/, "") === home.pathname.replace(/\/+$/, "") &&
+    !parseTourParams(from.search).demo &&
+    from.searchParams.get("guided") !== "1"
+  );
+}
+
 type SourceLinks = NonNullable<NonNullable<MountOptions["tour"]>["sourceLinks"]>;
 
 function toLensStep(tour: TourEngine, step: TourStep, links: SourceLinks = {}): LensStep {
@@ -282,6 +296,15 @@ export async function mountDemo(opts: MountOptions): Promise<MountedDemo> {
     !params.act &&
     !isFrontPage(url, opts.app);
   if (inside && opts.tour && !continuingDemo(opts.tour.demo)) params.free = true;
+  if (
+    !windowMode &&
+    !params.demo &&
+    !params.present &&
+    !params.act &&
+    isFrontPage(url, opts.app) &&
+    fromAppList(doc.referrer)
+  )
+    params.free = true;
 
   if (!doc.getElementById(HOST_STYLE_ID)) {
     const style = doc.createElement("style");

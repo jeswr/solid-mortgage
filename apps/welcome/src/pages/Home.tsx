@@ -268,7 +268,7 @@ export function Home() {
               request it makes.
             </p>
           </header>
-          <Launcher />
+          <Launcher guided={guided} />
         </div>
       </section>
 
