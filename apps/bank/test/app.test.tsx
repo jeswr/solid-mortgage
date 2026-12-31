@@ -48,6 +48,15 @@ describe("Alder Bank before the pods connect", () => {
     expect(note.textContent).toContain(`since ${ACCOUNT_OPENED}`);
   });
 
+  it("waits for the account before offering to publish cash flow", async () => {
+    render(<App hook={at("/business")} />);
+    const publish = await screen.findByRole<HTMLButtonElement>("button", {
+      name: "Keep my data vault up to date",
+    });
+    expect(screen.getByTestId("bank-s1-state").textContent).toContain("checking");
+    expect(publish.disabled).toBe(true);
+  });
+
   it("keeps the banner on a not-found route", () => {
     render(<App hook={at("/no-such-page")} />);
     expect(screen.getByRole("heading", { name: "We could not find that page" })).toBeTruthy();

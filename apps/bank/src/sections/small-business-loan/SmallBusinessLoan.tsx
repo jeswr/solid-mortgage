@@ -151,7 +151,7 @@ export function BusinessBanking() {
           type="button"
           className={active ? "sbl-button done" : "sbl-button"}
           data-tour="bank-business-publish-cash-flow"
-          disabled={publish.outcome.state === "running" || active}
+          disabled={outcome.state === "loading" || publish.outcome.state === "running" || active}
           onClick={() =>
             void publish.run(async () => {
               const world = await loanWorld(runtime, BANK, DAY.cashFlow);
