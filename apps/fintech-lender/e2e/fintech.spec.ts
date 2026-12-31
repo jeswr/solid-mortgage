@@ -66,6 +66,19 @@ test("the servicing page at phone width", async ({ page }) => {
   await expectNoSideScroll(page);
 });
 
+test("a visitor without a loan has no payments due or servicing access", async ({ page }) => {
+  await open(page, "./servicing?tour=off");
+  const permissions = page.getByTestId("fintech-permissions");
+  await expect(permissions).toContainText("Not given");
+  expect((await readAs(page, "maya", "maya/loans/finchly/disclosure")).status).toBe(404);
+  const main = page.getByRole("main");
+  expect
+    .soft(await main.innerText())
+    .not.toMatch(/Left to pay|2,359.50|0 of 26 payments|For 12 months/);
+  await expect.soft(permissions.getByText("Not given", { exact: true })).toHaveCount(2);
+  await expect(main.locator('[data-tour="fintech-pay"]')).toBeDisabled();
+});
+
 test("a fresh application cannot promise a quote or share missing records", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "./apply?tour=off");

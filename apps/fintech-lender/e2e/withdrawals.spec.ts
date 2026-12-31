@@ -99,3 +99,41 @@ test("Maya sees a real notice and the refusal after it, even if delivery was int
   expect((await readAs(page, lender, summary)).status).toBe(200);
   expect((await readAs(page, "bureau", authority)).status).toBe(200);
 });
+
+test("Finchly shows the actual end of servicing access when the year runs out", async ({
+  page,
+}) => {
+  await accepted(page);
+  const servicing = "/fintech-lender/servicing?tour=off";
+  const permissions = page.getByTestId("fintech-permissions");
+  await open(page, servicing);
+  await expect(permissions).toContainText("For 12 months");
+  await expect(page.locator('[data-tour="fintech-pay"]')).toBeEnabled();
+
+  // Move the demo calendar past both end dates, then let the wallet apply them.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const controller = navigator.serviceWorker.controller;
+        if (!controller) throw new Error("No pod runtime");
+        const channel = new MessageChannel();
+        channel.port1.onmessage = ({ data }) => {
+          channel.port1.close();
+          if (data.ok) resolve();
+          else reject(new Error(data.error));
+        };
+        controller.postMessage({ type: "day", day: 366 }, [channel.port2]);
+      }),
+  );
+  await open(page, access);
+  await expect(permission(page, "l3")).toContainText("Ended", { timeout: 60_000 });
+  await open(page, servicing);
+  await expect(permissions).toContainText("Ended");
+  for (const path of [papers, summary]) {
+    expect((await readAs(page, "maya", path)).status).toBe(200);
+    expect((await readAs(page, lender, path)).status).toBe(403);
+  }
+  expect(await permissions.innerText()).not.toContain("For 12 months");
+  await expect(permissions.getByText("Ended", { exact: true })).toHaveCount(2);
+  await expect(page.getByRole("main")).not.toContainText("You can end either");
+});
