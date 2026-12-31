@@ -409,7 +409,7 @@ export class TourEngine extends EventTarget {
       !(progress?.[step.id] ?? completesStep(step, entry))
     )
       return false;
-    if (this.isOfEarlierRun(step, entry)) return false;
+    if (this.belongsToAnotherStep(step, entry)) return false;
     // More than one action can rewrite the same record. Wait for this action's receipt
     // and then its final save. A summary may just read back an earlier visit's result.
     if (!complete && step.action && this.waitFor.includes(step.id)) return false;
@@ -455,19 +455,14 @@ export class TourEngine extends EventTarget {
   }
 
   /**
-   * Did this entry come of an earlier step run for the visitor? A step run by {@link runEarlier}
-   * can leave what the current one waits for (a second write to the same list), which is not the
-   * current step happening. Back offices do not say which step they answer: whatever they do
-   * while steps are being run belongs to those.
+   * Two steps can write to the same inbox. A fresh tab, or one denied session storage, sees
+   * the earlier write for the first time. Its tag still tells us which step produced it.
+   * Untagged back-office replies during catch-up belong to the steps being run.
    */
-  private isOfEarlierRun(step: TourStep, entry: LensEntry): boolean {
-    if (!this.offerEarlier) return false;
+  private belongsToAnotherStep(step: TourStep, entry: LensEntry): boolean {
     const tag = entry.source === "pod" ? entry.tour : undefined;
-    if (tag?.demo !== this.demo) return this.running !== undefined;
-    return (
-      tag.step !== step.id &&
-      (this.running !== undefined || this.state.ranAt?.[tag.step] !== undefined)
-    );
+    if (tag) return tag.demo !== this.demo || tag.step !== step.id;
+    return this.offerEarlier !== undefined && this.running !== undefined;
   }
 
   /**

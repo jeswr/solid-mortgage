@@ -280,6 +280,48 @@ const readyToOrder = [
   "intent-to-proceed",
   "order-services",
 ];
+
+test("an earlier title message cannot stand in for the county recording in a new tab", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(90_000);
+  await page.goto(first);
+  await step(page, "welcome");
+  await page.evaluate(
+    (ids) => window.__demo?.run(ids),
+    [
+      ...readyToOrder,
+      "appraisal-report",
+      "title-commitment",
+      "insurance-bind",
+      "refresh-clear",
+      "cd-received",
+      "closing-sign",
+    ],
+  );
+  // No seen-event numbers in a new tab. The title company already posted to
+  // the lender at commitment and closing, but neither message confirms recording.
+  const county = await context.newPage();
+  await county.goto(appUrl("county", "intake", { tour: "mortgage", step: "county-record" }));
+  await step(county, "county-record");
+  const record = county.locator('[data-tour="county-record"]');
+  await expect(record).toBeEnabled();
+  expect((await state(county))?.done).not.toContain("county-record");
+  const receipts: number[] = [];
+  county.on("response", (res) => {
+    if (
+      res.request().method() === "PUT" &&
+      res.url().endsWith("/mortgage/closing/recording-receipt")
+    )
+      receipts.push(res.status());
+  });
+  await county.locator('solid-lens [data-lens="act"]:visible').click({ timeout: 8_000 });
+  await expect(record).toHaveText("Recorded", { timeout: 20_000 });
+  await expect(next(county)).toHaveText(/Next/);
+  expect(receipts).toEqual([201]);
+});
+
 for (const { app, path, current, button, earlier, peer } of [
   {
     app: "lender",
