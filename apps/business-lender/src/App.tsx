@@ -7,8 +7,15 @@
  * Northwind's zero-knowledge proofs, and the pod refuses its read.
  */
 import type { DealDesk, KeptDeal, KeptOwnership } from "@mortgage/content/business-kyb/banks";
-import { ENTITY, percent, THRESHOLD_BPS } from "@mortgage/content/business-kyb/facts";
-import { PodRequestError } from "@mortgage/content/mortgage/world";
+import {
+  ENTITY,
+  HOLDER,
+  PATHS,
+  percent,
+  THRESHOLD_BPS,
+} from "@mortgage/content/business-kyb/facts";
+import { refusalOf } from "@mortgage/content/mortgage/reads";
+import { podUrl } from "@mortgage/content/mortgage/world";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useEffect } from "react";
@@ -84,10 +91,17 @@ async function loadDeal(): Promise<DealView> {
     const desk = await (await journey()).dealPage(world);
     return { desk, ...(pre === undefined ? {} : { pre }) };
   } catch (error) {
-    if (error instanceof PodRequestError) {
+    // Only a refused read of Northwind's records can end access in the bank's file.
+    const refusal = refusalOf(error);
+    if (
+      refusal?.method === "GET" &&
+      [PATHS.identity, PATHS.officers, PATHS.ownership].some(
+        (path) => refusal.url === podUrl(world, HOLDER, path),
+      )
+    ) {
       const kept = await (await banks()).keptDeal(world);
       return {
-        refused: error.status,
+        refused: refusal.status,
         ...(kept === undefined ? {} : { kept }),
         ...(pre === undefined ? {} : { pre }),
       };

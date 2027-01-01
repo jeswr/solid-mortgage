@@ -9,7 +9,7 @@
  */
 
 import { locked, withGrantLock } from "../mortgage/grant-lock.js";
-import type { World } from "../mortgage/world.js";
+import { PodRequestError, type World } from "../mortgage/world.js";
 import { queuePreparation } from "../steps.js";
 import {
   type DealDesk,
@@ -147,7 +147,8 @@ export const requestsWaiting = locked(async function requestsWaiting(
   }
   const pending: KybGrantCode[] = [];
   for (const code of ["K1", "K2"] as const) {
-    if ((await pendingRequest(world, code)) !== undefined) pending.push(code);
+    // A repeat request from before the sale can still be in the inbox.
+    if (wanted(code) && (await pendingRequest(world, code)) !== undefined) pending.push(code);
   }
   return { answered, pending, rows };
 });
@@ -243,7 +244,21 @@ export const grantRows = locked(async function grantRows(world: World) {
     (await readEnded(world)) === undefined &&
     (await readDealFile(world)).held !== undefined
   ) {
-    await endAccess(world, "K2");
+    try {
+      await endAccess(world, "K2");
+    } catch (error) {
+      // The vault already confirmed the withdrawal. If the bank's follow-up read is down,
+      // keep the other grants available and try the read on the next refresh.
+      if (
+        !(error instanceof PodRequestError) ||
+        error.method !== "GET" ||
+        error.url !== holderUrl(world, PATHS.ownership) ||
+        error.status < 500 ||
+        error.status >= 600
+      ) {
+        throw error;
+      }
+    }
   }
   return (Object.keys(KYB_GRANTS) as KybGrantCode[]).map((code) => ({
     code,

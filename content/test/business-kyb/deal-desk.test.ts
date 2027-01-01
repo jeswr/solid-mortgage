@@ -7,11 +7,19 @@
  * other had just filed it.
  */
 import { beforeEach, describe, expect, test } from "vitest";
-import { readDealFile } from "../../business-kyb/banks.js";
-import { DAY } from "../../business-kyb/facts.js";
-import { approveCredit, dealPage, endAccess, recordSale } from "../../business-kyb/journey.js";
+import { ENDED_PATH, readDealFile, readEnded } from "../../business-kyb/banks.js";
+import { DAY, HOLDER, PATHS } from "../../business-kyb/facts.js";
+import { pendingRequest } from "../../business-kyb/grants.js";
+import {
+  approveCredit,
+  dealPage,
+  endAccess,
+  grantRows,
+  recordSale,
+  requestsWaiting,
+} from "../../business-kyb/journey.js";
 import { STEPS } from "../../business-kyb/steps.js";
-import type { World } from "../../mortgage/world.js";
+import { podUrl, type World } from "../../mortgage/world.js";
 import { playStep } from "../../steps.js";
 import { createHarness, type Harness } from "./harness.js";
 
@@ -35,6 +43,66 @@ async function play(ids: readonly string[]): Promise<void> {
 }
 
 const reading = () => dealPage(harness.world(DAY.sale));
+
+test("a lender outage leaves both grants visible and the refusal to be recorded on retry", {
+  timeout: 60_000,
+}, async () => {
+  harness = await createHarness();
+  await play(BEFORE_SALE);
+  const world = harness.world();
+  const url = podUrl(world, HOLDER, PATHS.ownership);
+  const unavailable = (method: string, resource: string): World => ({
+    ...world,
+    fetchAs: (owner) => async (input, init) => {
+      const request = new Request(input, init);
+      if (owner === "business-lender" && request.method === method && request.url === resource) {
+        return new Response(null, { status: 503 });
+      }
+      return world.fetchAs(owner)(input, init);
+    },
+  });
+  const outage = unavailable("GET", url);
+  await expect(endAccess(outage)).rejects.toMatchObject({ status: 503, url });
+  const rows = await grantRows(outage);
+  expect(rows.find(({ code }) => code === "K1")?.record?.state).toBe("active");
+  expect(rows.find(({ code }) => code === "K2")?.record?.state).toBe("revoked");
+  expect(await readEnded(outage)).toBeUndefined();
+  expect((await endAccess(outage, "K1")).reread.status).toBe(403);
+  expect((await grantRows(outage)).every(({ record }) => record?.state === "revoked")).toBe(true);
+  expect(await readEnded(outage)).toBeUndefined();
+
+  const note = podUrl(world, "business-lender", ENDED_PATH);
+  await expect(grantRows(unavailable("PUT", note))).rejects.toMatchObject({
+    status: 503,
+    url: note,
+  });
+  expect(await readEnded(world)).toBeUndefined();
+  const before = harness.log.length;
+  await grantRows(world);
+  const denied = harness.log.slice(before).filter((e) => e.source === "pod" && e.kind === "denied");
+  expect(denied).toMatchObject([{ actor: { org: "business-lender" }, status: 403 }]);
+  expect((await readEnded(world))?.name).toBe("Access withdrawn");
+});
+
+test("an unanswered repeat request after withdrawal stops being offered at the sale", {
+  timeout: 60_000,
+}, async () => {
+  harness = await createHarness();
+  await play(BEFORE_SALE);
+  const credit = harness.world(DAY.credit);
+  await endAccess(credit, "K2");
+  const options = { declined: new Set<never>(), skippedProof: true };
+  expect((await requestsWaiting(credit, options)).pending).toEqual(["K2"]);
+  const request = await pendingRequest(credit, "K2");
+  expect(request).toBeDefined();
+
+  await play(["ownership-change"]);
+  const sale = harness.world();
+  const { rows, pending } = await requestsWaiting(sale, options);
+  expect(rows.find(({ code }) => code === "K2")?.record?.state).toBe("revoked");
+  expect(pending).toEqual([]);
+  expect(await pendingRequest(sale, "K2")).toBe(request);
+});
 
 /** A world in which something else starts just before the first request for `path`. */
 function overlapping(

@@ -35,10 +35,10 @@ import type { OrgSlug } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
 import { locked } from "../mortgage/grant-lock.js";
 import { checkAtSource, digestOf, type SourceCheck } from "../mortgage/issuers.js";
+import { refusalOf } from "../mortgage/reads.js";
 import {
   at,
   dateOf,
-  PodRequestError,
   podUrl,
   put,
   putResource,
@@ -314,7 +314,10 @@ export async function rereadOwnership(
       verified: checked.verified,
     };
   } catch (error) {
-    if (error instanceof PodRequestError) return { bank, status: error.status };
+    const refusal = refusalOf(error);
+    if (refusal?.method === "GET" && refusal.url === credentialUrl(world, "beneficial-ownership")) {
+      return { bank, status: refusal.status };
+    }
     throw error;
   }
 }
