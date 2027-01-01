@@ -959,7 +959,7 @@ export async function makePayments(world: World): Promise<boolean> {
     lender,
     buildDeliveredDocument({
       creator: webid(world, "fintech-lender"),
-      description: `Loan ${LOAN.loanNumber} paid in full and closed. ${added ? "Repayment record added to Maya's vault." : "Repayment record not added: Maya had ended our access to her vault."}`,
+      description: `Loan ${LOAN.loanNumber} paid in full and closed. ${added ? "Repayment record added to Maya's vault." : "Repayment record not added. Finchly no longer had access to the vault."}`,
       identifier: LOAN.loanNumber,
       iri: closedUrl(world),
       issued: at(world, "09:11"),

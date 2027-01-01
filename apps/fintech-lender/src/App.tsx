@@ -718,11 +718,45 @@ function useTicks(running: boolean, paid: boolean): number {
   return paid ? LOAN.numberOfPayments : running ? ticks : 0;
 }
 
+function BankSummaryCheck() {
+  const refresh = useAction();
+  const [status, setStatus] = useState<number>();
+  const result = refresh.outcome.state === "ok" ? status : undefined;
+  return (
+    <>
+      <button
+        type="button"
+        className="ghost"
+        disabled={refresh.outcome.state === "running"}
+        onClick={() =>
+          void refresh.run(async () => {
+            const { finchlyTriesBankSummary } = await journey();
+            setStatus(await finchlyTriesBankSummary(await appWorld()));
+          })
+        }
+      >
+        Let Finchly try your bank summary now
+      </button>
+      {result === 200 ? (
+        <p role="status" data-testid="fintech-refresh">
+          Finchly opened your bank summary. Your permission still stands.
+        </p>
+      ) : result === 401 || result === 403 || refresh.outcome.state === "refused" ? (
+        <p role="alert" className="alert" data-testid="fintech-refresh">
+          <strong>Refused by your data vault.</strong> Finchly has no permission to open it now.
+        </p>
+      ) : result !== undefined || refresh.outcome.state === "error" ? (
+        <p role="alert" className="alert" data-testid="fintech-refresh">
+          Finchly could not check your bank summary. Try again.
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 function Servicing() {
   const { outcome, reload } = usePodState(loadServicing, ["fintech-lender", "maya"]);
   const pay = useAction();
-  const refresh = useAction();
-  const [refreshed, setRefreshed] = useState<number>();
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const paid = view?.paid === true;
   const added = view?.credentialIssued === true;
@@ -750,7 +784,15 @@ function Servicing() {
             {PAYMENT_DAYS.map((day, index) => (
               <li key={day} className={index < ticks ? "met" : undefined}>
                 <span aria-hidden="true">{index < ticks ? "✓" : index + 1}</span>
-                <small>{shortDate(day)}</small>
+                <small aria-hidden="true">{shortDate(day)}</small>
+                <span className="payment-description">
+                  {index < ticks
+                    ? "Paid installment"
+                    : view?.accepted
+                      ? "Scheduled payment"
+                      : "Sample payment"}{" "}
+                  {index + 1}, {longDate(day)}
+                </span>
               </li>
             ))}
           </ol>
@@ -777,8 +819,12 @@ function Servicing() {
           </button>
           {paid && !added ? (
             <p role="status" className="ok" data-testid="fintech-paid-not-added">
-              Loan paid in full. Finchly could not add the repayment record, because you ended its
-              access.
+              Loan paid in full. Finchly could not add the repayment record
+              {view?.servicing === "revoked"
+                ? ", because you ended its access."
+                : view?.servicing === "expired"
+                  ? ", because its permission expired."
+                  : "."}
             </p>
           ) : null}
           <Failure outcome={pay.outcome} />
@@ -847,28 +893,8 @@ function Servicing() {
                 : "You can end an active permission in your wallet."}
             </p>
           ) : null}
-          <button
-            type="button"
-            className="ghost"
-            disabled={refresh.outcome.state === "running"}
-            onClick={() =>
-              void refresh.run(async () => {
-                const { finchlyTriesBankSummary } = await journey();
-                setRefreshed(await finchlyTriesBankSummary(await appWorld()));
-              })
-            }
-          >
-            Let Finchly try your bank summary now
-          </button>
-          {refreshed === undefined ? null : refreshed === 200 ? (
-            <p role="status" data-testid="fintech-refresh">
-              Opened: your permission still stands.
-            </p>
-          ) : (
-            <p role="alert" className="alert" data-testid="fintech-refresh">
-              <strong>Refused by your data vault.</strong> Finchly has no permission to open it now.
-            </p>
-          )}
+          {/* A result only describes the decision permission at the time of the read. */}
+          {view ? <BankSummaryCheck key={view.decision} /> : null}
         </li>
       </ol>
     </Page>
