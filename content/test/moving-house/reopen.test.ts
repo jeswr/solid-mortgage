@@ -14,6 +14,8 @@ import { fromVault, readCopy, readFile, takeChange } from "../../moving-house/ho
 import {
   approveWhoShouldKnow,
   correctUnit,
+  currentAddress,
+  holderLooks,
   openAddress,
   productIsCurrent,
   saveNewAddress,
@@ -94,19 +96,48 @@ test.each([
   60_000,
 );
 
-test("first sharing after a correction leaves the state's read for its first visit", async () => {
-  await moved();
+test("first sharing after a correction dates each first visit after approval", async () => {
+  // The organisations' pages open on the original moving day, even after a correction.
+  const page = await moved();
   h.day = DAY.correction;
   const later = h.world();
   await correctUnit(later);
   await h.runner.idle();
-  await approveWhoShouldKnow(later, ["state"]);
+  const readers = ["state", "county", "insurer"] as const;
+  await approveWhoShouldKnow(later, readers);
   await h.runner.idle();
   const { record } = await openAddress(later);
-  expect(fromVault(await readCopy(later, "state"))).toBe(false);
-  const [grant] = await holderGrants(later);
-  expect(grant?.agreement.issued.getTime()).toBeGreaterThan(record.modified.getTime());
-  expect((await stateLooks(later))?.address).toEqual(NEW_ADDRESS);
+  const grants = await holderGrants(later);
+  for (const holder of readers) {
+    expect(fromVault(await readCopy(later, holder))).toBe(false);
+    const grant = grants.find(({ code }) => code === codeOf(holder));
+    if (!grant) throw new Error(`Missing approval for ${holder}`);
+    const issued = grant.agreement.issued.getTime();
+    expect(issued).toBeGreaterThan(record.modified.getTime());
+    const copy = holder === "state" ? await stateLooks(page) : await holderLooks(page, holder);
+    expect(copy?.address).toEqual(NEW_ADDRESS);
+    expect.soft(copy?.generatedAt?.getTime(), holder).toBeGreaterThan(issued);
+  }
+}, 60_000);
+
+test("a first visit before the change notice is processed follows the correction", async () => {
+  const world = await moved();
+  await approveWhoShouldKnow(world, ["county"]);
+  await h.runner.idle();
+  h.runner.stop();
+  h.day = DAY.correction;
+  const later = h.world();
+  await correctUnit(later);
+  const corrected = await currentAddress(later);
+  const copy = await holderLooks(later, "county");
+  expect(copy?.address).toEqual(NEW_ADDRESS);
+  expect(copy?.generatedAt?.getTime()).toBeGreaterThan(corrected.modified.getTime());
+}, 60_000);
+
+test("a first visit without approval still reports the vault's refusal", async () => {
+  const world = await moved();
+  await expect(stateLooks(world)).rejects.toMatchObject({ status: 403, url: addressUrl(world) });
+  expect(fromVault(await readCopy(world, "state"))).toBe(false);
 }, 60_000);
 
 test("a first approval notice cannot stand in for a later one after a refused change", async () => {

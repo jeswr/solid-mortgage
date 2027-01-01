@@ -44,6 +44,7 @@ import {
   HOLDERS,
   type Holder,
   holderPolicyUrl,
+  isGrantNotice,
   RECEIPT_PATH,
   readNotice,
 } from "./grants.js";
@@ -201,9 +202,9 @@ export async function readSource(world: World, holder: Holder): Promise<AddressR
   return new AddressRecord(url, await readDataset(world.fetchAs(holder), url), DataFactory);
 }
 
-/** `time` on the world's day, and never before the record the organisation has already. */
-function momentAfter(world: World, time: string, last: Date | undefined): Date {
-  const moment = following(world, time, 5, last);
+/** `time` on the world's day, never before the records this change follows. */
+function momentAfter(world: World, time: string, ...earlier: readonly (Date | undefined)[]): Date {
+  const moment = following(world, time, 5, ...earlier);
   return at(moment.world, moment.time);
 }
 
@@ -232,7 +233,7 @@ export async function readAndKeep(
       : old !== undefined && samePremises(old.address, source.address)
         ? [...old.derivedFrom].filter((iri) => iri !== addressUrl(world))
         : [];
-  const now = momentAfter(world, time, old?.modified);
+  const now = momentAfter(world, time, old?.modified, source.modified);
   await putResource(
     world.fetchAs(holder),
     buildAddressRecord({
@@ -307,6 +308,20 @@ export async function takeGrantNotice(
 
 const visiting = new Map<string, Promise<AddressRecord | undefined>>();
 
+/** Alex may share after a correction, or share again while older notices remain in the inbox. */
+async function latestApproval(world: World, holder: Holder): Promise<Date | undefined> {
+  const inbox = await membersOf(world.fetchAs(holder), podUrl(world, holder, "inbox/"));
+  const policy = holderPolicyUrl(world, codeOf(holder));
+  let latest: Date | undefined;
+  for (const url of inbox) {
+    if (!isGrantNotice(new URL(url).pathname)) continue;
+    const notice = await readNotice(world, holder, url);
+    if (notice.sourceIri !== policy || notice.assigneeIri !== webid(world, holder)) continue;
+    if (latest === undefined || notice.issued > latest) latest = notice.issued;
+  }
+  return latest;
+}
+
 /**
  * The first visit to an organisation's page (steps 4 to 6): read the address once, if this
  * organisation has not read it before. `evidence` is what it checks the address against
@@ -325,7 +340,8 @@ export function firstLook(
     pending = (async () => {
       const existing = await readCopy(world, holder);
       if (fromVault(existing)) return existing;
-      await readAndKeep(world, holder, time, evidence);
+      const reading = following(world, time, 5, await latestApproval(world, holder));
+      await readAndKeep(reading.world, holder, reading.time, evidence);
       return readCopy(world, holder);
     })();
     visiting.set(key, pending);
