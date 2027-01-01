@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+// AUTHORED-BY Codex GPT-6
 /**
  * What each of the ten steps of flows.md section 2 does to the pods, as plain functions over a
  * `World`. The pages call them (the wallet as Alex, the state, county and insurer pages as
@@ -244,13 +245,13 @@ export async function approveWhoShouldKnow(
   holders: readonly Holder[] = HOLDERS,
   taken?: () => Promise<unknown>,
 ): Promise<string[]> {
-  // Sharing again comes after the withdrawal, and after the last change of the address: ten minutes,
-  // so that an organisation refused that change has been refused by then.
+  // Even a first approval can follow a correction. Dating it earlier would make openAddress
+  // replay that correction for a new reader. Allow ten minutes for a prior refusal to finish.
   const codes = holders.map((holder) => codeOf(holder) as string);
   const withdrawn = (await holderGrants(world)).filter(
     ({ code, state }) => state !== "active" && codes.includes(code),
   );
-  const changed = withdrawn.length === 0 ? undefined : (await currentAddress(world)).modified;
+  const changed = (await currentAddress(world)).modified;
   const since = withdrawn.map((record) => record.since);
   const now = following(world, "10:20", 10, changed, ...since);
   const { approvals } = await approveHolders(now.world, holders, now.time);

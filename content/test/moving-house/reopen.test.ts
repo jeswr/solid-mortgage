@@ -1,4 +1,5 @@
 // AUTHORED-BY GPT-6.3 Astra
+// AUTHORED-BY Codex GPT-6
 import { afterEach, expect, test } from "vitest";
 import { podUrl, type World } from "../../mortgage/world.js";
 import { DAY, NEW_ADDRESS } from "../../moving-house/facts.js";
@@ -16,6 +17,7 @@ import {
   openAddress,
   productIsCurrent,
   saveNewAddress,
+  stateLooks,
   withdrawAddressGrant,
 } from "../../moving-house/journey.js";
 import { closeBefore } from "../close-before.js";
@@ -91,6 +93,21 @@ test.each([
   },
   60_000,
 );
+
+test("first sharing after a correction leaves the state's read for its first visit", async () => {
+  await moved();
+  h.day = DAY.correction;
+  const later = h.world();
+  await correctUnit(later);
+  await h.runner.idle();
+  await approveWhoShouldKnow(later, ["state"]);
+  await h.runner.idle();
+  const { record } = await openAddress(later);
+  expect(fromVault(await readCopy(later, "state"))).toBe(false);
+  const [grant] = await holderGrants(later);
+  expect(grant?.agreement.issued.getTime()).toBeGreaterThan(record.modified.getTime());
+  expect((await stateLooks(later))?.address).toEqual(NEW_ADDRESS);
+}, 60_000);
 
 test("a first approval notice cannot stand in for a later one after a refused change", async () => {
   const world = await moved();
