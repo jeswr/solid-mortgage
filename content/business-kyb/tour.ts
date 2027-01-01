@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+// AUTHORED-BY Codex GPT-6
 /**
  * The twelve tour steps of the business KYB demo (flows.md section 3). Step ids are the
  * normative ids of `docs/rebuild/video-scripts.md` ("Business KYB with LEI"). This file holds the
@@ -118,7 +119,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Issue ownership record", target: "registry-issue-ownership" },
     app: "registry",
-    body: "Press Issue ownership record to sign the list of four owners. Two people own at least 25% each. Our fictional register supplies this extra information. An LEI alone does not tell a bank who those people are.",
+    body: "At the register, sign the list of four owners. Press Issue ownership record. Two people own at least 25% each. Our fictional register supplies this extra information. An LEI alone does not tell a bank who those people are.",
     chapter: "1 The register",
     clock: { day: DAY.register },
     done: { event: write("registry", "/issued/beneficial-ownership-v1", "registry") },
@@ -204,7 +205,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Prove", target: "wallet-kyb-prove" },
     app: "wallet",
-    body: "As Jordan, press Prove to answer Brackenridge Bank's question. The proof names everyone listed at 25% or more in the signed table. It leaves out the exact percentages and cannot reveal anyone missing from that table.",
+    body: "As Jordan, answer Brackenridge Bank's question. Press Prove. The proof names everyone listed at 25% or more in the signed table. It leaves out the exact percentages and cannot reveal anyone missing from that table.",
     chapter: "3 The credit line",
     clock: { day: DAY.credit },
     done: { event: write("business-lender", "/kyb/pre-decisions/northwind") },

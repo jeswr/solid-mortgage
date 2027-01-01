@@ -368,7 +368,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Make the payments", target: "fintech-pay" },
     app: "fintech-lender",
-    body: "Press Make the payments to see a year of payments. Maya pays $90.75 every other Monday, 26 times. Finchly reports the loan to Quillon and adds a signed repayment record to Maya's vault if she still allows it.",
+    body: "Press Make the payments: Maya pays $90.75 every other Monday, 26 times. Finchly reports the loan to Quillon and adds a signed repayment record to Maya's vault if she still allows it.",
     chapter: "5 Repaying, and leaving",
     clock: { day: DAY.payoff },
     // Written last, also when Maya has ended Finchly's access and her vault takes no record.
@@ -396,7 +396,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Withdraw Finchly's access", target: "wallet-lending-revoke-finchly" },
     app: "wallet",
-    body: "With the loan paid off, press Withdraw Finchly's access. If Maya already ended it, let Finchly try the loan papers again. Her vault refuses the request. Access to her income and bank summary lasted at most 30 days.",
+    body: "The loan is paid off. Press Withdraw Finchly's access. If Maya already ended it, let Finchly try the loan papers again. Her vault refuses the request. Access to her income and bank summary lasted at most 30 days.",
     chapter: "5 Repaying, and leaving",
     clock: { day: DAY.payoff },
     done: {
