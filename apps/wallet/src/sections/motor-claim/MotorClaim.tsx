@@ -73,7 +73,7 @@ function useRun() {
       (error: unknown) => setState({ error, running: false }),
     );
   };
-  return { go, state };
+  return { go, state, reset: () => setState({ running: false }) };
 }
 
 const photoSrc = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -154,6 +154,7 @@ const UNDATED = photoFiles();
 function Draft({ photos, ready }: { photos: readonly PhotoFile[]; ready: boolean }) {
   const { go, state } = useRun();
   const [what, setWhat] = useState<string>(INCIDENT.description);
+  const missing = what.trim() === "";
   return (
     <section className="card" aria-labelledby="mc-new">
       <div className="mc-draft-head">
@@ -184,8 +185,16 @@ function Draft({ photos, ready }: { photos: readonly PhotoFile[]; ready: boolean
         className="mc-text"
         rows={5}
         value={what}
+        disabled={state.running}
+        aria-invalid={missing}
+        aria-describedby={missing ? "mc-what-required" : undefined}
         onChange={(event) => setWhat(event.target.value)}
       />
+      {missing ? (
+        <p id="mc-what-required" role="alert">
+          Describe what happened before starting your claim.
+        </p>
+      ) : null}
       <PhotoList photos={photos} label="Photos to add" />
       <h3 className="mc-sub">The other driver</h3>
       <dl className="fields">
@@ -212,7 +221,7 @@ function Draft({ photos, ready }: { photos: readonly PhotoFile[]; ready: boolean
         type="button"
         className="button primary wide"
         data-tour="wallet-mc-start"
-        disabled={!ready || state.running}
+        disabled={!ready || missing || state.running}
         onClick={() =>
           go(async (world) =>
             (await journey()).startClaimFile(onDay(world, DAY.incident), { description: what }),
@@ -274,28 +283,29 @@ function AddedByOthers({ file }: { file: ClaimFileView }) {
 
 /** What happened, as Alex wrote it. It is Alex's report, so Alex can change it at any time. */
 function WhatHappened({ description, seen }: { description: string; seen: boolean }) {
-  const { go, state } = useRun();
+  const { go, state, reset } = useRun();
   const [text, setText] = useState<string | undefined>();
-  if (text === undefined)
+  if (text === undefined || state.done !== undefined)
     return (
       <>
         <p>{description}</p>
-        {state.done !== undefined ? (
+        {state.done === description ? (
           <p className="small" role="status" data-testid="mc-report-changed">
             <strong>Your change is saved.</strong>{" "}
             {seen
-              ? "Wrenfield has read the earlier version and keeps a copy of it. It can see that the report has changed."
-              : "Anyone you share the claim file with reads this version."}
+              ? "Wrenfield keeps a copy of the version it read. It can see that the report has changed while it has access."
+              : "Anyone with access to your report will see this version when they next open it."}
           </p>
         ) : null}
-        {state.error !== undefined ? <Problem error={state.error} /> : null}
         <button
           type="button"
           className="button ghost"
-          disabled={state.running}
-          onClick={() => setText(description)}
+          onClick={() => {
+            reset();
+            setText(description);
+          }}
         >
-          {state.running ? "Saving…" : "Change your report"}
+          Change your report
         </button>
       </>
     );
@@ -309,22 +319,32 @@ function WhatHappened({ description, seen }: { description: string; seen: boolea
         className="mc-text"
         rows={5}
         value={text}
+        disabled={state.running}
         onChange={(event) => setText(event.target.value)}
       />
+      {state.error !== undefined ? <Problem error={state.error} /> : null}
       <div className="actions">
-        <button type="button" className="button ghost" onClick={() => setText(undefined)}>
+        <button
+          type="button"
+          className="button ghost"
+          disabled={state.running}
+          onClick={() => setText(undefined)}
+        >
           Cancel
         </button>
         <button
           type="button"
           className="button primary"
-          disabled={text.trim() === "" || text.trim() === description}
-          onClick={() => {
-            go(async (world) => (await journey()).changeReport(world, text));
-            setText(undefined);
-          }}
+          disabled={state.running || text.trim() === "" || text.trim() === description}
+          onClick={() =>
+            go(async (world) => {
+              await (await journey()).changeReport(world, text);
+              // Only confirm the change alongside the matching report read back from the vault.
+              return text.trim();
+            })
+          }
         >
-          Save change
+          {state.running ? "Saving…" : "Save change"}
         </button>
       </div>
     </>
@@ -336,7 +356,7 @@ export function MotorClaimFile() {
   const { data, error } = usePodData(loadClaim);
   const file = data?.file;
   const incident = file?.incident;
-  const alone =
+  const awaitingAssessment =
     file !== undefined && file.damageReport === undefined && file.settlement === undefined;
   return (
     <Screen title="Car claim" page="Car claim">
@@ -344,10 +364,10 @@ export function MotorClaimFile() {
       {incident === undefined ? (
         <Draft photos={data?.draft ?? UNDATED} ready={data !== undefined} />
       ) : null}
-      {incident !== undefined && alone ? (
+      {incident !== undefined && awaitingAssessment ? (
         <Result title="Saved in your data vault" testId="mc-saved">
-          Your report, two photos and the other driver's details. Only you can open them until you
-          say otherwise.
+          Your report, two photos and the other driver's details. Check the Access tab to see who
+          can open them.
         </Result>
       ) : null}
       <Settlement file={file} />
