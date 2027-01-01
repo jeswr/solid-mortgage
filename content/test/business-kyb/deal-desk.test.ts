@@ -44,45 +44,59 @@ async function play(ids: readonly string[]): Promise<void> {
 
 const reading = () => dealPage(harness.world(DAY.sale));
 
-test("a lender outage leaves both grants visible and the refusal to be recorded on retry", {
-  timeout: 60_000,
-}, async () => {
-  harness = await createHarness();
-  await play(BEFORE_SALE);
-  const world = harness.world();
-  const url = podUrl(world, HOLDER, PATHS.ownership);
-  const unavailable = (method: string, resource: string): World => ({
-    ...world,
-    fetchAs: (owner) => async (input, init) => {
-      const request = new Request(input, init);
-      if (owner === "business-lender" && request.method === method && request.url === resource) {
-        return new Response(null, { status: 503 });
-      }
-      return world.fetchAs(owner)(input, init);
-    },
-  });
-  const outage = unavailable("GET", url);
-  await expect(endAccess(outage)).rejects.toMatchObject({ status: 503, url });
-  const rows = await grantRows(outage);
-  expect(rows.find(({ code }) => code === "K1")?.record?.state).toBe("active");
-  expect(rows.find(({ code }) => code === "K2")?.record?.state).toBe("revoked");
-  expect(await readEnded(outage)).toBeUndefined();
-  expect((await endAccess(outage, "K1")).reread.status).toBe(403);
-  expect((await grantRows(outage)).every(({ record }) => record?.state === "revoked")).toBe(true);
-  expect(await readEnded(outage)).toBeUndefined();
+test.each([503, 408, 429, "offline"] as const)(
+  "a lender outage (%s) leaves both grants visible and the refusal to be recorded on retry",
+  {
+    timeout: 60_000,
+  },
+  async (failure) => {
+    harness = await createHarness();
+    await play(BEFORE_SALE);
+    const world = harness.world();
+    const url = podUrl(world, HOLDER, PATHS.ownership);
+    const unavailable = (method: string, resource: string, fault: number | "offline"): World => ({
+      ...world,
+      fetchAs: (owner) => async (input, init) => {
+        const request = new Request(input, init);
+        if (owner === "business-lender" && request.method === method && request.url === resource) {
+          if (fault === "offline") throw new TypeError("Failed to fetch");
+          return new Response(null, { status: fault });
+        }
+        return world.fetchAs(owner)(input, init);
+      },
+    });
+    const outage = unavailable("GET", url, failure);
+    const error = (resource: string, method: string) =>
+      failure === "offline"
+        ? { message: "Failed to fetch" }
+        : { status: failure, url: resource, method };
+    await expect(endAccess(outage)).rejects.toMatchObject(error(url, "GET"));
+    const rows = await grantRows(outage);
+    expect(rows.find(({ code }) => code === "K1")?.record?.state).toBe("active");
+    expect(rows.find(({ code }) => code === "K2")?.record?.state).toBe("revoked");
+    expect(await readEnded(outage)).toBeUndefined();
+    expect((await endAccess(outage, "K1")).reread.status).toBe(403);
+    expect((await grantRows(outage)).every(({ record }) => record?.state === "revoked")).toBe(true);
+    expect(await readEnded(outage)).toBeUndefined();
 
-  const note = podUrl(world, "business-lender", ENDED_PATH);
-  await expect(grantRows(unavailable("PUT", note))).rejects.toMatchObject({
-    status: 503,
-    url: note,
-  });
-  expect(await readEnded(world)).toBeUndefined();
-  const before = harness.log.length;
-  await grantRows(world);
-  const denied = harness.log.slice(before).filter((e) => e.source === "pod" && e.kind === "denied");
-  expect(denied).toMatchObject([{ actor: { org: "business-lender" }, status: 403 }]);
-  expect((await readEnded(world))?.name).toBe("Access withdrawn");
-});
+    const note = podUrl(world, "business-lender", ENDED_PATH);
+    await expect(grantRows(unavailable("GET", url, 404))).rejects.toMatchObject({
+      status: 404,
+      url,
+    });
+    await expect(grantRows(unavailable("PUT", note, failure))).rejects.toMatchObject(
+      error(note, "PUT"),
+    );
+    expect(await readEnded(world)).toBeUndefined();
+    const before = harness.log.length;
+    await grantRows(world);
+    const denied = harness.log
+      .slice(before)
+      .filter((e) => e.source === "pod" && e.kind === "denied");
+    expect(denied).toMatchObject([{ actor: { org: "business-lender" }, status: 403 }]);
+    expect((await readEnded(world))?.name).toBe("Access withdrawn");
+  },
+);
 
 test("an unanswered repeat request after withdrawal stops being offered at the sale", {
   timeout: 60_000,

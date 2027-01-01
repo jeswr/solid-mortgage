@@ -9,7 +9,7 @@
  */
 
 import { locked, withGrantLock } from "../mortgage/grant-lock.js";
-import { PodRequestError, type World } from "../mortgage/world.js";
+import { PodRequestError, statusOf, type World } from "../mortgage/world.js";
 import { queuePreparation } from "../steps.js";
 import {
   type DealDesk,
@@ -231,6 +231,16 @@ export async function endAccess(
   return { acls, onFile, reread, ...(kept === undefined ? {} : { kept }) };
 }
 
+/** The wallet has confirmed K2 is withdrawn. Retry only the bank's read on the next refresh
+ * if it is temporarily unavailable. Errors saving the refusal must still reach the caller. */
+async function finishCreditWithdrawal(world: World): Promise<void> {
+  const url = holderUrl(world, PATHS.ownership);
+  const status = await statusOf(world.fetchAs(KYB_GRANTS.K2.to), url).catch(() => undefined);
+  if (status === undefined || status === 408 || status === 429 || status >= 500) return;
+  if (status === 401 || status === 403) await keptDeal(world, "16:05");
+  else if (status !== 200) throw new PodRequestError("GET", url, status);
+}
+
 /** The grants as the wallet's sharing screen lists them. */
 export const grantRows = locked(async function grantRows(world: World) {
   const records = await reviewKybGrants(world);
@@ -244,21 +254,7 @@ export const grantRows = locked(async function grantRows(world: World) {
     (await readEnded(world)) === undefined &&
     (await readDealFile(world)).held !== undefined
   ) {
-    try {
-      await endAccess(world, "K2");
-    } catch (error) {
-      // The vault already confirmed the withdrawal. If the bank's follow-up read is down,
-      // keep the other grants available and try the read on the next refresh.
-      if (
-        !(error instanceof PodRequestError) ||
-        error.method !== "GET" ||
-        error.url !== holderUrl(world, PATHS.ownership) ||
-        error.status < 500 ||
-        error.status >= 600
-      ) {
-        throw error;
-      }
-    }
+    await finishCreditWithdrawal(world);
   }
   return (Object.keys(KYB_GRANTS) as KybGrantCode[]).map((code) => ({
     code,
