@@ -1,5 +1,7 @@
 // AUTHORED-BY GPT-6.3 Astra
+// AUTHORED-BY Codex GPT-6
 import { expect, test } from "vitest";
+import { applyHolderExpiries } from "../../../apps/wallet/src/expiry.js";
 import { podUrl, statusOf, type World } from "../../mortgage/world.js";
 import { DAY, HOLDER, PATHS } from "../../small-business-loan/facts.js";
 import {
@@ -131,6 +133,16 @@ test.each(["withdrawal", "expiry"])(
   },
   60_000,
 );
+
+test("opening the wallet first finishes an interrupted withdrawal before application expiry", async () => {
+  const world = await monitoring();
+  await approveMonitoring(world);
+  const stop = closeBefore(world, "northwind/consents/s3-withdrawn");
+  await expect(withdrawMonitoring(stop)).rejects.toThrow("page closed");
+  await applyHolderExpiries("northwind", { ...world, day: DAY.apply + 30 });
+  await checkReads(world, false, false);
+  expect(await loanGrantInForce(world, "S3")).toBe(false);
+}, 60_000);
 
 test("the holder and the lender agree after a close just before recording an early withdrawal", async () => {
   const world = await monitoring();
