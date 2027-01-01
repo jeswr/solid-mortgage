@@ -1,8 +1,9 @@
 // AUTHORED-BY GPT-6.3 Astra
+// AUTHORED-BY Codex GPT-6
 import { rememberDeclined, takeBackDeclined } from "@mortgage/demo-kit/declined";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { readIdentityFile, recheckStatement } from "../../reusable-kyc/card.js";
-import { receipts } from "../../reusable-kyc/decisions.js";
+import { queueAnswer, queuedAnswer, receipts } from "../../reusable-kyc/decisions.js";
 import { DAY } from "../../reusable-kyc/facts.js";
 import { ONE_TIME_READ, oneTimeRecord, oneTimeState } from "../../reusable-kyc/grants.js";
 import {
@@ -14,6 +15,7 @@ import {
   getAttestation,
   permission,
   reportDocumentLost,
+  reviewOneTimeRead,
 } from "../../reusable-kyc/journey.js";
 import { STEPS } from "../../reusable-kyc/steps.js";
 import { playStep } from "../../steps.js";
@@ -109,6 +111,39 @@ test("yes, no, then yes closes the earlier read and grants just one new read", a
   expect(await askAgain(world)).toBe(403);
 }, 60_000);
 
+test("an approval queued in another tab cannot revive a deleted request or block a fresh one", async () => {
+  const world = h.world();
+  const request = await applyWithVerifiedIdentity(world);
+  await declineOneTimeRead(world, request);
+  const answers = await receipts(world);
+  const storage = new Map<string, string>();
+  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+    removeItem: (key: string) => storage.delete(key),
+  });
+  try {
+    // The decline landed, but a second tab still displayed the old Approve button.
+    queueAnswer(request, "approve");
+    const view = await permission(world);
+    expect(view.answer).toBe("decline");
+    expect(view.retry).toBeUndefined();
+    expect(queuedAnswer()).toBeNull();
+    expect(await receipts(world)).toEqual(answers);
+    expect(await askAgain(world)).toBe(403);
+
+    const fresh = await applyWithVerifiedIdentity(world);
+    expect(fresh).not.toBe(request);
+    const ticket = queueAnswer(fresh, "approve");
+    await reviewOneTimeRead(world, request);
+    expect(queuedAnswer()).toBe(ticket);
+    expect(await permission(world)).toMatchObject({ answer: "approve", retry: fresh });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}, 60_000);
+
 test("a cut-off decline blocks tour reads while the vault still allows one", async () => {
   const world = h.world();
   const no = await applyWithVerifiedIdentity(world);
@@ -172,6 +207,27 @@ test("catching up to the ledger never uses a replacement read to demonstrate a r
   expect(await oneTimeState(later)).toBe("open");
   expect((await checkVerifiedIdentity(later)).result.verified).toBe(true);
   expect(await askAgain(later)).toBe(403);
+}, 60_000);
+
+test("a refusal from an older wallet still requires an explicit answer to a fresh request", async () => {
+  const first = await createHarness();
+  try {
+    const world = first.world();
+    await getAttestation(world);
+    // Earlier wallets remembered the refusal without issuing a receipt.
+    rememberDeclined(ONE_TIME_READ);
+    expect(await receipts(world)).toEqual([]);
+    expect(await permission(world)).toEqual({ answer: "decline", sharing: "none", read: false });
+    await expect(playStep(STEPS, "card-consent", world, "guide")).rejects.toThrow(/declined/);
+    expect(await askAgain(world)).toBe(403);
+    const fresh = await applyWithVerifiedIdentity(world);
+    expect((await reviewOneTimeRead(world, fresh)).auto).toBe(false);
+    await approveOneTimeRead(world, fresh, first.grantOneTime);
+    expect(await permission(world)).toMatchObject({ answer: "approve", sharing: "open" });
+  } finally {
+    takeBackDeclined([ONE_TIME_READ]);
+    first.stop();
+  }
 }, 60_000);
 
 test("the wallet's first refusal also stops a headless guide with no tab storage", async () => {

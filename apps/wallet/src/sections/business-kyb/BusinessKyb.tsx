@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+// AUTHORED-BY Codex GPT-6
 /**
  * Cairn's business KYB screens (flows.md section 3): Northwind Logistics' credentials drawer,
  * the two banks' requests (K1, K2), the in-browser ownership proof for Brackenridge, the grants
@@ -220,13 +221,13 @@ export function KybRequests() {
     [...declined],
   );
   const { go, state } = useRun<{ code: KybGrantCode; answer: "approved" | "declined" | "again" }>();
-  const pending = data?.pending.filter((code) => !declined.has(code));
   const decided = data?.rows.filter((row) => row.record !== undefined) ?? [];
-  const done = decided.some(
-    (row) => row.code === state.done?.code && row.record?.state === "active",
-  )
-    ? state.done
-    : undefined;
+  const active = (code: KybGrantCode) =>
+    decided.some((row) => row.code === code && row.record?.state === "active");
+  // After a second approval the earlier request can still be in the inbox.
+  // The bank already has permission, so there is no question to answer.
+  const pending = data?.pending.filter((code) => !declined.has(code) && !active(code));
+  const done = state.done && active(state.done.code) ? state.done : undefined;
   const answer = (code: KybGrantCode, kind: "approved" | "declined" | "again") => {
     // Record a no before waiting for another tab's approval to release the lock.
     if (kind === "declined") {

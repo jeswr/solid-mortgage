@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+// AUTHORED-BY Codex GPT-6
 /**
  * What each step of flows.md section 8 does to the pods, as plain functions over a `World`. The
  * bank page calls them as Alder Bank (the statement) and Alex's wallet (storing it), Pennant's
@@ -138,10 +139,13 @@ async function readDecision(world: World, time: string, requestUrl?: string) {
     }
   }
   const applied = confirmed === "decline" || sharing === "open" ? confirmed : undefined;
-  const repeated = choice && choice.request === request && choice.answer === applied;
-  if (ticket !== null && repeated) acknowledge(ticket);
-  const complete = ticket === null ? confirmed !== undefined : repeated;
-  return { sharing, record, latest, choice, question, removed, applied, complete };
+  // Another tab can still show Approve after the decline removed this question.
+  // Only a confirmed decline of that exact request supersedes the queued answer.
+  const resolved = applied === "decline" && choice?.request === request ? latest : choice;
+  const settled = resolved && resolved.request === request && resolved.answer === applied;
+  if (ticket !== null && settled) acknowledge(ticket);
+  const complete = ticket === null ? confirmed !== undefined : settled;
+  return { sharing, record, latest, choice: resolved, question, removed, applied, complete };
 }
 
 /** The request has its own deadline. A wallet left open cannot extend it on approval. */
@@ -311,8 +315,13 @@ async function describeAccess(world: World, time: string): Promise<Permission> {
     (await consentTime(world, "used")) !== undefined ||
     (await hasStatement(world));
   if (!choice) {
-    if (declinedBefore())
+    if (declinedBefore()) {
+      // Older wallets kept the refusal without a receipt. Only describe it as
+      // complete when the vault confirms there is no live or pending read.
+      if (sharing === "none" || sharing === "ended" || sharing === "used")
+        return { sharing, read, answer: "decline" };
       throw new Error("The visitor declined. The earlier answer has no request receipt.");
+    }
     if (sharing === "unopened" && record?.agreement.sourceIri)
       return { sharing, read, answer: "approve", retry: record.agreement.sourceIri };
     return { sharing, read };
