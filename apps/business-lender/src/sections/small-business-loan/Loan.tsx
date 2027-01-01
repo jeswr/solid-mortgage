@@ -733,7 +733,7 @@ export function LoanCovenants() {
   const run = useAction();
   const again = useAction();
   const [result, setResult] = useState<
-    { months: CovenantTest["months"]; saved: CashFlowAssessment | undefined } | undefined
+    { months: CovenantTest["months"]; saved: CashFlowAssessment } | undefined
   >();
   const [reread, setReread] = useState<number | undefined>();
   const view = outcome.state === "ok" ? outcome.value : undefined;
@@ -743,7 +743,7 @@ export function LoanCovenants() {
   // Once the lender has a loan, it can take the visitor's click. The test and this
   // page share the same refresh, so neither reads cash flow before the 30 days end.
   const due = view?.origin !== undefined && test === undefined;
-  const { outcome: access } = usePodState(
+  const { outcome: access, reload: recheck } = usePodState(
     async () => {
       if (!due) return undefined;
       await arriveAtQuarter();
@@ -753,6 +753,7 @@ export function LoanCovenants() {
     [due],
   );
   const allowed = access.state === "ok" ? access.value : undefined;
+  const checkFailed = due && (access.state === "refused" || access.state === "error");
   const column = (label: string, record: CashFlowAssessment) => ({
     balance: record.averageBalanceUsd,
     coverage: record.debtServiceCoverageRatio,
@@ -787,8 +788,12 @@ export function LoanCovenants() {
         {noLoan ? (
           <p className="muted">There is no loan to test yet.</p>
         ) : due && allowed === undefined ? (
-          access.state === "error" ? (
-            <Loading outcome={access} />
+          checkFailed ? (
+            <p role="alert" className="alert">
+              {access.state === "error"
+                ? access.message
+                : "The vault refused the quarterly update. We cannot test the old cash flow record."}
+            </p>
           ) : (
             <p role="status">Checking the cash flow record and permissions…</p>
           )
@@ -817,11 +822,15 @@ export function LoanCovenants() {
           disabled={outcome.state !== "ok" || noLoan}
           onClick={() =>
             void run.run(async () => {
+              if (checkFailed) recheck();
               await arriveAtQuarter();
               const here = await world(DAY.quarter);
               const { testQuarter, readCovenantTest } = await lender();
               const { months } = await testQuarter(here);
               const saved = await readCovenantTest(here, 1);
+              if (saved === undefined) {
+                throw new Error("We could not read the result from our credit file. Try again.");
+              }
               setResult({ months, saved });
               reload();
             })
@@ -835,6 +844,7 @@ export function LoanCovenants() {
             disabled={again.outcome.state === "running"}
             onClick={() =>
               void again.run(async () => {
+                setReread(undefined);
                 setReread((await (await lender()).readAgain(await world())).status);
               })
             }
@@ -842,25 +852,29 @@ export function LoanCovenants() {
             Read the record again
           </button>
         )}
-        <ActionResult
-          outcome={run.outcome}
-          ok="The result is in our credit file."
-          refused={
-            view?.ended === undefined
-              ? `We have no permission to read its cash flow each quarter. ${CERTIFICATE}`
-              : "We test this quarter from Northwind's signed certificate, which this demo does not show."
-          }
-        />
+        {checkFailed ? null : (
+          <ActionResult
+            outcome={run.outcome}
+            ok="The result is in our credit file."
+            refused={
+              view?.ended === undefined
+                ? `We have no permission to read its cash flow each quarter. ${CERTIFICATE}`
+                : "We test this quarter from Northwind's signed certificate, which this demo does not show."
+            }
+          />
+        )}
+        {again.outcome.state === "error" ? <Loading outcome={again.outcome} /> : null}
         {reread === undefined ? null : reread === 200 ? (
           <p role="status" className="loan-ok">
-            Read. Our permission lasts until the loan is repaid.
+            Our last read of the cash flow record succeeded.
+          </p>
+        ) : reread === 401 || reread === 403 ? (
+          <p role="alert" className="alert" data-testid="lender-refused">
+            <strong>Refused by the vault.</strong> We keep our own credit file.
           </p>
         ) : (
-          <p role="alert" className="alert" data-testid="lender-refused">
-            <strong>Refused by the vault.</strong>{" "}
-            {view?.ended === undefined
-              ? "Northwind repaid the loan and ended our access. We keep our own credit file."
-              : "Northwind has withdrawn our access. We keep our own credit file."}
+          <p role="alert" className="alert">
+            We could not read the cash flow record. Try again.
           </p>
         )}
       </div>

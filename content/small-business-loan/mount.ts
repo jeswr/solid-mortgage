@@ -13,8 +13,9 @@
  * Check it BEFORE `isBusinessKybPage`: demo 3 claims every page of the business-lender app.
  */
 
-import type { TourStep } from "@mortgage/demo-kit/contracts";
+import type { AccessRule, LensEntry, TourStep } from "@mortgage/demo-kit/contracts";
 import { HOLDERS, type HolderId } from "@mortgage/demo-kit/holders";
+import { webidPath } from "@mortgage/demo-kit/registry";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type GrantName, grantPaths, type TourEnd, tourEnd } from "../lens-kit.js";
 import { type StepRuntime, type TourSteps, tourSteps } from "../steps.js";
@@ -97,6 +98,36 @@ const END: TourEnd = tourEnd(
   "Brackenridge used signed records to decide on the loan. It checked the latest quarter of cash flow, then Northwind ended its access after repayment.",
 );
 
+/** Replaying a failed approval can rewrite unchanged rules as a grant. Count that
+ * event only if the lender can read, either already under the application or now. */
+function monitoringProgress() {
+  const lenderRead = (rule: AccessRule) =>
+    rule.agent.endsWith(webidPath("business-lender")) && rule.modes.includes("Read");
+  let canRead = false;
+  let approval: "none" | "pending" | "complete" = "none";
+  return (entry: LensEntry) => {
+    if (entry.source !== "pod" || entry.pod !== "northwind") return;
+    if (entry.kind === "write" && entry.path === "/consents/s3-given") {
+      approval = "pending";
+      return { monitoring: false };
+    }
+    if (entry.kind === "write" && entry.path === "/consents/s3-withdrawn") {
+      // Undo a partial approval, but keep a completed step after repayment.
+      if (approval === "pending" || entry.tour?.step === "monitoring") {
+        approval = "none";
+        return { monitoring: false };
+      }
+    }
+    if (entry.path !== `/${PATHS.cashFlow}.acl`) return;
+    if (entry.acl?.revoked.some(lenderRead)) canRead = false;
+    if (entry.acl?.granted.some(lenderRead)) canRead = true;
+    if (entry.kind !== "grant") return;
+    if (approval === "pending") approval = canRead ? "complete" : "none";
+    // An unrelated grant would otherwise satisfy the guide's path matcher.
+    return { monitoring: approval === "complete" };
+  };
+}
+
 /**
  * The tour (`mountDemo({ tour })`), with the holder whose pod it centres on. Given the page's
  * runtime, the step card can do the steps a visitor missed (`steps.ts`).
@@ -105,6 +136,7 @@ export function smallBusinessLoanTour(runtime?: StepRuntime): {
   demo: string;
   holder: HolderId;
   steps: TourStep[];
+  progress: ReturnType<typeof monitoringProgress>;
   end: TourEnd;
 } & TourSteps {
   return {
@@ -112,6 +144,7 @@ export function smallBusinessLoanTour(runtime?: StepRuntime): {
     end: END,
     holder: SMALL_BUSINESS_LOAN_HOLDER.id,
     steps: [...TOUR],
+    progress: monitoringProgress(),
     ...tourSteps(DOABLE, () => import("./steps.js"), runtime),
   };
 }

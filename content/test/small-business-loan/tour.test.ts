@@ -2,6 +2,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { AccessRule, LensEntry } from "@mortgage/demo-kit/contracts";
+import { webidPath } from "@mortgage/demo-kit/registry";
 import { describe, expect, test } from "vitest";
 import { validateTour } from "../../../packages/tour/src/schema.js";
 import { isBusinessKybPage } from "../../business-kyb/mount.js";
@@ -35,6 +37,56 @@ const narration = readFileSync(
 const CODES = /\b(K1|K2|S1|S2|S3|403)\b|at source|basis points|anchor\b|digest|status list/;
 
 describe("the small business loan tour", () => {
+  test("quarterly progress follows the recorded answer and the lender's actual read on replay", () => {
+    const { progress } = smallBusinessLoanTour();
+    const base = {
+      source: "pod",
+      actor: { org: "northwind", viaAgent: false, webid: webidPath("northwind") },
+      pod: "northwind",
+      at: "2026-01-05T09:00:00Z",
+      method: "PUT",
+      status: 200,
+      id: 1,
+    } as const;
+    const read: AccessRule = {
+      agent: webidPath("business-lender"),
+      modes: ["Read"],
+      resource: "/finance/cash-flow",
+      inherited: false,
+    };
+    const grant: LensEntry = {
+      ...base,
+      kind: "grant",
+      path: "/finance/cash-flow.acl",
+      acl: { granted: [read], revoked: [] },
+    };
+    const unchanged = { ...grant, acl: { granted: [], revoked: [] } };
+    const consent = { ...base, kind: "write", path: "/consents/s3-given" } as const;
+    // The application already grants the read. Its expiry leaves nothing
+    // for an interrupted quarterly approval's clean-up write to revoke.
+    expect(progress(grant)).toEqual({ monitoring: false });
+    progress({ ...grant, kind: "revoke", acl: { granted: [], revoked: [read] } });
+    expect(progress(consent)).toEqual({ monitoring: false });
+    expect(progress(unchanged)).toEqual({ monitoring: false });
+    expect(progress(consent)).toEqual({ monitoring: false });
+    expect(progress(grant)).toEqual({ monitoring: true });
+
+    // On a fresh visit the two permissions can still overlap.
+    const fresh = smallBusinessLoanTour().progress;
+    expect(fresh(unchanged)).toEqual({ monitoring: false });
+    expect(fresh(grant)).toEqual({ monitoring: false });
+    expect(fresh(consent)).toEqual({ monitoring: false });
+    expect(fresh(unchanged)).toEqual({ monitoring: true });
+    expect(
+      fresh({
+        ...consent,
+        path: "/consents/s3-withdrawn",
+        tour: { demo: "small-business-loan", step: "monitoring" },
+      }),
+    ).toEqual({ monitoring: false });
+    expect(fresh(unchanged)).toEqual({ monitoring: false });
+  });
+
   test("quarterly approval finishes when the cash flow read takes effect", () => {
     const monitoring = TOUR.find(({ id }) => id === "monitoring");
     expect(monitoring?.done.event).toMatchObject({
