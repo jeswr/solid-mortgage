@@ -1,3 +1,4 @@
+// AUTHORED-BY Codex GPT-6
 // AUTHORED-BY Claude Opus 5.5
 import { forgetDeclined, rememberDeclined } from "@mortgage/demo-kit/declined";
 import { act, cleanup, render, screen } from "@testing-library/react";
@@ -74,7 +75,10 @@ describe("Northwind's decisions while the inbox loads", () => {
     rememberDeclined(code);
     render(<App hook={at(path)} started={never} holder="northwind" demoHolder="northwind" />);
     expect(screen.getByText(/Reading Northwind's inbox/)).toBeTruthy();
-    expect(screen.getByTestId("wallet-declined").textContent).toContain("Declined");
+    const notice = screen.getByTestId("wallet-declined").textContent;
+    expect(notice).toContain("Declined");
+    expect(notice).toContain("saved answer");
+    expect(notice).not.toContain("Nothing was shared");
     const again = screen.getByRole<HTMLButtonElement>("button", { name: "Let it ask again" });
     expect(again.disabled).toBe(true);
   });

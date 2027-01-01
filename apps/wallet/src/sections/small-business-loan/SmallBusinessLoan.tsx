@@ -1,3 +1,4 @@
+// AUTHORED-BY Codex GPT-6
 // AUTHORED-BY Claude Opus 5.5
 /**
  * Cairn's small business loan screens (flows.md section 6), operated by Jordan Blake for
@@ -191,7 +192,7 @@ export function LoanRequests() {
   const decided = data?.rows.filter((row) => row.record !== undefined) ?? [];
   const active = (code: LoanGrantCode) =>
     decided.some((row) => row.code === code && row.record?.state === "active");
-  const refusals = [...declined].filter((code) => data && !active(code));
+  const refusals = [...declined].filter((code) => !active(code));
   const answer = (code: "S2" | "S3", kind: "approved" | "declined" | "again") =>
     go(async (world) => {
       // run holds the wallet lock. A second tab may already have answered this request.
