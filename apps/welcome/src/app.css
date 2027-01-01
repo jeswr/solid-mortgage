@@ -1391,10 +1391,18 @@ button.poster:hover .poster__play {
     padding: 0.5rem 0.8rem;
     text-align: center;
   }
-  /* Keep Start clear of the bottom tour bar. Its short label leaves room for
-     the neighboring button to fit on one line. */
+  /* The bottom tour bar grows when its text wraps. Give Start the first row
+     below the headline, before the introduction, on the guided page only. */
+  .hero__copy:has([data-tour="tour-start"]) {
+    display: flex;
+    flex-direction: column;
+  }
+  .hero__copy:has([data-tour="tour-start"]) .hero__explainer {
+    order: 1;
+    margin-top: 0.9rem;
+  }
   .hero__actions:has([data-tour="tour-start"]) {
-    margin-top: 0.5rem;
+    margin-top: 0;
   }
   .hero__actions [data-tour="tour-start"] {
     flex: 0 0 6rem;

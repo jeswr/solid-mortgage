@@ -1,4 +1,5 @@
 // AUTHORED-BY GPT-6.3 Astra
+// AUTHORED-BY Codex GPT-6
 /** Regressions at the welcome page's two entrances to a guided mortgage. */
 import { SHORT_TOUR, TOUR } from "@mortgage/content/mortgage/tour";
 import { appUrl } from "@mortgage/demo-kit/urls";
@@ -86,26 +87,31 @@ test("Start keeps an explicit short route when replacing a part-finished tour", 
   await expect(next(page)).toHaveText(/Next/);
 });
 
-test("the phone tour leaves Start visible and directly tappable", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto(first);
-  await step(page, "welcome");
-  await page.evaluate(() => document.fonts.ready);
-  const start = page.getByRole("link", { name: "Start", exact: true });
-  await expect(page.locator('solid-lens [data-bar="act"]')).toBeVisible();
-  await expect(page.locator("[data-tour-hint] button")).toBeHidden();
-  expect(
-    await start.evaluate((el) => {
-      const { top, bottom, left, width, height } = el.getBoundingClientRect();
-      return [top + 1, top + height / 2, bottom - 1].every((y) =>
-        el.contains(document.elementFromPoint(left + width / 2, y)),
-      );
-    }),
-  ).toBe(true);
-  await start.click();
-  await expect(page.locator('solid-lens [data-bar="next"]:visible')).toHaveText(/Next/);
-  expect((await state(page))?.done).toEqual(["welcome"]);
-});
+for (const largerText of [false, true]) {
+  test(`the phone tour leaves Start visible and directly tappable${largerText ? " with larger text" : ""}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto(first);
+    await step(page, "welcome");
+    if (largerText) await page.addStyleTag({ content: "html { font-size: 17px; }" });
+    await page.evaluate(() => document.fonts.ready);
+    const start = page.getByRole("link", { name: "Start", exact: true });
+    await expect(page.locator('solid-lens [data-bar="act"]')).toBeVisible();
+    await expect(page.locator("[data-tour-hint] button")).toBeHidden();
+    expect(
+      await start.evaluate((el) => {
+        const { top, bottom, left, width, height } = el.getBoundingClientRect();
+        return [top + 1, top + height / 2, bottom - 1].every((y) =>
+          el.contains(document.elementFromPoint(left + width / 2, y)),
+        );
+      }),
+    ).toBe(true);
+    await start.click();
+    await expect(page.locator('solid-lens [data-bar="next"]:visible')).toHaveText(/Next/);
+    expect((await state(page))?.done).toEqual(["welcome"]);
+  });
+}
 
 test("opening an app from Apps keeps a first visit out of the tour", async ({ page }) => {
   await page.goto("./");
@@ -136,13 +142,23 @@ test("an Apps link opens the app's home address in a fresh tab without starting 
   context,
 }) => {
   await page.goto("./");
+  await step(page, "welcome");
+  await page.evaluate(() => document.fonts.ready);
   await page.getByRole("link", { name: "Apps", exact: true }).first().click();
+  // The tile already has an href while the page is still scrolling to the Apps section.
+  await expect
+    .poll(() =>
+      page.locator("#apps").evaluate((section) => Math.abs(section.getBoundingClientRect().top)),
+    )
+    .toBeLessThan(1);
   const desk = page.locator('[data-app="lender-desk"]');
   await expect(desk).toHaveAttribute("href", appUrl("lender-desk"));
+  await desk.hover();
   const [tab] = await Promise.all([
     context.waitForEvent("page"),
     desk.click({ modifiers: ["ControlOrMeta"] }),
   ]);
+  await expect(tab).toHaveURL(appUrl("lender-desk"));
   await tab.waitForFunction(() => window.__demo?.state());
   expect((await state(tab))?.mode).toBe("free");
   await tab.reload();
