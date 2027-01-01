@@ -1,5 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 import { ORG_SLUGS } from "@mortgage/demo-kit/registry";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
@@ -14,6 +15,7 @@ const present = async () => true;
 
 vi.mock("../src/guided-tour.ts", () => ({
   mountJourneyLedger: vi.fn(async () => () => undefined),
+  openWallet: vi.fn(async () => undefined),
   readGrantsOnRecord: vi.fn(async () => []),
   startFresh: vi.fn(async () => undefined),
 }));
@@ -275,11 +277,26 @@ describe("home", () => {
       "link",
     );
     expect(tiles).toHaveLength(ORG_SLUGS.length);
-    expect(tiles.map((tile) => tile.getAttribute("href"))).toContain("/lender-desk/");
+    expect(tiles.map((tile) => tile.getAttribute("href"))).toEqual(ORG_SLUGS.map((s) => appUrl(s)));
     for (const tile of tiles) {
       expect(tile.style.getPropertyValue("--tile-bg")).toMatch(/^#[0-9A-F]{6}$/i);
     }
   });
+
+  it.each(["?guided=1", "?tour=mortgage&step=welcome"])(
+    "distinguishes free play from the guided Start link on %s",
+    (search) => {
+      window.history.replaceState(null, "", `/${search}`);
+      render(<App hook={at("/")} probe={missing} />);
+      const tiles = within(screen.getByRole("list", { name: "Organization apps" }));
+      expect(tiles.getAllByRole("link").map((tile) => tile.getAttribute("href"))).toEqual(
+        ORG_SLUGS.map((s) => appUrl(s, "", { tour: "off" })),
+      );
+      expect(screen.getByRole("link", { name: "Start" }).getAttribute("href")).toBe(
+        appUrl("wallet"),
+      );
+    },
+  );
 
   it("links the feedback page from the join section and every watch page", () => {
     render(<App hook={at("/")} probe={missing} />);
@@ -623,6 +640,18 @@ describe("honesty and ledger", () => {
 });
 
 describe("the guided tour", () => {
+  it("waits for one wallet handoff when Start is pressed twice", async () => {
+    const { openWallet } = await import("../src/guided-tour.ts");
+    window.history.replaceState(null, "", "/?guided=1");
+    render(<App hook={at("/")} probe={missing} />);
+    const start = screen.getByRole("link", { name: "Start" });
+    expect(fireEvent.click(start)).toBe(false);
+    expect(fireEvent.click(start)).toBe(false);
+    expect(start.getAttribute("aria-busy")).toBe("true");
+    await waitFor(() => expect(openWallet).toHaveBeenCalledTimes(1));
+    expect(openWallet).toHaveBeenCalledWith(new URL(appUrl("wallet"), location.href).href, window);
+  });
+
   it("restarts the demo before a plain click on Try it yourself follows the link", async () => {
     const { startFresh } = await import("../src/guided-tour.ts");
     render(<App hook={at("/")} probe={missing} />);

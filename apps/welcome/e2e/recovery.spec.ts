@@ -105,15 +105,10 @@ test("a failed progress store on Welcome does not send the visitor into a tour i
   await expect(page).toHaveURL(/\/welcome\/$/);
 });
 
-for (const operation of ["open", "save"] as const) {
-  test(`the tour reports a failed progress ${operation} before going on`, async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-    const act = page.locator('solid-lens [data-bar="act"]:visible');
-    const next = page.locator('solid-lens [data-bar="next"]:visible');
-    await page.goto("./?tour=mortgage&step=welcome");
-    await act.click();
-    await expect(next).toHaveText(/Next/);
-    await page.addInitScript((operation) => {
+/** Fail one page's progress store, leaving the vault and the next reload alone. */
+function interruptProgress(page: Page, operation: "open" | "save", afterStep?: string) {
+  return page.addInitScript(
+    ({ operation, afterStep }) => {
       if (sessionStorage.getItem("interrupted")) return;
       sessionStorage.setItem("interrupted", "1");
       if (operation === "open") {
@@ -127,13 +122,41 @@ for (const operation of ["open", "save"] as const) {
         IDBObjectStore.prototype.put = function (value, ...args) {
           if (
             this.transaction.db.name === "solid-demo-tour" &&
-            value.done.includes("payroll-share")
+            (!afterStep || value.done.includes(afterStep))
           )
             throw new DOMException("No space", "QuotaExceededError");
           return put.call(this, value, ...args);
         };
       }
-    }, operation);
+    },
+    { operation, afterStep },
+  );
+}
+
+for (const operation of ["open", "save"] as const) {
+  test(`Start waits for a failed progress ${operation} on a shared tour link`, async ({ page }) => {
+    await interruptProgress(page, operation);
+    await page.goto("./?guided=1");
+    const start = page.getByRole("link", { name: "Start", exact: true });
+    await start.click();
+    await expect(page.locator("[data-restart-error]")).toContainText(/save data/i);
+    await expect(start).not.toHaveAttribute("aria-busy");
+    await expect(page).toHaveURL(/\/welcome\/\?guided=1$/);
+    await page.reload();
+    await start.click();
+    await page.waitForURL(appUrl("wallet"));
+    await expect(page.locator('solid-lens [data-lens="next"]:visible')).toHaveText(/Next/);
+    expect(await page.evaluate(() => window.__demo?.state()?.done)).toEqual(["welcome"]);
+  });
+
+  test(`the tour reports a failed progress ${operation} before going on`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    const act = page.locator('solid-lens [data-bar="act"]:visible');
+    const next = page.locator('solid-lens [data-bar="next"]:visible');
+    await page.goto("./?tour=mortgage&step=welcome");
+    await act.click();
+    await expect(next).toHaveText(/Next/);
+    await interruptProgress(page, operation, "payroll-share");
     const deliveries: number[] = [];
     page.on("response", (res) => {
       if (
@@ -181,6 +204,17 @@ async function failOnce(page: Page, operation: "hello" | "seed" | "reset") {
 }
 
 for (const operation of ["hello", "seed"] as const) {
+  test(`Start retries a failed ${operation} on a shared link`, async ({ page }) => {
+    await failOnce(page, operation);
+    await page.goto("./?guided=1");
+    const notice = page.getByRole("alert").filter({ hasText: "This demo could not start." });
+    await expect(notice).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("link", { name: "Start", exact: true }).click();
+    await expect(page).toHaveURL(/\/wallet\/$/, { timeout: 10_000 });
+    await expect(page.locator('solid-lens [data-lens="next"]:visible')).toHaveText(/Next/);
+    await expect(notice).toHaveCount(0);
+  });
+
   test(`Try the mortgage demo retries a failed ${operation} on Welcome`, async ({ page }) => {
     await failOnce(page, operation);
     await page.goto("./");

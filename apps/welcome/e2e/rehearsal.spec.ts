@@ -1,6 +1,6 @@
 // AUTHORED-BY GPT-6.3 Astra
 /** Regressions at the welcome page's two entrances to a guided mortgage. */
-import { TOUR } from "@mortgage/content/mortgage/tour";
+import { SHORT_TOUR, TOUR } from "@mortgage/content/mortgage/tour";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { expect, type Page, test } from "@playwright/test";
 
@@ -56,6 +56,36 @@ test("starting with Enter puts the first tour action one Tab away", async ({ pag
   await expect(page.locator('solid-lens [data-lens="act"]:visible')).toBeFocused();
 });
 
+test("Start stays guided after opening Apps in another tab", async ({ page, context }) => {
+  await page.goto("./?guided=1");
+  await step(page, "welcome");
+  const [tab] = await Promise.all([
+    context.waitForEvent("page"),
+    page.locator('[data-app="wallet"]').click({ modifiers: ["ControlOrMeta"] }),
+  ]);
+  await tab.waitForFunction(() => window.__demo?.state()?.mode === "free");
+  await page.getByRole("link", { name: "Start", exact: true }).click();
+  await page.waitForURL(appUrl("wallet"));
+  await step(page, "welcome");
+  expect((await state(page))?.mode).toBe("guided");
+  await expect(next(page)).toHaveText(/Next/);
+});
+
+test("Start keeps an explicit short route when replacing a part-finished tour", async ({
+  page,
+}) => {
+  await page.goto(appUrl("payroll", "", { tour: "mortgage", step: "payroll-share" }));
+  await step(page, "payroll-share");
+  await page.goto("./?guided=1&route=short");
+  await step(page, "payroll-share");
+  await page.getByRole("link", { name: "Start", exact: true }).click();
+  await page.waitForURL(/\/wallet\//);
+  await expect(
+    page.locator("solid-lens").getByText(`Step 1 of ${SHORT_TOUR.length}`),
+  ).toBeVisible();
+  await expect(next(page)).toHaveText(/Next/);
+});
+
 test("the phone tour leaves Start visible and directly tappable", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(first);
@@ -88,6 +118,17 @@ test("opening an app from Apps keeps a first visit out of the tour", async ({ pa
   await page.waitForURL(/\/prove/);
   await page.waitForFunction(() => window.__demo?.state());
   expect((await state(page))?.mode).toBe("free");
+});
+
+test("an explicit empty tour overrides the guided shortcut when opening Apps", async ({ page }) => {
+  await page.goto("./?tour=&guided=1");
+  await step(page, "welcome");
+  await expect(page.getByRole("link", { name: "Start", exact: true })).toHaveCount(0);
+  await page.locator('[data-app="wallet"]').click();
+  await page.waitForURL(appUrl("wallet"));
+  await page.waitForFunction(() => window.__demo?.state());
+  expect((await state(page))?.mode).toBe("free");
+  await expect(next(page)).toHaveCount(0);
 });
 
 test("an Apps link opens the app's home address in a fresh tab without starting a tour", async ({

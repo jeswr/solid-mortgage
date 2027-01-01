@@ -54,11 +54,25 @@ async function calendar() {
   return createDemoCalendar(await startPods());
 }
 
+let mounting: ReturnType<typeof mount> | undefined;
+
+/** A quick press of Start and the page's initial render must wait on the same progress store. */
+export function mountGuidedTour() {
+  mounting ??= mount().catch((error: unknown) => {
+    // A temporary worker or seed failure can be retried by pressing Start.
+    mounting = undefined;
+    throw error;
+  });
+  return mounting;
+}
+
 /** Mount the tour's step card and the Solid Lens on this page. */
-export async function mountGuidedTour(): Promise<void> {
+async function mount() {
   const guided = guidedDemo(window.location.search) !== undefined;
+  const store = idbStore();
   const { lens, tour } = await mountDemo({
     app: APP,
+    store,
     // Until someone is on the tour the page is about choosing a demo, and nothing has happened yet.
     folded: !guided,
     calendar: await calendar(),
@@ -101,6 +115,26 @@ export async function mountGuidedTour(): Promise<void> {
     // Back here part-way through the tour: its step is what they want to see.
     lens.collapsed = false;
   }
+  return { store, tour };
+}
+
+/** Start must keep the selected route and never hand off an in-memory-only tour. */
+export async function openWallet(href: string, target: Window): Promise<void> {
+  const mounted = await mountGuidedTour();
+  if (target.closed) return;
+  if (!mounted || mounted.store.persistenceFailed) throw new Error("Could not save tour progress");
+  if (mounted.tour.current?.id === "welcome") {
+    // Opening an Apps tile in another tab can have saved free mode in the shared store.
+    await mounted.tour.setMode(mounted.tour.mode === "present" ? "present" : "guided");
+    if (mounted.store.persistenceFailed) throw new Error("Could not save tour progress");
+    if (!target.closed) target.location.assign(href);
+    return;
+  }
+  // Restart clears the saved route along with the old loan.
+  const wallet = new URL(href);
+  if (new URLSearchParams(window.location.search).get("route") === "short")
+    wallet.searchParams.set("route", "short");
+  await startFresh(wallet.href, target);
 }
 
 // On an immediate restart, finish any ledger reads against the old pods. Otherwise an old

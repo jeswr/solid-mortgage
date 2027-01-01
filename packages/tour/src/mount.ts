@@ -226,7 +226,7 @@ function fromAppList(referrer: string): boolean {
     from.origin === home.origin &&
     from.pathname.replace(/\/+$/, "") === home.pathname.replace(/\/+$/, "") &&
     !parseTourParams(from.search).demo &&
-    from.searchParams.get("guided") !== "1"
+    (from.searchParams.has("tour") || from.searchParams.get("guided") !== "1")
   );
 }
 
