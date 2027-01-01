@@ -24,7 +24,7 @@ import type { MonthlyCashFlowInit } from "@mortgage/data-model";
 import { createPodHooks } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { note, onEvent, onReset, podFetch, ready, setDay } from "@mortgage/pod-runtime";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const BANK = "bank" as const;
 const org = ORGS[BANK];
@@ -103,11 +103,19 @@ export function BusinessBanking() {
   const { outcome, reload } = usePodState(loadAccount, [BANK, HOLDER]);
   const publish = useAction();
   const [published, setPublished] = useState<Published | undefined>();
+  const permission = useRef<HTMLParagraphElement>(null);
   const view = outcome.state === "ok" ? outcome.value : undefined;
+  // reload keeps the last outcome until the next read settles, even on a retry.
+  const [retryOf, setRetryOf] = useState<typeof outcome>();
+  const readFailed =
+    published === undefined &&
+    outcome !== retryOf &&
+    (outcome.state === "error" || outcome.state === "refused");
   // A successful PUT confirms both facts before the background read catches up.
   // With permission alone, a tab closed before the write and the button can finish it.
   const active = published !== undefined || (view?.allowed && view.written);
   const allowed = active || view?.allowed;
+  const permissionText = allowed === undefined ? "checking…" : allowed ? "active" : "not given yet";
   const latest = view?.ledger.at(-1);
   return (
     <div className="sbl">
@@ -143,15 +151,39 @@ export function BusinessBanking() {
           <dt>Until</dt>
           <dd>You withdraw it</dd>
         </dl>
-        <p className="sbl-small" data-testid="bank-s1-state">
-          Your permission:{" "}
-          {allowed === undefined ? "checking…" : allowed ? "active" : "not given yet"}
+        <p
+          ref={permission}
+          tabIndex={-1}
+          className={readFailed ? "sbl-alert" : "sbl-small"}
+          data-testid="bank-s1-state"
+          role={readFailed ? "alert" : "status"}
+        >
+          {readFailed
+            ? outcome.state === "refused"
+              ? "The data vault refused the account check."
+              : "We could not check your account."
+            : `Your permission: ${permissionText}`}
         </p>
+        {readFailed ? (
+          <p>
+            <button
+              type="button"
+              className="sbl-button secondary"
+              onClick={() => {
+                permission.current?.focus();
+                setRetryOf(outcome);
+                reload();
+              }}
+            >
+              Check again
+            </button>
+          </p>
+        ) : null}
         <button
           type="button"
           className={active ? "sbl-button done" : "sbl-button"}
           data-tour="bank-business-publish-cash-flow"
-          disabled={outcome.state === "loading" || publish.outcome.state === "running" || active}
+          disabled={view === undefined || publish.outcome.state === "running" || active}
           onClick={() =>
             void publish.run(async () => {
               const world = await loanWorld(runtime, BANK, DAY.cashFlow);
