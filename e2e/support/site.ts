@@ -16,6 +16,7 @@ import {
   type PodOwner,
 } from "../../packages/demo-kit/src/registry.ts";
 import { appUrl } from "../../packages/demo-kit/src/urls.ts";
+import type {} from "../../packages/tour/src/mount.ts";
 
 export type { AppSlug, OrgSlug, PodOwner };
 export { APP_SLUGS, ORG_SLUGS, ORGS, POD_HOLDER };
@@ -213,18 +214,5 @@ export async function waitForRuntime(
         timeout,
       })
       .toBe(true);
-  }
-}
-
-declare global {
-  interface Window {
-    __demo?: {
-      goto(stepId: string): Promise<void>;
-      act(): Promise<string>;
-      lens(view: string): void;
-      present(on: boolean): Promise<void>;
-      totals(): unknown;
-      state(): { step?: string; done: string[]; mode: string } | undefined;
-    };
   }
 }

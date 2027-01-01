@@ -120,7 +120,7 @@ export const DEMOS: readonly Demo[] = [
     videoTitle: "A mortgage where nobody asks twice",
     today:
       "Lenders often have to collect statements, check income again before closing and pass records to other companies. Borrowers may be asked for the same details twice.",
-    here: "Each one asks the borrower's data vault for the part it needs. Nobody uploads a document, and the borrower can end a lender's access.",
+    here: "Alex lets Juniper Home Loans check signed records in a personal data vault. Alex uploads no documents and can end Juniper’s access.",
     youAre: "the borrower, the loan officer, the processor, the appraiser and the title agent",
     steps: 24,
     shortSteps: 10,

@@ -169,7 +169,6 @@ export function LoanFileProvider({ children }: { children: ReactNode }) {
   const version = podVersion + manual;
   useEffect(() => {
     let live = true;
-    setFile((current) => ({ ...current, loading: true }));
     readFile()
       .then((read) => {
         if (live) setFile({ ...read, loading: false, reload, version });
@@ -182,7 +181,10 @@ export function LoanFileProvider({ children }: { children: ReactNode }) {
       live = false;
     };
   }, [version, reload]);
-  return <FileContext.Provider value={file}>{children}</FileContext.Provider>;
+  // Mark the old file stale in the same render as reload(), before effects run.
+  // Otherwise a completed action is briefly offered again on the previous file.
+  const current = version === file.version ? file : { ...file, loading: true };
+  return <FileContext.Provider value={current}>{children}</FileContext.Provider>;
 }
 
 export const useLoanFile = (): LoanFile => useContext(FileContext);

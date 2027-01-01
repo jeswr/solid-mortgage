@@ -8,6 +8,7 @@ import {
   open,
   readAs,
 } from "../../../test-support/e2e.ts";
+import { interruptWrite } from "../../../test-support/interrupt-write.ts";
 import { act, gotoStep, startTour } from "./demo.ts";
 
 test("the record renders with the trust banner and its own metadata", async ({ page }) => {
@@ -26,6 +27,25 @@ test("not-found keeps the banner", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await expectTrustSurfaces(page);
   await expectAccessible(page, OUTSIDE_LENS);
+});
+
+test("a changed dose alone does not mean the discharge was signed", async ({ page }) => {
+  await startTour(page);
+  await gotoStep(page, "discharge", "/hospital/discharge");
+  const sign = page.locator('[data-tour="hospital-sign-discharge"]');
+  await expect(sign).toBeEnabled();
+  await interruptWrite(page, sign, "/pods/rosa/discharge/summary");
+  await expect(sign).toBeVisible();
+  expect((await readAs(page, "rosa", "rosa/medications/lisinopril")).body).toContain("20 mg");
+  expect((await readAs(page, "rosa", "rosa/discharge/summary")).status).toBe(404);
+  await expect(page.getByTestId("hospital-signed")).toHaveCount(0);
+  await expect(sign).toBeEnabled();
+  await sign.click();
+  await expect(page.getByTestId("hospital-signed")).toBeVisible();
+  expect((await readAs(page, "rosa", "rosa/discharge/summary")).status).toBe(200);
+  await page.reload();
+  await expect(sign).toBeDisabled();
+  await expect(page.getByTestId("hospital-signed")).toBeVisible();
 });
 
 test("step 2 from its tour button, then the pod refuses the ward once the stay's grant ends", async ({

@@ -20,13 +20,15 @@ import {
   shortDate,
   usd,
 } from "@mortgage/content/small-dollar-lending/facts";
-import { CREDENTIAL_PATHS, LENDING_GRANTS } from "@mortgage/content/small-dollar-lending/grants";
 import {
-  onDeclineChange,
-  rememberDeclined,
-  takeBackDeclined,
-  wasDeclined,
-} from "@mortgage/demo-kit/declined";
+  CREDENTIAL_PATHS,
+  DOCUMENT_PATHS,
+  LENDING_GRANTS,
+  reviewLendingGrants,
+} from "@mortgage/content/small-dollar-lending/grants";
+import type { DecisionAccess } from "@mortgage/content/small-dollar-lending/journey";
+import { checkDecision, declineSharing } from "@mortgage/demo-kit/decision";
+import { onDeclineChange, wasDeclined } from "@mortgage/demo-kit/declined";
 import { applyDocumentMeta, DemoTrust, TrustBanner } from "@mortgage/demo-kit/trust";
 import { appUrl } from "@mortgage/demo-kit/urls";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -144,7 +146,7 @@ interface ApplyView {
   quoted: boolean;
   available: readonly boolean[];
   /** Does Finchly's permission to decide stand? */
-  access: "none" | "open" | "ended";
+  access: DecisionAccess;
 }
 
 /** The three records L1 lets Finchly read, and who signed each. */
@@ -175,7 +177,9 @@ async function loadApply(): Promise<ApplyView> {
 }
 
 const canApply = (view?: ApplyView) =>
-  view?.access === "none" && view.quoted && view.available.every(Boolean);
+  (view?.access === "none" || view?.access === "stopped") &&
+  view.quoted &&
+  view.available.every(Boolean);
 
 function Apply() {
   const { outcome, reload } = usePodState(loadApply, ["fintech-lender", "maya"]);
@@ -184,18 +188,19 @@ function Apply() {
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const ended = view?.access === "ended";
   const granted = view?.access === "open" || ended;
+  const stopped = view?.access === "stopped";
   const resume = useRef<(() => Promise<void>) | undefined>(undefined);
   useEffect(() => {
-    if (!declined || !view || granted || apply.outcome.state === "running") return;
+    if ((!declined && !stopped) || !view || granted || apply.outcome.state === "running") return;
     resume.current ??= endOnDecision("apply", {
-      title: view.quoted ? "Maya kept her quote" : "Maya chose not to apply",
-      body: "Maya chose not to apply. Finchly cannot read her records or run a credit check.",
+      title: view.quoted ? "Maya kept her quote" : "No application in progress",
+      body: "Finchly cannot read Maya's records or run a credit check. Only Maya can decide to apply.",
       links: [
         { href: appUrl("welcome"), label: "All demos" },
         { href: appUrl("welcome", "watch/small-dollar-lending"), label: "Watch the full loan" },
       ],
     });
-  }, [declined, view, granted, apply.outcome.state]);
+  }, [declined, stopped, view, granted, apply.outcome.state]);
   const mark = (yes: string, no: string) =>
     view === undefined ? "…" : ended ? "Ended" : granted ? yes : no;
   const tag = view?.access === "open" ? "tag tag-yes" : "tag";
@@ -215,9 +220,9 @@ function Apply() {
           <li className="card">
             <h2>Pre-qualified</h2>
             <p data-testid="fintech-quote">
-              Not a commitment to lend. Your wallet answered our three questions with a yes, each
-              vouched for by the organization that holds the figure. We did not receive your income,
-              a score or any transaction.
+              This quote is an estimate. Your wallet answered our three questions with a yes, each
+              backed by the organization that holds the figure. Those answers left out your income,
+              scores and transactions.
             </p>
             <dl className="pairs">
               <div>
@@ -281,10 +286,19 @@ function Apply() {
             records your consent before we can read anything. We cannot see your credit summary or
             transactions in your vault.
           </p>
-          {declined && !granted ? (
+          {stopped && !declined ? (
+            <p role="status">Sharing stopped before a decision. Only you can apply again.</p>
+          ) : null}
+          {declined &&
+          view &&
+          !granted &&
+          apply.outcome.state !== "running" &&
+          (stopped || apply.outcome.state !== "error") ? (
             <p role="status" data-testid="fintech-declined">
-              <strong>Nothing shared.</strong> We cannot read any of your records, and no credit
-              check was made.
+              <strong>You declined.</strong>{" "}
+              {stopped
+                ? "We cannot read these records or use this permission to check your credit."
+                : "We cannot read these records, and no credit check was made by Finchly."}
               {canApply(view) ? " Your quote stands. You can still apply below." : null}
             </p>
           ) : null}
@@ -293,22 +307,26 @@ function Apply() {
             className="cta"
             data-tour="fintech-apply"
             disabled={!canApply(view) || apply.outcome.state === "running"}
-            onClick={() =>
+            onClick={() => {
+              const confirm = checkDecision(["L1"], declined);
               void apply.run(async () => {
                 if (!canApply(await loadApply())) return reload();
+                confirm();
                 await resume.current?.();
+                resume.current = undefined;
                 const { applyToFinchly } = await journey();
-                await applyToFinchly(await appWorld(DAY.apply));
-                takeBackDeclined(["L1"]);
+                await applyToFinchly(await appWorld(DAY.apply), confirm);
                 reload();
-              })
-            }
+              });
+            }}
           >
             {apply.outcome.state === "running"
               ? "Asking your wallet…"
-              : granted
-                ? "✓ Applied and shared"
-                : "Apply and share"}
+              : ended
+                ? "Sharing ended"
+                : granted
+                  ? "✓ Applied and shared"
+                  : "Apply and share"}
           </button>
           {view === undefined || granted || declined ? null : (
             <button
@@ -316,7 +334,11 @@ function Apply() {
               className="ghost"
               disabled={apply.outcome.state === "running"}
               onClick={() => {
-                rememberDeclined("L1");
+                declineSharing(["L1"]);
+                void apply.run(async () => {
+                  await loadAccess();
+                  reload();
+                });
               }}
             >
               Decline
@@ -325,7 +347,7 @@ function Apply() {
           {apply.outcome.state === "refused" ? (
             <Refused what="The application could not be recorded." />
           ) : null}
-          <Failure outcome={apply.outcome} />
+          {!granted ? <Failure outcome={apply.outcome} /> : null}
         </li>
       </ol>
     </Page>
@@ -356,7 +378,7 @@ async function loadDisclosure(): Promise<boolean> {
     (await statusOf(
       // Maya's own view: Finchly may open the drawer only once she accepts.
       world.fetchAs("maya"),
-      podUrl(world, "maya", "loans/finchly/disclosure"),
+      podUrl(world, "maya", DOCUMENT_PATHS.disclosure),
     )) === 200
   );
 }
@@ -457,21 +479,21 @@ function CreditDesk({ decision }: { decision: Decision }) {
         <p className="small" data-testid="fintech-affordability">
           {usd(LOAN.paymentAmountUsd, true)} every two weeks is about{" "}
           {usd(Math.round(LOAN.monthlyEquivalentUsd))} a month, from {usd(read.takeHome)} take-home
-          pay. Alder Bank's records give the pay; Maya states her rent and other spending.{" "}
+          pay. Alder Bank recorded the deposits. Maya reported her rent and other spending.{" "}
           {decision.shorterTerm.affordable
             ? null
-            : `Over six months it would be ${usd(decision.shorterTerm.paymentAmountUsd, true)}, over our ${POLICY.maximumPaymentShare * 100}% limit, so we offer ${LOAN.termMonths} months.`}
+            : `A six-month loan would cost ${usd(decision.shorterTerm.paymentAmountUsd, true)} every two weeks. That exceeds our limit of ${POLICY.maximumPaymentShare * 100}% of take-home pay, so we offer ${LOAN.termMonths} months.`}
         </p>
-        <h3>Reasons a decline on the score alone would give</h3>
+        <h3>Factors that lowered Maya's credit score</h3>
         <ol className="reasons" data-testid="fintech-reasons">
           {decision.scoreFactors.map((factor) => (
             <li key={factor}>{factor}</li>
           ))}
         </ol>
         <p className="small">
-          From Quillon's report. All three records were checked: signed by the organization named,
-          about Maya, unchanged and not canceled. This decision and its inputs are on Finchly's own
-          file.
+          Quillon reported these factors. A lender that denies an application must be able to
+          explain its own decision. Finchly checked the signatures and status of all three records
+          and keeps its decision on file.
         </p>
       </div>
       <details className="card">
@@ -531,7 +553,7 @@ function Offer({ disclosed, reload }: { disclosed: boolean; reload: () => void }
             ? "Loan accepted"
             : `Maya, you are approved for ${usd(LOAN.amountFinancedUsd)}`}
         </h2>
-        <h3>Truth in Lending disclosure</h3>
+        <h3>Sample Truth in Lending disclosure</h3>
         <dl className="tila">
           {TILA.map(([label, meaning, value]) => (
             <div key={label}>
@@ -562,11 +584,12 @@ function Offer({ disclosed, reload }: { disclosed: boolean; reload: () => void }
         </dl>
         <h3>What accepting lets Finchly do in your vault</h3>
         <p data-testid="fintech-servicing-permission">
-          Keep the loan papers there and add your repayment record. It opens nothing else.{" "}
-          {L3.endLabel}. Repaying early does not end it by itself; you can.
+          This permission lets Finchly read and save loan papers and add your repayment record. It
+          is separate from access to your application records. {L3.endLabel}. Paying off the loan
+          early does not end this permission.
         </p>
         <p className="small">
-          Demonstration only: state licensing and rate limits are not modeled.
+          This example shows selected terms. It leaves out state licensing and rate limits.
         </p>
         <button
           type="button"
@@ -655,27 +678,24 @@ function DecisionPage() {
 
 // --- Servicing (steps 11 and 12) -------------------------------------------------------------------
 
-interface ServicingView {
-  /** Does the permission to read her records and decide stand? */
-  decision: "none" | "open" | "ended";
-  paid: boolean;
-  /** Finchly added the repayment record to Maya's vault. */
-  credentialIssued: boolean;
-  /** Maya withdrew the permission to look after the loan. */
-  accessEnded: boolean;
-}
-
-async function loadServicing(): Promise<ServicingView> {
+async function loadServicing() {
   const world = await appWorld();
-  const { decisionAccess, loanRepaid } = await journey();
-  const finchly = world.fetchAs("fintech-lender");
-  const own = async (path: string) =>
-    (await statusOf(finchly, podUrl(world, "fintech-lender", path))) === 200;
+  const { loanRepaid } = await journey();
+  const [grants, accepted, paid, issued] = await Promise.all([
+    reviewLendingGrants(world),
+    loadDisclosure(),
+    loanRepaid(world),
+    statusOf(
+      world.fetchAs("fintech-lender"),
+      podUrl(world, "fintech-lender", "issued/maya-repayment-history"),
+    ),
+  ]);
   return {
-    accessEnded: await own("loans/fl-2048-access-ended"),
-    credentialIssued: await own("issued/maya-repayment-history"),
-    decision: await decisionAccess(world),
-    paid: await loanRepaid(world),
+    accepted,
+    credentialIssued: issued === 200,
+    decision: grants.find(({ code }) => code === "L1")?.state,
+    paid,
+    servicing: grants.find(({ code }) => code === "L3")?.state,
   };
 }
 
@@ -698,11 +718,45 @@ function useTicks(running: boolean, paid: boolean): number {
   return paid ? LOAN.numberOfPayments : running ? ticks : 0;
 }
 
+function BankSummaryCheck() {
+  const refresh = useAction();
+  const [status, setStatus] = useState<number>();
+  const result = refresh.outcome.state === "ok" ? status : undefined;
+  return (
+    <>
+      <button
+        type="button"
+        className="ghost"
+        disabled={refresh.outcome.state === "running"}
+        onClick={() =>
+          void refresh.run(async () => {
+            const { finchlyTriesBankSummary } = await journey();
+            setStatus(await finchlyTriesBankSummary(await appWorld()));
+          })
+        }
+      >
+        Let Finchly try your bank summary now
+      </button>
+      {result === 200 ? (
+        <p role="status" data-testid="fintech-refresh">
+          Finchly opened your bank summary. Your permission still stands.
+        </p>
+      ) : result === 401 || result === 403 || refresh.outcome.state === "refused" ? (
+        <p role="alert" className="alert" data-testid="fintech-refresh">
+          <strong>Refused by your data vault.</strong> Finchly has no permission to open it now.
+        </p>
+      ) : result !== undefined || refresh.outcome.state === "error" ? (
+        <p role="alert" className="alert" data-testid="fintech-refresh">
+          Finchly could not check your bank summary. Try again.
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 function Servicing() {
   const { outcome, reload } = usePodState(loadServicing, ["fintech-lender", "maya"]);
   const pay = useAction();
-  const refresh = useAction();
-  const [refreshed, setRefreshed] = useState<number>();
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const paid = view?.paid === true;
   const added = view?.credentialIssued === true;
@@ -710,21 +764,35 @@ function Servicing() {
   const left = LOAN.totalOfPaymentsUsd - ticks * LOAN.paymentAmountUsd;
   return (
     <Page title={paid ? "Loan paid in full" : "Your loan"}>
-      <BigNumber
-        label={paid ? `Paid in full on ${longDate(DAY.payoff)}` : "Left to pay"}
-        value={usd(Math.max(0, left), true)}
-        note={`${ticks} of ${LOAN.numberOfPayments} payments made, ${paid ? "every one on time" : `${usd(LOAN.paymentAmountUsd, true)} every second Monday`}`}
-      />
+      {view?.accepted ? (
+        <BigNumber
+          label={paid ? `Paid in full on ${longDate(DAY.payoff)}` : "Left to pay"}
+          value={usd(Math.max(0, left), true)}
+          note={`${ticks} of ${LOAN.numberOfPayments} payments made, ${paid ? "every one on time" : `${usd(LOAN.paymentAmountUsd, true)} every other Monday`}`}
+        />
+      ) : view ? (
+        <p role="status">You have no loan to repay yet.</p>
+      ) : null}
       {outcome.state === "loading" ? <p role="status">Opening your loan…</p> : null}
       <Failure outcome={outcome} />
       <ol className="stack">
         <li className="card">
-          <h2>{paid ? "A year of payments" : "Payments"}</h2>
-          <ol className="schedule" aria-label="Payment schedule">
+          <h2 id="schedule-title">
+            {paid ? "A year of payments" : view?.accepted ? "Payments" : "Sample payment dates"}
+          </h2>
+          <ol className="schedule" aria-labelledby="schedule-title">
             {PAYMENT_DAYS.map((day, index) => (
               <li key={day} className={index < ticks ? "met" : undefined}>
                 <span aria-hidden="true">{index < ticks ? "✓" : index + 1}</span>
-                <small>{shortDate(day)}</small>
+                <small aria-hidden="true">{shortDate(day)}</small>
+                <span className="payment-description">
+                  {index < ticks
+                    ? "Paid installment"
+                    : view?.accepted
+                      ? "Scheduled payment"
+                      : "Sample payment"}{" "}
+                  {index + 1}, {longDate(day)}
+                </span>
               </li>
             ))}
           </ol>
@@ -732,7 +800,7 @@ function Servicing() {
             type="button"
             className="cta"
             data-tour="fintech-pay"
-            disabled={paid || pay.outcome.state === "running"}
+            disabled={!view?.accepted || paid || pay.outcome.state === "running"}
             onClick={() =>
               void pay.run(async () => {
                 const { EXPIRY_DAYS, endWhatRanOut, makePayments } = await journey();
@@ -751,35 +819,41 @@ function Servicing() {
           </button>
           {paid && !added ? (
             <p role="status" className="ok" data-testid="fintech-paid-not-added">
-              Loan paid in full. Finchly could not add the repayment record, because you ended its
-              access.
+              Loan paid in full. Finchly could not add the repayment record
+              {view?.servicing === "revoked"
+                ? ", because you ended its access."
+                : view?.servicing === "expired"
+                  ? ", because its permission expired."
+                  : "."}
             </p>
           ) : null}
           <Failure outcome={pay.outcome} />
         </li>
-        <li className="card">
-          <h2>What the payments do for your credit</h2>
-          {paid ? (
-            <ul className="built" data-testid="fintech-repayment">
-              <li>
-                <strong>Reported to Quillon.</strong> {LOAN.numberOfPayments} of{" "}
-                {LOAN.numberOfPayments} payments on time, none late. Your credit file now has a
-                third account and a year more history.
-              </li>
-              {added ? (
+        {view?.accepted ? (
+          <li className="card">
+            <h2>What the payments do for your credit</h2>
+            {paid ? (
+              <ul className="built" data-testid="fintech-repayment">
                 <li>
-                  <strong>Yours to show.</strong> A repayment record signed by Finchly is in your
-                  data vault. You can show it to the next lender yourself.
+                  <strong>Reported to Quillon.</strong> {LOAN.numberOfPayments} of{" "}
+                  {LOAN.numberOfPayments} payments on time, none late. Your credit file now has a
+                  third account and a year more history.
                 </li>
-              ) : null}
-            </ul>
-          ) : (
-            <p className="muted">
-              Nothing yet. Each payment made on time counts toward your credit file at Quillon and a
-              signed record of your own.
-            </p>
-          )}
-        </li>
+                {added ? (
+                  <li>
+                    <strong>Yours to show.</strong> A repayment record signed by Finchly is in your
+                    data vault. You can show it to the next lender yourself.
+                  </li>
+                ) : null}
+              </ul>
+            ) : (
+              <p className="muted">
+                Finchly reports your payments to Quillon. It can add a signed repayment record to
+                your vault if its servicing permission is still active at payoff.
+              </p>
+            )}
+          </li>
+        ) : null}
         <li className="card">
           <h2>What Finchly may open in your data vault</h2>
           <dl className="pairs" data-testid="fintech-permissions">
@@ -788,9 +862,9 @@ function Servicing() {
               <dd>
                 {view === undefined
                   ? "Looking…"
-                  : view.decision === "open"
+                  : view.decision === "active"
                     ? "For 30 days from your application"
-                    : view.decision === "ended"
+                    : view.decision
                       ? "Ended"
                       : "Not given"}
               </dd>
@@ -798,43 +872,29 @@ function Servicing() {
             <div>
               <dt>Loan papers, and adding your repayment record</dt>
               <dd>
-                {view?.accessEnded ? (
-                  <span data-testid="fintech-access-ended">Ended: you withdrew it</span>
-                ) : (
+                {view === undefined ? (
+                  "Looking…"
+                ) : view.servicing === "active" ? (
                   "For 12 months from accepting, or until you withdraw it"
+                ) : view.servicing === "revoked" ? (
+                  <span data-testid="fintech-access-ended">You withdrew it</span>
+                ) : view.servicing === "expired" ? (
+                  "Ended"
+                ) : (
+                  "Not given"
                 )}
               </dd>
             </div>
           </dl>
-          <p className="small">
-            {view?.accessEnded
-              ? "Finchly keeps its own loan records, as the law requires."
-              : paid
-                ? "The loan is repaid, so Finchly no longer needs the second one. Repaying did not end it. You can, in your wallet."
-                : "You can end either sooner in your wallet."}
-          </p>
-          <button
-            type="button"
-            className="ghost"
-            disabled={refresh.outcome.state === "running"}
-            onClick={() =>
-              void refresh.run(async () => {
-                const { finchlyTriesBankSummary } = await journey();
-                setRefreshed(await finchlyTriesBankSummary(await appWorld()));
-              })
-            }
-          >
-            Let Finchly try your bank summary now
-          </button>
-          {refreshed === undefined ? null : refreshed === 200 ? (
-            <p role="status" data-testid="fintech-refresh">
-              Opened: your permission still stands.
+          {view?.decision === "active" || view?.servicing === "active" ? (
+            <p className="small">
+              {paid && view.servicing === "active"
+                ? "The loan is repaid. You can end Finchly's remaining access in your wallet."
+                : "You can end an active permission in your wallet."}
             </p>
-          ) : (
-            <p role="alert" className="alert" data-testid="fintech-refresh">
-              <strong>Refused by your data vault.</strong> Finchly has no permission to open it now.
-            </p>
-          )}
+          ) : null}
+          {/* A result only describes the decision permission at the time of the read. */}
+          {view ? <BankSummaryCheck key={view.decision} /> : null}
         </li>
       </ol>
     </Page>

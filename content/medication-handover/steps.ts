@@ -15,8 +15,8 @@ import { type MedCode, medGrants, tellIfUntold, wasTold } from "./grants.js";
 import {
   approveSharing,
   changePharmacy,
+  dischargeSigned,
   dispense,
-  encounterUrl,
   openConsultation,
   openDischarge,
   openQueue,
@@ -25,7 +25,7 @@ import {
   refreshQueue,
   signDischarge,
   stopDuplicate,
-  summaryUrl,
+  visitFiled,
 } from "./journey.js";
 import { prepareMedicationHandover } from "./prepare.js";
 
@@ -41,8 +41,7 @@ export const STEPS: DemoSteps = {
   steps: {
     discharge: {
       day: DAY.discharge,
-      // The summary is the last thing the ward writes.
-      done: async (world) => (await statusOf(world.fetchAs(HOLDER), summaryUrl(world))) === 200,
+      done: (world) => dischargeSigned(world, HOLDER),
       run: async (world) => {
         await openDischarge(world);
         await signDischarge(world);
@@ -57,7 +56,7 @@ export const STEPS: DemoSteps = {
       run: async (world) => {
         const { given } = await approveSharing(world);
         for (const code of ["M2", "M3", "M4"] as const)
-          if (!given.includes(code)) await tellIfUntold(world, code, "14:30");
+          if (!given.includes(code)) await tellIfUntold(world, code);
       },
     },
     dispense: {
@@ -75,7 +74,7 @@ export const STEPS: DemoSteps = {
     },
     consultation: {
       day: DAY.consultation,
-      done: async (world) => (await statusOf(world.fetchAs("clinic"), encounterUrl(world))) === 200,
+      done: visitFiled,
       run: async (world) => {
         await openConsultation(world);
         await stopDuplicate(world);
@@ -93,10 +92,12 @@ export const STEPS: DemoSteps = {
     },
     revoke: {
       day: DAY.changePharmacy,
-      done: async (world) =>
-        (await withdrawn(world, ["M2"])) && (await wasTold(world, "M2", "withdrawn")),
+      done: async (world) => {
+        const pharmacy = (await medGrants(world)).find(({ code }) => code === "M2");
+        return pharmacy?.state === "revoked" && (await wasTold(world, pharmacy));
+      },
       run: async (world) => {
-        if (await withdrawn(world, ["M2"])) await tellIfUntold(world, "M2", "10:15");
+        if (await withdrawn(world, ["M2"])) await tellIfUntold(world, "M2");
         else await changePharmacy(world);
         // The pharmacy's back office reads the notice and is refused. Only the vault's log says so,
         // so there is nothing to ask for: leave it the moment that takes before the page changes.

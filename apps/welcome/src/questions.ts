@@ -80,10 +80,11 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     id: "liability",
     question: "If a record is wrong, who is liable?",
     answer:
-      "The demos do not settle that; it is for your contracts and your lawyers. What they show is the evidence: who signed a record, who read it and when, and whether the signer has withdrawn it.",
+      "Liability depends on the law, the facts and your contracts. The demos show who signed a record, who read it and when, and whether the signer has withdrawn it.",
     detail: [
-      "A signature proves who made a statement and that nobody has changed it since. It does not prove that the statement is right, or say who pays if it is not.",
-      "One case has a rule already. A US bank may rely on another regulated institution's identity checks if that is reasonable and a contract requires a yearly certification. In the reusable KYC demo, a scheme's list of trusted banks stands in for that contract.",
+      "A valid signature links a statement to a signing key. You still need to know whose key it is. Even a trusted signer can make a mistake.",
+      "A US bank’s customer identification program can allow it to rely on another financial institution for specific checks. The customer must have or be opening an account there, or already have a similar formal relationship with that institution. Reliance must be reasonable. That institution must be subject to an anti-money laundering program rule and overseen by a federal functional regulator.",
+      "A contract must require the institution to certify each year that it has put its anti-money laundering program in place and that it or its agent will perform the agreed checks. The reusable KYC demo uses a list of trusted banks as a stand-in. A list alone would not satisfy the rule.",
     ],
     sources: [CIP_RULE],
     see: {
@@ -100,7 +101,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     answer:
       "New reads would wait, and you would work from the records you already keep. The demos do not show an outage, a lost sign-in or a provider closing.",
     detail: [
-      "Each organization in the demos keeps its own file of what it relied on, so its past work does not depend on the vault.",
+      "For example, Juniper keeps copies of the records behind its loan decision. Those copies may be too old for a new check.",
       "Solid is designed to let a customer change provider, but moving a vault is not shown here. A provider's duty to hand the records over when it closes would have to be in its contract.",
       "Getting back in after losing a phone or password would be the provider's job. Sign-in is simulated in these demos.",
     ],
@@ -115,9 +116,9 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
   },
   {
     id: "customer-control",
-    question: "Can the customer hide, change or withdraw something half way?",
+    question: "Can the customer hide, change or withdraw something halfway through?",
     answer:
-      "They can withdraw your access at any time, and your next read is refused. A signed record that has been changed fails its check, but nothing in the vault tells you that a record was left out.",
+      "A customer can end one permission while another permission still allows access to the same record. Changing a signed figure makes the signature check fail. A valid signature cannot tell you whether the customer left out another record.",
     detail: [
       "What you have already read and must keep, you keep. Withdrawing access does not delete your file.",
       "A record the customer writes, such as an address, can be changed by the customer. The organizations in the moving-house demo check it against something they trust: the deed or the parcel record.",
@@ -147,7 +148,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     answer:
       "The ones that apply to you today: the demos assume no exemption. Each tour names the rules behind its steps, such as identity checks, credit notices and record keeping.",
     detail: [
-      "Examples you will meet in the tours: verifying a new customer (31 CFR 1020.220), a company's beneficial owners (31 CFR 1010.230), notice of a credit decision (12 CFR 1002.9) and permission to obtain a credit report (Fair Credit Reporting Act, section 604).",
+      "The tours cover identity checks for new bank customers (31 CFR 1020.220) and a company’s beneficial owners (31 CFR 1010.230). They also cover notice of a credit decision (12 CFR 1002.9) and when a lender may obtain a credit report (Fair Credit Reporting Act, section 604).",
       "Naming a rule beside a step is not a legal opinion that the step meets it. Your own counsel would have to review a real process.",
     ],
     sources: [CIP_RULE],
@@ -165,8 +166,8 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     answer:
       "That is not shown here: the demos connect to no real claims, core banking, pharmacy or tax system. A read is an ordinary web request, so you would need software to make it, a sign-in for your organization, and a mapping from each record to your own fields.",
     detail: [
-      "The records use published vocabularies where they exist, such as HL7 FHIR for medicines and FIBO for finance. That makes the mapping a one-time job for each kind of record, though still a job.",
-      "In the demos, organizations are told when a record they may read has changed, and read it again without anyone opening a page. A small program in your browser stands in for their back offices.",
+      "Shared terms for medications and financial data can help two organizations interpret a record the same way. You still need to check the mapping when a record format or your own system changes.",
+      "In some demos, a change to a record triggers another read. A small program in your browser stands in for the organization’s back office.",
     ],
     sources: [SOLID_PROTOCOL],
     see: {
@@ -181,7 +182,7 @@ export const BOSS_QUESTIONS: readonly BossQuestion[] = [
     id: "open-banking",
     question: "How is it different from open banking, or a digital wallet?",
     answer:
-      "With your permission, an app can fetch account data from a participating bank. A digital wallet can show a signed record. In a vault you can also keep records from several sources and let someone check them again while your permission lasts.",
+      "A participating bank chooses to share account data with your permission. A digital wallet can show a signed record. A vault can hold records from several sources and let someone check them again while your permission lasts.",
     detail: [
       "Our fictional banks agree to share. In the US, the open banking rule under Section 1033 of the Dodd-Frank Act is still on the books. A federal court in Kentucky has barred the CFPB from enforcing it while the agency reconsiders the rule. The proposed rewrite is still unpublished.",
       "A bank could use an existing data sharing agreement to send a signed record to your vault. The demos use W3C Verifiable Credentials, which digital wallets can also carry.",
@@ -266,7 +267,7 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "loan-file",
       question: "Do we still keep our loan file?",
       answer:
-        "Yes. Juniper keeps its file from closing day after Alex ends its access; what it loses is new reads of the vault.",
+        "Yes. Juniper keeps its loan file after Alex ends its access. It can no longer read fresh records from Alex’s vault.",
       see: {
         app: "lender-desk",
         demo: "mortgage",
@@ -279,7 +280,7 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "borrower-score",
       question: "Can we lend on the borrower's own copy of a credit score?",
       answer:
-        "No. The vault's credit summary is only for shopping around, and Juniper orders its own three-bureau report before it underwrites.",
+        "Juniper requires its own three-bureau report for underwriting. Alex uses the credit summary to prove a minimum score while shopping. Ask your investor which reports it accepts.",
       see: {
         app: "lender-desk",
         demo: "mortgage",
@@ -298,7 +299,7 @@ export const JOB_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "investor",
       question: "Would an investor accept records from a vault?",
       answer:
-        "The fictional investor here does, and checks each signature itself. We know of no real investor that has agreed to.",
+        "Castellan, our fictional investor, checks the signed pay and bank records itself. A real investor would need to confirm which sources and formats it accepts.",
       see: {
         app: "aus",
         demo: "mortgage",

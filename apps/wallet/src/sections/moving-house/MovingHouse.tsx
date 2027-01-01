@@ -8,6 +8,7 @@ import "./moving-house.css";
 import type { AddressRecord, DataProduct } from "@mortgage/content/moving-house/address";
 import {
   type AddressValue,
+  DAY,
   NEW_ADDRESS,
   NEW_ADDRESS_AS_SAVED,
   OLD_ADDRESS,
@@ -15,11 +16,11 @@ import {
   streetLine,
 } from "@mortgage/content/moving-house/facts";
 import {
+  ADDRESS_PATH,
   codeOf,
   HOLDER_GRANTS,
   HOLDERS,
   type Holder,
-  holderGrants,
   PURPOSE_TEXT,
 } from "@mortgage/content/moving-house/grants";
 import {
@@ -54,7 +55,7 @@ import {
 import { Link } from "wouter";
 import { Screen } from "../../App.tsx";
 import { Empty, Loading, OrgBadge, Problem } from "../../components/ui.tsx";
-import { usePodData, useWallet } from "../../runtime.tsx";
+import { setWalletDay, usePodData, useWallet } from "../../runtime.tsx";
 import { endOnDecision, useTourStep } from "../../tour-link.ts";
 
 const journey = () => import("@mortgage/content/moving-house/journey");
@@ -71,9 +72,14 @@ function useRun() {
   const [state, setState] = useState<{ running: boolean; error?: unknown; done?: string }>({
     running: false,
   });
-  const go = (label: string, action: Parameters<typeof run>[0]) => {
+  const go = (label: string, action: Parameters<typeof run>[0], earliest: number = DAY.moved) => {
     setState({ running: true });
-    run(action).then(
+    run((world) => {
+      // The guide normally advances the clock. A direct visit can still be on day one.
+      if (world.day >= earliest) return action(world);
+      setWalletDay(earliest, true);
+      return action({ ...world, day: earliest });
+    }).then(
       () => setState({ done: label, running: false }),
       (error: unknown) => setState({ error, running: false }),
     );
@@ -126,7 +132,7 @@ function RecordCard({ record, product }: { record: AddressRecord; product: DataP
         </div>
         <div className="field">
           <dt>Checked against</dt>
-          <dd>{proved ? "Your recorded deed, from closing" : "Nothing yet"}</dd>
+          <dd>{proved ? "Your deed recording receipt from closing" : "Nothing yet"}</dd>
         </div>
       </dl>
     </section>
@@ -160,7 +166,15 @@ const REACHED: Readonly<Record<ChangeReach, string>> = {
 };
 
 /** After the correction: who has the address as it is now, from the vault's log. */
-function Reach({ entries, title }: { entries: LensEntry[]; title: string }) {
+function Reach({
+  entries,
+  title,
+  previous,
+}: {
+  entries: LensEntry[];
+  title: string;
+  previous?: AddressValue;
+}) {
   const reach = changeReach(entries);
   const updated = HOLDERS.filter((holder) => reach[holder] === "read").length;
   return (
@@ -178,8 +192,14 @@ function Reach({ entries, title }: { entries: LensEntry[]; title: string }) {
               <span className="mh-state">{REACHED[got]}</span>
               {got === "refused" ? (
                 <p className="small">
-                  You withdrew its access, so it still has{" "}
-                  <strong>{streetLine(NEW_ADDRESS_AS_SAVED)}</strong>, marked out of date.
+                  Your vault refused the read.{" "}
+                  {previous ? (
+                    <>
+                      The previous address was <strong>{streetLine(previous)}</strong>.
+                    </>
+                  ) : (
+                    "Any earlier copy may be out of date."
+                  )}
                 </p>
               ) : null}
               <FileLink holder={holder} />
@@ -251,6 +271,7 @@ export function MovingAddress() {
   const { data, error } = useAddress();
   const { go, state } = useRun();
   const [form, setForm] = useState<AddressValue>(NEW_ADDRESS_AS_SAVED);
+  const [previous, setPrevious] = useState<AddressValue>();
   const set = (name: keyof AddressValue, value: string) =>
     setForm((previous) => {
       const next = { ...previous, [name]: value };
@@ -310,7 +331,8 @@ export function MovingAddress() {
             />
           </div>
           <p className="small">
-            From today. Checked against your recorded deed, already in your data vault from closing.
+            Effective today. When you save, Cairn checks the street against the deed recording
+            receipt in your vault.
           </p>
           <button
             type="submit"
@@ -328,7 +350,7 @@ export function MovingAddress() {
           <p>No organization has it yet. Next, you choose who should know.</p>
         </div>
       ) : null}
-      {corrected ? <Reach entries={entries} title="Correction saved" /> : null}
+      {corrected ? <Reach entries={entries} title="Correction saved" previous={previous} /> : null}
       {correctOnMovingDay && step === "correction" ? (
         <div className="notice success" role="status">
           <strong>No correction needed</strong>
@@ -340,7 +362,7 @@ export function MovingAddress() {
           <h2 id="mh-correct">“{current?.unit}” should not be there</h2>
           <p>
             {flagged ? "The state and the county have both flagged it. " : null}
-            {streetLine(NEW_ADDRESS)} is a house. The address you shared includes a unit number.
+            {streetLine(NEW_ADDRESS)} is a house. The address you saved includes a unit number.
           </p>
           <p className="mh-swap">
             <s>{streetLine(current)}</s>
@@ -351,7 +373,14 @@ export function MovingAddress() {
             className="button primary wide"
             data-tour="wallet-mh-correct-unit"
             disabled={state.running}
-            onClick={() => go("corrected", async (world) => (await journey()).correctUnit(world))}
+            onClick={() => {
+              setPrevious(current);
+              go(
+                "corrected",
+                async (world) => (await journey()).correctUnit(world),
+                DAY.correction,
+              );
+            }}
           >
             {state.running ? "Saving…" : "Save correction"}
           </button>
@@ -371,7 +400,7 @@ interface GrantRow {
 }
 
 async function loadGrants(world: Parameters<Parameters<typeof usePodData>[0]>[0]) {
-  const records = await holderGrants(world);
+  const { records } = await (await journey()).addressSharing(world);
   return HOLDERS.map<GrantRow>((holder) => {
     const record = records.find((r) => r.code === codeOf(holder));
     return { holder, state: record?.state ?? "none" };
@@ -431,8 +460,8 @@ export function MovingWho() {
   return (
     <Screen title="Who should know" page="Who should know" back={BACK}>
       <p className="muted small mh-note">
-        Each organization you choose can read this record only to “{PURPOSE_TEXT.toLowerCase()}”.
-        You can end access at any time.
+        The agreed purpose is “{PURPOSE_TEXT}”. You decide who may read the address and can end
+        access at any time. The vault cannot control how an organization uses a copy.
       </p>
       {grants.error !== undefined ? <Problem error={grants.error} /> : null}
       {grants.data === undefined && grants.error === undefined ? (
@@ -442,8 +471,8 @@ export function MovingWho() {
         <div className="notice success" role="status">
           <strong>{readers} may read your address</strong>
           <p>
-            Each was told. Those that say “Has read it” already updated their records; the others
-            read it when you open their page.
+            “Has read it” means the vault logged a read. Open an organization’s page under Readers
+            to see its record.
           </p>
         </div>
       ) : null}
@@ -503,12 +532,23 @@ function useLog(): LensEntry[] {
   useEffect(() => {
     let buffer: LensEntry[] = [];
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const flush = () => setEntries([...buffer]);
+    const flush = () => {
+      clearTimeout(timer);
+      timer = undefined;
+      setEntries([...buffer]);
+    };
     const stop = onEvent(
       (entry) => {
         buffer.push(entry);
-        clearTimeout(timer);
-        timer = setTimeout(flush, 50);
+        // A new address immediately invalidates all earlier reads, even in a busy log.
+        if (
+          entry.source === "pod" &&
+          entry.pod === "alex" &&
+          entry.kind === "write" &&
+          entry.path === `/${ADDRESS_PATH}`
+        )
+          flush();
+        else timer ??= setTimeout(flush, 50);
       },
       { replay: true },
     );
@@ -527,9 +567,13 @@ function useLog(): LensEntry[] {
 
 function Totals({ totals }: { totals: MovingHouseTotals }) {
   const items: [string, number, string][] = [
-    ["records", totals.records, totals.records === 1 ? "record" : "records"],
-    ["organisations", totals.organisations, "organizations"],
-    ["reads", totals.reads, "reads of your address"],
+    ["records", totals.records, totals.records === 1 ? "address record" : "address records"],
+    [
+      "organisations",
+      totals.organisations,
+      totals.organisations === 1 ? "organization" : "organizations",
+    ],
+    ["reads", totals.reads, totals.reads === 1 ? "read of your address" : "reads of your address"],
     ["denied", totals.denied, totals.denied === 1 ? "refused read" : "refused reads"],
   ];
   return (
@@ -547,9 +591,9 @@ function Totals({ totals }: { totals: MovingHouseTotals }) {
       </ul>
       {totals.deedReads === 0 ? null : (
         <p className="muted small mh-note" data-testid="mh-all-reads">
-          {totals.reads + totals.deedReads} reads of your vault in all: {totals.reads} of your
-          address, and {totals.deedReads} of your deed receipt, which the state checked the address
-          against.
+          For this move, {totals.reads + totals.deedReads}{" "}
+          {totals.reads + totals.deedReads === 1 ? "read" : "reads"} of your vault in all:{" "}
+          {totals.reads} of your address, and {totals.deedReads} of your deed receipt.
         </p>
       )}
     </>
@@ -579,7 +623,7 @@ export function MovingReaders() {
                 </span>
               </HolderLine>
               {state === "revoked" ? <p className="small">You withdrew its access.</p> : null}
-              {reads > 0 ? <FileLink holder={holder} /> : null}
+              {reads > 0 || state === "active" ? <FileLink holder={holder} /> : null}
             </li>
           );
         })}
@@ -626,8 +670,8 @@ export function MovingSharing() {
               <div className="notice mh-ended" role="status">
                 <strong>Access withdrawn</strong>
                 <p>
-                  Your vault no longer answers {ORGS[row.holder].organisation}. It keeps the address
-                  it already read, but will not get your next change.
+                  {ORGS[row.holder].organisation} can no longer read this address from your vault.
+                  Any earlier copy stays on file.
                 </p>
                 <button
                   type="button"

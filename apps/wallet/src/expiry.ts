@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.6
+// AUTHORED-BY Codex GPT-6
 /**
  * What each holder's wallet ends when the simulated day moves. Web Access Control has no expiry,
  * so an end date a screen shows is only true because the wallet applies it: every grant given to
@@ -30,8 +31,11 @@ const PASSES: Readonly<Partial<Record<HolderId, Pass>>> = {
   async northwind(world) {
     const { expireKybGrants } = await import("@mortgage/content/business-kyb/grants");
     await expireKybGrants(world);
-    const { expireLoanGrants } = await import("@mortgage/content/small-business-loan/grants");
-    await expireLoanGrants({ ...world, setDay });
+    // The sharing screen resumes an interrupted withdrawal before expiring the
+    // application. Use that same pass when the wallet clock advances first.
+    const { loanGrantRows } = await import("@mortgage/content/small-business-loan/journey");
+    const today = { ...world, setDay };
+    await loanGrantRows(today);
   },
   async rosa(world) {
     const { expireMedGrants } = await import("@mortgage/content/medication-handover/grants");

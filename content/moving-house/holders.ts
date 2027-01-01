@@ -44,6 +44,7 @@ import {
   HOLDERS,
   type Holder,
   holderPolicyUrl,
+  isGrantNotice,
   RECEIPT_PATH,
   readNotice,
 } from "./grants.js";
@@ -93,20 +94,23 @@ export const FIRST_HEARD: Readonly<Record<Holder, { how: string; day?: number }>
   state: { how: "License application" },
 });
 
+function formDate(world: World, holder: Holder): Date {
+  const { day } = FIRST_HEARD[holder];
+  return day === undefined
+    ? new Date(`${OLD_ADDRESS_FROM}T09:00:00Z`)
+    : world.calendar.clock(day, "15:30");
+}
+
 /** Before the story: every organisation's own record of the old address, from its own paperwork. */
 export async function seedFiles(world: World): Promise<void> {
   for (const holder of HOLDERS) {
     if ((await readCopy(world, holder)) !== undefined) continue;
-    const { day } = FIRST_HEARD[holder];
     await putResource(
       world.fetchAs(holder),
       buildAddressRecord({
         address: OLD_ADDRESS,
         iri: copyUrl(world, holder),
-        modified:
-          day === undefined
-            ? new Date(`${OLD_ADDRESS_FROM}T09:00:00Z`)
-            : world.calendar.clock(day, "15:30"),
+        modified: formDate(world, holder),
         validFrom: OLD_ADDRESS_FROM,
       }),
     );
@@ -162,7 +166,8 @@ export async function readFile(world: World, holder: Holder): Promise<AddressFil
     current,
     history: [...earlier, current].map((record) => ({
       address: record.address,
-      at: record.generatedAt ?? record.modified,
+      // Marking a file stale changes its modification date, not the date of the original form.
+      at: record.generatedAt ?? formDate(world, holder),
       how: fromVault(record) ? "Read from Alex's data vault" : FIRST_HEARD[holder].how,
     })),
     ...(previous === undefined ? {} : { previous }),
@@ -197,9 +202,9 @@ export async function readSource(world: World, holder: Holder): Promise<AddressR
   return new AddressRecord(url, await readDataset(world.fetchAs(holder), url), DataFactory);
 }
 
-/** `time` on the world's day, and never before the record the organisation has already. */
-function momentAfter(world: World, time: string, last: Date | undefined): Date {
-  const moment = following(world, time, 5, last);
+/** `time` on the world's day, never before the records this change follows. */
+function momentAfter(world: World, time: string, ...earlier: readonly (Date | undefined)[]): Date {
+  const moment = following(world, time, 5, ...earlier);
   return at(moment.world, moment.time);
 }
 
@@ -228,7 +233,7 @@ export async function readAndKeep(
       : old !== undefined && samePremises(old.address, source.address)
         ? [...old.derivedFrom].filter((iri) => iri !== addressUrl(world))
         : [];
-  const now = momentAfter(world, time, old?.modified);
+  const now = momentAfter(world, time, old?.modified, source.modified);
   await putResource(
     world.fetchAs(holder),
     buildAddressRecord({
@@ -303,6 +308,20 @@ export async function takeGrantNotice(
 
 const visiting = new Map<string, Promise<AddressRecord | undefined>>();
 
+/** Alex may share after a correction, or share again while older notices remain in the inbox. */
+async function latestApproval(world: World, holder: Holder): Promise<Date | undefined> {
+  const inbox = await membersOf(world.fetchAs(holder), podUrl(world, holder, "inbox/"));
+  const policy = holderPolicyUrl(world, codeOf(holder));
+  let latest: Date | undefined;
+  for (const url of inbox) {
+    if (!isGrantNotice(new URL(url).pathname)) continue;
+    const notice = await readNotice(world, holder, url);
+    if (notice.sourceIri !== policy || notice.assigneeIri !== webid(world, holder)) continue;
+    if (latest === undefined || notice.issued > latest) latest = notice.issued;
+  }
+  return latest;
+}
+
 /**
  * The first visit to an organisation's page (steps 4 to 6): read the address once, if this
  * organisation has not read it before. `evidence` is what it checks the address against
@@ -321,7 +340,8 @@ export function firstLook(
     pending = (async () => {
       const existing = await readCopy(world, holder);
       if (fromVault(existing)) return existing;
-      await readAndKeep(world, holder, time, evidence);
+      const reading = following(world, time, 5, await latestApproval(world, holder));
+      await readAndKeep(reading.world, holder, reading.time, evidence);
       return readCopy(world, holder);
     })();
     visiting.set(key, pending);
@@ -351,21 +371,15 @@ export async function readEvidence(world: World, address: AddressValue): Promise
 export function receiptMatches(receipt: RecordingReceipt, address: AddressValue): boolean {
   const property = receipt.subjectProperty?.address;
   if (property === undefined) return false;
-  const street = property.streetAddress.toLowerCase();
-  return (
-    street.startsWith(`${address.number} ${address.street}`.toLowerCase()) &&
-    samePremises(
-      { ...address },
-      {
-        country: address.country,
-        locality: property.addressLocality,
-        number: address.number,
-        postalCode: property.postalCode,
-        region: property.addressRegion,
-        street: address.street,
-      },
-    )
-  );
+  const [number, ...street] = property.streetAddress.split(" ");
+  return samePremises(address, {
+    country: address.country,
+    locality: property.addressLocality,
+    number: number ?? "",
+    postalCode: property.postalCode,
+    region: property.addressRegion,
+    street: street.join(" "),
+  });
 }
 
 export interface ChangeOutcome {

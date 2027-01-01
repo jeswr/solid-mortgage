@@ -63,6 +63,12 @@ describe("the medication-handover tour", () => {
     expect(acted).toEqual(TOUR.filter((s) => s.action).map((s) => s.id));
   });
 
+  test("the guide distinguishes this handover from a nationwide rule or usual workflow", () => {
+    const text = TOUR.flatMap(({ body, realWorld }) => [body, realWorld?.rule]).join(" ");
+    expect(text).not.toMatch(/usually travels by letter|as the law requires|the one read/);
+    expect(medicationLens().revokeCaveat).not.toMatch(/required to keep/);
+  });
+
   test("chapters run in order; days are discharge, a week later, then the change of pharmacy", () => {
     const order = TOUR.map((step) => CHAPTERS.indexOf(step.chapter as (typeof CHAPTERS)[number]));
     expect(order.every((index) => index >= 0)).toBe(true);
@@ -244,5 +250,20 @@ describe("the ledger totals", () => {
       readers: 0,
       writers: 0,
     });
+  });
+
+  test("retrying a discharge counts the writes but never invents extra changes", () => {
+    const change = (status: number) => [
+      event("hospital", "/medications/lisinopril", "write", status),
+      event("hospital", "/medications/provenance/lisinopril-day-53", "write", status),
+    ];
+    const totals = medicationTotals([...change(201), ...change(204)]);
+    expect(totals.writesBy.hospital).toBe(4);
+    expect(totals).toMatchObject({ attributed: 1, changes: 1 });
+  });
+
+  test("only denied reads count as refused reads", () => {
+    const request = event("pharmacy", "/medications/", "denied", 403);
+    expect(medicationTotals([request, { ...request, method: "PUT" } as LensEntry]).denied).toBe(1);
   });
 });

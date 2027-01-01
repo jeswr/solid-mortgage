@@ -12,6 +12,7 @@ import { lendingPages } from "@mortgage/content/small-dollar-lending/browser";
 import {
   CREDIT,
   DAY,
+  DELIVERY_DAYS,
   longDate,
   PERSON,
   usd,
@@ -147,8 +148,9 @@ export function LendingCreditSummary() {
           </p>
         ) : null}
         <p className="sd-note">
-          You let Quillon add this one record. It cannot open anything in your vault. A lender still
-          asks Quillon for the score itself, and only with your authorization.
+          Sending gives Quillon {DELIVERY_DAYS} days to add this summary without reading it back. In
+          this demo, each lender asks Quillon for your score. Quillon needs a separate permission to
+          read your authorization for that check.
         </p>
       </section>
     </div>

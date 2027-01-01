@@ -7,81 +7,35 @@
  * and the totals count those reads, and the correction reaches the organisations that made them.
  */
 
-import { membersOf } from "../mortgage/grants.js";
-import { podUrl, type World } from "../mortgage/world.js";
-import { type DemoSteps, isWatching, stillWaiting, watchAs } from "../steps.js";
+import type { World } from "../mortgage/world.js";
+import type { DemoSteps } from "../steps.js";
 import { DAY, DEMO, NEW_ADDRESS, sameAddress, samePremises } from "./facts.js";
-import {
-  addressUrl,
-  codeOf,
-  HOLDER_CODES,
-  HOLDERS,
-  type Holder,
-  holderGrants,
-  isGrantNotice,
-  tellHolder,
-} from "./grants.js";
-import {
-  fromVault,
-  licenceIsCurrent,
-  READ_ON_GRANT,
-  readCopy,
-  takeChange,
-  takeGrantNotice,
-} from "./holders.js";
+import { codeOf, HOLDER_CODES, HOLDERS, type Holder, holderGrants } from "./grants.js";
 import {
   approveWhoShouldKnow,
   correctUnit,
   currentAddress,
+  finishNotices,
   holderLooks,
+  openAddress,
   productIsCurrent,
   revokeBank,
   saveNewAddress,
   stateUpdatesLicence,
+  tookCorrection,
+  tookUp,
 } from "./journey.js";
 import { prepareMovingHouse } from "./prepare.js";
-
-/** Has `holder`'s back office taken up Alex's permission? It asks to be told, and some read at once. */
-async function tookUp(world: World, holder: Holder): Promise<boolean> {
-  return (
-    (await isWatching(world, holder, addressUrl(world))) &&
-    (!READ_ON_GRANT.includes(holder) || fromVault(await readCopy(world, holder)))
-  );
-}
-
-/** The notice of its permission in `holder`'s inbox. */
-async function noticeTo(world: World, holder: Holder): Promise<string | undefined> {
-  const inbox = await membersOf(world.fetchAs(holder), podUrl(world, holder, "inbox/"));
-  return inbox.findLast((url) => isGrantNotice(new URL(url).pathname));
-}
 
 /** Alex's approval, and each back office taking it up. One that was cut off is done here. */
 async function approve(world: World): Promise<void> {
   const told = await approveWhoShouldKnow(world);
-  for (const holder of HOLDERS)
-    if (!told.includes(codeOf(holder)) && (await noticeTo(world, holder)) === undefined)
-      await tellHolder(world, holder);
-  for (const holder of await stillWaiting(HOLDERS, (each) => tookUp(world, each))) {
-    const notice = await noticeTo(world, holder);
-    if (notice === undefined) throw new Error(`${holder} was never told of its permission`);
-    await takeGrantNotice(world, holder, notice, watchAs(world, holder));
-  }
-}
-
-/** Has `holder` taken in Alex's correction, or found that it no longer may? */
-async function tookCorrection(world: World, holder: Holder): Promise<boolean> {
-  const copy = await readCopy(world, holder);
-  if (copy === undefined || copy.invalidatedAt !== undefined) return true;
-  return (
-    sameAddress(copy.address, NEW_ADDRESS) &&
-    (holder !== "state" || (await licenceIsCurrent(world, "11:05")))
-  );
+  await finishNotices(world, HOLDERS, told);
 }
 
 async function correct(world: World): Promise<void> {
   await correctUnit(world);
-  for (const holder of await stillWaiting(HOLDERS, (each) => tookCorrection(world, each)))
-    await takeChange(world, holder);
+  await openAddress(world);
 }
 
 /** Are all of `HOLDERS` through `check`? */
@@ -103,10 +57,18 @@ export const STEPS: DemoSteps = {
     who: {
       day: DAY.moved,
       gives: HOLDER_CODES,
-      done: async (world) =>
-        (await holderGrants(world)).length === HOLDERS.length &&
-        (await productIsCurrent(world)) &&
-        all((holder) => tookUp(world, holder)),
+      done: async (world) => {
+        const grants = await holderGrants(world);
+        return (
+          grants.length === HOLDERS.length &&
+          (await productIsCurrent(world)) &&
+          all(
+            async (holder) =>
+              grants.some(({ code, state }) => code === codeOf(holder) && state !== "active") ||
+              tookUp(world, holder),
+          )
+        );
+      },
       run: approve,
     },
     "driver-services": {

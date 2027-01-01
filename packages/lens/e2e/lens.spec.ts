@@ -61,6 +61,17 @@ async function axe(page: Page) {
   ).toEqual([]);
 }
 
+test("a screen reader hears the source and the actor as separate words", async ({ page }) => {
+  await open(page);
+  await step(page, "permit", 3);
+  await through(page, 7);
+  await openDetail(page);
+  const entry = thisStep(page)
+    .getByRole("button")
+    .filter({ hasText: "Fernhollow read Wilderness" });
+  await expect(entry).toHaveAccessibleName(/^Data vault saw Fernhollow read Wilderness/i);
+});
+
 test("every map state of §c.3 renders from the recorded log", async ({ page }, info) => {
   await open(page);
   const svg = map(page);

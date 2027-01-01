@@ -84,6 +84,27 @@ const read = (id: number, org: "alex" | "county", path: string): PodLensEntry =>
 
 describe("the step card", () => {
   it.each(["data-lens", "data-bar"])(
+    "moves just once on a double-click and still accepts a keyboard press (%s)",
+    (attribute) => {
+      wide = attribute === "data-lens";
+      const { lens, root } = mount({ ...STEP, done: true });
+      try {
+        let moves = 0;
+        lens.addEventListener("lens-next", () => moves++);
+        const next = root.querySelector<HTMLButtonElement>(`[${attribute}="next"]`);
+        next?.dispatchEvent(new MouseEvent("click", { detail: 1 }));
+        next?.dispatchEvent(new MouseEvent("click", { detail: 2 }));
+        expect(moves).toBe(1);
+        next?.click();
+        expect(moves).toBe(2);
+      } finally {
+        lens.remove();
+        wide = true;
+      }
+    },
+  );
+
+  it.each(["data-lens", "data-bar"])(
     "keeps Leave tour in place across a background read (%s)",
     (attribute) => {
       wide = attribute === "data-lens";
@@ -234,6 +255,26 @@ describe("the log of a step", () => {
     expect(own?.querySelector("summary")?.textContent).toBe("Alex's own app: 2 reads");
     lens.remove();
   });
+
+  it.each([
+    ["alex", "HEAD", "Alex"],
+    ["county", "GET", "Fernhollow"],
+  ] as const)(
+    "reports a missing record instead of a successful read by %s",
+    (actor, method, name) => {
+      const { lens, root } = mount(STEP, {
+        ...CONFIG,
+        labels: { "/certificates/first-aid": "First-aid certificate" },
+      });
+      lens.setMode("free");
+      lens.push({ ...read(910, actor, "/certificates/first-aid"), method, status: 404 });
+      lens.flush();
+      expect(root.querySelector(".headline")?.textContent).toBe(
+        `${name} looked for First-aid certificate · not found`,
+      );
+      lens.remove();
+    },
+  );
 
   it("calls a resource by the name the host gives it", () => {
     const { lens, root } = mount(STEP, {

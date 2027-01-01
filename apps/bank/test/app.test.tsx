@@ -1,8 +1,9 @@
 // AUTHORED-BY Claude Opus 5.5
+import * as loan from "@mortgage/content/small-business-loan/browser";
 import { ACCOUNT_OPENED } from "@mortgage/content/small-business-loan/facts";
 import { cashFlowScore } from "@mortgage/content/small-dollar-lending/account";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
 import { App } from "../src/App.tsx";
 
@@ -46,6 +47,18 @@ describe("Alder Bank before the pods connect", () => {
     expect(container.textContent?.split(ACCOUNT_OPENED)).toHaveLength(2);
     expect(note.textContent).toContain("fresh records");
     expect(note.textContent).toContain(`since ${ACCOUNT_OPENED}`);
+  });
+
+  it("waits for the account before offering to publish cash flow", async () => {
+    // Hold the first read open. Without a configured runtime it can reject before findByRole.
+    const read = vi.spyOn(loan, "loanWorld").mockImplementationOnce(() => new Promise(() => {}));
+    render(<App hook={at("/business")} />);
+    const publish = await screen.findByRole<HTMLButtonElement>("button", {
+      name: "Keep my data vault up to date",
+    });
+    expect(read).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("bank-s1-state").textContent).toContain("checking");
+    expect(publish.disabled).toBe(true);
   });
 
   it("keeps the banner on a not-found route", () => {

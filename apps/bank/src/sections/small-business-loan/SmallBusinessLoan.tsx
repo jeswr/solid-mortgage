@@ -17,13 +17,14 @@ import {
   ACCOUNT_LAST4,
   ACCOUNT_OPENED,
   DAY,
+  HOLDER,
   usd,
 } from "@mortgage/content/small-business-loan/facts";
 import type { MonthlyCashFlowInit } from "@mortgage/data-model";
 import { createPodHooks } from "@mortgage/demo-kit/react";
 import { applyDocumentMeta } from "@mortgage/demo-kit/trust";
 import { note, onEvent, onReset, podFetch, ready, setDay } from "@mortgage/pod-runtime";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const BANK = "bank" as const;
 const org = ORGS[BANK];
@@ -45,8 +46,8 @@ interface Published {
 }
 
 interface AccountView {
-  /** The state of Northwind's permission for Alder to write the record. */
-  grant?: string;
+  /** The record is writable even if the page closed before the first publication. */
+  allowed: boolean;
   /** Alder has signed and written the record at least once. */
   written: boolean;
   /** Alder's own ledger for the account: the last twelve months. */
@@ -55,11 +56,11 @@ interface AccountView {
 
 async function loadAccount(): Promise<AccountView> {
   const world = await loanWorld(runtime, BANK);
-  const record = await (await grants()).loanGrant(world, "S1");
+  const allowed = await (await grants()).loanGrantInForce(world, "S1");
   const { cashFlowVersions, monthsUpTo } = await cashFlow();
   const ledger = monthsUpTo(world, DAY.cashFlow, DAY.cashFlow);
   const written = (await cashFlowVersions(world)).length > 0;
-  return { ledger, written, ...(record === undefined ? {} : { grant: record.state }) };
+  return { allowed, ledger, written };
 }
 
 function Months({ caption, rows }: { caption: string; rows: readonly MonthlyCashFlowInit[] }) {
@@ -99,12 +100,22 @@ function Months({ caption, rows }: { caption: string; rows: readonly MonthlyCash
 /** Step 1: `business`. */
 export function BusinessBanking() {
   useEffect(() => applyDocumentMeta(org, "Business banking"), []);
-  const { outcome, reload } = usePodState(loadAccount, [BANK]);
+  const { outcome, reload } = usePodState(loadAccount, [BANK, HOLDER]);
   const publish = useAction();
   const [published, setPublished] = useState<Published | undefined>();
+  const permission = useRef<HTMLParagraphElement>(null);
   const view = outcome.state === "ok" ? outcome.value : undefined;
-  // Permission without a record: the page was closed half-way through, so the button does the rest.
-  const active = view?.grant === "active" && view.written;
+  // reload keeps the last outcome until the next read settles, even on a retry.
+  const [retryOf, setRetryOf] = useState<typeof outcome>();
+  const readFailed =
+    published === undefined &&
+    outcome !== retryOf &&
+    (outcome.state === "error" || outcome.state === "refused");
+  // A successful PUT confirms both facts before the background read catches up.
+  // With permission alone, a tab closed before the write and the button can finish it.
+  const active = published !== undefined || (view?.allowed && view.written);
+  const allowed = active || view?.allowed;
+  const permissionText = allowed === undefined ? "checking…" : allowed ? "active" : "not given yet";
   const latest = view?.ledger.at(-1);
   return (
     <div className="sbl">
@@ -124,11 +135,11 @@ export function BusinessBanking() {
         </p>
       )}
       <section className="sbl-card" aria-labelledby="sbl-pod">
-        <h2 id="sbl-pod">Applying for a loan? Skip the statements</h2>
+        <h2 id="sbl-pod">A cash flow record for your loan application</h2>
         <p>
-          We can put a month-by-month summary of this account in Northwind's own data vault, and
-          update it each month. We sign each one, so a lender can check it came from us. You decide
-          which lender reads it.
+          We can put a signed record of monthly totals in Northwind's data vault. You decide which
+          lender can read it. With your permission, we can update the record for the quarterly
+          review.
         </p>
         <dl className="sbl-dl">
           <dt>What we write</dt>
@@ -140,14 +151,39 @@ export function BusinessBanking() {
           <dt>Until</dt>
           <dd>You withdraw it</dd>
         </dl>
-        <p className="sbl-small" data-testid="bank-s1-state">
-          Your permission: {active ? "active" : (view?.grant ?? "not given yet")}
+        <p
+          ref={permission}
+          tabIndex={-1}
+          className={readFailed ? "sbl-alert" : "sbl-small"}
+          data-testid="bank-s1-state"
+          role={readFailed ? "alert" : "status"}
+        >
+          {readFailed
+            ? outcome.state === "refused"
+              ? "The data vault refused the account check."
+              : "We could not check your account."
+            : `Your permission: ${permissionText}`}
         </p>
+        {readFailed ? (
+          <p>
+            <button
+              type="button"
+              className="sbl-button secondary"
+              onClick={() => {
+                permission.current?.focus();
+                setRetryOf(outcome);
+                reload();
+              }}
+            >
+              Check again
+            </button>
+          </p>
+        ) : null}
         <button
           type="button"
           className={active ? "sbl-button done" : "sbl-button"}
           data-tour="bank-business-publish-cash-flow"
-          disabled={publish.outcome.state === "running" || active}
+          disabled={view === undefined || publish.outcome.state === "running" || active}
           onClick={() =>
             void publish.run(async () => {
               const world = await loanWorld(runtime, BANK, DAY.cashFlow);

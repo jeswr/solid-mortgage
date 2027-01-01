@@ -24,6 +24,24 @@ const narration = readFileSync(join(here, "../../../video/business-kyb/narration
 const CODES = /\b(K1|K2|S1|S2|S3|403)\b|at source|basis points|anchor\b|digest|status list/;
 
 describe("the business KYB tour", () => {
+  test("states what the proof and an LEI can each establish", () => {
+    const proof = TOUR.find((step) => step.id === "proof");
+    expect.soft(proof?.body).toMatch(/signed (table|record|list)/i);
+    expect.soft(proof?.title).not.toMatch(/hidden owner/i);
+    const identity = TOUR.find((step) => step.id === "org-identity");
+    expect.soft(identity?.realWorld.rule).not.toMatch(/prefix .*not in use/i);
+    expect.soft(identity?.realWorld.rule).toMatch(/tax (ID|number)|taxpayer/i);
+  });
+
+  test("distinguishes evidence in these files from a compliance or retention guarantee", () => {
+    const byId = (id: string) => KYB_COMPLIANCE.find((item) => item.id === id)?.obligation;
+    expect.soft(byId("identify-customer")).not.toMatch(/verify the legal entity customer/i);
+    expect.soft(byId("retention")).not.toMatch(/after the account closes/i);
+    const rule = TOUR.find((step) => step.id === "revoke")?.realWorld.rule;
+    expect.soft(rule).not.toMatch(/^Lenders keep .* for 12 months/);
+    expect.soft(rule).toMatch(/var(y|ies)|depends|except/i);
+  });
+
   test("separates the register's record from certification at the first account and after a sale", () => {
     const rule = (id: string) => TOUR.find((step) => step.id === id)?.realWorld.rule;
     expect(rule("vault")).not.toMatch(/IDs for every owner/i);

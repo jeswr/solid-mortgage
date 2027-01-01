@@ -482,6 +482,34 @@ describe("business KYB, step by step", () => {
     }
   });
 
+  test("Next waits for the final record, even if an earlier read or write succeeds", () => {
+    for (const [id, pod, path] of [
+      ["org-identity", "registry", "/issued/org-identity-v1"],
+      ["officer", "registry", "/issued/officer-authorisation-v1"],
+      ["ownership", "registry", "/issued/beneficial-ownership-v1"],
+      ["due-diligence", "bank", "/kyb/rating/northwind"],
+      ["disclosed-grant", "business-lender", "/kyb/deals/northwind-ownership"],
+      ["ownership-change", "registry", "/issued/beneficial-ownership-v2"],
+      ["both-banks", "business-lender", "/kyb/deals/northwind-ownership"],
+      ["revoke", "business-lender", "/kyb/deals/northwind-access-ended"],
+    ] as const) {
+      const step = TOUR.find((candidate) => candidate.id === id);
+      const range = slices.get(id);
+      if (!step || !range) throw new Error(id);
+      const entries = h.log.slice(...range);
+      const saved = entries.findIndex(
+        (e) => e.source === "pod" && e.kind === "write" && e.pod === pod && e.path === path,
+      );
+      expect(saved, id).toBeGreaterThan(-1);
+      expect
+        .soft(
+          entries.findIndex((e) => completesStep(step, e)),
+          id,
+        )
+        .toBeGreaterThanOrEqual(saved);
+    }
+  });
+
   test("the grants as written: K1 for a year, K2 for 90 days", () => {
     expect(KYB_GRANTS.K1.validDays).toBe(365);
     expect(KYB_GRANTS.K2.validDays).toBe(90);

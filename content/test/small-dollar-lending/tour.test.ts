@@ -48,6 +48,18 @@ const narration = readFileSync(
 );
 
 describe("the small-dollar lending tour", () => {
+  test("the guide distinguishes a quote, a credit decision and the permission that ends", () => {
+    const step = (id: string) => TOUR.find((item) => item.id === id);
+    expect.soft(step("prove")?.realWorld.rule).toMatch(/depends on how .*responds/i);
+    expect.soft(step("cash-flow")?.body).not.toContain("Other lenders could not see it");
+    expect.soft(step("credit-summary")?.body).not.toContain("Many lenders would");
+    expect.soft(step("identity")?.body).not.toContain("any lender");
+    expect.soft(step("revoke")?.realWorld.rule).not.toContain("as the law requires");
+    expect.soft(SMALL_DOLLAR_REVOKE_CAVEAT).toMatch(/this permission/);
+    expect.soft(LENDING_GRANTS.S2.description).toContain("one signed value");
+    expect(LENDING_GRANTS.S3.description).toContain("two signed values");
+  });
+
   test("the notice needs the bank's permission to have ended, even before the next step", () => {
     const tour = smallDollarTour();
     const notice = tour.steps.find((step) => step.id === "decline-notice");

@@ -52,7 +52,7 @@ export const SMALL_DOLLAR_DRAWERS: readonly { path: string; label: string }[] = 
 
 /** The caveat under a refused read after the withdrawal (`{org}` and `{holder}` are filled in). */
 export const SMALL_DOLLAR_REVOKE_CAVEAT =
-  "{org} keeps the loan records the law requires. What has ended is its access to {holder}'s vault.";
+  "{org} can no longer use this permission to access {holder}'s vault. Its own records are separate.";
 
 export interface SmallDollarLensOptions {
   drawers: { path: string; label: string }[];

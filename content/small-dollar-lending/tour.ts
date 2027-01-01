@@ -84,7 +84,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "summary",
     path: "lending",
     realWorld: {
-      rule: "A credit score needs a history to work from. People with short files often score low however well they manage their money.",
+      rule: "A short credit history can lower a score even when every reported payment was on time. This demo uses a simplified score.",
       stage: "Before applying",
     },
     title: "Maya's data vault, empty",
@@ -92,7 +92,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Verify identity", target: "idv-verify" },
     app: "idv",
-    body: "Trueline checks Maya's ID once and adds the result to her vault, for any lender she chooses to use later. Trueline cannot open anything there. Press Verify identity.",
+    body: "Trueline checks Maya's ID and saves the result in her vault. Maya can show it to lenders that accept it. Trueline has no permission to read her records. Press Verify identity.",
     chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     done: { event: write("idv", "/issued/maya-identity", "idv") },
@@ -150,7 +150,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Send to my data vault", target: "bank-lending-send" },
     app: "bank",
-    body: "Alder Bank, where Maya is paid, holds what a credit score misses: 13 of 13 paydays on time and no returned payments. Other lenders could not see it. Signed, she can carry it to any of them. Press Send to my data vault.",
+    body: "Maya's account at Alder Bank shows 13 paydays on time and no returned payments in 90 days. Quillon's score leaves that out. Maya can share a signed summary with Finchly. Press Send to my data vault.",
     chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     done: { event: write("bank", "/issued/maya-returned-payments-anchor", "bank") },
@@ -179,7 +179,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Send to my data vault", target: "bureau-lending-send" },
     app: "bureau",
-    body: "Quillon, the credit bureau, sees only 14 months of history and two accounts, both paid as agreed. That scores 612. Many lenders would stop there. Press Send to my data vault.",
+    body: "Quillon sees 14 months of credit history and two accounts, both paid as agreed. That gives Maya a score of 612 in this example. Alder Bank requires 640 for this loan. Press Send to my data vault.",
     chapter: "1 Filling the vault",
     clock: { day: DAY.apply },
     done: { event: write("bureau", "/issued/maya-credit-summary", "bureau") },
@@ -231,7 +231,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "lending/prove",
     realWorld: {
-      rule: "A pre-qualification is not an application or a commitment to lend.",
+      rule: "Finchly's quote is an estimate. Whether a prequalification counts as an application depends on how the lender responds (Regulation B, comment 2(f)-3).",
       stage: "Shopping",
     },
     title: "Proofs and permission for a credit check",
@@ -297,7 +297,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "decision",
     realWorld: {
-      rule: "Before a closed-end loan is made, the lender discloses the APR, finance charge, amount financed and total of payments (Regulation Z, 12 CFR 1026.18).",
+      rule: "For a consumer loan like this, lenders generally disclose the APR, finance charge, amount financed and total of payments before the borrower commits (Regulation Z, 12 CFR 1026.17–18).",
       stage: "Decision",
     },
     title: "Score alone declines. With cash flow, approved",
@@ -368,7 +368,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Make the payments", target: "fintech-pay" },
     app: "fintech-lender",
-    body: "Press Make the payments: a year passes, with 26 payments of $90.75, one every second Monday. Finchly reports the loan to Quillon and signs a repayment record for Maya's vault, if she still lets it.",
+    body: "Press Make the payments: Maya pays $90.75 every other Monday, 26 times. Finchly reports the loan to Quillon and adds a signed repayment record to Maya's vault if she still allows it.",
     chapter: "5 Repaying, and leaving",
     clock: { day: DAY.payoff },
     // Written last, also when Maya has ended Finchly's access and her vault takes no record.
@@ -396,7 +396,7 @@ export const TOUR: readonly TourStep[] = Object.freeze([
   {
     action: { label: "Withdraw Finchly's access", target: "wallet-lending-revoke-finchly" },
     app: "wallet",
-    body: "Press Withdraw Finchly's access: the loan is paid off, so Maya ends the last permission. Finchly asks for the loan papers once more and is refused. Its permission to read her records ran out after 30 days.",
+    body: "The loan is paid off. Press Withdraw Finchly's access. If Maya already ended it, let Finchly try the loan papers again. Her vault refuses the request. Access to her income and bank summary lasted at most 30 days.",
     chapter: "5 Repaying, and leaving",
     clock: { day: DAY.payoff },
     done: {
@@ -430,10 +430,10 @@ export const TOUR: readonly TourStep[] = Object.freeze([
     mode: "interactive",
     path: "lending/sharing",
     realWorld: {
-      rule: "Finchly keeps its own records of the loan, as the law requires. What ends is its view into Maya's vault.",
+      rule: "Withdrawing permission stops further access under it. Finchly keeps its own loan file. Federal rules require lenders to keep certain records for specific periods.",
       stage: "After repayment",
     },
-    title: "Paid off; access ended",
+    title: "End access after payoff",
   },
 ]);
 

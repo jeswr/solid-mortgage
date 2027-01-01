@@ -72,7 +72,7 @@ export function Property() {
   return (
     <Shell stage={1} page="Your home">
       <p className="eyebrow">Question 1 of 2</p>
-      <h1>Is this your home?</h1>
+      <h1>{shared ? "Is this your home?" : "Which records will Wrenfield read?"}</h1>
       {shared ? (
         <>
           <p className="lede">Read from your data vault just now. Nothing here was typed.</p>
@@ -96,7 +96,7 @@ export function Property() {
         </>
       )}
       <Link href="/quote" className="cta">
-        Yes, show my quote
+        {shared ? "Yes, show my quote" : "Show my quote"}
       </Link>
     </Shell>
   );

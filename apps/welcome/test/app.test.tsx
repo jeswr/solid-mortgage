@@ -1,5 +1,6 @@
 // AUTHORED-BY Claude Opus 5.5
 import { ORG_SLUGS } from "@mortgage/demo-kit/registry";
+import { appUrl } from "@mortgage/demo-kit/urls";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { memoryLocation } from "wouter/memory-location";
@@ -14,6 +15,7 @@ const present = async () => true;
 
 vi.mock("../src/guided-tour.ts", () => ({
   mountJourneyLedger: vi.fn(async () => () => undefined),
+  openWallet: vi.fn(async () => undefined),
   readGrantsOnRecord: vi.fn(async () => []),
   startFresh: vi.fn(async () => undefined),
 }));
@@ -71,6 +73,23 @@ describe("home", () => {
     const primer = document.getElementById("solid") as HTMLElement;
     const terms = [...primer.querySelectorAll("dt")].map((node) => node.textContent);
     expect(terms).toEqual(["Data vault", "Grant", "Credential", "Audit trail"]);
+  });
+
+  it("explains write access, the limits of a signature and the status of the protocol", () => {
+    render(<App hook={at("/")} probe={missing} />);
+    const primer = document.getElementById("solid") as HTMLElement;
+    const definition = (term: string) => within(primer).getByText(term).nextElementSibling;
+    expect(definition("Grant")?.textContent).toMatch(/write|add records/i);
+    expect(definition("Credential")?.textContent).toMatch(/statement|claim/i);
+    expect(primer.textContent).toMatch(/draft/i);
+    expect(document.getElementById("adoption")?.textContent).not.toMatch(/no new .*integration/i);
+  });
+
+  it("does not promise every participant direct access to the borrower's vault", () => {
+    render(<App hook={at("/")} probe={missing} />);
+    const card = document.getElementById("demo-mortgage");
+    expect(card?.textContent).toMatch(/Juniper/);
+    expect(card?.textContent).not.toMatch(/Each one asks/);
   });
 
   // Someone sent to see the mortgage had to scroll past the other demos to find it.
@@ -258,11 +277,26 @@ describe("home", () => {
       "link",
     );
     expect(tiles).toHaveLength(ORG_SLUGS.length);
-    expect(tiles.map((tile) => tile.getAttribute("href"))).toContain("/lender-desk/");
+    expect(tiles.map((tile) => tile.getAttribute("href"))).toEqual(ORG_SLUGS.map((s) => appUrl(s)));
     for (const tile of tiles) {
       expect(tile.style.getPropertyValue("--tile-bg")).toMatch(/^#[0-9A-F]{6}$/i);
     }
   });
+
+  it.each(["?guided=1", "?tour=mortgage&step=welcome"])(
+    "distinguishes free play from the guided Start link on %s",
+    (search) => {
+      window.history.replaceState(null, "", `/${search}`);
+      render(<App hook={at("/")} probe={missing} />);
+      const tiles = within(screen.getByRole("list", { name: "Organization apps" }));
+      expect(tiles.getAllByRole("link").map((tile) => tile.getAttribute("href"))).toEqual(
+        ORG_SLUGS.map((s) => appUrl(s, "", { tour: "off" })),
+      );
+      expect(screen.getByRole("link", { name: "Start" }).getAttribute("href")).toBe(
+        appUrl("wallet"),
+      );
+    },
+  );
 
   it("links the feedback page from the join section and every watch page", () => {
     render(<App hook={at("/")} probe={missing} />);
@@ -480,6 +514,29 @@ describe("honesty and ledger", () => {
     expect(more.getAttribute("href")).toBe("/questions");
   });
 
+  it("describes a single permission after the first share", async () => {
+    const { readGrantsOnRecord } = await import("../src/guided-tour.ts");
+    vi.mocked(readGrantsOnRecord).mockResolvedValueOnce([
+      { code: "G1", name: "Deliver", state: "active", to: "Ledgerly", when: "Day 1" },
+    ]);
+    render(<App hook={at("/journey")} />);
+    await screen.findByRole("table");
+    expect(document.body.textContent).toContain(
+      "Alex gave 1 permission. 1 still stands: Ledgerly.",
+    );
+  });
+
+  it("explains the recorded date for an expired permission", async () => {
+    const { readGrantsOnRecord } = await import("../src/guided-tour.ts");
+    vi.mocked(readGrantsOnRecord).mockResolvedValueOnce([
+      { code: "G1", name: "Deliver", state: "expired", to: "Ledgerly", when: "Day 38" },
+    ]);
+    render(<App hook={at("/journey")} />);
+    await screen.findByRole("table");
+    const grants = screen.getByRole("region", { name: "Grants on record in Alex's vault" });
+    expect(grants.textContent).toContain("when the wallet marked the permission as expired");
+  });
+
   it("lists the grants on record in Alex's pod, read when the page opens", async () => {
     const { readGrantsOnRecord } = await import("../src/guided-tour.ts");
     vi.mocked(readGrantsOnRecord).mockResolvedValueOnce([
@@ -557,6 +614,23 @@ describe("honesty and ledger", () => {
     expect(answers[4]).toMatch(/at least 25 months after (?:the )?notice/i);
   });
 
+  it("distinguishes notice of a decision from a written request for missing information", async () => {
+    render(<App hook={at("/journey")} />);
+    const region = await screen.findByRole("region", { name: "Questions a lender asks" });
+    const answer = region.querySelectorAll("details p")[3]?.textContent;
+    expect(answer).toMatch(/30 days.*(notify|tell).*decision/i);
+    expect(answer).toMatch(/writ.*reasonable.*(stop considering|no further consideration)/i);
+  });
+
+  it("lists who to contact for a denial, the reasons and the credit report", async () => {
+    render(<App hook={at("/journey")} />);
+    const region = await screen.findByRole("region", { name: "Questions a lender asks" });
+    const answer = region.querySelectorAll("details p")[4]?.textContent;
+    expect(answer).toMatch(/name.*address.*(agency|regulator)/i);
+    expect(answer).toMatch(/reasons.*60 days.*name, address and phone/i);
+    expect(answer).toMatch(/bureau.*toll-free/i);
+  });
+
   it("shows no grants table when the pod has no grant on record", async () => {
     const { readGrantsOnRecord } = await import("../src/guided-tour.ts");
     render(<App hook={at("/journey")} />);
@@ -566,6 +640,18 @@ describe("honesty and ledger", () => {
 });
 
 describe("the guided tour", () => {
+  it("waits for one wallet handoff when Start is pressed twice", async () => {
+    const { openWallet } = await import("../src/guided-tour.ts");
+    window.history.replaceState(null, "", "/?guided=1");
+    render(<App hook={at("/")} probe={missing} />);
+    const start = screen.getByRole("link", { name: "Start" });
+    expect(fireEvent.click(start)).toBe(false);
+    expect(fireEvent.click(start)).toBe(false);
+    expect(start.getAttribute("aria-busy")).toBe("true");
+    await waitFor(() => expect(openWallet).toHaveBeenCalledTimes(1));
+    expect(openWallet).toHaveBeenCalledWith(new URL(appUrl("wallet"), location.href).href, window);
+  });
+
   it("restarts the demo before a plain click on Try it yourself follows the link", async () => {
     const { startFresh } = await import("../src/guided-tour.ts");
     render(<App hook={at("/")} probe={missing} />);
@@ -610,6 +696,18 @@ describe("the guided tour", () => {
     expect(start?.textContent).toBe("Start");
     expect(start?.getAttribute("href")).toBe("/wallet/");
   });
+});
+
+it("counts the same parties as the access log and identifies who delivers Alex's appraisal", () => {
+  render(<App hook={at("/story/mortgage")} probe={missing} />);
+  const lead = document.querySelector(".page__lead")?.textContent;
+  expect(lead).toMatch(/11 (?:fictional )?organizations/);
+  expect(lead).toMatch(/Cairn/);
+  expect(lead).not.toMatch(/each organization asks/i);
+  const processing = screen.getByRole("heading", { name: "Processing" }).closest("li");
+  expect(processing?.textContent).toMatch(/Juniper .*copy/i);
+  const takeaways = screen.getByRole("heading", { name: "What to look for" }).closest("section");
+  expect(takeaways?.textContent).not.toMatch(/on the right of every|each grant .*end date/i);
 });
 
 it("explains what connecting the servicer shares and leaves autopay to Alex", () => {

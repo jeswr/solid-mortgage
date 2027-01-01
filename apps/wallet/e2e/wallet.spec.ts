@@ -880,6 +880,11 @@ test("steps 21 and 22: approve Marigold, revoke Juniper, and the pod refuses Jun
   await expect(juniper).toContainText("Castellan Housing Finance may read");
   await expect(juniper).toContainText("Active", { timeout: 60_000 });
   await expect(juniper.locator(".consequence")).toBeVisible();
+  for (const name of ["Show access rules", "Revoke"]) {
+    await expect
+      .soft(juniper.getByRole("button", { name, exact: true }))
+      .toHaveAccessibleDescription(/Juniper Home Loans Mortgage application/);
+  }
   await page.locator('[data-tour="wallet-revoke-juniper"]').click();
   await expect(juniper).toContainText("Withdrawn", { timeout: 60_000 });
   await expect(page.locator('[data-tour="wallet-revoke-juniper"]')).toHaveCount(0);

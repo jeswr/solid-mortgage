@@ -49,7 +49,7 @@ export const MOVING_HOUSE_DRAWERS: readonly { path: string; label: string }[] = 
 
 /** The caveat under a refused read after a withdrawal (`{org}` and `{holder}` are filled in). */
 export const MOVING_HOUSE_REVOKE_CAVEAT =
-  "{org} keeps the records it is required to keep. What has ended is its access to {holder}'s address in the vault.";
+  "{org} can keep an earlier copy. The vault now blocks its reads of {holder}'s address.";
 
 export interface MovingHouseLensOptions {
   drawers: { path: string; label: string }[];
@@ -87,8 +87,8 @@ export function movingHouseLens(): MovingHouseLensOptions {
 const END: TourEnd = tourEnd(
   "moving-house",
   "wallet",
-  "One change of address, and no forms to key in",
-  "Each organization Alex chose read the same address from the vault. Alex withdrew Alder Bank's access. The bank can keep its copy, but the vault now refuses its requests for the address.",
+  "One address record for six organizations",
+  "Alex chose who could read the address. The vault checks each new request. Withdrawing permission stops future reads and leaves any copies already on file.",
 );
 
 /** The original save already matched the house. There is no second change for readers to fetch. */

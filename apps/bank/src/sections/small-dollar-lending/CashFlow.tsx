@@ -20,6 +20,7 @@ import { lendingPages } from "@mortgage/content/small-dollar-lending/browser";
 import {
   CASH_FLOW,
   DAY,
+  DELIVERY_DAYS,
   longDate,
   usd,
   VALID_DAYS,
@@ -248,8 +249,6 @@ export function LendingCashFlow() {
           <p className="sd-ok" role="status" data-testid="bank-lending-issued">
             Signed by Alder Bank and added {longDate(DAY.apply)}: monthly deposits by source,
             average balance, returned payments and the score. Good for {VALID_DAYS.cashFlow} days.
-            Two more signed values let you answer a lender’s yes-or-no questions without the
-            figures.
           </p>
         ) : (
           <p>
@@ -288,8 +287,9 @@ export function LendingCashFlow() {
           </p>
         ) : null}
         <p className="sd-note">
-          You let Alder add this one record. It cannot open anything in your vault. The transactions
-          stay at the bank.
+          Sending gives Alder {DELIVERY_DAYS} days to add the summary and two signed values for
+          checks on the score and returned payments. It gives no read access. Your transactions stay
+          at the bank.
         </p>
       </section>
     </div>

@@ -33,12 +33,12 @@ export function guidedDemo(search: string): string | undefined {
  * restart stays here so nobody begins a new example with records from a previous one.
  */
 export function startTourFresh(event: MouseEvent<HTMLAnchorElement>): void {
-  restartInto(event);
+  openDemo(event, "startFresh");
 }
 
 /** A question can take someone back into the example they were already exploring. */
 export function seeTourStep(event: MouseEvent<HTMLAnchorElement>): void {
-  restartInto(event, "step");
+  openDemo(event, "openStep");
 }
 
 /**
@@ -47,12 +47,13 @@ export function seeTourStep(event: MouseEvent<HTMLAnchorElement>): void {
  * them into the wallet with the tour still on the step they left.
  */
 export function startFromFrontDoor(event: MouseEvent<HTMLAnchorElement>): void {
-  const at = window.__demo?.state()?.step;
-  if (at === undefined || at === "welcome") return;
-  restartInto(event);
+  openDemo(event, "openWallet");
 }
 
-function restartInto(event: MouseEvent<HTMLAnchorElement>, mode: "fresh" | "step" = "fresh"): void {
+function openDemo(
+  event: MouseEvent<HTMLAnchorElement>,
+  action: "startFresh" | "openStep" | "openWallet",
+): void {
   if (event.defaultPrevented || event.altKey || event.button > 1) return;
   event.preventDefault();
   const link = event.currentTarget;
@@ -80,13 +81,17 @@ function restartInto(event: MouseEvent<HTMLAnchorElement>, mode: "fresh" | "step
   link.setAttribute("aria-busy", "true");
   const href = link.href;
   import("./guided-tour.ts")
-    .then((tour) => (mode === "step" ? tour.openStep(href, target) : tour.startFresh(href, target)))
+    .then((tour) => tour[action](href, target))
     .then(() => {
       if (separate) link.removeAttribute("aria-busy");
     })
     .catch((error: unknown) => {
       if (separate) target.close();
-      console.error("welcome: could not restart the demo before the tour", error);
-      fail("We couldn’t load fresh records. Try again or reload this page.");
+      console.error("welcome: could not open the demo", error);
+      fail(
+        action === "openWallet"
+          ? "We couldn’t start the tour. Allow this site to save data and make sure you have space. Reload this page to try again."
+          : "We couldn’t load fresh records. Check your connection, allow this site to save data and make sure you have space. Reload this page to try again.",
+      );
     });
 }

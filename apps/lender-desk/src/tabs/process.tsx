@@ -556,7 +556,7 @@ export function ConditionsTab() {
   const freshness = isOk(employment)
     ? employmentFreshness(employment.value.asOf.toISOString().slice(0, 10), noteDate)
     : undefined;
-  const decision = file.decision;
+  const decision = file.loading && file.decision?.state === "missing" ? undefined : file.decision;
   const conditions = [
     {
       done: file.state.appraisalOrder === "delivered",

@@ -7,4 +7,5 @@
 export * from "./calendar.js";
 export * from "./contracts/index.js";
 export * from "./registry.js";
+export * from "./restart.js";
 export * from "./urls.js";

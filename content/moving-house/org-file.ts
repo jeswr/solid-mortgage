@@ -221,7 +221,10 @@ export async function openFile(
   // Without a day, so that opening a record later never moves the demo clock back.
   const world = await movingHouseWorld(runtime, holder);
   let refused = false;
-  if (READ_ON_VISIT.includes(holder) && !fromVault(await readCopy(world, holder))) {
+  const copy = await readCopy(world, holder);
+  // A reset also refreshes the page that is about to leave. The new story has no file yet.
+  if (copy === undefined) return { refused };
+  if (READ_ON_VISIT.includes(holder) && !fromVault(copy)) {
     const { holderLooks } = await import("./journey.js");
     try {
       await holderLooks(await movingHouseWorld(runtime, holder, DAY.moved), holder);

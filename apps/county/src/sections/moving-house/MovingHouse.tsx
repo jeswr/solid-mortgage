@@ -122,10 +122,10 @@ export function MovingTreasurer() {
       <p>Parcel 010-204417-00. Owner: Alex Rivera.</p>
       {outcome.state === "loading" ? <p role="status">Opening the record…</p> : null}
       {outcome.state === "error" ? <p role="alert">{outcome.message}</p> : null}
-      {opened?.file !== undefined && opened.refused ? (
+      {opened?.file !== undefined && opened.refused && opened.file.staleSince === undefined ? (
         <p role="alert" className="mh-held-alert">
-          <strong>Alex's data vault refused our request.</strong> Alex has not given the treasurer
-          permission to read the new address, so the record below is unchanged.
+          <strong>Alex's data vault refused our request.</strong> The tax bill still goes to the
+          address on file.
         </p>
       ) : null}
       {opened !== undefined && opened.file === undefined ? (

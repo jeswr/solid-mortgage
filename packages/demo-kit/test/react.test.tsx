@@ -486,22 +486,32 @@ describe("the smaller loaders", () => {
 });
 
 describe("StartFailed", () => {
+  const org: OrgRecord = {
+    actsAs: "lender",
+    organisation: "Example Home Loans",
+    persona: { name: "Pat Example", role: "processor" },
+    role: "Lender",
+    short: "Example",
+    slug: "lender-desk",
+    themeColor: "#123456",
+    title: "Example Desk",
+  };
+
+  it("tells the reader how to recover even when a full storage quota gives no reason", () => {
+    render(<StartFailed error={new Error()} org={org} />);
+    const main = screen.getByRole("main");
+    expect(main.textContent).toMatch(/reload/i);
+    expect(main.textContent).not.toContain("They did not start here:");
+    expect(main.querySelector("details")).toBeNull();
+  });
+
   it("keeps the trust banner when the pods cannot start", () => {
-    const org: OrgRecord = {
-      actsAs: "lender",
-      organisation: "Example Home Loans",
-      persona: { name: "Pat Example", role: "processor" },
-      role: "Lender",
-      short: "Example",
-      slug: "lender-desk",
-      themeColor: "#123456",
-      title: "Example Desk",
-    };
     const { container } = render(<StartFailed error={new Error("no worker")} org={org} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "The data vaults could not start",
     );
     expect(container.textContent).toContain("They did not start here: no worker");
+    expect(container.querySelector("details:not([open])")?.textContent).toContain("no worker");
     expect(container.querySelector("[data-demo-trust]")).not.toBeNull();
   });
 });

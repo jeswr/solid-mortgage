@@ -484,6 +484,10 @@ test("Maya ends Finchly's access before repaying: the loan is still repaid and r
       statusOf(early.host.fetchAs(owner), podUrl(world(), owner, path));
     expect(await status("maya", CREDENTIAL_PATHS.repayment)).toBe(404);
     expect(await status("fintech-lender", "issued/maya-repayment-history")).toBe(404);
+    const closed = podUrl(world(), "fintech-lender", "loans/fl-2048-closed");
+    expect(await readText(early.host.fetchAs("fintech-lender"), closed)).toContain(
+      "Repayment record not added. Finchly no longer had access to the vault.",
+    );
     expect(await status("bureau", "reports/maya-after-fl-2048")).toBe(200);
     // The step completes, so the tour goes on.
     const step = TOUR.find(({ id }) => id === "repayments");

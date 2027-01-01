@@ -29,6 +29,8 @@ import {
   remove,
   webid,
 } from "@mortgage/content/mortgage/world";
+import { receipts } from "@mortgage/content/reusable-kyc/decisions";
+import { GRANT_CODE as ONE_TIME_IDENTITY } from "@mortgage/content/reusable-kyc/facts";
 import {
   AccessRequest,
   AssetCredential,
@@ -339,7 +341,7 @@ export { day as isoDay };
 export interface RequestItem {
   readonly url: string;
   readonly request: AccessRequest;
-  /** Answered: an agreement in `policies/` names this request as its source. */
+  /** A recorded agreement or an earlier one-time answer names this request. */
   readonly answered: boolean;
   readonly active: boolean;
   /** The approval was filed, but the requesting app still has work to finish. */
@@ -375,6 +377,7 @@ export async function readRequests(
   const records = await grantRecords(world);
   const answers = new Map(records.map((record) => [record.agreement.sourceIri, record]));
   const items: RequestItem[] = [];
+  let earlierAnswers: Set<string> | undefined;
   for (const url of await membersOf(alex, holderUrl(world, "inbox/"))) {
     if (url.endsWith("/")) continue;
     const dataset = await readDataset(alex, url);
@@ -388,6 +391,11 @@ export async function readRequests(
     } catch {
       continue;
     }
+    // A replacement agreement names only the new request. Keep earlier answers in history.
+    if (request.grantCode === ONE_TIME_IDENTITY && !earlierAnswers) {
+      const [, ...earlier] = await receipts(world);
+      earlierAnswers = new Set(earlier.map((answer) => answer.request));
+    }
     const answer = answers.get(url);
     const active = answer?.state === "active" && answer.code === request.grantCode;
     let incomplete = false;
@@ -399,7 +407,8 @@ export async function readRequests(
         }
       }
     }
-    items.push({ active, answered: answer !== undefined, incomplete, request, url });
+    const answered = answer !== undefined || earlierAnswers?.has(url) === true;
+    items.push({ active, answered, incomplete, request, url });
   }
   return items.sort((a, b) => safeTime(b.request) - safeTime(a.request));
 }

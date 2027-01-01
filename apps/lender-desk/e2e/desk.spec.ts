@@ -52,6 +52,28 @@ async function expectStatus(
   return result.body;
 }
 
+/** A completed desk action must not reopen while its results are loading. */
+async function pressOnce(page: Page, target: string) {
+  const button = page.locator(`[data-tour="${target}"]`);
+  await expect(button).toBeEnabled({ timeout: 60_000 });
+  const gaps = await button.evaluateHandle((el) => {
+    const reopened: string[] = [];
+    el.addEventListener(
+      "click",
+      () => {
+        new MutationObserver(() => {
+          if (el.matches(":enabled")) reopened.push(el.textContent ?? "");
+        }).observe(el, { attributes: true, attributeFilter: ["disabled"] });
+      },
+      { once: true },
+    );
+    return reopened;
+  });
+  await press(page, target);
+  await expect(button).toBeDisabled();
+  expect.soft(await gaps.jsonValue(), target).toEqual([]);
+}
+
 test("the desk's five steps write to the pods, and the revoke ends in a 403 on screen", async ({
   context,
 }) => {
@@ -64,7 +86,7 @@ test("the desk's five steps write to the pods, and the revoke ends in a 403 on s
 
   await test.step("step 9: pull credit and run underwriting", async () => {
     await open(page, `${LOAN}/credit`);
-    await press(page, "desk-credit-aus");
+    await pressOnce(page, "desk-credit-aus");
     const order = await expectStatus(harness, "lender", `${LOAN}/orders/credit-report`, 200);
     expect(order).toContain("OrderDelivered");
     await expectStatus(harness, "bureau", "orders/JHL-1001/report", 200);
@@ -86,7 +108,7 @@ test("the desk's five steps write to the pods, and the revoke ends in a 403 on s
 
   await test.step("step 12: order services (Alex approves both requests)", async () => {
     await open(page, `${LOAN}/verifications`);
-    await press(page, "desk-order-services");
+    await pressOnce(page, "desk-order-services");
     await expectStatus(harness, "lender", `${LOAN}/orders/appraisal`, 200);
     await expectStatus(harness, "lender", `${LOAN}/orders/title`, 200);
     // Both requests were approved, so the providers can now read what they asked for.
@@ -98,7 +120,7 @@ test("the desk's five steps write to the pods, and the revoke ends in a 403 on s
 
   await test.step("step 16: refresh employment and clear to close", async () => {
     await open(page, `${LOAN}/conditions`);
-    await press(page, "desk-refresh-clear");
+    await pressOnce(page, "desk-refresh-clear");
     const decision = await expectStatus(harness, "lender", `${LOAN}/decision`, 200);
     expect(decision).toContain("Approved");
   });
@@ -114,7 +136,7 @@ test("the desk's five steps write to the pods, and the revoke ends in a 403 on s
 
   await test.step("step 20: deliver the loan to Castellan", async () => {
     await open(page, `${LOAN}/post-closing`);
-    await press(page, "desk-deliver-loan");
+    await pressOnce(page, "desk-deliver-loan");
     await expectStatus(harness, "lender", `${LOAN}/closing-record`, 200);
     await expectStatus(harness, "aus", "deliveries/JHL-1001", 200);
     await expectStatus(harness, "alex", "mortgage/juniper/servicing-transfer-notice", 200);
@@ -208,6 +230,13 @@ test("a document that has not come yet is not on file, rather than loading for e
     await expect(page.getByText(`No ${what} on file yet.`)).toBeVisible();
     await expect(page.getByText(`Loading ${what}…`)).toHaveCount(0);
   }
+});
+
+test("the pipeline describes the copies this lender keeps", async ({ page }) => {
+  await open(page, "");
+  const main = page.getByRole("main");
+  await expect(main).toContainText("Juniper keeps copies of the signed records");
+  await expect(main).not.toContainText("as a lender must");
 });
 
 test("free play on fresh pods: every action waits for its prerequisite", async ({ page }) => {

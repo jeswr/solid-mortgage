@@ -137,6 +137,44 @@ suite("LensModel", () => {
     expect(byId(loaded(), 19).step).toBe("cover");
   });
 
+  it("separates free play and its replies from the last guided step", () => {
+    const guided = EVENTS[0];
+    const direct = EVENTS[9];
+    const reply = EVENTS[11];
+    const clock = EVENTS[12];
+    if (!guided || direct?.source !== "pod" || reply?.source !== "pod" || !clock)
+      throw new Error("fixture short");
+    const { tour: _step, ...request } = direct;
+    const { tour: _tag, ...agent } = reply;
+    for (const replayed of [false, true]) {
+      const model = new LensModel(CONFIG);
+      model.push(guided, { replayed });
+      for (const entry of [request, agent, clock]) model.push(entry, { replayed });
+      const { timeline } = computeLedger(model, [
+        { id: "certify", chapter: "Start", title: "Get certified", day: 1 },
+      ]);
+      expect(timeline[0]?.steps[0]).toMatchObject({ podRequests: 1, appNotes: 0 });
+      expect(timeline[1]?.steps[0]).toMatchObject({
+        title: "Free play and background activity",
+        podRequests: 2,
+        appNotes: 1,
+      });
+    }
+  });
+
+  it("keeps an untagged background read out of the preceding step on replay", () => {
+    const guided = EVENTS[0];
+    const read = EVENTS[5];
+    if (!guided || read?.source !== "pod") throw new Error("fixture short");
+    const { tour: _step, ...request } = read;
+    const background = { ...request, actor: { ...request.actor, viaAgent: true } };
+    const model = new LensModel(CONFIG);
+    model.push(guided, { replayed: true });
+    expect(model.push(background, { replayed: true })?.step).toBeUndefined();
+    model.setCurrentStep("certify");
+    expect(model.push({ ...background, id: 100 })?.step).toBe("certify");
+  });
+
   it("computes what each organisation did not see", () => {
     const m = loaded();
     const county = m.notShared().find((r) => r.org.key === "county");

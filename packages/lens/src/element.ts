@@ -255,6 +255,7 @@ export class SolidLens extends HTMLElement {
     pulse: HTMLElement;
     peek: HTMLElement;
     popout: HTMLButtonElement;
+    tourProblem: HTMLElement;
     stepZone: HTMLElement;
     whereZone: HTMLElement;
     detailToggle: HTMLButtonElement;
@@ -421,6 +422,18 @@ export class SolidLens extends HTMLElement {
     this.end = end;
     this.toggleAttribute("ended", end !== null);
     if (this._model) this.invalidate();
+  }
+
+  /** Keep the warning visible even if the step's contents change. */
+  setTourProblem(problem: "storage" | "restart" | null): void {
+    const { tourProblem } = this.els;
+    tourProblem.hidden = !problem;
+    tourProblem.textContent =
+      problem === "storage"
+        ? "This browser couldn’t save your place in the tour. Allow this site to save data, check for free space and reload this page."
+        : problem === "restart"
+          ? "This demo could not restart. Check your connection, allow this site to save data and make sure you have space. Try again."
+          : "";
   }
 
   /** Say that another demo is under way, with the way back to its step, in the step's place. */
@@ -741,7 +754,8 @@ export class SolidLens extends HTMLElement {
       h("div", { class: "detail-bar" }, detailToggle),
       detail,
     );
-    const panel = h("div", { class: "panel" }, bar, body);
+    const tourProblem = h("div", { class: "zone", role: "alert", hidden: true });
+    const panel = h("div", { class: "panel" }, bar, tourProblem, body);
     const rail = h(
       "div",
       { class: "rail" },
@@ -768,6 +782,7 @@ export class SolidLens extends HTMLElement {
       pulse,
       peek,
       popout,
+      tourProblem,
       stepZone,
       whereZone,
       detailToggle,
@@ -1153,7 +1168,9 @@ export class SolidLens extends HTMLElement {
         { class: primary ? "btn primary" : "btn", type: "button", [attr]: name, ...props },
         label,
       );
-      b.addEventListener("click", () => {
+      b.addEventListener("click", (event) => {
+        // The second click can land on the next step before its page opens. Keyboard clicks have detail 0.
+        if (event.detail > 1) return;
         if (b.getAttribute("aria-disabled") !== "true") this.emit(`lens-${name}`);
       });
       return b;
@@ -2212,6 +2229,7 @@ export class SolidLens extends HTMLElement {
               ? "Runtime said"
               : "App said",
         ),
+        " ",
         ...sentence.parts.map((p) => (typeof p === "string" ? p : h("b", {}, p.b))),
         times > 1 ? h("span", { class: "times" }, ` ×${times}`) : "",
       ),

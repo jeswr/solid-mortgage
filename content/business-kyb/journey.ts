@@ -8,18 +8,21 @@
  * same functions in order against the real wasm. Copy lives in `tour.ts`.
  */
 
-import { withGrantLock } from "../mortgage/grant-lock.js";
-import type { World } from "../mortgage/world.js";
+import { locked, withGrantLock } from "../mortgage/grant-lock.js";
+import { PodRequestError, statusOf, type World } from "../mortgage/world.js";
 import { queuePreparation } from "../steps.js";
 import {
   type DealDesk,
   type DueDiligence,
   dealDesk,
+  dealIsFiled,
   type KeptDeal,
   keptDeal,
   type Reread,
   readCddRecord,
+  readDealFile,
   readDealSheet,
+  readEnded,
   recordDealSource,
   rereadOwnership,
   runDueDiligence,
@@ -32,6 +35,7 @@ import {
   kybGrantRecords,
   pendingRequest,
   requestKybAccess,
+  reviewKybGrants,
   withdrawKybGrant,
 } from "./grants.js";
 import {
@@ -125,7 +129,7 @@ export async function ensureRequest(world: World, code: KybGrantCode): Promise<s
  * opens its step without having answered (`skippedProof`). A bank in `declined` has just been told
  * no and does not ask again by itself.
  */
-export async function requestsWaiting(
+export const requestsWaiting = locked(async function requestsWaiting(
   world: World,
   { declined, skippedProof }: { declined: ReadonlySet<KybGrantCode>; skippedProof: boolean },
 ) {
@@ -143,15 +147,16 @@ export async function requestsWaiting(
   }
   const pending: KybGrantCode[] = [];
   for (const code of ["K1", "K2"] as const) {
-    if ((await pendingRequest(world, code)) !== undefined) pending.push(code);
+    // A repeat request from before the sale can still be in the inbox.
+    if (wanted(code) && (await pendingRequest(world, code)) !== undefined) pending.push(code);
   }
   return { answered, pending, rows };
-}
+});
 
 /** Step 5. Northwind approves Alder Bank's request (K1). */
-export async function approveOnboarding(world: World) {
+export async function approveOnboarding(world: World, confirm?: () => void) {
   const request = await ensureRequest(world, "K1");
-  return approveKybRequest(on(world, DAY.onboarding), request, "09:45");
+  return approveKybRequest(on(world, DAY.onboarding), request, "09:45", confirm);
 }
 
 /** Step 6. Alder Bank checks the company and its owners. */
@@ -183,10 +188,10 @@ export async function proveOwnership(world: World, onProgress?: (stage: string) 
 }
 
 /** Step 8. Northwind approves Brackenridge's request (K2); its desk builds the deal sheet. */
-export async function approveCredit(world: World) {
+export async function approveCredit(world: World, confirm?: () => void) {
   const request = await ensureRequest(world, "K2");
   const credit = on(world, DAY.credit);
-  const approval = await approveKybRequest(credit, request, "14:00");
+  const approval = await approveKybRequest(credit, request, "14:00", confirm);
   // Read and filed in one go, so the deal page's own reading (`dealDesk`) comes before or after.
   const sheet = await withGrantLock(credit, async (held) => {
     const read = await readDealSheet(held, "14:10");
@@ -226,14 +231,36 @@ export async function endAccess(
   return { acls, onFile, reread, ...(kept === undefined ? {} : { kept }) };
 }
 
+/** The wallet has confirmed K2 is withdrawn. Retry only the bank's read on the next refresh
+ * if it is temporarily unavailable. Errors saving the refusal must still reach the caller. */
+async function finishCreditWithdrawal(world: World): Promise<void> {
+  const url = holderUrl(world, PATHS.ownership);
+  const status = await statusOf(world.fetchAs(KYB_GRANTS.K2.to), url).catch(() => undefined);
+  if (status === undefined || status === 408 || status === 429 || status >= 500) return;
+  if (status === 401 || status === 403) await keptDeal(world, "16:05");
+  else if (status !== 200) throw new PodRequestError("GET", url, status);
+}
+
 /** The grants as the wallet's sharing screen lists them. */
-export async function grantRows(world: World) {
-  const records = await kybGrantRecords(world);
+export const grantRows = locked(async function grantRows(world: World) {
+  const records = await reviewKybGrants(world);
+  // The credit desk files the ownership record on approval and notes its first refusal
+  // on withdrawal. A closed tab can leave either part unfinished after access changed.
+  const credit = records.find((record) => record.code === "K2");
+  if (credit?.state === "active" && !(await dealIsFiled(world))) {
+    await dealDesk(on(world, Math.max(world.day, DAY.credit)), "14:10");
+  } else if (
+    credit?.state === "revoked" &&
+    (await readEnded(world)) === undefined &&
+    (await readDealFile(world)).held !== undefined
+  ) {
+    await finishCreditWithdrawal(world);
+  }
   return (Object.keys(KYB_GRANTS) as KybGrantCode[]).map((code) => ({
     code,
     record: records.find((record) => record.code === code),
     spec: KYB_GRANTS[code],
   }));
-}
+});
 
 export { readHeld };

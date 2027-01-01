@@ -27,7 +27,7 @@ export const MORTGAGE_STAGES: readonly StoryStage[] = [
   },
   {
     title: "Shopping",
-    text: "Two lenders pre-qualify Alex from a proof that answers yes or no, without seeing the figures.",
+    text: "Two lenders give Alex preliminary quotes. Each gets proof that Alex meets two minimums, one for income and one for credit score. Neither sees the exact figures at this stage.",
   },
   {
     title: "Applying",
@@ -35,7 +35,7 @@ export const MORTGAGE_STAGES: readonly StoryStage[] = [
   },
   {
     title: "Processing",
-    text: "The appraiser, title company and insurer each read only what their job needs, and write their results back to the vault.",
+    text: "The appraiser sends the report to Juniper. Juniper puts Alex’s copy in the vault. The title company adds the title commitment and the insurer adds proof of insurance.",
   },
   {
     title: "Closing",
@@ -52,14 +52,14 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
     name: "Alex Rivera",
     role: "Borrower, using the Cairn wallet",
     did: "Approved access for Juniper and Marigold. The demo handles some other approvals for Alex. Withdrew Juniper’s access at the end.",
-    saw: "Every read, write and grant on their own data, as it happened.",
-    neverSaw: "A document to upload. The records Alex was asked for were already in the vault.",
+    saw: "Requests for access and a log of who read or added records.",
+    neverSaw: "A request to upload a pay stub, bank statement or credit report.",
   },
   {
     name: "Juniper Home Loans",
     role: "Lender: loan officer, processor, underwriter and closer",
     did: "Took the application, ordered the appraisal and title work, and issued the Loan Estimate and Closing Disclosure.",
-    saw: "The records Alex granted, for this loan, until Alex ended its access. It checked each credential's signature.",
+    saw: "The records Alex shared for this loan. Juniper checked the signatures on the pay and bank records and ordered its own credit report.",
     neverSaw:
       "Fresh bank data through the withdrawn permission. Juniper keeps the evidence behind its decision.",
   },
@@ -67,7 +67,7 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
     name: "Copperfield Mortgage",
     role: "Competing lender, pre-qualification only",
     did: "Asked two questions: is income at least $7,000 a month, and is the credit score at least 620?",
-    saw: "Two yes-or-no answers, and who vouches for them.",
+    saw: "Two yes answers, the proofs behind them and who signed the underlying records.",
     neverSaw: "Alex's income, credit score or any document.",
   },
   {
@@ -93,7 +93,7 @@ export const MORTGAGE_PERSPECTIVES: readonly Perspective[] = [
   },
   {
     name: "Wrenfield Mutual",
-    role: "Homeowner's insurer",
+    role: "Home insurance company",
     did: "Issued the insurance evidence and updated the mortgagee after the loan was sold.",
     saw: "The property record and the appraisal, already in the vault.",
     neverSaw: "Alex's income or credit.",

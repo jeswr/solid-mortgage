@@ -36,6 +36,7 @@ import {
   wasDeclined,
 } from "./declined.js";
 import type { OrgRecord } from "./registry.js";
+import { leavingForRestart } from "./restart.js";
 import { DemoTrust, TrustBanner } from "./trust.js";
 
 /** An action that includes permission to share. A previous no can only change at a real click. */
@@ -227,7 +228,7 @@ export function createPodsContext<W, I extends { day: number }>(options: PodsCon
     const loadRef = useRef(load);
     loadRef.current = load;
     useEffect(() => {
-      if (pods === null) return;
+      if (pods === null || leavingForRestart()) return;
       let live = true;
       loadRef.current(pods).then(
         (data) => live && setLoaded({ data, state: "ready" }),
@@ -282,6 +283,7 @@ export function createPodHooks<Owner extends string = string>(options: PodHooksO
     const generation = useRef(0);
     const reload = useCallback(() => {
       const mine = ++generation.current;
+      if (leavingForRestart()) return;
       loadRef
         .current()
         .then((value) => {
@@ -577,6 +579,7 @@ export function createUsePod(events: Pick<PodEvents, "onReset">) {
     loadRef.current = load;
     const reload = useCallback(async () => {
       const mine = ++generation.current;
+      if (leavingForRestart()) return;
       try {
         const value = await loadRef.current();
         if (mine === generation.current) setState({ status: "ready", value });
@@ -730,15 +733,22 @@ export function createUsePodResource<D>(read: (url: string) => Promise<D>) {
 
 /** Shown when the in-browser pods could not start (no service worker or worker available). */
 export function StartFailed({ org, error }: { org: OrgRecord; error: unknown }) {
+  const reason = error instanceof Error || typeof error === "string" ? messageOf(error).trim() : "";
   return (
     <DemoTrust org={org}>
       <TrustBanner />
       <main id="main" className="work">
         <h1>The data vaults could not start</h1>
         <p>
-          This demo keeps every data vault in your browser. They did not start here:{" "}
-          {error instanceof Error ? error.message : String(error)}
+          This demo keeps its data vaults in your browser. Once this site can save data, reload the
+          page to try again.
         </p>
+        {reason && (
+          <details>
+            <summary>Technical details</summary>
+            <p>They did not start here: {reason}</p>
+          </details>
+        )}
       </main>
     </DemoTrust>
   );

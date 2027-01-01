@@ -37,15 +37,16 @@ import { guidedDemo } from "./demos-links.ts";
 
 const APP = "welcome" as const;
 
-let started: Promise<string> | undefined;
+let configured = false;
 
 /** Configure the pod runtime as the welcome page and wait for the pods. Resolves with day 1. */
-function startPods(): Promise<string> {
-  started ??= (async () => {
+async function startPods(): Promise<string> {
+  if (!configured) {
     configure({ app: APP, registry: ORGS, seed: mortgageSeed() });
-    return (await ready()).dayOne;
-  })();
-  return started;
+    configured = true;
+  }
+  // ready() shares an in-flight start and allows another attempt after a failure.
+  return (await ready()).dayOne;
 }
 
 /** The demo calendar from day 1, as the Lens and the ledger show dates. */
@@ -53,11 +54,25 @@ async function calendar() {
   return createDemoCalendar(await startPods());
 }
 
+let mounting: ReturnType<typeof mount> | undefined;
+
+/** A quick press of Start and the page's initial render must wait on the same progress store. */
+export function mountGuidedTour() {
+  mounting ??= mount().catch((error: unknown) => {
+    // A temporary worker or seed failure can be retried by pressing Start.
+    mounting = undefined;
+    throw error;
+  });
+  return mounting;
+}
+
 /** Mount the tour's step card and the Solid Lens on this page. */
-export async function mountGuidedTour(): Promise<void> {
+async function mount() {
   const guided = guidedDemo(window.location.search) !== undefined;
+  const store = idbStore();
   const { lens, tour } = await mountDemo({
     app: APP,
+    store,
     // Until someone is on the tour the page is about choosing a demo, and nothing has happened yet.
     folded: !guided,
     calendar: await calendar(),
@@ -82,6 +97,15 @@ export async function mountGuidedTour(): Promise<void> {
       window.history.replaceState(window.history.state, "", url.href);
     });
     if (tour.mode === "free") await tour.setMode("guided");
+    // The first step opens from Welcome, outside the tour's Next/Back navigation.
+    // Leave the reader where they are if they used an anchor or already moved on.
+    if (
+      tour.current === tour.steps[0] &&
+      !location.hash &&
+      document.activeElement === document.body
+    ) {
+      lens.focusStep();
+    }
   } else if (tour.current?.id === tour.steps[0]?.id && !tour.isDone(tour.steps[0]?.id ?? "")) {
     // Nobody has asked for the tour yet, and this page has its Start button only once they do:
     // the Lens describes the data vault instead of a step whose button is not on the page.
@@ -91,6 +115,26 @@ export async function mountGuidedTour(): Promise<void> {
     // Back here part-way through the tour: its step is what they want to see.
     lens.collapsed = false;
   }
+  return { store, tour };
+}
+
+/** Start must keep the selected route and never hand off an in-memory-only tour. */
+export async function openWallet(href: string, target: Window): Promise<void> {
+  const mounted = await mountGuidedTour();
+  if (target.closed) return;
+  if (!mounted || mounted.store.persistenceFailed) throw new Error("Could not save tour progress");
+  if (mounted.tour.current?.id === "welcome") {
+    // Opening an Apps tile in another tab can have saved free mode in the shared store.
+    await mounted.tour.setMode(mounted.tour.mode === "present" ? "present" : "guided");
+    if (mounted.store.persistenceFailed) throw new Error("Could not save tour progress");
+    if (!target.closed) target.location.assign(href);
+    return;
+  }
+  // Restart clears the saved route along with the old loan.
+  const wallet = new URL(href);
+  if (new URLSearchParams(window.location.search).get("route") === "short")
+    wallet.searchParams.set("route", "short");
+  await startFresh(wallet.href, target);
 }
 
 // On an immediate restart, finish any ledger reads against the old pods. Otherwise an old
@@ -102,11 +146,19 @@ async function restartPods(): Promise<void> {
   await resetDemo();
 }
 
+/** A failed read must never look like permission to replace an existing loan. */
+async function readProgress(demo: string) {
+  const store = idbStore();
+  const saved = await store.load(demo);
+  if (store.persistenceFailed) throw new Error("Could not read tour progress");
+  return { store, saved };
+}
+
 /** A step link within the same example must keep the visitor's answers, including a refusal. */
 export async function openStep(href: string, target: Window = window): Promise<void> {
   const demo = guidedDemo(new URL(href).search);
   if (demo) {
-    const saved = await idbStore().load(demo);
+    const { saved } = await readProgress(demo);
     // An unguided visit can include decisions without a single completed tour step.
     // The exception is the mortgage's empty first step, mounted on Welcome itself.
     const first = demoById(demo)?.tour;
@@ -122,12 +174,15 @@ export async function openStep(href: string, target: Window = window): Promise<v
 /** Restart the demo from its seed (fresh data), then open the tour at `href`. */
 export async function startFresh(href: string, target: Window = window): Promise<void> {
   await startPods();
+  const demo = guidedDemo(new URL(href).search) ?? "mortgage";
+  const { store } = await readProgress(demo);
   if (target.closed) return;
-  stopOtherDemos(guidedDemo(new URL(href).search) ?? "mortgage");
+  stopOtherDemos(demo);
   await restartPods();
   // Each tour keeps its own record of finished steps; left behind when the data goes back to its
   // seed, every step would open as already done.
-  await idbStore().clear();
+  await store.clear();
+  if (store.persistenceFailed) throw new Error("Could not clear tour progress");
   resetTourSession();
   target.location.assign(href);
 }

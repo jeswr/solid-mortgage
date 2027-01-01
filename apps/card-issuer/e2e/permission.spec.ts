@@ -100,3 +100,48 @@ test("running earlier steps cannot replace a consumed read that left no saved ch
   await expect(page.getByText(/earlier permission ended/i)).toBeVisible();
   expect((await readAs(page, "card-issuer", STATEMENT)).status).toBe(403);
 });
+
+test("a wallet closed during a decline leaves a visible, retryable decision", async ({
+  page,
+  context,
+}) => {
+  await approveBeforeReading(page);
+  await page.getByRole("button", { name: "Ask my wallet again" }).click();
+  await expect(page.getByText(/Already approved/)).toBeVisible();
+  // Hold the writer lock until this tab closes. Alex's no reaches storage but no pod write runs.
+  await page.evaluate(
+    () =>
+      new Promise<void>((held) => {
+        void navigator.locks.request("mortgage-alex-grants", () => {
+          held();
+          return new Promise<void>(() => {});
+        });
+      }),
+  );
+  await page.getByRole("button", { name: "Decline" }).click();
+  await expect(page.getByRole("button", { name: "Declining…" })).toBeVisible();
+  await page.close();
+
+  const back = await context.newPage();
+  await back.setViewportSize({ width: 390, height: 844 });
+  await open(back, "./apply?tour=reusable-kyc&step=card-consent");
+  const again = back.getByRole("button", { name: "Ask my wallet again" });
+  await expect(again).toBeEnabled();
+  expect((await readAs(back, "alex", `${STATEMENT}.acl`)).body).toContain("card-issuer");
+  await expect(back.getByRole("main")).toContainText("Pennant can still read");
+  await expect(back.locator("solid-lens")).not.toContainText("Pennant cannot read");
+  await expect(back.getByRole("button", { name: "Check identity" })).toHaveCount(0);
+  await back.reload();
+  await expect(back.getByRole("main")).toContainText("Pennant can still read");
+  await again.click();
+  await back.getByRole("button", { name: "Decline" }).click();
+  await expect(back.getByRole("heading", { name: "You declined in your wallet" })).toBeVisible();
+  expect((await readAs(back, "card-issuer", STATEMENT)).status).toBe(403);
+  await again.click();
+  await back.getByRole("button", { name: "Approve once" }).click();
+  await expect(back.getByTestId("card-approved")).toBeVisible();
+  await back.reload();
+  await expect(back.getByTestId("card-approved")).toBeVisible();
+  expect((await readAs(back, "card-issuer", STATEMENT)).status).toBe(200);
+  expect((await readAs(back, "card-issuer", STATEMENT)).status).toBe(403);
+});

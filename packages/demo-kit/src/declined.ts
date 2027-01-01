@@ -5,6 +5,8 @@
  * Decisions follow the shared vaults. Keep reading tab-local answers from older pages too.
  */
 const KEY = "wallet:declined";
+/** A one-time answer that hasn't reached the vault yet also belongs to this run. */
+export const QUEUED_ONE_TIME_ANSWER = "wallet:queued:one-time-identity";
 type Scope = "tab" | "shared";
 const storage = (scope: Scope) => (scope === "shared" ? localStorage : sessionStorage);
 const memory: Partial<Record<Scope, string[]>> = {};
@@ -70,6 +72,11 @@ export function takeBackDeclined(codes: readonly string[]): void {
 }
 
 export function forgetDeclined(): void {
+  try {
+    localStorage.removeItem(QUEUED_ONE_TIME_ANSWER);
+  } catch {
+    // Storage may be disabled.
+  }
   store("tab", []);
   store("shared", []);
 }

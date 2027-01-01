@@ -25,6 +25,7 @@ import {
   approveWhoShouldKnow,
   holderLooks,
   openAddress,
+  saveNewAddress,
   stateLooks,
   stateUpdatesLicence,
   withdrawAddressGrant,
@@ -89,6 +90,13 @@ describe("moving house, step by step", () => {
     expect(await statusOf(h.host.fetchAs(null), addressUrl(h.world()))).toBe(401);
     // These probes are the test's, not the journey's: keep them out of the totals.
     h.log.splice(before);
+  });
+
+  test("a partial street name cannot pass the deed check or change the address", async () => {
+    await expect(saveNewAddress(h.world(), { ...NEW_ADDRESS, street: "Larch" })).rejects.toThrow(
+      /recording receipt/,
+    );
+    expect((await openAddress(h.world())).record.address).toEqual(OLD_ADDRESS);
   });
 
   test("2. one write, with the recorded deed as evidence", async () => {

@@ -1,3 +1,4 @@
+// AUTHORED-BY Codex GPT-6
 // AUTHORED-BY Claude Opus 5.6
 /**
  * The answer to an organisation's request on Northwind's request pages (business KYB and the
@@ -108,7 +109,7 @@ export function Declined({
   const current = useTourStep();
   const resume = useRef<(() => Promise<void>) | undefined>(undefined);
   useEffect(() => {
-    if (busy || current !== step) return;
+    if (!inboxReady || busy || current !== step) return;
     resume.current = endOnDecision({
       title: `Northwind declined ${name}'s request`,
       body: children,
@@ -117,7 +118,7 @@ export function Declined({
         { href: appUrl("welcome", `watch/${demo}`), label: "Watch the full demo" },
       ],
     });
-  }, [busy, current, step, children, demo, name]);
+  }, [inboxReady, busy, current, step, children, demo, name]);
   const reconsider = () => {
     void resume.current?.();
     onAskAgain();
@@ -126,7 +127,9 @@ export function Declined({
     <div className="notice success" role="status" data-testid="wallet-declined">
       <strong>Declined</strong>
       <p>
-        Nothing was shared with {name} through this request. {children}
+        {inboxReady
+          ? `Nothing was shared with ${name} through this request. ${children}`
+          : `This is your saved answer to ${name}. The current request has not loaded yet.`}
       </p>
       <button
         type="button"

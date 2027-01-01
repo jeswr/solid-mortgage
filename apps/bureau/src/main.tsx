@@ -9,6 +9,8 @@ import {
   smallDollarLens,
   smallDollarTour,
 } from "@mortgage/content/small-dollar-lending/mount";
+import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
+import { StartFailed } from "@mortgage/demo-kit/react";
 import {
   actingAs,
   note,
@@ -51,6 +53,7 @@ startPods(APP).then(
     );
     void mountDemo({
       app: APP,
+      calendar: createDemoCalendar(info.dayOne),
       holder: lending ? SMALL_DOLLAR_HOLDER : MORTGAGE_HOLDER,
       lens: lending ? smallDollarLens() : mortgageLens(),
       registry: ORGS,
@@ -60,5 +63,5 @@ startPods(APP).then(
         : mortgageTour(stepRunner({ actsAs: "bureau", note, podFetch, ready, setDay })),
     });
   },
-  (error: unknown) => console.error("bureau: the pods did not start", error),
+  (error: unknown) => view.render(<StartFailed error={error} org={ORGS[APP]} />),
 );

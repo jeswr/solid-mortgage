@@ -8,10 +8,10 @@ import { ORG_SLUGS, type OrgRegistry, webidFor } from "@mortgage/demo-kit/regist
 export const usd = (amount: number): string =>
   `$${amount.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 0 })}`;
 
-/** "12 Aug 2026" from a Date or an ISO date. */
+/** "Aug 12, 2026" from a Date or an ISO date. */
 export function shortDate(value: Date | string): string {
   const date = typeof value === "string" ? new Date(`${value.slice(0, 10)}T12:00:00Z`) : value;
-  return date.toLocaleDateString("en-GB", {
+  return date.toLocaleDateString("en-US", {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
@@ -88,7 +88,7 @@ export function payslips(
     slips.push({
       grossUsd: monthlyGrossUsd,
       payDate: last.toISOString().slice(0, 10),
-      period: first.toLocaleDateString("en-GB", {
+      period: first.toLocaleDateString("en-US", {
         month: "long",
         timeZone: "UTC",
         year: "numeric",

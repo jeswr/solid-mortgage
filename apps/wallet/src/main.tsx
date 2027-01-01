@@ -8,6 +8,7 @@ import "./app.css";
 import { mortgageSeed, stepRunner, trackTourContext } from "@mortgage/content/mortgage/browser";
 import { MORTGAGE_HOLDER, mortgageLens, mortgageTour } from "@mortgage/content/mortgage/mount";
 import { ORGS } from "@mortgage/content/orgs";
+import { createDemoCalendar } from "@mortgage/demo-kit/calendar";
 import {
   actingAs,
   configure,
@@ -134,34 +135,38 @@ async function start(): Promise<void> {
       demo.tour = movingHouseTour(STEP_RUNTIME, true);
   }
 
-  const mounted = mountDemo({
-    app: "wallet",
-    ...demo,
-    registry: ORGS,
-    runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
-  }).then(async ({ tour, endOnDecision }) => {
+  const mounted = started.then(async (info) => {
+    const { tour, endOnDecision } = await mountDemo({
+      app: "wallet",
+      calendar: createDemoCalendar(info.dayOne),
+      ...demo,
+      registry: ORGS,
+      runtime: { onEvent, resetDemo, setTourContext: trackTourContext(setTourContext) },
+    });
     if (tour === undefined) return;
     linkTour(tour, endOnDecision);
     // In the guided tour the wallet acts on the day of the step the visitor is on.
-    const follow = async () => {
+    const follow = () => {
       const day = tour.mode === "free" ? undefined : tour.current?.clock?.day;
       if (day === undefined) return;
-      await started;
       setWalletDay(day, true);
     };
-    tour.addEventListener("change", () => void follow().catch(() => undefined));
-    await follow();
+    tour.addEventListener("change", follow);
+    follow();
   });
   // If the guide cannot open, the day is the runtime's own.
   const settled = mounted.catch((error: unknown) => console.error("the guide did not open", error));
 
   const root = document.getElementById("root");
   if (root === null) throw new Error("index.html is missing #root");
-  createRoot(root).render(
+  const view = createRoot(root);
+  view.render(
     <StrictMode>
       <App started={started} settled={settled} holder={holder} demoHolder={demo.tour.holder} />
     </StrictMode>,
   );
+  // A failed start cannot finish any of the screen's pending reads.
+  void started.catch(() => view.render(<StartFailed holder={holder} />));
 }
 
 start().catch((error: unknown) => {

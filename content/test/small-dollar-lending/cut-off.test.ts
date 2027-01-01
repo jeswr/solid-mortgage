@@ -92,6 +92,9 @@ describeCutOff({
       "PUT fintech-lender/loans/fl-2048-closed",
     ],
   },
+  // Lenders answer inline. Accelerating Date.now while the runner is idle also
+  // spends the proof backend's five-second socket deadline in about 100 ms.
+  clock: "real",
   create: createHarness,
   // Spent and lost with the page: the lender's one-time question, and Swiftline's one read. Each is
   // asked for again.

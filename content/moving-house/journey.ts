@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+// AUTHORED-BY Codex GPT-6
 /**
  * What each of the ten steps of flows.md section 2 does to the pods, as plain functions over a
  * `World`. The pages call them (the wallet as Alex, the state, county and insurer pages as
@@ -8,10 +9,19 @@
 
 import { RecordingReceipt } from "@mortgage/data-model";
 import { DataFactory } from "n3";
+import { ACL } from "../mortgage/acl.js";
 import { locked } from "../mortgage/grant-lock.js";
+import { type GrantRecord, membersOf, readAcl } from "../mortgage/grants.js";
 import { at, podUrl, putResource, readDataset, type World } from "../mortgage/world.js";
+import { isWatching, stillWaiting, watchAs } from "../steps.js";
 import { AddressRecord, buildAddressRecord, DataProduct } from "./address.js";
-import { type AddressValue, NEW_ADDRESS, NEW_ADDRESS_AS_SAVED } from "./facts.js";
+import {
+  type AddressValue,
+  fullAddress,
+  NEW_ADDRESS,
+  NEW_ADDRESS_AS_SAVED,
+  sameAddress,
+} from "./facts.js";
 import {
   ADDRESS_PRODUCT_PATH,
   addressUrl,
@@ -21,15 +31,22 @@ import {
   HOLDERS,
   type Holder,
   holderGrants,
+  isGrantNotice,
   RECEIPT_PATH,
+  readNotice,
+  tellHolder,
   withdrawHolder,
 } from "./grants.js";
 import {
   firstLook,
   fromVault,
+  licenceIsCurrent,
+  READ_ON_GRANT,
   readCopy,
   readEvidence,
   receiptMatches,
+  takeChange,
+  takeGrantNotice,
   updateLicence,
 } from "./holders.js";
 import { prepareMovingHouse, writeAddressProduct } from "./prepare.js";
@@ -39,15 +56,135 @@ export interface AddressView {
   readonly product: DataProduct;
 }
 
-/** Step 1. Alex opens "Your address": the record and its data product description. */
-export async function openAddress(world: World): Promise<AddressView> {
+async function readProduct(world: World): Promise<DataProduct> {
+  const url = podUrl(world, "alex", ADDRESS_PRODUCT_PATH);
+  return new DataProduct(url, await readDataset(world.fetchAs("alex"), url), DataFactory);
+}
+
+/** Step 1. Alex opens the address and the list of organizations that can read it. */
+export const openAddress = locked(async (world: World): Promise<AddressView> => {
+  const { product, records } = await addressSharing(world);
+  const record = await currentAddress(world);
+  if (!record.correctOnMovingDay && sameAddress(record.address, NEW_ADDRESS)) {
+    // Closing the page can stop a recipient between its GET and the write to its file.
+    // Only replay the change for recipients of this version, including a refused reader.
+    const recipients = HOLDERS.filter((holder) =>
+      records.some(
+        (grant) => grant.code === codeOf(holder) && grant.agreement.issued < record.modified,
+      ),
+    );
+    const changed = { ...world, day: world.calendar.dayOf(record.modified) };
+    for (const holder of await stillWaiting(
+      recipients,
+      (each) => tookCorrection(changed, each),
+      3000,
+    ))
+      await takeChange(changed, holder);
+  }
+  return { product, record };
+});
+
+/**
+ * The card is written last. A recorded yes missing from it is an interrupted approval.
+ * A listed reader whose rules have already been removed is an interrupted withdrawal.
+ * Wait for any other tab's action before deciding which work is left.
+ */
+export const addressSharing = locked(async (world: World) => {
   await prepareMovingHouse(world);
-  const alex = world.fetchAs("alex");
-  const productUrl = podUrl(world, "alex", ADDRESS_PRODUCT_PATH);
-  return {
-    product: new DataProduct(productUrl, await readDataset(alex, productUrl), DataFactory),
-    record: await currentAddress(world),
+  const product = await readProduct(world);
+  const records = await holderGrants(world);
+  const listed = product.policies;
+  const pending: Holder[] = [];
+  const active = records.filter((record) => record.state === "active");
+  let changed = listed.size !== active.length;
+  const rules = new Map<string, Awaited<ReturnType<typeof readAcl>>>();
+  for (const record of active) {
+    const holder = HOLDERS.find((candidate) => codeOf(candidate) === record.code);
+    if (!holder) continue;
+    if (!listed.has(record.policy)) {
+      pending.push(holder);
+    } else if (!(await stillInForce(world, record, rules))) {
+      await withdrawHolder(world, holder);
+      changed = true;
+    }
+  }
+  if (pending.length > 0) {
+    // Reapply only recorded approvals. Never assume the visitor selected the other readers.
+    await approveHolders(world, pending);
+    await finishNotices(world, pending, []);
+    changed = true;
+  }
+  if (!changed) return { product, records };
+  const after = following(world, "16:41", 1, ...records.map((record) => record.since));
+  await refreshProduct(after.world, after.time);
+  return { product: await readProduct(world), records: await holderGrants(world) };
+});
+
+/** All six use the same address rule set. The state also needs the receipt and license. */
+async function stillInForce(
+  world: World,
+  record: GrantRecord,
+  rules: Map<string, Awaited<ReturnType<typeof readAcl>>>,
+): Promise<boolean> {
+  for (const permission of record.agreement.permissions) {
+    for (const target of permission.targetIris) {
+      let doc = rules.get(target);
+      if (!doc) {
+        doc = await readAcl(world.fetchAs("alex"), `${target}.acl`);
+        rules.set(target, doc);
+      }
+      if (
+        !doc.some(
+          (rule) =>
+            rule.accessTo === target &&
+            rule.agent.has(permission.assigneeIri) &&
+            permission.modes.every((mode) => rule.mode.has(`${ACL}${mode}`)),
+        )
+      )
+        return false;
+    }
+  }
+  return true;
+}
+
+/** Has `holder`'s back office taken up Alex's permission? It asks to be told, and some read at once. */
+export async function tookUp(world: World, holder: Holder): Promise<boolean> {
+  if (!(await isWatching(world, holder, addressUrl(world)))) return false;
+  const copy = await readCopy(world, holder);
+  return copy?.invalidatedAt === undefined && (!READ_ON_GRANT.includes(holder) || fromVault(copy));
+}
+
+/** An old notice can still be in the inbox after the address is shared again. */
+async function noticeTo(world: World, holder: Holder, issued: Date): Promise<string | undefined> {
+  const inbox = await membersOf(world.fetchAs(holder), podUrl(world, holder, "inbox/"));
+  for (const url of inbox) {
+    if (!isGrantNotice(new URL(url).pathname)) continue;
+    const notice = await readNotice(world, holder, url);
+    if (notice.issued.getTime() === issued.getTime()) return url;
+  }
+  return undefined;
+}
+
+/** Deliver any missing notices and finish a back office's interrupted first read. */
+export async function finishNotices(
+  world: World,
+  holders: readonly Holder[],
+  told: readonly string[],
+): Promise<void> {
+  const records = await holderGrants(world);
+  const notice = async (holder: Holder) => {
+    const record = records.find(({ code }) => code === codeOf(holder));
+    if (record?.state !== "active") throw new Error(`No active address permission for ${holder}`);
+    return noticeTo(world, holder, record.agreement.issued);
   };
+  for (const holder of holders)
+    if (!told.includes(codeOf(holder)) && (await notice(holder)) === undefined)
+      await tellHolder(world, holder);
+  for (const holder of await stillWaiting(holders, (each) => tookUp(world, each))) {
+    const url = await notice(holder);
+    if (url === undefined) throw new Error(`${holder} was never told of its permission`);
+    await takeGrantNotice(world, holder, url, watchAs(world, holder));
+  }
 }
 
 /** The evidence: the recording receipt from closing, and the premises it names. */
@@ -69,9 +206,14 @@ async function writeAddress(
   validFrom: string,
   time: string,
 ): Promise<string> {
+  if (!/^\d{5}(-\d{4})?$/.test(address.postalCode)) {
+    throw new Error("Enter a five-digit ZIP code. For ZIP+4, add a hyphen and four more digits.");
+  }
   const receipt = await readReceipt(world);
   if (!receiptMatches(receipt, address)) {
-    throw new Error("the recording receipt does not name this address");
+    throw new Error(
+      `Check the address against your recording receipt. It shows ${fullAddress(NEW_ADDRESS)}.`,
+    );
   }
   return putResource(
     world.fetchAs("alex"),
@@ -103,13 +245,13 @@ export async function approveWhoShouldKnow(
   holders: readonly Holder[] = HOLDERS,
   taken?: () => Promise<unknown>,
 ): Promise<string[]> {
-  // Sharing again comes after the withdrawal, and after the last change of the address: ten minutes,
-  // so that an organisation refused that change has been refused by then.
+  // Even a first approval can follow a correction. Dating it earlier would make openAddress
+  // replay that correction for a new reader. Allow ten minutes for a prior refusal to finish.
   const codes = holders.map((holder) => codeOf(holder) as string);
   const withdrawn = (await holderGrants(world)).filter(
     ({ code, state }) => state !== "active" && codes.includes(code),
   );
-  const changed = withdrawn.length === 0 ? undefined : (await currentAddress(world)).modified;
+  const changed = (await currentAddress(world)).modified;
   const since = withdrawn.map((record) => record.since);
   const now = following(world, "10:20", 10, changed, ...since);
   const { approvals } = await approveHolders(now.world, holders, now.time);
@@ -154,8 +296,7 @@ export function holderLooks(
 
 /** Does the data product description list the agreements in force, and no other? */
 export async function productIsCurrent(world: World): Promise<boolean> {
-  const url = podUrl(world, "alex", ADDRESS_PRODUCT_PATH);
-  const product = new DataProduct(url, await readDataset(world.fetchAs("alex"), url), DataFactory);
+  const product = await readProduct(world);
   const active = (await holderGrants(world)).filter((record) => record.state === "active");
   return (
     active.length === product.policies.size &&
@@ -195,8 +336,19 @@ export const bankHasNoAccess = locked(async (world: World): Promise<boolean> => 
 });
 
 /** Step 9. A week later Alex corrects the unit: 14 Larch Lane has none. */
-export async function correctUnit(world: World): Promise<string> {
+export const correctUnit = locked(async (world: World): Promise<string> => {
   const current = await currentAddress(world);
-  if (current.correctOnMovingDay) return addressUrl(world);
-  return writeAddress(world, NEW_ADDRESS, current.validFrom, "11:00");
+  if (sameAddress(current.address, NEW_ADDRESS)) return addressUrl(world);
+  const { unit: _unit, ...address } = current.address;
+  return writeAddress(world, address, current.validFrom, "11:00");
+});
+
+/** Has the organisation saved the new address, or marked its earlier copy out of date? */
+export async function tookCorrection(world: World, holder: Holder): Promise<boolean> {
+  const copy = await readCopy(world, holder);
+  if (copy === undefined || copy.invalidatedAt !== undefined) return true;
+  return (
+    sameAddress(copy.address, NEW_ADDRESS) &&
+    (holder !== "state" || (await licenceIsCurrent(world, "11:05")))
+  );
 }

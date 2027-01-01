@@ -23,3 +23,10 @@ it("keeps answers with the shared demo across tabs until approval or restart", (
   forgetDeclined();
   expect([...codes, "mortgage"].some(wasDeclined)).toBe(false);
 });
+
+it("a fresh demo also discards a one-read answer still queued behind the writer", () => {
+  const queue = "wallet:queued:one-time-identity";
+  localStorage.setItem(queue, "old question");
+  forgetDeclined();
+  expect(localStorage.getItem(queue)).toBeNull();
+});

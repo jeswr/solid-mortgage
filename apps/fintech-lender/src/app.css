@@ -407,6 +407,15 @@ details.card summary {
   font-size: 0.72rem;
 }
 
+.payment-description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .schedule .met {
   border-color: var(--color-mint-ink);
   background: var(--color-mint);

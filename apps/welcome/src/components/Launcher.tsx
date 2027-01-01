@@ -10,7 +10,7 @@ import type { CSSProperties } from "react";
 import { textOn } from "../colour.ts";
 import { ArrowIcon } from "./icons.tsx";
 
-export function Launcher() {
+export function Launcher({ guided }: { guided: boolean }) {
   return (
     <ul className="launcher" aria-label="Organization apps">
       {ORG_SLUGS.map((slug) => {
@@ -21,7 +21,12 @@ export function Launcher() {
         } as CSSProperties;
         return (
           <li key={slug} className="launcher__item">
-            <a className="tile" href={appUrl(slug)} style={style} data-app={slug}>
+            <a
+              className="tile"
+              href={guided ? appUrl(slug, "", { tour: "off" }) : appUrl(slug)}
+              style={style}
+              data-app={slug}
+            >
               <span className="tile__monogram" aria-hidden="true">
                 {org.short.slice(0, 1)}
               </span>

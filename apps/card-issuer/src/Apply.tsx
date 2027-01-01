@@ -8,6 +8,7 @@
  * next. Everything shown is read from Pennant's own data vault.
  */
 import type { StatementClaims, VerifiedIdentity } from "@mortgage/content/reusable-kyc/card";
+import { onAnswer } from "@mortgage/content/reusable-kyc/decisions";
 import {
   DAY,
   DEMO,
@@ -16,24 +17,21 @@ import {
   RELIANCE,
   screenName,
 } from "@mortgage/content/reusable-kyc/facts";
-import {
-  ONE_TIME_READ,
-  type OneTimeState,
-  oneTimeState,
-} from "@mortgage/content/reusable-kyc/grants";
-import { onDeclineChange, wasDeclined } from "@mortgage/demo-kit/declined";
+import type { Permission } from "@mortgage/content/reusable-kyc/journey";
 import { appUrl } from "@mortgage/demo-kit/urls";
-import { type MouseEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type MouseEvent, useEffect, useReducer, useRef, useState } from "react";
 import { dayText, IdentityFile, timeText } from "./IdentityFile.tsx";
 import { org } from "./org.ts";
 import {
   applicationDay,
   cardWorld,
+  confirmConsent,
   endOnDecision,
   followTo,
   journey,
   onReset,
   presenting,
+  updateEnding,
   useAction,
   usePodState,
   useTourStep,
@@ -41,8 +39,6 @@ import {
 } from "./runtime.ts";
 
 export const CARD_NAME = "Pennant Everyday Card";
-
-const declined = () => wasDeclined(ONE_TIME_READ);
 
 /** The return link tells us where to put focus. Only the wallet can confirm an approval. */
 function forgetAnswerInUrl(): boolean {
@@ -54,7 +50,7 @@ function forgetAnswerInUrl(): boolean {
 }
 
 interface ApplyView {
-  sharing: OneTimeState;
+  permission: Permission | null;
   claims?: StatementClaims;
   checkedAt?: Date;
   /** When Pennant found that the bank had withdrawn the statement it holds. */
@@ -63,16 +59,17 @@ interface ApplyView {
 }
 
 async function loadApply(): Promise<ApplyView> {
-  const { readIdentityFile } = await import("@mortgage/content/reusable-kyc/card");
+  const { readApplication } = await journey();
   const world = await cardWorld();
-  const { claims, check, recheck } = await readIdentityFile(world);
+  const { claims, check, recheck, permission } = await readApplication({
+    ...world,
+    day: applicationDay(),
+  });
   const certifiedOn = world.calendar.date(RELIANCE.certifiedDay);
-  // The wallet checks its own records as Alex. Asking Pennant to try the read would consume it.
-  const sharing = await oneTimeState({ ...world, day: applicationDay() }, "10:22");
-  if (claims === undefined || check === undefined) return { certifiedOn, sharing };
+  if (claims === undefined || check === undefined) return { certifiedOn, permission };
   return {
     certifiedOn,
-    sharing,
+    permission,
     checkedAt: check.asOf,
     claims,
     ...(recheck === undefined || recheck.statusChecked === true
@@ -184,36 +181,111 @@ function Receipt() {
   );
 }
 
+/** The same evidence drives the step card and the action buttons. A completed step in the
+ * log is history: it must not invite the visitor to use a permission that has since ended. */
+function ending(view: Permission | null, hasFile: boolean, step: string) {
+  if (step !== "card-consent" && step !== "card-verify" && step !== "used-up") return;
+  // A visitor arriving at step 5 without a file can still ask the guide about earlier steps.
+  if (step === "used-up" && !hasFile) return;
+  if (!view)
+    return {
+      title: "Access is uncertain",
+      body: "Pennant could not confirm the wallet’s answer. Try again on the application.",
+    };
+  if (view.retry)
+    return {
+      title: view.answer === "approve" ? "The approval is unfinished" : "The decline is unfinished",
+      body: `${accessNow(view)} Return to the wallet to finish this request.`,
+    };
+  if (view.answer === "decline")
+    return {
+      title: view.read
+        ? "Alex declined another read"
+        : view.sharing === "none"
+          ? "Alex kept the statement private"
+          : "Alex declined the request",
+      body: `${declinedText(view)} Alex can ask the wallet again.`,
+    };
+  if (view.expired)
+    return {
+      title: "The request expired",
+      body: "Pennant needs a new request before Alex can approve a read.",
+    };
+  if (view.sharing === "ended" || (view.sharing === "used" && !hasFile))
+    return {
+      title: "A new read needs approval",
+      body: "Pennant needs Alex’s approval to read the statement again.",
+    };
+  if (step === "used-up" && view.sharing === "open")
+    return {
+      title: "One read is available",
+      body: "Use Check identity to verify the new statement. Asking a second time must wait.",
+    };
+}
+
+function accessNow(view: Permission) {
+  return view.sharing === "open"
+    ? "Pennant can still read your statement once until the hour is up."
+    : "Pennant cannot read your statement now.";
+}
+
+function declinedText(view: Permission) {
+  return view.read
+    ? "Pennant already read your statement. Pennant cannot read it again from your vault."
+    : "Pennant cannot read your bank's statement.";
+}
+
+function usePermissionGuide(view: Permission | null | undefined, hasFile: boolean) {
+  const step = useTourStep();
+  const paused = useRef<{ step: string; resume(): Promise<void> } | undefined>(undefined);
+  useEffect(() => {
+    const active = step ?? paused.current?.step;
+    if (!active || view === undefined) return;
+    const message = ending(view, hasFile, active);
+    if (!message) {
+      const last = paused.current;
+      paused.current = undefined;
+      if (last) void last.resume();
+      else if (view?.sharing === "open") confirmConsent();
+      return;
+    }
+    const end = {
+      ...message,
+      links: [
+        { href: appUrl("welcome"), label: "All demos" },
+        { href: appUrl("welcome", `watch/${DEMO}`), label: "Watch the full application" },
+      ],
+    };
+    if (!step && paused.current) {
+      updateEnding(end);
+      return;
+    }
+    const resume = endOnDecision(active, end);
+    if (resume) paused.current = { step: active, resume };
+  }, [step, view, hasFile]);
+  return step === "card-consent" || paused.current !== undefined;
+}
+
 /** Ask for the statement through the applicant's wallet, then check what comes back. */
 function ProveIdentity({
   day,
-  sharing,
+  permission,
+  guided,
   again,
   reload,
 }: {
   /** `undefined` until Pennant's records are read: which day it is depends on them. */
   day: number | undefined;
-  sharing: OneTimeState | undefined;
+  permission: Permission | null | undefined;
+  guided: boolean;
   again: boolean;
   reload(): void;
 }) {
   const ask = useAction();
   const check = useAction();
-  const refused = useSyncExternalStore(onDeclineChange, declined);
-  const approved = !refused && sharing === "open";
-  const step = useTourStep();
-  const resume = useRef<(() => Promise<void>) | undefined>(undefined);
-  useEffect(() => {
-    if (step !== "card-consent" || !refused || ask.outcome.state !== "idle") return;
-    resume.current = endOnDecision(step, {
-      title: "Alex kept the statement private",
-      body: "Pennant cannot read the bank's statement. Alex can still ask the wallet again.",
-      links: [
-        { href: appUrl("welcome"), label: "All demos" },
-        { href: appUrl("welcome", `watch/${DEMO}`), label: "Watch the full application" },
-      ],
-    });
-  }, [step, refused, ask.outcome.state]);
+  const { sharing, answer, retry } = permission ?? {};
+  const refused = answer === "decline";
+  const approved = !retry && !refused && sharing === "open";
   const [failed, setFailed] = useState<VerifiedIdentity["result"]>();
   // Back from the wallet: show the applicant's answer, which on a phone is below the first screen.
   useEffect(() => {
@@ -231,11 +303,9 @@ function ProveIdentity({
     // The tour's cursor clicks with a synthetic event (and the recorder presents): then the
     // wallet approves by itself and comes back. A person approves in the wallet.
     const auto = !event.nativeEvent.isTrusted || presenting();
-    const guided = step === "card-consent" || resume.current !== undefined;
     void ask.run(async () => {
-      await resume.current?.();
       const { applyWithVerifiedIdentity } = await journey();
-      const request = await applyWithVerifiedIdentity(await cardWorld(day));
+      const request = retry ?? (await applyWithVerifiedIdentity(await cardWorld(day)));
       window.location.assign(
         appUrl("wallet", "kyc/consent", {
           request,
@@ -244,7 +314,7 @@ function ProveIdentity({
             "apply",
             guided ? { tour: DEMO, step: "card-consent" } : {},
           ),
-          ...(auto ? { auto: "1" } : {}),
+          ...(auto && !retry ? { auto: "1" } : {}),
         }),
       );
     });
@@ -269,7 +339,7 @@ function ProveIdentity({
     >
       {ask.outcome.state === "running" || ask.outcome.state === "ok"
         ? "Taking you to your wallet…"
-        : approved || refused
+        : approved || refused || retry
           ? "Ask my wallet again"
           : again
             ? "Use the new statement"
@@ -290,7 +360,32 @@ function ProveIdentity({
 
   return (
     <div className="choice">
-      {approved ? (
+      {permission === null ? (
+        <>
+          <p role="alert">
+            Pennant could not confirm access to your statement.{" "}
+            <a href={appUrl("wallet", "kyc")}>Check your wallet</a> or try again.
+          </p>
+          <button type="button" className="button primary" onClick={reload}>
+            Try again
+          </button>
+        </>
+      ) : retry && permission ? (
+        <>
+          <h3>{refused ? "Your decline is unfinished" : "Your approval is unfinished"}</h3>
+          <p role="alert">
+            {accessNow(permission)} Retry this request in your wallet and choose{" "}
+            {refused ? "Decline" : "Approve once"} to finish.
+          </p>
+          <div className="actions">{askButton("primary")}</div>
+        </>
+      ) : permission?.expired ? (
+        <>
+          <h3>The request expired before approval</h3>
+          <p>Ask your wallet about a new request to share this statement.</p>
+          <div className="actions">{askButton("primary")}</div>
+        </>
+      ) : approved ? (
         <>
           <h3>You approved one read in your wallet</h3>
           <Receipt />
@@ -299,10 +394,10 @@ function ProveIdentity({
             {askButton("quiet")}
           </div>
         </>
-      ) : refused ? (
+      ) : refused && permission ? (
         <>
           <h3>You declined in your wallet</h3>
-          <p>Pennant cannot read your bank's statement. You can use the form instead.</p>
+          <p>{declinedText(permission)}</p>
           <div className="actions">{askButton("primary")}</div>
         </>
       ) : sharing === "ended" || (sharing === "used" && !again) ? (
@@ -377,8 +472,8 @@ function AskAgain({ day }: { day: number }) {
   const ask = () =>
     void refresh.run(async () => {
       await followTo("used-up");
-      const { askAgain } = await journey();
-      setAnswer(await askAgain(await cardWorld(day)));
+      const { demonstrateRefusal } = await journey();
+      setAnswer(await demonstrateRefusal(await cardWorld(day)));
     });
   return (
     <div className="ask-again">
@@ -413,16 +508,31 @@ function AskAgain({ day }: { day: number }) {
 }
 
 export function Apply() {
-  const { outcome, reload } = usePodState(loadApply, ["card-issuer", "alex"]);
+  // Pod updates normally keep the last result visible. Withdraw the old answer immediately
+  // on a new click, even if another tab holds the lock and the lookup has to wait.
+  const [revision, refresh] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
+    const stop = onAnswer(refresh);
     const restored = (event: PageTransitionEvent) => {
-      if (event.persisted) reload();
+      if (event.persisted) refresh();
     };
     window.addEventListener("pageshow", restored);
-    return () => window.removeEventListener("pageshow", restored);
-  }, [reload]);
+    return () => {
+      stop();
+      window.removeEventListener("pageshow", restored);
+    };
+  }, []);
+  const { outcome, reload } = usePodState(
+    async () => ({ revision, ...(await loadApply()) }),
+    ["card-issuer", "alex", "bank"],
+    [revision],
+  );
   const view = outcome.state === "ok" ? outcome.value : undefined;
   const { claims, checkedAt, withdrawnAt } = view ?? {};
+  const waiting = view !== undefined && view.revision !== revision;
+  const permission =
+    waiting || outcome.state === "error" || outcome.state === "refused" ? null : view?.permission;
+  const guided = usePermissionGuide(permission, claims !== undefined);
   // The tour's fourth step is about Pennant's own file, further down this page.
   const showFile = useTourStep() === "not-shared" && claims !== undefined;
   useEffect(() => {
@@ -432,27 +542,27 @@ export function Apply() {
   const held = withdrawnAt !== undefined;
   const stage: Stage = claims === undefined ? "identity" : held ? "held" : "credit";
   const day = held ? DAY.lost : applicationDay();
+  const choice = waiting ? (
+    <p role="status">Checking your wallet…</p>
+  ) : (
+    <ProveIdentity
+      permission={permission}
+      guided={guided}
+      again={held}
+      day={view === undefined ? undefined : day}
+      reload={reload}
+    />
+  );
   return (
     <>
       <h1>Apply for the {CARD_NAME}</h1>
       <p className="lede">Applying as {org.persona?.name}.</p>
       <Progress stage={stage} />
-      {outcome.state === "error" ? (
-        <p role="alert" className="alert">
-          {outcome.message}
-        </p>
-      ) : null}
-
       <section className="panel" aria-labelledby="identity-heading">
         <h2 id="identity-heading">Your identity</h2>
         {claims === undefined ? (
           <>
-            <ProveIdentity
-              sharing={view?.sharing}
-              again={false}
-              day={view === undefined ? undefined : day}
-              reload={reload}
-            />
+            {choice}
             <LongForm />
             <p className="muted small">
               <strong>Why we ask</strong>
@@ -470,20 +580,27 @@ export function Apply() {
           <>
             <div role="alert" className="alert" data-testid="card-withdrawn">
               <p>
-                <strong>Alder Bank has withdrawn the statement we relied on.</strong> We were told,
-                and checked our file again at {timeText(withdrawnAt)}. The bank does not say why.
+                <strong>Alder Bank has withdrawn the statement we relied on.</strong> We checked our
+                file again at {timeText(withdrawnAt)}. The bank does not say why.
               </p>
               <p>
                 Your application is on hold until we have a statement that stands, or you use the
                 form.
               </p>
             </div>
-            <ProveIdentity again day={day} sharing={view?.sharing} reload={reload} />
+            {choice}
             <LongForm />
           </>
         ) : (
           <div data-testid="card-prefilled">
             <Accepted claims={claims} />
+            {permission === null ||
+            permission?.retry ||
+            permission?.expired ||
+            permission?.answer === "decline" ||
+            permission?.sharing === "open"
+              ? choice
+              : null}
           </div>
         )}
       </section>
@@ -513,7 +630,11 @@ export function Apply() {
               screening={screenName(claims.name)}
               {...(withdrawnAt === undefined ? {} : { withdrawnAt })}
             >
-              <AskAgain day={day} />
+              {permission?.sharing === "used" &&
+              !permission.retry &&
+              permission.answer !== "decline" ? (
+                <AskAgain day={day} />
+              ) : null}
             </IdentityFile>
           )}
         </>

@@ -24,27 +24,29 @@ import {
   DPV,
   permissionInits,
 } from "@mortgage/data-model";
+import { checkDecision } from "@mortgage/demo-kit/decision";
+import { wasDeclined } from "@mortgage/demo-kit/declined";
 import type { HolderId } from "@mortgage/demo-kit/holders";
 import type { OrgSlug } from "@mortgage/demo-kit/registry";
 import { DataFactory } from "n3";
-import type { AclRule } from "../mortgage/acl.js";
-import { locked, withGrantLock } from "../mortgage/grant-lock.js";
+import { ACL, type AclRule } from "../mortgage/acl.js";
+import { locked } from "../mortgage/grant-lock.js";
 import {
   aclSync,
   endGrantInOrder,
   managedAgents,
   membersOf,
-  notYetInForce,
+  readAcl,
   writeAclDocument,
 } from "../mortgage/grants.js";
 import {
   at,
   dateOf,
+  PodRequestError,
   podUrl,
   postResource,
   putResource,
   readDataset,
-  readText,
   remove,
   statusOf,
   type World,
@@ -138,8 +140,8 @@ export interface KybGrantRecord {
 // --- Requests ---------------------------------------------------------------------------------
 
 /**
- * The bank's open request in the holder's inbox, if one is there and not yet answered. A request
- * whose approval broke off before its access rules were written is still open.
+ * The bank's open request in the holder's inbox. After an interruption the wallet closes any
+ * partial access and offers a fresh request, as it does after a withdrawal.
  */
 export async function pendingRequest(
   world: World,
@@ -151,10 +153,6 @@ export async function pendingRequest(
   // A request an agreement on record names as its source has been answered.
   const records = await kybGrantRecords(world);
   const answered = new Set(records.map((record) => record.agreement.sourceIri));
-  const given = records.find((record) => record.code === code && record.state === "active");
-  // Under the lock: an approval that is still running is not one that broke off.
-  if (given !== undefined && !(await withGrantLock(world, (held) => kybGrantInForce(held, code))))
-    answered.delete(given.agreement.sourceIri);
   for (const url of await membersOf(holder, inbox)) {
     if (!url.split("/").pop()?.startsWith(`request-${code.toLowerCase()}`)) continue;
     if (answered.has(url)) continue;
@@ -357,11 +355,14 @@ export const approveKybRequest = locked(async function approveKybRequest(
   world: World,
   requestUrl: string,
   time: string = "09:05",
+  confirm?: () => void,
 ): Promise<KybApproval> {
   const holder = world.fetchAs(HOLDER);
   const request = new AccessRequest(requestUrl, await readDataset(holder, requestUrl), DataFactory);
   const code = request.grantCode;
   if (!isKybGrantCode(code)) throw new Error(`${code} is not a KYB grant`);
+  const check = confirm ?? checkDecision([code]);
+  check();
   if (request.assignerIri !== webid(world, HOLDER)) {
     throw new Error(`request ${requestUrl} is not addressed to Northwind`);
   }
@@ -379,12 +380,10 @@ export const approveKybRequest = locked(async function approveKybRequest(
     }
   }
   const policy = kybPolicyUrl(world, code);
-  const before = await kybGrantRecords(world);
+  const before = await reviewKybGrants(world);
   if (before.some((record) => record.policy === policy && record.state === "active")) {
-    // Approved before, but its ACL write may not have finished: write the documents again.
-    const acls = await syncAcls(world, notYetInForce(before, [policy]), before);
     return {
-      acls,
+      acls: [],
       code,
       consent: holderUrl(world, `consents/${code.toLowerCase()}-given`),
       policy,
@@ -407,6 +406,7 @@ export const approveKybRequest = locked(async function approveKybRequest(
   const agreement = new AccessAgreement(policy, await readDataset(holder, policy), DataFactory);
   // Dated after the grant's last record, or a grant ended earlier today would still read as ended.
   const last = before.find((record) => record.policy === policy)?.since;
+  check();
   const consent = await writeConsent(
     world,
     { agreement, code, policy, ...(last === undefined ? {} : { since: last }) },
@@ -414,28 +414,72 @@ export const approveKybRequest = locked(async function approveKybRequest(
     "given",
     time,
   );
-  const acls = await syncAcls(world, before, await kybGrantRecords(world));
+  const after = await kybGrantRecords(world);
+  check();
+  const acls = await syncAcls(world, before, after);
+  check();
   return { acls, code, consent, policy };
 });
 
 /** The holder says no: the request leaves the inbox and nothing is shared. */
-export async function declineKybRequest(world: World, code: KybGrantCode): Promise<void> {
+export const declineKybRequest = locked(async function declineKybRequest(
+  world: World,
+  code: KybGrantCode,
+): Promise<void> {
+  await reviewKybGrants(world);
   const request = await pendingRequest(world, code);
   if (request !== undefined) await remove(world.fetchAs(HOLDER), request);
-}
+});
 
 /**
- * Is a grant fully in force: on record, and in the access rules of the last document an approval
- * writes? A page closed half-way through an approval leaves the first without the second.
+ * The last document written during an approval is also the last one removed on withdrawal.
+ * Check all three once the writer has finished. Either kind of interruption needs a new yes.
+ * Other Northwind grants belong to the equipment loan and are left as recorded.
  */
-export async function kybGrantInForce(world: World, code: KybGrantCode): Promise<boolean> {
-  const record = (await kybGrantRecords(world)).find((each) => each.code === code);
-  if (record?.state !== "active") return false;
-  const last = [...KYB_GRANTS[code].paths].sort().at(-1) ?? "";
+export const reviewKybGrants = locked(async function reviewKybGrants(world: World) {
+  const records = await kybGrantRecords(world);
+  const active = records.filter(({ code, state }) => isKybGrantCode(code) && state === "active");
+  if (!active.length) return records;
   const holder = world.fetchAs(HOLDER);
-  const url = `${holderUrl(world, last)}.acl`;
-  if ((await statusOf(holder, url)) !== 200) return false;
-  return (await readText(holder, url)).includes(webid(world, KYB_GRANTS[code].to));
+  const close = new Set<string>();
+  for (const path of SHARED_CREDENTIALS) {
+    const target = holderUrl(world, path);
+    const rules = await readAcl(holder, `${target}.acl`).catch((error: unknown) => {
+      if (error instanceof PodRequestError && error.status === 404) return [];
+      throw error;
+    });
+    for (const { agreement, code, policy } of active) {
+      if (
+        wasDeclined(code) ||
+        !rules.some(
+          (rule) =>
+            rule.accessTo === target &&
+            rule.agent.has(agreement.assigneeIri) &&
+            rule.mode.has(`${ACL}Read`),
+        )
+      ) {
+        close.add(policy);
+      }
+    }
+  }
+  if (!close.size) return records;
+  // Close the incomplete permissions together so repairing one cannot restore another.
+  const end = (rows: readonly KybGrantRecord[]) =>
+    rows.map((record) =>
+      close.has(record.policy) ? { ...record, state: "revoked" as const } : record,
+    );
+  await syncAcls(world, records, end(records), async () => end(await kybGrantRecords(world)));
+  for (const record of active) {
+    if (close.has(record.policy))
+      await writeConsent(world, record, DPV.ConsentWithdrawn, "withdrawn", "16:00");
+  }
+  return kybGrantRecords(world);
+});
+
+export async function kybGrantInForce(world: World, code: KybGrantCode): Promise<boolean> {
+  return (await reviewKybGrants(world)).some(
+    (each) => each.code === code && each.state === "active",
+  );
 }
 
 /** The holder withdraws a grant: a "withdrawn" consent record and the ACL change. */
