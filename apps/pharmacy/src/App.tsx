@@ -1,4 +1,5 @@
 // AUTHORED-BY Claude Opus 5.5
+// AUTHORED-BY Codex GPT-6
 /**
  * Corner Dispensary's dispensing workstation: the queue on the left, the patient and the label
  * preview on the right. Rosa's medicines and allergies are read from her pod under grant M2 and
@@ -100,6 +101,14 @@ const STATUS_LABEL: Record<QueueLine["status"], string> = {
   unchanged: "No change",
 };
 
+// The clinic writes the stop before its details. An older reason cannot explain this stop.
+function stopDetailsPending(line: QueueLine) {
+  return (
+    line.status === "stopped" &&
+    (!line.why || (line.heldOn !== undefined && line.why.recorded <= line.heldOn))
+  );
+}
+
 function Lines({ lines, testid }: { lines: readonly QueueLine[]; testid: string }) {
   return (
     <table className="lines" data-testid={testid}>
@@ -134,9 +143,11 @@ function Lines({ lines, testid }: { lines: readonly QueueLine[]; testid: string 
               ) : null}
             </td>
             <td className="small">
-              {line.why === undefined
-                ? "On Rosa's own list. No change recorded."
-                : `${line.why.text} (${line.why.author}, ${dateLabel(line.why.recorded)})`}
+              {stopDetailsPending(line)
+                ? "Details pending."
+                : line.why === undefined
+                  ? "On Rosa's own list. No change recorded."
+                  : `${line.why.text} (${line.why.author}, ${dateLabel(line.why.recorded)})`}
             </td>
           </tr>
         ))}
@@ -279,8 +290,15 @@ function Receipt({
   /** Rosa's list as last read, to say whether a hold still waits. */
   lines: readonly QueueLine[] | undefined;
 }) {
-  const isDecided = (supply: MedicationDispense) =>
-    lines?.some((l) => l.now.rxcui === supply.medicine.rxcui && l.status === "stopped") === true;
+  const refillStatus = (supply: MedicationDispense) => {
+    const stop = lines?.find(
+      (l) => l.now.rxcui === supply.medicine.rxcui && l.status === "stopped",
+    );
+    if (!stop) return "atorvastatin replaces it.";
+    return stopDetailsPending(stop)
+      ? "marked as stopped on Rosa's list."
+      : "her doctor has since stopped it.";
+  };
   const { date, supplied, held } = fill;
   return (
     <div className="receipt" data-testid="pharmacy-supplied">
@@ -296,8 +314,7 @@ function Receipt({
         {held.map((s) => (
           <li key={s.value}>
             <span className="tag tag-stopped">Held</span> {s.medicine.product} refill:{" "}
-            {isDecided(s) ? "her doctor has since stopped it." : "atorvastatin replaces it."} Rosa
-            was told: “{s.dosage}”
+            {refillStatus(s)} Rosa was told: “{s.dosage}”
           </li>
         ))}
       </ul>
@@ -343,13 +360,15 @@ function Scope() {
 
 /** What the new read tells the pharmacist: refills held since, now decided by a prescriber. */
 function Decided({ lines }: { lines: readonly QueueLine[] }) {
-  const decided = lines.filter(
-    (line) =>
-      line.heldOn !== undefined &&
-      line.status === "stopped" &&
-      line.why !== undefined &&
-      line.why.recorded.getTime() > line.heldOn.getTime(),
-  );
+  const decided = lines.filter((line) => line.heldOn !== undefined && line.status === "stopped");
+  const pending = decided.find(stopDetailsPending);
+  if (pending) {
+    return (
+      <p className="small" role="status">
+        Rosa's list shows {pending.now.product} as stopped. Refresh again for the details.
+      </p>
+    );
+  }
   if (decided.length === 0) {
     return (
       <p className="small" role="status">
