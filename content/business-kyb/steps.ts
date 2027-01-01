@@ -58,9 +58,12 @@ export const STEPS: DemoSteps = {
       gives: ["K2"],
       day: DAY.credit,
       // Withdrawn after the sale is step 11: the access was given and used.
-      done: async (world) =>
-        (await dealIsFiled(world)) &&
-        ((await kybGrantInForce(world, "K2")) || (await readReview(world)) !== undefined),
+      done: async (world) => {
+        // Review an interrupted approval even when the bank has not filed its deal yet.
+        // Otherwise catch-up can miss the withdrawal when it checks for a new answer.
+        const active = await kybGrantInForce(world, "K2");
+        return (await dealIsFiled(world)) && (active || (await readReview(world)) !== undefined);
+      },
       needsAnswer: ended("K2"),
       run: approveCredit,
     },

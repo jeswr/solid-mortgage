@@ -278,6 +278,8 @@ interface Played {
   readonly cutBefore: readonly Checkpoint[];
   /** The vaults after it. */
   readonly after: readonly string[];
+  /** A completed step followed by a deliberate withdrawal and a fresh visitor approval. */
+  readonly renewed?: readonly string[];
   /** Everything written until then. */
   readonly written: ReadonlySet<string>;
 }
@@ -295,6 +297,11 @@ export interface CutOffOptions<H extends CutOffHarness> {
   readonly create: Create<H>;
   /** Cuts that once left a visitor stuck, or the story with something twice or missing. */
   readonly also?: Cuts<readonly string[]>;
+  /** These interruptions end the permission. Only the visitor can renew it. */
+  readonly renewal?: Cuts<{
+    before: readonly string[];
+    withdraw(world: World): Promise<unknown>;
+  }>;
   /**
    * The few cuts that rightly leave more than an uninterrupted run: something meant to be used once
    * was used up with nothing to show for it, so it had to be asked for again. Names all that then
@@ -313,14 +320,30 @@ export function describeCutOff<H extends CutOffHarness>(options: CutOffOptions<H
 
   /** Cut step `id` off before write `n`, do it again on a new page, and say what is wrong. */
   async function cut(id: string, n: number): Promise<string[]> {
-    const { after, cutBefore, day, written } = played[ids.indexOf(id)] as Played;
+    const { after, cutBefore, day, renewed, writes, written } = played[ids.indexOf(id)] as Played;
     const storage = (cutBefore[n - 1] as Checkpoint).copy();
+    const renew = options.renewal?.[id]?.before.includes(writes[n - 1] as string);
+    if (renew) {
+      // Probe catch-up separately. It must not repair the visitor's copy for the replay below.
+      const guide = await start(create, storage.copy(), keys, day);
+      try {
+        await table.prepare(guide.world());
+        await expect(playStep(table, id, guide.world(), "guide")).rejects.toThrow(
+          "the visitor needs to approve another request",
+        );
+      } finally {
+        guide.runner?.stop();
+      }
+    }
     const again = await start(create, storage, keys, day);
     try {
       await play(options, id, again);
       const [error] = again.errors ?? [];
       if (error !== undefined) return [`a back office failed: ${error}`];
-      return difference((await stateOf(again, storage, written)).lines, after);
+      return difference(
+        (await stateOf(again, storage, written)).lines,
+        renew && renewed ? renewed : after,
+      );
     } catch (error) {
       return [`doing it again failed: ${error}`];
     } finally {
@@ -341,7 +364,22 @@ export function describeCutOff<H extends CutOffHarness>(options: CutOffOptions<H
         expect(page.errors ?? []).toEqual([]);
         const { lines: after, written } = await stateOf(page, storage);
         day = page.day;
-        played.push({ after, cutBefore: writes.vaults, day, id, writes: writes.asked, written });
+        const result = { after, cutBefore: writes.vaults, day, id, writes: writes.asked, written };
+        const renewal = options.renewal?.[id];
+        if (!renewal) {
+          played.push(result);
+          continue;
+        }
+        // Compare every resource, including both receipts and the bank's new request.
+        const copy = storage.copy();
+        const reference = await start(create, copy, keys, day);
+        try {
+          await renewal.withdraw(reference.world());
+          await play(options, id, reference);
+          played.push({ ...result, renewed: (await stateOf(reference, copy, written)).lines });
+        } finally {
+          reference.runner?.stop();
+        }
       }
     }, 180_000);
 
@@ -353,7 +391,11 @@ export function describeCutOff<H extends CutOffHarness>(options: CutOffOptions<H
         cuts.add(Math.ceil((writes.length + 1) / 2));
         cuts.add(writes.length);
         const leaves = Object.keys(options.leaves?.[id] ?? {});
-        for (const write of [...(options.also?.[id] ?? []), ...leaves]) {
+        for (const write of [
+          ...(options.also?.[id] ?? []),
+          ...(options.renewal?.[id]?.before ?? []),
+          ...leaves,
+        ]) {
           expect(writes, `${id} no longer writes this`).toContain(write);
           for (const [at, each] of writes.entries()) if (each === write) cuts.add(at + 1);
         }
