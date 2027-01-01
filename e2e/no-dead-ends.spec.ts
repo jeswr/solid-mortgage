@@ -17,7 +17,7 @@ import { STEPS as MOVING_HOUSE } from "../content/moving-house/steps.ts";
 import { STEPS as REUSABLE_KYC } from "../content/reusable-kyc/steps.ts";
 import { STEPS as SMALL_BUSINESS_LOAN } from "../content/small-business-loan/steps.ts";
 import { STEPS as SMALL_DOLLAR_LENDING } from "../content/small-dollar-lending/steps.ts";
-import { podLogSoon } from "./support/pod.ts";
+import { isPodEntry, podLogSoon } from "./support/pod.ts";
 import { openApp, waitForRuntime } from "./support/site.ts";
 import { loadDemoTour, type MortgageTour, type TourStep } from "./support/tour-content.ts";
 import { doItForMe, tourState, walkTour } from "./support/walk.ts";
@@ -187,7 +187,10 @@ test.describe("moving-house", () => {
     await expect(card(page).getByText(/^Doing the earlier steps for you/)).toBeVisible();
     await expect
       .poll(
-        async () => (await podLogSoon(page, 5_000)).some(({ tour: at }) => at?.step === "who"),
+        async () =>
+          (await podLogSoon(page, 5_000)).some(
+            (entry) => isPodEntry(entry) && entry.tour?.step === "who",
+          ),
         {
           intervals: [50],
           timeout: 60_000,
@@ -214,7 +217,9 @@ test.describe("moving-house", () => {
     await page.waitForTimeout(3_000);
     await expect(doThem(page)).toHaveCount(0);
     expect(await doneSteps(page)).toEqual([]);
-    const steps = (await podLogSoon(page, 5_000)).map((entry) => entry.tour?.step);
+    const steps = (await podLogSoon(page, 5_000))
+      .filter(isPodEntry)
+      .map((entry) => entry.tour?.step);
     expect(steps.filter((id) => id !== undefined && MOVING_HOUSE.steps[id] && id !== LATE)).toEqual(
       [],
     );
